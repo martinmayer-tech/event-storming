@@ -1,17 +1,20 @@
 id: "canvas-web"
 name: "Canvas Web"
 feature: "0000001-walking-skeleton"
-version: "0.1.0"
+version: "0.3.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
-summary: "Renders and edits one canvas in the browser."
+summary: "Renders, pans, zooms, and edits one canvas in the browser."
 systemContext: "The human client of the sync server."
 
 responsibilities:
   - "Render one canvas with PixiJS"
+  - "Pan and zoom the view in the browser, never in the canvas document"
+  - "Cull stickies outside the view and hide text labels below 50% zoom"
   - "Add, edit, move, and delete stickies through board-model"
   - "Show connection status"
+  - "Expose the zoom buttons and the zoom level readout"
 
 exceptions:
   - "Owning canvas data"
@@ -42,17 +45,20 @@ contract:
   inputs:
     - name: "/c/{canvasId}"
       type: "http"
-      description: "Browser route that opens one canvas. Other paths move to /c/{random UUID}."
+      description: "Browser route that opens one canvas. Other paths move to /c/{random UUID}. The query flag ?perf=1 turns on canvas-render measures."
     - name: "Canvas document updates"
       type: "event"
       description: "Yjs updates from other clients through the Hocuspocus provider. The page re-renders on each."
   outputs:
     - name: "Canvas page"
       type: "http"
-      description: "HTML page on port 5173 with PixiJS scene and drag, Sticky kind palette, Legend, Stickies list with Edit and Delete buttons, Edit sticky form, Sticky text box, Add sticky button, and Connected or Disconnected status."
+      description: "HTML page on port 5173 with PixiJS scene, drag, pan and wheel zoom, a Zoom group with Zoom out, Zoom in, Reset view, and a Zoom level readout, Sticky kind palette, Legend, Stickies list with Edit and Delete buttons, Edit sticky form, Sticky text box, Add sticky button, and Connected or Disconnected status."
     - name: "Hocuspocus WebSocket"
       type: "http"
       description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234. Sends sticky adds, edits, moves, and deletes made through board-model. A drag sends one write, on pointer up."
+    - name: "canvas-render measure"
+      type: "event"
+      description: "Performance measure per render, recorded only with ?perf=1. The e2e performance suites read it."
   consumedBy: []
   consumes:
     - "board-model"
@@ -69,12 +75,15 @@ data:
 scope:
   inScope:
     - "Render one canvas with PixiJS"
+    - "Pan and zoom with a mouse, a trackpad, or the zoom buttons"
+    - "Cull stickies outside the view and hide text labels below 50% zoom"
     - "Add, edit, move, and delete stickies through board-model"
     - "Show connection status"
   outOfScope:
-    - "Pan, zoom, and frame rate targets (roadmap row 3)"
+    - "Shared or saved view, and a minimap (ADR-0008)"
     - "Presence and history (roadmap row 9)"
   deferred:
+    - "Keyboard pan and zoom on the canvas itself (roadmap row 11)"
     - "Sign-in (roadmap row 5)"
     - "Offline merge and latency targets (roadmap row 6)"
 
@@ -85,6 +94,7 @@ risk:
     - "R-002: Playwright browser drift"
     - "CW-R1: main bundle over 500 kB"
     - "CW-R2: sticky text from other clients renders as text only"
+    - "CW-R3: culling bookkeeping costs more than it saves on a small map (ADR-0008)"
 
 quality:
   testCoverage:
@@ -93,7 +103,7 @@ quality:
     e2e: 1
   techDebt: []
   quirks:
-    - "Q-1: the scene stays empty when PixiJS fails, and the DOM list remains"
+    - "Q-1: the scene stays empty when PixiJS fails, the zoom buttons stay disabled, and the DOM list remains"
     - "Q-2: the main chunk holds over 500 kB because of pixi.js"
     - "Q-3: the form adds a sticky with empty text"
     - "Q-4: concurrent adds from two clients can share one grid cell"
@@ -101,6 +111,9 @@ quality:
     - "Q-6: the edit form keeps its draft and saves only changed fields"
     - "Q-7: a remote move of a dragged sticky shows after pointer up"
     - "Q-8: a drag that ends at the stored position writes nothing"
+    - "Q-9: labels hide below 50% zoom"
+    - "Q-10: the view is local and resets on reload"
+    - "Q-11: the zoom readout uses role note, so the connection line stays the only status role"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -109,7 +122,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T03:08:00Z"
+  updatedAt: "2026-12-09T03:35:16Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

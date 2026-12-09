@@ -1,8 +1,8 @@
 ---
 title: "Interface Contract: Canvas Web"
-summary: "The routes, settings, page contract, and modules of the canvas page."
+summary: "The routes, settings, page contract, view controls, and modules of the canvas page."
 status: "active"
-version: "0.2.0"
+version: "0.3.0"
 ---
 # Interface Contract - Canvas Web
 
@@ -23,6 +23,7 @@ nginx sends every path to `index.html`.
 | Setting | When read | Default |
 |---------|-----------|---------|
 | `VITE_SYNC_URL` | Build time | `ws://{page hostname}:1234` when empty |
+| `perf` query parameter | Each page load | Off. The value `1` turns on frame timing. |
 
 ## Page contract
 
@@ -36,21 +37,45 @@ The end-to-end suite and assistive technology rely on these elements.
 | Text box | label "Sticky text" | Up to 500 characters (`maxLength`) |
 | Button | "Add sticky" | Adds a sticky of the selected kind with the text box value, then clears the box |
 | Legend | role `list`, label "Legend" | One item per kind in legend order: a hidden swatch of its fill and shape, then its name |
+| Zoom group | role `group`, label "Zoom" | The three buttons below, then the zoom readout |
+| Zoom out | button "Zoom out" | Zooms by 1/1.25 about the centre of the scene. Disabled at 10% and until PixiJS starts. |
+| Zoom in | button "Zoom in" | Zooms by 1.25 about the centre of the scene. Disabled at 400% and until PixiJS starts. |
+| Reset view | button "Reset view" | Sets the view to x 0, y 0, scale 1. Disabled until PixiJS starts. |
+| Zoom level | `output`, role `note`, label "Zoom level" | The scale as a rounded percentage, such as "100%". The role keeps the connection line as the only `status` role. |
 | List | role `list`, label "Stickies" | One item per sticky, in `listStickies` order. Each item holds a label that reads "{kind name}: {text}", such as "Command: Place order", then an "Edit" and a "Delete" button. |
 | Edit button | button, accessible name "Edit {kind name}: {text}" | Opens the edit form in its item. One form opens at a time. Carries `aria-expanded`. |
 | Delete button | button, accessible name "Delete {kind name}: {text}" | Calls `deleteSticky`. Focus moves to the "Edit" button of the next item, or to the "Sticky text" box when no item follows. |
 | Edit form | role `form`, label "Edit sticky" | Fields "Text" (up to 500 characters), "Kind" (the eight names), "X", and "Y" (number inputs), then "Save" and "Cancel". The fields start with the values of the sticky, and "Text" takes focus. |
 | Save | button in the edit form | Disabled while "X" or "Y" holds no finite number. Calls `updateSticky` with the fields changed since the form opened, closes the form, and returns focus to the "Edit" button. |
 | Cancel | button in the edit form | Closes the form, writes nothing, and returns focus to the "Edit" button |
-| Scene | `aria-hidden` | The PixiJS canvas. The primary pointer button drags each sticky. |
+| Scene | `aria-hidden` | The PixiJS canvas. A primary-button drag on a sticky moves it. A primary-button drag on empty canvas pans the view. |
 
 The edit form closes when its sticky goes, in this client or another.
 
+## View
+
+The view holds a pan and a zoom, as `{ x, y, scale }` from `src/viewport.ts`. The scene applies it to its world layer.
+
+- The view lives in this browser. It never enters the Yjs document.
+- The scale runs from 0.1 (10%) to 4 (400%). A new page starts at 1 (100%).
+- A primary-button drag on empty canvas pans by the pointer movement.
+- A wheel event without Ctrl or Meta pans by (-deltaX, -deltaY).
+- A wheel event with Ctrl or Meta zooms by `Math.exp(-deltaY * 0.01)` at the pointer. A trackpad pinch sends Ctrl in Chromium.
+- The scene calls `preventDefault` on each wheel event.
+- A reload resets the view to the default.
+
+Each sticky outside the view and a margin of 100 screen pixels draws with `visible = false`. The scene checks this after each view change and each document change. Below a scale of 0.5 the scene hides the kind name and the text of every sticky. The shape stays visible.
+
+## Performance flag
+
+The URL flag `?perf=1` turns on frame timing. With it, the scene records each render as a `performance.measure` named `canvas-render`. Without it, the scene records no entry. The performance suites in `src/e2e` read these measures.
+
 ## Drag
 
-Each sticky node has `eventMode = "static"` and `cursor = "grab"`, and starts a drag on `pointerdown`. The stage has `eventMode = "static"` and `hitArea = app.screen`, and listens for `pointermove`, `pointerup`, and `pointerupoutside`.
+Each sticky node has `eventMode = "static"` and `cursor = "grab"`, and starts a drag on `pointerdown`. The sticky stops that event, so the stage does not pan. The stage has `eventMode = "static"` and `hitArea = app.screen`, and listens for `pointermove`, `pointerup`, and `pointerupoutside`.
 
 - A move only places the node locally. Sync updates leave the dragged node where the pointer holds it.
+- The drag converts each pointer position through the layer transform. A drag at any zoom lands the sticky under the pointer.
 - Pointer up writes the end position once through `updateSticky` (NFR-004). A drag whose sticky no longer exists writes nothing.
 - The node keeps the offset at which the pointer grabbed it.
 
@@ -65,6 +90,7 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 - A kind outside the eight ids takes the domain-event style and name (R-003).
 - The scene draws the kind name in bold above the text, with a thin outline round each shape.
 - The hotspot draws as a 120 px square turned 45 degrees. Its labels stay upright inside it.
+- Below 50% zoom the scene draws the shape only. The shape keeps its colour, size, and outline.
 
 ## Network
 
@@ -74,8 +100,11 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 
 | Export | File | Contract |
 |--------|------|----------|
-| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId` and `session`. Renders the page contract. |
-| `StickyScene` | `src/StickyScene.tsx` | Props `stickies` and optional `onMove(id, position)`. Draws each in its kind style with PixiJS. Reuses nodes by sticky id and restyles a node when its kind changes. Calls `onMove` once at the end of each drag. |
+| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId` and `session`. Renders the page contract and holds the scale and the view controls. |
+| `StickyScene` | `src/StickyScene.tsx` | Props `stickies`, optional `onMove(id, position)`, optional `onViewReady(controls)`, and optional `onScaleChange(scale)`. Draws each sticky in its kind style with PixiJS, applies the view, and culls. `onViewReady` gets `SceneControls` (`zoomBy(factor)`, `reset()`) once the scene runs, and `null` when it stops. `onScaleChange` gets the scale at the start and after each change. |
+| `ZoomControls` | `src/ZoomControls.tsx` | Props `scale`, `ready`, `onZoomIn`, `onZoomOut`, and `onReset`. Renders the "Zoom" group and the "Zoom level" output. Buttons stay disabled while `ready` is false. |
+| `viewport` functions | `src/viewport.ts` | `screenToWorld`, `worldToScreen`, `panBy`, `zoomAt`, and `visibleRect`. Constants `MIN_SCALE` (0.1), `MAX_SCALE` (4), and `DEFAULT_VIEWPORT`. No PixiJS or DOM dependency. |
+| `isVisible`, `labelsVisible`, `CULL_MARGIN`, `LABEL_MIN_SCALE` | `src/sceneCulling.ts` | `isVisible(rect, bounds, scale)` tests overlap with a margin of 100 screen pixels. `labelsVisible(scale)` is true at or above 0.5. No PixiJS dependency. |
 | `StickyEditForm` | `src/StickyEditForm.tsx` | Props `sticky`, `onSave(patch)`, and `onCancel()`. Renders the "Edit sticky" form. `patch` is a `StickyPatch` that holds only the changed fields. |
 | `KindSelect` | `src/KindSelect.tsx` | Props `id`, `value`, and `onChange(kind)`. A `select` of the eight kind names in legend order. The palette and the edit form use it. |
 | `createDragHandler(commit)` | `src/dragHandler.ts` | Returns a `DragHandler` with no PixiJS dependency: `start(id, origin, pointer)`, `move(pointer)` returns `{ id, x, y }` or `null`, `end(pointer)` calls `commit(id, { x, y })` once, and `activeId()` |
