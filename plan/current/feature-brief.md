@@ -65,7 +65,7 @@ The north star needs a real-time canvas for many collaborators. This feature pro
 | Cloud | none |
 | Compute | Docker Compose |
 | CI | GitHub Actions |
-| Build target | docker |
+| Build target | local |
 
 ## Scope Boundaries
 

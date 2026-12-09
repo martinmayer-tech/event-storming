@@ -48,3 +48,7 @@ The north star pins TypeScript across the frontend, server, and agent API. Docke
 
 **Risks:**
 - Drift between the Node process run and the images. The image build step limits it.
+
+## Revision
+
+The design first set `Build target: docker`. That target forbids host runtimes, but CI and Playwright run Node on the host. The build target is `local`. Docker Compose stays the local run target, and CI builds its images.

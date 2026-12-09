@@ -105,3 +105,5 @@ Design confirmed: agent (2026-12-09T01:41:47Z)
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+Requirement change: cosmetic: build target set to local, Compose stays the run target (2026-12-09T01:44:29Z)

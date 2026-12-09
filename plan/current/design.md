@@ -34,7 +34,7 @@
   - Database, ORM, IaC, and cloud: none
   - Compute: Docker Compose
   - CI: GitHub Actions
-  - Build target: docker
+  - Build target: local (Docker Compose is the run target. See ADR-0004.)
 - Components:
   - `board-model`: the Yjs document schema and pure sticky operations.
   - `sync-server`: the Hocuspocus server that relays canvas documents by id.
