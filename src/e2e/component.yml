@@ -1,0 +1,115 @@
+id: "e2e"
+name: "End-to-End and Performance Suites"
+feature: "0000003-infinite-canvas"
+version: "0.3.0"
+status: "active"
+type: "component-pack"
+domain: "canvas"
+summary: "Runs the browser tests and the performance suites against the sync server and the canvas page."
+systemContext: "A test-only package. It starts sync-server and canvas-web, drives browsers against them, and owns the performance baseline. No runtime path depends on it."
+
+responsibilities:
+  - "Run the Playwright end-to-end tests with two browser clients"
+  - "Seed a canvas with 2,000 stickies through a Hocuspocus provider"
+  - "Run the GPU suite that writes a frame-rate report for a MacBook"
+  - "Run the CI suite that gates normalised frame time and sync latency against the baseline"
+  - "Own the performance baseline file src/e2e/perf/baseline/ci-baseline.json"
+
+exceptions:
+  - "Shipping code to any runtime image"
+  - "Changing canvas or sync behaviour to make a suite pass"
+  - "Owning canvas documents"
+
+purpose:
+  notResponsibleFor:
+    - "Shipping code to any runtime image"
+    - "Changing canvas or sync behaviour to make a suite pass"
+    - "Owning canvas documents"
+
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+
+contract:
+  apiSpec: ""
+  inputs:
+    - name: "Hocuspocus WebSocket on port 1240"
+      type: "event"
+      description: "Yjs updates that the seed script and the sync latency suite send to sync-server"
+    - name: "Canvas page on port 5180"
+      type: "http"
+      description: "Built canvas-web page at /c/{canvasId}?perf=1, driven by Playwright"
+  outputs:
+    - name: "perf-report/gpu-report.json and gpu-report.md"
+      type: "event"
+      description: "GPU suite report with the renderer, per-phase frame and render figures, and a pass or fail line"
+    - name: "perf-report/ci-report.json and ci-report.md"
+      type: "event"
+      description: "CI suite report with each metric, its baseline, the ratio, and pass or fail"
+  consumedBy: []
+  consumes:
+    - "board-model"
+    - "sync-server"
+    - "canvas-web"
+  breakingChangePolicy: "requires-adr"
+
+data:
+  ownsData: true
+  dataContract: "src/e2e/docs/data-contract.md"
+  tables: []
+  schemaVersion: "0.1.0"
+  migrationPath: "src/e2e/docs/migrations/"
+
+scope:
+  inScope:
+    - "Playwright end-to-end tests for sync and canvas behaviour"
+    - "The seed script for 2,000 stickies"
+    - "The shared pan, zoom, and sync scenario"
+    - "The GPU suite and its report"
+    - "The CI suite, its gate, and the baseline file"
+  outOfScope:
+    - "Unit tests of canvas-web and board-model (in those packages)"
+    - "Deployment checks (CI job in .github/workflows/ci.yml)"
+  deferred:
+    - "Sync under injected delay (roadmap row 6)"
+
+risk:
+  level: "medium"
+  items:
+    - "E2E-R1: the CI gate fails on runner noise (medium likelihood)"
+    - "E2E-R2: the agent cannot run the GPU suite on a MacBook, so its frame-rate result stays unverified in CI"
+
+quality:
+  testCoverage:
+    unit: 7
+    integration: 0
+    e2e: 10
+  techDebt: []
+  quirks:
+    - "Q-1: headless frame intervals stop at the 16.7 ms display cap, so the CI gate uses render time"
+    - "Q-2: the performance suites serve the production build on ports 1240 and 5180, so they never clash with the test ports 1234 and 5173"
+
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "greenfield"
+  domainKnowledgePath: "plan/current"
+
+metadata:
+  createdAt: "2026-12-09T03:35:16Z"
+  updatedAt: "2026-12-09T03:35:16Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

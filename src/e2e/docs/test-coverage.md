@@ -1,0 +1,34 @@
+---
+title: "Test Coverage: E2E and Performance Suites"
+summary: "The tests that the e2e package holds and what each one covers."
+status: "active"
+version: "0.3.0"
+---
+# Test Coverage - E2E and Performance Suites
+
+**Component:** e2e
+
+## Vitest (`pnpm test`)
+
+| File | Tests | Covers |
+|------|-------|--------|
+| `src/e2e/perf/seed.test.ts` | 2 | Seeds 2,000 stickies with 250 of each kind, and rejects invalid options with a `RangeError` |
+| `src/e2e/perf/gate.test.ts` | 1 | Passes at 1.10x, fails at 1.11x, passes at 0.8x, and rejects a bad baseline |
+| `src/e2e/perf/report.test.ts` | 4 | Median, p95, mean fps, and a software renderer that fails the report |
+
+## Playwright end-to-end (`pnpm test:e2e`)
+
+| File | Tests | Covers |
+|------|-------|--------|
+| `src/e2e/tests/two-clients.spec.ts` | 1 | A sticky reaches the other client in both directions |
+| `src/e2e/tests/shared-changes.spec.ts` | 5 | A kind, an edit, a move, and a delete reach the other client. A concurrent delete and edit converge. |
+| `src/e2e/tests/pan-zoom.spec.ts` | 4 | Wheel pan and zoom, drag pan on empty canvas but not on a sticky, and the render measure with and without `?perf=1` |
+
+## Performance suites (not run by `pnpm test:e2e`)
+
+| File | Tests | Covers |
+|------|-------|--------|
+| `src/e2e/perf/gpu.perf.ts` | 1 | `pnpm perf:gpu`: three phases and the report verdict |
+| `src/e2e/perf/ci.perf.ts` | 1 | `pnpm perf:ci`: five runs, the gate, and the report |
+
+The performance suites check frame time against a threshold, so they have no separate unit tests for the frame figures. The report helpers have Vitest coverage.

@@ -1,0 +1,74 @@
+---
+title: "Interface Contract: E2E and Performance Suites"
+summary: "The commands, scripts, seed API, shared scenario, and gate functions of the e2e package."
+status: "active"
+version: "0.3.0"
+---
+# Interface Contract - E2E and Performance Suites
+
+**Component:** e2e
+**Package:** `@event-storming/e2e`
+
+## Commands
+
+Run each command from the repository root.
+
+| Command | Runs | Output |
+|---------|------|--------|
+| `pnpm test:e2e` | Playwright tests in `src/e2e/tests`, with two clients | Playwright report |
+| `pnpm test` | Vitest tests in `src/e2e/perf/*.test.ts` (the root test script runs them) | Vitest report |
+| `pnpm perf:gpu` | `playwright test -c perf/gpu.config.ts`: headed Chromium with GPU flags | `src/e2e/perf-report/gpu-report.json` and `gpu-report.md` |
+| `pnpm perf:ci` | `playwright test -c perf/ci.config.ts`: headless Chromium with SwiftShader | `src/e2e/perf-report/ci-report.json` and `ci-report.md` |
+| `PERF_UPDATE_BASELINE=1 pnpm perf:ci` | The CI suite with the comparison skipped | Rewrites `src/e2e/perf/baseline/ci-baseline.json` |
+| `pnpm perf:ci --update-baseline` | Same as the environment variable | Same as above |
+
+Both performance commands exit non-zero on a fail. The GPU command also exits non-zero on a software renderer.
+
+## Ports
+
+| Port | Used by |
+|------|---------|
+| 1234 and 5173 | `pnpm test:e2e` (sync server and dev page) |
+| 1240 | Performance suites: sync server, `SYNC_URL` in `scenario.ts` |
+| 5180 | Performance suites: `vite preview` of the production build |
+
+## Seed API
+
+`seedCanvas(options)` in `src/e2e/perf/seed.ts`
+
+| Option | Type | Rule |
+|--------|------|------|
+| `url` | string | WebSocket URL of the sync server |
+| `canvasId` | string | Matches `^[a-z0-9-]{1,64}$`. Otherwise it throws a `RangeError`. |
+| `count` | integer | From 1 to 10,000. Otherwise it throws a `RangeError`. |
+| `columns` | integer | From 1 to 200. Otherwise it throws a `RangeError`. |
+
+The function validates first and writes nothing on failure. It waits for the initial sync, adds every sticky in one Yjs transaction with `addSticky`, waits for the server to acknowledge, then destroys the provider. The kinds cycle through all eight. Stickies sit on a grid of 240 by 200 pixels from an origin of 40.
+
+## Shared scenario
+
+`src/e2e/perf/scenario.ts` exports the functions that both suites use.
+
+| Export | Contract |
+|--------|----------|
+| `runScenario(browser, canvasId)` | Seeds 2,000 stickies, then runs the phases `pan-100`, `zoom-sweep`, and `pan-25`. Returns `renderer`, `calibrationMs`, and one `PhaseSamples` per phase with `frameIntervals`, `renderDurations`, and `zoomLabel`. |
+| `measureSyncLatency(browser, samples)` | Opens two contexts on one canvas and returns the latency of each sample in milliseconds |
+| `openCanvas(page, canvasId)` | Opens `/c/{canvasId}?perf=1` and waits for "Connected" |
+| `calibrate(page)` | Times a fixed CPU loop in the page. Returns the median of five runs. |
+| `readRenderer(page)` | Returns the unmasked WebGL renderer string |
+| `newCanvasId(prefix)` | Returns a random canvas id that matches the id rule |
+
+The scenario reads the page contract. It uses the "Zoom level" output, the "Stickies" list, the "Sticky text" box, and the "Add sticky" button. It also reads the `.sticky-scene canvas` element.
+
+## Gate and reports
+
+| Export | File | Contract |
+|--------|------|----------|
+| `compareToBaseline(current, baseline, tolerance = 0.1)` | `src/e2e/perf/gate.ts` | Returns `{ pass, results }`. Each metric passes at a ratio of 1.10 or below. It throws on an invalid baseline value. |
+| `buildGpuReport`, `renderGpuMarkdown` | `src/e2e/perf/report.ts` | Pass needs a mean of 58 fps or more and a p95 frame interval of 20 ms or less in each phase. A software renderer fails the report. |
+| `buildCiReport`, `renderCiMarkdown` | `src/e2e/perf/report.ts` | Lists `normalisedFrameTime` and `syncLatencyMs` with baseline, ratio, and pass. With the update flag it reports "BASELINE UPDATED". |
+| `median`, `p95`, `meanFps`, `isSoftwareRenderer` | `src/e2e/perf/report.ts` | Pure helpers used by both reports |
+
+## Baseline file
+
+The CI suite reads `src/e2e/perf/baseline/ci-baseline.json` and fails with a named error when the file is missing, larger than 4,096 bytes, or invalid. The fields are in `data-contract.md`.

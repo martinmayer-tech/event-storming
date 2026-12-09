@@ -9,6 +9,7 @@
 | `board-model` | component-pack | active | no | [purpose](../src/board-model/docs/purpose.md) |
 | `sync-server` | microservice | active | yes, canvas documents | [purpose](../src/sync-server/docs/purpose.md) |
 | `canvas-web` | microfrontend | active | no | [purpose](../src/canvas-web/docs/purpose.md) |
+| `e2e` | component-pack | active | yes, the performance baseline | [purpose](../src/e2e/docs/purpose.md) |
 
 Each component keeps its manifest at `src/{component-id}/component.yml` and its docs at `src/{component-id}/docs/`.
 
@@ -16,6 +17,5 @@ Each component keeps its manifest at `src/{component-id}/component.yml` and its 
 
 | Package | Kind | Covers |
 |---------|------|--------|
-| `src/e2e` | Playwright end-to-end suite | `sync-server` and `canvas-web` with two browser clients: adds, kinds, edits, moves, and deletes |
-
-The `src/e2e` package holds tests only. It is not a component and has no manifest.
+| `src/e2e` | Playwright end-to-end suite | `sync-server` and `canvas-web` with two browser clients: adds, kinds, edits, moves, deletes, and pan and zoom |
+| `src/e2e` | Performance suites | `pnpm perf:gpu` on a MacBook GPU and `pnpm perf:ci` against the stored baseline |
