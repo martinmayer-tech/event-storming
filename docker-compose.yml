@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: src/sync-server/Dockerfile
     ports:
-      - "1234:1234"
+      - "127.0.0.1:1234:1234"
     restart: unless-stopped
 
   canvas-web:
@@ -12,7 +12,7 @@ services:
       context: .
       dockerfile: src/canvas-web/Dockerfile
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     depends_on:
       sync-server:
         condition: service_healthy
