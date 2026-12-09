@@ -9,6 +9,7 @@ sections:
   - "System Summary"
   - "Components"
   - "Communication Patterns"
+  - "Access Control"
   - "View and Rendering"
   - "Performance Suites"
   - "Data Ownership"
