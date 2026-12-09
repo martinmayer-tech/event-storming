@@ -15,9 +15,9 @@ version: "0.3.0"
 As a facilitator, I move around a map of 2,000 stickies, so that the motion stays smooth.
 
 ## Functional Requirements
-- The pure helper `src/canvas-web/src/sceneCulling.ts` imports nothing from PixiJS. It exports `isVisible(rect, bounds)`.
+- The pure helper `src/canvas-web/src/sceneCulling.ts` imports nothing from PixiJS. It exports `isVisible(rect, bounds, scale)`, `labelsVisible(scale)`, and `CULL_MARGIN`.
 - `isVisible` takes the canvas-space bounding box of a sticky and the `visibleRect(view, width, height)` of `viewport.ts` from REQ-001. It returns true when the two overlap.
-- `isVisible` widens the visible rectangle by a margin of 100 screen pixels. It divides the margin by the view scale, so the margin covers 100 pixels at every zoom.
+- `isVisible` widens the visible rectangle by `CULL_MARGIN`, 100 screen pixels. It divides the margin by the `scale` argument, so the margin covers 100 pixels at every zoom.
 - `StickyScene` sets `visible = false` on each sticky node outside the widened rectangle. It runs this check after every view change and every document change.
 - `sceneCulling.ts` exports `LABEL_MIN_SCALE = 0.5`. Below this scale the scene hides both text labels of every sticky and draws the shape only. At or above it, the scene shows both labels again.
 - Shapes keep their kind colour and size at every zoom. The Hotspot keeps its diamond outline. Colour never serves as the only cue, even without labels.

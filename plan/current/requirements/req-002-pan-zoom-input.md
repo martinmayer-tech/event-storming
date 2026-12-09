@@ -25,7 +25,7 @@ As a facilitator, I pan and zoom with a mouse, trackpad, or buttons, so that I r
 - `CanvasPage` shows a group labelled "Zoom" with the buttons "Zoom out", "Zoom in", and "Reset view".
 - "Zoom in" zooms by 1.25 about the centre of the canvas area. "Zoom out" zooms by 1/1.25 about the same point.
 - "Reset view" sets the view to `DEFAULT_VIEWPORT`.
-- An `<output>` labelled "Zoom level" shows the scale as a rounded percentage, such as "100%".
+- An `<output>` labelled "Zoom level" shows the scale as a rounded percentage, such as "100%". It takes `role="note"`, so the connection status stays the only `status` role on the page.
 - "Zoom in" disables at `MAX_SCALE`. "Zoom out" disables at `MIN_SCALE`.
 - If PixiJS fails to start, the three zoom buttons stay disabled and the sticky list keeps working.
 
