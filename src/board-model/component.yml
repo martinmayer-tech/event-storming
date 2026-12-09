@@ -1,7 +1,7 @@
 id: "board-model"
 name: "Board Model"
-feature: "0000004-persistence-export"
-version: "0.4.0"
+feature: "0000006-sync-resilience"
+version: "0.6.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -91,6 +91,7 @@ scope:
     - "Provide the only functions that write stickies"
     - "Define the sticky kind ids, update, and delete (ADR-0007)"
     - "Define the canvas JSON format version 1, with export, parse, and merge import (ADR-0012)"
+    - "Document the Yjs merge rules and prove convergence over 100 fixed seeds (ADR-0018)"
   outOfScope:
     - "Network transport and rendering"
     - "Reading a file from disk or saving one, which canvas-web does"
@@ -107,11 +108,13 @@ risk:
 
 quality:
   testCoverage:
-    unit: 49
+    unit: 167
     integration: 0
     e2e: 0
   techDebt: []
-  quirks: []
+  quirks:
+    - "Q-1: a same-field conflict resolves by Yjs client id, not by time"
+    - "Q-2: a delete wins over a concurrent move or edit"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -120,7 +123,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T05:25:00Z"
+  updatedAt: "2026-12-09T22:30:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"
