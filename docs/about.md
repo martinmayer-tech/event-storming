@@ -1,5 +1,5 @@
 ---
-version: "0.2.0"
+version: "0.3.0"
 feature: "0000001-walking-skeleton"
 updated: "09 DEC 2026"
 ---
@@ -10,6 +10,6 @@ updated: "09 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.2.0` |
+| Version | `0.3.0` |
 | Last feature | `0000001-walking-skeleton` |
 | Updated | `09 DEC 2026` |
