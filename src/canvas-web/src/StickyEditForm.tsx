@@ -1,13 +1,11 @@
 import {
   MAX_STICKY_TEXT_LENGTH,
-  STICKY_KINDS,
-  isStickyKind,
   type Sticky,
   type StickyKind,
   type StickyPatch,
 } from "@event-storming/board-model";
 import { useId, useState, type FormEvent } from "react";
-import { STICKY_STYLES } from "./stickyStyles";
+import { KindSelect } from "./KindSelect";
 
 type StickyEditFormProps = {
   sticky: Sticky;
@@ -65,21 +63,7 @@ export function StickyEditForm({ sticky, onSave, onCancel }: StickyEditFormProps
         onChange={(event) => setText(event.target.value)}
       />
       <label htmlFor={`${id}-kind`}>Kind</label>
-      <select
-        id={`${id}-kind`}
-        value={kind}
-        onChange={(event) => {
-          if (isStickyKind(event.target.value)) {
-            setKind(event.target.value);
-          }
-        }}
-      >
-        {STICKY_KINDS.map((option) => (
-          <option key={option} value={option}>
-            {STICKY_STYLES[option].name}
-          </option>
-        ))}
-      </select>
+      <KindSelect id={`${id}-kind`} value={kind} onChange={setKind} />
       <label htmlFor={`${id}-x`}>X</label>
       <input
         id={`${id}-x`}

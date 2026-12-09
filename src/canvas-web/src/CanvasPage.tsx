@@ -1,10 +1,8 @@
 import {
   DEFAULT_STICKY_KIND,
   MAX_STICKY_TEXT_LENGTH,
-  STICKY_KINDS,
   addSticky,
   deleteSticky,
-  isStickyKind,
   listStickies,
   updateSticky,
   type Sticky,
@@ -15,9 +13,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CanvasSession, ConnectionStatus } from "./session";
 import type { Point } from "./dragHandler";
 import { KindLegend } from "./KindLegend";
+import { KindSelect } from "./KindSelect";
 import { StickyEditForm } from "./StickyEditForm";
 import { StickyScene } from "./StickyScene";
-import { STICKY_STYLES, styleForKind } from "./stickyStyles";
+import { styleForKind } from "./stickyStyles";
 
 type CanvasPageProps = {
   canvasId: string;
@@ -102,21 +101,7 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
       </header>
       <form className="add-sticky" onSubmit={handleSubmit}>
         <label htmlFor="sticky-kind">Sticky kind</label>
-        <select
-          id="sticky-kind"
-          value={kind}
-          onChange={(event) => {
-            if (isStickyKind(event.target.value)) {
-              setKind(event.target.value);
-            }
-          }}
-        >
-          {STICKY_KINDS.map((option) => (
-            <option key={option} value={option}>
-              {STICKY_STYLES[option].name}
-            </option>
-          ))}
-        </select>
+        <KindSelect id="sticky-kind" value={kind} onChange={setKind} />
         <label htmlFor="sticky-text">Sticky text</label>
         <input
           id="sticky-text"
