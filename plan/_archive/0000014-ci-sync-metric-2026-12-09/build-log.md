@@ -82,9 +82,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T04:55:11Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T04:58:42Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `211` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -93,3 +93,39 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Verified: CI on e041aec passed all checks. Node sync median 1.025 ms on the runner, ratio 1.413 inside the 1 ms floor. (2026-12-09T04:55:11Z)
 - Rework: REQ-001 (U1): sync baseline from the CI runner (2026-12-09T04:55:11Z)
+- Verified: CI on 99a8298 passed all checks with the CI sync baseline. (2026-12-09T04:58:42Z)
+- Security: test harness only. Inputs validated. No finding. (2026-12-09T04:58:42Z)
+- Complete: P3 (2026-12-09T04:58:42Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T04:58:42Z` |
+| End | `2026-12-09T04:58:42Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-09T04:58:42Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `11` |
+| Total wall clock (s) | `687` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
