@@ -101,3 +101,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2 (code, primary, high, 2026-12-09T05:19:38Z)
 - RED: U3 (code, 2026-12-09T05:19:54Z)
 - Tests run: REQ-001, REQ-002: src/sync-server/test/storage.test.ts, main.test.ts, sync-server.test.ts, 16 passed. Store delay about 529 ms. (2026-12-09T05:19:56Z) (2026-12-09T05:19:56Z)
+- RED: U4 (config, 2026-12-09T05:20:06Z)
+- GREEN: U3 (2026-12-09T05:20:16Z)
+- Done: U3 (code, primary, medium, 2026-12-09T05:20:25Z)
+- Tests run: REQ-003, REQ-004: src/canvas-web/test/canvas-json-controls.test.tsx and the canvas-web suite, 50 passed (2026-12-09T05:20:37Z) (2026-12-09T05:20:37Z)
