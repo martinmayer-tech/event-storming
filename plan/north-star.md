@@ -14,6 +14,18 @@ Build an infinite canvas web application for real-time interaction between multi
 ## Limits
 
 - Do not end the turn while a `planned` or `active` roadmap row remains.
+- Use this stack. Raise a north-star conflict before you swap any part of it.
+  - **Language:** TypeScript across the frontend, server and agent API.
+  - **Frontend:** React with Vite.
+  - **Canvas:** PixiJS (WebGL) or Konva. Record the choice in an ADR.
+  - **Sync:** Yjs as the CRDT.
+  - **Sync server:** Hocuspocus on Node.js.
+  - **Storage:** PostgreSQL.
+  - **Auth:** OpenID Connect for humans. Scoped, revocable tokens for agents.
+  - **Agent API:** REST and WebSocket, plus an MCP server for agents.
+  - **Tests:** Vitest for unit and integration tests. Playwright for end-to-end tests.
+  - **Run and CI:** Docker Compose for local runs. GitHub Actions for CI.
+- Do not use tldraw or other whiteboard SDKs with restrictive production licences.
 
 ## Quality bar
 
