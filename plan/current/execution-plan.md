@@ -163,6 +163,8 @@ Each test goes RED before its code goes GREEN. A test that pins behaviour the co
 - `link-state.test.ts`: the unsynced change count counts local Yjs transactions since the server last acknowledged a sync. It falls to 0 on the next acknowledgement.
 - `link-state.test.ts`: the provider gets a 5 s backoff cap and a 10 s dead-link timeout.
 - `link-state.test.ts`: the browser `online` event starts a reconnect at once.
+- `link-state.test.ts`: the session updates an awareness `heartbeat` field every 4 s, so the 10 s dead-link timeout never drops a healthy idle link (ADR-0016).
+- `sync-server.test.ts` (U2 reads only): a provider that sends awareness gets its own state echoed back. If not, U2 falls back to a stateless ping answered in `onStateless`.
 - `canvas-page.test.tsx`: the status line shows Reconnecting or Offline with the unsynced count. Connected stays exactly `Connected`.
 - `canvas-page.test.tsx`: an `invalid-token` refusal keeps the canvas mounted and editable while renewal runs.
 
