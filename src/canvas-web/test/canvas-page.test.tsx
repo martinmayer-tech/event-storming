@@ -57,6 +57,13 @@ function stickiesList(): HTMLElement {
   return screen.getByRole("list", { name: "Stickies" });
 }
 
+/** The "Kind: text" label of each item, without its Edit and Delete buttons. */
+function stickyLabels(): string[] {
+  return within(stickiesList())
+    .getAllByRole("listitem")
+    .map((item) => item.querySelector(".sticky-label")?.textContent ?? "");
+}
+
 afterEach(() => {
   cleanup();
 });
@@ -78,8 +85,7 @@ describe("req-003-canvas-page", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add sticky" }));
 
-    const items = within(stickiesList()).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toContain("Domain event: Order placed");
+    expect(stickyLabels()).toContain("Domain event: Order placed");
     expect(listStickies(session.doc).map((sticky) => sticky.text)).toEqual([
       "Order placed",
     ]);
@@ -106,7 +112,6 @@ describe("req-003-canvas-page", () => {
       addSticky(session.doc, { text: "Payment taken", x: 40, y: 80 });
     });
 
-    const items = within(stickiesList()).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(["Domain event: Payment taken"]);
+    expect(stickyLabels()).toEqual(["Domain event: Payment taken"]);
   });
 });

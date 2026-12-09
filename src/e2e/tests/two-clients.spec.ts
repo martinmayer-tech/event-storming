@@ -15,8 +15,12 @@ async function addSticky(page: Page, text: string): Promise<void> {
   await page.getByRole("button", { name: "Add sticky" }).click();
 }
 
+/** The "Kind: text" label of each list item, without its buttons. */
 function stickies(page: Page) {
-  return page.getByRole("list", { name: "Stickies" }).getByRole("listitem");
+  return page
+    .getByRole("list", { name: "Stickies" })
+    .getByRole("listitem")
+    .locator(".sticky-label");
 }
 
 test.describe("req-004-two-client-e2e", () => {

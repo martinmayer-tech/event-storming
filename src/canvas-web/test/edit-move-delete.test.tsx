@@ -56,7 +56,13 @@ function renderWith(...stickies: Array<Parameters<typeof addSticky>[1]>): {
   added: Sticky[];
 } {
   const session = createSession();
-  const added = stickies.map((input) => addSticky(session.doc, input));
+  // Each sticky gets its own creation time, so list order is the given order.
+  const clock = vi.spyOn(Date, "now");
+  const added = stickies.map((input, index) => {
+    clock.mockReturnValue(1_000 + index);
+    return addSticky(session.doc, input);
+  });
+  clock.mockRestore();
   render(<CanvasPage canvasId="edit-canvas" session={session} />);
   return { session, added };
 }

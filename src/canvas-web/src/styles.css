@@ -98,9 +98,25 @@ button {
 }
 
 .sticky-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
   border-left: 0.5rem solid transparent;
   padding-left: 0.5rem;
   margin-bottom: 0.25rem;
+}
+
+.edit-sticky {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex-basis: 100%;
+}
+
+.edit-sticky input[type="number"] {
+  width: 6rem;
 }
 
 .sticky-kind {

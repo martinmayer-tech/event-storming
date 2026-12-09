@@ -43,7 +43,7 @@ function stickyItems(): string[] {
   const list = screen.getByRole("list", { name: "Stickies" });
   return within(list)
     .queryAllByRole("listitem")
-    .map((item) => item.textContent ?? "");
+    .map((item) => item.querySelector(".sticky-label")?.textContent ?? "");
 }
 
 function kindPicker(): HTMLSelectElement {

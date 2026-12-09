@@ -1,6 +1,13 @@
 import type { Sticky } from "@event-storming/board-model";
-import { Application, Container, Graphics, Text } from "pixi.js";
+import {
+  Application,
+  Container,
+  Graphics,
+  Text,
+  type FederatedPointerEvent,
+} from "pixi.js";
 import { useEffect, useRef, useState } from "react";
+import { createDragHandler, type DragHandler, type Point } from "./dragHandler";
 import {
   STICKY_TEXT_COLOUR,
   styleForKind,
@@ -28,6 +35,8 @@ const STICKY_TEXT_STYLE = {
 
 type StickySceneProps = {
   stickies: Sticky[];
+  /** Writes the end position of a drag. */
+  onMove?: (id: string, position: Point) => void;
 };
 
 /** The drawn sticky, its shape, and its labels, kept so updates reuse them. */
@@ -39,11 +48,12 @@ type StickyNode = {
   style: StickyStyle;
 };
 
-/** A started PixiJS app with the layer and the nodes drawn on it. */
+/** A started PixiJS app with the layer, the nodes drawn on it, and the drag. */
 type Scene = {
   app: Application;
   layer: Container;
   nodes: Map<string, StickyNode>;
+  drag: DragHandler;
 };
 
 /** The bounding box of a shape turned about its centre. */
@@ -92,9 +102,14 @@ function applyStyle(entry: StickyNode, style: StickyStyle): void {
   entry.style = style;
 }
 
-function drawSticky(sticky: Sticky): StickyNode {
+function drawSticky(sticky: Sticky, { layer, drag }: Scene): StickyNode {
   const entry: StickyNode = {
-    node: new Container({ x: sticky.x, y: sticky.y }),
+    node: new Container({
+      x: sticky.x,
+      y: sticky.y,
+      eventMode: "static",
+      cursor: "grab",
+    }),
     shape: new Graphics(),
     kindLabel: new Text({ text: "", style: KIND_LABEL_STYLE }),
     label: new Text({ text: sticky.text, style: STICKY_TEXT_STYLE }),
@@ -102,11 +117,22 @@ function drawSticky(sticky: Sticky): StickyNode {
   };
   applyStyle(entry, entry.style);
   entry.node.addChild(entry.shape, entry.kindLabel, entry.label);
+  entry.node.on("pointerdown", (event: FederatedPointerEvent) => {
+    if (event.button !== 0) {
+      return;
+    }
+    const { node } = entry;
+    drag.start(sticky.id, { x: node.x, y: node.y }, layer.toLocal(event.global));
+    node.cursor = "grabbing";
+  });
   return entry;
 }
 
-function updateSticky(entry: StickyNode, sticky: Sticky): void {
-  entry.node.position.set(sticky.x, sticky.y);
+/** Updates a drawn sticky. A sticky under drag keeps its local position. */
+function updateSticky(entry: StickyNode, sticky: Sticky, dragged: boolean): void {
+  if (!dragged) {
+    entry.node.position.set(sticky.x, sticky.y);
+  }
   const style = styleForKind(sticky.kind);
   if (entry.style !== style) {
     applyStyle(entry, style);
@@ -117,15 +143,16 @@ function updateSticky(entry: StickyNode, sticky: Sticky): void {
 }
 
 /** Adds, updates and removes nodes so the layer matches the stickies. */
-function syncScene({ layer, nodes }: Scene, stickies: Sticky[]): void {
+function syncScene(scene: Scene, stickies: Sticky[]): void {
+  const { layer, nodes, drag } = scene;
   const seen = new Set<string>();
   stickies.forEach((sticky, index) => {
     seen.add(sticky.id);
     let entry = nodes.get(sticky.id);
     if (entry) {
-      updateSticky(entry, sticky);
+      updateSticky(entry, sticky, drag.activeId() === sticky.id);
     } else {
-      entry = drawSticky(sticky);
+      entry = drawSticky(sticky, scene);
       nodes.set(sticky.id, entry);
     }
     // Keep draw order equal to list order.
@@ -139,10 +166,44 @@ function syncScene({ layer, nodes }: Scene, stickies: Sticky[]): void {
   }
 }
 
+/**
+ * Moves the dragged node with the pointer and ends the drag on pointer up.
+ * The stage covers the whole screen, so a drag keeps going past its node.
+ */
+function listenForDrag(scene: Scene): void {
+  const { app, layer, nodes, drag } = scene;
+  app.stage.eventMode = "static";
+  app.stage.hitArea = app.screen;
+  app.stage.on("pointermove", (event: FederatedPointerEvent) => {
+    const position = drag.move(layer.toLocal(event.global));
+    if (position) {
+      nodes.get(position.id)?.node.position.set(position.x, position.y);
+    }
+  });
+  const endDrag = (event: FederatedPointerEvent) => {
+    const id = drag.activeId();
+    if (id === null) {
+      return;
+    }
+    const entry = nodes.get(id);
+    if (entry) {
+      entry.node.cursor = "grab";
+    }
+    drag.end(layer.toLocal(event.global));
+  };
+  app.stage.on("pointerup", endDrag);
+  app.stage.on("pointerupoutside", endDrag);
+}
+
 /** Draws the stickies with PixiJS. Renders nothing if WebGL is unavailable. */
-export function StickyScene({ stickies }: StickySceneProps) {
+export function StickyScene({ stickies, onMove }: StickySceneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
+  const onMoveRef = useRef(onMove);
+
+  useEffect(() => {
+    onMoveRef.current = onMove;
+  }, [onMove]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -164,7 +225,12 @@ export function StickyScene({ stickies }: StickySceneProps) {
         container.appendChild(pixi.canvas);
         const layer = new Container();
         pixi.stage.addChild(layer);
-        setScene({ app: pixi, layer, nodes: new Map() });
+        const drag = createDragHandler((id, position) =>
+          onMoveRef.current?.(id, position),
+        );
+        const started: Scene = { app: pixi, layer, nodes: new Map(), drag };
+        listenForDrag(started);
+        setScene(started);
       })
       .catch((error: unknown) => {
         console.warn("PixiJS could not start; the sticky list remains.", error);
