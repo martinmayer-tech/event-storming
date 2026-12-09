@@ -144,3 +144,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001 to REQ-006: src/e2e/tests/access.spec.ts, 5 passed through Keycloak. The spec predates U3, but no run showed it red. (2026-12-09T06:18:38Z)
 - Done: U6 (test, primary, medium, 2026-12-09T06:19:07Z)
 - Tests run: U6: src/e2e Vitest 25 passed. Playwright existing specs 22 of 22 passed over two repeats. (2026-12-09T06:19:07Z)
+- RED: U8 (2026-12-09T06:28:51Z)
+- GREEN: U8 (2026-12-09T06:29:00Z)
+- Done: U8 (docs, primary, medium, 2026-12-09T06:29:00Z)
