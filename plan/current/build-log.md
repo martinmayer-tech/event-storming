@@ -144,3 +144,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-004 (U1): S-001, one import transaction of 10,000 stickies exceeds the 1 MiB server message cap (2026-12-09T05:29:08Z) (2026-12-09T05:29:08Z)
 - Accepted: all 11 criteria verified in the running app. No critical or high finding. CI green on PR #5. (2026-12-09T05:35:17Z)
 - Complete: P3 (2026-12-09T05:35:17Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T05:35:23Z` |
+| End | `2026-12-09T05:35:35Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `12` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 2. S-001 import batches, and the REQ-001 AC-3 event name. (2026-12-09T05:35:35Z)
+- Complete: P4 (2026-12-09T05:35:35Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `24` |
+| Total wall clock (s) | `1465` |
+| Total agents spawned | `12` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `4` |
+| Primary tier agent calls | `12` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |

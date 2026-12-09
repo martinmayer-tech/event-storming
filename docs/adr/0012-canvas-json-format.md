@@ -1,7 +1,7 @@
 ---
 title: "ADR 0012: Canvas JSON format and merge import"
 summary: "board-model owns a versioned JSON format for a canvas. Export runs in the browser, and import merges stickies by id after full validation."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.4.0"
 ---

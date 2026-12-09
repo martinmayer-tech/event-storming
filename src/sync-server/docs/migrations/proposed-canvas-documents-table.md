@@ -1,7 +1,7 @@
 ---
 title: "Migration proposal: canvas documents table"
 summary: "Creates the first PostgreSQL tables for canvas storage. Additive and non-destructive."
-status: "proposed"
+status: "applied"
 version: "0.4.0"
 ---
 # Migration proposal - canvas documents table

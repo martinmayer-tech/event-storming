@@ -1,7 +1,7 @@
 ---
 title: "ADR 0011: PostgreSQL canvas storage"
 summary: "The sync server stores each canvas as one row of Yjs state in PostgreSQL through the Hocuspocus database extension, with plain SQL migrations."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.4.0"
 ---
