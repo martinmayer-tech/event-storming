@@ -35,3 +35,36 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+P0 exchange (problem): Q: what does the skeleton prove? / A: two browsers on one canvas share a sticky in real time. Docker Compose and CI run the pinned stack (roadmap row 1).
+
+P0 exchange (stories): Q: who acts? / A: a facilitator adds a sticky, and a collaborator sees it. A developer runs the stack with one command (quality bar Docs).
+
+P0 exchange (acceptance): Q: what proves done? / A: unit convergence tests, a two-provider sync integration test, and a two-client Playwright test. CI runs lint, type checks, and tests (quality bar).
+
+P0 exchange (decomposition): Q: does the work fit the budget? / A: five requirements sized 2, 2, 4, 2, and 4 points fit the large budget of 14. `releaseSize: large` suits a greenfield skeleton (decomposition rules).
+
+P0 exchange (stack): Q: which canvas library? / A: PixiJS v8 for WebGL rendering at 2,000 elements. P1 records the ADR (north-star Limits).
+
+P0 exchange (stack): Q: repo layout? / A: pnpm workspace with components board-model, canvas-web, and sync-server under src/ (monorepo standards).
+
+P0 exchange (scope): Q: what stays out? / A: auth, persistence, sticky types, offline, agents, and performance suites follow in roadmap rows 2 to 11.
+
+P0 exchange (nfr): Q: measurable target? / A: a sticky from one client shows in a second client within 1 s. The 200 ms p95 target lands in row 6.
+
+P0 exchange (security): Q: auth and data class? / A: no auth until row 5. The sync server validates the canvas id and caps message size. Canvas content is internal, with no PII.
+
+P0 exchange (risks): Q: main risks? / A: Docker or WebGL may not run in CI. Headless Chromium uses SwiftShader. CI runs services as Node processes, with Compose checked by a build step.
+
+Scope Lock (happy path): A facilitator opens a canvas URL and adds a sticky. A second browser on that URL shows it within 1 s. [source: agent]
+
+Scope Lock (first-run path): A new canvas id opens an empty canvas. The server creates the shared document on first connect. [source: agent]
+
+Scope Lock (error path): If the sync server is down, the page shows a "disconnected" status and keeps local edits, which sync when it reconnects. [source: agent]
+
+Scope Lock (cross-session continuity): Canvas state lives in server memory only until row 4 adds PostgreSQL. A server restart loses it. Scope records this as deferred. [source: agent]
+
+Scope Lock, deferred: canvas survives a server restart (blocked until 0000004-persistence-export)
+
+Scope Lock complete. All four scenario paths captured.
+
