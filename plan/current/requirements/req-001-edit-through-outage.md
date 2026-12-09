@@ -23,7 +23,7 @@ As a facilitator, I keep editing during an outage and my edits merge afterwards,
 - The provider backs off at most 5 s between attempts. It treats a link with no message for 10 s as dead.
 - canvas-web reconnects at once on the browser `online` event.
 - The page shows one of three link states: **Connected**, **Reconnecting**, or **Offline** with the count of unsynced changes.
-- The unsynced change count is the number of local Yjs transactions since the server last acknowledged a sync. It returns to 0 after the server acknowledges.
+- The unsynced change count is the number of local Yjs transactions since the server last acknowledged a sync. It returns to 0 after the server acknowledges. The count covers transactions made since the page loaded. Edits that a reload restores from the local copy sync on reconnect but do not count.
 - After the link returns, the server holds every offline edit within 10 s.
 - Merge rules follow Yjs. A delete wins over a concurrent move or edit. Different fields of one sticky merge. One field changed on both sides resolves by Yjs client id.
 - Test: a Vitest integration test in sync-server cuts two Node clients from a real server through a proxy and checks the merge. Vitest unit tests cover the session module with a stubbed provider and a stubbed `UserManager`. Playwright cuts the link of one page.

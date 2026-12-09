@@ -18,7 +18,7 @@ version: "0.6.0"
 | Connected | The link state while the provider holds an open, synced WebSocket. The label reads exactly `Connected`. | online | canvas-web, e2e |
 | Reconnecting | The link state while the provider retries after a lost link, with backoff capped at 5 s | retrying | canvas-web |
 | Offline | The link state while the browser reports no network or the dead-link timeout has passed | disconnected | canvas-web |
-| Unsynced change | One local Yjs transaction since the server last acknowledged a sync. The page shows their count. | pending change | canvas-web |
+| Unsynced change | One local Yjs transaction since the server last acknowledged a sync. The page shows their count for transactions made since it loaded. | pending change | canvas-web |
 | Dead-link timeout | The 10 s without a message after which the provider treats a link as half-open and reconnects | message timeout | canvas-web |
 | Half-open link | A WebSocket that looks open to the client but carries no messages | stale link | canvas-web |
 | Token renewal | canvas-web fetches a fresh access token through oidc silent renewal when the current one has less than 30 s left, before it connects | silent renew | canvas-web |

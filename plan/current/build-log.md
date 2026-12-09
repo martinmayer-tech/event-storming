@@ -142,3 +142,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3 (code, inline, none, 2026-12-09T22:44:10Z)
 - Rework: REQ-002 (U3): sign-out now stops the session before it clears local copies, which closes security finding S-002 (2026-12-09T22:44:10Z)
 - Tests run: REQ-002: src/canvas-web 119 passed, offline.spec.ts and access.spec.ts 11 passed (2026-12-09T22:44:10Z)
+- Deviation: the unsynced count covers edits made since the page loaded, not edits restored from the local copy. REQ-001, ADR-0016, the glossary, and the README now say so (2026-12-09T22:44:33Z)

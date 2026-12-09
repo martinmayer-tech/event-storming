@@ -104,7 +104,7 @@ The page keeps working when the link to the sync server drops (ADR-0016, ADR-001
 | **Reconnecting** | The link dropped, and the page tries again |
 | **Offline** | A reconnect failed, or the browser reports no network |
 
-- Beside the state, the page counts the unsynced changes, such as "2 unsynced changes". The count falls to 0 when the server holds them.
+- Beside the state, the page counts the unsynced changes, such as "2 unsynced changes". The count falls to 0 when the server holds them. It counts changes made since the page loaded. After a reload, restored edits still sync but do not count.
 - The page retries at most 5 s apart, and at once when the browser comes back online. Edits reach the server within 10 s after the link returns.
 - The page renews the sign-in token before each reconnect. The sync server refuses an expired token at once.
 - The browser keeps a local copy of each canvas in IndexedDB, one per user and canvas. Unsynced edits survive a reload or a closed tab.

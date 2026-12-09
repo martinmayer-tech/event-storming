@@ -63,7 +63,7 @@ The y-protocols awareness checks every 3 s and renews the local state every 15 s
 - An outage and a renewed token no longer lead to a reload. The canvas stays mounted and editable for owners and editors.
 - `forbidden` and `origin` refusals keep their current behaviour.
 - `session.ts` reports three link states: `connected`, `reconnecting`, and `offline`. `reconnecting` covers the time from a lost link to the first failed retry, and `offline` covers later retries.
-- The page shows the link state and, in its own element, the count of unsynced changes. The count reads 0 while the link is up. The count is the number of local Yjs transactions since the server last acknowledged a sync.
+- The page shows the link state and, in its own element, the count of unsynced changes. The count reads 0 while the link is up. The count is the number of local Yjs transactions since the server last acknowledged a sync. It covers transactions made since the page loaded. Edits that a reload restores from the local copy sync on reconnect but do not count.
 
 ## Alternatives Considered
 
