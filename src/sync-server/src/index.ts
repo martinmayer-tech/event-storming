@@ -9,6 +9,27 @@ import {
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createPostgresStorage } from "./storage";
 
+export {
+  createMemoryAccessStore,
+  createPostgresAccessStore,
+  type AccessStore,
+  type AccessUser,
+  type CanvasAccess,
+  type Invite,
+  type InviteRole,
+  type Member,
+  type PutInviteResult,
+  type RemoveMemberResult,
+  type Role,
+} from "./access";
+export {
+  createTokenVerifier,
+  InvalidTokenError,
+  type TokenVerifier,
+  type TokenVerifierOptions,
+  type VerifiedToken,
+} from "./auth";
+
 export type LogEvent = Record<string, unknown>;
 export type Logger = (event: LogEvent) => void;
 
