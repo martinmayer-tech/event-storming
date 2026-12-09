@@ -110,3 +110,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4 (2026-12-09T05:21:58Z)
 - Done: U4 (config, inline, low, 2026-12-09T05:21:58Z)
 - Deviation: U4 also writes src/e2e/scripts/persist-check.ts and src/e2e/tsconfig.json for the Compose restart check. (2026-12-09T05:21:58Z)
+- Tests run: U4: the restart check against the local PostgreSQL passed. It wrote a sticky, restarted on SIGTERM, and read the sticky back. (2026-12-09T05:22:02Z) (2026-12-09T05:22:02Z)
+- docker compose build failed here, because the build container cannot reach the npm registry. The CI Compose job covers it. (2026-12-09T05:22:02Z)
