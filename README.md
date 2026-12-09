@@ -108,7 +108,7 @@ pnpm --filter @event-storming/canvas-web dev
 
 To run the sync server against a local PostgreSQL, set `DATABASE_URL` instead of `SYNC_STORAGE`. The server applies its SQL migrations at start-up.
 
-The storage tests need a PostgreSQL server. Point `TEST_DATABASE_URL` at a throwaway database, because the tests drop `canvas_documents` and `schema_migrations`:
+The storage tests need a PostgreSQL server. Point `TEST_DATABASE_URL` at a throwaway database, because the tests drop all five sync-server tables:
 
 ```sh
 TEST_DATABASE_URL=postgres://user:password@127.0.0.1:5432/eventstorming_test pnpm --filter @event-storming/sync-server test

@@ -17,7 +17,7 @@ As an owner, I share a canvas by email as editor or viewer and remove a member, 
 ## Functional Requirements
 - Components: sync-server for the read-only connection, and canvas-web for the viewer interface.
 - `onAuthenticate` sets `connectionConfig.readOnly = true` for a viewer. Hocuspocus then drops the viewer's document updates.
-- `onAuthenticate` returns the role to the client in its context, so canvas-web knows the role.
+- canvas-web learns read-only access from the `readonly` scope that Hocuspocus reports on authentication. It reads the caller's role from `GET .../members`.
 - canvas-web hides or disables create, edit, move, delete, and import for a viewer.
 - canvas-web shows a "View only" badge to a viewer. Export stays available.
 - A viewer still sees changes from other members live.

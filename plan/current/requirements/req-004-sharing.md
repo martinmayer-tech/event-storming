@@ -21,10 +21,17 @@ As an owner, I share a canvas by email as editor or viewer and remove a member, 
 - `PUT /api/v1/canvases/{canvasId}/invites/{email}` with body `{"role":"editor"|"viewer"}`: the owner invites an email. If the email already belongs to a member, the call changes that member's role.
 - `DELETE /api/v1/canvases/{canvasId}/invites/{email}`: the owner withdraws an invite.
 - `DELETE /api/v1/canvases/{canvasId}/members/{subject}`: the owner removes a member. The server refuses removal of the owner.
-- Status codes: 400 for invalid input, 401 for a missing or bad token, 403 for a non-owner or non-member, 404 for an unknown canvas.
+- Status codes:
+  - 400 for invalid input
+  - 401 for a missing or bad token
+  - 403 for a non-owner or non-member
+  - 404 for an unknown canvas, invite, or member
+  - 409 for a change to the owner
+  - 500 for a store failure
 - An invite turns into membership when a user opens the canvas with a matching email and `email_verified: true`. The server then deletes the invite.
 - A role change or a removal closes that member's open connections within 1 s.
-- canvas-web shows a **Share** panel to the owner. It holds an email field, a role select, an **Invite** button, and a member list with **Remove**.
+- canvas-web shows a **Share** panel to every member. It lists members and pending invites.
+- The owner also gets an email field, a role select, an **Invite** button, **Remove** for each member, and **Withdraw** for each invite.
 - The sync server logs one JSON line per membership change, such as `invite-added` and `member-removed`.
 - An OpenAPI 3.1 spec under `src/sync-server/docs/` describes the four endpoints.
 - Test: Vitest integration tests call the API with locally signed tokens. Playwright shares a canvas between two test users through Keycloak.
