@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing goes on through a lost link, and the browser keeps a local copy of each canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 

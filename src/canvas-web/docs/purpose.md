@@ -12,7 +12,7 @@ version: "0.6.0"
 
 ## Summary
 
-Canvas Web signs a person in, then renders and edits one canvas in the browser. It is the human client of the sync server. Editing goes on through a lost link, and unsynced edits survive a reload.
+Canvas Web signs a person in, then renders and edits one canvas in the browser. It is the human client of the sync server. Editing continues through a lost link, and unsynced edits survive a reload.
 
 ## Responsibilities
 

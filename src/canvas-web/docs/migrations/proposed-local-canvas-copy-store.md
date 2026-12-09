@@ -15,7 +15,7 @@ version: "0.6.0"
 
 ## Change
 
-canvas-web creates one IndexedDB database per subject and canvas, named `es-canvas:{subject}:{canvasId}`. y-indexeddb 9.0.12 owns its object stores:
+canvas-web creates one IndexedDB database per subject and canvas, named `es-canvas:{subject}:{canvasId}`. `y-indexeddb` 9.0.12 owns its object stores:
 
 | Store | Content |
 |-------|---------|

@@ -31,7 +31,7 @@ The P0 spike found three gaps in the reconnect path.
 
 The provider accepts `token` as a function that returns a promise. It calls the function on every connect.
 
-The y-protocols awareness renews the local state every 15 s, checked every 3 s. The provider counts that echo as a received message. An idle link can therefore go up to about 18 s without a message.
+The y-protocols awareness checks every 3 s and renews the local state every 15 s. The provider counts that echo as a received message. An idle link can therefore go up to about 18 s without a message.
 
 ## Decision
 
@@ -69,7 +69,7 @@ The y-protocols awareness renews the local state every 15 s, checked every 3 s. 
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Keep the 30 s tolerance and skip the expiry timer when `exp` has passed | Accepts slightly stale tokens | The server then serves a connection on an expired token | A token check must never pass an expired token |
+| Keep the 30 s tolerance and skip the expiry timer when `exp` has passed | Accepts tokens up to 30 s past `exp` | The server then serves a connection on an expired token | A token check must never pass an expired token |
 | Drop the clock tolerance entirely | One-line change | Small clock skew on `nbf` and `iat` refuses fresh tokens | Skew tolerance still has value for issue times |
 | Server closes with `token-expired` and the client renews on that reason | No server check change | The loop still runs until renewal lands, and each round opens a connection | An immediate refusal costs nothing and opens nothing |
 | Rely on `automaticSilentRenew` alone | No client change | A renewal timer that fires during the outage fails and never retries before the reconnect | The spike reproduced exactly that failure |
