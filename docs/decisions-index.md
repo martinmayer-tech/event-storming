@@ -10,7 +10,7 @@
 | [ADR-0002](adr/0002-canvas-library-pixijs.md) | Canvas library PixiJS | accepted |
 | [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas document schema and ownership | accepted |
 | [ADR-0004](adr/0004-workspace-and-ci-topology.md) | Workspace layout and CI topology | accepted |
-| [ADR-0005](adr/0005-pack-tests-path-check.md) | Run the pack suite only when a PR changes the pack | proposed |
+| [ADR-0005](adr/0005-pack-tests-path-check.md) | Run the pack suite only when a PR changes the pack | accepted |
 
 ## Status key
 

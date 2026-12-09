@@ -1,7 +1,7 @@
 ---
 title: "ADR 0005: Run the pack suite only when a PR changes the pack"
 summary: "The pack-tests CI job runs the pack suite only for PRs that change ravintio-north-star/."
-status: "proposed"
+status: "accepted"
 component: "workspace"
 version: "0.1.0"
 ---
