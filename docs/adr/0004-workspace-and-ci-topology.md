@@ -1,7 +1,7 @@
 ---
 title: "ADR 0004: Workspace layout and CI topology"
 summary: "A pnpm workspace holds one package per component. CI runs services as Node processes and builds the Compose images."
-status: "proposed"
+status: "accepted"
 component: "workspace"
 version: "0.1.0"
 ---

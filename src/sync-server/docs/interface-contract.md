@@ -8,7 +8,7 @@ version: "0.1.0"
 
 **Component:** sync-server
 **Package:** `@event-storming/sync-server`
-**API spec:** `plan/current/openapi-spec.yaml`
+**API spec:** `plan/_archive/0000001-walking-skeleton-2026-12-09/openapi-spec.yaml`
 
 ## Network
 

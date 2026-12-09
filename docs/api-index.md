@@ -19,4 +19,4 @@ The API has no version prefix. No public API exists for outside clients. The Web
 
 | Component | OpenAPI Spec |
 |-----------|-------------|
-| `sync-server` | [`plan/current/openapi-spec.yaml`](../plan/current/openapi-spec.yaml) covers `GET /health`. The WebSocket has no OpenAPI form. |
+| `sync-server` | [`plan/_archive/0000001-walking-skeleton-2026-12-09/openapi-spec.yaml`](../plan/_archive/0000001-walking-skeleton-2026-12-09/openapi-spec.yaml) covers `GET /health`. The WebSocket has no OpenAPI form. |

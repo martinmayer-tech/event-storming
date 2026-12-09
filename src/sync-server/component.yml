@@ -38,7 +38,7 @@ stack:
   ci: "github-actions"
 
 contract:
-  apiSpec: "plan/current/openapi-spec.yaml"
+  apiSpec: "plan/_archive/0000001-walking-skeleton-2026-12-09/openapi-spec.yaml"
   inputs:
     - name: "GET /health"
       type: "http"
@@ -101,7 +101,7 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "greenfield"
-  domainKnowledgePath: "plan/current"
+  domainKnowledgePath: "plan/_archive/0000001-walking-skeleton-2026-12-09"
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"

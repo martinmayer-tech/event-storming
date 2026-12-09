@@ -1,7 +1,7 @@
 ---
 title: "ADR 0002: Canvas library PixiJS"
 summary: "The canvas page renders with PixiJS 8 on WebGL, with a DOM list that mirrors every sticky."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---

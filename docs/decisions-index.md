@@ -7,9 +7,9 @@
 | ADR | Title | Status |
 |-----|-------|--------|
 | [ADR-0001](adr/0001-roadmap-feature-split.md) | Roadmap feature split | accepted |
-| [ADR-0002](adr/0002-canvas-library-pixijs.md) | Canvas library PixiJS | proposed |
-| [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas document schema and ownership | proposed |
-| [ADR-0004](adr/0004-workspace-and-ci-topology.md) | Workspace layout and CI topology | proposed |
+| [ADR-0002](adr/0002-canvas-library-pixijs.md) | Canvas library PixiJS | accepted |
+| [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas document schema and ownership | accepted |
+| [ADR-0004](adr/0004-workspace-and-ci-topology.md) | Workspace layout and CI topology | accepted |
 
 ## Status key
 

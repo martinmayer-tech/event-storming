@@ -1,7 +1,7 @@
 ---
 title: "ADR 0003: Canvas document schema and ownership"
 summary: "The sync server owns each canvas document. Stickies live in a Yjs map of nested maps, keyed by UUID."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.1.0"
 ---
