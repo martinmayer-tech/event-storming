@@ -7,6 +7,8 @@ const reuseExistingServer = !process.env.CI;
 export default defineConfig({
   testDir: "tests",
   fullyParallel: false,
+  // Each test signs in through Keycloak first, once per browser context.
+  timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {

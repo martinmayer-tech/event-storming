@@ -87,3 +87,9 @@ describe("req-001 Keycloak in Docker Compose", () => {
     expect(compose).toContain("ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173");
   });
 });
+
+describe("req-001 test realm sign-in rate", () => {
+  it("turns brute-force protection off, because tests sign one user in many times a second", () => {
+    expect(realm.bruteForceProtected).toBe(false);
+  });
+});

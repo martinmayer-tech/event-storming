@@ -16,6 +16,9 @@ info:
 
     Request bodies: JSON only, at most 4096 bytes. A larger body returns 400.
 
+    A known path called with another method returns 404 `not-found`. A store failure
+    returns 500 `{"error":"server-error"}` on any route.
+
     CORS and origins: `ALLOWED_ORIGINS` holds a comma-separated list of web origins.
     A request whose `Origin` header lists no allowed origin returns 403 before any token check.
     A request from an allowed origin gets `Access-Control-Allow-Origin` set to that origin and
@@ -192,7 +195,10 @@ components:
         subject:
           $ref: "#/components/schemas/Subject"
         email:
-          $ref: "#/components/schemas/Email"
+          description: Null when the member's token carried no verified email.
+          oneOf:
+            - $ref: "#/components/schemas/Email"
+            - type: "null"
         role:
           $ref: "#/components/schemas/Role"
     Invite:

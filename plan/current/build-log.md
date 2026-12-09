@@ -137,3 +137,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-09T06:15:37Z)
 - Done: U3 (code, primary, medium, 2026-12-09T06:16:33Z)
 - Tests run: REQ-004: src/sync-server/test/api.test.ts, 17 passed. Sync-server suite 94 passed, tsc and lint clean (2026-12-09T06:16:35Z)
+- Self-correction: Keycloak brute-force protection refused rapid test sign-ins. The test realm turns it off. Not avoidable without a run. (2026-12-09T06:18:16Z)

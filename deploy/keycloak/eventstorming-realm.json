@@ -6,7 +6,7 @@
   "registrationAllowed": false,
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
-  "bruteForceProtected": true,
+  "bruteForceProtected": false,
   "clients": [
     {
       "clientId": "canvas-web",
