@@ -62,9 +62,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T04:47:52Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T04:50:54Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `182` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -74,3 +74,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U1 (test, 2026-12-09T04:48:03Z)
 - GREEN: U1 (2026-12-09T04:49:12Z)
 - Done: U1 (test, inline, low, 2026-12-09T04:49:15Z)
+- Local perf:ci: Node sync median 0.7254 ms, per-run medians 0.51 to 0.85 ms. frameTimeMs ratio 0.543 against the CI baseline. (2026-12-09T04:50:54Z)
+- Complete: P2 (2026-12-09T04:50:54Z)
