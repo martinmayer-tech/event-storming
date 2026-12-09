@@ -62,3 +62,16 @@ summary: "Raw findings before the self-check for offline editing, latency, and s
 - Do disconnected clients converge after concurrent adds, edits, moves, and deletes?
 - Does `y-indexeddb` work here, so offline edits survive a reload?
 - How fast does a seeded random convergence test with drops, duplicates, and reordering run?
+
+## Spike findings
+
+Scripts and screenshots sit in the session scratchpad under `spike6/`. The repo stayed unchanged.
+
+- **Latency, 20 clients, 50 ms per hop:** p95 is 107.6 ms over 400 samples when senders take turns. It is 120.0 ms when all 20 add at once. Without delay, p95 is 5.2 ms. The floor is 100 ms. Storage debounce affects only the store, not the broadcast.
+- **Offline merge:** a 2 s cut converged in 327 ms, and a 15 s cut in 14.2 s. Adds, edits, moves, and deletes on both sides gave no lost or duplicated stickies.
+- **Merge rules:** a delete wins over a concurrent move or edit. Different fields of one sticky merge. The same field resolves by Yjs client id, not by time.
+- **Reconnect delay:** the provider backs off up to 30 s. It detects a half-open link only after 30 s without a message.
+- **Stale token:** a token that expires during an outage breaks the reconnect. The server accepts it within the 30 s clock tolerance, then closes at once with `token-expired`, about 20 times. It then refuses with `invalid-token`, and the offline edits never reach the server. In canvas-web the page then asks for a reload, which loses the edits.
+- **Local store:** `y-indexeddb` 9.0.12 installs with Yjs 13.6.33. In Chromium it restored added, edited, and deleted stickies after a reload. Its last release dates from 2023-11. `idb-keyval` 6.3.0 is a maintained fallback for a snapshot store.
+- **Convergence test:** a seeded test with 5 documents, 1,000 operations, 10% drops, 10% duplicates, random order, and a final state-vector exchange passed 100 seeds. One run takes about 0.6 s. Compare `listStickies` output, never the raw map JSON.
+- **Browser:** canvas-web showed "Disconnected" 16 ms after a cut and kept **Add sticky** enabled. Two pages converged 2.8 s after the link returned. A page that loads while the server is unreachable stays read-only.
