@@ -32,7 +32,7 @@ The canvas has a fixed size, so a map larger than the window is out of reach. Th
 | Shared view in the Yjs document | Everyone sees the same area | One person's scroll moves everyone | Collaborators work on different parts of a map |
 | `pixi-viewport` library | Ready-made pan, zoom, and inertia | A new dependency with its own event model | The pure module is small, and Vitest covers it with no canvas |
 | Bitmap fonts for all text | Cheaper text at any zoom | A font atlas to build and ship | Hidden labels at low zoom remove most text cost first |
-| No culling | No visibility bookkeeping | Every sticky draws at every frame | 2,000 stickies would draw at every frame |
+| No culling | No visibility bookkeeping | Every sticky draws at every frame | Draw cost would grow with the whole map |
 
 ## Affected Components
 

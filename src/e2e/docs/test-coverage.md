@@ -13,8 +13,8 @@ version: "0.3.0"
 | File | Tests | Covers |
 |------|-------|--------|
 | `src/e2e/perf/seed.test.ts` | 2 | Seeds 2,000 stickies with 250 of each kind, and rejects invalid options with a `RangeError` |
-| `src/e2e/perf/gate.test.ts` | 1 | Passes at 1.10x, fails at 1.11x, passes at 0.8x, and rejects a bad baseline |
-| `src/e2e/perf/report.test.ts` | 4 | Median, p95, mean fps, and a software renderer that fails the report |
+| `src/e2e/perf/gate.test.ts` | 3 | Passes at 1.10x, fails at 1.11x, passes at 0.8x, and rejects a bad baseline. The 1 ms sync floor absorbs a small rise. A floor of 0 gates on the ratio alone. |
+| `src/e2e/perf/report.test.ts` | 5 | Median, trimmed mean, p95, mean fps, and a software renderer that fails the report |
 
 ## Playwright end-to-end (`pnpm test:e2e`)
 
@@ -29,6 +29,6 @@ version: "0.3.0"
 | File | Tests | Covers |
 |------|-------|--------|
 | `src/e2e/perf/gpu.perf.ts` | 1 | `pnpm perf:gpu`: three phases and the report verdict |
-| `src/e2e/perf/ci.perf.ts` | 1 | `pnpm perf:ci`: five runs, the gate, and the report |
+| `src/e2e/perf/ci.perf.ts` | 1 | `pnpm perf:ci`: nine runs, the gate, and the report |
 
 The performance suites check frame time against a threshold, so they have no separate unit tests for the frame figures. The report helpers have Vitest coverage.

@@ -65,7 +65,7 @@ The scenario reads the page contract. It uses the "Zoom level" output, the "Stic
 |--------|------|----------|
 | `compareToBaseline(current, baseline, tolerance = 0.1)` | `src/e2e/perf/gate.ts` | Returns `{ pass, results }`. A metric passes at a ratio of 1.10 or below. A metric over 1.10 also passes when its rise is within its floor: 0 ms for `frameTimeMs` and 1 ms for `syncLatencyMs`. It throws on an invalid baseline value. |
 | `buildGpuReport`, `renderGpuMarkdown` | `src/e2e/perf/report.ts` | Pass needs a mean of 58 fps or more and a p95 frame interval of 20 ms or less in each phase. A software renderer fails the report. |
-| `buildCiReport`, `renderCiMarkdown` | `src/e2e/perf/report.ts` | Lists `frameTimeMs` and `syncLatencyMs` with baseline, ratio, floor, and pass. With the update flag it reports "BASELINE UPDATED". |
+| `buildCiReport`, `renderCiMarkdown` | `src/e2e/perf/report.ts` | Lists `frameTimeMs` and `syncLatencyMs` with baseline, ratio, floor, and pass. It also shows the calibration time for information only. With the update flag it reports "BASELINE UPDATED". |
 | `median`, `p95`, `meanFps`, `isSoftwareRenderer` | `src/e2e/perf/report.ts` | Pure helpers used by both reports |
 
 ## Baseline file
