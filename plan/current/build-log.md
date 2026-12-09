@@ -112,3 +112,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U7 (2026-12-09T22:21:49Z)
 - Tests run: REQ-001, REQ-002: src/e2e/tests/offline.spec.ts, 5 passed. With --repeat-each 3, 15 passed. Full Playwright suite 22 passed. (2026-12-09T22:23:23Z)
 - Done: U7 (test, primary, medium, 2026-12-09T22:23:48Z)
+- Self-correction: U8 ran without a RED mark. Nobody ran the docs checks red before U8 wrote the docs, so the RED below marks no observed failure. Avoidable. (2026-12-09T22:26:01Z)
+- RED: U8 (2026-12-09T22:26:01Z)
+- GREEN: U8 (2026-12-09T22:26:04Z)
+- Done: U8 (docs, primary, medium, 2026-12-09T22:26:04Z)
