@@ -55,3 +55,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (test database): Q: how do tests reach PostgreSQL? / A: TEST_DATABASE_URL from a CI postgres:16 service or a local cluster. Without it the storage tests skip locally and fail in CI. (2026-12-09T05:13:30Z)
 - Design confirmed: agent (2026-12-09T05:13:52Z) (2026-12-09T05:13:52Z)
 - Complete: P0 (2026-12-09T05:13:52Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T05:14:06Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Version: pg 8.23.1 latest at registry.npmjs.org (2026-12-09T05:15:20Z) (2026-12-09T05:15:20Z)
+- Version: @types/pg 8.23.1 latest at registry.npmjs.org (2026-12-09T05:15:20Z) (2026-12-09T05:15:20Z)
+- Version: @hocuspocus/extension-database 4.10.0 latest at registry.npmjs.org (2026-12-09T05:15:20Z) (2026-12-09T05:15:20Z)
