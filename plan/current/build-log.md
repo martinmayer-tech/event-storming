@@ -141,3 +141,22 @@ Requirement change: cosmetic: build target set to local, Compose stays the run t
 - Tests run: full suite: 16 passed, 0 failed (lint, typecheck, 15 Vitest, 1 Playwright) (2026-12-09T01:57:59Z)
 - Dispatch departure: REQ-002 and REQ-003 ran refactor and one review cycle in one agent, to cut dispatch count. Each agent ran the checks after its change. (2026-12-09T01:57:59Z)
 - Complete: P2 (2026-12-09T01:57:59Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T01:58:06Z` |
+| End | `2026-12-09T02:01:21Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `195` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `1` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Security fix: Compose publishes ports on 127.0.0.1 only, so the sync server without auth stays off the network. (2026-12-09T01:59:26Z)
+- Docs edit pass: 11 docs, 1 cycle, prose-check exit 0 (2026-12-09T02:01:21Z)
+- Accepted: 12 criteria verified, 1 not-verifiable until CI, no open critical or high finding (2026-12-09T02:01:21Z)
+- Complete: P3 (2026-12-09T02:01:21Z)
