@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { createDragHandler, type Point } from "../src/dragHandler";
+import {
+  DEFAULT_VIEWPORT,
+  MAX_OFFSET,
+  MAX_SCALE,
+  MIN_SCALE,
+  panBy,
+  screenToWorld,
+  visibleRect,
+  worldToScreen,
+  zoomAt,
+  type Viewport,
+} from "../src/viewport";
+
+describe("REQ-001 viewport model", () => {
+  it("AC-1: zoom keeps the point under the pointer", () => {
+    const view = zoomAt(DEFAULT_VIEWPORT, { x: 400, y: 300 }, 2);
+    expect(view.scale).toBe(2);
+    expect(screenToWorld(view, { x: 400, y: 300 })).toEqual({ x: 400, y: 300 });
+    expect(visibleRect(view, 800, 600)).toEqual({
+      x: 200,
+      y: 150,
+      width: 400,
+      height: 300,
+    });
+  });
+
+  it("AC-1: the two conversions invert each other", () => {
+    const view: Viewport = { x: 50, y: 20, scale: 2 };
+    const point = { x: 123, y: -45 };
+    expect(worldToScreen(view, screenToWorld(view, point))).toEqual(point);
+    expect(MIN_SCALE).toBe(0.1);
+    expect(MAX_SCALE).toBe(4);
+    expect(DEFAULT_VIEWPORT).toEqual({ x: 0, y: 0, scale: 1 });
+  });
+
+  it("AC-2: pan, clamp, and reject bad input", () => {
+    const view: Viewport = { x: 0, y: 0, scale: 1 };
+    expect(panBy(view, 50, -20)).toEqual({ x: 50, y: -20, scale: 1 });
+    expect(view).toEqual({ x: 0, y: 0, scale: 1 });
+    expect(zoomAt(view, { x: 0, y: 0 }, 100).scale).toBe(MAX_SCALE);
+    expect(zoomAt(view, { x: 0, y: 0 }, 0.0001).scale).toBe(MIN_SCALE);
+    expect(() => screenToWorld(view, { x: NaN, y: 0 })).toThrow(RangeError);
+  });
+
+  it("AC-2: pan clamps the offset to MAX_OFFSET", () => {
+    const view: Viewport = { x: 0, y: 0, scale: 1 };
+    const far = panBy(panBy(view, 1.7e308, -1.7e308), 1.7e308, -1.7e308);
+    expect(far.x).toBe(MAX_OFFSET);
+    expect(far.y).toBe(-MAX_OFFSET);
+    expect(() => panBy(far, 1, 1)).not.toThrow();
+    const zoomed = zoomAt({ x: 0, y: 0, scale: 4 }, { x: 1e300, y: -1e300 }, 0.1);
+    expect(Math.abs(zoomed.x)).toBeLessThanOrEqual(MAX_OFFSET);
+    expect(Math.abs(zoomed.y)).toBeLessThanOrEqual(MAX_OFFSET);
+  });
+
+  it("AC-2: every function throws a RangeError for non-finite input", () => {
+    const view: Viewport = { x: 0, y: 0, scale: 1 };
+    const p = { x: 1, y: 1 };
+    expect(() => worldToScreen(view, { x: 0, y: Infinity })).toThrow(RangeError);
+    expect(() => screenToWorld({ ...view, scale: NaN }, p)).toThrow(RangeError);
+    expect(() => panBy(view, Infinity, 0)).toThrow(RangeError);
+    expect(() => panBy(view, 0, NaN)).toThrow(RangeError);
+    expect(() => zoomAt(view, p, NaN)).toThrow(RangeError);
+    expect(() => zoomAt(view, { x: NaN, y: 0 }, 2)).toThrow(RangeError);
+    expect(() => visibleRect(view, Infinity, 600)).toThrow(RangeError);
+    expect(() => visibleRect(view, 800, NaN)).toThrow(RangeError);
+  });
+
+  it("AC-2: functions return new objects and leave inputs unchanged", () => {
+    const view: Viewport = { x: 5, y: 6, scale: 2 };
+    const point = { x: 1, y: 2 };
+    expect(zoomAt(view, point, 1.5)).not.toBe(view);
+    expect(panBy(view, 0, 0)).not.toBe(view);
+    expect(screenToWorld(view, point)).not.toBe(point);
+    expect(view).toEqual({ x: 5, y: 6, scale: 2 });
+    expect(point).toEqual({ x: 1, y: 2 });
+  });
+
+  it("AC-3: a drag at zoom lands under the pointer with one update", () => {
+    const view: Viewport = { x: 50, y: 20, scale: 2 };
+    const commits: Array<{ id: string; position: Point }> = [];
+    const drag = createDragHandler((id, position) =>
+      commits.push({ id, position }),
+    );
+    const grab = screenToWorld(view, { x: 250, y: 220 });
+    expect(grab).toEqual({ x: 100, y: 100 });
+    drag.start("s1", { x: 100, y: 100 }, grab);
+    drag.move(screenToWorld(view, { x: 350, y: 220 }));
+    const end = screenToWorld(view, { x: 450, y: 220 });
+    expect(end).toEqual({ x: 200, y: 100 });
+    drag.end(end);
+    expect(commits).toEqual([{ id: "s1", position: { x: 200, y: 100 } }]);
+  });
+});

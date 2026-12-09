@@ -115,3 +115,18 @@ describe("req-003-canvas-page", () => {
     expect(stickyLabels()).toEqual(["Domain event: Payment taken"]);
   });
 });
+
+describe("REQ-002 zoom group on the canvas page", () => {
+  it("AC-1: the zoom buttons stay disabled while the scene is not running", () => {
+    render(<CanvasPage canvasId="no-scene" session={createFakeSession()} />);
+
+    const group = screen.getByRole("group", { name: "Zoom" });
+    for (const name of ["Zoom out", "Zoom in", "Reset view"]) {
+      expect(
+        within(group).getByRole("button", { name }).hasAttribute("disabled"),
+      ).toBe(true);
+    }
+    expect(screen.getByLabelText("Zoom level").textContent).toBe("100%");
+    expect(screen.getByRole("status").textContent).toBe("Connected");
+  });
+});

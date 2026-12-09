@@ -1,0 +1,103 @@
+/** The pan and zoom of the canvas. A canvas point p shows at (p.x * scale + x, p.y * scale + y). */
+export type Viewport = { x: number; y: number; scale: number };
+
+/** A point in either screen or canvas pixels. */
+export type ViewPoint = { x: number; y: number };
+
+/** A rectangle in canvas pixels. */
+export type ViewRect = { x: number; y: number; width: number; height: number };
+
+/** The smallest scale a view can take. */
+export const MIN_SCALE = 0.1;
+
+/** The largest scale a view can take. */
+export const MAX_SCALE = 4;
+
+/** The largest pan offset in screen pixels, in either direction. */
+export const MAX_OFFSET = 1e9;
+
+/** The view of a new canvas, with no pan and no zoom. */
+export const DEFAULT_VIEWPORT: Viewport = { x: 0, y: 0, scale: 1 };
+
+/** Throws a RangeError unless every value is a finite number. */
+function assertFinite(...values: number[]): void {
+  if (!values.every(Number.isFinite)) {
+    throw new RangeError("Viewport input must be a finite number");
+  }
+}
+
+function clampOffset(value: number): number {
+  return Math.min(MAX_OFFSET, Math.max(-MAX_OFFSET, value));
+}
+
+function assertView(view: Viewport): void {
+  assertFinite(view.x, view.y, view.scale);
+}
+
+/** Converts a screen point to the canvas point it shows. */
+export function screenToWorld(view: Viewport, point: ViewPoint): ViewPoint {
+  assertView(view);
+  assertFinite(point.x, point.y);
+  return {
+    x: (point.x - view.x) / view.scale,
+    y: (point.y - view.y) / view.scale,
+  };
+}
+
+/** Converts a canvas point to the screen point that shows it. */
+export function worldToScreen(view: Viewport, point: ViewPoint): ViewPoint {
+  assertView(view);
+  assertFinite(point.x, point.y);
+  return {
+    x: point.x * view.scale + view.x,
+    y: point.y * view.scale + view.y,
+  };
+}
+
+/** Moves the view by screen pixels. */
+export function panBy(view: Viewport, dx: number, dy: number): Viewport {
+  assertView(view);
+  assertFinite(dx, dy);
+  return {
+    x: clampOffset(view.x + dx),
+    y: clampOffset(view.y + dy),
+    scale: view.scale,
+  };
+}
+
+/**
+ * Multiplies the scale by `factor` and clamps it to MIN_SCALE and MAX_SCALE.
+ * The canvas point under `screenPoint` stays fixed.
+ */
+export function zoomAt(
+  view: Viewport,
+  screenPoint: ViewPoint,
+  factor: number,
+): Viewport {
+  assertView(view);
+  assertFinite(screenPoint.x, screenPoint.y, factor);
+  const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale * factor));
+  const anchor = screenToWorld(view, screenPoint);
+  return {
+    x: clampOffset(screenPoint.x - anchor.x * scale),
+    y: clampOffset(screenPoint.y - anchor.y * scale),
+    scale,
+  };
+}
+
+/** Gives the canvas rectangle that a screen of `width` by `height` shows. */
+export function visibleRect(
+  view: Viewport,
+  width: number,
+  height: number,
+): ViewRect {
+  assertView(view);
+  assertFinite(width, height);
+  const origin = screenToWorld(view, { x: 0, y: 0 });
+  return {
+    x: origin.x,
+    y: origin.y,
+    width: width / view.scale,
+    height: height / view.scale,
+  };
+}

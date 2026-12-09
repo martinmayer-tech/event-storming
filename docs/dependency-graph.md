@@ -9,7 +9,9 @@ flowchart LR
     W[canvas-web] -->|imports| M[board-model]
     W -->|WebSocket, Yjs protocol| S[sync-server]
     S -->|package dependency| M
-    E[e2e suite] -->|starts and drives| W
+    E[e2e] -->|imports| M
+    E -->|seeds through Hocuspocus, Yjs protocol| S
+    E -->|starts and drives| W
     E -->|starts| S
 ```
 
@@ -20,9 +22,11 @@ flowchart LR
 | `canvas-web` | `board-model` | import | Calls `addSticky`, `listStickies`, `updateSticky`, `deleteSticky`, and `isStickyKind`. Reads `STICKY_KINDS`, `DEFAULT_STICKY_KIND`, `MAX_STICKY_TEXT_LENGTH`, and the `Sticky`, `StickyKind`, and `StickyPatch` types. |
 | `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas id |
 | `sync-server` | `board-model` | package | Declares the package. Only the integration tests import it. |
-| `e2e` | `sync-server`, `canvas-web` | process | Playwright starts both and drives two browsers |
+| `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
+| `e2e` | `sync-server` | network | The seed script and the sync latency suite open a Hocuspocus provider. Playwright starts the server for both suites. |
+| `e2e` | `canvas-web` | process | Playwright starts the built page and drives browsers against it |
 
-No component depends on `canvas-web`. The graph holds no cycles.
+No component depends on `canvas-web` or `e2e`. The graph holds no cycles.
 
 ## External packages
 
@@ -31,3 +35,4 @@ No component depends on `canvas-web`. The graph holds no cycles.
 | `board-model` | `yjs` |
 | `sync-server` | `@hocuspocus/server`, `yjs`, `y-protocols`, `tsx` |
 | `canvas-web` | `react`, `react-dom`, `pixi.js`, `@hocuspocus/provider`, `yjs` |
+| `e2e` | `@hocuspocus/provider`, `yjs`, `@playwright/test` (dev), `vitest` (dev) |

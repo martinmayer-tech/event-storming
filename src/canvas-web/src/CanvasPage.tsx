@@ -15,8 +15,12 @@ import type { Point } from "./dragHandler";
 import { KindLegend } from "./KindLegend";
 import { KindSelect } from "./KindSelect";
 import { StickyEditForm } from "./StickyEditForm";
-import { StickyScene } from "./StickyScene";
+import { StickyScene, type SceneControls } from "./StickyScene";
 import { styleForKind } from "./stickyStyles";
+import { ZoomControls } from "./ZoomControls";
+
+/** The factor of one press of "Zoom in". */
+const ZOOM_STEP = 1.25;
 
 type CanvasPageProps = {
   canvasId: string;
@@ -44,6 +48,8 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
   const [text, setText] = useState("");
   const [kind, setKind] = useState<StickyKind>(DEFAULT_STICKY_KIND);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [controls, setControls] = useState<SceneControls | null>(null);
+  const [scale, setScale] = useState(1);
   const textInput = useRef<HTMLInputElement>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
 
@@ -114,7 +120,19 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
         <button type="submit">Add sticky</button>
       </form>
       <KindLegend />
-      <StickyScene stickies={stickies} onMove={handleMove} />
+      <ZoomControls
+        scale={scale}
+        ready={controls !== null}
+        onZoomIn={() => controls?.zoomBy(ZOOM_STEP)}
+        onZoomOut={() => controls?.zoomBy(1 / ZOOM_STEP)}
+        onReset={() => controls?.reset()}
+      />
+      <StickyScene
+        stickies={stickies}
+        onMove={handleMove}
+        onViewReady={setControls}
+        onScaleChange={setScale}
+      />
       <ul aria-label="Stickies" className="sticky-list">
         {stickies.map((sticky) => {
           const style = styleForKind(sticky.kind);

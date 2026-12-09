@@ -2,7 +2,7 @@
 title: "Scope: Canvas Web"
 summary: "What the canvas page covers in this feature."
 status: "active"
-version: "0.1.0"
+version: "0.3.0"
 ---
 # Scope - Canvas Web
 
@@ -11,15 +11,15 @@ version: "0.1.0"
 ## In Scope
 
 - Render one canvas with PixiJS.
-- Add stickies through `board-model`.
+- Add, edit, move, and delete stickies of eight kinds through `board-model` (row 2).
 - Show connection status.
 - Mirror stickies in an accessible list.
+- Pan and zoom with culling and level of detail (row 3).
 
 ## Out of Scope
 
-- Sticky types, edit, move, and delete (roadmap row 2).
-- Pan, zoom, and the 2,000-element frame rate target (roadmap row 3).
 - Presence and history (roadmap row 9).
+- A shared or saved view.
 
 ## Deferred
 

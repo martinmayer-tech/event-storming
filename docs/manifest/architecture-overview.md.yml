@@ -9,6 +9,8 @@ sections:
   - "System Summary"
   - "Components"
   - "Communication Patterns"
+  - "View and Rendering"
+  - "Performance Suites"
   - "Data Ownership"
   - "External Dependencies"
   - "Runtime"
