@@ -51,3 +51,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): The view is local and resets on reload. Stickies stay in the Yjs document. [source: agent] (2026-12-09T03:21:55Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-09T03:21:55Z)
 - P0 exchange (problem): Q: what blocks a team on today's canvas? / A: the scene has one fixed size, so a map past the window is out of reach. Source: north star goal and roadmap row 3. (2026-12-09T03:21:58Z)
+- Design confirmed: agent (2026-12-09T03:22:50Z) (2026-12-09T03:22:50Z)
