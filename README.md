@@ -74,7 +74,7 @@ Both suites seed 2,000 stickies, then pan and zoom with real input. Each command
 | `pnpm perf:ci` | Headless Chromium with software WebGL, in CI | `src/e2e/perf-report/ci-report.json` and `ci-report.md` |
 
 - `pnpm perf:gpu` passes when each phase has a mean of 58 fps or more and a p95 frame interval of 20 ms or less. It fails on a software renderer.
-- `pnpm perf:ci` compares normalised frame time and sync latency with `src/e2e/perf/baseline/ci-baseline.json`. It fails when either metric exceeds 110% of the baseline.
+- `pnpm perf:ci` compares frame time and sync latency with `src/e2e/perf/baseline/ci-baseline.json`. A metric fails above 110% of the baseline and past its noise floor. The floor is 0 ms for frame time and 1 ms for sync latency.
 - After an intended change, record a new baseline with `PERF_UPDATE_BASELINE=1 pnpm perf:ci`. Then commit `src/e2e/perf/baseline/ci-baseline.json`.
 
 ## Layout

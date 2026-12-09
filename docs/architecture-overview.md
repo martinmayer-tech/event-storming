@@ -47,7 +47,7 @@ flowchart LR
 ## Performance Suites
 
 - `pnpm perf:gpu` runs headed Chromium on a MacBook. It fails below a mean of 58 fps or a p95 frame interval above 20 ms (ADR-0009).
-- `pnpm perf:ci` runs headless Chromium with software WebGL. It fails when normalised frame time or sync latency exceeds 110% of the stored baseline.
+- `pnpm perf:ci` runs headless Chromium with software WebGL. It fails when frame time or sync latency rises over 110% of the stored baseline and past its noise floor.
 - Both suites seed 2,000 stickies and drive the same scenario of pan, zoom sweep, and pan.
 
 ## Data Ownership
@@ -90,4 +90,4 @@ flowchart LR
 - ADR-0006: Eight sticky kinds follow the DDD Crew legend. Each kind has a name, a fill, and a size, so colour is never the only cue.
 - ADR-0007: Each sticky map holds an additive `kind` field. `board-model` adds update and delete operations.
 - ADR-0008: The view stays local, culling hides off-screen stickies, and labels hide below 50% zoom.
-- ADR-0009: A GPU suite reports frame rate on a MacBook. A CI suite gates normalised frame time and sync latency against a stored baseline.
+- ADR-0009: A GPU suite reports frame rate on a MacBook. A CI suite gates trimmed-mean frame time and sync latency against a stored baseline.
