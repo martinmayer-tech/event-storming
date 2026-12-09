@@ -135,3 +135,4 @@ Requirement change: cosmetic: build target set to local, Compose stays the run t
 - U6 check: docker compose build and up --wait passed. Local builds pass the session proxy CA as a build secret from a scratch Dockerfile copy. Docker Hub returned 429, so images came from mirror.gcr.io. (2026-12-09T01:52:16Z)
 - GREEN: U6 (config, 2026-12-09T01:52:16Z)
 - Done: U6 (config, inline, none, 2026-12-09T01:52:16Z)
+- RED: U7 (docs, 2026-12-09T01:53:16Z)
