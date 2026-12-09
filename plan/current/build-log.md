@@ -26,14 +26,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T05:11:10Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T05:13:52Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `162` |
 | Model tier | primary |
 | Skills loaded | ravintio-orchestrator |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Baseline started: 2026-12-09T05:11:21Z, output /tmp/claude-0/s/254905690561/scratchpad/baseline-0000004.txt (2026-12-09T05:11:21Z)
 - P0 exchange (problem): Q: who needs persistence and JSON exchange? / A: facilitators and agents lose a canvas when the server restarts or the last client leaves. The north star asks for restart survival and JSON export and import. [source: north star] (2026-12-09T05:12:29Z)
@@ -53,3 +53,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (restart proof): Q: how does an end-to-end test prove restart survival? / A: an integration test restarts the server on one database. The Docker Compose CI job adds a sticky, restarts sync-server, and reads it back. [source: north star persistence bar] (2026-12-09T05:13:25Z)
 - P0 exchange (config): Q: what if DATABASE_URL is unset? / A: main.ts exits with a clear log, unless SYNC_STORAGE equals memory. createSyncServer without a database keeps memory storage for unit tests. (2026-12-09T05:13:30Z)
 - P0 exchange (test database): Q: how do tests reach PostgreSQL? / A: TEST_DATABASE_URL from a CI postgres:16 service or a local cluster. Without it the storage tests skip locally and fail in CI. (2026-12-09T05:13:30Z)
+- Design confirmed: agent (2026-12-09T05:13:52Z) (2026-12-09T05:13:52Z)
+- Complete: P0 (2026-12-09T05:13:52Z)
