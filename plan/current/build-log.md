@@ -155,14 +155,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T06:29:38Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T21:24:48Z` |
+| Wall clock | `895` |
+| Wall clock (s) | `53710` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Checks: library audit ok (jose and pg preferred), lint 0, typecheck 0, build 0, archetype gates none installed (2026-12-09T06:31:23Z)
 - Tests run: clean clone with the test database: 258 Vitest cases passed, 0 failed. Baseline: no new failure, import-sync now passes (2026-12-09T06:31:23Z)
@@ -171,3 +171,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-004: src/sync-server/test/access-race.test.ts RED then GREEN, sync-server suite 95 passed (2026-12-09T21:13:09Z) (2026-12-09T21:13:09Z)
 - Rework: REQ-004 (U5): the Share panel opened off-screen for a short canvas id, Invite unreachable (2026-12-09T21:17:59Z) (2026-12-09T21:17:59Z)
 - Tests run: REQ-004: src/e2e/tests/access.spec.ts short-id check RED then GREEN, all Playwright specs 34 of 34 over 2 repeats, canvas-web 72 passed (2026-12-09T21:23:51Z) (2026-12-09T21:23:51Z)
+- Tests run: full suite: 259 passed, 0 failed (2026-12-09T21:24:48Z) (2026-12-09T21:24:48Z)
+- Accepted: 18 of 18 criteria verified by execution, 0 critical or high findings, 2 rework cycles (2026-12-09T21:24:48Z) (2026-12-09T21:24:48Z)
+- Complete: P3 (2026-12-09T21:24:48Z)
