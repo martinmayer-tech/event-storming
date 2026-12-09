@@ -52,12 +52,15 @@ The function validates first and writes nothing on failure. It waits for the ini
 | Export | Contract |
 |--------|----------|
 | `runScenario(browser, canvasId)` | Seeds 2,000 stickies, then runs the phases `pan-100`, `zoom-sweep`, and `pan-25`. Returns `renderer` and one `PhaseSamples` per phase with `frameIntervals`, `renderDurations`, and `zoomLabel`. The CI suite calls it 9 times. |
-| `measureSyncLatency(browser, samples)` | Opens two contexts on one canvas and returns the latency of each sample in milliseconds |
 | `openCanvas(page, canvasId)` | Opens `/c/{canvasId}?perf=1` and waits for "Connected" |
 | `readRenderer(page)` | Returns the unmasked WebGL renderer string |
 | `newCanvasId(prefix)` | Returns a random canvas id that matches the id rule |
 
-The scenario reads the page contract. It uses the "Zoom level" output, the "Stickies" list, the "Sticky text" box, and the "Add sticky" button. It also reads the `.sticky-scene canvas` element.
+The scenario reads the page contract. It uses the "Zoom level" output and the `.sticky-scene canvas` element.
+
+## Sync latency
+
+`src/e2e/perf/syncLatency.ts` exports `measureSyncLatency({ url, canvasId, samples })`. It opens two Hocuspocus providers in the Node process on one canvas (ADR-0010). For each sample, the sender adds a sticky with `addSticky`. The function returns the time until the receiver lists that sticky, in milliseconds. It throws a `RangeError` when `canvasId` breaks the id rule or `samples` is not an integer from 1 to 1,000. It destroys both providers when it ends.
 
 ## Gate and reports
 

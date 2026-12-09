@@ -24,7 +24,7 @@ The north star asks for two suites. One runs on a MacBook with real GPU renderin
 - `pnpm perf:ci` runs headless Chromium with SwiftShader. It runs the scenario 9 times and takes the median of each metric.
 - `frameTimeMs` is the 10% trimmed mean of the `canvas-render` durations in one run, in milliseconds. The suite takes the median of `frameTimeMs` over 9 runs.
 - The gate does not divide by a CPU calibration time. Division raised the run-to-run spread in every candidate. The report shows the calibration time for information only.
-- `syncLatencyMs` is the median of all samples pooled across the 9 runs, 20 samples per run, in milliseconds. Each sample runs between two browser contexts.
+- `syncLatencyMs` is the median of all samples pooled across the 9 runs, 20 samples per run, in milliseconds. Each sample runs between two browser contexts. ADR-0010 moves the samples to two Node clients.
 - `src/e2e/perf/baseline/ci-baseline.json` holds the baseline. A metric fails the gate when it exceeds 110% of its baseline and rises by more than its noise floor. The floor is 0 ms for `frameTimeMs` and 1 ms for `syncLatencyMs`. Localhost sync latency varies by more than 10% between runs, so the sync floor absorbs that noise. `--update-baseline` writes a new file for a maintainer to commit.
 - A CI job named "Performance gate" runs `pnpm perf:ci` on every pull request and uploads the report.
 
