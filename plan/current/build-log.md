@@ -35,3 +35,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean clone on d006896 with the test database, 259 Vitest cases passed, 0 failed. Output /tmp/claude-0/s/254905690561/scratchpad/baseline-0000006.txt (2026-12-09T21:31:50Z)
