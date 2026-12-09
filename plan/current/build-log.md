@@ -126,14 +126,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T05:26:18Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T05:35:17Z` |
+| Wall clock | `8` |
+| Wall clock (s) | `539` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Library audit: pg alone for raw queries matches the database prefer list. No avoided library. (2026-12-09T05:27:17Z)
 - Checks: lint and typecheck pass. pnpm audit reports no known vulnerabilities. Archetype gates: none installed. (2026-12-09T05:27:17Z)
@@ -142,3 +142,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - PR: #5 opened for CI. (2026-12-09T05:27:17Z)
 - Docs edit pass: 25 changed docs, 1 cycle, 1 fix in the migration proposal. prose-check exit 0, docs-check exit 0. (2026-12-09T05:27:23Z)
 - Rework: REQ-004 (U1): S-001, one import transaction of 10,000 stickies exceeds the 1 MiB server message cap (2026-12-09T05:29:08Z) (2026-12-09T05:29:08Z)
+- Accepted: all 11 criteria verified in the running app. No critical or high finding. CI green on PR #5. (2026-12-09T05:35:17Z)
+- Complete: P3 (2026-12-09T05:35:17Z)
