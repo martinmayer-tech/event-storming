@@ -127,7 +127,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         throw { reason: "invalid-canvas-id" };
       }
     },
-    async onAuthenticate({ documentName, socketId, token }): Promise<ConnectionContext> {
+    async onAuthenticate({
+      documentName,
+      socketId,
+      token,
+      connectionConfig,
+    }): Promise<ConnectionContext> {
       let verified;
       try {
         verified = await verifier.verify(token);
@@ -158,6 +163,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         });
         throw { reason: "forbidden" };
       }
+      // Hocuspocus drops every document update from a read-only connection.
+      connectionConfig.readOnly = role === "viewer";
       return { subject: verified.subject, role, expiresAt: verified.expiresAt };
     },
     async connected({ documentName, socketId, connection, context }) {

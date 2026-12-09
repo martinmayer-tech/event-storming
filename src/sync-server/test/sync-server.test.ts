@@ -55,6 +55,7 @@ interface ConnectOptions {
 
 const owner: TestUser = { sub: "owner-sub", email: "owner@example.com", emailVerified: true };
 const editor: TestUser = { sub: "editor-sub", email: "editor@example.com", emailVerified: true };
+const viewer: TestUser = { sub: "viewer-sub", email: "viewer@example.com", emailVerified: true };
 const stranger: TestUser = { sub: "stranger-sub", email: "stranger@example.com", emailVerified: true };
 
 describe("req-002-sync-server", () => {
@@ -244,6 +245,40 @@ describe("req-002-sync-server", () => {
         ),
       ).toBe(true);
       expect(JSON.stringify(logEvents)).not.toContain("stranger@example.com");
+    });
+  });
+
+  describe("req-005-viewer-read-only", () => {
+    it("AC-1: the server drops a viewer's update and the owner never receives it", async () => {
+      const canvasId = freshCanvas("viewer");
+      const ownerProvider = connect(canvasId);
+      await waitForSynced(ownerProvider);
+      await server.accessStore.putInvite(canvasId, viewer.email ?? "", "viewer", owner.sub);
+      const viewerProvider = connect(canvasId, { token: () => keys.sign(viewer) });
+      await waitForSynced(viewerProvider);
+      expect(viewerProvider.authorizedScope).toBe("readonly");
+      expect(ownerProvider.authorizedScope).toBe("read-write");
+
+      addSticky(viewerProvider.document, { text: "viewer note", x: 1, y: 1 });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(listStickies(ownerProvider.document)).toEqual([]);
+
+      const fresh = connect(canvasId);
+      await waitForSynced(fresh);
+      expect(listStickies(fresh.document)).toEqual([]);
+    });
+
+    it("AC-3: a viewer still follows the owner's changes live", async () => {
+      const canvasId = freshCanvas("follow");
+      const ownerProvider = connect(canvasId);
+      await waitForSynced(ownerProvider);
+      await server.accessStore.putInvite(canvasId, viewer.email ?? "", "viewer", owner.sub);
+      const viewerProvider = connect(canvasId, { token: () => keys.sign(viewer) });
+      await waitForSynced(viewerProvider);
+      const added = addSticky(ownerProvider.document, { text: "owner note", x: 2, y: 2 });
+      expect(
+        await waitFor(() => listStickies(viewerProvider.document).some((s) => s.id === added.id)),
+      ).toBe(true);
     });
   });
 
