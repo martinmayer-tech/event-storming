@@ -1,4 +1,5 @@
 import { createSyncServer } from "@event-storming/sync-server";
+import { createTestKeys, TEST_ORIGIN, type TestKeys } from "@event-storming/sync-server/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { measureSyncLatency } from "./syncLatency";
 
@@ -6,9 +7,17 @@ type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 
 describe("REQ-001 Node sync latency", () => {
   let server: SyncServer;
+  let keys: TestKeys;
+  const token = () => keys.sign({ sub: "alice" });
 
   beforeAll(async () => {
-    server = await createSyncServer({ port: 0, logger: () => {} });
+    keys = await createTestKeys();
+    server = await createSyncServer({
+      port: 0,
+      logger: () => {},
+      auth: { verifier: keys.verifier },
+      allowedOrigins: [TEST_ORIGIN],
+    });
   });
 
   afterAll(async () => {
@@ -16,7 +25,7 @@ describe("REQ-001 Node sync latency", () => {
   });
 
   it("AC-1: returns one finite latency per sample between two Node clients", async () => {
-    const latencies = await measureSyncLatency({ url: server.url, canvasId: "sync-latency-test", samples: 12 });
+    const latencies = await measureSyncLatency({ url: server.url, canvasId: "sync-latency-test", samples: 12, token });
     expect(latencies).toHaveLength(12);
     for (const value of latencies) {
       expect(Number.isFinite(value)).toBe(true);
