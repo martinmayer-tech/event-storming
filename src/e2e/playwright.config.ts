@@ -1,0 +1,40 @@
+import path from "node:path";
+import { defineConfig, devices } from "@playwright/test";
+
+const repoRoot = path.resolve(import.meta.dirname, "../..");
+const reuseExistingServer = !process.env.CI;
+
+export default defineConfig({
+  testDir: "tests",
+  fullyParallel: false,
+  retries: process.env.CI ? 1 : 0,
+  reporter: [["list"], ["html", { open: "never" }]],
+  use: {
+    baseURL: "http://127.0.0.1:5173",
+  },
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
+  webServer: [
+    {
+      command: "pnpm --filter @event-storming/sync-server start",
+      cwd: repoRoot,
+      env: { PORT: "1234" },
+      url: "http://127.0.0.1:1234/health",
+      reuseExistingServer,
+      timeout: 60000,
+    },
+    {
+      command:
+        "pnpm --filter @event-storming/canvas-web exec vite --port 5173 --strictPort --host 127.0.0.1",
+      cwd: repoRoot,
+      env: { VITE_SYNC_URL: "ws://127.0.0.1:1234" },
+      url: "http://127.0.0.1:5173",
+      reuseExistingServer,
+      timeout: 60000,
+    },
+  ],
+});
