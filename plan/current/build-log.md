@@ -103,3 +103,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-003: src/e2e/perf/scaleLatency.test.ts, 9 passed. The e2e Vitest suite: 34 passed. The ci.perf.ts REQ-003 test: 1 passed, turn p95 110.7 ms, burst p95 120.7 ms. (2026-12-09T22:10:00Z)
 - Done: U5 (test, primary, medium, 2026-12-09T22:10:22Z)
 - Deviation: REQ-003 sample end reads the stickies map entry, not listStickies per update, which cost burst p95 485 ms. listStickies runs after each round. (2026-12-09T22:10:26Z)
+- RED: U3 (2026-12-09T22:12:35Z)
+- GREEN: U3 (2026-12-09T22:12:55Z)
+- Tests run: REQ-002: src/canvas-web/test/local-store.test.ts, 19 passed. canvas-web suite 15 files, 118 passed (2026-12-09T22:14:04Z)
+- Done: U3 (code, primary, high, 2026-12-09T22:14:31Z)
