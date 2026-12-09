@@ -1,7 +1,7 @@
 ---
 title: "ADR 0008: Local viewport and culling"
 summary: "Each browser keeps its own pan and zoom. The scene hides stickies outside the view and drops text below 50% zoom."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.3.0"
 ---

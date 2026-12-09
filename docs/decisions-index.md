@@ -13,8 +13,8 @@
 | [ADR-0005](adr/0005-pack-tests-path-check.md) | Run the pack suite only when a PR changes the pack | accepted |
 | [ADR-0006](adr/0006-eventstorming-legend.md) | EventStorming legend | accepted |
 | [ADR-0007](adr/0007-sticky-kind-field.md) | Sticky kind field | accepted |
-| [ADR-0008](adr/0008-local-viewport-and-culling.md) | Local viewport and culling | proposed |
-| [ADR-0009](adr/0009-performance-suites-and-baseline.md) | Performance suites and baseline | proposed |
+| [ADR-0008](adr/0008-local-viewport-and-culling.md) | Local viewport and culling | accepted |
+| [ADR-0009](adr/0009-performance-suites-and-baseline.md) | Performance suites and baseline | accepted |
 
 ## Status key
 

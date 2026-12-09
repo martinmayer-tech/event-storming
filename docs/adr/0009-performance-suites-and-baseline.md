@@ -1,7 +1,7 @@
 ---
 title: "ADR 0009: Performance suites and baseline"
 summary: "A GPU suite reports frame rate on a MacBook. A CI suite compares trimmed mean frame time and sync latency with a stored baseline."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.3.0"
 ---
