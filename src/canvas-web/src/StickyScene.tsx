@@ -9,6 +9,8 @@ import {
 
 const STICKY_PADDING = 8;
 const KIND_LABEL_HEIGHT = 18;
+/** Outlines pale fills, such as the aggregate, against the light scene. */
+const STICKY_OUTLINE = { width: 1, color: STICKY_TEXT_COLOUR, alpha: 0.35 };
 
 const KIND_LABEL_STYLE = {
   fontFamily: "system-ui, sans-serif",
@@ -73,7 +75,11 @@ function labelArea(style: StickyStyle): { x: number; y: number; width: number } 
 function applyStyle(entry: StickyNode, style: StickyStyle): void {
   const { shape, kindLabel, label } = entry;
   const box = boundingBox(style);
-  shape.clear().rect(0, 0, style.width, style.height).fill(style.fill);
+  shape
+    .clear()
+    .rect(0, 0, style.width, style.height)
+    .fill(style.fill)
+    .stroke(STICKY_OUTLINE);
   shape.pivot.set(style.width / 2, style.height / 2);
   shape.position.set(box.width / 2, box.height / 2);
   shape.angle = style.rotation;
