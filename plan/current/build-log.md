@@ -106,3 +106,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-003: src/canvas-web/test/scene-culling.test.ts, src/e2e/tests/pan-zoom.spec.ts (2026-12-09T03:33:21Z)
 - Done: REQ-003 (code, primary, high, 2026-12-09T03:33:21Z)
 - Done: REQ-002 (code, primary, high, 2026-12-09T03:33:21Z)
+- Deviation: isVisible takes a scale argument, and the zoom readout takes role note. REQ-002 and REQ-003 now match the build. (2026-12-09T03:34:04Z)
+- Dispatch: U4 stage 2 and U5 docs run in parallel. U5 runs on the cheaper tier (haiku) as a docs unit. (2026-12-09T03:34:04Z)
