@@ -19,7 +19,7 @@ As a maintainer, I see CI fail when frame time or sync latency grows over 10%, s
 - The run seeds 2,000 stickies with `src/e2e/perf/seed.ts` and plays the shared scenario `src/e2e/perf/scenario.ts` from REQ-004.
 - `frameTimeMs` is the 10% trimmed mean of the `canvas-render` durations in one run, in milliseconds. The trim drops the highest and lowest 10% of durations.
 - The suite runs the scenario 9 times. It takes the median of `frameTimeMs` over the 9 runs.
-- The suite does not calibrate. It records no CPU calibration workload and divides by no calibration time.
+- The gate does not divide by a calibration time. The report shows the time of a fixed CPU loop as `calibrationMs`, for information only.
 - `syncLatencyMs` is the median of all sync samples pooled across the 9 runs, 20 samples per run. Each sample times from adding a sticky in client A until it appears in client B's list. Two browser contexts share one canvas.
 - The committed file `src/e2e/perf/baseline/ci-baseline.json` holds `{ frameTimeMs, syncLatencyMs, recordedAt, renderer, commit }`.
 - The pure function `compareToBaseline(current, baseline, tolerance = 0.10)` in `src/e2e/perf/gate.ts` holds the gate logic.
