@@ -147,20 +147,21 @@ export function renderCiMarkdown(report: CiReport): string {
   const rows = report.gate
     ? report.gate.results.map(
         (r) =>
-          `| ${r.metric} | ${fixed(r.current, 4)} | ${fixed(r.baseline, 4)} | ${fixed(r.ratio, 3)} | ${r.pass ? "pass" : "fail"} |`,
+          `| ${r.metric} | ${fixed(r.current, 4)} | ${fixed(r.baseline, 4)} | ${fixed(r.ratio, 3)} | ${fixed(r.floor, 1)} | ${r.pass ? "pass" : "fail"} |`,
       )
     : [
-        `| normalisedFrameTime | ${fixed(report.metrics.normalisedFrameTime, 4)} | n/a | n/a | skipped |`,
-        `| syncLatencyMs | ${fixed(report.metrics.syncLatencyMs, 4)} | n/a | n/a | skipped |`,
+        `| frameTimeMs | ${fixed(report.metrics.frameTimeMs, 4)} | n/a | n/a | n/a | skipped |`,
+        `| syncLatencyMs | ${fixed(report.metrics.syncLatencyMs, 4)} | n/a | n/a | n/a | skipped |`,
       ];
   return [
     "# CI performance report",
     "",
     `Renderer: ${report.renderer}`,
     `Runs: ${report.runs}`,
+    `Calibration (information only): ${fixed(report.calibrationMs, 2)} ms`,
     "",
-    "| Metric | Current | Baseline | Ratio | Result |",
-    "|--------|---------|----------|-------|--------|",
+    "| Metric | Current | Baseline | Ratio | Floor | Result |",
+    "|--------|---------|----------|-------|-------|--------|",
     ...rows,
     "",
     `Result: ${report.verdict}`,

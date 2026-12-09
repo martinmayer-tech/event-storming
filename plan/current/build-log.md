@@ -117,3 +117,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-005: the missing baseline run fails, the update run writes the file, and 4 gate runs pass (frame ratios 0.958 to 1.005) (2026-12-09T04:00:01Z)
 - Rework: REQ-005 (U4): the metric divides by nothing yet keeps a normalised name, and sync latency of 3 ms varies 17% between runs. The gate needs a clear name and a noise floor. (2026-12-09T04:00:35Z)
 - Deviation: the CI gate drops calibration, runs 9 times, and adds a 1 ms sync floor. Design, brief, risks, ADR-0009, and REQ-005 now match. (2026-12-09T04:02:42Z)
+- Tests run: REQ-005: rework: gate.test.ts and 2 perf:ci runs, ratios 1.009/0.971 and 1.009/0.824 (2026-12-09T04:10:07Z)

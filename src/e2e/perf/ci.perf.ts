@@ -38,7 +38,7 @@ function readBaseline(): Baseline {
   } catch {
     throw new Error(`Baseline file ${BASELINE_LABEL} is not valid JSON`);
   }
-  for (const field of ["normalisedFrameTime", "syncLatencyMs"]) {
+  for (const field of ["frameTimeMs", "syncLatencyMs"]) {
     const value = data[field];
     if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
       throw new Error(`Baseline file ${BASELINE_LABEL} has an invalid ${field}`);
@@ -58,22 +58,22 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
 
   const frameTimes: number[] = [];
   const calibrations: number[] = [];
-  const syncMedians: number[] = [];
+  const syncSamples: number[] = [];
   let renderer = "";
   for (let run = 0; run < RUNS; run++) {
     const result = await runScenario(browser, newCanvasId("perf-ci"));
     renderer = result.renderer;
     const renders = result.phases.flatMap((phase) => phase.renderDurations);
     // The 10% trimmed mean keeps sensitivity because measures round to 0.1 ms.
-    // Dividing by the calibration time raised the spread, so the divisor stays at 1.
+    // The frame time stays in milliseconds. Calibration only appears in the report.
     frameTimes.push(trimmedMean(renders, 0.1));
     calibrations.push(result.calibrationMs);
-    syncMedians.push(median(await measureSyncLatency(browser, SYNC_SAMPLES)));
+    syncSamples.push(...(await measureSyncLatency(browser, SYNC_SAMPLES)));
   }
 
   const metrics: PerfMetrics = {
-    normalisedFrameTime: median(frameTimes),
-    syncLatencyMs: median(syncMedians),
+    frameTimeMs: median(frameTimes),
+    syncLatencyMs: median(syncSamples),
   };
   const gate = baseline ? compareToBaseline(metrics, baseline) : null;
   const report = buildCiReport({
