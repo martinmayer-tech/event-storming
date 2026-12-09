@@ -2,7 +2,7 @@
 title: "Purpose: Canvas Web"
 summary: "Why the canvas page exists and what it does."
 status: "active"
-version: "0.1.0"
+version: "0.3.0"
 ---
 # Purpose - Canvas Web
 
@@ -19,6 +19,7 @@ Canvas Web renders and edits one canvas in the browser. It is the human client o
 - Open the canvas named in the URL path `/c/{canvasId}`.
 - Draw each sticky with PixiJS as a coloured rectangle with its text (ADR-0002).
 - Mirror every sticky in a DOM list with the label "Stickies".
+- Pan and zoom a local view, hide stickies outside it, and hide text below 50% zoom (ADR-0008).
 - Add stickies through `board-model`.
 - Show the connection status as "Connected" or "Disconnected".
 
@@ -26,7 +27,7 @@ Canvas Web renders and edits one canvas in the browser. It is the human client o
 
 - Owning canvas data. `sync-server` owns every canvas document.
 - Server-side checks.
-- Sign-in, pan, zoom, edit, move, and delete.
+- Sign-in.
 
 ## Data Ownership
 
