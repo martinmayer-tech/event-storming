@@ -7,6 +7,7 @@ import {
   type Page,
   type WebSocketRoute,
 } from "@playwright/test";
+import { signIn } from "../auth/signIn";
 
 /** The time a change in one client may take to show in the other (AC-1 to AC-3). */
 const SYNC_TIMEOUT = 1000;
@@ -72,7 +73,7 @@ async function openCanvas(
       (route) => gate.attach(route),
     );
   }
-  await page.goto(`/c/${canvasId}`);
+  await signIn(page, "alice", `/c/${canvasId}`);
   await expect(page.getByRole("status")).toHaveText("Connected");
   return { context, page };
 }

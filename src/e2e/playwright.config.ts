@@ -22,7 +22,13 @@ export default defineConfig({
     {
       command: "pnpm --filter @event-storming/sync-server start",
       cwd: repoRoot,
-      env: { SYNC_STORAGE: "memory", PORT: "1234" },
+      env: {
+        SYNC_STORAGE: "memory",
+        PORT: "1234",
+        OIDC_ISSUER: "http://localhost:8080/realms/eventstorming",
+        OIDC_JWKS_URL: "http://127.0.0.1:8080/realms/eventstorming/protocol/openid-connect/certs",
+        ALLOWED_ORIGINS: "http://127.0.0.1:5173",
+      },
       url: "http://127.0.0.1:1234/health",
       reuseExistingServer,
       timeout: 60000,
@@ -31,7 +37,10 @@ export default defineConfig({
       command:
         "pnpm --filter @event-storming/canvas-web exec vite --port 5173 --strictPort --host 127.0.0.1",
       cwd: repoRoot,
-      env: { VITE_SYNC_URL: "ws://127.0.0.1:1234" },
+      env: {
+        VITE_SYNC_URL: "ws://127.0.0.1:1234",
+        VITE_OIDC_AUTHORITY: "http://localhost:8080/realms/eventstorming",
+      },
       url: "http://127.0.0.1:5173",
       reuseExistingServer,
       timeout: 60000,

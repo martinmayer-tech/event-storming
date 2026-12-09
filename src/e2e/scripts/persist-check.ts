@@ -1,5 +1,6 @@
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { addSticky, listStickies } from "@event-storming/board-model";
+import { createTokenSource } from "../auth/tokens";
 
 // Checks that a sticky survives a sync server restart in the Docker Compose stack.
 // Usage: persist-check.ts write <text> | persist-check.ts read <text>
@@ -25,7 +26,12 @@ async function main(): Promise<void> {
   if ((mode !== "write" && mode !== "read") || !text || !TEXT_PATTERN.test(text)) {
     throw new Error("Usage: persist-check.ts write|read <text matching ^[a-z0-9-]{1,64}$>");
   }
-  const provider = new HocuspocusProvider({ url: URL, name: CANVAS_ID });
+  // alice owns the check canvas: the write claims it, and the read reopens it.
+  const provider = new HocuspocusProvider({
+    url: URL,
+    name: CANVAS_ID,
+    token: createTokenSource("alice"),
+  });
   try {
     await waitUntil(() => provider.isSynced, "the initial sync");
     if (mode === "write") {

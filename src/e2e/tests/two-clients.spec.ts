@@ -1,5 +1,6 @@
 // REGRESSION-CANDIDATE: covers two-client sticky sync over the sync server, tagged for human review
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { signIn } from "../auth/signIn";
 
 function randomCanvasId(): string {
   const letters = "abcdefghijklmnopqrstuvwxyz";
@@ -36,8 +37,8 @@ test.describe("req-004-two-client-e2e", () => {
     facilitatorA = await contextA.newPage();
     facilitatorB = await contextB.newPage();
 
-    await facilitatorA.goto(`/c/${canvasId}`);
-    await facilitatorB.goto(`/c/${canvasId}`);
+    await signIn(facilitatorA, "alice", `/c/${canvasId}`);
+    await signIn(facilitatorB, "alice", `/c/${canvasId}`);
 
     await expect(facilitatorA.getByRole("status")).toHaveText("Connected");
     await expect(facilitatorB.getByRole("status")).toHaveText("Connected");

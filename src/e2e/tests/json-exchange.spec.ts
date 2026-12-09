@@ -7,6 +7,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import { signIn } from "../auth/signIn";
 
 function randomCanvasId(): string {
   const letters = "abcdefghijklmnopqrstuvwxyz";
@@ -22,7 +23,7 @@ async function openCanvas(
   canvasId: string,
 ): Promise<Page> {
   const page = await context.newPage();
-  await page.goto(`/c/${canvasId}`);
+  await signIn(page, "alice", `/c/${canvasId}`);
   await expect(page.getByRole("status").first()).toHaveText(
     "Connected",
   );
