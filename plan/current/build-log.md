@@ -164,3 +164,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Checks: library audit ok (jose and pg preferred), lint 0, typecheck 0, build 0, archetype gates none installed (2026-12-09T06:31:23Z)
+- Tests run: clean clone with the test database: 258 Vitest cases passed, 0 failed. Baseline: no new failure, import-sync now passes (2026-12-09T06:31:23Z)
+- Docs edit pass: 31 changed docs, 5 edits, 1 cycle, prose-check exit 0 (61e2cda) (2026-12-09T06:31:23Z)
