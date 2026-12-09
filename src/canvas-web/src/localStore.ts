@@ -257,3 +257,22 @@ export async function clearLocalCopies(
   const copies = names.filter((name) => name.startsWith(DATABASE_PREFIX));
   await Promise.all(copies.map((name) => deleteDatabase(idb, name)));
 }
+
+/** The sign-out steps, in the order `signOutInOrder` runs them. */
+export interface SignOutSteps {
+  stopSession: () => void;
+  closeStore: () => Promise<void>;
+  clearCopies: () => Promise<void>;
+  leave: () => Promise<void>;
+}
+
+/**
+ * Runs sign-out. The session stops first, so a late first sync cannot write a new local copy
+ * after the clear (REQ-002 AC-3).
+ */
+export async function signOutInOrder(steps: SignOutSteps): Promise<void> {
+  steps.stopSession();
+  await steps.closeStore();
+  await steps.clearCopies();
+  await steps.leave();
+}

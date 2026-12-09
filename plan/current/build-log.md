@@ -137,3 +137,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: clean clone with the test database: 420 Vitest cases passed, 0 failed. Baseline: no new failure (2026-12-09T22:32:07Z)
 - Semantic coverage: 12 of 12 criteria map to tests that name their requirement and criterion (2026-12-09T22:32:07Z)
 - Docs edit pass: 35 changed docs, 5 edits, 1 cycle, prose-check exit 0 (ebad1e7) (2026-12-09T22:32:50Z)
+- RED: U3 (2026-12-09T22:43:13Z)
+- GREEN: U3 (2026-12-09T22:43:34Z)
+- Done: U3 (code, inline, none, 2026-12-09T22:44:10Z)
+- Rework: REQ-002 (U3): sign-out now stops the session before it clears local copies, which closes security finding S-002 (2026-12-09T22:44:10Z)
+- Tests run: REQ-002: src/canvas-web 119 passed, offline.spec.ts and access.spec.ts 11 passed (2026-12-09T22:44:10Z)

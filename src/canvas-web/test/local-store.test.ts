@@ -5,6 +5,7 @@ import * as Y from "yjs";
 import {
   clearLocalCopies,
   createLocalStore,
+  signOutInOrder,
   databaseName,
   subjectFromToken,
   type CreatePersistence,
@@ -212,6 +213,17 @@ describe("req-002 offline load and the last known role", () => {
 });
 
 describe("req-002 clearing the local copy", () => {
+  it("AC-3: sign-out stops the session before it clears the copies", async () => {
+    const steps: string[] = [];
+    await signOutInOrder({
+      stopSession: () => void steps.push("stop session"),
+      closeStore: async () => void steps.push("close store"),
+      clearCopies: async () => void steps.push("clear copies"),
+      leave: async () => void steps.push("leave"),
+    });
+    expect(steps).toEqual(["stop session", "close store", "clear copies", "leave"]);
+  });
+
   it("AC-3: sign-out deletes every es-canvas database and keeps others", async () => {
     const disk: Disk = new Map();
     for (const canvasId of ["canvas-a", "canvas-b"]) {

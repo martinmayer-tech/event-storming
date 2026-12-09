@@ -16,14 +16,14 @@ summary: "Security review of strict token expiry, renewal before reconnect, the 
 **Components Reviewed:** sync-server, canvas-web, e2e, CI workflow
 **Review Scope:** all, over `git diff origin/main...HEAD`
 
-No critical or high finding exists. The agent rated each doubtful case upward. One medium finding remains. The IndexedDB copy holds canvas content in clear text for anyone with the browser profile (S-001). R-003 accepts it. A scratch script confirmed one low gap. A first sync that lands during sign-out writes a new copy after the clear (S-002). Other low findings cover the clearing fallback, stale copies after role loss, reconnect load, and key set outages. Token expiry, renewal, offline role gating, database naming, and the delay proxy hold up.
+No critical or high finding exists. The agent rated each doubtful case upward. One medium finding remains. The IndexedDB copy holds canvas content in clear text for anyone with the browser profile (S-001). R-003 accepts it. A scratch script confirmed one low gap. A first sync that lands during sign-out wrote a new copy after the clear (S-002). The agent fixed it in P3. Other low findings cover the clearing fallback, stale copies after role loss, reconnect load, and key set outages. Token expiry, renewal, offline role gating, database naming, and the delay proxy hold up.
 
 ## Findings
 
 | ID | Severity | Category | Component | Description | Recommendation | Status |
 |----|----------|----------|-----------|-------------|----------------|--------|
 | S-001 | medium | data-exposure | canvas-web | Each copy holds the full Yjs state and the last role in clear text (`src/canvas-web/src/localStore.ts:103-111`). Anyone with the OS account or browser profile can read it through dev tools or the profile folder. Any script on the origin can read every copy, for every subject. y-indexeddb keeps raw updates until it trims at 500 (`PREFERRED_TRIM_SIZE`). Deleted sticky text can persist until then. Copies stay when a tab closes without sign-out (A-002). Other OS accounts cannot read the profile. | Accept for this row. Tell users of shared devices to sign out. Before a release to shared kiosks, add an expiry for copies or encrypt them with a key held in memory. | accepted (R-003) |
-| S-002 | low | data-exposure | canvas-web | Sign-out closes the store and clears copies but leaves the session live (`src/canvas-web/src/main.tsx:59-63`). With no copy yet, a first sync after the clear calls `createLocalCopy` (`src/canvas-web/src/session.ts:385-388`). It writes a fresh copy before the page leaves. A scratch script reproduced it: the list was empty after the clear and held `es-canvas:alice:canvas-a` after the sync. The window lasts until the redirect, up to 2 s per blocked delete. | Call `session.destroy()` before `store.close()` in `signOut`, or set a flag that `onSynced` checks. Add a unit test for this order. | open |
+| S-002 | low | data-exposure | canvas-web | Sign-out closes the store and clears copies but leaves the session live (`src/canvas-web/src/main.tsx:59-63`). With no copy yet, a first sync after the clear calls `createLocalCopy` (`src/canvas-web/src/session.ts:385-388`). It writes a fresh copy before the page leaves. A scratch script reproduced it: the list was empty after the clear and held `es-canvas:alice:canvas-a` after the sync. The window lasts until the redirect, up to 2 s per blocked delete. | Call `session.destroy()` before `store.close()` in `signOut`, or set a flag that `onSynced` checks. Add a unit test for this order. | mitigated: `signOutInOrder` stops the session first (`src/canvas-web/src/localStore.ts`, `main.tsx`), and a unit test in `test/local-store.test.ts` pins the order |
 | S-003 | low | data-exposure | canvas-web | Without `indexedDB.databases()`, sign-out deletes only the open canvas copy (`localStore.ts:253-256`). The warning goes to the console only. Copies of other canvases stay in older browsers without the list call. | Keep an index of copy names, for example in `localStorage`, and delete from it when the list call is missing. | open |
 | S-004 | low | auth | canvas-web | A `forbidden` refusal clears only the open canvas copy (`session.ts:275-279`). Copies of other canvases the subject lost stay until reopened online or sign-out. Offline, such a copy opens with its last role and shows stale content (`session.ts:43-48,181`). A demoted editor keeps unsynced edits the server drops. The subject saw this content while a member. The server still refuses every write (`src/sync-server/src/index.ts:253-262,265`). | Accept. Add eviction of copies not opened for a set period (A-004). | accepted (R-009, R-010) |
 | S-005 | low | config | canvas-web, sync-server | The reconnect cap drops from the 30 s default to 5 s with unlimited attempts (`session.ts:14,355`). Each attempt costs a token check, a role query, and a log line on the server (`index.ts:228-262`). A server restart with N clients then brings about N/5 attempts per second, with jitter. A token near expiry adds one renewal per attempt. The 3-refusal cap bounds the `invalid-token` loop to four tokens per episode (`session.ts:20,340-347`). The server has no rate limit (0000005 S-004). | Add a per-address connection rate limit on the sync server before wide use. Consider a 10 s cap once the 10 s dead-link timeout has proved itself. | open |
@@ -61,7 +61,7 @@ No critical or high finding exists. The agent rated each doubtful case upward. O
 
 | Threat | Attack Vector | Affected Component | Likelihood | Impact | Existing Mitigation | Gap |
 |--------|--------------|-------------------|------------|--------|--------------------|----|
-| Next user reads a canvas | Shared browser profile after a tab closes without sign-out | canvas-web | medium | medium | Clear on sign-out and `forbidden` | Clear text at rest, no expiry (S-001), sign-out race (S-002), missing list call (S-003) |
+| Next user reads a canvas | Shared browser profile after a tab closes without sign-out | canvas-web | medium | medium | Clear on sign-out and `forbidden` | Clear text at rest, no expiry (S-001), missing list call (S-003) |
 | Script reads local copies | Script injection on the canvas origin | canvas-web | low | high | React text rendering | No CSP (0000005 S-006) |
 | Removed member edits offline | Stale copy with an editor role | canvas-web, sync-server | medium | low | Server answers `forbidden`, and the page clears the copy | Other lost canvases keep their copies (S-004) |
 | Viewer writes through a tampered role | Edited IndexedDB `role` key or a modified client | sync-server | low | low | `readOnly` connections, Hocuspocus drops updates | none |
@@ -75,7 +75,7 @@ No critical or high finding exists. The agent rated each doubtful case upward. O
 |------|------------|
 | R-001 Expired token blocks offline sync | Mitigated. The server refuses at `exp` (`src/sync-server/src/auth.ts:93`). The client renews under 30 s (`src/canvas-web/src/auth.ts:114`) and after a refusal (`session.ts:340-345`). `test/offline.test.ts:259,314` cover both. |
 | R-002 y-indexeddb goes stale | Partly mitigated. `localStore.ts:7` is the only import, behind `PersistenceLike` (`localStore.ts:23-30`). The version is exact. The `idb-keyval` fallback is not built. |
-| R-003 Shared device reads a copy | Partly mitigated. Names hold the subject (`localStore.ts:67-69`). Sign-out clears all copies (`main.tsx:59-63`, `localStore.ts:239-259`). `forbidden` clears one (`session.ts:275-279`). Gaps: S-001, S-002, S-003. |
+| R-003 Shared device reads a copy | Partly mitigated. Names hold the subject (`localStore.ts:67-69`). Sign-out clears all copies (`main.tsx:59-63`, `localStore.ts:239-259`). `forbidden` clears one (`session.ts:275-279`). Gaps: S-001, S-003. S-002 is fixed. |
 | R-004 Slow CI fails the gate | Not a security risk. The gate prints every sample count (`src/e2e/perf/ci.perf.ts:117-129`). |
 | R-005 Half-open link | Mitigated. The dead-link timeout is 10 s and the heartbeat 4 s (`session.ts:16,18,255-261`). The `online` event reconnects at once (`session.ts:301-308`). |
 | R-006 Same-field conflict | Accepted. No security effect. |
@@ -92,7 +92,7 @@ No critical or high finding exists. The agent rated each doubtful case upward. O
 
 Ordered by priority:
 
-1. Destroy the session before sign-out clears copies, and test that order (S-002).
+1. Done in P3: sign-out destroys the session before it clears copies, and a unit test pins that order (S-002).
 2. Add a CSP in `nginx.conf`, since script on the origin now reads every local copy (0000005 S-006, S-001).
 3. Keep an index of copy names for browsers without `indexedDB.databases()` (S-003).
 4. Treat key set fetch failures as retryable, not as `invalid-token` (S-006).

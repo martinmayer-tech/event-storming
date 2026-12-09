@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { CanvasPage } from "./CanvasPage";
 import { SignInError, startAuth, type AuthSession } from "./auth";
-import { clearLocalCopies, createLocalStore, subjectFromToken } from "./localStore";
+import { clearLocalCopies, createLocalStore, signOutInOrder, subjectFromToken } from "./localStore";
 import { createOidcClient } from "./oidcClient";
 import { apiBaseFromSyncUrl, createShareApi } from "./shareApi";
 import { openCanvas } from "./session";
@@ -51,15 +51,18 @@ async function boot(): Promise<void> {
   // Without a subject or IndexedDB, the page runs without a local copy (ADR-0017).
   const store = subject ? createLocalStore(subject, canvasId) : null;
   const session = await openCanvas(canvasId, syncUrl, (options) => auth.getAccessToken(options), store);
-  // Sign-out deletes every local copy before the page leaves for the identity provider.
+  // Sign-out stops the session, then deletes every local copy before the page leaves for the identity provider.
   const account: AuthSession = {
     username: auth.username,
     getAccessToken: (options) => auth.getAccessToken(options),
     currentAccessToken: () => auth.currentAccessToken(),
     async signOut() {
-      await store?.close();
-      await clearLocalCopies(store ? [store.databaseName] : []);
-      await auth.signOut();
+      await signOutInOrder({
+        stopSession: () => session.destroy(),
+        closeStore: async () => store?.close(),
+        clearCopies: () => clearLocalCopies(store ? [store.databaseName] : []),
+        leave: () => auth.signOut(),
+      });
     },
   };
   const shareApi = createShareApi(
