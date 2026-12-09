@@ -37,3 +37,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: clean clone on d006896 with the test database, 259 Vitest cases passed, 0 failed. Output /tmp/claude-0/s/254905690561/scratchpad/baseline-0000006.txt (2026-12-09T21:31:50Z)
 - Backlog: 0000013 leave (row 0000007), 0000015 leave (no repeat failure) (2026-12-09T21:32:12Z)
+- P0 exchange (token on reconnect): Q: how does a reconnect get a valid token? / A: canvas-web renews the token before it hands it out, and keeps the canvas mounted while it waits. The server refuses an expired token with invalid-token instead of accepting it and closing at once. [source: spike] (2026-12-09T21:53:47Z)
+- P0 exchange (local store): Q: how do unsynced edits survive a reload? / A: y-indexeddb 9.0.12 behind a small module, keyed by subject and canvas, cleared on sign-out and on a forbidden refusal. Edits from a local copy need a last known editor or owner role. [source: spike, good practice] (2026-12-09T21:53:47Z)
+- P0 exchange (latency gate): Q: how does CI prove 200 ms p95? / A: a Node test with 20 providers through a 50 ms per-hop proxy asserts p95 below 200 ms, in turn-taking and burst modes. [source: spike, ADR-0010] (2026-12-09T21:53:47Z)
+- P0 exchange (merge rules): Q: what do users see on a conflict? / A: Yjs rules stay. A delete wins, fields merge, and the same field resolves by client id. Docs state the rules. [source: spike] (2026-12-09T21:53:47Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.6.0. No API breaks. [source: p0-start-version-bump] (2026-12-09T21:53:47Z)
+- Scope Lock (happy path): Alice and Bob edit one canvas. Alice's link drops, she keeps editing, and her edits reach Bob when it returns. [source: agent] (2026-12-09T21:53:47Z)
+- Scope Lock (first-run path): a first visit stores the canvas locally after the first sync. No local copy exists before that. [source: agent] (2026-12-09T21:53:47Z)
+- Scope Lock (cross-session continuity): unsynced edits survive a reload and sync on the next connection. Sign-out clears every local copy. [source: agent] (2026-12-09T21:53:47Z)
