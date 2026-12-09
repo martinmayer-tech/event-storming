@@ -35,12 +35,7 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
     createdAt: Date.now(),
   };
 
-  doc.transact(() => {
-    stickiesOf(doc).set(
-      sticky.id,
-      new Y.Map<unknown>(Object.entries(sticky)),
-    );
-  });
+  stickiesOf(doc).set(sticky.id, new Y.Map<unknown>(Object.entries(sticky)));
 
   return sticky;
 }
