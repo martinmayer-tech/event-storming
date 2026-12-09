@@ -16,7 +16,7 @@ version: "0.5.0"
 
 The north star asks for access control on every canvas. A facilitator who opens a new canvas needs to control who joins it. Canvases from row 0000004 already exist in `canvas_documents` and have no owner.
 
-ADR-0011 gives the sync server the database and its migrations. CLAUDE.md lets one component own each piece of data. A person may change the email address on an account, but the OIDC `sub` claim stays stable.
+ADR-0011 gives the sync server the database and its migrations. CLAUDE.md gives each piece of data one owning component. A person may change the email address on an account, but the OIDC `sub` claim stays stable.
 
 ## Decision
 
@@ -60,7 +60,7 @@ ADR-0011 gives the sync server the database and its migrations. CLAUDE.md lets o
 
 **Positive:**
 - Each canvas has an owner who controls access.
-- Viewers cannot change a canvas, since the server enforces it.
+- The server stops viewers from changing a canvas.
 - Old canvases keep their content and gain an owner.
 
 **Negative:**

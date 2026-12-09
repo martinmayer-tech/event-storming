@@ -22,6 +22,6 @@ version: "0.5.0"
 | SS-R6 | The test realm holds fixed passwords in the repository. Someone could deploy it as a production realm. | low | high | The README marks the realm as test-only. Compose binds Keycloak to the loopback address. |
 | SS-R7 | A canvas has exactly one owner, and no route moves ownership. An owner who leaves strands the canvas. | medium | medium | The README lists the limit. A later feature can add a transfer. |
 | SS-R8 | When the key set at `OIDC_JWKS_URL` stays out of reach, the server refuses every connection and API call with `invalid-token` | low | high | `jose` caches the key set after the first fetch. Compose starts the sync server after Keycloak. |
-| SS-R9 | The server drops a viewer's updates without a word to the client. A client that skips the `readonly` scope sees its own edits vanish on reload. | low | low | `canvas-web` hides every edit control for a viewer. |
+| SS-R9 | The server drops a viewer's updates and does not tell the client. A client that skips the `readonly` scope sees its own edits vanish on reload. | low | low | `canvas-web` hides every edit control for a viewer. |
 | SS-R10 | A session revoked at Keycloak keeps its open connections until the token expires | medium | low | The server closes each connection at the token `exp`, and Keycloak issues short-lived access tokens. |
 | SS-R11 | The access tables hold email addresses, which count as personal data | high | medium | The server stores only verified emails in lower case. No log line holds an email address. |

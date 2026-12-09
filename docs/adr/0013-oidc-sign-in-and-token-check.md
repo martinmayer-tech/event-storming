@@ -44,12 +44,12 @@ A P0 spike ran Keycloak 26.4 from Docker Hub with an imported test realm. The im
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Keycloak JS adapter in canvas-web | Maintained by the Keycloak team | Ties the client to one provider | The north star keeps the provider replaceable |
+| Keycloak JS adapter in canvas-web | The Keycloak team maintains it | Ties the client to one provider | The north star keeps the provider replaceable |
 | Hand-written code flow with PKCE | No dependency | Renewal, state, and nonce checks carry security risk | A maintained library covers these edge cases |
 | `jsonwebtoken` with `jwks-rsa` on the server | Wide use | Two packages, CommonJS only, and no Web Crypto | `jose` covers both jobs in one ESM package with no dependencies |
 | Token introspection at Keycloak per connection | Sees a revoked session at once | One network call per connection, and Keycloak becomes a hard runtime dependency | Breaks the sync gate target. Local checks need only the cached key set. |
 | Session cookie through a backend-for-frontend | Keeps tokens out of browser scripts | Adds a server, and the WebSocket needs cookie and CSRF handling | Row 0000007 needs bearer tokens for agents anyway |
-| `quay.io/keycloak/keycloak` image | The upstream registry | Blocked by the network allowlist | The Docker Hub image carries the same release |
+| `quay.io/keycloak/keycloak` image | The upstream registry | The network allowlist blocks it | The Docker Hub image carries the same release |
 
 ## Affected Components
 
