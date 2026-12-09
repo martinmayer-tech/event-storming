@@ -20,8 +20,8 @@ The north star pins TypeScript across the frontend, server, and agent API. Docke
 
 - A pnpm workspace holds one package per component under `src/`. End-to-end tests live in `src/e2e`.
 - A root `tsconfig.base.json` and `eslint.config.js` apply to every package.
-- CI runs lint, type checks, and Vitest on Node 22. Playwright starts the services as Node processes.
-- CI also runs `docker compose build` so the Compose files stay valid.
+- CI runs lint, type checks, Vitest, and `pnpm audit` on Node 22. Playwright starts the services as Node processes.
+- CI also runs `docker compose build` and `docker compose up --wait`, then checks both ports answer. This keeps the Compose files valid.
 - `product.yml` sets `releaseSize: large` and `baselineCommand: pnpm test`.
 
 ## Alternatives Considered
@@ -47,7 +47,7 @@ The north star pins TypeScript across the frontend, server, and agent API. Docke
 - CI end-to-end tests do not run inside the Compose images.
 
 **Risks:**
-- Drift between the Node process run and the images. The image build step limits it.
+- The Node processes may drift from the images. The Compose job limits that drift.
 
 ## Revision
 

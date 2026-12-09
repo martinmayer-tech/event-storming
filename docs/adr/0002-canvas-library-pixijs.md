@@ -31,7 +31,7 @@ Use PixiJS 8 with its WebGL renderer. A DOM list mirrors every sticky for assist
 
 | Component | Impact |
 |-----------|--------|
-| canvas-web | Draws through PixiJS. Needs its own hit tests and drag code in row 2. |
+| canvas-web | Draws through PixiJS. Needs its own hit tests and drag code in roadmap row 2. |
 
 ## Consequences
 

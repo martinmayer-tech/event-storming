@@ -9,7 +9,7 @@
 | GET | `/health` | `sync-server` | Answers 200 with `{"status":"ok"}` while the server runs | none |
 | WebSocket | `/` | `sync-server` | Hocuspocus sync. The document name is the canvas id and must match `^[a-z0-9-]{1,64}$`. | none |
 
-The sync server serves both on port 1234. Messages over 1 MiB close the WebSocket.
+The sync server serves both on port 1234. Docker Compose binds that port to `127.0.0.1` only. Messages over 1 MiB close the WebSocket.
 
 ## Versioning Strategy
 

@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-An infinite canvas for real-time EventStorming. Humans and agents map how a system works, its technology, and its pain points. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add stickies to one shared canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 
@@ -12,6 +12,8 @@ docker compose up --build
 
 - Canvas page: <http://localhost:5173>
 - Sync server health: <http://localhost:1234/health>
+
+Compose binds both ports to `127.0.0.1`, so other machines can't reach them.
 
 Open the canvas page in two browser windows on the same `/c/{canvas-id}` URL. A sticky that one window adds appears in the other.
 

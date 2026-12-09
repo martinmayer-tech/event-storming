@@ -35,7 +35,7 @@ Every client and, later, every agent reads and writes the same canvas. Concurren
 | Component | Impact |
 |-----------|--------|
 | board-model | Defines the schema and operations |
-| sync-server | Holds the documents in memory until row 4 |
+| sync-server | Holds the documents in memory until roadmap row 4 |
 | canvas-web | Reads and writes through `board-model` |
 
 ## Consequences
@@ -44,7 +44,7 @@ Every client and, later, every agent reads and writes the same canvas. Concurren
 - Concurrent edits to different fields of one sticky both survive.
 
 **Negative:**
-- Each sticky costs a nested map, which adds some update size.
+- Each sticky costs a nested map, which makes each update larger than a plain object would.
 
 **Risks:**
-- A later schema change needs a migration path in row 4.
+- A later schema change needs a migration path in roadmap row 4.

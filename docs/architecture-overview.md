@@ -4,15 +4,15 @@
 
 ## System Summary
 
-Event Storming Canvas is a real-time canvas for EventStorming sessions. Facilitators open a canvas by URL and add stickies. Every browser on the same canvas sees the same stickies at once.
+Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators open a canvas by URL and add stickies. Every browser on the same canvas sees the same stickies at once.
 
 ## Components
 
 | Component | Type | Purpose | Status |
 |-----------|------|---------|--------|
-| `board-model` | library | Defines the canvas document schema and the sticky operations | active |
+| `board-model` | component-pack | Defines the canvas document schema and the sticky operations | active |
 | `sync-server` | microservice | Relays and holds canvas documents for every connected client | active |
-| `canvas-web` | frontend | Renders and edits one canvas in the browser | active |
+| `canvas-web` | microfrontend | Renders and edits one canvas in the browser | active |
 
 ## Communication Patterns
 
@@ -51,10 +51,11 @@ flowchart LR
 
 ## Runtime
 
-- Docker Compose runs `sync-server` on port 1234 and `canvas-web` on port 5173.
+- Docker Compose runs `sync-server` on port 1234 and `canvas-web` on port 5173. It binds both ports to `127.0.0.1` only.
 - `canvas-web` starts only after the `sync-server` health check passes.
 - nginx serves the built `canvas-web` page and sends every path to `index.html`.
-- CI on GitHub Actions runs lint, type checks, Vitest, Playwright, and the Compose build.
+- CI on GitHub Actions runs lint, type checks, Vitest, `pnpm audit`, and Playwright.
+- CI also builds and starts the Compose stack, then checks both ports answer.
 - No component has sign-in or access control.
 
 ## Key Architectural Decisions
