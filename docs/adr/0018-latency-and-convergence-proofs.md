@@ -43,7 +43,8 @@ The spike compared `listStickies` output, not raw map JSON, to judge convergence
 - `src/e2e/perf/scaleLatency.ts` opens 20 Hocuspocus providers on one canvas, all through the proxy. Each signs in through the `e2e-cli` client (ADR-0013).
 - Turn mode: each client adds a sticky in turn, 20 rounds, for 400 samples.
 - Burst mode: all 20 clients add a sticky at once, 20 rounds, for 400 samples.
-- A sample runs from the `addSticky` call until all 19 other clients list that sticky. All clients share the Node clock (ADR-0010).
+- A sample runs from the `addSticky` call until the sticky's entry appears in the stickies map of all 19 other clients. All clients share the Node clock (ADR-0010).
+- After each round, the test checks every client's `listStickies` output outside the timed part. A `listStickies` call per update cost 485 ms at p95 in burst mode, which measured the test, not the sync.
 - The test reports `scaleLatencyP95Ms` for each mode.
 - `ci.perf.ts` runs it in the existing Performance job. The job fails when either p95 reaches 200 ms.
 - The absolute gate does not replace the 10% baseline gate. That gate keeps its current metrics.

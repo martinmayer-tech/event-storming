@@ -23,7 +23,7 @@ As a facilitator, my unsynced edits survive a reload or a closed tab, so that I 
 - The local copy stores the last known role of the subject on that canvas.
 - A page that loads while the server is unreachable shows the local copy. It allows edits only when the last known role is owner or editor. A viewer or an unknown role sees the canvas read-only.
 - The server still checks every connection and every role. The local role only gates the page.
-- Sign-out deletes every local copy of the subject. A `forbidden` refusal deletes the local copy of that canvas.
+- Sign-out deletes every local copy in the browser profile, for any subject. A `forbidden` refusal deletes the local copy of that canvas.
 - Test: Vitest unit tests cover the store module with a stubbed y-indexeddb provider. Playwright reloads a page with unsynced edits while the server is unreachable.
 
 ## Acceptance Criteria
