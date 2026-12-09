@@ -5,9 +5,19 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p .",
-    "e2e": "playwright test"
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "perf:gpu": "playwright test -c perf/gpu.config.ts",
+    "perf:ci": "playwright test -c perf/ci.config.ts"
+  },
+  "dependencies": {
+    "@event-storming/board-model": "workspace:*",
+    "@hocuspocus/provider": "^4.10.0",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@event-storming/sync-server": "workspace:*",
+    "@playwright/test": "1.63.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -92,3 +92,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: REQ-001 (code, 2026-12-09T03:28:17Z)
 - Tests run: REQ-001: src/canvas-web/test/viewport.test.ts (2026-12-09T03:28:25Z)
 - Done: REQ-001 (code, primary, high, 2026-12-09T03:28:25Z)
+- GREEN: U2 (code, 2026-12-09T03:28:55Z)
+- Tests run: U2: src/e2e/perf/seed.test.ts, src/e2e/perf/gate.test.ts (2026-12-09T03:29:01Z)
+- Done: U2 (code, primary, high, 2026-12-09T03:29:01Z)
