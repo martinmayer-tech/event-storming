@@ -19,8 +19,8 @@ version: "0.2.0"
 | P0 - Discovery | pass | Design confirmed: yes | 9 self-check exchanges, no human rounds |
 | P1 - Plan | pass | All artifacts produced: yes | 2 ADRs (0006 and 0007), 1 migration proposal (M-002) |
 | P2 - Implement | pass | Implementation complete: yes | 1 deviation: one TDD track agent per requirement |
-| P3 - Validate and Accept | pending | Accepted: pending | |
-| P4 - Ship | pending | Archived and PR raised: pending | |
+| P3 - Validate and Accept | pass | Accepted: yes | 12 of 12 criteria verified in the running app |
+| P4 - Ship | pass | Archived and PR raised: yes | |
 
 ## Requirement Changes During Run
 
