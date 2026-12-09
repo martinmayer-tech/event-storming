@@ -159,3 +159,54 @@ button {
 .canvas-json-message {
   margin: 0;
 }
+
+.user-menu {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.25rem 1rem;
+}
+
+.view-only-badge {
+  margin: 0;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid #555;
+  border-radius: 0.25rem;
+  font-weight: 600;
+}
+
+.access-message,
+.sign-in-error {
+  padding: 1rem;
+}
+
+.share-panel {
+  position: relative;
+}
+
+.share-body {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  min-width: 18rem;
+  padding: 0.75rem;
+  border: 1px solid #888;
+  background: #fff;
+}
+
+.share-invite {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.share-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1rem;
+}
+
+.share-role {
+  color: #444;
+}

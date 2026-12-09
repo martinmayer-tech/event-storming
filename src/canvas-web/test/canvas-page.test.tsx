@@ -132,3 +132,40 @@ describe("REQ-002 zoom group on the canvas page", () => {
     expect(screen.getByRole("status").textContent).toBe("Connected");
   });
 });
+
+describe("req-005 viewer and req-003 access messages", () => {
+  function sessionWith(access: CanvasSession["access"]): FakeSession {
+    const session = createFakeSession();
+    session.access = access;
+    return session;
+  }
+
+  it("AC-2: shows a viewer the View only badge and no edit controls", () => {
+    const session = sessionWith({ state: "granted", readOnly: true });
+    addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
+    render(<CanvasPage canvasId="viewer-canvas" session={session} />);
+    expect(screen.getByText("View only")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add sticky" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Delete / })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Import JSON" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Export JSON" })).toBeTruthy();
+    expect(screen.getByText("Order placed")).toBeTruthy();
+  });
+
+  it("AC-1: shows an access message when the server refuses a non-member", () => {
+    const session = sessionWith({ state: "denied", reason: "forbidden" });
+    render(<CanvasPage canvasId="closed-canvas" session={session} />);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "You do not have access to this canvas. Ask its owner to share it with you.",
+    );
+    expect(screen.queryByRole("list", { name: "Stickies" })).toBeNull();
+  });
+
+  it("keeps the edit controls for an editor", () => {
+    render(<CanvasPage canvasId="editor-canvas" session={sessionWith({ state: "granted", readOnly: false })} />);
+    expect(screen.queryByText("View only")).toBeNull();
+    expect(screen.getByRole("button", { name: "Add sticky" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import JSON" })).toBeTruthy();
+  });
+});

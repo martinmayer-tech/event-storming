@@ -116,3 +116,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U5 (2026-12-09T06:03:58Z)
 - GREEN: U2-REQ-003 (2026-12-09T06:04:26Z)
 - Tests run: REQ-003: src/sync-server/test/access.test.ts, src/sync-server/test/sync-server.test.ts, src/sync-server/test/storage.test.ts (2026-12-09T06:04:26Z)
+- RED: U2-REQ-004 (2026-12-09T06:04:55Z)
+- GREEN: U5 (2026-12-09T06:05:09Z)
+- Done: U5 (code, primary, medium, 2026-12-09T06:05:09Z)
+- Tests run: REQ-004 and REQ-005: src/canvas-web share-panel and canvas-page tests, 72 passed in 12 files (2026-12-09T06:05:09Z)

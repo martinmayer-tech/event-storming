@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { CanvasPage } from "./CanvasPage";
 import { SignInError, startAuth } from "./auth";
 import { createOidcClient } from "./oidcClient";
+import { apiBaseFromSyncUrl, createShareApi } from "./shareApi";
 import { connectCanvas } from "./session";
 import { UserMenu } from "./UserMenu";
 import "./styles.css";
@@ -46,10 +47,15 @@ async function boot(): Promise<void> {
   }
   const canvasId = resolveCanvasId();
   const session = connectCanvas(canvasId, syncUrl, auth.getAccessToken);
+  const shareApi = createShareApi(
+    import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl),
+    canvasId,
+    auth.getAccessToken,
+  );
   root.render(
     <StrictMode>
       <UserMenu session={auth} />
-      <CanvasPage canvasId={canvasId} session={session} />
+      <CanvasPage canvasId={canvasId} session={session} shareApi={shareApi} />
     </StrictMode>,
   );
 }
