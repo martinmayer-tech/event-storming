@@ -160,3 +160,37 @@ Requirement change: cosmetic: build target set to local, Compose stays the run t
 - Docs edit pass: 11 docs, 1 cycle, prose-check exit 0 (2026-12-09T02:01:21Z)
 - Accepted: 12 criteria verified, 1 not-verifiable until CI, no open critical or high finding (2026-12-09T02:01:21Z)
 - Complete: P3 (2026-12-09T02:01:21Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T02:01:26Z` |
+| End | `2026-12-09T02:01:40Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `14` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 0 (2026-12-09T02:01:40Z)
+- Complete: P4 (2026-12-09T02:01:40Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `21` |
+| Total wall clock (s) | `1313` |
+| Total agents spawned | `14` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `1` |
+| Primary tier agent calls | `14` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |
