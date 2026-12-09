@@ -13,3 +13,9 @@ plan/.initiative-ack
 # and two hooks write plan/.orchestrator-loaded once per session. Never committed.
 plan/.run-speed
 plan/.orchestrator-loaded
+
+# Node workspace output
+node_modules/
+dist/
+playwright-report/
+test-results/

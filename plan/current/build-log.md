@@ -107,3 +107,6 @@ Design confirmed: agent (2026-12-09T01:41:47Z)
 | Notes | `none` |
 
 Requirement change: cosmetic: build target set to local, Compose stays the run target (2026-12-09T01:44:29Z)
+- RED: U1 (config, 2026-12-09T01:44:57Z)
+- GREEN: U1 (config, 2026-12-09T01:45:39Z)
+- Done: U1 (config, inline, none, 2026-12-09T01:45:39Z)
