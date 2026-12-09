@@ -96,14 +96,14 @@ Design confirmed: agent (2026-12-09T01:41:47Z)
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T01:44:12Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T01:57:59Z` |
+| Wall clock | `13` |
+| Wall clock (s) | `827` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `13` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 
 Requirement change: cosmetic: build target set to local, Compose stays the run target (2026-12-09T01:44:29Z)
@@ -138,3 +138,6 @@ Requirement change: cosmetic: build target set to local, Compose stays the run t
 - RED: U7 (docs, 2026-12-09T01:53:16Z)
 - GREEN: U7 (docs, 2026-12-09T01:57:31Z)
 - Done: U7 (docs, primary, high, 2026-12-09T01:57:31Z)
+- Tests run: full suite: 16 passed, 0 failed (lint, typecheck, 15 Vitest, 1 Playwright) (2026-12-09T01:57:59Z)
+- Dispatch departure: REQ-002 and REQ-003 ran refactor and one review cycle in one agent, to cut dispatch count. Each agent ran the checks after its change. (2026-12-09T01:57:59Z)
+- Complete: P2 (2026-12-09T01:57:59Z)
