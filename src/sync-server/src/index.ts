@@ -69,6 +69,8 @@ export interface ConnectionContext {
   subject: string;
   role: Role;
   expiresAt: number;
+  /** The access version read before the role lookup. */
+  accessVersion: number;
 }
 
 const MAX_CANVAS_ID_LENGTH = 64;
@@ -164,7 +166,15 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     entry.connection.webSocket.close(CLOSE_CODE, reason);
   }
 
+  // A change bumps the version, so a connection whose role lookup was in flight closes too.
+  const accessVersions = new Map<string, number>();
+  const accessKey = (canvasId: string, subject: string) => `${canvasId}\u0000${subject}`;
+  const accessVersion = (canvasId: string, subject: string) =>
+    accessVersions.get(accessKey(canvasId, subject)) ?? 0;
+
   function closeConnections(canvasId: string, subject: string): number {
+    const key = accessKey(canvasId, subject);
+    accessVersions.set(key, (accessVersions.get(key) ?? 0) + 1);
     let closed = 0;
     for (const entry of [...tracked]) {
       if (entry.canvasId !== canvasId || entry.subject !== subject) continue;
@@ -232,6 +242,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         throw { reason: "invalid-token" };
       }
 
+      const versionBefore = accessVersion(documentName, verified.subject);
       let role: Role | null;
       try {
         role = await accessStore.resolveRole(documentName, verified);
@@ -252,7 +263,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       }
       // Hocuspocus drops every document update from a read-only connection.
       connectionConfig.readOnly = role === "viewer";
-      return { subject: verified.subject, role, expiresAt: verified.expiresAt };
+      return {
+        subject: verified.subject,
+        role,
+        expiresAt: verified.expiresAt,
+        accessVersion: versionBefore,
+      };
     },
     async connected({ documentName, socketId, connection, context }) {
       const { subject, expiresAt } = context as ConnectionContext;
@@ -266,6 +282,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         },
         Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMER_MS),
       );
+      if (accessVersion(documentName, subject) !== (context as ConnectionContext).accessVersion) {
+        // Access changed while the role lookup ran: the role may be stale.
+        log({ event: "connection-closed", canvasId: documentName, subject, reason: "access-changed" });
+        closeTracked(entry, "access-changed");
+        return;
+      }
       log({ event: "connected", canvasId: documentName, subject, role: context.role, socketId });
     },
     async onDisconnect({ documentName, socketId }) {

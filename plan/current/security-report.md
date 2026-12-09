@@ -16,13 +16,13 @@ summary: "Security review of OIDC sign-in, token checks, canvas membership, the 
 **Components Reviewed:** sync-server, canvas-web, e2e, Keycloak test realm, Docker Compose, CI workflow
 **Review Scope:** all, over `git diff origin/main...HEAD`
 
-No critical or high finding exists. The agent rated each doubtful case upward and found four medium findings. A removal that lands during a connection's token check leaves that connection open (S-001). A script confirmed it. The first signed-in opener of a canvas from row 0000004 becomes its owner (S-002). The Compose stack carries test identity settings that must never reach production (S-003). Any signed-in user can still create unbounded canvases and content (S-004). Token checks, SQL, input parsing, the Origin allowlist, and viewer enforcement hold up.
+No critical or high finding exists. The agent rated each doubtful case upward and found four medium findings. A removal that landed during a connection's token check left that connection open (S-001). A script confirmed it, and P3 rework now closes such a connection. The first signed-in opener of a canvas from row 0000004 becomes its owner (S-002). The Compose stack carries test identity settings that must never reach production (S-003). Any signed-in user can still create unbounded canvases and content (S-004). Token checks, SQL, input parsing, the Origin allowlist, and viewer enforcement hold up.
 
 ## Findings
 
 | ID | Severity | Category | Component | Description | Recommendation | Status |
 |----|----------|----------|-----------|-------------|----------------|--------|
-| S-001 | medium | auth | sync-server | `closeConnections` closes only tracked connections (`src/sync-server/src/index.ts:167-176`). A connection joins `tracked` in `connected` (`index.ts:260`), after `onAuthenticate` resolved its role (`index.ts:237`). A removal or role change between those points misses it. A scratch script delayed `resolveRole` by 300 ms and removed the editor meanwhile. `closeConnections` returned 0, the socket stayed open, and the removed editor's later write reached the owner. Access lasts until token expiry, at most 300 s (`accessTokenLifespan` in `deploy/keycloak/eventstorming-realm.json`). A demoted editor keeps write access the same way. | Keep a per-canvas, per-subject access epoch. `closeConnections` bumps it. `onAuthenticate` records it before `resolveRole`, and `connected` closes the connection when it changed. Add a test with a delayed store. | open |
+| S-001 | medium | auth | sync-server | `closeConnections` closes only tracked connections (`src/sync-server/src/index.ts:167-176`). A connection joins `tracked` in `connected` (`index.ts:260`), after `onAuthenticate` resolved its role (`index.ts:237`). A removal or role change between those points misses it. A scratch script delayed `resolveRole` by 300 ms and removed the editor meanwhile. `closeConnections` returned 0, the socket stayed open, and the removed editor's later write reached the owner. Access lasts until token expiry, at most 300 s (`accessTokenLifespan` in `deploy/keycloak/eventstorming-realm.json`). A demoted editor keeps write access the same way. | Keep a per-canvas, per-subject access epoch. `closeConnections` bumps it. `onAuthenticate` records it before `resolveRole`, and `connected` closes the connection when it changed. Add a test with a delayed store. | mitigated: an access version per canvas and member closes a connection whose access changed during its role lookup. `test/access-race.test.ts` covers it. |
 | S-002 | medium | auth | sync-server | `resolveRole` claims any canvas id with no `canvases` row (`src/sync-server/src/access.ts:219-230`). Migration 002 adds no backfill (`src/sync-server/migrations/002_canvas_access.sql`). Every canvas from row 0000004 lives only in `canvas_documents`. The first signed-in holder of an old URL becomes owner, gets its content, and locks out every other user. ADR-0014 records the choice. New canvases use random UUIDs (`src/canvas-web/src/main.tsx:20`). | Before any shared deployment, backfill owners for existing `canvas_documents` rows, or refuse a claim when a document row exists. Log each legacy claim with a distinct event. | accepted (ADR-0014) |
 | S-003 | medium | config | Compose, Keycloak | The only deployment file runs test identity settings. `KC_BOOTSTRAP_ADMIN_PASSWORD` falls back to `admin` (`docker-compose.yml:26`). Keycloak runs `start-dev` (`docker-compose.yml:21`). The realm sets `bruteForceProtected: false` and holds three users with `{name}-test` passwords. The public client `e2e-cli` allows the password grant (`directAccessGrantsEnabled: true`) with the `sync-server` audience. Ports bind to `127.0.0.1` (`docker-compose.yml:30`) and the README warns (`README.md:31,155`). Exposure of port 8080 would hand an attacker the admin console and every account. | Accept for local runs and CI. Before production, use a separate realm with no test users or `e2e-cli`. Turn on brute-force protection, run `start` with a database and TLS, and require `${KEYCLOAK_ADMIN_PASSWORD:?}`. | accepted (dev and CI only) |
 | S-004 | medium | auth | sync-server | Sign-in now gates every connection, which narrows prior S-002. Any realm user can still claim unlimited canvas ids (`access.ts:219-223`). Any editor can write unvalidated Yjs content within the 1 MiB message cap (`index.ts:76,198`). The API and the token check have no rate limit (`src/sync-server/src/api.ts:248-285`). | Add per-user canvas quotas, per-canvas size limits, and update validation (backlog 0000013, row 0000007). Add a per-subject rate limit on claims and API calls. | partly mitigated |
@@ -59,7 +59,7 @@ No critical or high finding exists. The agent rated each doubtful case upward an
 
 | Threat | Attack Vector | Affected Component | Likelihood | Impact | Existing Mitigation | Gap |
 |--------|--------------|-------------------|------------|--------|--------------------|----|
-| Removed member keeps writing | Reconnect loop during the owner's removal | sync-server | low | medium | Closure on removal, expiry timer | Connections in the token check escape closure (S-001) |
+| Removed member keeps writing | Reconnect loop during the owner's removal | sync-server | low | medium | Closure on removal, expiry timer | None. The access version closes connections in the token check (S-001). |
 | Legacy canvas takeover | Signed-in user opens an old canvas URL | sync-server | medium | medium | Random UUID ids | No owner backfill (S-002) |
 | Identity provider takeover | Exposed port 8080 with `admin` password | Keycloak | low | high | Loopback bind, README warning | Test settings in the only stack (S-003) |
 | Forged or replayed token | Crafted JWT or another client's token | sync-server | low | high | Alg pin, issuer, audience, expiry | No `azp` check (S-011) |
@@ -72,7 +72,7 @@ No critical or high finding exists. The agent rated each doubtful case upward an
 | Risk | Code state |
 |------|------------|
 | R-001 Forged or expired token opens a canvas | Mitigated. `auth.ts:62-85` checks form, signature, algorithm, issuer, audience, and expiry. `test/auth.test.ts:30-79` and `test/sync-server.test.ts:176` cover each refusal. |
-| R-002 Removed member keeps a connection | Partly mitigated. `api.ts:205,226` close live connections and `index.ts:262-268` closes at expiry. A removal during the token check misses the connection (S-001). Stays open. |
+| R-002 Removed member keeps a connection | Mitigated. `api.ts:205,226` close live connections and `index.ts` closes at expiry. The access version closes a connection whose access changed during the token check (S-001). |
 | R-003 Viewer writes through a modified client | Mitigated. `index.ts:254` sets `readOnly`, and Hocuspocus drops the updates. `test/sync-server.test.ts:253` proves it. Awareness still relays (S-008). |
 | R-004 Invite reaches the wrong account | Mitigated. `auth.ts:90` and `access.ts:78-80,240-248` require a verified matching email. It depends on the provider's verification (S-019). |
 | R-005 Test passwords and admin default in the repo | Accepted. Loopback binds (`docker-compose.yml:30,55,68`) and `README.md:31` hold. Production changes listed in S-003. |
@@ -88,12 +88,11 @@ No critical or high finding exists. The agent rated each doubtful case upward an
 
 Ordered by priority:
 
-1. Close connections whose role changed during the token check, using an access epoch (S-001, R-002).
-2. Backfill owners for legacy canvases, or refuse claims where a document row exists, before any shared deployment (S-002).
-3. Build a production identity set-up. Use a new realm without test users or `e2e-cli`, with brute-force protection, `start` mode, TLS, and a required admin password (S-003, S-011).
-4. Require `https` and `wss` endpoints outside local runs (S-005).
-5. Add canvas quotas, update validation, and rate limits (S-004).
-6. Add a CSP to `nginx.conf` (S-006), and drop viewer awareness (S-008).
-7. Pin the Keycloak image digest and the Hocuspocus version (S-012).
+1. Backfill owners for legacy canvases, or refuse claims where a document row exists, before any shared deployment (S-002).
+2. Build a production identity set-up. Use a new realm without test users or `e2e-cli`, with brute-force protection, `start` mode, TLS, and a required admin password (S-003, S-011).
+3. Require `https` and `wss` endpoints outside local runs (S-005).
+4. Add canvas quotas, update validation, and rate limits (S-004).
+5. Add a CSP to `nginx.conf` (S-006), and drop viewer awareness (S-008).
+6. Pin the Keycloak image digest and the Hocuspocus version (S-012).
 
 No critical or high finding is open.

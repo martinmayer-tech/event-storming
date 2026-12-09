@@ -18,7 +18,8 @@ version: "0.5.0"
 | `src/sync-server/test/storage.test.ts` | 9 | PostgreSQL |
 | `src/sync-server/test/import-sync.test.ts` | 1 | Nothing. It imports 10,000 stickies on one client and checks that a second client receives them all. |
 | `src/sync-server/test/api.test.ts` | 17 | 16 run on the memory store. 1 runs on PostgreSQL. |
-| Total | 94 | 26 need PostgreSQL |
+| `src/sync-server/test/access-race.test.ts` | 1 | Nothing. It delays the role lookup and removes the member during it. |
+| Total | 95 | 26 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 

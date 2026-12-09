@@ -167,3 +167,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Checks: library audit ok (jose and pg preferred), lint 0, typecheck 0, build 0, archetype gates none installed (2026-12-09T06:31:23Z)
 - Tests run: clean clone with the test database: 258 Vitest cases passed, 0 failed. Baseline: no new failure, import-sync now passes (2026-12-09T06:31:23Z)
 - Docs edit pass: 31 changed docs, 5 edits, 1 cycle, prose-check exit 0 (61e2cda) (2026-12-09T06:31:23Z)
+- Rework: REQ-004 (U2): S-001 race, a removal during the role lookup missed the connection (2026-12-09T21:12:20Z) (2026-12-09T21:12:20Z)
+- Tests run: REQ-004: src/sync-server/test/access-race.test.ts RED then GREEN, sync-server suite 95 passed (2026-12-09T21:13:09Z) (2026-12-09T21:13:09Z)
