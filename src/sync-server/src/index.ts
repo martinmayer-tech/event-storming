@@ -1,4 +1,10 @@
 import { Server, type Connection } from "@hocuspocus/server";
+import {
+  createMemoryAccessStore,
+  createPostgresAccessStore,
+  type AccessStore,
+  type Role,
+} from "./access";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createPostgresStorage } from "./storage";
 
@@ -13,6 +19,8 @@ export interface SyncServerOptions {
   databaseUrl?: string;
   /** Checks the access token on every connection. */
   auth: { verifier: TokenVerifier };
+  /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
+  accessStore?: AccessStore;
 }
 
 export interface SyncServer {
@@ -24,6 +32,7 @@ export interface SyncServer {
 /** The context `onAuthenticate` hands to every later hook of a connection. */
 export interface ConnectionContext {
   subject: string;
+  role: Role;
   expiresAt: number;
 }
 
@@ -59,6 +68,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     : undefined;
   // Fail fast: migrate before the server accepts any connection.
   await storage?.start();
+
+  const accessStore =
+    options.accessStore ??
+    (storage
+      ? createPostgresAccessStore({ pool: storage.pool, log })
+      : createMemoryAccessStore({ log }));
 
   const tracked = new Set<TrackedConnection>();
 
@@ -106,7 +121,26 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         log({ event: "rejected", canvasId: documentName, reason: "invalid-token", socketId });
         throw { reason: "invalid-token" };
       }
-      return { subject: verified.subject, expiresAt: verified.expiresAt };
+
+      let role: Role | null;
+      try {
+        role = await accessStore.resolveRole(documentName, verified);
+      } catch {
+        // The store has logged the storage-error code. Refuse rather than open the canvas.
+        log({ event: "rejected", canvasId: documentName, reason: "storage-error", socketId });
+        throw { reason: "storage-error" };
+      }
+      if (!role) {
+        log({
+          event: "rejected",
+          canvasId: documentName,
+          reason: "forbidden",
+          subject: verified.subject,
+          socketId,
+        });
+        throw { reason: "forbidden" };
+      }
+      return { subject: verified.subject, role, expiresAt: verified.expiresAt };
     },
     async connected({ documentName, socketId, connection, context }) {
       const { subject, expiresAt } = context as ConnectionContext;
@@ -120,7 +154,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         },
         Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMER_MS),
       );
-      log({ event: "connected", canvasId: documentName, subject, socketId });
+      log({ event: "connected", canvasId: documentName, subject, role: context.role, socketId });
     },
     async onDisconnect({ documentName, socketId }) {
       log({ event: "disconnected", canvasId: documentName, socketId });

@@ -54,6 +54,7 @@ interface ConnectOptions {
 }
 
 const owner: TestUser = { sub: "owner-sub", email: "owner@example.com", emailVerified: true };
+const stranger: TestUser = { sub: "stranger-sub", email: "stranger@example.com", emailVerified: true };
 
 describe("req-002-sync-server", () => {
   let server: SyncServer;
@@ -211,6 +212,37 @@ describe("req-002-sync-server", () => {
       expect(logEvents.some((e) => e.event === "token-expired" && e.canvasId === canvasId)).toBe(true);
 
       expect(await waitFor(() => issued >= 2 && provider.isSynced, 5000)).toBe(true);
+    });
+  });
+
+  describe("req-003-canvas-owner", () => {
+    it("AC-1: of two first openers exactly one owns the canvas, the other gets forbidden", async () => {
+      const canvasId = freshCanvas("race");
+      const first = connect(canvasId, { token: () => keys.sign(owner) });
+      const second = connect(canvasId, { token: () => keys.sign(stranger) });
+      const outcomes = await Promise.all(
+        [first, second].map(
+          (provider) =>
+            new Promise<string>((resolve) => {
+              provider.on("synced", () => resolve("synced"));
+              provider.on("authenticationFailed", ({ reason }: { reason: string }) => resolve(reason));
+            }),
+        ),
+      );
+      expect(outcomes.sort()).toEqual(["forbidden", "synced"]);
+    });
+
+    it("AC-2: refuses a signed-in non-member with reason forbidden", async () => {
+      const canvasId = freshCanvas("owned");
+      await waitForSynced(connect(canvasId));
+      const reason = await refusalReason(connect(canvasId, { token: () => keys.sign(stranger) }));
+      expect(reason).toBe("forbidden");
+      expect(
+        logEvents.some(
+          (e) => e.event === "rejected" && e.reason === "forbidden" && e.canvasId === canvasId,
+        ),
+      ).toBe(true);
+      expect(JSON.stringify(logEvents)).not.toContain("stranger@example.com");
     });
   });
 });

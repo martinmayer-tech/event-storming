@@ -103,9 +103,15 @@ describeWithDatabase("storage", () => {
       const second = await start();
       await stopServer(second);
       const applied = logs.filter((e) => e.event === "migrations-applied");
-      expect(applied.map((e) => e.versions)).toEqual([["001_canvas_documents"], []]);
-      const rows = await pool.query("select version from schema_migrations");
-      expect(rows.rows).toEqual([{ version: "001_canvas_documents" }]);
+      expect(applied.map((e) => e.versions)).toEqual([
+        ["001_canvas_documents", "002_canvas_access"],
+        [],
+      ]);
+      const rows = await pool.query("select version from schema_migrations order by version");
+      expect(rows.rows).toEqual([
+        { version: "001_canvas_documents" },
+        { version: "002_canvas_access" },
+      ]);
     });
 
     it("lets two concurrent starts succeed", async () => {
@@ -115,7 +121,7 @@ describeWithDatabase("storage", () => {
       const versions = logs
         .filter((e) => e.event === "migrations-applied")
         .flatMap((e) => e.versions as string[]);
-      expect(versions).toEqual(["001_canvas_documents"]);
+      expect(versions).toEqual(["001_canvas_documents", "002_canvas_access"]);
     });
   });
 

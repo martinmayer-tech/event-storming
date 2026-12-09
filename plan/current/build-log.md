@@ -112,3 +112,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-002: src/sync-server/test/auth.test.ts, src/sync-server/test/sync-server.test.ts, src/sync-server/test/main.test.ts (2026-12-09T06:02:24Z)
 - Done: U4 (code, primary, medium, 2026-12-09T06:02:44Z)
 - Tests run: REQ-001: src/canvas-web test suite, 11 files passed. Typecheck, lint, and vite build pass. (2026-12-09T06:02:44Z)
+- RED: U2-REQ-003 (2026-12-09T06:03:03Z)
+- RED: U5 (2026-12-09T06:03:58Z)
+- GREEN: U2-REQ-003 (2026-12-09T06:04:26Z)
+- Tests run: REQ-003: src/sync-server/test/access.test.ts, src/sync-server/test/sync-server.test.ts, src/sync-server/test/storage.test.ts (2026-12-09T06:04:26Z)
