@@ -35,8 +35,9 @@ The canvas document already holds every sticky (ADR-0003). The sync server owns 
 - `src/canvas-web/src/localStore.ts` wraps it. No other module imports `y-indexeddb`.
 - The database name is `es-canvas:{subject}:{canvasId}`. The subject is the token `sub` claim, passed through `encodeURIComponent`.
 - `session.ts` attaches the store to the Yjs document before the provider connects. The page shows the local copy once the store reports `synced`.
-- The store keeps the last known role in its `custom` object store, beside the copy. `session.ts` writes it after each successful authentication.
+- The store keeps the last known role in its `custom` object store, beside the copy. `session.ts` writes it after each successful authentication. The server scope says only read-write or read-only, so the stored role reads `editor` or `viewer`. A stored `owner` still allows edits.
 - A page that loads while the server is unreachable shows the local copy. It allows edits only when the last known role was `owner` or `editor`. Otherwise the page stays read-only.
+- An offline load needs a stored access token that is still valid. With an expired token, sign-in redirects to the identity provider, which is out of reach offline. Sign-in while the identity provider is unreachable stays out of scope.
 - The server still checks the role on reconnect. A refused update never reaches other clients.
 - Sign-out deletes every database whose name starts with `es-canvas:`, then redirects to the identity provider.
 - A `forbidden` refusal deletes the database for that subject and canvas.

@@ -107,3 +107,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-09T22:12:55Z)
 - Tests run: REQ-002: src/canvas-web/test/local-store.test.ts, 19 passed. canvas-web suite 15 files, 118 passed (2026-12-09T22:14:04Z)
 - Done: U3 (code, primary, high, 2026-12-09T22:14:31Z)
+- Deviation: U3 stores editor or viewer as the role, because the server scope has no owner. An offline load needs a still-valid stored token. ADR-0017 and REQ-002 AC-2 now say so. (2026-12-09T22:15:04Z)

@@ -33,7 +33,7 @@ As a facilitator, my unsynced edits survive a reload or a closed tab, so that I 
   - Then the page shows the new sticky from the local copy in database `es-canvas:{subject}:{canvasId}`
   - And the sticky reaches the server within 10 s after the server returns
 - [ ] AC-2: An offline load shows the local copy
-  - Given a local copy of a canvas and a server that is unreachable
+  - Given a local copy of a canvas, a stored access token that is still valid, and a server that is unreachable
   - When the page loads with a last known role of owner or editor
   - Then the page shows the local copy and allows edits
   - But with a last known role of viewer, or with no role stored, the page shows the local copy read-only
