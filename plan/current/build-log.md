@@ -142,3 +142,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-003 (U3): security findings S-001 to S-003 capped render measures and bounded zoom and pan input (2026-12-09T04:13:26Z)
 - Rework: REQ-004 (U4): security finding S-004 escaped free text in the Markdown reports (2026-12-09T04:13:27Z)
 - Complete: P3 (2026-12-09T04:21:15Z)
+- Tests run: full suite after security fixes: 75 unit tests and 10 e2e tests pass. (2026-12-09T04:21:23Z)
+- Verification: 14 of 15 criteria verified in the running app. REQ-004 AC-3 is not-verifiable with no MacBook. (2026-12-09T04:21:23Z)
+- Docs edit pass: 19 docs, 1 cycle, prose-check exit 0. (2026-12-09T04:21:23Z)
