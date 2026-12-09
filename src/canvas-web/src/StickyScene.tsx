@@ -8,11 +8,19 @@ import {
 } from "pixi.js";
 import { useEffect, useRef, useState } from "react";
 import { createDragHandler, type DragHandler, type Point } from "./dragHandler";
+import { isVisible, labelsVisible } from "./sceneCulling";
 import {
   STICKY_TEXT_COLOUR,
   styleForKind,
   type StickyStyle,
 } from "./stickyStyles";
+import {
+  DEFAULT_VIEWPORT,
+  panBy,
+  visibleRect,
+  zoomAt,
+  type Viewport,
+} from "./viewport";
 
 const STICKY_PADDING = 8;
 const KIND_LABEL_HEIGHT = 18;
@@ -37,7 +45,26 @@ type StickySceneProps = {
   stickies: Sticky[];
   /** Writes the end position of a drag. */
   onMove?: (id: string, position: Point) => void;
+  /** Gives the page the view controls once the scene runs, and null when it stops. */
+  onViewReady?: (controls: SceneControls | null) => void;
+  /** Reports the scale at the start and after each change. */
+  onScaleChange?: (scale: number) => void;
 };
+
+/** The view controls that the scene gives to the page. */
+export type SceneControls = {
+  /** Zooms by `factor` about the centre of the canvas area. */
+  zoomBy: (factor: number) => void;
+  /** Sets the view to DEFAULT_VIEWPORT. */
+  reset: () => void;
+};
+
+/** The wheel zoom rate for each unit of deltaY. */
+const WHEEL_ZOOM_RATE = 0.01;
+
+/** The name of the frame timing measure that the performance suites read. */
+const RENDER_MEASURE = "canvas-render";
+const RENDER_MARK = "canvas-render-start";
 
 /** The drawn sticky, its shape, and its labels, kept so updates reuse them. */
 type StickyNode = {
@@ -46,6 +73,8 @@ type StickyNode = {
   kindLabel: Text;
   label: Text;
   style: StickyStyle;
+  /** The width and height of the shape box, kept for culling. */
+  box: { width: number; height: number };
 };
 
 /** A started PixiJS app with the layer, the nodes drawn on it, and the drag. */
@@ -54,6 +83,11 @@ type Scene = {
   layer: Container;
   nodes: Map<string, StickyNode>;
   drag: DragHandler;
+  /** The view of this browser. It never enters the document. */
+  view: Viewport;
+  /** Whether the text labels show at the current scale. */
+  labelsOn: boolean;
+  onScaleChange: (scale: number) => void;
 };
 
 /** The bounding box of a shape turned about its centre. */
@@ -85,6 +119,7 @@ function labelArea(style: StickyStyle): { x: number; y: number; width: number } 
 function applyStyle(entry: StickyNode, style: StickyStyle): void {
   const { shape, kindLabel, label } = entry;
   const box = boundingBox(style);
+  entry.box = box;
   shape
     .clear()
     .rect(0, 0, style.width, style.height)
@@ -102,7 +137,8 @@ function applyStyle(entry: StickyNode, style: StickyStyle): void {
   entry.style = style;
 }
 
-function drawSticky(sticky: Sticky, { layer, drag }: Scene): StickyNode {
+function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
+  const { layer, drag } = scene;
   const entry: StickyNode = {
     node: new Container({
       x: sticky.x,
@@ -114,13 +150,18 @@ function drawSticky(sticky: Sticky, { layer, drag }: Scene): StickyNode {
     kindLabel: new Text({ text: "", style: KIND_LABEL_STYLE }),
     label: new Text({ text: sticky.text, style: STICKY_TEXT_STYLE }),
     style: styleForKind(sticky.kind),
+    box: { width: 0, height: 0 },
   };
   applyStyle(entry, entry.style);
+  entry.kindLabel.visible = scene.labelsOn;
+  entry.label.visible = scene.labelsOn;
   entry.node.addChild(entry.shape, entry.kindLabel, entry.label);
   entry.node.on("pointerdown", (event: FederatedPointerEvent) => {
     if (event.button !== 0) {
       return;
     }
+    // The stage pans on pointer down, so a sticky keeps the event.
+    event.stopPropagation();
     const { node } = entry;
     drag.start(sticky.id, { x: node.x, y: node.y }, layer.toLocal(event.global));
     node.cursor = "grabbing";
@@ -164,6 +205,123 @@ function syncScene(scene: Scene, stickies: Sticky[]): void {
       node.destroy({ children: true });
     }
   }
+  cullScene(scene);
+}
+
+/** Hides each sticky outside the view and its margin. */
+function cullScene({ app, nodes, view }: Scene): void {
+  const bounds = visibleRect(view, app.screen.width, app.screen.height);
+  for (const { node, box } of nodes.values()) {
+    node.visible = isVisible(
+      { x: node.x, y: node.y, width: box.width, height: box.height },
+      bounds,
+      view.scale,
+    );
+  }
+}
+
+/** Shows or hides the labels of every sticky when the scale crosses the limit. */
+function updateLabels(scene: Scene): void {
+  const on = labelsVisible(scene.view.scale);
+  if (on === scene.labelsOn) {
+    return;
+  }
+  scene.labelsOn = on;
+  for (const { kindLabel, label } of scene.nodes.values()) {
+    kindLabel.visible = on;
+    label.visible = on;
+  }
+}
+
+/** Applies a new view to the layer, then culls and updates the labels. */
+function setView(scene: Scene, next: Viewport): void {
+  const scaleChanged = next.scale !== scene.view.scale;
+  scene.view = next;
+  scene.layer.position.set(next.x, next.y);
+  scene.layer.scale.set(next.scale);
+  updateLabels(scene);
+  cullScene(scene);
+  if (scaleChanged) {
+    scene.onScaleChange(next.scale);
+  }
+}
+
+/** The view controls for the page buttons. */
+function createControls(scene: Scene): SceneControls {
+  return {
+    zoomBy(factor) {
+      const centre = { x: scene.app.screen.width / 2, y: scene.app.screen.height / 2 };
+      setView(scene, zoomAt(scene.view, centre, factor));
+    },
+    reset() {
+      setView(scene, DEFAULT_VIEWPORT);
+    },
+  };
+}
+
+/** Pans on a pointer drag of empty canvas. Stickies stop their own pointer down. */
+function listenForPan(scene: Scene): () => void {
+  const { app } = scene;
+  let last: Point | null = null;
+  const start = (event: FederatedPointerEvent) => {
+    if (event.button === 0) {
+      last = { x: event.global.x, y: event.global.y };
+    }
+  };
+  const move = (event: FederatedPointerEvent) => {
+    if (!last) {
+      return;
+    }
+    const { x, y } = event.global;
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      setView(scene, panBy(scene.view, x - last.x, y - last.y));
+      last = { x, y };
+    }
+  };
+  const end = () => {
+    last = null;
+  };
+  app.stage.on("pointerdown", start);
+  app.stage.on("pointermove", move);
+  app.stage.on("pointerup", end);
+  app.stage.on("pointerupoutside", end);
+
+  const canvas = app.canvas;
+  const onWheel = (event: WheelEvent) => {
+    event.preventDefault();
+    const { deltaX, deltaY, clientX, clientY } = event;
+    if (![deltaX, deltaY, clientX, clientY].every(Number.isFinite)) {
+      return;
+    }
+    if (event.ctrlKey || event.metaKey) {
+      const bounds = canvas.getBoundingClientRect();
+      const point = { x: clientX - bounds.left, y: clientY - bounds.top };
+      setView(scene, zoomAt(scene.view, point, Math.exp(-deltaY * WHEEL_ZOOM_RATE)));
+    } else {
+      setView(scene, panBy(scene.view, -deltaX, -deltaY));
+    }
+  };
+  canvas.addEventListener("wheel", onWheel, { passive: false });
+  return () => {
+    app.stage.off("pointerdown", start);
+    app.stage.off("pointermove", move);
+    app.stage.off("pointerup", end);
+    app.stage.off("pointerupoutside", end);
+    canvas.removeEventListener("wheel", onWheel);
+  };
+}
+
+/** Records each render as a "canvas-render" measure. Used with ?perf=1 only. */
+function measureRenders(app: Application): void {
+  app.renderer.runners.prerender.add({
+    prerender: () => performance.mark(RENDER_MARK),
+  });
+  app.renderer.runners.postrender.add({
+    postrender: () => {
+      performance.measure(RENDER_MEASURE, RENDER_MARK);
+      performance.clearMarks(RENDER_MARK);
+    },
+  });
 }
 
 /**
@@ -196,14 +354,23 @@ function listenForDrag(scene: Scene): void {
 }
 
 /** Draws the stickies with PixiJS. Renders nothing if WebGL is unavailable. */
-export function StickyScene({ stickies, onMove }: StickySceneProps) {
+export function StickyScene({
+  stickies,
+  onMove,
+  onViewReady,
+  onScaleChange,
+}: StickySceneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
   const onMoveRef = useRef(onMove);
+  const onViewReadyRef = useRef(onViewReady);
+  const onScaleChangeRef = useRef(onScaleChange);
 
   useEffect(() => {
     onMoveRef.current = onMove;
-  }, [onMove]);
+    onViewReadyRef.current = onViewReady;
+    onScaleChangeRef.current = onScaleChange;
+  }, [onMove, onViewReady, onScaleChange]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -212,6 +379,8 @@ export function StickyScene({ stickies, onMove }: StickySceneProps) {
     }
     let disposed = false;
     let initialised = false;
+    let stopPan: (() => void) | null = null;
+    const perf = new URLSearchParams(window.location.search).get("perf") === "1";
     const pixi = new Application();
 
     pixi
@@ -228,9 +397,24 @@ export function StickyScene({ stickies, onMove }: StickySceneProps) {
         const drag = createDragHandler((id, position) =>
           onMoveRef.current?.(id, position),
         );
-        const started: Scene = { app: pixi, layer, nodes: new Map(), drag };
+        const started: Scene = {
+          app: pixi,
+          layer,
+          nodes: new Map(),
+          drag,
+          view: DEFAULT_VIEWPORT,
+          labelsOn: true,
+          onScaleChange: (scale) => onScaleChangeRef.current?.(scale),
+        };
         listenForDrag(started);
+        stopPan = listenForPan(started);
+        pixi.renderer.on("resize", () => cullScene(started));
+        if (perf) {
+          measureRenders(pixi);
+        }
         setScene(started);
+        onScaleChangeRef.current?.(DEFAULT_VIEWPORT.scale);
+        onViewReadyRef.current?.(createControls(started));
       })
       .catch((error: unknown) => {
         console.warn("PixiJS could not start; the sticky list remains.", error);
@@ -238,7 +422,9 @@ export function StickyScene({ stickies, onMove }: StickySceneProps) {
 
     return () => {
       disposed = true;
+      stopPan?.();
       setScene(null);
+      onViewReadyRef.current?.(null);
       if (initialised) {
         // Destroys the stage, the layer and every sticky node with it.
         pixi.destroy(true, { children: true });

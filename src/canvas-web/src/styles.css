@@ -56,6 +56,22 @@ button {
   outline-offset: 2px;
 }
 
+.zoom-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.zoom-controls output {
+  min-width: 3.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sticky-scene canvas {
+  touch-action: none;
+}
+
 .sticky-scene {
   height: 70vh;
   border: 1px solid #c8c8c0;
