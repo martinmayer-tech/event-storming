@@ -1,7 +1,7 @@
 ---
 title: "ADR 0016: Reconnect and token renewal"
 summary: "canvas-web renews the access token before each reconnect and reconnects within 5 s. The sync server refuses an expired token at once with invalid-token. The canvas stays mounted through an outage."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.6.0"
 ---

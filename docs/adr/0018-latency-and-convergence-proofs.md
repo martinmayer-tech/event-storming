@@ -1,7 +1,7 @@
 ---
 title: "ADR 0018: Latency and convergence proofs"
 summary: "A Node delay proxy adds 50 ms on each hop for 20 Hocuspocus clients, and CI fails when p95 reaches 200 ms. A seeded test with drops, duplicates, and random order proves that five documents converge."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.6.0"
 ---

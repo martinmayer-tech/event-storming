@@ -1,7 +1,7 @@
 ---
 title: "ADR 0017: Local canvas copy in IndexedDB"
 summary: "canvas-web keeps a local copy of each canvas in IndexedDB through y-indexeddb 9.0.12, one database per subject and canvas. Sign-out and a forbidden refusal clear it. Offline edits from a local copy need a last known owner or editor role."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.6.0"
 ---

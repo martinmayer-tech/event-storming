@@ -152,12 +152,31 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T22:45:12Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T22:45:29Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `17` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Self-corrections: 4. U8 had no RED mark, U5 changed its sample end, U7 waited for edit controls, and P3 fixed S-002 (2026-12-09T22:45:29Z)
+- Complete: P4 (2026-12-09T22:45:29Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `74` |
+| Total wall clock (s) | `4459` |
+| Total agents spawned | `15` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `4` |
+| Primary tier agent calls | `15` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `4` |
+| Phases skipped | `none` |
