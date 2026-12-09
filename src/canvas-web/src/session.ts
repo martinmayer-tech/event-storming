@@ -5,6 +5,7 @@ import {
 } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
+import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
 
 /** The link state the page shows (ADR-0016). */
 export type ConnectionStatus = "connected" | "reconnecting" | "offline";
@@ -38,6 +39,19 @@ export function accessFromFailure(reason: string): CanvasAccess {
   return { state: "denied", reason: known ?? "unknown" };
 }
 
+/** The page access a last known role allows before the server answers (ADR-0017). */
+function accessFromLastRole(role: LastKnownRole | null): CanvasAccess {
+  if (role === "owner" || role === "editor") {
+    return { state: "granted", readOnly: false };
+  }
+  return role === "viewer" ? { state: "granted", readOnly: true } : { state: "pending" };
+}
+
+/** The server scope tells only read-write from read-only, so a read-write subject counts as editor. */
+function lastRoleFromScope(scope: string): LastKnownRole {
+  return scope === "readonly" ? "viewer" : "editor";
+}
+
 export type CanvasSession = {
   doc: Y.Doc;
   status: ConnectionStatus;
@@ -65,6 +79,8 @@ export interface ProviderConfig {
   onAuthenticated: (data: { scope: string }) => void;
   onAuthenticationFailed: (data: { reason: string }) => void;
   onUnsyncedChanges: (data: { number: number }) => void;
+  /** The server acknowledged a sync of the whole document. */
+  onSynced?: (data: { state: boolean }) => void;
 }
 
 /** The part of the provider the session drives. Tests pass a stub. */
@@ -81,6 +97,10 @@ export interface ConnectOptions {
   /** Receives the browser `online` and `offline` events. Defaults to `window`. */
   target?: EventTarget;
   isOnline?: () => boolean;
+  /** The document to open. Defaults to a new one. */
+  doc?: Y.Doc;
+  /** The local copy of the canvas. `copy` is the copy already loaded into `doc`, if any. */
+  local?: { store: LocalStore; copy: LocalCopy | null };
 }
 
 /** The provider and the socket it runs on. The reconnect settings live on the socket. */
@@ -130,7 +150,13 @@ export function connectCanvas(
   const target = options.target ?? (typeof window === "undefined" ? undefined : window);
   const isOnline = options.isOnline ?? browserIsOnline;
 
-  const doc = new Y.Doc();
+  const doc = options.doc ?? new Y.Doc();
+  const local = options.local?.store ?? null;
+  let localCopy = options.local?.copy ?? null;
+  let creatingCopy = false;
+  // A forbidden refusal clears the local copy, and no new copy may appear after it.
+  let forbidden = false;
+  let lastRole: LastKnownRole | null = null;
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
   const accessListeners = new Set<(access: CanvasAccess) => void>();
   const countListeners = new Set<(count: number) => void>();
@@ -152,7 +178,7 @@ export function connectCanvas(
   const session: CanvasSession = {
     doc,
     status: "reconnecting",
-    access: { state: "pending" },
+    access: accessFromLastRole(localCopy?.lastRole ?? null),
     unsyncedChanges: 0,
     onStatus(listener) {
       statusListeners.add(listener);
@@ -181,6 +207,7 @@ export function connectCanvas(
       accessListeners.clear();
       countListeners.clear();
       provider.destroy();
+      void local?.close();
       doc.destroy();
     },
   };
@@ -245,6 +272,30 @@ export function connectCanvas(
     stopped = true;
     setAccess(access);
     provider.disconnect();
+    if (access.state === "denied" && access.reason === "forbidden" && local) {
+      forbidden = true;
+      localCopy = null;
+      void local.clear();
+    }
+  }
+
+  /** Writes the local copy once the server first acknowledges a sync. No copy exists before that. */
+  async function createLocalCopy(store: LocalStore): Promise<void> {
+    creatingCopy = true;
+    const copy = await store.create(doc);
+    if (forbidden) {
+      // A forbidden refusal arrived while the copy opened.
+      await store.clear();
+      return;
+    }
+    if (destroyed) {
+      await copy?.close();
+      return;
+    }
+    localCopy = copy;
+    if (copy && lastRole) {
+      await copy.setRole(lastRole);
+    }
   }
 
   function handleOnline(): void {
@@ -320,6 +371,8 @@ export function connectCanvas(
     onAuthenticated: ({ scope }) => {
       tokenRetries = 0;
       renewalPending = false;
+      lastRole = lastRoleFromScope(scope);
+      void localCopy?.setRole(lastRole);
       setAccess(accessFromScope(scope));
       refresh();
     },
@@ -327,6 +380,11 @@ export function connectCanvas(
     onUnsyncedChanges: ({ number }) => {
       if (number === 0) {
         setUnsynced(0);
+      }
+    },
+    onSynced: ({ state }) => {
+      if (state && local && !localCopy && !creatingCopy && !forbidden && !destroyed) {
+        void createLocalCopy(local);
       }
     },
   });
@@ -341,4 +399,24 @@ export function connectCanvas(
   session.status = linkStatus();
 
   return session;
+}
+
+/**
+ * Loads the local copy into a new document, then opens the canvas (ADR-0017).
+ * The provider connects only after the copy has loaded, so its unsynced edits reach the server.
+ */
+export async function openCanvas(
+  canvasId: string,
+  url: string,
+  getToken: TokenSource,
+  store: LocalStore | null,
+  options: ConnectOptions = {},
+): Promise<CanvasSession> {
+  const doc = options.doc ?? new Y.Doc();
+  const copy = store ? await store.load(doc) : null;
+  return connectCanvas(canvasId, url, getToken, {
+    ...options,
+    doc,
+    local: store ? { store, copy } : undefined,
+  });
 }

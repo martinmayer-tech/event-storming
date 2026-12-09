@@ -3,9 +3,8 @@ import { addSticky, listStickies } from "@event-storming/board-model";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as Y from "yjs";
-// canvas-web has no package dependency on sync-server, so the test reads its source directly.
-import { createSyncServer, type SyncServer } from "../../sync-server/src/index";
-import { createTestKeys, type TestKeys } from "../../sync-server/test/tokens";
+import { createSyncServer, type SyncServer } from "@event-storming/sync-server";
+import { createTestKeys, type TestKeys } from "@event-storming/sync-server/testing";
 import { connectCanvas, createLinkProvider, type CanvasSession } from "../src/session";
 
 /** Message type of an awareness update in the Hocuspocus protocol. */
