@@ -105,3 +105,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-09T05:20:16Z)
 - Done: U3 (code, primary, medium, 2026-12-09T05:20:25Z)
 - Tests run: REQ-003, REQ-004: src/canvas-web/test/canvas-json-controls.test.tsx and the canvas-web suite, 50 passed (2026-12-09T05:20:37Z) (2026-12-09T05:20:37Z)
+- RED: U5 (test, 2026-12-09T05:21:32Z)
+- GREEN: U5 (2026-12-09T05:21:42Z)
+- GREEN: U4 (2026-12-09T05:21:58Z)
+- Done: U4 (config, inline, low, 2026-12-09T05:21:58Z)
+- Deviation: U4 also writes src/e2e/scripts/persist-check.ts and src/e2e/tsconfig.json for the Compose restart check. (2026-12-09T05:21:58Z)
