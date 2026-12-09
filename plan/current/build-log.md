@@ -35,3 +35,33 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+Backlog pickup: 0000012 and 0000013 left for rows 5 and 7. They serve access control and agent writes.
+
+P0 exchange (problem): Q: what does row 2 add? / A: the eight EventStorming sticky types, plus edit, move, and delete for every sticky (roadmap row 2).
+
+P0 exchange (legend): Q: which colours? / A: the DDD Crew legend, because eventstorming.com is out of reach. Events orange, commands blue, actors small yellow, policies lilac. Read models green, external systems pink, aggregates pale yellow, hotspots neon pink.
+
+P0 exchange (accessibility): Q: how does a type show without colour? / A: each sticky shows its type name and a type-specific shape or size (quality bar Accessibility).
+
+P0 exchange (schema): Q: how do stickies gain a type? / A: an additive `kind` field. Old stickies read as domain events. A migration proposal and an ADR record it (Hard Limit 3).
+
+P0 exchange (move): Q: how does a sticky move? / A: drag on the canvas, and position fields in an edit form for keyboard users.
+
+P0 exchange (decomposition): Q: does the work fit? / A: four requirements sized 2, 4, 4, and 2 points fit the large budget of 14.
+
+P0 exchange (nfr): Q: measurable target? / A: an edit, move, or delete reaches a second client within 1 s in the end-to-end test.
+
+P0 exchange (security): Q: new input? / A: `kind` must be one of eight values. Text stays at 500 characters or fewer. Coordinates stay finite.
+
+P0 exchange (risks): Q: main risk? / A: drag updates flood the document. The page writes the position once on drag end.
+
+Scope Lock (happy path): A facilitator picks "Command", types text, and adds it. A collaborator sees a blue sticky labelled "Command" and moves it. The facilitator sees the move. [source: agent]
+
+Scope Lock (first-run path): A canvas from row 1 holds stickies with no `kind`. They show as domain events. [source: agent]
+
+Scope Lock (error path): If one client deletes a sticky while another edits it, the delete wins and both clients converge. [source: agent]
+
+Scope Lock (cross-session continuity): Edits live in the Yjs document. A reload restores them from the sync server, which keeps them in memory until row 4. [source: agent]
+
+Scope Lock complete. All four scenario paths captured.
