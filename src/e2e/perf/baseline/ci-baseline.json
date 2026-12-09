@@ -1,7 +1,7 @@
 {
   "frameTimeMs": 0.8979,
-  "syncLatencyMs": 0.7254,
+  "syncLatencyMs": 1.025,
   "recordedAt": "2026-12-09T04:28:00Z",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-  "commit": "frameTimeMs: 81394a5 (GitHub Actions run 48227965335). syncLatencyMs: local Node clients, pending the CI value"
+  "commit": "frameTimeMs: 81394a5 (GitHub Actions run 48227965335). syncLatencyMs: e041aec (GitHub Actions run 48231575647)"
 }

@@ -24,6 +24,8 @@ The Performance gate failed on main after PR #3:
 | main `b6d89ce` | 55.8 ms | 45.8 to 61.1 ms | 122.1 ms |
 | This session | about 3 ms | not recorded | not recorded |
 
+With Node clients, this session measured a sync median of 0.73 ms. The CI runner measured 1.03 ms, with per-run medians from 0.88 to 1.83 ms.
+
 The frame time stayed inside the gate in both runs. Sync latency rose by 49% while the CPU calibration rose by 12%. The metric followed runner CPU load, not the sync path.
 
 ## Decision

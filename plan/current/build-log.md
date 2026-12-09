@@ -76,3 +76,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (test, inline, low, 2026-12-09T04:49:15Z)
 - Local perf:ci: Node sync median 0.7254 ms, per-run medians 0.51 to 0.85 ms. frameTimeMs ratio 0.543 against the CI baseline. (2026-12-09T04:50:54Z)
 - Complete: P2 (2026-12-09T04:50:54Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T04:55:11Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Verified: CI on e041aec passed all checks. Node sync median 1.025 ms on the runner, ratio 1.413 inside the 1 ms floor. (2026-12-09T04:55:11Z)
+- Rework: REQ-001 (U1): sync baseline from the CI runner (2026-12-09T04:55:11Z)
