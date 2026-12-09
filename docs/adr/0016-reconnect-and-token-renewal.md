@@ -44,15 +44,18 @@ The y-protocols awareness renews the local state every 15 s, checked every 3 s. 
 
 **Client: renew before reconnect.**
 - `IdentityClient` gains `renew()`. `oidcClient.ts` implements it with `UserManager.signinSilent()`.
-- `AuthSession` replaces `getAccessToken()` with an async `getFreshToken()`. It renews when the token has less than 30 s left. The margin matches the server's former clock tolerance.
+- `AuthSession.getAccessToken()` becomes async and takes a `forceRenewal` option. It renews when the token has less than 30 s left. The margin matches the server's former clock tolerance.
+- `currentAccessToken()` returns the last token without renewal. The sharing API uses it, and `automaticSilentRenew` keeps it fresh while the link is up.
 - Concurrent calls share one renewal promise.
 - The provider asks for the token only after its socket opens, so renewal runs only when the sync server is reachable.
-- If renewal fails, the page asks for a reload. The reload signs in again, and the local copy from ADR-0017 keeps the edits.
-- `session.ts` passes `getFreshToken` as the provider `token`.
+- If renewal fails while online, the page asks for a reload. The reload signs in again, and the local copy from ADR-0017 keeps the edits.
+- If renewal fails while offline, the canvas stays and the session retries on the next connect or `online` event.
+- An `invalid-token` refusal forces a renewal and authenticates again, up to 3 times in a row. After that, the page asks for a reload.
+- `session.ts` passes `getAccessToken` as the provider `token`.
 - `automaticSilentRenew` stays on for tokens that expire while the link is up.
 
 **Client: reconnect settings.**
-- The provider uses `maxDelay` 5,000 ms and `messageReconnectTimeout` 10,000 ms.
+- An explicit `HocuspocusProviderWebsocket` holds `maxDelay` 5,000 ms and `messageReconnectTimeout` 10,000 ms. The session attaches the document provider to it.
 - `session.ts` calls the provider `connect()` on the window `online` event.
 - `session.ts` touches a `heartbeat` field in the local awareness state every 4 s while connected. The server echo keeps a healthy idle link under the 10 s timeout.
 
