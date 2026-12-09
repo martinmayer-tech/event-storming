@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.2.0"
+version: "0.4.0"
 ---
 # Test Coverage - Canvas Web
 
@@ -14,12 +14,13 @@ version: "0.2.0"
 - `src/canvas-web/test/sticky-styles.test.ts`
 - `src/canvas-web/test/edit-move-delete.test.tsx`
 - `src/canvas-web/test/drag-handler.test.ts`
+- `src/canvas-web/test/canvas-json-controls.test.tsx`
 
 ## Counts
 
 | Kind | Cases |
 |------|-------|
-| Unit | 26 |
+| Unit | 34 |
 | Integration | 0 |
 | End-to-end | 1, shared with `sync-server` |
 
@@ -53,6 +54,15 @@ version: "0.2.0"
 | REQ-003 gone sticky | unit | A drag whose sticky no longer exists writes nothing |
 | REQ-003 idle pointer | unit | Pointer moves and ups with no drag write nothing |
 | REQ-003 double up | unit | A second pointer up after a drag writes nothing more |
+| REQ-003 export | unit | Export JSON downloads `{canvasId}.json` that holds the stickies |
+| REQ-004 import | unit | Import adds stickies and reports "Imported 2 stickies. Skipped 0." |
+| REQ-004 repeat | unit | A repeat import reports the skipped count |
+| REQ-004 singular | unit | One sticky reads "sticky", not "stickies" |
+| REQ-004 invalid | unit | Invalid JSON shows an alert and leaves the document unchanged |
+| REQ-004 message reset | unit | A new attempt clears the previous message |
+| REQ-004 size cap | unit | A file over 5 MB fails without a read |
+| REQ-003 keyboard | unit | The buttons work from the keyboard |
+| E2E REQ-003 and REQ-004 | end-to-end | `src/e2e/tests/json-exchange.spec.ts` exports from one canvas and imports into another, with two browsers |
 | E2E AC-1 and AC-2 | end-to-end | Two browsers on one canvas see each other's stickies, the first within 1 s |
 
 ## Gaps

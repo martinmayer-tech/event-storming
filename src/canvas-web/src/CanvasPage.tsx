@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CanvasSession, ConnectionStatus } from "./session";
 import type { Point } from "./dragHandler";
+import { CanvasJsonControls } from "./CanvasJsonControls";
 import { KindLegend } from "./KindLegend";
 import { KindSelect } from "./KindSelect";
 import { StickyEditForm } from "./StickyEditForm";
@@ -127,6 +128,7 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
         onZoomOut={() => controls?.zoomBy(1 / ZOOM_STEP)}
         onReset={() => controls?.reset()}
       />
+      <CanvasJsonControls doc={session.doc} canvasId={canvasId} />
       <StickyScene
         stickies={stickies}
         onMove={handleMove}

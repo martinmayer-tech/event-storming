@@ -1,16 +1,17 @@
 id: "board-model"
 name: "Board Model"
-feature: "0000001-walking-skeleton"
-version: "0.1.0"
+feature: "0000004-persistence-export"
+version: "0.4.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
-summary: "Defines the shared canvas document and the sticky operations."
+summary: "Defines the shared canvas document, the sticky operations, and the canvas JSON format."
 systemContext: "A library that sync-server and canvas-web import so every client writes one schema."
 
 responsibilities:
   - "Define the Yjs canvas document schema"
   - "Provide the only functions that write stickies"
+  - "Own the canvas JSON format: export, parse with full validation, and merge import"
 
 exceptions:
   - "Network transport"
@@ -51,7 +52,19 @@ contract:
     - name: "deleteSticky(doc, id)"
       type: "event"
       description: "In-process call. Removes one sticky. Returns false for an unknown id."
+    - name: "parseCanvasJson(text)"
+      type: "event"
+      description: "In-process call. Validates a whole canvas file and returns a fresh CanvasJson. Throws CanvasJsonError on the first broken rule. Never touches a document. Caps the text at 5,242,880 characters and the list at 10,000 stickies."
+    - name: "importCanvas(doc, data)"
+      type: "event"
+      description: "In-process call. Adds each sticky whose id the document lacks, in transactions of 250 stickies. Skips a known id. Returns { added, skipped }."
   outputs:
+    - name: "exportCanvas(doc, canvasId, now?)"
+      type: "event"
+      description: "Return value. A CanvasJson with format eventstorming-canvas, version 1, canvasId, exportedAt, and stickies in listStickies order. Writes nothing."
+    - name: "serialiseCanvas(data)"
+      type: "event"
+      description: "Return value. The JSON text with a 2-space indent and a trailing newline."
     - name: "Sticky"
       type: "event"
       description: "Return value. id, kind, text, x, y, and createdAt. addSticky returns one. listStickies returns all, sorted by createdAt, then id."
@@ -66,10 +79,10 @@ contract:
   breakingChangePolicy: "requires-adr"
 
 data:
-  ownsData: false
-  dataContract: ""
+  ownsData: true
+  dataContract: "src/board-model/docs/data-contract.md"
   tables: []
-  schemaVersion: "0.1.0"
+  schemaVersion: "0.4.0"
   migrationPath: "src/board-model/docs/migrations/"
 
 scope:
@@ -77,21 +90,24 @@ scope:
     - "Define the Yjs canvas document schema"
     - "Provide the only functions that write stickies"
     - "Define the sticky kind ids, update, and delete (ADR-0007)"
+    - "Define the canvas JSON format version 1, with export, parse, and merge import (ADR-0012)"
   outOfScope:
     - "Network transport and rendering"
+    - "Reading a file from disk or saving one, which canvas-web does"
   deferred:
-    - "Schema versions and migrations (roadmap row 4)"
+    - "Reader for a future format version 2"
 
 risk:
   level: "medium"
   items:
     - "BM-R1: a client that skips addSticky skips the input checks"
-    - "BM-R2: a schema change needs a migration once persistence exists"
+    - "BM-R2: a schema change needs a migration now that persistence exists"
+    - "BM-R4: an imported file that reuses a sticky id from another canvas skips that sticky"
     - "BM-R3: equal createdAt values, solved by the id tie-break"
 
 quality:
   testCoverage:
-    unit: 17
+    unit: 49
     integration: 0
     e2e: 0
   techDebt: []
@@ -104,7 +120,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T02:56:20Z"
+  updatedAt: "2026-12-09T05:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

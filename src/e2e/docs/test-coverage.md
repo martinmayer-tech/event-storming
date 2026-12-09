@@ -2,7 +2,7 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.3.0"
+version: "0.4.0"
 ---
 # Test Coverage - E2E and Performance Suites
 
@@ -23,7 +23,12 @@ version: "0.3.0"
 |------|-------|--------|
 | `src/e2e/tests/two-clients.spec.ts` | 1 | A sticky reaches the other client in both directions |
 | `src/e2e/tests/shared-changes.spec.ts` | 5 | A kind, an edit, a move, and a delete reach the other client. A concurrent delete and edit converge. |
+| `src/e2e/tests/json-exchange.spec.ts` | 1 | REQ-003 and REQ-004: a client exports a canvas as `{canvasId}.json` and the file holds the stickies. A second canvas imports that file with two clients on it, and both see the stickies. A repeat import adds 0 and skips 2. An invalid file shows an alert. |
 | `src/e2e/tests/pan-zoom.spec.ts` | 4 | Wheel pan and zoom, drag pan on empty canvas but not on a sticky, and the render measure with and without `?perf=1` |
+
+## Restart check (CI Compose job)
+
+`src/e2e/scripts/persist-check.ts` has no test file. The CI Compose job runs `write`, restarts the sync server, then runs `read`. The job covers REQ-001 across a restart of the real stack.
 
 ## Performance suites (not run by `pnpm test:e2e`)
 

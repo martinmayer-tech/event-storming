@@ -2,7 +2,7 @@
 title: "Quirks: Canvas Web"
 summary: "Unusual behaviour in the canvas page and the reasons for it."
 status: "active"
-version: "0.3.0"
+version: "0.4.0"
 ---
 # Quirks - Canvas Web
 
@@ -22,7 +22,8 @@ version: "0.3.0"
 | Q-8 | A drag that ends at the stored position writes nothing | `updateSticky` in `board-model` skips unchanged fields | `src/dragHandler.ts` |
 | Q-9 | Below 50% zoom, the page hides the kind name and the text of every sticky | Each sticky draws two text objects, and hiding them cuts most of the draw cost at low zoom (ADR-0008). Shapes keep their colour and size. | `src/sceneCulling.ts`, `LABEL_MIN_SCALE` |
 | Q-10 | The view resets to 100% on reload, and each browser keeps its own view | The view stays local, so one collaborator never moves another's view (ADR-0008) | `src/StickyScene.tsx`, `DEFAULT_VIEWPORT` |
-| Q-11 | The zoom readout has role `note`, not `status` | The connection line must stay the only `status` role on the page | `src/ZoomControls.tsx` |
+| Q-11 | The zoom readout has role `note`, not `status` | A `status` role on the readout would add a live region that announces every zoom change | `src/ZoomControls.tsx` |
+| Q-12 | The import message adds a second `status` element, hidden until an import succeeds | The same line shows the counts, and the alert role shows failures. Tests filter by text. | `src/CanvasJsonControls.tsx` |
 
 ## Effect on change
 
@@ -30,4 +31,4 @@ version: "0.3.0"
 - A drag or the edit form fixes Q-4 and Q-5 overlaps.
 - Keep the drag write on pointer up only. NFR-004 allows one update per drag.
 - Keep the view local. A shared view needs a new decision record (ADR-0008).
-- Keep the zoom readout as role `note`. A second `status` role breaks the connection check.
+- Keep the zoom readout as role `note`. Select the connection line by its text, not by role alone.

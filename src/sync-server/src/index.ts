@@ -1,4 +1,5 @@
 import { Server } from "@hocuspocus/server";
+import { createPostgresStorage } from "./storage";
 
 export type LogEvent = Record<string, unknown>;
 export type Logger = (event: LogEvent) => void;
@@ -7,6 +8,8 @@ export interface SyncServerOptions {
   port: number;
   host?: string;
   logger?: Logger;
+  /** PostgreSQL connection string. Without it the server keeps canvases in memory. */
+  databaseUrl?: string;
 }
 
 export interface SyncServer {
@@ -30,7 +33,14 @@ const stdoutLogger: Logger = (event) => {
 export async function createSyncServer(options: SyncServerOptions): Promise<SyncServer> {
   const log = options.logger ?? stdoutLogger;
 
+  const storage = options.databaseUrl
+    ? createPostgresStorage({ databaseUrl: options.databaseUrl, log })
+    : undefined;
+  // Fail fast: migrate before the server accepts any connection.
+  await storage?.start();
+
   const server = new Server({
+    ...(storage ? { extensions: [storage.extension], debounce: 500, maxDebounce: 2000 } : {}),
     port: options.port,
     address: options.host ?? "127.0.0.1",
     quiet: true,
@@ -66,12 +76,21 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     },
   });
 
-  await server.listen();
+  try {
+    await server.listen();
+  } catch (error) {
+    await storage?.stop();
+    throw error;
+  }
   const port = server.address.port;
 
   return {
     port,
     url: `ws://127.0.0.1:${port}`,
-    stop: () => server.destroy(),
+    async stop() {
+      // destroy() stores every loaded document, so close the pool afterwards.
+      await server.destroy();
+      await storage?.stop();
+    },
   };
 }

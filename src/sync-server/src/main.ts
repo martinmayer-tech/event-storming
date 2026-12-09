@@ -1,8 +1,30 @@
 import { createSyncServer } from "./index";
 
 const port = Number(process.env.PORT ?? 1234);
-const server = await createSyncServer({ port, host: "0.0.0.0" });
-process.stdout.write(`${JSON.stringify({ event: "listening", port: server.port })}\n`);
+const databaseUrl = process.env.DATABASE_URL;
+const memoryOnly = process.env.SYNC_STORAGE === "memory";
+
+function fail(event: Record<string, unknown>): never {
+  process.stderr.write(`${JSON.stringify(event)}\n`);
+  process.exit(1);
+}
+
+if (!databaseUrl && !memoryOnly) {
+  fail({ event: "storage-unavailable", reason: "DATABASE_URL is not set" });
+}
+
+const server = await createSyncServer({
+  port,
+  host: "0.0.0.0",
+  databaseUrl: memoryOnly ? undefined : databaseUrl,
+}).catch((error: unknown) => {
+  // Report the code only: the error message can hold the connection string.
+  const code = (error as { code?: unknown } | null)?.code;
+  return fail({ event: "storage-unavailable", code: typeof code === "string" ? code : "unknown" });
+});
+process.stdout.write(
+  `${JSON.stringify({ event: "listening", port: server.port, storage: memoryOnly || !databaseUrl ? "memory" : "postgres" })}\n`,
+);
 
 let stopping = false;
 const shutdown = async (): Promise<void> => {
