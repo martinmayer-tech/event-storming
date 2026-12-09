@@ -1,0 +1,87 @@
+id: "canvas-web"
+name: "Canvas Web"
+feature: "0000001-walking-skeleton"
+version: "0.1.0"
+status: "planned"
+type: "microfrontend"
+domain: "canvas"
+summary: "Renders and edits one canvas in the browser."
+systemContext: "The human client of the sync server."
+
+responsibilities:
+  - "Render one canvas with PixiJS"
+  - "Add stickies through board-model"
+  - "Show connection status"
+
+exceptions:
+  - "Owning canvas data"
+  - "Server-side checks"
+
+purpose:
+  notResponsibleFor:
+    - "Owning canvas data"
+    - "Server-side checks"
+
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "vite"
+  frontend: "react19"
+  styling: "vanilla-css"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+
+contract:
+  apiSpec: "plan/current/openapi-spec.yaml"
+  inputs: []
+  outputs: []
+  consumedBy: []
+  consumes: []
+  breakingChangePolicy: "requires-adr"
+
+data:
+  ownsData: false
+  dataContract: ""
+  tables: []
+  schemaVersion: "0.1.0"
+  migrationPath: "src/canvas-web/docs/migrations/"
+
+scope:
+  inScope:
+    - "Render one canvas with PixiJS"
+    - "Add stickies through board-model"
+    - "Show connection status"
+  outOfScope: []
+  deferred: []
+
+risk:
+  level: "medium"
+  items: []
+
+quality:
+  testCoverage:
+    unit: 0
+    integration: 0
+    e2e: 0
+  techDebt: []
+  quirks: []
+
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "greenfield"
+  domainKnowledgePath: "plan/current"
+
+metadata:
+  createdAt: "2026-12-09T01:44:03Z"
+  updatedAt: "2026-12-09T01:44:03Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-plan"
+  tool: "claude-code"
+  model: "primary tier"

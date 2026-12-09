@@ -1,0 +1,85 @@
+id: "board-model"
+name: "Board Model"
+feature: "0000001-walking-skeleton"
+version: "0.1.0"
+status: "planned"
+type: "component-pack"
+domain: "canvas"
+summary: "Defines the shared canvas document and the sticky operations."
+systemContext: "A library that sync-server and canvas-web import so every client writes one schema."
+
+responsibilities:
+  - "Define the Yjs canvas document schema"
+  - "Provide the only functions that write stickies"
+
+exceptions:
+  - "Network transport"
+  - "Rendering"
+
+purpose:
+  notResponsibleFor:
+    - "Network transport"
+    - "Rendering"
+
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "vanilla-css"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+
+contract:
+  apiSpec: "plan/current/openapi-spec.yaml"
+  inputs: []
+  outputs: []
+  consumedBy: []
+  consumes: []
+  breakingChangePolicy: "requires-adr"
+
+data:
+  ownsData: false
+  dataContract: ""
+  tables: []
+  schemaVersion: "0.1.0"
+  migrationPath: "src/board-model/docs/migrations/"
+
+scope:
+  inScope:
+    - "Define the Yjs canvas document schema"
+    - "Provide the only functions that write stickies"
+  outOfScope: []
+  deferred: []
+
+risk:
+  level: "medium"
+  items: []
+
+quality:
+  testCoverage:
+    unit: 0
+    integration: 0
+    e2e: 0
+  techDebt: []
+  quirks: []
+
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "greenfield"
+  domainKnowledgePath: "plan/current"
+
+metadata:
+  createdAt: "2026-12-09T01:44:03Z"
+  updatedAt: "2026-12-09T01:44:03Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-plan"
+  tool: "claude-code"
+  model: "primary tier"

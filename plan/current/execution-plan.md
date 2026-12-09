@@ -85,13 +85,13 @@ flowchart LR
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 workspace | none | root configs, `pnpm-lock.yaml` | 1 | Every package needs the root configs and the lockfile | pnpm-lock.yaml |
-| U2 board-model | U1 | `src/board-model/` | 2 | U3 and U4 import it | none |
-| U3 sync-server | U2 | `src/sync-server/` | 3 | none | port:1234 |
-| U4 canvas-web | U2 | `src/canvas-web/` | 3 | none | port:5173 |
-| U5 e2e | U3, U4 | `src/e2e/` | 4 | Needs both services | port:1234, port:5173 |
-| U6 run-and-ci | U5 | `docker-compose.yml`, `.github/workflows/ci.yml`, `README.md`, `product.yml` | 5 | none | none |
-| U7 living docs | U5 | `docs/`, `src/*/docs/` | 5 | none | none |
+| U1 | none | root configs, `pnpm-lock.yaml` | 1 | Every package needs the root configs and the lockfile | pnpm-lock.yaml |
+| U2 | U1 | `src/board-model/` | 2 | U3 and U4 import it | none |
+| U3 | U2 | `src/sync-server/` | 3 | none | port:1234 |
+| U4 | U2 | `src/canvas-web/` | 3 | none | port:5173 |
+| U5 | U3, U4 | `src/e2e/` | 4 | Needs both services | port:1234, port:5173 |
+| U6 | U5 | `docker-compose.yml`, `.github/workflows/ci.yml`, `README.md`, `product.yml` | 5 | none | none |
+| U7 | U5 | `docs/`, `src/*/docs/` | 5 | none | none |
 
 ## Assumptions
 
