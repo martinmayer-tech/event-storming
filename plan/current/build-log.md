@@ -53,3 +53,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (problem): Q: what blocks a team on today's canvas? / A: the scene has one fixed size, so a map past the window is out of reach. Source: north star goal and roadmap row 3. (2026-12-09T03:21:58Z)
 - Design confirmed: agent (2026-12-09T03:22:50Z) (2026-12-09T03:22:50Z)
 - Complete: P0 (2026-12-09T03:22:55Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T03:23:00Z` |
+| End | `2026-12-09T03:27:03Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `243` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `5` |
+| MCP calls | `0` |
+| Parallel task batches | `1` |
+| Notes | `none` |
+- Dispatch: 5 requirement writers run in parallel on the primary tier (sonnet), one per requirement. (2026-12-09T03:23:26Z)
+- Spike: culling with no text below 50% cut render CPU from about 2.1 ms to 0.9 ms per frame. Calibration did not reduce run noise of 13%. (2026-12-09T03:26:55Z)
+- Complete: P1 (2026-12-09T03:27:03Z)
