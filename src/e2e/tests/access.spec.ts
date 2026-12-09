@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { signIn, type TestUser } from "../auth/signIn";
 
@@ -52,6 +53,9 @@ test.describe("0000005 human sign-in and canvas access", () => {
     await expect(alice.getByRole("button", { name: "Add sticky" })).toBeVisible();
     await alice.getByRole("button", { name: "Sign out" }).click();
     await expect(alice.locator("#username")).toBeVisible({ timeout: 30_000 });
+    await alice.goto(`/c/${newCanvasId()}`);
+    await expect(alice.locator("#username")).toBeVisible({ timeout: 30_000 });
+    await expect(alice.getByTestId("user-menu")).toHaveCount(0);
   });
 
   test("REQ-003 AC-1: the server refuses a signed-in non-member", async ({ browser }) => {
@@ -108,6 +112,12 @@ test.describe("0000005 human sign-in and canvas access", () => {
     await addSticky(alice, "Ticket issued");
     await expect(stickies(carol)).toHaveText(["Domain event: Ticket issued"]);
     await expect(carol.getByRole("button", { name: /^Edit / })).toHaveCount(0);
+
+    const downloading = carol.waitForEvent("download");
+    await carol.getByRole("button", { name: "Export JSON" }).click();
+    const download = await downloading;
+    const exported = JSON.parse(await readFile(await download.path(), "utf8"));
+    expect(exported.stickies.map((s: { text: string }) => s.text)).toEqual(["Ticket issued"]);
   });
 
   test("REQ-006 AC-2: the API refuses a foreign origin", async ({ request }) => {
