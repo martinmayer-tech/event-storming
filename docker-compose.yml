@@ -1,10 +1,31 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    # Local development defaults. A real deployment supplies its own values.
+    environment:
+      POSTGRES_USER: eventstorming
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eventstorming}
+      POSTGRES_DB: eventstorming
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventstorming -d eventstorming"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   sync-server:
     build:
       context: .
       dockerfile: src/sync-server/Dockerfile
+    environment:
+      DATABASE_URL: postgres://eventstorming:${POSTGRES_PASSWORD:-eventstorming}@postgres:5432/eventstorming
     ports:
       - "127.0.0.1:1234:1234"
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
   canvas-web:
@@ -17,3 +38,6 @@ services:
       sync-server:
         condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  pgdata:

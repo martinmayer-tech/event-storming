@@ -22,7 +22,7 @@ export default defineConfig({
     {
       command: "pnpm --filter @event-storming/sync-server start",
       cwd: repoRoot,
-      env: { PORT: "1234" },
+      env: { SYNC_STORAGE: "memory", PORT: "1234" },
       url: "http://127.0.0.1:1234/health",
       reuseExistingServer,
       timeout: 60000,

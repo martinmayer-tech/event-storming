@@ -16,6 +16,20 @@ jobs:
   checks:
     name: Lint, types, and unit and integration tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: eventstorming_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d eventstorming_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -29,6 +43,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+        env:
+          CI: "true"
+          TEST_DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/eventstorming_test
       - run: pnpm audit --audit-level high
 
   e2e:
@@ -86,11 +103,24 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: docker compose build
       - name: Start the stack and check health
         run: |
           docker compose up -d --wait
           curl -fsS http://localhost:1234/health
           curl -fsS http://localhost:5173/ | grep -q "Event Storming Canvas"
+      - name: Check that a canvas survives a sync server restart
+        run: |
+          text="persist-${GITHUB_RUN_ID}"
+          pnpm --filter @event-storming/sync-server exec tsx ../e2e/scripts/persist-check.ts write "$text"
+          docker compose restart sync-server
+          docker compose up -d --wait
+          pnpm --filter @event-storming/sync-server exec tsx ../e2e/scripts/persist-check.ts read "$text"
       - if: always()
         run: docker compose down
