@@ -42,3 +42,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (export surface): Q: server endpoint or client action for JSON exchange? / A: client action in canvas-web through board-model. The server has no auth until row 0000005, so a new HTTP surface waits for the agent API. [source: roadmap order, good practice] (2026-12-09T05:12:29Z)
 - P0 exchange (import semantics): Q: does import replace or merge? / A: merge. Import adds stickies whose ids are absent and leaves present ids alone, so a repeat import changes nothing and collaborators lose no work. [source: north star real-time sync bar] (2026-12-09T05:12:29Z)
 - P0 exchange (version): Q: version bump? / A: minor, 0.4.0. New behaviour, no breaking change. [source: p0-start-version-bump] (2026-12-09T05:12:30Z)
+- Scope Lock (happy path): a map survives a server restart, exports to JSON, and imports into a new canvas that matches. [source: agent] (2026-12-09T05:13:00Z)
+- Scope Lock (first-run path): the server creates its tables on first start, and a new canvas gains a row after its first change. [source: agent] (2026-12-09T05:13:00Z)
+- Scope Lock (error path): the server exits with a clear log when PostgreSQL is down, and a bad JSON file changes nothing. [source: agent] (2026-12-09T05:13:00Z)
+- Scope Lock (cross-session continuity): changes store within 2 s and on shutdown, and clients resend unsynced edits on reconnect. [source: agent] (2026-12-09T05:13:00Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-09T05:13:00Z)
