@@ -16,6 +16,6 @@ Each component keeps its manifest at `src/{component-id}/component.yml` and its 
 
 | Package | Kind | Covers |
 |---------|------|--------|
-| `src/e2e` | Playwright end-to-end suite | `sync-server` and `canvas-web` with two browser clients |
+| `src/e2e` | Playwright end-to-end suite | `sync-server` and `canvas-web` with two browser clients: adds, kinds, edits, moves, and deletes |
 
 The `src/e2e` package holds tests only. It is not a component and has no manifest.
