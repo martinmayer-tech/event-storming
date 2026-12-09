@@ -24,8 +24,8 @@ version: "0.3.0"
 | Level of detail | Drawing less of each sticky at low zoom. Below 50%, stickies show no text. | LOD | canvas-web |
 | Frame interval | The time between two animation frames, from `requestAnimationFrame` | frame time (GPU suite) | e2e |
 | Render time | The time the scene takes to draw one frame, from the `canvas-render` measure | frame time (CI suite) | canvas-web, e2e |
-| Calibration time | The time a fixed CPU workload takes in the same page. It scales out runner speed. | | e2e |
-| Normalised frame time | The median render time divided by the calibration time | | e2e |
+| CI frame time | The 10% trimmed mean of render times over one run, in milliseconds. The CI suite takes the median of 9 runs. | `frameTimeMs` | e2e |
+| Noise floor | The rise over baseline that the CI gate ignores. Sync latency has 1 ms, and frame time has 0 ms. | | e2e |
 | Sync latency | The time from a sticky added in one client to its display in another | | e2e |
 | Baseline | The stored metrics that the CI gate compares each run against | | e2e |
 | Seed script | A Node script that fills a canvas with stickies for the performance suites | | e2e |

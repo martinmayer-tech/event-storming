@@ -25,7 +25,7 @@
 | ID | Category | Requirement | Target | Measurement |
 |----|----------|------------|--------|-------------|
 | NFR-001 | Performance | Pan and zoom with 2,000 stickies on a MacBook | Mean 58 fps or more, p95 frame interval 20 ms or less, in each phase | `pnpm perf:gpu`, REQ-004 AC-3 |
-| NFR-002 | Performance | CI regression gate | Normalised frame time and sync latency within 110% of the baseline | `pnpm perf:ci`, REQ-005 |
+| NFR-002 | Performance | CI regression gate | `frameTimeMs` and `syncLatencyMs` within 110% of the baseline, unless the rise is within the noise floor | `pnpm perf:ci`, REQ-005 |
 | NFR-003 | Accessibility | Zoom works from the keyboard | Three labelled buttons and a "Zoom level" readout | Unit test REQ-002 AC-1 |
 | NFR-004 | Accessibility | Colour is never the only cue at low zoom | Shapes keep their size, and the Hotspot keeps its diamond | Unit test REQ-003 AC-2 |
 
@@ -45,7 +45,7 @@ No schema change. The view stays in the browser (ADR-0008). The baseline file be
 |--------|----------------|------------|--------------|
 | Canvas document | sync-server | canvas id | holds stickies |
 | View | canvas-web | x, y, scale | one per browser tab |
-| Performance baseline | e2e | normalisedFrameTime, syncLatencyMs, recordedAt, renderer, commit | read by the CI suite |
+| Performance baseline | e2e | frameTimeMs, syncLatencyMs, recordedAt, renderer, commit | read by the CI suite |
 
 ## Component Interactions
 
@@ -128,7 +128,7 @@ Base branch `origin/main`.
 
 | ID | Assumption | Impact if Wrong |
 |----|-----------|----------------|
-| A-001 | Calibration keeps CI noise under 10% | The gate flakes or needs a wider window |
+| A-001 | The 9-run trimmed mean keeps CI noise under 10% | The gate flakes or needs a wider window |
 | A-002 | Headless Chromium in CI runs WebGL through SwiftShader | The CI suite cannot start the scene |
 
 ## Open Questions
@@ -152,4 +152,5 @@ A P0 spike drew 2,000 stickies with PixiJS 8.23.0 in headless Chromium on SwiftS
 - Culling uses `cullable`, `cullArea`, and `Culler.shared.cull(stage, viewRect, false)` before each render.
 - Headless frame intervals stop at the 16.7 ms display cap, so they cannot show a 10% regression.
 - Mean render CPU per frame varied by 13% between runs. A CPU calibration loop did not reduce that noise.
-- U4 therefore measures the run-to-run spread of each candidate metric over 10 runs. It picks the aggregation with a spread of 3% or less, and records the result in ADR-0009.
+- U4 measured the run-to-run spread of each candidate over 12 runs, and recorded the result in ADR-0009. The 10% trimmed mean over 9 runs gave the lowest spread, at 2.8%. Plain medians fail because the browser rounds measures to 0.1 ms.
+- U4 dropped calibration, which raised the spread in every candidate. The sync latency noise floor is 1 ms.
