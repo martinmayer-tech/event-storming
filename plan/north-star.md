@@ -17,7 +17,21 @@ Build an infinite canvas web application for real-time interaction between multi
 
 ## Quality bar
 
-Pack defaults
+A feature counts as done only when every point below holds for it.
+
+- **Tests:** Unit tests cover domain logic. Integration tests cover the sync server and the agent API. Playwright end-to-end tests run at least two clients on one canvas.
+- **Real-time sync:** Concurrent edits converge with no lost or duplicated stickies. Use a proven CRDT or OT approach. Tests prove convergence under reordering, delay and reconnect.
+- **Latency:** A change reaches other clients within 200 ms at the 95th percentile on a local network.
+- **Offline:** A client that drops its connection keeps editing. It merges its changes cleanly on reconnect.
+- **Canvas performance:** Pan and zoom hold 60 frames per second with 2,000 elements on a mid-range laptop.
+- **Scale:** One canvas supports at least 20 concurrent collaborators, humans and agents mixed.
+- **Agent parity:** Agents use a documented, versioned API. Agents can do everything a human can on a canvas. Agent actions show as agent-authored in the presence list and history.
+- **EventStorming fidelity:** The sticky types, colours and phases follow eventstorming.com guidance. This covers domain events, commands, actors, policies, read models, external systems, aggregates and hotspots. Pain points use hotspots. Technology notes attach to elements.
+- **Security:** Every canvas needs authentication and per-canvas access control. Agents get scoped, revocable tokens. The server validates all input. No known high or critical dependency vulnerabilities ship.
+- **Accessibility:** The app meets WCAG 2.2 AA. Every canvas action works from the keyboard. Colour is never the only cue for a sticky type.
+- **Persistence:** Canvases survive a server restart with no data loss. Each canvas exports to and imports from JSON.
+- **Docs:** The README explains how to run the app locally with one command. The agent API has a reference page. Each architecture decision has an ADR.
+- **Build:** CI runs lint, type checks and all tests on every pull request. The main branch stays green.
 
 ## Status
 
