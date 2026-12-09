@@ -26,11 +26,51 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T05:49:18Z` |
+| End | `2026-12-09T05:53:30Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `252` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `1` |
+| Notes | `none` |
+- Baseline started: output /tmp/claude-0/s/254905690561/scratchpad/baseline-0000005.txt (2026-12-09T05:49:28Z)
+- Baseline: 1 failure in the clean clone, import-sync.test.ts. The sender acks lag the receiver count. (2026-12-09T05:50:19Z)
+- Backlog: pulled in 0000012, left 0000013 for row 0000007, left 0000015. (2026-12-09T05:51:23Z)
+- P0 exchange (problem): Q: who needs sign-in and access control? / A: facilitators. Any client reads and writes any canvas today. The north star requires authentication and per-canvas access control. [source: north star] (2026-12-09T05:51:34Z)
+- P0 exchange (stories): Q: which stories? / A: US-001 sign in and out, US-002 canvas owner on first open, US-003 share by email with a role, US-004 refuse other origins. [source: north star, roadmap row, backlog 0000012] (2026-12-09T05:51:34Z)
+- P0 exchange (roles): Q: which roles? / A: owner, editor, and viewer. An owner shares and removes members. An editor writes. A viewer reads only, enforced on the server. [source: good practice] (2026-12-09T05:51:34Z)
+- P0 exchange (owner): Q: which component owns access data? / A: sync-server. It owns each canvas and already runs the migrations. New tables: canvases, canvas_members, canvas_invites. [source: ADR-0011, CLAUDE.md hard limit 5] (2026-12-09T05:51:34Z)
+- P0 exchange (client flow): Q: how do humans sign in? / A: OpenID Connect authorisation code flow with PKCE, through oidc-client-ts 3.5.0 in canvas-web. Keycloak runs the public client canvas-web. [source: north star stack] (2026-12-09T05:51:34Z)
+- P0 exchange (token check): Q: how does the sync server check a token? / A: jose 6.3.1 verifies the signature against the Keycloak key set, plus issuer, audience, and expiry. [source: good practice] (2026-12-09T05:51:34Z)
+- P0 exchange (legacy canvases): Q: who owns a canvas from before this row? / A: the first signed-in user who opens it. A canvas id is a random UUID, so a stranger cannot guess one. [source: agent] (2026-12-09T05:51:34Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.5.0. Sign-in becomes mandatory, but no public API breaks. [source: p0-start-version-bump] (2026-12-09T05:51:34Z)
+- P0 exchange (spike): Q: does Keycloak 26.4 work here? / A: yes. It imported a test realm in 24 s. The password grant returned a token with audience sync-server. [source: spike] (2026-12-09T05:52:26Z)
+- P0 exchange (issuer): Q: how does the issuer match across host names? / A: KC_HOSTNAME fixes the issuer at http://localhost:8080. The sync server reads OIDC_ISSUER and an optional OIDC_JWKS_URL. [source: spike] (2026-12-09T05:52:26Z)
+- P0 exchange (test tokens): Q: how do Node clients and the perf suite get tokens? / A: the test-only public client e2e-cli allows the password grant against Keycloak. Unit tests sign tokens with a local key. [source: spike, north star test rule] (2026-12-09T05:52:26Z)
+- P0 exchange (expiry): Q: what happens when a token expires on an open connection? / A: the server closes the connection at expiry. The provider reconnects with a fresh token through onAuthenticate. [source: Hocuspocus 4.10 types] (2026-12-09T05:52:26Z)
+- P0 exchange (sharing API): Q: how does an owner share? / A: a REST API under /api on the sync server, described in OpenAPI, with bearer tokens. canvas-web adds a Share panel. [source: good practice] (2026-12-09T05:52:26Z)
+- P0 exchange (origins): Q: which origins may connect? / A: ALLOWED_ORIGINS lists them. The server refuses a WebSocket upgrade or an API call from any other origin. [source: backlog 0000012] (2026-12-09T05:52:26Z)
+- Scope Lock (happy path): Alice signs in, opens a new canvas as owner, and shares it with Bob as editor. Bob signs in and edits it live. [source: agent] (2026-12-09T05:52:26Z)
+- Scope Lock (first-run path): docker compose up starts Keycloak with the test realm. The first open of a canvas id makes the opener its owner. [source: agent] (2026-12-09T05:52:26Z)
+- Scope Lock (error path): the server refuses a missing, forged, or expired token, a non-member, a viewer write, and a foreign origin. [source: agent] (2026-12-09T05:52:26Z)
+- Scope Lock (cross-session continuity): membership persists in PostgreSQL. A removed member loses the open connection at once. [source: agent] (2026-12-09T05:52:26Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-09T05:52:26Z)
+- Design confirmed: agent (2026-12-09T05:53:17Z)
+- Complete: P0 (2026-12-09T05:53:30Z)
+- Complete: P0 (2026-12-09T05:53:30Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T05:53:30Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
