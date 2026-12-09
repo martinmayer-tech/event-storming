@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   buildGpuReport,
+  escapeMarkdownCell,
   isSoftwareRenderer,
   meanFps,
   median,
@@ -53,5 +54,17 @@ describe("REQ-004 report", () => {
     expect(renderGpuMarkdown(report)).toContain(
       "software renderer: result not valid for the GPU target",
     );
+  });
+
+  test("AC-2: free text in a table cell is escaped", () => {
+    expect(escapeMarkdownCell("a|b`c\nd\r\ne")).toBe("a\\|b'c d  e");
+    const result: ScenarioResult = {
+      renderer: "GPU | `x`\n# injected",
+      calibrationMs: 1,
+      phases: [],
+    };
+    const md = renderGpuMarkdown(buildGpuReport(result));
+    expect(md).toContain("Renderer: GPU \\| 'x' # injected");
+    expect(md).not.toContain("`x`");
   });
 });

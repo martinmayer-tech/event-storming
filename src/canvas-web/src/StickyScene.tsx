@@ -62,6 +62,12 @@ export type SceneControls = {
 /** The wheel zoom rate for each unit of deltaY. */
 const WHEEL_ZOOM_RATE = 0.01;
 
+/** The largest wheel delta used for zoom, so the factor stays finite. */
+const MAX_WHEEL_DELTA = 500;
+
+/** The render measure count at which the measures are cleared. */
+const MAX_RENDER_MEASURES = 5000;
+
 /** The name of the frame timing measure that the performance suites read. */
 const RENDER_MEASURE = "canvas-render";
 const RENDER_MARK = "canvas-render-start";
@@ -296,7 +302,10 @@ function listenForPan(scene: Scene): () => void {
     if (event.ctrlKey || event.metaKey) {
       const bounds = canvas.getBoundingClientRect();
       const point = { x: clientX - bounds.left, y: clientY - bounds.top };
-      setView(scene, zoomAt(scene.view, point, Math.exp(-deltaY * WHEEL_ZOOM_RATE)));
+      const clamped = Math.min(MAX_WHEEL_DELTA, Math.max(-MAX_WHEEL_DELTA, deltaY));
+      const factor = Math.exp(-clamped * WHEEL_ZOOM_RATE);
+      if (!Number.isFinite(factor)) return;
+      setView(scene, zoomAt(scene.view, point, factor));
     } else {
       setView(scene, panBy(scene.view, -deltaX, -deltaY));
     }
@@ -318,6 +327,9 @@ function measureRenders(app: Application): void {
   });
   app.renderer.runners.postrender.add({
     postrender: () => {
+      if (performance.getEntriesByName(RENDER_MEASURE).length >= MAX_RENDER_MEASURES) {
+        performance.clearMeasures(RENDER_MEASURE);
+      }
       performance.measure(RENDER_MEASURE, RENDER_MARK);
       performance.clearMarks(RENDER_MARK);
     },

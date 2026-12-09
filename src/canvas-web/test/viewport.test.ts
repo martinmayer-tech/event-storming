@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDragHandler, type Point } from "../src/dragHandler";
 import {
   DEFAULT_VIEWPORT,
+  MAX_OFFSET,
   MAX_SCALE,
   MIN_SCALE,
   panBy,
@@ -41,6 +42,17 @@ describe("REQ-001 viewport model", () => {
     expect(zoomAt(view, { x: 0, y: 0 }, 100).scale).toBe(MAX_SCALE);
     expect(zoomAt(view, { x: 0, y: 0 }, 0.0001).scale).toBe(MIN_SCALE);
     expect(() => screenToWorld(view, { x: NaN, y: 0 })).toThrow(RangeError);
+  });
+
+  it("AC-2: pan clamps the offset to MAX_OFFSET", () => {
+    const view: Viewport = { x: 0, y: 0, scale: 1 };
+    const far = panBy(panBy(view, 1.7e308, -1.7e308), 1.7e308, -1.7e308);
+    expect(far.x).toBe(MAX_OFFSET);
+    expect(far.y).toBe(-MAX_OFFSET);
+    expect(() => panBy(far, 1, 1)).not.toThrow();
+    const zoomed = zoomAt({ x: 0, y: 0, scale: 4 }, { x: 1e300, y: -1e300 }, 0.1);
+    expect(Math.abs(zoomed.x)).toBeLessThanOrEqual(MAX_OFFSET);
+    expect(Math.abs(zoomed.y)).toBeLessThanOrEqual(MAX_OFFSET);
   });
 
   it("AC-2: every function throws a RangeError for non-finite input", () => {

@@ -13,6 +13,9 @@ export const MIN_SCALE = 0.1;
 /** The largest scale a view can take. */
 export const MAX_SCALE = 4;
 
+/** The largest pan offset in screen pixels, in either direction. */
+export const MAX_OFFSET = 1e9;
+
 /** The view of a new canvas, with no pan and no zoom. */
 export const DEFAULT_VIEWPORT: Viewport = { x: 0, y: 0, scale: 1 };
 
@@ -21,6 +24,10 @@ function assertFinite(...values: number[]): void {
   if (!values.every(Number.isFinite)) {
     throw new RangeError("Viewport input must be a finite number");
   }
+}
+
+function clampOffset(value: number): number {
+  return Math.min(MAX_OFFSET, Math.max(-MAX_OFFSET, value));
 }
 
 function assertView(view: Viewport): void {
@@ -51,7 +58,11 @@ export function worldToScreen(view: Viewport, point: ViewPoint): ViewPoint {
 export function panBy(view: Viewport, dx: number, dy: number): Viewport {
   assertView(view);
   assertFinite(dx, dy);
-  return { x: view.x + dx, y: view.y + dy, scale: view.scale };
+  return {
+    x: clampOffset(view.x + dx),
+    y: clampOffset(view.y + dy),
+    scale: view.scale,
+  };
 }
 
 /**
@@ -68,8 +79,8 @@ export function zoomAt(
   const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale * factor));
   const anchor = screenToWorld(view, screenPoint);
   return {
-    x: screenPoint.x - anchor.x * scale,
-    y: screenPoint.y - anchor.y * scale,
+    x: clampOffset(screenPoint.x - anchor.x * scale),
+    y: clampOffset(screenPoint.y - anchor.y * scale),
     scale,
   };
 }

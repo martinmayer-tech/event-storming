@@ -95,22 +95,27 @@ export function buildGpuReport(result: ScenarioResult): GpuReport {
 
 const fixed = (value: number, digits = 2): string => value.toFixed(digits);
 
+/** Makes free text safe for a Markdown table cell or line. */
+export function escapeMarkdownCell(text: string): string {
+  return text.replace(/\|/g, "\\|").replace(/`/g, "'").replace(/[\r\n]/g, " ");
+}
+
 export function renderGpuMarkdown(report: GpuReport): string {
   const rows = report.phases.map(
     (p) =>
-      `| ${p.name} | ${p.zoom} | ${fixed(p.meanFps, 1)} | ${fixed(p.frameIntervalMedianMs)} | ${fixed(p.frameIntervalP95Ms)} | ${fixed(p.renderMedianMs)} | ${fixed(p.renderP95Ms)} | ${p.pass ? "pass" : "fail"} |`,
+      `| ${escapeMarkdownCell(p.name)} | ${escapeMarkdownCell(p.zoom)} | ${fixed(p.meanFps, 1)} | ${fixed(p.frameIntervalMedianMs)} | ${fixed(p.frameIntervalP95Ms)} | ${fixed(p.renderMedianMs)} | ${fixed(p.renderP95Ms)} | ${p.pass ? "pass" : "fail"} |`,
   );
   return [
     "# GPU performance report",
     "",
-    `Renderer: ${report.renderer}`,
+    `Renderer: ${escapeMarkdownCell(report.renderer)}`,
     ...(report.software ? ["", SOFTWARE_NOTE] : []),
     "",
     "| Phase | Zoom | Mean fps | Interval median (ms) | Interval p95 (ms) | Render median (ms) | Render p95 (ms) | Result |",
     "|-------|------|----------|----------------------|-------------------|--------------------|-----------------|--------|",
     ...rows,
     "",
-    `Result: ${report.verdict}`,
+    `Result: ${escapeMarkdownCell(report.verdict)}`,
     "",
   ].join("\n");
 }
@@ -147,7 +152,7 @@ export function renderCiMarkdown(report: CiReport): string {
   const rows = report.gate
     ? report.gate.results.map(
         (r) =>
-          `| ${r.metric} | ${fixed(r.current, 4)} | ${fixed(r.baseline, 4)} | ${fixed(r.ratio, 3)} | ${fixed(r.floor, 1)} | ${r.pass ? "pass" : "fail"} |`,
+          `| ${escapeMarkdownCell(r.metric)} | ${fixed(r.current, 4)} | ${fixed(r.baseline, 4)} | ${fixed(r.ratio, 3)} | ${fixed(r.floor, 1)} | ${r.pass ? "pass" : "fail"} |`,
       )
     : [
         `| frameTimeMs | ${fixed(report.metrics.frameTimeMs, 4)} | n/a | n/a | n/a | skipped |`,
@@ -156,7 +161,7 @@ export function renderCiMarkdown(report: CiReport): string {
   return [
     "# CI performance report",
     "",
-    `Renderer: ${report.renderer}`,
+    `Renderer: ${escapeMarkdownCell(report.renderer)}`,
     `Runs: ${report.runs}`,
     `Calibration (information only): ${fixed(report.calibrationMs, 2)} ms`,
     "",
@@ -164,7 +169,7 @@ export function renderCiMarkdown(report: CiReport): string {
     "|--------|---------|----------|-------|-------|--------|",
     ...rows,
     "",
-    `Result: ${report.verdict}`,
+    `Result: ${escapeMarkdownCell(report.verdict)}`,
     "",
   ].join("\n");
 }
