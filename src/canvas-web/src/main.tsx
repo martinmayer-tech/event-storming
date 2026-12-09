@@ -46,11 +46,11 @@ async function boot(): Promise<void> {
     return;
   }
   const canvasId = resolveCanvasId();
-  const session = connectCanvas(canvasId, syncUrl, auth.getAccessToken);
+  const session = connectCanvas(canvasId, syncUrl, (options) => auth.getAccessToken(options));
   const shareApi = createShareApi(
     import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl),
     canvasId,
-    auth.getAccessToken,
+    () => auth.currentAccessToken(),
   );
   root.render(
     <StrictMode>

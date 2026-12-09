@@ -1,0 +1,276 @@
+import { addSticky } from "@event-storming/board-model";
+import { WebSocketStatus } from "@hocuspocus/provider";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import * as Y from "yjs";
+import { RenewalError } from "../src/auth";
+import {
+  HEARTBEAT_INTERVAL_MS,
+  connectCanvas,
+  type CanvasSession,
+  type ProviderConfig,
+  type ProviderLike,
+  type TokenSource,
+} from "../src/session";
+
+type StubProvider = ProviderLike & {
+  config: ProviderConfig;
+  connect: Mock<() => Promise<void>>;
+  disconnect: Mock<() => void>;
+  authenticate: Mock<() => Promise<void>>;
+  setAwarenessField: Mock<(key: string, value: unknown) => void>;
+  destroy: Mock<() => void>;
+};
+
+interface Harness {
+  session: CanvasSession;
+  provider: StubProvider;
+  target: EventTarget;
+  status(raw: WebSocketStatus): void;
+  /** Runs the provider's token call, as it does after each socket opens. */
+  sendToken(): Promise<void>;
+}
+
+function open(getToken: TokenSource = async () => "token-a"): Harness {
+  const target = new EventTarget();
+  let provider: StubProvider | undefined;
+  const session = connectCanvas("canvas-a", "ws://sync.test", getToken, {
+    target,
+    isOnline: () => true,
+    createProvider(config) {
+      const created: StubProvider = {
+        config,
+        connect: vi.fn(async () => {}),
+        disconnect: vi.fn(() => {}),
+        authenticate: vi.fn(async () => {}),
+        setAwarenessField: vi.fn<(key: string, value: unknown) => void>(),
+        destroy: vi.fn(() => {}),
+      };
+      provider = created;
+      return created;
+    },
+  });
+  if (!provider) throw new Error("expected a provider");
+  const stub = provider;
+  return {
+    session,
+    provider: stub,
+    target,
+    status: (raw) => stub.config.onStatus?.({ status: raw }),
+    async sendToken() {
+      const token = stub.config.token;
+      if (typeof token !== "function") throw new Error("expected a token function");
+      try {
+        await token();
+      } catch (error) {
+        // The provider turns a failed token call into an authentication failure.
+        stub.config.onAuthenticationFailed?.({
+          reason: `Failed to get token during sendToken(): ${String(error)}`,
+        });
+      }
+    },
+  };
+}
+
+function connected(): Harness {
+  const harness = open();
+  harness.status(WebSocketStatus.Connecting);
+  harness.status(WebSocketStatus.Connected);
+  harness.provider.config.onAuthenticated?.({ scope: "read-write" });
+  return harness;
+}
+
+let opened: CanvasSession[] = [];
+
+beforeEach(() => {
+  opened = [];
+});
+
+afterEach(() => {
+  for (const session of opened) session.destroy();
+  vi.useRealTimers();
+});
+
+function track(harness: Harness): Harness {
+  opened.push(harness.session);
+  return harness;
+}
+
+describe("req-001 link states", () => {
+  it("AC-3: provider events map to connected, reconnecting, and offline", () => {
+    const { session, status } = track(open());
+    const seen: string[] = [];
+    session.onStatus((next) => seen.push(next));
+    expect(session.status).toBe("reconnecting");
+
+    status(WebSocketStatus.Connecting);
+    status(WebSocketStatus.Connected);
+    expect(session.status).toBe("connected");
+
+    // A repeated status is no new event.
+    status(WebSocketStatus.Disconnected);
+    status(WebSocketStatus.Disconnected);
+    expect(session.status).toBe("reconnecting");
+
+    // The first retry fails, so later retries count as offline.
+    status(WebSocketStatus.Connecting);
+    expect(session.status).toBe("reconnecting");
+    status(WebSocketStatus.Disconnected);
+    expect(session.status).toBe("offline");
+    status(WebSocketStatus.Connecting);
+    expect(session.status).toBe("offline");
+
+    status(WebSocketStatus.Connected);
+    expect(session.status).toBe("connected");
+    expect(seen).toEqual(["connected", "reconnecting", "offline", "connected"]);
+  });
+
+  it("AC-3: the browser offline event shows offline at once", () => {
+    const { session, target } = track(connected());
+    target.dispatchEvent(new Event("offline"));
+    expect(session.status).toBe("offline");
+  });
+
+  it("AC-3: the browser online event starts a reconnect at once", () => {
+    const { provider, target } = track(open());
+    expect(provider.connect).not.toHaveBeenCalled();
+    target.dispatchEvent(new Event("online"));
+    expect(provider.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-3: the provider gets a 5 s backoff cap and a 10 s dead-link timeout", () => {
+    const { provider } = track(open());
+    expect(provider.config.maxDelay).toBe(5000);
+    expect(provider.config.messageReconnectTimeout).toBe(10_000);
+    expect(provider.config.name).toBe("canvas-a");
+    expect(provider.config.url).toBe("ws://sync.test");
+  });
+});
+
+describe("req-001 unsynced change count", () => {
+  it("AC-3: counts local Yjs transactions since the server last acknowledged a sync", () => {
+    const { session, provider, status } = track(connected());
+    const counts: number[] = [];
+    session.onUnsyncedChanges((count) => counts.push(count));
+    status(WebSocketStatus.Disconnected);
+
+    addSticky(session.doc, { text: "Order placed", x: 0, y: 0 });
+    addSticky(session.doc, { text: "Payment taken", x: 0, y: 0 });
+    expect(session.unsyncedChanges).toBe(2);
+
+    // An update from the server is no local change.
+    const remote = new Y.Doc();
+    addSticky(remote, { text: "Remote", x: 0, y: 0 });
+    Y.applyUpdate(session.doc, Y.encodeStateAsUpdate(remote), provider);
+    expect(session.unsyncedChanges).toBe(2);
+
+    status(WebSocketStatus.Connected);
+    provider.config.onUnsyncedChanges?.({ number: 1 });
+    expect(session.unsyncedChanges).toBe(2);
+    provider.config.onUnsyncedChanges?.({ number: 0 });
+    expect(session.unsyncedChanges).toBe(0);
+    expect(counts).toEqual([1, 2, 0]);
+  });
+});
+
+describe("req-001 heartbeat", () => {
+  it("AC-3: updates an awareness heartbeat field every 4 s while connected", () => {
+    vi.useFakeTimers();
+    const { provider, status } = track(connected());
+    expect(HEARTBEAT_INTERVAL_MS).toBe(4000);
+    expect(HEARTBEAT_INTERVAL_MS).toBeLessThan(10_000 / 2);
+    provider.setAwarenessField.mockClear();
+
+    vi.advanceTimersByTime(4000);
+    expect(provider.setAwarenessField).toHaveBeenCalledTimes(1);
+    expect(provider.setAwarenessField.mock.calls[0]?.[0]).toBe("heartbeat");
+    vi.advanceTimersByTime(8000);
+    expect(provider.setAwarenessField).toHaveBeenCalledTimes(3);
+    const beats = provider.setAwarenessField.mock.calls.map((call) => call[1]);
+    expect(new Set(beats).size).toBe(3);
+
+    // No heartbeat while the link is down.
+    status(WebSocketStatus.Disconnected);
+    vi.advanceTimersByTime(12_000);
+    expect(provider.setAwarenessField).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("req-001 token refusal and renewal", () => {
+  it("AC-2: passes a fresh token to the provider on each connect", async () => {
+    const getToken = vi.fn<TokenSource>(async () => "token-fresh");
+    const { provider } = track(open(getToken));
+    const token = provider.config.token;
+    if (typeof token !== "function") throw new Error("expected a token function");
+    expect(await token()).toBe("token-fresh");
+    expect(getToken).toHaveBeenCalledWith({ forceRenewal: false });
+  });
+
+  it("AC-2: an invalid-token refusal keeps access and renews before it authenticates again", async () => {
+    const getToken = vi.fn<TokenSource>(async () => "token-fresh");
+    const { session, provider } = track(open(getToken));
+    provider.config.onAuthenticated?.({ scope: "read-write" });
+
+    provider.config.onAuthenticationFailed?.({ reason: "invalid-token" });
+
+    expect(session.access).toEqual({ state: "granted", readOnly: false });
+    expect(provider.disconnect).not.toHaveBeenCalled();
+    expect(provider.authenticate).toHaveBeenCalledTimes(1);
+    const token = provider.config.token;
+    if (typeof token !== "function") throw new Error("expected a token function");
+    await token();
+    expect(getToken).toHaveBeenLastCalledWith({ forceRenewal: true });
+  });
+
+  it("AC-2: a renewal that fails while online asks for a reload", async () => {
+    const harness = track(
+      open(async () => {
+        throw new RenewalError(false);
+      }),
+    );
+    harness.provider.config.onAuthenticated?.({ scope: "read-write" });
+    await harness.sendToken();
+    expect(harness.session.access).toEqual({ state: "denied", reason: "invalid-token" });
+    expect(harness.provider.disconnect).toHaveBeenCalled();
+  });
+
+  it("AC-2: a renewal that fails while offline keeps the canvas and tries again on the next connect", async () => {
+    let fail = true;
+    const getToken = vi.fn<TokenSource>(async () => {
+      if (fail) throw new RenewalError(true);
+      return "token-fresh";
+    });
+    const harness = track(open(getToken));
+    harness.status(WebSocketStatus.Connecting);
+    harness.status(WebSocketStatus.Connected);
+    harness.provider.config.onAuthenticated?.({ scope: "read-write" });
+
+    await harness.sendToken();
+    expect(harness.session.access).toEqual({ state: "granted", readOnly: false });
+    expect(harness.session.status).toBe("offline");
+    expect(harness.provider.disconnect).not.toHaveBeenCalled();
+
+    fail = false;
+    harness.target.dispatchEvent(new Event("online"));
+    expect(harness.provider.authenticate).toHaveBeenCalled();
+    await harness.sendToken();
+    harness.provider.config.onAuthenticated?.({ scope: "read-write" });
+    expect(harness.session.status).toBe("connected");
+  });
+
+  it("keeps a forbidden refusal until the page reloads", () => {
+    const { session, provider, target } = track(open());
+    provider.config.onAuthenticationFailed?.({ reason: "forbidden" });
+    expect(session.access).toEqual({ state: "denied", reason: "forbidden" });
+    expect(provider.disconnect).toHaveBeenCalledTimes(1);
+    target.dispatchEvent(new Event("online"));
+    expect(provider.connect).not.toHaveBeenCalled();
+  });
+
+  it("stops listening to the browser once destroyed", () => {
+    const harness = open();
+    harness.session.destroy();
+    expect(harness.provider.destroy).toHaveBeenCalled();
+    harness.target.dispatchEvent(new Event("online"));
+    expect(harness.provider.connect).not.toHaveBeenCalled();
+  });
+});

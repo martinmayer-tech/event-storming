@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   CALLBACK_PATH,
+  RENEWAL_MARGIN_MS,
+  RenewalError,
   safeReturnPath,
   SignInError,
   startAuth,
@@ -25,6 +27,7 @@ function fakeClient(overrides: Partial<IdentityClient> = {}): IdentityClient & {
     signinRedirect: vi.fn(async () => {}),
     signinCallback: vi.fn(async () => ({ user: user(), returnTo: "/c/abc" })),
     signoutRedirect: vi.fn(async () => {}),
+    renew: vi.fn(async () => user({ accessToken: "token-renewed", expiresAt: NOW + 300_000 })),
     onUserLoaded(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -56,7 +59,7 @@ describe("req-001 sign-in", () => {
     const session = await startAuth(client, { pathname: CALLBACK_PATH, search: "?code=x&state=y" }, replace, () => NOW);
     expect(replace).toHaveBeenCalledWith("/c/abc");
     expect(session?.username).toBe("alice");
-    expect(session?.getAccessToken()).toBe("token-a");
+    expect(await session?.getAccessToken()).toBe("token-a");
   });
 
   it("refuses a return path that leaves the site", () => {
@@ -82,7 +85,7 @@ describe("req-001 sign-in", () => {
     const client = fakeClient({ getUser: vi.fn(async () => user()) });
     const session = await startAuth(client, { pathname: "/c/abc", search: "" }, vi.fn(), () => NOW);
     client.emit(user({ accessToken: "token-b" }));
-    expect(session?.getAccessToken()).toBe("token-b");
+    expect(await session?.getAccessToken()).toBe("token-b");
   });
 
   it("AC-2: shows the username and signs out from the user menu", async () => {
@@ -94,5 +97,104 @@ describe("req-001 sign-in", () => {
     expect(screen.getByTestId("user-menu").textContent).not.toContain("a".repeat(65));
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(client.signoutRedirect).toHaveBeenCalled();
+  });
+});
+
+describe("req-001 token renewal before connect", () => {
+  async function signedIn(
+    client: IdentityClient,
+    clock: { now: number },
+    online: { value: boolean } = { value: true },
+  ) {
+    const session = await startAuth(
+      client,
+      { pathname: "/c/abc", search: "" },
+      vi.fn(),
+      () => clock.now,
+      () => online.value,
+    );
+    if (!session) throw new Error("expected a session");
+    return session;
+  }
+
+  it("AC-2: hands out the current token while it has 30 s or more left", async () => {
+    const clock = { now: NOW };
+    const client = fakeClient({ getUser: vi.fn(async () => user({ expiresAt: NOW + RENEWAL_MARGIN_MS })) });
+    const session = await signedIn(client, clock);
+    expect(await session.getAccessToken()).toBe("token-a");
+    expect(client.renew).not.toHaveBeenCalled();
+  });
+
+  it("AC-2: renews a token with less than 30 s left through silent renewal before it returns one", async () => {
+    const clock = { now: NOW };
+    const client = fakeClient({ getUser: vi.fn(async () => user({ expiresAt: NOW + 60_000 })) });
+    const session = await signedIn(client, clock);
+    clock.now = NOW + 60_000 - RENEWAL_MARGIN_MS + 1;
+    expect(await session.getAccessToken()).toBe("token-renewed");
+    expect(client.renew).toHaveBeenCalledTimes(1);
+    // The renewed token lasts, so the next call renews nothing.
+    expect(await session.getAccessToken()).toBe("token-renewed");
+    expect(client.renew).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-2: concurrent calls share one renewal", async () => {
+    const clock = { now: NOW + 120_000 };
+    const client = fakeClient({ getUser: vi.fn(async () => user({ expiresAt: NOW + 200_000 })) });
+    const session = await signedIn(client, clock);
+    clock.now = NOW + 200_000;
+    const tokens = await Promise.all([session.getAccessToken(), session.getAccessToken()]);
+    expect(tokens).toEqual(["token-renewed", "token-renewed"]);
+    expect(client.renew).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-2: renews on demand when the server refused a token the clock still calls valid", async () => {
+    const clock = { now: NOW };
+    const client = fakeClient({ getUser: vi.fn(async () => user()) });
+    const session = await signedIn(client, clock);
+    expect(await session.getAccessToken({ forceRenewal: true })).toBe("token-renewed");
+    expect(client.renew).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-2: a failed renewal while offline keeps the session and tries again on the next connect", async () => {
+    const clock = { now: NOW };
+    const online = { value: false };
+    const renew = vi
+      .fn<IdentityClient["renew"]>()
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce(user({ accessToken: "token-renewed", expiresAt: NOW + 300_000 }));
+    const client = fakeClient({ getUser: vi.fn(async () => user({ expiresAt: NOW + 10_000 })), renew });
+    const session = await signedIn(client, clock, online);
+
+    const failure = await session.getAccessToken().catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(RenewalError);
+    expect((failure as RenewalError).offline).toBe(true);
+    expect(client.signoutRedirect).not.toHaveBeenCalled();
+    expect(session.username).toBe("alice");
+
+    online.value = true;
+    expect(await session.getAccessToken()).toBe("token-renewed");
+    expect(renew).toHaveBeenCalledTimes(2);
+  });
+
+  it("AC-2: a failed renewal while online reports a renewal failure that is not offline", async () => {
+    const clock = { now: NOW };
+    const client = fakeClient({
+      getUser: vi.fn(async () => user({ expiresAt: NOW + 10_000 })),
+      renew: vi.fn(async () => {
+        throw new Error("login_required");
+      }),
+    });
+    const session = await signedIn(client, clock);
+    const failure = await session.getAccessToken().catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(RenewalError);
+    expect((failure as RenewalError).offline).toBe(false);
+  });
+
+  it("keeps the last token for callers that cannot wait, such as the sharing API", async () => {
+    const client = fakeClient({ getUser: vi.fn(async () => user()) });
+    const session = await signedIn(client, { now: NOW });
+    expect(session.currentAccessToken()).toBe("token-a");
+    client.emit(user({ accessToken: "token-b" }));
+    expect(session.currentAccessToken()).toBe("token-b");
   });
 });

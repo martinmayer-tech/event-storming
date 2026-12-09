@@ -11,7 +11,13 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
-import type { CanvasSession } from "../src/session";
+import { RenewalError } from "../src/auth";
+import {
+  connectCanvas,
+  type CanvasSession,
+  type ProviderConfig,
+  type TokenSource,
+} from "../src/session";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
 vi.mock("../src/StickyScene", () => ({
@@ -23,6 +29,7 @@ type ConnectionStatus = CanvasSession["status"];
 
 type FakeSession = CanvasSession & {
   emit(status: ConnectionStatus): void;
+  emitUnsynced(count: number): void;
 };
 
 function createFakeSession(
@@ -30,10 +37,12 @@ function createFakeSession(
 ): FakeSession {
   const doc = new Y.Doc();
   const listeners = new Set<(s: ConnectionStatus) => void>();
+  const countListeners = new Set<(count: number) => void>();
   const session: FakeSession = {
     doc,
     status,
     access: { state: "granted", readOnly: false },
+    unsyncedChanges: 0,
     onAccess: () => () => {},
     onStatus(listener) {
       listeners.add(listener);
@@ -41,14 +50,27 @@ function createFakeSession(
         listeners.delete(listener);
       };
     },
+    onUnsyncedChanges(listener) {
+      countListeners.add(listener);
+      return () => {
+        countListeners.delete(listener);
+      };
+    },
     destroy() {
       listeners.clear();
+      countListeners.clear();
       doc.destroy();
     },
     emit(next) {
       session.status = next;
       for (const listener of listeners) {
         listener(next);
+      }
+    },
+    emitUnsynced(count) {
+      session.unsyncedChanges = count;
+      for (const listener of countListeners) {
+        listener(count);
       }
     },
   };
@@ -94,10 +116,10 @@ describe("req-003-canvas-page", () => {
   });
 
   it("AC-3: the status line follows the connection status", () => {
-    const session = createFakeSession("disconnected");
+    const session = createFakeSession("reconnecting");
     render(<CanvasPage canvasId="status-canvas" session={session} />);
 
-    expect(screen.getByRole("status").textContent).toBe("Disconnected");
+    expect(screen.getByRole("status").textContent).toBe("Reconnecting");
 
     act(() => {
       session.emit("connected");
@@ -167,5 +189,122 @@ describe("req-005 viewer and req-003 access messages", () => {
     expect(screen.queryByText("View only")).toBeNull();
     expect(screen.getByRole("button", { name: "Add sticky" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Import JSON" })).toBeTruthy();
+  });
+});
+
+describe("req-001 link state on the canvas page", () => {
+  function unsyncedText(): string {
+    return screen.getByTestId("unsynced-count").textContent ?? "";
+  }
+
+  it("AC-3: shows Offline with the unsynced count, and Add sticky stays enabled", () => {
+    const session = createFakeSession("connected");
+    render(<CanvasPage canvasId="offline-canvas" session={session} />);
+
+    act(() => {
+      session.emit("offline");
+      session.emitUnsynced(2);
+    });
+
+    expect(screen.getByRole("status").textContent).toBe("Offline");
+    expect(unsyncedText()).toBe("2 unsynced changes");
+    const add = screen.getByRole("button", { name: "Add sticky" });
+    expect(add.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("AC-3: shows Reconnecting, then exactly Connected with the count in its own element", () => {
+    const session = createFakeSession("offline");
+    session.unsyncedChanges = 1;
+    render(<CanvasPage canvasId="reconnect-canvas" session={session} />);
+    expect(unsyncedText()).toBe("1 unsynced change");
+
+    act(() => session.emit("reconnecting"));
+    expect(screen.getByRole("status").textContent).toBe("Reconnecting");
+
+    act(() => {
+      session.emit("connected");
+      session.emitUnsynced(0);
+    });
+    expect(screen.getByRole("status").textContent).toBe("Connected");
+    expect(unsyncedText()).toBe("0 unsynced changes");
+  });
+});
+
+describe("req-001 token refusal on the canvas page", () => {
+  type Opened = { session: CanvasSession; config: ProviderConfig };
+
+  function openCanvas(getToken: TokenSource): Opened {
+    let config: ProviderConfig | undefined;
+    const session = connectCanvas("renew-canvas", "ws://sync.test", getToken, {
+      target: new EventTarget(),
+      isOnline: () => true,
+      createProvider(next) {
+        config = next;
+        return {
+          connect: async () => {},
+          disconnect: () => {},
+          authenticate: async () => {},
+          setAwarenessField: () => {},
+          destroy: () => {},
+        };
+      },
+    });
+    if (!config) throw new Error("expected a provider");
+    return { session, config };
+  }
+
+  async function sendToken(config: ProviderConfig): Promise<void> {
+    const token = config.token;
+    if (typeof token !== "function") throw new Error("expected a token function");
+    try {
+      await token();
+    } catch (error) {
+      config.onAuthenticationFailed?.({ reason: `Failed to get token: ${String(error)}` });
+    }
+  }
+
+  it("AC-2: an invalid-token refusal keeps the canvas mounted and editable while renewal runs", () => {
+    const { session, config } = openCanvas(() => new Promise<string>(() => {}));
+    render(<CanvasPage canvasId="renew-canvas" session={session} />);
+    act(() => config.onAuthenticated?.({ scope: "read-write" }));
+
+    act(() => config.onAuthenticationFailed?.({ reason: "invalid-token" }));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.change(screen.getByRole("textbox", { name: "Sticky text" }), {
+      target: { value: "Order placed" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add sticky" }));
+    expect(stickyLabels()).toEqual(["Domain event: Order placed"]);
+    session.destroy();
+  });
+
+  it("AC-2: a renewal that fails while offline shows no reload prompt", async () => {
+    const { session, config } = openCanvas(async () => {
+      throw new RenewalError(true);
+    });
+    render(<CanvasPage canvasId="renew-canvas" session={session} />);
+    act(() => config.onAuthenticated?.({ scope: "read-write" }));
+
+    await act(() => sendToken(config));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Add sticky" })).toBeTruthy();
+    session.destroy();
+  });
+
+  it("AC-2: the reload prompt appears only when renewal itself fails", async () => {
+    const { session, config } = openCanvas(async () => {
+      throw new RenewalError(false);
+    });
+    render(<CanvasPage canvasId="renew-canvas" session={session} />);
+    act(() => config.onAuthenticated?.({ scope: "read-write" }));
+
+    await act(() => sendToken(config));
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Your sign-in has expired. Reload the page to sign in again.",
+    );
+    session.destroy();
   });
 });

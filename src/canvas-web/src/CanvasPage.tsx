@@ -46,10 +46,16 @@ const DENIAL_MESSAGES: Record<DenialReason, string> = {
   unknown: "The sync server refused the connection.",
 };
 
+// The connected label stays exactly "Connected". Browser tests wait for that text.
 const STATUS_LABELS: Record<ConnectionStatus, string> = {
   connected: "Connected",
-  disconnected: "Disconnected",
+  reconnecting: "Reconnecting",
+  offline: "Offline",
 };
+
+function unsyncedLabel(count: number): string {
+  return count === 1 ? "1 unsynced change" : `${count} unsynced changes`;
+}
 
 /** Spreads new stickies over a grid of 5 columns. A cell fits any kind. */
 function nextPosition(count: number): { x: number; y: number } {
@@ -64,6 +70,7 @@ export function CanvasPage({ canvasId, session, shareApi }: CanvasPageProps) {
     listStickies(session.doc),
   );
   const [status, setStatus] = useState<ConnectionStatus>(session.status);
+  const [unsynced, setUnsynced] = useState(session.unsyncedChanges);
   const [access, setAccess] = useState<CanvasAccess>(session.access);
   const [text, setText] = useState("");
   const [kind, setKind] = useState<StickyKind>(DEFAULT_STICKY_KIND);
@@ -84,6 +91,11 @@ export function CanvasPage({ canvasId, session, shareApi }: CanvasPageProps) {
   useEffect(() => {
     setStatus(session.status);
     return session.onStatus(setStatus);
+  }, [session]);
+
+  useEffect(() => {
+    setUnsynced(session.unsyncedChanges);
+    return session.onUnsyncedChanges(setUnsynced);
   }, [session]);
 
   useEffect(() => {
@@ -143,6 +155,9 @@ export function CanvasPage({ canvasId, session, shareApi }: CanvasPageProps) {
         <h1>{canvasId}</h1>
         <p role="status" className={`status status-${status}`}>
           {STATUS_LABELS[status]}
+        </p>
+        <p className="unsynced-count" data-testid="unsynced-count">
+          {unsyncedLabel(unsynced)}
         </p>
         {access.state === "granted" && access.readOnly && (
           <p className="view-only-badge">View only</p>
