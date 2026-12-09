@@ -1,0 +1,19 @@
+services:
+  sync-server:
+    build:
+      context: .
+      dockerfile: src/sync-server/Dockerfile
+    ports:
+      - "1234:1234"
+    restart: unless-stopped
+
+  canvas-web:
+    build:
+      context: .
+      dockerfile: src/canvas-web/Dockerfile
+    ports:
+      - "5173:5173"
+    depends_on:
+      sync-server:
+        condition: service_healthy
+    restart: unless-stopped
