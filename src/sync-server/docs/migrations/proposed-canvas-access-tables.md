@@ -1,7 +1,7 @@
 ---
 title: "Migration proposal: canvas access tables"
 summary: "Adds the canvas ownership, member, and invite tables. Additive and non-destructive."
-status: "proposed"
+status: "applied"
 version: "0.5.0"
 ---
 # Migration proposal - canvas access tables

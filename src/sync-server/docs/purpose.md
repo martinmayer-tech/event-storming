@@ -2,17 +2,17 @@
 title: "Purpose: Sync Server"
 summary: "Why the sync server exists and what it does."
 status: "active"
-version: "0.4.0"
+version: "0.5.0"
 ---
 # Purpose - Sync Server
 
 **Component:** sync-server
 **Type:** microservice (Hocuspocus on Node.js 22)
-**Feature:** 0000004-persistence-export
+**Feature:** 0000005-human-auth
 
 ## Summary
 
-Sync Server relays canvas documents between clients and stores each one in PostgreSQL. It is the hub between `canvas-web` clients and, in later features, agents.
+Sync Server relays canvas documents between signed-in clients and stores each one in PostgreSQL. It decides who may open each canvas and serves the sharing API. It is the hub between `canvas-web` clients and, in later features, agents.
 
 ## Responsibilities
 
@@ -20,7 +20,15 @@ Sync Server relays canvas documents between clients and stores each one in Postg
 - Refuse canvas ids that do not match `^[a-z0-9-]{1,64}$`.
 - Cap each WebSocket message at 1 MiB.
 - Serve `GET /health`.
-- Log connect, disconnect, and rejection events as JSON lines on stdout.
+- Check the `Origin` header of each connection and API call against `ALLOWED_ORIGINS` (ADR-0015).
+- Check the OpenID Connect access token on each connection and API call with `jose` (ADR-0013).
+- Close a connection when its token expires, so the client reconnects with a fresh token.
+- Give an unclaimed canvas to its first signed-in opener as owner (ADR-0014).
+- Refuse a signed-in user who holds no membership and no matching invite.
+- Open a viewer's connection read-only, so the server drops every update from it.
+- Serve the sharing API under `/api/v1`, so an owner invites, withdraws, changes roles, and removes members.
+- Close a member's connections on a canvas after a role change or a removal.
+- Log connection, access, and membership events as JSON lines on stdout, with no token and no email address.
 - Store each canvas in PostgreSQL, and load it when a client first opens it (ADR-0011).
 - Apply the SQL migrations at start-up, and fail fast when the database refuses.
 - Log storage events as JSON lines, with no connection string and no sticky text.
@@ -28,9 +36,10 @@ Sync Server relays canvas documents between clients and stores each one in Postg
 ## Not Responsible For
 
 - Rendering.
-- Sign-in and access control. Roadmap row 5 adds them.
+- Sign-in pages and user accounts. Keycloak runs them, and `canvas-web` drives the sign-in.
 - Checks on sticky content. `board-model` checks input on the client.
+- Invitation emails. The owner tells the invitee.
 
 ## Data Ownership
 
-Sync Server owns every canvas document, the `canvas_documents` table, and the `schema_migrations` table. See `data-contract.md`. Clients change a document only through the Yjs protocol (ADR-0003).
+Sync Server owns every canvas document and five tables: `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, and `canvas_invites`. See `data-contract.md`. Clients change a document only through the Yjs protocol (ADR-0003), and change access only through the sharing API.

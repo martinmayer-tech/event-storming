@@ -1,15 +1,15 @@
 ---
 title: "Data Contract: Sync Server"
-summary: "Defines the PostgreSQL tables and the canvas document schema that the sync server owns."
+summary: "Defines the PostgreSQL tables, the access tables, and the canvas document schema that the sync server owns."
 status: "active"
-version: "0.4.0"
+version: "0.5.0"
 ---
 # Data Contract - Sync Server
 
 **Component:** sync-server
-**Feature:** 0000004-persistence-export
+**Feature:** 0000005-human-auth
 **Owner:** sync-server
-**Schema Version:** 0.4.0
+**Schema Version:** 0.5.0
 
 ## Tables
 
@@ -42,6 +42,53 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 **Relationships:**
 - One row per applied migration file. The runner creates this table itself before it applies any file.
 
+### canvases
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| canvas_id | `text` | no | none | Primary key. Check `canvas_id ~ '^[a-z0-9-]{1,64}$'` |
+| owner_subject | `text` | no | none | The `sub` claim of the first signed-in opener |
+| created_at | `timestamptz` | no | `now()` | Time of the claim |
+
+**Indexes:**
+- The primary key on `canvas_id`.
+
+**Relationships:**
+- One row per claimed canvas. A canvas in `canvas_documents` with no row here stays open to a claim.
+- `canvas_members` and `canvas_invites` reference it with `on delete cascade`.
+
+### canvas_members
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| canvas_id | `text` | no | none | Part of the primary key. References `canvases (canvas_id)` with `on delete cascade` |
+| subject | `text` | no | none | Part of the primary key. The `sub` claim. |
+| email | `text` | yes | none | At most 254 characters. The verified email in lower case, or null when the token carried none. |
+| role | `text` | no | none | Check `role in ('owner', 'editor', 'viewer')` |
+| added_at | `timestamptz` | no | `now()` | Time the member joined |
+
+**Indexes:**
+- The primary key on `(canvas_id, subject)`. The role lookup on each connection uses it.
+
+**Relationships:**
+- Many rows per canvas. Exactly one row per canvas holds the role `owner`.
+
+### canvas_invites
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| canvas_id | `text` | no | none | Part of the primary key. References `canvases (canvas_id)` with `on delete cascade` |
+| email | `text` | no | none | Part of the primary key. At most 254 characters. Check `email = lower(email)` |
+| role | `text` | no | none | Check `role in ('editor', 'viewer')` |
+| invited_by | `text` | no | none | The `sub` claim of the owner who sent the invite |
+| invited_at | `timestamptz` | no | `now()` | Set again when the owner repeats an invite |
+
+**Indexes:**
+- The primary key on `(canvas_id, email)`.
+
+**Relationships:**
+- Many rows per canvas. The server deletes a row when the invitee joins or the owner withdraws it.
+
 ### Canvas document
 
 | Column | Type | Nullable | Default | Constraints |
@@ -72,7 +119,12 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 - `board-model` rejects an unknown kind with a `RangeError` and writes nothing.
 - A delete wins over a concurrent field update of the same sticky.
 - A canvas id matches `^[a-z0-9-]{1,64}$`. The table check repeats the rule.
-- `sync-server` owns `canvas_documents` and `schema_migrations`. No other component reads or writes them.
+- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, and `canvas_invites`. No other component reads or writes them.
+- The first signed-in opener of an unclaimed canvas id becomes its owner. `insert ... on conflict do nothing` on `canvases` decides a race, and the owner row follows in the same transaction.
+- An invite turns into membership only for a token with `email_verified: true` and a matching lower-case email. The same transaction deletes the invite.
+- An owner row never changes role and never leaves `canvas_members`. The sharing API refuses both with 409.
+- A put for the email of a current member changes that member's role and writes no invite.
+- Access queries take every value as a parameter. Logs hold the canvas id and the subject, and never an email address.
 - Each canvas has at most one row. A store replaces the whole `state` value.
 - The runner applies each migration file in one transaction, under `pg_advisory_lock`. It applies each file once.
 - Migrations stay additive. A destructive change needs human approval.
@@ -84,7 +136,12 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 | M-001 | 0.1.0 | Initial schema | applied | no |
 | M-002 | 0.2.0 | Add sticky kind | applied | no |
 | M-003 | 0.4.0 | Create `canvas_documents` | applied | no |
+| M-004 | 0.5.0 | Create `canvases`, `canvas_members`, and `canvas_invites` | applied | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
 M-003 is additive (ADR-0011). The file `src/sync-server/migrations/001_canvas_documents.sql` creates `canvas_documents`, and the runner creates `schema_migrations`. The proposal is `migrations/proposed-canvas-documents-table.md`.
+
+M-004 is additive (ADR-0014). The file `src/sync-server/migrations/002_canvas_access.sql` creates the three access tables and changes no existing table. The proposal is `migrations/proposed-canvas-access-tables.md`.
+
+With `SYNC_STORAGE=memory`, `createMemoryAccessStore` keeps the same data in memory under the same rules. A restart loses it.
