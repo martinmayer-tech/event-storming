@@ -149,22 +149,32 @@ export function parseCanvasJson(text: string): CanvasJson {
 }
 
 /** Adds each absent sticky in one transaction and leaves present ids untouched. */
+/**
+ * Stickies per import transaction. Each transaction becomes one sync message,
+ * and the sync server refuses a message over 1 MiB. A batch of 250 stays far
+ * below that cap with the longest text allowed.
+ */
+export const IMPORT_BATCH_SIZE = 250;
+
 export function importCanvas(
   doc: Y.Doc,
   data: CanvasJson,
 ): { added: number; skipped: number } {
   let added = 0;
   let skipped = 0;
-  doc.transact(() => {
-    const stickies = stickiesOf(doc);
-    for (const sticky of data.stickies) {
-      if (stickies.has(sticky.id)) {
-        skipped += 1;
-        continue;
+  const stickies = stickiesOf(doc);
+  for (let start = 0; start < data.stickies.length; start += IMPORT_BATCH_SIZE) {
+    const batch = data.stickies.slice(start, start + IMPORT_BATCH_SIZE);
+    doc.transact(() => {
+      for (const sticky of batch) {
+        if (stickies.has(sticky.id)) {
+          skipped += 1;
+          continue;
+        }
+        stickies.set(sticky.id, new Y.Map<unknown>(Object.entries(sticky)));
+        added += 1;
       }
-      stickies.set(sticky.id, new Y.Map<unknown>(Object.entries(sticky)));
-      added += 1;
-    }
-  });
+    });
+  }
   return { added, skipped };
 }

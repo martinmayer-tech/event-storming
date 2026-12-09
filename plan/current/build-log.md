@@ -141,3 +141,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Coverage: every REQ-001 to REQ-004 criterion maps to a named test in sync-server, board-model, canvas-web, or e2e. (2026-12-09T05:27:17Z)
 - PR: #5 opened for CI. (2026-12-09T05:27:17Z)
 - Docs edit pass: 25 changed docs, 1 cycle, 1 fix in the migration proposal. prose-check exit 0, docs-check exit 0. (2026-12-09T05:27:23Z)
+- Rework: REQ-004 (U1): S-001, one import transaction of 10,000 stickies exceeds the 1 MiB server message cap (2026-12-09T05:29:08Z) (2026-12-09T05:29:08Z)

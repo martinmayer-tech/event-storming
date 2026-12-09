@@ -60,7 +60,7 @@ version: "0.4.0"
 | REQ-004 AC-1 | Import adds absent stickies and keeps each id and `createdAt` |
 | REQ-004 skip | Import keeps an edited sticky that has the same id |
 | REQ-004 AC-2 | A repeat import adds 0 |
-| REQ-004 merge | Import merges into a canvas that holds other stickies, in one transaction |
+| REQ-004 merge | Import merges into a canvas that holds other stickies. A worst-case file of 10,000 stickies emits 40 updates, each under 1 MiB. |
 | REQ-004 sync | Imported stickies reach a second document |
 
 ## Gaps

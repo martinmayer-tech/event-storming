@@ -114,7 +114,7 @@ N counts stickies from 1. The count check runs before the sticky checks.
 
 - Input: a `Y.Doc` and a parsed `CanvasJson`.
 - Output: `{ added, skipped }`.
-- Effect: one transaction. It adds each sticky whose id the `stickies` map lacks, with its own id and `createdAt`. It skips each id the map holds and leaves that sticky unchanged. A repeat import adds 0.
+- Effect: one transaction per batch of `IMPORT_BATCH_SIZE` (250) stickies, so each sync message stays under the 1 MiB server cap. It adds each sticky whose id the `stickies` map lacks, with its own id and `createdAt`. It skips each id the map holds and leaves that sticky unchanged. A repeat import adds 0.
 
 ## Document schema
 

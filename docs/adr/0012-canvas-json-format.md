@@ -21,7 +21,7 @@ The north star asks that each canvas exports to and imports from JSON. Other peo
 - board-model owns the format. A file holds `format` set to `eventstorming-canvas`, `version` set to 1, `canvasId`, `exportedAt`, and a `stickies` array.
 - Each sticky holds `id`, `kind`, `text`, `x`, `y`, and `createdAt`, in `listStickies` order.
 - `parseCanvasJson` checks the whole file before any write. It caps a file at 5 MB and 10,000 stickies. It applies the board-model field rules and rejects duplicate or malformed ids.
-- `importCanvas` merges in one Yjs transaction. It adds each sticky whose id is absent and keeps its id and creation time. It skips an id the canvas already holds.
+- `importCanvas` merges in Yjs transactions of 250 stickies. Each transaction becomes one sync message, so each stays far below the 1 MiB server cap. It adds each sticky whose id is absent and keeps its id and creation time. It skips an id the canvas already holds.
 - canvas-web runs export and import in the browser with **Export JSON** and **Import JSON** buttons. The server gains no HTTP endpoint in this row.
 
 ## Alternatives Considered
@@ -51,6 +51,7 @@ The north star asks that each canvas exports to and imports from JSON. Other peo
 - A file that edits a sticky with a known id has no effect on that sticky.
 
 **Risks:**
+- A failure between batches leaves part of a file imported. A repeat import adds the rest, because it skips known ids.
 - A later schema change needs version 2 of the format and a reader for version 1.
 
 ## Related ADRs

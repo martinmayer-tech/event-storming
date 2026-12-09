@@ -17,7 +17,7 @@ As a facilitator, I load a JSON file into a canvas, so that I restore or merge a
 
 ## Functional Requirements
 - `parseCanvasJson(text: string): CanvasJson` checks the text against the validation rules below. It throws a `CanvasJsonError` with a short reason on the first failure. It never touches a document.
-- `importCanvas(doc, data): { added: number, skipped: number }` merges the parsed stickies in one Yjs transaction.
+- `importCanvas(doc, data): { added: number, skipped: number }` merges the parsed stickies in Yjs transactions of 250 stickies, so each sync message stays under the 1 MiB server cap.
 - `importCanvas` adds each sticky whose id the document lacks. It keeps the id and the `createdAt` value of the file.
 - `importCanvas` skips each id that the document already holds and leaves that sticky unchanged.
 - A repeat import of the same file adds 0 stickies.

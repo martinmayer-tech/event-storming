@@ -57,7 +57,7 @@ contract:
       description: "In-process call. Validates a whole canvas file and returns a fresh CanvasJson. Throws CanvasJsonError on the first broken rule. Never touches a document. Caps the text at 5,242,880 characters and the list at 10,000 stickies."
     - name: "importCanvas(doc, data)"
       type: "event"
-      description: "In-process call. Adds each sticky whose id the document lacks, in one transaction. Skips a known id. Returns { added, skipped }."
+      description: "In-process call. Adds each sticky whose id the document lacks, in transactions of 250 stickies. Skips a known id. Returns { added, skipped }."
   outputs:
     - name: "exportCanvas(doc, canvasId, now?)"
       type: "event"

@@ -10,6 +10,7 @@ import {
   addSticky,
   exportCanvas,
   importCanvas,
+  IMPORT_BATCH_SIZE,
   listStickies,
   parseCanvasJson,
   serialiseCanvas,
@@ -362,6 +363,27 @@ describe("req-004 json import: merge", () => {
     });
     importCanvas(doc, data());
     expect(updates).toBe(1);
+  });
+
+  it("keeps every update under the 1 MiB server message cap for a worst-case file", () => {
+    const text = "\u20ac".repeat(300);
+    const stickies = Array.from({ length: 10000 }, (_, i) => ({
+      id: `00000000-0000-4000-8000-${i.toString(16).padStart(12, "0")}`,
+      kind: "domain-event",
+      text,
+      x: i,
+      y: i,
+      createdAt: i,
+    }));
+    const big = parseCanvasJson(JSON.stringify(file({ stickies })));
+    const doc = new Y.Doc();
+    const sizes: number[] = [];
+    doc.on("update", (update: Uint8Array) => {
+      sizes.push(update.byteLength);
+    });
+    expect(importCanvas(doc, big)).toEqual({ added: 10000, skipped: 0 });
+    expect(sizes.length).toBe(Math.ceil(10000 / IMPORT_BATCH_SIZE));
+    expect(Math.max(...sizes)).toBeLessThan(1024 * 1024);
   });
 
   it("syncs imported stickies to a second document", () => {

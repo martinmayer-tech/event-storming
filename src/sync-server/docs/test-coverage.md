@@ -12,6 +12,7 @@ version: "0.4.0"
 - `src/sync-server/test/sync-server.test.ts` runs without a database.
 - `src/sync-server/test/storage.test.ts` needs PostgreSQL.
 - `src/sync-server/test/main.test.ts` starts `src/main.ts` as a process.
+- `src/sync-server/test/import-sync.test.ts` imports 10,000 stickies on one client and checks that a second client receives them all.
 
 `test/pg.ts` reads `TEST_DATABASE_URL`. Without it, the storage suite skips and logs a warning. When the `CI` variable exists and `TEST_DATABASE_URL` is missing, the suite throws, so CI cannot skip it. `resetDatabase` drops both tables, so point the variable at a throwaway database.
 
