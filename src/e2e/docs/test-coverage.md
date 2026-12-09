@@ -34,8 +34,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/shared-changes.spec.ts` | 5 | A kind, an edit, a move, and a delete reach the other client. A concurrent delete and edit converge. |
 | `src/e2e/tests/json-exchange.spec.ts` | 1 | REQ-003 and REQ-004: a client exports a canvas as `{canvasId}.json` and the file holds the stickies. A second canvas imports that file with two clients on it, and both see the stickies. A repeat import adds 0 and skips 2. An invalid file shows an alert. |
 | `src/e2e/tests/pan-zoom.spec.ts` | 4 | Wheel pan and zoom, drag pan on empty canvas but not on a sticky, and the render measure with and without `?perf=1` |
-| `src/e2e/tests/access.spec.ts` | 5 | REQ-001 AC-1 and AC-2: `alice` signs in, owns a canvas, and signs out to the Keycloak form. REQ-003 AC-1: `bob` gets the access message. REQ-004 AC-1 and AC-2: `bob` joins as an invited editor, edits live, and gets the access message after removal. REQ-005 AC-2 and AC-3: `carol` joins as a viewer, sees "View only" with export only, and follows a change. REQ-006 AC-2: the API answers a foreign origin with 403 and no CORS header. |
-| Total | 16 | |
+| `src/e2e/tests/access.spec.ts` | 6 | REQ-001 AC-1 and AC-2: `alice` signs in, owns a canvas, and signs out to the Keycloak form. A reload then shows the form again. REQ-003 AC-1: `bob` gets the access message. REQ-004 AC-1 and AC-2: `bob` joins as an invited editor, edits live, and gets the access message after removal. REQ-005 AC-2 and AC-3: `carol` joins as a viewer, sees "View only" with export only, follows a change, and exports a file that holds it. REQ-004 AC-1 also checks that the open **Share** panel stays inside the viewport for a short canvas id. REQ-006 AC-2: the API answers a foreign origin with 403 and no CORS header. |
+| Total | 17 | |
 
 ## Restart check (CI Compose job)
 

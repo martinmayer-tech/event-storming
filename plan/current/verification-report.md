@@ -46,7 +46,7 @@ summary: "Each acceptance criterion, verified by running the software."
 
 ## Extra observations
 
-- The **Share** panel opens to the left of the **Share** button. With the short canvas id `verify-shot`, the **Invite** button sat at x = -47 px. Playwright reported it outside the viewport and could not click it. The Email and Role labels were also clipped. With a 36-character generated id the panel fitted. This is a layout defect for short canvas ids. No criterion covers it.
+- The **Share** panel opens to the left of the **Share** button. With the short canvas id `verify-shot`, the **Invite** button sat at x = -47 px. Playwright reported it outside the viewport and could not click it. The Email and Role labels were also clipped. With a 36-character generated id the panel fitted. This was a layout defect for short canvas ids. P3 rework now places the open panel in the page flow on its own row. A new e2e check confirms that **Invite** stays inside the viewport for a 5-character id.
 - Bob's page showed the access message 1,363 ms after the click. The server closed the socket in 57 ms. The provider's reconnect delay accounts for the rest.
 - The server accepts a token up to 30 s past expiry, as ADR-0013 allows. The real expired token was 36 s past expiry when the server refused it.
 - The sync server logs never held an email address or a token. No browser console line held a token or an authorisation code.

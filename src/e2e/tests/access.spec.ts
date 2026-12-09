@@ -120,6 +120,21 @@ test.describe("0000005 human sign-in and canvas access", () => {
     expect(exported.stickies.map((s: { text: string }) => s.text)).toEqual(["Ticket issued"]);
   });
 
+  test("REQ-004 AC-1: the Share panel stays on screen for a short canvas id", async ({ browser }) => {
+    const canvasId = `s${randomBytes(2).toString("hex")}`;
+    const alice = await open(browser, "alice", canvasId);
+    await expect(alice.getByRole("status")).toHaveText("Connected");
+    const panel = alice.getByRole("region", { name: "Sharing" });
+    await panel.getByRole("button", { name: "Share" }).click();
+    const invite = panel.getByRole("button", { name: "Invite" });
+    const box = await invite.boundingBox();
+    const viewport = alice.viewportSize();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width);
+    await share(alice, "bob@example.test", "editor");
+  });
+
   test("REQ-006 AC-2: the API refuses a foreign origin", async ({ request }) => {
     const response = await request.get(`${SYNC_HTTP}/api/v1/canvases/${newCanvasId()}/members`, {
       headers: { Origin: "http://evil.example" },

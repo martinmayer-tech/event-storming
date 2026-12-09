@@ -169,3 +169,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: 31 changed docs, 5 edits, 1 cycle, prose-check exit 0 (61e2cda) (2026-12-09T06:31:23Z)
 - Rework: REQ-004 (U2): S-001 race, a removal during the role lookup missed the connection (2026-12-09T21:12:20Z) (2026-12-09T21:12:20Z)
 - Tests run: REQ-004: src/sync-server/test/access-race.test.ts RED then GREEN, sync-server suite 95 passed (2026-12-09T21:13:09Z) (2026-12-09T21:13:09Z)
+- Rework: REQ-004 (U5): the Share panel opened off-screen for a short canvas id, Invite unreachable (2026-12-09T21:17:59Z) (2026-12-09T21:17:59Z)
+- Tests run: REQ-004: src/e2e/tests/access.spec.ts short-id check RED then GREEN, all Playwright specs 34 of 34 over 2 repeats, canvas-web 72 passed (2026-12-09T21:23:51Z) (2026-12-09T21:23:51Z)

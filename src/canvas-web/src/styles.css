@@ -16,6 +16,7 @@ body {
 
 .canvas-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 1rem;
 }
@@ -182,14 +183,18 @@ button {
 }
 
 .share-panel {
-  position: relative;
+  flex: 0 1 auto;
+}
+
+/* In the page flow: the open panel takes its own row, so it pushes the canvas down and covers no control. */
+.share-panel:has(.share-body) {
+  flex-basis: 100%;
 }
 
 .share-body {
-  position: absolute;
-  z-index: 10;
-  right: 0;
-  min-width: 18rem;
+  box-sizing: border-box;
+  max-width: min(32rem, 100%);
+  margin-top: 0.5rem;
   padding: 0.75rem;
   border: 1px solid #888;
   background: #fff;
