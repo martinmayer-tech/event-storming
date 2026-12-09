@@ -21,7 +21,7 @@ A browser sends cookies and opens WebSockets to any host. A foreign page could r
 ## Decision
 
 - The sync server serves a REST API under `/api/v1` from its `onRequest` hook. It runs on the same port as the WebSocket sync.
-- The API follows `plan/current/openapi-spec.yaml`. It lists members, puts an invite, deletes an invite, and deletes a member.
+- The API follows `src/sync-server/docs/openapi.yaml`. It lists members, puts an invite, deletes an invite, and deletes a member.
 - Each API call needs a bearer access token. The server checks it with the code from ADR-0013.
 - Any member lists members and pending invites. Only the owner changes them.
 - A put for the email of a current member changes that member's role. Otherwise it creates or updates the invite.

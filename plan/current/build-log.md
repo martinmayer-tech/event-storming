@@ -189,7 +189,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
-- Self-corrections: 3 (2026-12-09T21:25:06Z) (2026-12-09T21:25:06Z)
+- Self-corrections: 4 (2026-12-09T21:25:06Z) (2026-12-09T21:25:06Z)
 - Complete: P4 (2026-12-09T21:25:06Z)
 
 ---
@@ -206,5 +206,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Phases using parallelism | `4` |
 | Primary tier agent calls | `12` |
 | Cheaper tier agent calls | `0` |
-| Self-corrections | `3` |
+| Self-corrections | `4` |
 | Phases skipped | `none` |
