@@ -63,11 +63,11 @@
   - Keyboard pan and zoom on the canvas itself (row 11). The zoom buttons cover keyboard users now.
 
 ## Assumptions
-- An in-page CPU calibration keeps CI noise under 10% - impact if wrong: the gate needs more repeats or a wider window
+- A median of 9 trimmed-mean runs keeps CI noise under 10% - impact if wrong: the gate needs more repeats or a wider window
 - PixiJS culling and hidden text keep 2,000 stickies under 16 ms per frame on a MacBook GPU - impact if wrong: text moves to bitmap fonts
 
 ## Risks
-- The CI gate fails on runner noise: likelihood medium, impact medium. Mitigation: median of repeats, normalised by calibration.
+- The CI gate fails on runner noise: likelihood medium, impact medium. Mitigation: median of 9 trimmed-mean runs, and a 1 ms floor on sync latency.
 - The agent cannot run the GPU suite on a MacBook: likelihood high, impact medium. Mitigation: run it here with software rendering to prove the command and report. Mark the MacBook criterion not-verifiable.
 - Pan on empty canvas conflicts with a sticky drag: likelihood medium, impact low. Mitigation: a sticky pointer-down stops the event before the stage sees it.
 

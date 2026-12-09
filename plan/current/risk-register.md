@@ -14,7 +14,7 @@ version: "0.3.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-001 | operational | Runner speed noise makes the CI gate fail on unchanged code | medium | medium | The suite takes the median of 5 runs and divides by a calibration time. If it flakes, the repeat count rises first. | open |
+| R-001 | operational | Runner speed noise makes the CI gate fail on unchanged code | medium | medium | The suite takes the median of 9 trimmed-mean runs, and sync latency has a 1 ms floor. If it flakes, the repeat count rises first. | open |
 | R-002 | technical | 4,000 text objects keep the frame time above 16.7 ms on a MacBook | medium | high | Culling and hidden text below 50% zoom (ADR-0008). Bitmap fonts follow if the GPU suite fails. | open |
 | R-003 | operational | The agent cannot run the GPU suite on a MacBook, so the 60 fps claim rests on the human's run | high | medium | A run here with software rendering proves the command and the report. P3 marks REQ-004 AC-3 not-verifiable. | accepted |
 | R-004 | technical | A sticky drag also pans the view, because the stage hears the same pointer-down | medium | low | The sticky handler stops propagation. REQ-002 AC-3 checks it. | open |
@@ -26,5 +26,5 @@ version: "0.3.0"
 
 | ID | Assumption | Impact if Wrong | Status |
 |----|-----------|----------------|--------|
-| A-001 | Calibration keeps CI noise under 10% | The gate flakes or needs a wider window | open |
+| A-001 | Nine trimmed-mean runs keep CI noise under 10% | The gate flakes or needs a wider window | open |
 | A-002 | Headless Chromium in CI runs WebGL through SwiftShader | The CI suite cannot start the scene | open |

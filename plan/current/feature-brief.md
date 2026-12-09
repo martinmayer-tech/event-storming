@@ -100,7 +100,7 @@ An EventStorming map grows past one screen. Facilitators must pan and zoom acros
 - The session has no MacBook, so the agent cannot run the GPU suite on real hardware.
 
 ### Assumptions
-- Normalising by an in-page CPU calibration keeps CI noise under 10%.
+- A median of 9 trimmed-mean runs keeps CI noise under 10%.
 
 ## Scenario Paths
 
