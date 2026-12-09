@@ -52,8 +52,8 @@ export function isStickyKind(value: unknown): value is StickyKind {
   return (STICKY_KINDS as readonly unknown[]).includes(value);
 }
 
-/** Throws a RangeError for any field of the patch that breaks a sticky rule. */
-function validatePatch(patch: StickyPatch): void {
+/** Throws a RangeError for any given field that breaks a sticky rule. */
+function assertValidFields(patch: StickyPatch): void {
   if (patch.kind !== undefined && !isStickyKind(patch.kind)) {
     throw new RangeError("Sticky kind is not one of STICKY_KINDS");
   }
@@ -70,7 +70,7 @@ function validatePatch(patch: StickyPatch): void {
 }
 
 export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
-  validatePatch(input);
+  assertValidFields(input);
 
   const sticky: Sticky = {
     id: crypto.randomUUID(),
@@ -95,7 +95,7 @@ export function updateSticky(
   id: string,
   patch: StickyPatch,
 ): boolean {
-  validatePatch(patch);
+  assertValidFields(patch);
 
   const sticky = stickiesOf(doc).get(id);
   if (sticky === undefined) {
