@@ -1,3 +1,4 @@
+import { createLocalJWKSet, decodeJwt } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createTokenVerifier, InvalidTokenError, MAX_TOKEN_LENGTH } from "../src/auth";
 import { createTestKeys, TEST_AUDIENCE, TEST_ISSUER, type TestKeys } from "./tokens";
@@ -9,6 +10,16 @@ describe("req-002-token-check: token verifier", () => {
   beforeAll(async () => {
     keys = await createTestKeys();
   });
+
+  /** A verifier that trusts the test key and reads the given clock. */
+  function verifierAt(nowMs: number) {
+    return createTokenVerifier({
+      issuer: TEST_ISSUER,
+      audience: TEST_AUDIENCE,
+      keySet: createLocalJWKSet({ keys: [keys.publicJwk] }),
+      now: () => nowMs,
+    });
+  }
 
   it("AC-1: accepts a token signed by the trusted key with the right issuer and audience", async () => {
     const token = await keys.sign(alice, { expiresIn: 120 });
@@ -51,9 +62,28 @@ describe("req-002-token-check: token verifier", () => {
     await expect(keys.verifier.verify(token)).rejects.toBeInstanceOf(InvalidTokenError);
   });
 
-  it("AC-2: refuses a token expired beyond the 30 s clock tolerance", async () => {
-    const token = await keys.sign(alice, { expiresIn: -60 });
-    await expect(keys.verifier.verify(token)).rejects.toBeInstanceOf(InvalidTokenError);
+  it("AC-2: refuses a token that expired 1 s ago, with no clock tolerance on exp", async () => {
+    const token = await keys.sign(alice, { expiresIn: -1 });
+    const error = await keys.verifier.verify(token).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(InvalidTokenError);
+    expect((error as InvalidTokenError).reason).toBe("invalid-token");
+    expect((error as InvalidTokenError).message).toContain("expired");
+  });
+
+  it("AC-2: refuses a token at its exp and accepts it 1 ms before", async () => {
+    const token = await keys.sign(alice, { expiresIn: 60 });
+    const exp = decodeJwt(token).exp ?? 0;
+    await expect(verifierAt(exp * 1000).verify(token)).rejects.toBeInstanceOf(InvalidTokenError);
+    const verified = await verifierAt(exp * 1000 - 1).verify(token);
+    expect(verified.expiresAt).toBe(exp * 1000);
+  });
+
+  it("AC-2: keeps the 30 s clock tolerance for nbf", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const soon = await keys.sign(alice, { claims: { nbf: now + 20 } });
+    await expect(verifierAt(now * 1000).verify(soon)).resolves.toMatchObject({ subject: "alice-sub" });
+    const later = await keys.sign(alice, { claims: { nbf: now + 60 } });
+    await expect(verifierAt(now * 1000).verify(later)).rejects.toBeInstanceOf(InvalidTokenError);
   });
 
   it("AC-2: refuses a token with no subject", async () => {
