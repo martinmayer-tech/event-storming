@@ -51,6 +51,8 @@ describe("req-004 import of a large file through the sync server", () => {
       await waitFor(() => sender.isSynced && receiver.isSynced, "the initial sync");
       expect(importCanvas(sender.document, data).added).toBe(10000);
       await waitFor(() => listStickies(receiver.document).length === 10000, "10,000 stickies");
+      // The receiver can hold every sticky before the server acknowledges the last batches.
+      await waitFor(() => sender.unsyncedChanges === 0, "the server to acknowledge every batch");
       expect(sender.unsyncedChanges).toBe(0);
     } finally {
       sender.destroy();
