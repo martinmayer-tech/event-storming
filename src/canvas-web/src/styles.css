@@ -45,6 +45,7 @@ body {
 }
 
 input,
+select,
 button {
   font: inherit;
   padding: 0.35rem 0.6rem;
@@ -60,6 +61,48 @@ button {
   border: 1px solid #c8c8c0;
 }
 
+.kind-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kind-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Centres every swatch in one 24 px cell, so the names line up. */
+.legend-cell {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+
+.legend-swatch {
+  display: block;
+  outline: 1px solid #1a1a1a33;
+}
+
 .sticky-list {
   margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.sticky-list li {
+  border-left: 0.5rem solid transparent;
+  padding-left: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.sticky-kind {
+  font-weight: 700;
 }

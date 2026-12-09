@@ -47,7 +47,7 @@ test.describe("req-004-two-client-e2e", () => {
   test("AC-1 and AC-2: a sticky reaches the other client in both directions", async () => {
     await test.step("AC-1: sticky reaches the second client within 1 s", async () => {
       await addSticky(facilitatorA, "Order placed");
-      await expect(stickies(facilitatorB)).toHaveText(["Order placed"], {
+      await expect(stickies(facilitatorB)).toHaveText(["Domain event: Order placed"], {
         timeout: 1000,
       });
     });
@@ -55,8 +55,8 @@ test.describe("req-004-two-client-e2e", () => {
     await test.step("AC-2: both directions", async () => {
       await addSticky(facilitatorB, "Payment taken");
       await expect(stickies(facilitatorA)).toHaveText([
-        "Order placed",
-        "Payment taken",
+        "Domain event: Order placed",
+        "Domain event: Payment taken",
       ]);
     });
   });

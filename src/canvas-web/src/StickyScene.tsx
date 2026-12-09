@@ -1,28 +1,40 @@
 import type { Sticky } from "@event-storming/board-model";
 import { Application, Container, Graphics, Text } from "pixi.js";
 import { useEffect, useRef, useState } from "react";
+import {
+  STICKY_TEXT_COLOUR,
+  styleForKind,
+  type StickyStyle,
+} from "./stickyStyles";
 
-const STICKY_WIDTH = 160;
-const STICKY_HEIGHT = 100;
-const STICKY_COLOUR = "#ff9f1c";
 const STICKY_PADDING = 8;
+const KIND_LABEL_HEIGHT = 18;
+
+const KIND_LABEL_STYLE = {
+  fontFamily: "system-ui, sans-serif",
+  fontSize: 12,
+  fontWeight: "700",
+  fill: STICKY_TEXT_COLOUR,
+} as const;
 
 const STICKY_TEXT_STYLE = {
   fontFamily: "system-ui, sans-serif",
   fontSize: 14,
-  fill: "#1d1d1b",
+  fill: STICKY_TEXT_COLOUR,
   wordWrap: true,
-  wordWrapWidth: STICKY_WIDTH - STICKY_PADDING * 2,
-};
+} as const;
 
 type StickySceneProps = {
   stickies: Sticky[];
 };
 
-/** The drawn sticky and its text label, kept so updates reuse them. */
+/** The drawn sticky, its shape, and its labels, kept so updates reuse them. */
 type StickyNode = {
   node: Container;
+  shape: Graphics;
+  kindLabel: Text;
   label: Text;
+  style: StickyStyle;
 };
 
 /** A started PixiJS app with the layer and the nodes drawn on it. */
@@ -32,25 +44,55 @@ type Scene = {
   nodes: Map<string, StickyNode>;
 };
 
-function drawSticky(sticky: Sticky): StickyNode {
-  const node = new Container({ x: sticky.x, y: sticky.y });
-  const label = new Text({
-    text: sticky.text,
-    x: STICKY_PADDING,
-    y: STICKY_PADDING,
-    style: STICKY_TEXT_STYLE,
-  });
-  node.addChild(
-    new Graphics().rect(0, 0, STICKY_WIDTH, STICKY_HEIGHT).fill(STICKY_COLOUR),
-    label,
-  );
-  return { node, label };
+/**
+ * Fills the shape, turned about its centre, inside its bounding box.
+ * Places the labels upright in the largest upright box inside the shape.
+ */
+function applyStyle(entry: StickyNode, style: StickyStyle): void {
+  const { shape, kindLabel, label } = entry;
+  const radians = (style.rotation * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(radians));
+  const sin = Math.abs(Math.sin(radians));
+  const boxWidth = style.width * cos + style.height * sin;
+  const boxHeight = style.width * sin + style.height * cos;
+  // A square turned 45 degrees holds an upright square of side / sqrt(2).
+  const inset = style.rotation === 0 ? 0 : (boxWidth - style.width * cos) / 2;
+
+  shape.clear().rect(0, 0, style.width, style.height).fill(style.fill);
+  shape.pivot.set(style.width / 2, style.height / 2);
+  shape.position.set(boxWidth / 2, boxHeight / 2);
+  shape.angle = style.rotation;
+
+  const textX = inset + STICKY_PADDING;
+  const textY = (style.rotation === 0 ? 0 : boxHeight / 4) + STICKY_PADDING;
+  kindLabel.text = style.name;
+  kindLabel.position.set(textX, textY);
+  label.position.set(textX, textY + KIND_LABEL_HEIGHT);
+  label.style.wordWrapWidth = boxWidth - inset * 2 - STICKY_PADDING * 2;
+  entry.style = style;
 }
 
-function updateSticky({ node, label }: StickyNode, sticky: Sticky): void {
-  node.position.set(sticky.x, sticky.y);
-  if (label.text !== sticky.text) {
-    label.text = sticky.text;
+function drawSticky(sticky: Sticky): StickyNode {
+  const entry: StickyNode = {
+    node: new Container({ x: sticky.x, y: sticky.y }),
+    shape: new Graphics(),
+    kindLabel: new Text({ text: "", style: KIND_LABEL_STYLE }),
+    label: new Text({ text: sticky.text, style: STICKY_TEXT_STYLE }),
+    style: styleForKind(sticky.kind),
+  };
+  applyStyle(entry, entry.style);
+  entry.node.addChild(entry.shape, entry.kindLabel, entry.label);
+  return entry;
+}
+
+function updateSticky(entry: StickyNode, sticky: Sticky): void {
+  entry.node.position.set(sticky.x, sticky.y);
+  const style = styleForKind(sticky.kind);
+  if (entry.style !== style) {
+    applyStyle(entry, style);
+  }
+  if (entry.label.text !== sticky.text) {
+    entry.label.text = sticky.text;
   }
 }
 

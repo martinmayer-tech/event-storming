@@ -1,12 +1,18 @@
 import {
+  DEFAULT_STICKY_KIND,
   MAX_STICKY_TEXT_LENGTH,
+  STICKY_KINDS,
   addSticky,
+  isStickyKind,
   listStickies,
   type Sticky,
+  type StickyKind,
 } from "@event-storming/board-model";
 import { useEffect, useState, type FormEvent } from "react";
 import type { CanvasSession, ConnectionStatus } from "./session";
+import { KindLegend } from "./KindLegend";
 import { StickyScene } from "./StickyScene";
+import { STICKY_STYLES, styleForKind } from "./stickyStyles";
 
 type CanvasPageProps = {
   canvasId: string;
@@ -18,11 +24,11 @@ const STATUS_LABELS: Record<ConnectionStatus, string> = {
   disconnected: "Disconnected",
 };
 
-/** Spreads new stickies over a grid of 8 columns. */
+/** Spreads new stickies over a grid of 5 columns. A cell fits any kind. */
 function nextPosition(count: number): { x: number; y: number } {
   return {
-    x: 40 + (count % 8) * 180,
-    y: 40 + Math.floor(count / 8) * 140,
+    x: 40 + (count % 5) * 240,
+    y: 40 + Math.floor(count / 5) * 200,
   };
 }
 
@@ -32,6 +38,7 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
   );
   const [status, setStatus] = useState<ConnectionStatus>(session.status);
   const [text, setText] = useState("");
+  const [kind, setKind] = useState<StickyKind>(DEFAULT_STICKY_KIND);
 
   useEffect(() => {
     const stickiesMap = session.doc.getMap("stickies");
@@ -48,7 +55,7 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    addSticky(session.doc, { text, ...nextPosition(stickies.length) });
+    addSticky(session.doc, { text, kind, ...nextPosition(stickies.length) });
     setText("");
   }
 
@@ -61,6 +68,22 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
         </p>
       </header>
       <form className="add-sticky" onSubmit={handleSubmit}>
+        <label htmlFor="sticky-kind">Sticky kind</label>
+        <select
+          id="sticky-kind"
+          value={kind}
+          onChange={(event) => {
+            if (isStickyKind(event.target.value)) {
+              setKind(event.target.value);
+            }
+          }}
+        >
+          {STICKY_KINDS.map((option) => (
+            <option key={option} value={option}>
+              {STICKY_STYLES[option].name}
+            </option>
+          ))}
+        </select>
         <label htmlFor="sticky-text">Sticky text</label>
         <input
           id="sticky-text"
@@ -71,11 +94,17 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
         />
         <button type="submit">Add sticky</button>
       </form>
+      <KindLegend />
       <StickyScene stickies={stickies} />
       <ul aria-label="Stickies" className="sticky-list">
-        {stickies.map((sticky) => (
-          <li key={sticky.id}>{sticky.text}</li>
-        ))}
+        {stickies.map((sticky) => {
+          const style = styleForKind(sticky.kind);
+          return (
+            <li key={sticky.id} style={{ borderLeftColor: style.fill }}>
+              <span className="sticky-kind">{style.name}:</span> {sticky.text}
+            </li>
+          );
+        })}
       </ul>
     </main>
   );
