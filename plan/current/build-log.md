@@ -94,3 +94,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-004: src/board-model/test/convergence.test.ts, 100 passed (board-model suite 167 passed, 65 s wall) (2026-12-09T22:06:15Z)
 - GREEN: U5 (2026-12-09T22:06:16Z)
 - Done: U4 (test, primary, medium, 2026-12-09T22:06:27Z)
+- Tests run: REQ-001: src/sync-server/test/offline.test.ts, 3 passed (sync-server suite 101 passed) (2026-12-09T22:06:41Z)
+- Planted fault: with the U1 expiry refusal disabled, offline.test.ts stale-token test failed. Restored, 3 of 3 pass. (2026-12-09T22:07:35Z)
+- Done: U6 (test, primary, medium, 2026-12-09T22:07:35Z)
