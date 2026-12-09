@@ -1,0 +1,15 @@
+doc: docs/decisions-index.md
+type: reference
+scope: "Lists each decision record in docs/adr/ with its title and status."
+out_of_scope:
+  - "Decision text belongs in the ADR itself."
+  - "History and plans belong in plan/."
+sections:
+  - "All decision records"
+  - "Status key"
+limits:
+  words: 400
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "docs/adr/*.md"

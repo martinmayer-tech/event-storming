@@ -1,0 +1,55 @@
+---
+title: "North Star"
+status: "active"
+speed: "standard"
+---
+# North Star
+
+> The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
+
+## Goal
+
+Build an infinite canvas web application for real-time interaction between multiple users simultaneously. Collaborators can be human and/or digital agents. Each canvas is for the creation of a event-stormed map of a system. The map documents the way it works, the underlying technology and the pain points. Follow the guidance available at https://www.eventstorming.com/
+
+## Limits
+
+- Do not end the turn while a `planned` or `active` roadmap row remains.
+- Use this stack. Raise a north-star conflict before you swap any part of it.
+  - **Language:** TypeScript across the frontend, server and agent API.
+  - **Frontend:** React with Vite.
+  - **Canvas:** PixiJS (WebGL) or Konva. Record the choice in an ADR.
+  - **Sync:** Yjs as the CRDT.
+  - **Sync server:** Hocuspocus on Node.js.
+  - **Storage:** PostgreSQL.
+  - **Auth:** OpenID Connect for humans. Scoped, revocable tokens for agents.
+  - **Agent API:** REST and WebSocket, plus an MCP server for agents.
+  - **Test identity provider:** Keycloak in Docker Compose. Tests never call a real identity provider.
+  - **Tests:** Vitest for unit and integration tests. Playwright for end-to-end tests.
+  - **Run and CI:** Docker Compose for local runs. GitHub Actions for CI.
+- In a cloud session, Docker does not start on its own. Run `docker info` first. If it fails, start `dockerd` in the background, then retry.
+- Do not use tldraw or other whiteboard SDKs with restrictive production licences.
+
+## Quality bar
+
+A feature counts as done only when every point below holds for it.
+
+- **Tests:** Unit tests cover domain logic. Integration tests cover the sync server and the agent API. Playwright end-to-end tests run at least two clients on one canvas.
+- **Real-time sync:** Concurrent edits converge with no lost or duplicated stickies. Use a proven CRDT or OT approach. Tests prove convergence under reordering, delay and reconnect.
+- **Latency:** A change reaches other clients within 200 ms at the 95th percentile. The test injects 50 ms of simulated network delay per hop.
+- **Offline:** A client that drops its connection keeps editing. It merges its changes cleanly on reconnect.
+- **Canvas performance:** Pan and zoom hold 60 frames per second with 2,000 elements on a MacBook. An automated Playwright suite measures this with real GPU rendering. The suite runs on a MacBook with one command and writes a report.
+- **Performance in the cloud:** A headless performance test runs in CI with software rendering. It fails when frame time or sync latency regresses more than 10% from the stored baseline.
+- **Scale:** One canvas supports at least 20 concurrent collaborators, humans and agents mixed.
+- **Agent parity:** Agents use a documented, versioned API. Agents can do everything a human can on a canvas. Agent actions show as agent-authored in the presence list and history.
+- **EventStorming fidelity:** The sticky types, colours and phases follow eventstorming.com guidance. This covers domain events, commands, actors, policies, read models, external systems, aggregates and hotspots. Pain points use hotspots. Technology notes attach to elements.
+- **Security:** Every canvas needs authentication and per-canvas access control. Agents get scoped, revocable tokens. The server validates all input. No known high or critical dependency vulnerabilities ship.
+- **Accessibility:** Automated axe-core checks in Playwright report zero serious or critical WCAG 2.2 AA issues. Playwright keyboard tests cover every canvas action. Colour is never the only cue for a sticky type.
+- **Persistence:** Canvases survive a server restart with no data loss. Each canvas exports to and imports from JSON.
+- **Docs:** The README explains how to run the app locally with one command. The agent API has a reference page. Each architecture decision has an ADR.
+- **Build:** CI runs lint, type checks and all tests on every pull request. The main branch stays green.
+
+## Status
+
+`status` in the front matter takes `active` or `achieved`. The agent sets `achieved` when the roadmap holds no planned feature. Set it back to `active`, and extend the goal, to restart the loop.
+
+`speed` takes `standard` or `fast`. A missing or unknown value counts as `standard`.

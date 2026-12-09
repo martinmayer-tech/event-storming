@@ -1,0 +1,114 @@
+id: "canvas-web"
+name: "Canvas Web"
+feature: "0000001-walking-skeleton"
+version: "0.1.0"
+status: "active"
+type: "microfrontend"
+domain: "canvas"
+summary: "Renders and edits one canvas in the browser."
+systemContext: "The human client of the sync server."
+
+responsibilities:
+  - "Render one canvas with PixiJS"
+  - "Add stickies through board-model"
+  - "Show connection status"
+
+exceptions:
+  - "Owning canvas data"
+  - "Server-side checks"
+
+purpose:
+  notResponsibleFor:
+    - "Owning canvas data"
+    - "Server-side checks"
+
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "vite"
+  frontend: "react19"
+  styling: "vanilla-css"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+
+contract:
+  apiSpec: "plan/_archive/0000001-walking-skeleton-2026-12-09/openapi-spec.yaml"
+  inputs:
+    - name: "/c/{canvasId}"
+      type: "http"
+      description: "Browser route that opens one canvas. Other paths move to /c/{random UUID}."
+    - name: "Canvas document updates"
+      type: "event"
+      description: "Yjs updates from other clients through the Hocuspocus provider. The page re-renders on each."
+  outputs:
+    - name: "Canvas page"
+      type: "http"
+      description: "HTML page on port 5173 with PixiJS scene, Stickies list, Sticky text box, Add sticky button, and Connected or Disconnected status."
+    - name: "Hocuspocus WebSocket"
+      type: "http"
+      description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234. Sends sticky writes made through board-model."
+  consumedBy: []
+  consumes:
+    - "board-model"
+    - "sync-server"
+  breakingChangePolicy: "requires-adr"
+
+data:
+  ownsData: false
+  dataContract: ""
+  tables: []
+  schemaVersion: "0.1.0"
+  migrationPath: "src/canvas-web/docs/migrations/"
+
+scope:
+  inScope:
+    - "Render one canvas with PixiJS"
+    - "Add stickies through board-model"
+    - "Show connection status"
+  outOfScope:
+    - "Sticky types, edit, move, and delete (roadmap row 2)"
+    - "Pan, zoom, and frame rate targets (roadmap row 3)"
+    - "Presence and history (roadmap row 9)"
+  deferred:
+    - "Sign-in (roadmap row 5)"
+    - "Offline merge and latency targets (roadmap row 6)"
+
+risk:
+  level: "medium"
+  items:
+    - "R-001: CI may lack WebGL, covered by the DOM list"
+    - "R-002: Playwright browser drift"
+    - "CW-R1: main bundle over 500 kB"
+    - "CW-R2: sticky text from other clients renders as text only"
+
+quality:
+  testCoverage:
+    unit: 4
+    integration: 0
+    e2e: 1
+  techDebt: []
+  quirks:
+    - "Q-1: the scene stays empty when PixiJS fails, and the DOM list remains"
+    - "Q-2: the main chunk holds over 500 kB because of pixi.js"
+    - "Q-3: the form adds a sticky with empty text"
+    - "Q-4: concurrent adds from two clients can share one grid cell"
+
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "greenfield"
+  domainKnowledgePath: "plan/_archive/0000001-walking-skeleton-2026-12-09"
+
+metadata:
+  createdAt: "2026-12-09T01:44:03Z"
+  updatedAt: "2026-12-09T01:56:35Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

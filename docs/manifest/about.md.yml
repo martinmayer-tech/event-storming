@@ -1,0 +1,13 @@
+doc: docs/about.md
+type: reference
+scope: The current product version, the feature that last set it, and the date.
+out_of_scope:
+  - "Release notes belong in plan/changelog/."
+  - "The pack version belongs in ravintio-north-star/."
+sections: []
+limits:
+  words: 120
+  list_items: 5
+owner: ravintio-ship
+update_when:
+  - "product.yml"

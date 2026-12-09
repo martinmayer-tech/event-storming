@@ -1,0 +1,22 @@
+doc: docs/architecture-overview.md
+type: explanation
+scope: "Explains the running system, its components, how they talk, who owns which data, and the decisions that shape it."
+out_of_scope:
+  - "Decision rationale belongs in docs/adr/."
+  - "Endpoint detail belongs in docs/api-index.md."
+  - "History and plans belong in plan/."
+sections:
+  - "System Summary"
+  - "Components"
+  - "Communication Patterns"
+  - "Data Ownership"
+  - "External Dependencies"
+  - "Runtime"
+  - "Key Architectural Decisions"
+limits:
+  words: 800
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/*/component.yml"
+  - "docker-compose.yml"

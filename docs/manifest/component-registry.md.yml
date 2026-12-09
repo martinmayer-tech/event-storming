@@ -1,0 +1,16 @@
+doc: docs/component-registry.md
+type: reference
+scope: "Lists each component under src/ with its type, status, data ownership, and purpose doc."
+out_of_scope:
+  - "Component internals belong in src/{component-id}/docs/."
+  - "Dependency edges belong in docs/dependency-graph.md."
+  - "History and plans belong in plan/."
+sections:
+  - "Components"
+  - "Test suites"
+limits:
+  words: 400
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/*/component.yml"

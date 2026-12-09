@@ -1,0 +1,18 @@
+doc: docs/dependency-graph.md
+type: reference
+scope: "Shows which component depends on which, and the main external packages of each."
+out_of_scope:
+  - "Package versions belong in each package.json and the lockfile."
+  - "Component purpose belongs in docs/component-registry.md."
+  - "History and plans belong in plan/."
+sections:
+  - "Component graph"
+  - "Edges"
+  - "External packages"
+limits:
+  words: 500
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/*/package.json"
+  - "src/*/component.yml"

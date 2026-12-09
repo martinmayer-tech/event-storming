@@ -1,0 +1,16 @@
+doc: docs/api-index.md
+type: reference
+scope: "Lists each endpoint that a component exposes and links its specification."
+out_of_scope:
+  - "Request and response schemas belong in the OpenAPI spec."
+  - "History and plans belong in plan/."
+sections:
+  - "Endpoints"
+  - "Versioning Strategy"
+  - "Full Specifications"
+limits:
+  words: 400
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/sync-server/src/*.ts"

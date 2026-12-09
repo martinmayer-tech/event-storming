@@ -1,0 +1,32 @@
+---
+title: "Roadmap"
+north-star: "plan/north-star.md"
+---
+# Roadmap
+
+> The agent writes this file from `plan/north-star.md` and keeps it current. The human may read it, reorder rows, or drop rows at any time. The agent reads it again before each feature pick.
+
+## Features
+
+Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the first `planned` row in order.
+
+| Order | Feature id | Title | Outcome towards the north star | Status | PR |
+|-------|-----------|-------|-------------------------------|--------|----|
+| 1 | 0000001-walking-skeleton | Walking skeleton | Two browsers on one canvas see the same sticky in real time through Hocuspocus and Yjs. Docker Compose and CI run end to end. | active | - |
+| 2 | 0000002-eventstorming-stickies | EventStorming stickies | Users create, edit, move, and delete the eight EventStorming sticky types with the right colours, labels, and shapes. | planned | - |
+| 3 | 0000003-infinite-canvas | Infinite canvas and performance | Pan and zoom hold 60 fps with 2,000 elements. A MacBook GPU suite and a CI baseline suite measure it. | planned | - |
+| 4 | 0000004-persistence-export | Persistence and JSON exchange | Canvases persist in PostgreSQL, survive a server restart, and export to and import from JSON. | planned | - |
+| 5 | 0000005-human-auth | Human sign-in and canvas access | Humans sign in through OpenID Connect against Keycloak. Each canvas enforces per-canvas access control. | planned | - |
+| 6 | 0000006-sync-resilience | Offline, latency, and scale | Clients edit offline and merge on reconnect. Sync meets 200 ms p95 under 50 ms delay with 20 collaborators. | planned | - |
+| 7 | 0000007-agent-api | Agent REST and WebSocket API | Agents use scoped, revocable tokens and a versioned, documented API to do every canvas action. | planned | - |
+| 8 | 0000008-agent-mcp | MCP server for agents | Agents reach the canvas through an MCP server built on the agent API. | planned | - |
+| 9 | 0000009-presence-history | Presence and history | A presence list and an edit history show each actor, and mark agent-authored actions. | planned | - |
+| 10 | 0000010-pain-points-tech-notes | Hotspots, phases, and tech notes | Hotspots record pain points. Technology notes attach to elements. Canvases follow EventStorming phases. | planned | - |
+| 11 | 0000011-accessibility | Accessibility | Keyboard covers every canvas action. axe-core reports zero serious or critical WCAG 2.2 AA issues. | planned | - |
+
+## Change log
+
+One line per change to the table after the first commit: `{ISO-8601 time}: {change} ({reason})`.
+
+- 2026-12-09T01:39:20Z: roadmap written from the north star.
+- 2026-12-09T01:39:47Z: 0000001-walking-skeleton set to active (first planned row).
