@@ -122,7 +122,7 @@ Base branch `origin/main`.
 | U2 | none | `src/e2e/package.json`, `src/e2e/tsconfig.json`, `src/e2e/vitest.config.ts`, `src/e2e/perf/seed.ts`, `src/e2e/perf/seed.test.ts`, `src/e2e/perf/gate.ts`, `src/e2e/perf/gate.test.ts`, `package.json`, `pnpm-lock.yaml`, `.gitignore` | 1 | none | lock:pnpm-lock.yaml |
 | U3 | U1 | `src/canvas-web/src/StickyScene.tsx`, `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/src/sceneCulling.ts`, `src/canvas-web/src/ZoomControls.tsx`, `src/canvas-web/test/scene-culling.test.ts`, `src/canvas-web/test/zoom-controls.test.tsx`, `src/canvas-web/test/canvas-page.test.tsx`, `src/e2e/tests/pan-zoom.spec.ts` | 2 | REQ-002 and REQ-003 both change `StickyScene.tsx`, so one unit holds both | port:1234, port:5173 |
 | U4 | U2, U3 | `src/e2e/perf/scenario.ts`, `src/e2e/perf/gpu.config.ts`, `src/e2e/perf/gpu.perf.ts`, `src/e2e/perf/ci.config.ts`, `src/e2e/perf/ci.perf.ts`, `src/e2e/perf/report.ts`, `src/e2e/perf/baseline/ci-baseline.json`, `.github/workflows/ci.yml` | 3 | none | port:1240, port:5180 |
-| U5 | U3 | `docs/architecture-overview.md`, `docs/component-registry.md`, `README.md`, `src/canvas-web/docs/interface-contract.md`, `src/canvas-web/docs/quirks.md`, `src/canvas-web/component.yml`, `src/e2e/docs/`, `src/e2e/component.yml` | 3 | none | none |
+| U5 | U3 | `docs/architecture-overview.md`, `docs/component-registry.md`, `README.md`, `src/canvas-web/docs/interface-contract.md`, `src/canvas-web/docs/quirks.md`, `src/canvas-web/component.yml`, `src/e2e/docs/`, `src/e2e/component.yml`, `product.yml`, `docs/manifest/README.md` | 3 | none | none |
 
 ## Assumptions
 
