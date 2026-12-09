@@ -44,7 +44,8 @@ export type StickyPatch = {
 
 const PATCH_FIELDS = ["text", "kind", "x", "y"] as const;
 
-function stickiesOf(doc: Y.Doc): Y.Map<Y.Map<unknown>> {
+/** Internal accessor shared with canvasJson. */
+export function stickiesOf(doc: Y.Doc): Y.Map<Y.Map<unknown>> {
   return doc.getMap<Y.Map<unknown>>("stickies");
 }
 
@@ -149,3 +150,5 @@ export function listStickies(doc: Y.Doc): Sticky[] {
     compareStickies,
   );
 }
+
+export * from "./canvasJson";

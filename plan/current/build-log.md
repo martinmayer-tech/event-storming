@@ -91,3 +91,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Dispatch: batch 1 holds U1 and U2 as parallel TDD tracks on the primary tier. Each unit spans several files, so the haiku tier does not fit. (2026-12-09T05:18:02Z)
+- RED: U1 (code, 2026-12-09T05:18:31Z)
+- GREEN: U1 (2026-12-09T05:18:53Z)
+- RED: U2 (code, 2026-12-09T05:18:59Z)
+- Done: U1 (code, primary, medium, 2026-12-09T05:19:00Z)
+- Tests run: REQ-003, REQ-004: src/board-model/test/canvas-json.test.ts and board-model suite, 66 passed (2026-12-09T05:19:09Z) (2026-12-09T05:19:09Z)
