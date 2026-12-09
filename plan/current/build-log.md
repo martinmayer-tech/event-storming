@@ -136,3 +136,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Checks: library audit ok (y-indexeddb on no avoid list), lint 0, typecheck 0, build 0, archetype gates none installed (2026-12-09T22:32:07Z)
 - Tests run: clean clone with the test database: 420 Vitest cases passed, 0 failed. Baseline: no new failure (2026-12-09T22:32:07Z)
 - Semantic coverage: 12 of 12 criteria map to tests that name their requirement and criterion (2026-12-09T22:32:07Z)
+- Docs edit pass: 35 changed docs, 5 edits, 1 cycle, prose-check exit 0 (ebad1e7) (2026-12-09T22:32:50Z)
