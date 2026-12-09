@@ -127,17 +127,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T04:10:55Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T04:21:15Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `620` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `4` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - Dispatch: verification, security review, and docs edit pass run as 3 parallel subagents. The agent runs the clean clone and coverage. (2026-12-09T04:10:55Z)
 - Tests run: clean clone: install and pnpm test, 73 tests pass. Build passes. No archetype gates. (2026-12-09T04:11:49Z)
 - Coverage: each of the 15 criteria maps to a named test. REQ-005 AC-3 runs through ci.perf.ts with PERF_UPDATE_BASELINE. (2026-12-09T04:11:49Z)
 - Rework: REQ-003 (U3): security findings S-001 to S-003 capped render measures and bounded zoom and pan input (2026-12-09T04:13:26Z)
 - Rework: REQ-004 (U4): security finding S-004 escaped free text in the Markdown reports (2026-12-09T04:13:27Z)
+- Complete: P3 (2026-12-09T04:21:15Z)
