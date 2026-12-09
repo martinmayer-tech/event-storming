@@ -12,3 +12,4 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/component-registry.md`: components and their purpose docs. Manifest: `component-registry.md.yml`.
 - `docs/decisions-index.md`: list of decision records. Manifest: `decisions-index.md.yml`.
 - `docs/dependency-graph.md`: dependencies between components. Manifest: `dependency-graph.md.yml`.
+- `docs/about.md`: the product version record. Manifest: `about.md.yml`.
