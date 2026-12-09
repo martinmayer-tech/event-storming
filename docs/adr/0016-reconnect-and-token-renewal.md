@@ -44,9 +44,10 @@ The y-protocols awareness renews the local state every 15 s, checked every 3 s. 
 
 **Client: renew before reconnect.**
 - `IdentityClient` gains `renew()`. `oidcClient.ts` implements it with `UserManager.signinSilent()`.
-- `AuthSession` replaces `getAccessToken()` with an async `getFreshToken()`. It renews when the token expires within 60 s, the oidc-client-ts default warning time.
+- `AuthSession` replaces `getAccessToken()` with an async `getFreshToken()`. It renews when the token has less than 30 s left. The margin matches the server's former clock tolerance.
 - Concurrent calls share one renewal promise.
-- If renewal fails, `getFreshToken()` returns the current token. The server refuses it, and the provider retries on its backoff.
+- The provider asks for the token only after its socket opens, so renewal runs only when the sync server is reachable.
+- If renewal fails, the page asks for a reload. The reload signs in again, and the local copy from ADR-0017 keeps the edits.
 - `session.ts` passes `getFreshToken` as the provider `token`.
 - `automaticSilentRenew` stays on for tokens that expire while the link is up.
 
@@ -56,10 +57,10 @@ The y-protocols awareness renews the local state every 15 s, checked every 3 s. 
 - `session.ts` touches a `heartbeat` field in the local awareness state every 4 s while connected. The server echo keeps a healthy idle link under the 10 s timeout.
 
 **Client: keep the canvas mounted.**
-- An `invalid-token` refusal no longer asks for a reload. The canvas stays mounted and editable for owners and editors.
+- An outage and a renewed token no longer lead to a reload. The canvas stays mounted and editable for owners and editors.
 - `forbidden` and `origin` refusals keep their current behaviour.
 - `session.ts` reports three link states: `connected`, `reconnecting`, and `offline`. `reconnecting` covers the time from a lost link to the first failed retry, and `offline` covers later retries.
-- The page shows the link state and, when not connected, the count of unsynced changes. A change counts as unsynced from the local update until the provider reports it synced.
+- The page shows the link state and, when not connected, the count of unsynced changes. The count is the number of local Yjs transactions since the server last acknowledged a sync.
 
 ## Alternatives Considered
 
@@ -69,7 +70,7 @@ The y-protocols awareness renews the local state every 15 s, checked every 3 s. 
 | Drop the clock tolerance entirely | One-line change | Small clock skew on `nbf` and `iat` refuses fresh tokens | Skew tolerance still has value for issue times |
 | Server closes with `token-expired` and the client renews on that reason | No server check change | The loop still runs until renewal lands, and each round opens a connection | An immediate refusal costs nothing and opens nothing |
 | Rely on `automaticSilentRenew` alone | No client change | A renewal timer that fires during the outage fails and never retries before the reconnect | The spike reproduced exactly that failure |
-| Full sign-in redirect on `invalid-token` | Always yields a fresh token | Discards in-memory edits unless a local copy exists | ADR-0017 covers the reload path, but a redirect stays the last resort |
+| Reload on every `invalid-token` refusal | No renewal code | Every outage longer than the token lifetime costs a sign-in round trip | The reload stays the fallback when renewal fails |
 | Provider defaults (30 s cap, 30 s timeout) | No change | An edit waits up to 30 s after the link returns | Breaks the 10 s reconnect target |
 | A 10 s timeout without a heartbeat | No extra messages | Awareness renews every 15 s, so healthy idle links drop and reconnect | Causes needless reconnect churn |
 | Renew, refuse at once, 5 s cap, 10 s timeout, `online` event (chosen) | Edits reach the server within 10 s of the link returning, with no loop | More states in `session.ts`, and one awareness message every 4 s per client | None |
@@ -92,7 +93,7 @@ The y-protocols awareness renews the local state every 15 s, checked every 3 s. 
 
 **Negative:**
 - Each client sends one awareness message every 4 s. With 20 clients, the server relays about 100 small messages per second.
-- A server clock that runs ahead of the issuer now refuses a token up to 30 s sooner than before. The 60 s renewal margin absorbs normal skew.
+- A server clock that runs ahead of the issuer now refuses a token up to 30 s sooner than before. The 30 s renewal margin absorbs normal skew.
 - An outage longer than the identity provider session makes silent renewal fail. The user must sign in again, and only the local copy from ADR-0017 keeps the edits.
 
 **Risks:**
