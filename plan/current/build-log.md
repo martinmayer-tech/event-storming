@@ -95,3 +95,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (code, 2026-12-09T03:28:55Z)
 - Tests run: U2: src/e2e/perf/seed.test.ts, src/e2e/perf/gate.test.ts (2026-12-09T03:29:01Z)
 - Done: U2 (code, primary, high, 2026-12-09T03:29:01Z)
+- Dispatch departure: U3 started when U1 ended, while U2 still ran. U3 needs only U1, so the batch boundary moved. (2026-12-09T03:29:08Z)
+- RED: REQ-003 (test, 2026-12-09T03:29:31Z)
+- RED: REQ-002 (test, 2026-12-09T03:29:31Z)
+- Dispatch departure: U4 stage 1 writes the suites while U3 runs. Its measured stage waits for U3, so the shared files stay apart. (2026-12-09T03:29:54Z)
