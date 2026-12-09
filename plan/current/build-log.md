@@ -140,3 +140,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: clean clone with the test database: 146 Vitest cases passed, 0 skipped. Baseline: no new failure. (2026-12-09T05:27:17Z) (2026-12-09T05:27:17Z)
 - Coverage: every REQ-001 to REQ-004 criterion maps to a named test in sync-server, board-model, canvas-web, or e2e. (2026-12-09T05:27:17Z)
 - PR: #5 opened for CI. (2026-12-09T05:27:17Z)
+- Docs edit pass: 25 changed docs, 1 cycle, 1 fix in the migration proposal. prose-check exit 0, docs-check exit 0. (2026-12-09T05:27:23Z)

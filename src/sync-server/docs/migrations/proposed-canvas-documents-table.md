@@ -47,4 +47,4 @@ The change drops nothing and renames nothing.
 
 ## Backup plan
 
-The first migration has no prior data to back up. Later migrations stay additive. Operators back up the volume with `pg_dump` before an upgrade.
+The first migration has no prior data to back up. Later migrations stay additive. Operators back up the database with `pg_dump` before an upgrade.
