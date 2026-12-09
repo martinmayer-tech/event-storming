@@ -39,3 +39,36 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Track: light. A CI fix on main: sync latency follows runner CPU load. Node clients will measure the sync path. (2026-12-09T04:47:37Z)
 - Design confirmed: agent (2026-12-09T04:47:37Z)
 - Complete: P0 (2026-12-09T04:47:37Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T04:47:41Z` |
+| End | `2026-12-09T04:47:41Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Light track: the design and ADR-0010 carry the plan. US-001 holds one acceptance check. (2026-12-09T04:47:41Z)
+- Complete: P1 (2026-12-09T04:47:41Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T04:47:52Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (logic, 2026-12-09T04:48:03Z)
