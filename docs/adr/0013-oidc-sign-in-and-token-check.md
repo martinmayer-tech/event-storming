@@ -35,9 +35,9 @@ A P0 spike ran Keycloak 26.4 from Docker Hub with an imported test realm. The im
 - The sync server uses `jose` 6.3.1 with `createRemoteJWKSet` and `jwtVerify`. It checks the signature, issuer, audience, and expiry, with 30 s clock tolerance.
 - The server reads `OIDC_ISSUER` and `OIDC_AUDIENCE`. It reads the key set from `OIDC_JWKS_URL`, or from the issuer's `/protocol/openid-connect/certs` path when that variable stays unset.
 - Inside Compose, `OIDC_JWKS_URL` points at `http://keycloak:8080`. The issuer check still expects `http://localhost:8080`.
-- `onAuthenticate` runs the check. A refusal logs a JSON line with a reason, such as `missing-token`, `invalid-token`, or `expired-token`.
+- `onAuthenticate` runs the check. A refusal logs a JSON line with the reason `invalid-token`. The line never holds the token.
 - The server sets a timer at the token `exp` and closes the connection when it fires. The provider then reconnects with a renewed token.
-- `main.ts` exits at start-up with a `config-invalid` log line when `OIDC_ISSUER` or `OIDC_AUDIENCE` stays unset.
+- `main.ts` exits at start-up with an `auth-config-missing` log line when `OIDC_ISSUER` stays unset. `OIDC_AUDIENCE` defaults to `sync-server`.
 - Unit tests sign tokens with a local key pair from `jose` and serve its public key through an injected key set. They need no Keycloak.
 
 ## Alternatives Considered

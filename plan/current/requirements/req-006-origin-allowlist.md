@@ -18,7 +18,7 @@ As an operator, I list the web origins the server accepts, so that another site 
 - Component: sync-server.
 - The sync server reads `ALLOWED_ORIGINS` as a comma-separated list of origins.
 - If `ALLOWED_ORIGINS` is unset or empty, `main.ts` exits 1 with the log event `origin-config-missing`. The server never starts open to every origin (ADR-0015).
-- The server refuses a WebSocket upgrade whose `Origin` header lies outside the list. It logs `{"event":"rejected","reason":"origin"}`.
+- The server refuses a WebSocket connection whose `Origin` header lies outside the list. It logs `{"event":"rejected","reason":"origin"}`.
 - The REST API sends CORS headers only for a listed origin. It answers a call from an unlisted origin with 403.
 - A request without an `Origin` header passes the origin check. Node clients send no origin. The request still needs a valid token.
 - The server compares origins as exact strings after it trims spaces. It never matches a pattern.
@@ -33,7 +33,7 @@ As an operator, I list the web origins the server accepts, so that another site 
 - [ ] AC-2: The server refuses a foreign origin
   - Given `ALLOWED_ORIGINS=http://localhost:5173`
   - When a client with origin `http://evil.example` opens a WebSocket and calls the API
-  - Then the server refuses the upgrade and the API answers 403 with no CORS headers
+  - Then the server refuses the connection and the API answers 403 with no CORS headers
   - And the log shows `{"event":"rejected","reason":"origin"}`
 - [ ] AC-3: A request without an origin still needs a token
   - Given `ALLOWED_ORIGINS=http://localhost:5173`
@@ -50,5 +50,5 @@ As an operator, I list the web origins the server accepts, so that another site 
 - [ ] Input source: the `ALLOWED_ORIGINS` environment variable and the `Origin` request header
 - [ ] Allowed character pattern: each entry holds a scheme, a host, and an optional port, with no path
 - [ ] maximum length: the server ignores an `Origin` header longer than 2,048 characters and refuses the request
-- [ ] Failure behaviour: refuse the upgrade or answer 403
+- [ ] Failure behaviour: refuse the connection or answer 403
 - [ ] Logging policy: the log shows the event and the reason. It never shows the full header value.

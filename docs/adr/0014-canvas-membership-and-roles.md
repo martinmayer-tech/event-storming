@@ -23,7 +23,7 @@ ADR-0011 gives the sync server the database and its migrations. CLAUDE.md lets o
 - A canvas has three roles: `owner`, `editor`, and `viewer`. Each canvas has exactly one owner.
 - The owner reads, writes, and shares. An editor reads and writes. A viewer reads only.
 - The sync server owns three new tables in migration `002`. The migration only adds tables and indexes.
-  - `canvases`: `canvas_id text primary key`, `owner_sub text not null`, `created_at timestamptz not null default now()`.
+  - `canvases`: `canvas_id text primary key`, `owner_subject text not null`, `created_at timestamptz not null default now()`.
   - `canvas_members`: `canvas_id`, `sub`, `email`, `role`, `added_at`. The primary key spans `canvas_id` and `sub`.
   - `canvas_invites`: `canvas_id`, `email`, `role`, `invited_at`. The primary key spans `canvas_id` and lower-case `email`.
 - Both child tables reference `canvases` with `on delete cascade`. A check constraint limits `role` to the allowed values.
@@ -34,7 +34,7 @@ ADR-0011 gives the sync server the database and its migrations. CLAUDE.md lets o
 - The server accepts an invite only when the token carries `email_verified: true`. It then deletes the invite in the same transaction.
 - A member whose role says `viewer` connects with `connectionConfig.readOnly` set. Hocuspocus then drops each document update from that connection.
 - A role change or a removal closes the member's open connections on that canvas. The client reconnects and gets the new role, or a refusal.
-- A refused connection logs a JSON line with the reason `not-member`. Each membership change logs a JSON line with the actor, target, and role.
+- A refused connection logs a JSON line with the reason `forbidden`. Each membership change logs a JSON line with the actor, target, and role.
 - With `SYNC_STORAGE=memory` the server keeps membership in a memory store behind the same interface.
 
 ## Alternatives Considered

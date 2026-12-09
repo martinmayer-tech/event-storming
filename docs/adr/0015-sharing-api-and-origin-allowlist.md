@@ -28,7 +28,8 @@ A browser sends cookies and opens WebSockets to any host. A foreign page could r
 - The server reads JSON bodies only and stops reading after 4096 bytes. A larger body returns 400.
 - Errors return a JSON body `{ "error": "..." }` with codes 400, 401, 403, 404, or 409.
 - `ALLOWED_ORIGINS` holds a comma-separated list of exact origins. Compose and the test suites set it to the Vite origins.
-- The server checks the `Origin` header on each WebSocket connection in `onConnect`, before the token check. A foreign origin gets a refusal with the reason `origin-not-allowed`.
+- The server checks the `Origin` header on each WebSocket connection in `onConnect`, before the token check. A foreign origin gets a refusal with the reason `origin`.
+- If `ALLOWED_ORIGINS` is unset or empty, `main.ts` exits 1 with the log event `origin-config-missing`. The server never starts open to every origin.
 - The API answers CORS preflight requests for allowed origins only. It returns 403 to any other origin.
 - A request with no `Origin` header passes the origin check. Node clients and tests send none, and they still need a token.
 

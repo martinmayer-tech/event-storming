@@ -55,6 +55,6 @@ As an owner, I share a canvas by email as editor or viewer and remove a member, 
 
 - [ ] Input source: the `canvasId`, `email`, and `subject` path segments, and the JSON request body
 - [ ] Allowed character pattern: canvas id `[a-z0-9-]`, a single `@` in the email, role `editor` or `viewer` only. SQL takes every value as a parameter.
-- [ ] maximum length: canvas id 64, email 254, subject 255 characters, and a request body of 1 KiB
+- [ ] maximum length: canvas id 64, email 254, subject 255 characters, and a request body of 4096 bytes
 - [ ] Failure behaviour: answer 400 with a JSON error body and change nothing
 - [ ] Logging policy: the log shows the canvas id, the actor subject, and the event. It never shows an email address or a token.
