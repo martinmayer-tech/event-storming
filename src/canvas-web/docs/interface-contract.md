@@ -42,7 +42,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Edit form | role `form`, label "Edit sticky" | Fields "Text" (up to 500 characters), "Kind" (the eight names), "X", and "Y" (number inputs), then "Save" and "Cancel". The fields start with the values of the sticky, and "Text" takes focus. |
 | Save | button in the edit form | Disabled while "X" or "Y" holds no finite number. Calls `updateSticky` with the fields changed since the form opened, closes the form, and returns focus to the "Edit" button. |
 | Cancel | button in the edit form | Closes the form, writes nothing, and returns focus to the "Edit" button |
-| Scene | `aria-hidden` | The PixiJS canvas. Each sticky can be dragged with the primary pointer button. |
+| Scene | `aria-hidden` | The PixiJS canvas. The primary pointer button drags each sticky. |
 
 The edit form closes when its sticky goes, in this client or another.
 

@@ -32,7 +32,7 @@ The change adds no table, no index, and no relationship. It drops nothing and re
 ## Compatibility
 
 - A canvas from 0.1.0 loads with no change and shows each sticky as a domain event.
-- A 0.1.0 client ignores `kind`. Local runs only, so no such client stays in use.
+- A 0.1.0 client ignores `kind`. The project runs only locally, so no such client stays in use.
 
 ## Backup plan
 

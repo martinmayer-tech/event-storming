@@ -54,7 +54,7 @@ Each sticky needs one of eight kinds (ADR-0006). Canvases from release 0.1.0 hol
 - Every reader must apply the default, so only `board-model` may read the raw map.
 
 **Risks:**
-- A client on release 0.1.0 ignores `kind` and shows every sticky as plain. Local runs only, so no old client stays in use.
+- A client on release 0.1.0 ignores `kind` and shows every sticky as plain. The project runs only locally, so no old client stays in use.
 
 ## Related ADRs
 

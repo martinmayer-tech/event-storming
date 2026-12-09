@@ -24,5 +24,5 @@ version: "0.2.0"
 ## Effect on change
 
 - Keep the "Stickies" list. Tests and assistive technology depend on it.
-- Q-4 and Q-5 overlaps can be fixed by a drag or the edit form.
+- A drag or the edit form fixes Q-4 and Q-5 overlaps.
 - Keep the drag write on pointer up only. NFR-004 allows one update per drag.
