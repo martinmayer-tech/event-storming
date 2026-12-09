@@ -1,0 +1,286 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { AccessStore, InviteRole, Role } from "./access";
+import { InvalidTokenError, type TokenVerifier } from "./auth";
+import type { Logger, RequestHandler } from "./index";
+
+/** The sharing API reads at most this many body bytes (ADR-0015). */
+export const MAX_BODY_BYTES = 4096;
+const MAX_EMAIL_LENGTH = 254;
+const MAX_SUBJECT_LENGTH = 255;
+const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
+/** One `@`, a non-empty local part and domain, no spaces or control characters. */
+const EMAIL_PATTERN = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+$/u;
+const PREFLIGHT_HEADERS = {
+  "Access-Control-Allow-Methods": "GET, PUT, DELETE",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Access-Control-Max-Age": "600",
+};
+
+export interface ApiHandlerOptions {
+  accessStore: AccessStore;
+  verifier: TokenVerifier;
+  allowedOrigins: readonly string[];
+  isAllowedOrigin: (origin: string | undefined, allowed: readonly string[]) => boolean;
+  /** Closes a member's open connections after a role change or a removal. */
+  closeConnections: (canvasId: string, subject: string) => number;
+  log: Logger;
+}
+
+/** A refusal that ends the request with a status and a JSON `{ error }` body. */
+class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(code);
+  }
+}
+
+type Route =
+  | { kind: "list-members"; canvasId: string }
+  | { kind: "invite"; canvasId: string; email: string }
+  | { kind: "member"; canvasId: string; subject: string };
+
+function decode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    throw new ApiError(400, "invalid-path");
+  }
+}
+
+/** Matches the path against the four routes. Returns null for any other path. */
+function matchRoute(method: string, path: string): Route | null {
+  const parts = path.split("/").slice(1);
+  if (parts.length < 5 || parts[0] !== "api" || parts[1] !== "v1" || parts[2] !== "canvases") {
+    return null;
+  }
+  const [, , , rawCanvasId, collection, rawTarget, ...rest] = parts;
+  if (rest.length > 0) return null;
+  let kind: Route["kind"];
+  if (collection === "members" && rawTarget === undefined && method === "GET") {
+    kind = "list-members";
+  } else if (
+    collection === "invites" &&
+    rawTarget !== undefined &&
+    (method === "PUT" || method === "DELETE")
+  ) {
+    kind = "invite";
+  } else if (collection === "members" && rawTarget !== undefined && method === "DELETE") {
+    kind = "member";
+  } else {
+    return null;
+  }
+
+  const canvasId = decode(rawCanvasId ?? "");
+  if (!CANVAS_ID_PATTERN.test(canvasId)) throw new ApiError(400, "invalid-canvas-id");
+  if (kind === "list-members") return { kind, canvasId };
+  const target = decode(rawTarget ?? "");
+  if (kind === "invite") {
+    if (target.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(target)) {
+      throw new ApiError(400, "invalid-email");
+    }
+    return { kind, canvasId, email: target.toLowerCase() };
+  }
+  if (target.length === 0 || target.length > MAX_SUBJECT_LENGTH) {
+    throw new ApiError(400, "invalid-subject");
+  }
+  return { kind, canvasId, subject: target };
+}
+
+/** Reads a JSON body of at most MAX_BODY_BYTES. Stops reading at the first byte over the cap. */
+async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+  const contentType = (request.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase();
+  if (contentType !== "application/json") throw new ApiError(400, "invalid-content-type");
+  const declared = Number(request.headers["content-length"]);
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    throw new ApiError(400, "body-too-large");
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) throw new ApiError(400, "body-too-large");
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+  } catch {
+    throw new ApiError(400, "invalid-json");
+  }
+}
+
+function parseInviteRole(body: unknown): InviteRole {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new ApiError(400, "invalid-body");
+  }
+  const keys = Object.keys(body);
+  const role = (body as { role?: unknown }).role;
+  if (keys.length !== 1 || (role !== "editor" && role !== "viewer")) {
+    throw new ApiError(400, "invalid-role");
+  }
+  return role;
+}
+
+function bearerToken(request: IncomingMessage): string {
+  const match = /^Bearer +(\S+)\s*$/i.exec(request.headers.authorization ?? "");
+  return match?.[1] ?? "";
+}
+
+/** Serves the sharing API under `/api` (REQ-004, ADR-0015). */
+export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
+  const { accessStore, verifier, allowedOrigins, closeConnections, log } = options;
+
+  function send(
+    response: ServerResponse,
+    status: number,
+    body: unknown,
+    headers: Record<string, string>,
+  ): void {
+    if (body === undefined) {
+      response.writeHead(status, headers);
+      response.end();
+      return;
+    }
+    response.writeHead(status, { ...headers, "Content-Type": "application/json" });
+    response.end(JSON.stringify(body));
+  }
+
+  async function authenticate(request: IncomingMessage): Promise<string> {
+    try {
+      return (await verifier.verify(bearerToken(request))).subject;
+    } catch (error) {
+      if (!(error instanceof InvalidTokenError)) log({ event: "auth-error" });
+      // Never log the token.
+      log({ event: "rejected", reason: "invalid-token" });
+      throw new ApiError(401, "invalid-token");
+    }
+  }
+
+  async function callerRole(canvasId: string, subject: string): Promise<Role> {
+    if (!(await accessStore.canvasExists(canvasId))) throw new ApiError(404, "canvas-not-found");
+    // listAccess reads only: an API call never claims a canvas or accepts an invite.
+    const access = await accessStore.listAccess(canvasId);
+    const role = access.members.find((member) => member.subject === subject)?.role;
+    if (!role) throw new ApiError(403, "not-member");
+    return role;
+  }
+
+  async function handle(
+    request: IncomingMessage,
+    route: Route,
+  ): Promise<{ status: number; body?: unknown }> {
+    const actor = await authenticate(request);
+    const role = await callerRole(route.canvasId, actor);
+    const { canvasId } = route;
+
+    if (route.kind === "list-members") {
+      const access = await accessStore.listAccess(canvasId);
+      return {
+        status: 200,
+        body: {
+          canvasId,
+          role,
+          members: access.members.map((m) => ({
+            subject: m.subject,
+            email: m.email,
+            role: m.role,
+          })),
+          invites: access.invites.map((i) => ({
+            email: i.email,
+            role: i.role,
+            invitedAt: i.invitedAt.toISOString(),
+          })),
+        },
+      };
+    }
+
+    if (role !== "owner") throw new ApiError(403, "not-owner");
+
+    if (route.kind === "member") {
+      const outcome = await accessStore.removeMember(canvasId, route.subject);
+      if (outcome === "not-found") throw new ApiError(404, "member-not-found");
+      if (outcome === "is-owner") throw new ApiError(409, "is-owner");
+      log({ event: "member-removed", canvasId, actor });
+      closeConnections(canvasId, route.subject);
+      return { status: 204 };
+    }
+
+    if (request.method === "DELETE") {
+      if (!(await accessStore.deleteInvite(canvasId, route.email))) {
+        throw new ApiError(404, "invite-not-found");
+      }
+      log({ event: "invite-removed", canvasId, actor });
+      return { status: 204 };
+    }
+
+    const inviteRole = parseInviteRole(await readJsonBody(request));
+    const result = await accessStore.putInvite(canvasId, route.email, inviteRole, actor);
+    switch (result.outcome) {
+      case "not-found":
+        throw new ApiError(404, "canvas-not-found");
+      case "is-owner":
+        throw new ApiError(409, "is-owner");
+      case "role-changed":
+        log({ event: "role-changed", canvasId, actor });
+        closeConnections(canvasId, result.subject);
+        return {
+          status: 200,
+          body: { kind: "member", subject: result.subject, email: route.email, role: inviteRole },
+        };
+      case "invited": {
+        log({ event: "invite-added", canvasId, actor });
+        const access = await accessStore.listAccess(canvasId);
+        const invite = access.invites.find((i) => i.email === route.email);
+        return {
+          status: 200,
+          body: {
+            kind: "invite",
+            email: route.email,
+            role: inviteRole,
+            invitedAt: (invite?.invitedAt ?? new Date()).toISOString(),
+          },
+        };
+      }
+    }
+  }
+
+  return async (request, response) => {
+    const path = (request.url ?? "").split("?")[0] ?? "";
+    if (path !== "/api" && !path.startsWith("/api/")) return false;
+
+    const origin = request.headers.origin;
+    if (!options.isAllowedOrigin(origin, allowedOrigins)) {
+      // Never log the header value: a foreign page chose it.
+      log({ event: "rejected", reason: "origin" });
+      send(response, 403, { error: "origin" }, {});
+      return true;
+    }
+    const cors: Record<string, string> =
+      origin === undefined ? {} : { "Access-Control-Allow-Origin": origin, Vary: "Origin" };
+
+    if (request.method === "OPTIONS") {
+      send(response, 204, undefined, { ...cors, ...PREFLIGHT_HEADERS });
+      return true;
+    }
+
+    try {
+      const route = matchRoute(request.method ?? "", path);
+      if (!route) throw new ApiError(404, "not-found");
+      const { status, body } = await handle(request, route);
+      send(response, status, body, cors);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        // A body over the cap stays unread: close the connection rather than drain it.
+        const close: Record<string, string> =
+          error.code === "body-too-large" ? { Connection: "close" } : {};
+        send(response, error.status, { error: error.code }, { ...cors, ...close });
+      } else {
+        // The store has logged the storage-error code.
+        log({ event: "api-error" });
+        send(response, 500, { error: "server-error" }, cors);
+      }
+    }
+    return true;
+  };
+}

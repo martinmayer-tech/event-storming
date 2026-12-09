@@ -6,6 +6,7 @@ import {
   type AccessStore,
   type Role,
 } from "./access";
+import { createApiHandler } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createPostgresStorage } from "./storage";
 
@@ -103,10 +104,7 @@ export function parseAllowedOrigins(value: string | undefined): string[] {
     .filter((origin) => origin.length > 0);
 }
 
-/**
- * Answers one HTTP request and returns true, or returns false to pass it on.
- * The /api/v1 routes (REQ-004) join `requestHandlers` in createSyncServer.
- */
+/** Answers one HTTP request and returns true, or returns false to pass it on. */
 export type RequestHandler = (
   request: IncomingMessage,
   response: ServerResponse,
@@ -178,7 +176,18 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   }
 
   // Handlers run in order; the first that answers ends the request.
-  const requestHandlers: RequestHandler[] = [healthHandler];
+  const requestHandlers: RequestHandler[] = [
+    healthHandler,
+    // The sharing API under /api (REQ-004, ADR-0015).
+    createApiHandler({
+      accessStore,
+      verifier,
+      allowedOrigins,
+      isAllowedOrigin,
+      closeConnections,
+      log,
+    }),
+  ];
 
   const server = new Server({
     ...(storage ? { extensions: [storage.extension], debounce: 500, maxDebounce: 2000 } : {}),
