@@ -87,3 +87,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Dispatch departure: each unit runs as one TDD track agent on the primary tier (sonnet), as in 0000002. The human asked for more subagents. Batch 1 runs U1 and U2 in parallel. (2026-12-09T03:27:21Z)
+- RED: REQ-001 (test, 2026-12-09T03:28:08Z)
+- RED: U2 (test, 2026-12-09T03:28:16Z)
+- GREEN: REQ-001 (code, 2026-12-09T03:28:17Z)
+- Tests run: REQ-001: src/canvas-web/test/viewport.test.ts (2026-12-09T03:28:25Z)
+- Done: REQ-001 (code, primary, high, 2026-12-09T03:28:25Z)
