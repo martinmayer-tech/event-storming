@@ -1,7 +1,7 @@
 ---
 title: "Migration proposal: add sticky kind"
 summary: "Adds an optional kind field to each sticky in a canvas document. Additive and non-destructive."
-status: "proposed"
+status: "applied"
 version: "0.2.0"
 ---
 # Migration proposal - add sticky kind

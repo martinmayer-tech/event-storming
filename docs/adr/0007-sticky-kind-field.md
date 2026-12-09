@@ -1,7 +1,7 @@
 ---
 title: "ADR 0007: Sticky kind field"
 summary: "Each sticky map gains an additive kind field. A sticky with no kind reads as a domain event. Update and delete operations join board-model."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.2.0"
 ---

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0006: EventStorming legend"
 summary: "Eight sticky kinds follow the DDD Crew legend. Each kind has a colour, a size, and a text label, so colour is never the only cue."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.2.0"
 ---

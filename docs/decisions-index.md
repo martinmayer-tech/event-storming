@@ -11,8 +11,8 @@
 | [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas document schema and ownership | accepted |
 | [ADR-0004](adr/0004-workspace-and-ci-topology.md) | Workspace layout and CI topology | accepted |
 | [ADR-0005](adr/0005-pack-tests-path-check.md) | Run the pack suite only when a PR changes the pack | accepted |
-| [ADR-0006](adr/0006-eventstorming-legend.md) | EventStorming legend | proposed |
-| [ADR-0007](adr/0007-sticky-kind-field.md) | Sticky kind field | proposed |
+| [ADR-0006](adr/0006-eventstorming-legend.md) | EventStorming legend | accepted |
+| [ADR-0007](adr/0007-sticky-kind-field.md) | Sticky kind field | accepted |
 
 ## Status key
 
