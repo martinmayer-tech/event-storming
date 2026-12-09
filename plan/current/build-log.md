@@ -101,3 +101,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-09T05:59:09Z)
 - Done: U1 (config, inline, low, 2026-12-09T05:59:09Z)
 - Tests run: REQ-001: src/e2e/auth/realm.test.ts, 7 passed. Compose Keycloak became healthy in 27 s. (2026-12-09T05:59:09Z)
+- RED: U6-tokens (2026-12-09T05:59:53Z)
+- GREEN: U6-tokens (2026-12-09T06:00:02Z)
+- Tests run: REQ-002: src/e2e/auth/tokens.test.ts and realm.test.ts, 10 passed (2026-12-09T06:00:02Z)
