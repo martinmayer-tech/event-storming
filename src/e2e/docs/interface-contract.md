@@ -2,7 +2,7 @@
 title: "Interface Contract: E2E and Performance Suites"
 summary: "The commands, scripts, seed API, shared scenario, and gate functions of the e2e package."
 status: "active"
-version: "0.3.0"
+version: "0.4.0"
 ---
 # Interface Contract - E2E and Performance Suites
 
@@ -23,6 +23,26 @@ Run each command from the repository root.
 | `pnpm perf:ci --update-baseline` | Same as the environment variable | Same as above |
 
 Both performance commands exit non-zero on a fail. The GPU command also exits non-zero on a software renderer.
+
+## Sync server storage
+
+The three Playwright configs start the sync server with `SYNC_STORAGE=memory`: `playwright.config.ts`, `perf/gpu.config.ts`, and `perf/ci.config.ts`. Without it, `src/main.ts` exits when `DATABASE_URL` is missing. The browser suites need no database.
+
+## Persist check
+
+`src/e2e/scripts/persist-check.ts` checks that a sticky survives a sync server restart in the Compose stack. The CI Compose job runs it with `pnpm --filter @event-storming/sync-server exec tsx ../e2e/scripts/persist-check.ts`.
+
+| Argument | Rule |
+|----------|------|
+| `write <text>` | Opens a provider on the canvas `persist-check`, adds one `domain-event` sticky with that text, and waits until the server acknowledges |
+| `read <text>` | Opens a provider on the same canvas and passes when a sticky holds that text |
+| `<text>` | Matches `^[a-z0-9-]{1,64}$`. Any other value exits 1 with a usage message. |
+
+| Environment variable | Default |
+|----------------------|---------|
+| `SYNC_URL` | `ws://127.0.0.1:1234` |
+
+The script exits 0 on success and 1 on a timeout (15 s), a missing sticky, or a bad argument. It destroys the provider on exit.
 
 ## Ports
 

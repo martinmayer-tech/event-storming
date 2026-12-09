@@ -2,7 +2,7 @@
 title: "Interface Contract: Board Model"
 summary: "The exports of the board model package."
 status: "active"
-version: "0.1.0"
+version: "0.4.0"
 ---
 # Interface Contract - Board Model
 
@@ -26,6 +26,16 @@ version: "0.1.0"
 | `updateSticky(doc, id, patch)` | function | Writes the changed fields of one sticky. Returns `false` for an unknown id. |
 | `deleteSticky(doc, id)` | function | Removes one sticky. Returns `false` for an unknown id. |
 | `listStickies(doc)` | function | Returns every sticky in `doc`, sorted |
+| `CANVAS_FORMAT` | constant | `"eventstorming-canvas"` |
+| `CANVAS_FORMAT_VERSION` | constant | `1` |
+| `MAX_CANVAS_FILE_CHARS` | constant | `5242880` (5 MB) |
+| `MAX_IMPORT_STICKIES` | constant | `10000` |
+| `CanvasJson` | type | `{ format; version; canvasId: string; exportedAt: string; stickies: Sticky[] }` |
+| `CanvasJsonError` | class | Extends `Error`. The name is `CanvasJsonError` and the message holds a short reason. |
+| `exportCanvas(doc, canvasId, now?)` | function | Returns a `CanvasJson` for `doc`. `now` defaults to the current time. |
+| `serialiseCanvas(data)` | function | Returns the JSON text with a 2-space indent and a trailing newline |
+| `parseCanvasJson(text)` | function | Validates a whole file and returns a fresh `CanvasJson`. Throws `CanvasJsonError`. |
+| `importCanvas(doc, data)` | function | Merges stickies into `doc`. Returns `{ added, skipped }`. |
 
 `STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. The display names, fills, and sizes live in `canvas-web` (ADR-0006).
 
@@ -62,6 +72,49 @@ version: "0.1.0"
 - Output: an array of plain `Sticky` objects. An empty document gives `[]`.
 - Default: a sticky with no valid `kind` field reads as `domain-event`. No code rewrites it.
 - Order: ascending `createdAt`, then ascending `id` for ties. Two documents with the same state list the same order.
+
+## exportCanvas
+
+- Input: a `Y.Doc`, a canvas id, and an optional `Date`.
+- Output: a `CanvasJson` with `format`, `version` 1, `canvasId`, `exportedAt` (ISO 8601), and the stickies in `listStickies` order. Each sticky holds exactly six keys. An empty canvas gives an empty list.
+- Effect: none. It reads the document and writes nothing.
+
+## serialiseCanvas
+
+- Input: a `CanvasJson`.
+- Output: `JSON.stringify` text with a 2-space indent and a newline at the end. `parseCanvasJson` reads this text back to an equal object.
+
+## parseCanvasJson
+
+- Input: the text of a file.
+- Output: a new `CanvasJson`. It holds only the known keys.
+- Errors: it throws `CanvasJsonError` and touches no document.
+
+| Rule | Message |
+|------|---------|
+| Text is not a string, or is not JSON | "the file is not valid JSON" |
+| Text is over 5,242,880 characters | "the file is too large" |
+| The top level is not an object | "the top level is not an object" |
+| `format` is not `eventstorming-canvas`, or `version` is not 1 | "unsupported format or version" |
+| `canvasId` fails `^[a-z0-9-]{1,64}$` | "canvasId is not a valid canvas identifier" |
+| `exportedAt` is not a string | "exportedAt is not a string" |
+| `stickies` is not an array | "stickies is not a list" |
+| More than 10,000 stickies | "more than 10,000 stickies" |
+| A sticky is not an object | "sticky N is not an object" |
+| A sticky `id` is not a UUID | "sticky N has an invalid id" |
+| Two stickies share an id | "duplicate sticky id" |
+| A sticky `kind` is not in `STICKY_KINDS` | "sticky N has an unknown kind" |
+| A sticky `text` is not a string of 500 characters or fewer | "sticky N has invalid text" |
+| A sticky `x` or `y` is not finite | "sticky N has invalid coordinates" |
+| A sticky `createdAt` is not finite, or is below 0 | "sticky N has an invalid createdAt" |
+
+N counts stickies from 1. The count check runs before the sticky checks.
+
+## importCanvas
+
+- Input: a `Y.Doc` and a parsed `CanvasJson`.
+- Output: `{ added, skipped }`.
+- Effect: one transaction. It adds each sticky whose id the `stickies` map lacks, with its own id and `createdAt`. It skips each id the map holds and leaves that sticky unchanged. A repeat import adds 0.
 
 ## Document schema
 

@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000003-infinite-canvas"
-version: "0.3.0"
+feature: "0000004-persistence-export"
+version: "0.4.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -14,6 +14,9 @@ responsibilities:
   - "Run the GPU suite that writes a frame-rate report for a MacBook"
   - "Run the CI suite that gates normalised frame time and sync latency against the baseline"
   - "Own the performance baseline file src/e2e/perf/baseline/ci-baseline.json"
+  - "Run the two-client export and import test for the canvas JSON file"
+  - "Provide the persist-check script that the CI Compose job runs across a sync server restart"
+  - "Start the sync server with SYNC_STORAGE=memory in the three Playwright configs"
 
 exceptions:
   - "Shipping code to any runtime image"
@@ -50,6 +53,9 @@ contract:
     - name: "Canvas page on port 5180"
       type: "http"
       description: "Built canvas-web page at /c/{canvasId}?perf=1, driven by Playwright"
+    - name: "Docker Compose stack on ports 1234 and 5173"
+      type: "event"
+      description: "The CI Compose job runs src/e2e/scripts/persist-check.ts against the stack. Mode write adds one sticky. Mode read checks that it survived a restart."
   outputs:
     - name: "perf-report/gpu-report.json and gpu-report.md"
       type: "event"
@@ -78,6 +84,8 @@ scope:
     - "The shared pan, zoom, and sync scenario"
     - "The GPU suite and its report"
     - "The CI suite, its gate, and the baseline file"
+    - "The two-client JSON export and import test"
+    - "The persist-check script for the Compose restart check"
   outOfScope:
     - "Unit tests of canvas-web and board-model (in those packages)"
     - "Deployment checks (CI job in .github/workflows/ci.yml)"
@@ -94,11 +102,12 @@ quality:
   testCoverage:
     unit: 7
     integration: 0
-    e2e: 10
+    e2e: 11
   techDebt: []
   quirks:
     - "Q-1: headless frame intervals stop at the 16.7 ms display cap, so the CI gate uses render time"
     - "Q-2: the performance suites serve the production build on ports 1240 and 5180, so they never clash with the test ports 1234 and 5173"
+    - "Q-4: the three Playwright configs start the sync server with SYNC_STORAGE=memory, so the browser suites need no database"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -107,7 +116,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T03:35:16Z"
-  updatedAt: "2026-12-09T03:35:16Z"
+  updatedAt: "2026-12-09T05:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

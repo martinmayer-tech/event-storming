@@ -114,3 +114,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - docker compose build failed here, because the build container cannot reach the npm registry. The CI Compose job covers it. (2026-12-09T05:22:02Z)
 - Done: U5 (test, primary, medium, 2026-12-09T05:22:07Z)
 - Tests run: REQ-003, REQ-004: src/e2e/tests/json-exchange.spec.ts passed. The full e2e suite gave 11 passed. (2026-12-09T05:22:13Z) (2026-12-09T05:22:14Z)
+- RED: U6 (docs, 2026-12-09T05:25:20Z)
+- GREEN: U6 (2026-12-09T05:25:32Z)
+- Done: U6 (docs, primary, medium, 2026-12-09T05:25:32Z)

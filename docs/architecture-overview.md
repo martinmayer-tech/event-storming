@@ -10,9 +10,9 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 
 | Component | Type | Purpose | Status |
 |-----------|------|---------|--------|
-| `board-model` | component-pack | Defines the canvas document schema, the eight sticky kind ids, and the add, list, update, and delete operations | active |
-| `sync-server` | microservice | Relays and holds canvas documents for every connected client | active |
-| `canvas-web` | microfrontend | Renders one canvas, with pan, zoom, culling, the kind palette, the legend, drag, the edit form, and delete | active |
+| `board-model` | component-pack | Defines the canvas document schema, the eight sticky kind ids, the sticky operations, and the canvas JSON format | active |
+| `sync-server` | microservice | Relays canvas documents between clients and stores each one in PostgreSQL | active |
+| `canvas-web` | microfrontend | Renders one canvas, with pan, zoom, culling, the kind palette, the legend, drag, the edit form, delete, and JSON export and import | active |
 | `e2e` | component-pack | Runs the Playwright end-to-end tests and the performance suites, and owns the performance baseline | active |
 
 ## Communication Patterns
@@ -21,6 +21,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 flowchart LR
     B1[Browser A: canvas-web] -->|Hocuspocus WebSocket| S[sync-server]
     B2[Browser B: canvas-web] -->|Hocuspocus WebSocket| S
+    S -->|SQL through pg| P[(PostgreSQL)]
     B1 -->|imports| M[board-model]
     B2 -->|imports| M
     E[e2e] -->|seeds through Hocuspocus| S
@@ -35,6 +36,8 @@ flowchart LR
 - The sync server relays each update to every other client on that canvas.
 - The sync server refuses a canvas id that does not match `^[a-z0-9-]{1,64}$`.
 - The sync server caps each WebSocket message at 1 MiB.
+- The sync server loads a canvas from PostgreSQL on first use. It stores the full state 500 ms after the last change and when the last client leaves. A store comes at most 2 s after the first unsaved change. A graceful stop stores every canvas (ADR-0011).
+- Export and import run in the browser through `board-model`. The server gains no endpoint (ADR-0012).
 
 ## View and Rendering
 
@@ -54,10 +57,11 @@ flowchart LR
 
 | Data Store | Owner | Consumers |
 |------------|-------|-----------|
-| Canvas documents, in server memory | `sync-server` | `canvas-web` through the Yjs protocol |
+| Canvas documents, in PostgreSQL tables `canvas_documents` and `schema_migrations` | `sync-server` | `canvas-web` through the Yjs protocol |
+| Canvas JSON format, version 1 | `board-model` | `canvas-web` |
 | Performance baseline, `src/e2e/perf/baseline/ci-baseline.json` | `e2e` | `e2e` CI suite |
 
-`board-model` defines the schema of a canvas document but stores nothing. Each sticky holds a `kind`. A sticky with no `kind` reads as a domain event. The data contract is at `src/sync-server/docs/data-contract.md`. A server restart loses every canvas.
+`board-model` defines the schema of a canvas document but stores nothing. Each sticky holds a `kind`. A sticky with no `kind` reads as a domain event. The data contract is at `src/sync-server/docs/data-contract.md`. The JSON format is at `src/board-model/docs/data-contract.md`. A canvas survives a graceful server restart.
 
 ## External Dependencies
 
@@ -69,25 +73,20 @@ flowchart LR
 | PixiJS | npm | `canvas-web` |
 | Playwright | npm | `e2e` |
 | nginx | container image | `canvas-web` |
+| PostgreSQL 16 and `pg` | container image and npm | `sync-server` |
 
 ## Runtime
 
-- Docker Compose runs `sync-server` on port 1234 and `canvas-web` on port 5173. It binds both ports to `127.0.0.1` only.
+- Docker Compose runs `postgres` with a named volume, `sync-server` on port 1234, and `canvas-web` on port 5173. It binds both web ports to `127.0.0.1` only.
+- `sync-server` starts after the `postgres` health check passes and reads `DATABASE_URL`. `SYNC_STORAGE=memory` skips the database.
 - `canvas-web` starts only after the `sync-server` health check passes.
 - nginx serves the built `canvas-web` page and sends every path to `index.html`.
 - CI on GitHub Actions runs lint, type checks, Vitest, `pnpm audit`, and Playwright.
 - A separate "Performance gate" job runs `pnpm perf:ci` on each pull request and uploads the report.
-- CI also builds and starts the Compose stack, then checks both ports answer.
+- CI also builds and starts the Compose stack, then checks both ports answer. It writes a sticky, restarts `sync-server`, and reads the sticky back.
+- The CI test job runs a `postgres:16` service for the storage tests.
 - No component has sign-in or access control.
 
 ## Key Architectural Decisions
 
-- ADR-0001: The roadmap splits the product into thin vertical slices, with a walking skeleton first.
-- ADR-0002: The canvas page draws with PixiJS on WebGL, and a DOM list mirrors every sticky.
-- ADR-0003: The sync server owns each canvas document. Stickies live in a Yjs map of nested maps, keyed by UUID.
-- ADR-0004: A pnpm workspace holds one package per component. CI runs services as Node processes and builds the Compose images.
-- ADR-0005: CI runs the pack suite only when a PR changes the pack.
-- ADR-0006: Eight sticky kinds follow the DDD Crew legend. Each kind has a name, a fill, and a size, so colour is never the only cue.
-- ADR-0007: Each sticky map holds an additive `kind` field. `board-model` adds update and delete operations.
-- ADR-0008: The view stays local, culling hides off-screen stickies, and labels hide below 50% zoom.
-- ADR-0009: A GPU suite reports frame rate on a MacBook. A CI suite gates trimmed-mean frame time and sync latency against a stored baseline.
+`docs/decisions-index.md` lists every ADR with its status. ADR-0003 fixes document ownership, ADR-0008 the local view, ADR-0011 PostgreSQL storage, and ADR-0012 the JSON format.

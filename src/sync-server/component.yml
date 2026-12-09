@@ -1,26 +1,26 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000001-walking-skeleton"
-version: "0.1.0"
+feature: "0000004-persistence-export"
+version: "0.4.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
-summary: "Relays and holds canvas documents for every connected client."
+summary: "Relays canvas documents between clients and stores each one in PostgreSQL."
 systemContext: "The Hocuspocus hub between canvas-web clients and, later, agents."
 
 responsibilities:
   - "Relay canvas documents between clients by canvas id"
   - "Check canvas ids and cap message size"
   - "Serve GET /health"
+  - "Store each canvas document in PostgreSQL and load it on first use"
+  - "Apply the SQL migrations at start-up"
 
 exceptions:
   - "Rendering"
-  - "Durable storage until row 4"
 
 purpose:
   notResponsibleFor:
     - "Rendering"
-    - "Durable storage until row 4"
 
 stack:
   language: "typescript"
@@ -29,7 +29,7 @@ stack:
   frontend: "none"
   styling: "vanilla-css"
   componentLibrary: "none"
-  database: "none"
+  database: "postgresql"
   orm: "none"
   testing: "vitest"
   iac: "none"
@@ -53,6 +53,12 @@ contract:
     - name: "Connection log"
       type: "event"
       description: "JSON lines on stdout with event connected, disconnected, or rejected."
+    - name: "Storage log"
+      type: "event"
+      description: "JSON lines on stdout with event migrations-applied, canvas-loaded, canvas-stored, or storage-error. Lines carry no connection string and no sticky text."
+    - name: "canvas_documents rows"
+      type: "event"
+      description: "One upsert of the full Yjs state per canvas. It runs 500 ms after the last change, when the last client leaves, and on shutdown. It runs at most 2,000 ms after the first unsaved change."
   consumedBy: []
   consumes:
     - "board-model"
@@ -61,8 +67,10 @@ contract:
 data:
   ownsData: true
   dataContract: "src/sync-server/docs/data-contract.md"
-  tables: []
-  schemaVersion: "0.2.0"
+  tables:
+    - "canvas_documents"
+    - "schema_migrations"
+  schemaVersion: "0.4.0"
   migrationPath: "src/sync-server/docs/migrations/"
 
 scope:
@@ -70,11 +78,12 @@ scope:
     - "Relay canvas documents between clients by canvas id"
     - "Check canvas ids and cap message size"
     - "Serve GET /health"
+    - "Store canvases in PostgreSQL with SQL migrations (ADR-0011)"
   outOfScope:
     - "Rendering and client code"
     - "Agent API and MCP (roadmap rows 7 and 8)"
   deferred:
-    - "Persistence (roadmap row 4)"
+    - "Server-side validation of each Yjs update (backlog 0000013)"
     - "Sign-in and access control (roadmap row 5)"
     - "Latency and scale targets (roadmap row 6)"
 
@@ -83,20 +92,24 @@ risk:
   items:
     - "R-003: no sign-in until roadmap row 5"
     - "R-004: large messages, capped at 1 MiB"
-    - "SS-R1: a restart loses every canvas until roadmap row 4"
+    - "SS-R1: a crash can lose up to 2 s of edits, and clients resend them on reconnect"
     - "SS-R2: the server does not check document content"
     - "SS-R3: two hook workarounds depend on Hocuspocus internals"
+    - "SS-R4: PostgreSQL adds a start-up dependency and a failure point"
+    - "SS-R5: each store writes the full Yjs state"
 
 quality:
   testCoverage:
     unit: 1
-    integration: 4
+    integration: 15
     e2e: 1
   techDebt: []
   quirks:
     - "Q-1: onRequest answers /health, then throws null so Hocuspocus skips its default response"
     - "Q-2: onConnect throws an object without message, so Hocuspocus denies the document with no stack trace"
     - "Q-3: stopOnSignals is false, so src/main.ts owns SIGINT and SIGTERM"
+    - "Q-4: storage errors log the error code only, because the message can hold the connection string"
+    - "Q-5: the database tests skip without TEST_DATABASE_URL, and throw when CI exists"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -105,7 +118,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T03:10:00Z"
+  updatedAt: "2026-12-09T05:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

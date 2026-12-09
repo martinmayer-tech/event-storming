@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 
@@ -13,9 +13,18 @@ docker compose up --build
 - Canvas page: <http://localhost:5173>
 - Sync server health: <http://localhost:1234/health>
 
-Compose binds both ports to `127.0.0.1`, so other machines can't reach them.
+Compose starts a PostgreSQL 16 service with the named volume `pgdata`. The sync server waits for its health check, then reads `DATABASE_URL`. Compose binds the two web ports to `127.0.0.1`, so other machines can't reach them. A canvas survives `docker compose restart sync-server`.
 
 Open the canvas page in two browser windows on the same `/c/{canvas-id}` URL. A sticky that one window adds appears in the other.
+
+## Settings
+
+| Variable | Used by | Effect |
+|----------|---------|--------|
+| `DATABASE_URL` | Sync server | PostgreSQL connection string. Compose sets it. Without it the server exits, unless `SYNC_STORAGE=memory`. |
+| `SYNC_STORAGE` | Sync server | `memory` keeps canvases in server memory and needs no database. Use it for development only. A restart then loses every canvas. |
+| `POSTGRES_PASSWORD` | Compose | Password for the database user. The default suits local use only. |
+| `PORT` | Sync server | Listen port. Default 1234. |
 
 ## Sticky kinds
 
@@ -39,6 +48,15 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 
 Stickies from an older canvas with no kind show as domain events.
 
+## Export and import JSON
+
+The "Canvas file" group on the canvas page moves a canvas in and out as a file.
+
+- **Export:** select "Export JSON". The browser downloads `{canvas-id}.json`. The file holds the format, its version, the canvas id, the export time, and every sticky.
+- **Import:** select "Import JSON" and choose a file. The page adds each sticky whose id the canvas lacks, and keeps the stickies it holds. The status line reads, for example, "Imported 2 stickies. Skipped 0."
+- A repeat import adds nothing, because each id exists.
+- The page checks the whole file first. A file over 5 MB, one with more than 10,000 stickies, or one with a bad field shows "Import failed" and a reason. It changes nothing.
+
 ## Pan and zoom
 
 - **Pan:** drag empty canvas with the primary button, or scroll with a mouse or trackpad.
@@ -53,9 +71,19 @@ Use Node.js 22.12 or later and pnpm 10.
 
 ```sh
 pnpm install
-pnpm --filter @event-storming/sync-server start
+SYNC_STORAGE=memory pnpm --filter @event-storming/sync-server start
 pnpm --filter @event-storming/canvas-web dev
 ```
+
+To run the sync server against a local PostgreSQL, set `DATABASE_URL` instead of `SYNC_STORAGE`. The server applies its SQL migrations at start-up.
+
+The storage tests need a PostgreSQL server. Point `TEST_DATABASE_URL` at a throwaway database, because the tests drop `canvas_documents` and `schema_migrations`:
+
+```sh
+TEST_DATABASE_URL=postgres://user:password@127.0.0.1:5432/eventstorming_test pnpm --filter @event-storming/sync-server test
+```
+
+Without `TEST_DATABASE_URL`, the storage tests skip with a warning. A missing value fails the run when the `CI` variable exists.
 
 | Command | What it runs |
 |---------|--------------|
@@ -90,5 +118,7 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 
 ## Limits in this version
 
-- Canvases live in server memory. A server restart loses them.
+- PostgreSQL holds the full state of each canvas. A crash, not a graceful stop, can lose up to 2 s of edits. Connected clients resend them.
+- The database has no backups. Back up the `pgdata` volume yourself.
+- Import never edits or deletes a sticky that the canvas already holds.
 - The sync server has no sign-in. Run it on a trusted machine only.

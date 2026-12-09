@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000001-walking-skeleton"
-version: "0.3.0"
+feature: "0000004-persistence-export"
+version: "0.4.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -15,6 +15,7 @@ responsibilities:
   - "Add, edit, move, and delete stickies through board-model"
   - "Show connection status"
   - "Expose the zoom buttons and the zoom level readout"
+  - "Export the canvas to a JSON file and import stickies from one, through board-model"
 
 exceptions:
   - "Owning canvas data"
@@ -52,7 +53,10 @@ contract:
   outputs:
     - name: "Canvas page"
       type: "http"
-      description: "HTML page on port 5173 with PixiJS scene, drag, pan and wheel zoom, a Zoom group with Zoom out, Zoom in, Reset view, and a Zoom level readout, Sticky kind palette, Legend, Stickies list with Edit and Delete buttons, Edit sticky form, Sticky text box, Add sticky button, and Connected or Disconnected status."
+      description: "HTML page on port 5173 with PixiJS scene, drag, pan and wheel zoom, a Zoom group with Zoom out, Zoom in, Reset view, and a Zoom level readout, Sticky kind palette, Legend, Stickies list with Edit and Delete buttons, Edit sticky form, Sticky text box, Add sticky button, a Canvas file group with Export JSON and Import JSON buttons and a status or alert line, and Connected or Disconnected status."
+    - name: "{canvasId}.json download"
+      type: "http"
+      description: "Browser download of the canvas JSON file after a click on Export JSON. Built in the browser. The server gains no endpoint."
     - name: "Hocuspocus WebSocket"
       type: "http"
       description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234. Sends sticky adds, edits, moves, and deletes made through board-model. A drag sends one write, on pointer up."
@@ -79,6 +83,7 @@ scope:
     - "Cull stickies outside the view and hide text labels below 50% zoom"
     - "Add, edit, move, and delete stickies through board-model"
     - "Show connection status"
+    - "Export and import the canvas as JSON (ADR-0012)"
   outOfScope:
     - "Shared or saved view, and a minimap (ADR-0008)"
     - "Presence and history (roadmap row 9)"
@@ -95,10 +100,11 @@ risk:
     - "CW-R1: main bundle over 500 kB"
     - "CW-R2: sticky text from other clients renders as text only"
     - "CW-R3: culling bookkeeping costs more than it saves on a small map (ADR-0008)"
+    - "CW-R4: import skips a sticky whose id the canvas holds, so an edited file never changes a sticky"
 
 quality:
   testCoverage:
-    unit: 26
+    unit: 34
     integration: 0
     e2e: 1
   techDebt: []
@@ -113,7 +119,8 @@ quality:
     - "Q-8: a drag that ends at the stored position writes nothing"
     - "Q-9: labels hide below 50% zoom"
     - "Q-10: the view is local and resets on reload"
-    - "Q-11: the zoom readout uses role note, so the connection line stays the only status role"
+    - "Q-11: the zoom readout uses role note, not status"
+    - "Q-12: the import message adds a second status element, hidden until an import succeeds, so tests filter by text"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -122,7 +129,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T03:35:16Z"
+  updatedAt: "2026-12-09T05:25:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"
