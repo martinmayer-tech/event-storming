@@ -131,7 +131,7 @@ flowchart LR
 |------|-----------|--------|-------|-------------------|------------------|
 | U0 | none | `src/sync-server/test/import-sync.test.ts` | 1 | none | none |
 | U1 | none | `deploy/keycloak/eventstorming-realm.json`, `docker-compose.yml` | 1 | none | port:8080 |
-| U2 | U0 | `src/sync-server/src/*`, `src/sync-server/migrations/002_canvas_access.sql`, `src/sync-server/test/*` apart from `api.test.ts`, `src/sync-server/package.json`, `pnpm-lock.yaml` | 2 | none | pnpm-lock.yaml, port:54329 test database |
+| U2 | U0 | `src/sync-server/src/*`, `src/sync-server/migrations/002_canvas_access.sql`, `src/sync-server/test/*` apart from `api.test.ts`, `src/sync-server/package.json`, `pnpm-lock.yaml` | 2 | Every later unit builds on its auth and access code | pnpm-lock.yaml, port:54329 test database |
 | U3 | U2 | `src/sync-server/src/api.ts`, `src/sync-server/src/index.ts`, `src/sync-server/test/api.test.ts` | 3 | none | port:54329 test database |
 | U4 | U2 | `src/canvas-web/src/auth.ts`, `src/canvas-web/src/main.tsx`, `src/canvas-web/src/session.ts`, `src/canvas-web/src/UserMenu.tsx`, `src/canvas-web/test/auth.test.tsx`, `src/canvas-web/package.json`, `src/canvas-web/Dockerfile`, `pnpm-lock.yaml` | 3 | none | pnpm-lock.yaml |
 | U5 | U3, U4 | `src/canvas-web/src/SharePanel.tsx`, `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/test/*` | 4 | none | none |
