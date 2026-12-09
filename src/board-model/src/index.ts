@@ -36,13 +36,10 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
   };
 
   doc.transact(() => {
-    const entry = new Y.Map<unknown>();
-    entry.set("id", sticky.id);
-    entry.set("text", sticky.text);
-    entry.set("x", sticky.x);
-    entry.set("y", sticky.y);
-    entry.set("createdAt", sticky.createdAt);
-    stickiesOf(doc).set(sticky.id, entry);
+    stickiesOf(doc).set(
+      sticky.id,
+      new Y.Map<unknown>(Object.entries(sticky)),
+    );
   });
 
   return sticky;
@@ -60,15 +57,8 @@ function compareStickies(a: Sticky, b: Sticky): number {
 }
 
 export function listStickies(doc: Y.Doc): Sticky[] {
-  const result: Sticky[] = [];
-  stickiesOf(doc).forEach((entry) => {
-    result.push({
-      id: entry.get("id") as string,
-      text: entry.get("text") as string,
-      x: entry.get("x") as number,
-      y: entry.get("y") as number,
-      createdAt: entry.get("createdAt") as number,
-    });
-  });
-  return result.sort(compareStickies);
+  return Array.from(
+    stickiesOf(doc).values(),
+    (entry) => entry.toJSON() as Sticky,
+  ).sort(compareStickies);
 }
