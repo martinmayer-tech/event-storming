@@ -41,7 +41,8 @@ The canvas document already holds every sticky (ADR-0003). The sync server owns 
 - Sign-out deletes every database whose name starts with `es-canvas:`, then redirects to the identity provider.
 - A `forbidden` refusal deletes the database for that subject and canvas.
 - `localStore.ts` lists databases with `indexedDB.databases()`.
-- No eviction runs. A copy stays until sign-out or a `forbidden` refusal.
+- No eviction runs. A copy stays until sign-out or a `forbidden` refusal. This row defers eviction of stale copies.
+- Encryption at rest lies out of scope for this row.
 - Unit tests for `localStore.ts` stub the `y-indexeddb` provider. A Playwright test covers the real store in Chromium.
 
 ## Alternatives Considered
