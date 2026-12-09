@@ -110,3 +110,4 @@ Requirement change: cosmetic: build target set to local, Compose stays the run t
 - RED: U1 (config, 2026-12-09T01:44:57Z)
 - GREEN: U1 (config, 2026-12-09T01:45:39Z)
 - Done: U1 (config, inline, none, 2026-12-09T01:45:39Z)
+- RED: REQ-001 (test, 2026-12-09T01:46:13Z)
