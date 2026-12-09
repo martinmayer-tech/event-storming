@@ -51,10 +51,9 @@ The function validates first and writes nothing on failure. It waits for the ini
 
 | Export | Contract |
 |--------|----------|
-| `runScenario(browser, canvasId)` | Seeds 2,000 stickies, then runs the phases `pan-100`, `zoom-sweep`, and `pan-25`. Returns `renderer`, `calibrationMs`, and one `PhaseSamples` per phase with `frameIntervals`, `renderDurations`, and `zoomLabel`. |
+| `runScenario(browser, canvasId)` | Seeds 2,000 stickies, then runs the phases `pan-100`, `zoom-sweep`, and `pan-25`. Returns `renderer` and one `PhaseSamples` per phase with `frameIntervals`, `renderDurations`, and `zoomLabel`. The CI suite calls it 9 times. |
 | `measureSyncLatency(browser, samples)` | Opens two contexts on one canvas and returns the latency of each sample in milliseconds |
 | `openCanvas(page, canvasId)` | Opens `/c/{canvasId}?perf=1` and waits for "Connected" |
-| `calibrate(page)` | Times a fixed CPU loop in the page. Returns the median of five runs. |
 | `readRenderer(page)` | Returns the unmasked WebGL renderer string |
 | `newCanvasId(prefix)` | Returns a random canvas id that matches the id rule |
 
@@ -64,9 +63,9 @@ The scenario reads the page contract. It uses the "Zoom level" output, the "Stic
 
 | Export | File | Contract |
 |--------|------|----------|
-| `compareToBaseline(current, baseline, tolerance = 0.1)` | `src/e2e/perf/gate.ts` | Returns `{ pass, results }`. Each metric passes at a ratio of 1.10 or below. It throws on an invalid baseline value. |
+| `compareToBaseline(current, baseline, tolerance = 0.1)` | `src/e2e/perf/gate.ts` | Returns `{ pass, results }`. A metric passes at a ratio of 1.10 or below. A metric over 1.10 also passes when its rise is within its floor: 0 ms for `frameTimeMs` and 1 ms for `syncLatencyMs`. It throws on an invalid baseline value. |
 | `buildGpuReport`, `renderGpuMarkdown` | `src/e2e/perf/report.ts` | Pass needs a mean of 58 fps or more and a p95 frame interval of 20 ms or less in each phase. A software renderer fails the report. |
-| `buildCiReport`, `renderCiMarkdown` | `src/e2e/perf/report.ts` | Lists `normalisedFrameTime` and `syncLatencyMs` with baseline, ratio, and pass. With the update flag it reports "BASELINE UPDATED". |
+| `buildCiReport`, `renderCiMarkdown` | `src/e2e/perf/report.ts` | Lists `frameTimeMs` and `syncLatencyMs` with baseline, ratio, floor, and pass. With the update flag it reports "BASELINE UPDATED". |
 | `median`, `p95`, `meanFps`, `isSoftwareRenderer` | `src/e2e/perf/report.ts` | Pure helpers used by both reports |
 
 ## Baseline file

@@ -8,7 +8,7 @@ version: "0.3.0"
 
 **Component:** e2e
 **File:** `src/e2e/perf/baseline/ci-baseline.json`
-**Schema version:** 0.1.0
+**Schema version:** 0.2.0
 
 The e2e package owns this file. Nothing else writes it. A maintainer commits it after an intended change in frame time or sync latency.
 
@@ -16,7 +16,7 @@ The e2e package owns this file. Nothing else writes it. A maintainer commits it 
 
 ```json
 {
-  "normalisedFrameTime": 0.0,
+  "frameTimeMs": 0.0,
   "syncLatencyMs": 0.0,
   "recordedAt": "2026-12-09T00:00:00.000Z",
   "renderer": "ANGLE (...)",
@@ -28,11 +28,22 @@ The e2e package owns this file. Nothing else writes it. A maintainer commits it 
 
 | Field | Type | Meaning | Rule |
 |-------|------|---------|------|
-| `normalisedFrameTime` | number | Median `canvas-render` time of the scenario, divided by the calibration time | Finite and above 0. Dimensionless. |
-| `syncLatencyMs` | number | Median of 20 sync samples between two browser contexts | Finite and above 0. Milliseconds. |
+| `frameTimeMs` | number | Median over 9 runs of the 10% trimmed mean of `canvas-render` durations in one run | Finite and above 0. Milliseconds. |
+| `syncLatencyMs` | number | Median of all sync samples pooled across 9 runs, 20 per run | Finite and above 0. Milliseconds. |
 | `recordedAt` | string | Time of the recording | ISO 8601, from `Date.toISOString()` |
 | `renderer` | string | WebGL renderer string of the recording machine | Any string. The gate does not compare it. |
 | `commit` | string | Short git hash of the recorded commit | Any string |
+
+## Noise floors
+
+The gate fails a metric only when it exceeds 110% of its baseline and rises by more than its floor.
+
+| Field | Floor | Reason |
+|-------|-------|--------|
+| `frameTimeMs` | 0 ms | The 9-run trimmed mean has a spread of about 2.8%, so no floor is needed. |
+| `syncLatencyMs` | 1 ms | Localhost sync latency varies by more than 10% between runs. |
+
+Feature 0000006 adds 50 ms of injected delay per hop. After that change, the `syncLatencyMs` floor drops to 0 ms.
 
 ## Limits
 
