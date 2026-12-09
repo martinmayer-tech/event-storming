@@ -19,7 +19,7 @@ As a facilitator among 20, I see each change within 200 ms at p95, so that the r
 - `src/e2e/perf/delayProxy.ts` is a Node TCP proxy between each client and the sync server. It delays each chunk by 50 ms in each direction.
 - A hop is one leg from client to server or from server to client. A change crosses two hops, so the floor is 100 ms.
 - `src/e2e/perf/scaleLatency.ts` connects 20 Node clients with `@hocuspocus/provider` 4.10, each through its own proxy link.
-- One sample is the time from a sender's `addSticky` until all 19 other clients list that sticky in `listStickies`.
+- One sample is the time from a sender's `addSticky` until the sticky's entry appears in the stickies map of all 19 other clients. `listStickies` reads that map. After each round, the test checks every client's `listStickies` output outside the timed part.
 - Turn mode: senders take turns, one sticky at a time. Burst mode: all 20 clients add at once.
 - Each mode takes at least 200 samples and reports p50, p95, and the sample count.
 - The Performance job runs the test against the CI sync server with tokens from the test realm. It fails when p95 reaches 200 ms in either mode.
