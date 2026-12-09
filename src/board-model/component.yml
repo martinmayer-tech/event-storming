@@ -2,7 +2,7 @@ id: "board-model"
 name: "Board Model"
 feature: "0000001-walking-skeleton"
 version: "0.1.0"
-status: "planned"
+status: "active"
 type: "component-pack"
 domain: "canvas"
 summary: "Defines the shared canvas document and the sticky operations."
@@ -38,8 +38,20 @@ stack:
 
 contract:
   apiSpec: "plan/current/openapi-spec.yaml"
-  inputs: []
-  outputs: []
+  inputs:
+    - name: "addSticky(doc, input)"
+      type: "event"
+      description: "In-process call. Writes one sticky to a canvas document. Throws RangeError on text over 500 characters or coordinates that are not finite."
+    - name: "listStickies(doc)"
+      type: "event"
+      description: "In-process call. Reads every sticky of a canvas document."
+  outputs:
+    - name: "Sticky"
+      type: "event"
+      description: "Return value. id, text, x, y, and createdAt. addSticky returns one. listStickies returns all, sorted by createdAt, then id."
+    - name: "stickies map"
+      type: "event"
+      description: "Yjs update events on the top-level Y.Map named stickies, keyed by sticky UUID, with nested Y.Map values."
   consumedBy: []
   consumes: []
   breakingChangePolicy: "requires-adr"
@@ -55,16 +67,22 @@ scope:
   inScope:
     - "Define the Yjs canvas document schema"
     - "Provide the only functions that write stickies"
-  outOfScope: []
-  deferred: []
+  outOfScope:
+    - "Sticky types, edit, move, and delete (roadmap row 2)"
+    - "Network transport and rendering"
+  deferred:
+    - "Schema versions and migrations (roadmap row 4)"
 
 risk:
   level: "medium"
-  items: []
+  items:
+    - "BM-R1: a client that skips addSticky skips the input checks"
+    - "BM-R2: a schema change needs a migration once persistence exists"
+    - "BM-R3: equal createdAt values, solved by the id tie-break"
 
 quality:
   testCoverage:
-    unit: 0
+    unit: 6
     integration: 0
     e2e: 0
   techDebt: []
@@ -77,9 +95,9 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T01:44:03Z"
+  updatedAt: "2026-12-09T01:56:35Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
-  skill: "ravintio-plan"
+  skill: "ravintio-implement"
   tool: "claude-code"
   model: "primary tier"

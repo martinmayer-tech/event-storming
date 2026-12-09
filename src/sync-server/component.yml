@@ -2,7 +2,7 @@ id: "sync-server"
 name: "Sync Server"
 feature: "0000001-walking-skeleton"
 version: "0.1.0"
-status: "planned"
+status: "active"
 type: "microservice"
 domain: "canvas"
 summary: "Relays and holds canvas documents for every connected client."
@@ -39,10 +39,23 @@ stack:
 
 contract:
   apiSpec: "plan/current/openapi-spec.yaml"
-  inputs: []
-  outputs: []
+  inputs:
+    - name: "GET /health"
+      type: "http"
+      description: "Answers 200 with {\"status\":\"ok\"}."
+    - name: "Hocuspocus WebSocket"
+      type: "http"
+      description: "WebSocket upgrade on port 1234. Yjs sync by document name. The name is the canvas id and must match ^[a-z0-9-]{1,64}$. Messages over 1 MiB close the socket."
+  outputs:
+    - name: "Canvas document updates"
+      type: "event"
+      description: "Relays each Yjs update to every other client on the same canvas."
+    - name: "Connection log"
+      type: "event"
+      description: "JSON lines on stdout with event connected, disconnected, or rejected."
   consumedBy: []
-  consumes: []
+  consumes:
+    - "board-model"
   breakingChangePolicy: "requires-adr"
 
 data:
@@ -57,20 +70,33 @@ scope:
     - "Relay canvas documents between clients by canvas id"
     - "Check canvas ids and cap message size"
     - "Serve GET /health"
-  outOfScope: []
-  deferred: []
+  outOfScope:
+    - "Rendering and client code"
+    - "Agent API and MCP (roadmap rows 7 and 8)"
+  deferred:
+    - "Persistence (roadmap row 4)"
+    - "Sign-in and access control (roadmap row 5)"
+    - "Latency and scale targets (roadmap row 6)"
 
 risk:
   level: "medium"
-  items: []
+  items:
+    - "R-003: no sign-in until roadmap row 5"
+    - "R-004: large messages, capped at 1 MiB"
+    - "SS-R1: a restart loses every canvas until roadmap row 4"
+    - "SS-R2: the server does not check document content"
+    - "SS-R3: two hook workarounds depend on Hocuspocus internals"
 
 quality:
   testCoverage:
-    unit: 0
-    integration: 0
-    e2e: 0
+    unit: 1
+    integration: 4
+    e2e: 1
   techDebt: []
-  quirks: []
+  quirks:
+    - "Q-1: onRequest answers /health, then throws null so Hocuspocus skips its default response"
+    - "Q-2: onConnect throws an object without message, so Hocuspocus denies the document with no stack trace"
+    - "Q-3: stopOnSignals is false, so src/main.ts owns SIGINT and SIGTERM"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -79,9 +105,9 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T01:44:03Z"
+  updatedAt: "2026-12-09T01:56:35Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
-  skill: "ravintio-plan"
+  skill: "ravintio-implement"
   tool: "claude-code"
   model: "primary tier"
