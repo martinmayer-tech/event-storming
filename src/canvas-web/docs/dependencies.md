@@ -12,7 +12,7 @@ version: "0.1.0"
 
 | Dependency | Kind | Use |
 |------------|------|-----|
-| `board-model` | workspace import | `addSticky`, `listStickies`, `MAX_STICKY_TEXT_LENGTH`, and the `Sticky` type |
+| `board-model` | workspace import | `addSticky`, `listStickies`, `updateSticky`, `deleteSticky`, `isStickyKind`, `STICKY_KINDS`, `DEFAULT_STICKY_KIND`, `MAX_STICKY_TEXT_LENGTH`, and the `Sticky`, `StickyKind`, and `StickyPatch` types |
 | `sync-server` | network | Hocuspocus WebSocket per canvas |
 | `@hocuspocus/provider` | npm runtime | Client side of the sync protocol |
 | `yjs` | npm runtime | The local canvas document |

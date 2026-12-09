@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add stickies to one shared canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 
@@ -16,6 +16,28 @@ docker compose up --build
 Compose binds both ports to `127.0.0.1`, so other machines can't reach them.
 
 Open the canvas page in two browser windows on the same `/c/{canvas-id}` URL. A sticky that one window adds appears in the other.
+
+## Sticky kinds
+
+The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name above its text, so colour is never the only cue.
+
+| Kind | Colour | Size (px) |
+|------|--------|-----------|
+| Domain event | orange `#ff9f1c` | 160 by 100 |
+| Command | blue `#4fa3f7` | 160 by 100 |
+| Actor | yellow `#fff275` | 100 by 80 |
+| Policy | lilac `#c9a7eb` | 220 by 100 |
+| Read model | green `#8fd694` | 160 by 100 |
+| External system | pink `#f7a1c4` | 220 by 100 |
+| Aggregate | pale yellow `#fff5b1` | 220 by 160 |
+| Hotspot | neon pink `#ff3d9a` | 120 by 120, drawn as a diamond |
+
+- **Add:** pick a kind in the palette, type the text, and select "Add sticky".
+- **Edit:** select "Edit" next to a sticky in the list. Change the kind, the text, or the x and y position, then save.
+- **Move:** drag the sticky on the canvas, or set x and y in the edit form.
+- **Delete:** select "Delete" next to a sticky in the list.
+
+Stickies from an older canvas with no kind show as domain events.
 
 ## Develop
 

@@ -17,7 +17,7 @@ flowchart LR
 
 | From | To | Kind | Detail |
 |------|----|------|--------|
-| `canvas-web` | `board-model` | import | Calls `addSticky` and `listStickies`. Reads `MAX_STICKY_TEXT_LENGTH` and the `Sticky` type. |
+| `canvas-web` | `board-model` | import | Calls `addSticky`, `listStickies`, `updateSticky`, `deleteSticky`, and `isStickyKind`. Reads `STICKY_KINDS`, `DEFAULT_STICKY_KIND`, `MAX_STICKY_TEXT_LENGTH`, and the `Sticky`, `StickyKind`, and `StickyPatch` types. |
 | `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas id |
 | `sync-server` | `board-model` | package | Declares the package. Only the integration tests import it. |
 | `e2e` | `sync-server`, `canvas-web` | process | Playwright starts both and drives two browsers |

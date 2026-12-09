@@ -41,14 +41,23 @@ contract:
   inputs:
     - name: "addSticky(doc, input)"
       type: "event"
-      description: "In-process call. Writes one sticky to a canvas document. Throws RangeError on text over 500 characters or coordinates that are not finite."
+      description: "In-process call. Writes one sticky to a canvas document. The kind defaults to domain-event. Throws RangeError on an unknown kind, text over 500 characters, or coordinates that are not finite."
     - name: "listStickies(doc)"
       type: "event"
-      description: "In-process call. Reads every sticky of a canvas document."
+      description: "In-process call. Reads every sticky of a canvas document. A sticky with no kind reads as domain-event."
+    - name: "updateSticky(doc, id, patch)"
+      type: "event"
+      description: "In-process call. Writes the changed text, kind, x, and y fields in one transaction. Returns false for an unknown id. Throws RangeError on bad input."
+    - name: "deleteSticky(doc, id)"
+      type: "event"
+      description: "In-process call. Removes one sticky. Returns false for an unknown id."
   outputs:
     - name: "Sticky"
       type: "event"
-      description: "Return value. id, text, x, y, and createdAt. addSticky returns one. listStickies returns all, sorted by createdAt, then id."
+      description: "Return value. id, kind, text, x, y, and createdAt. addSticky returns one. listStickies returns all, sorted by createdAt, then id."
+    - name: "STICKY_KINDS"
+      type: "event"
+      description: "Exported constant. The eight sticky kind ids in legend order (ADR-0006)."
     - name: "stickies map"
       type: "event"
       description: "Yjs update events on the top-level Y.Map named stickies, keyed by sticky UUID, with nested Y.Map values."
@@ -67,8 +76,8 @@ scope:
   inScope:
     - "Define the Yjs canvas document schema"
     - "Provide the only functions that write stickies"
+    - "Define the sticky kind ids, update, and delete (ADR-0007)"
   outOfScope:
-    - "Sticky types, edit, move, and delete (roadmap row 2)"
     - "Network transport and rendering"
   deferred:
     - "Schema versions and migrations (roadmap row 4)"
@@ -82,7 +91,7 @@ risk:
 
 quality:
   testCoverage:
-    unit: 6
+    unit: 17
     integration: 0
     e2e: 0
   techDebt: []
@@ -95,7 +104,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T01:56:35Z"
+  updatedAt: "2026-12-09T02:56:20Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

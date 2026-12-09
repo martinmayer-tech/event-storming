@@ -62,7 +62,7 @@ data:
   ownsData: true
   dataContract: "src/sync-server/docs/data-contract.md"
   tables: []
-  schemaVersion: "0.1.0"
+  schemaVersion: "0.2.0"
   migrationPath: "src/sync-server/docs/migrations/"
 
 scope:
@@ -105,7 +105,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T01:56:35Z"
+  updatedAt: "2026-12-09T03:10:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

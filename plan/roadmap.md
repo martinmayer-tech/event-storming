@@ -12,8 +12,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 
 | Order | Feature id | Title | Outcome towards the north star | Status | PR |
 |-------|-----------|-------|-------------------------------|--------|----|
-| 1 | 0000001-walking-skeleton | Walking skeleton | Two browsers on one canvas see the same sticky in real time through Hocuspocus and Yjs. Docker Compose and CI run end to end. | active | - |
-| 2 | 0000002-eventstorming-stickies | EventStorming stickies | Users create, edit, move, and delete the eight EventStorming sticky types with the right colours, labels, and shapes. | planned | - |
+| 1 | 0000001-walking-skeleton | Walking skeleton | Two browsers on one canvas see the same sticky in real time through Hocuspocus and Yjs. Docker Compose and CI run end to end. | shipped | [#1](https://github.com/martinmayer-tech/event-storming/pull/1) |
+| 2 | 0000002-eventstorming-stickies | EventStorming stickies | Users create, edit, move, and delete the eight EventStorming sticky types with the right colours, labels, and shapes. | active | - |
 | 3 | 0000003-infinite-canvas | Infinite canvas and performance | Pan and zoom hold 60 fps with 2,000 elements. A MacBook GPU suite and a CI baseline suite measure it. | planned | - |
 | 4 | 0000004-persistence-export | Persistence and JSON exchange | Canvases persist in PostgreSQL, survive a server restart, and export to and import from JSON. | planned | - |
 | 5 | 0000005-human-auth | Human sign-in and canvas access | Humans sign in through OpenID Connect against Keycloak. Each canvas enforces per-canvas access control. | planned | - |
@@ -30,3 +30,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 
 - 2026-12-09T01:39:20Z: roadmap written from the north star.
 - 2026-12-09T01:39:47Z: 0000001-walking-skeleton set to active (first planned row).
+- 2026-12-09T02:47:52Z: 0000001-walking-skeleton set to shipped (PR 1 squashed into main).
+- 2026-12-09T02:48:01Z: 0000002-eventstorming-stickies set to active (first planned row).

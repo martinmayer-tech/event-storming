@@ -2,7 +2,7 @@
 title: "Quirks: Canvas Web"
 summary: "Unusual behaviour in the canvas page and the reasons for it."
 status: "active"
-version: "0.1.0"
+version: "0.2.0"
 ---
 # Quirks - Canvas Web
 
@@ -16,8 +16,13 @@ version: "0.1.0"
 | Q-2 | The main JavaScript chunk holds over 500 kB, and Vite warns on build | `pixi.js` sits in the main bundle | `vite build` output |
 | Q-3 | The form adds a sticky with empty text | `board-model` accepts 0 to 500 characters, and the page adds no extra check | `src/CanvasPage.tsx` |
 | Q-4 | Two clients that add a sticky at the same moment can place both in one grid cell | Each client picks the cell from its own sticky count | `src/CanvasPage.tsx`, `nextPosition` |
+| Q-5 | After a delete, the next added sticky can land on an existing one | The grid cell comes from the sticky count, which drops on delete | `src/CanvasPage.tsx`, `nextPosition` |
+| Q-6 | The edit form keeps its draft when another client changes the sticky. Save overwrites a remote change only in the fields this collaborator changed. | Save sends only the fields changed since the form opened | `src/StickyEditForm.tsx` |
+| Q-7 | A remote move of a sticky under drag shows only after pointer up, and the drag's end position then wins | The scene skips sync positions for the dragged node, so it does not jump under the pointer | `src/StickyScene.tsx`, `updateSticky` |
+| Q-8 | A drag that ends at the stored position writes nothing | `updateSticky` in `board-model` skips unchanged fields | `src/dragHandler.ts` |
 
 ## Effect on change
 
 - Keep the "Stickies" list. Tests and assistive technology depend on it.
-- Stickies cannot move until roadmap row 2, so Q-4 overlaps stay on the canvas.
+- A drag or the edit form fixes Q-4 and Q-5 overlaps.
+- Keep the drag write on pointer up only. NFR-004 allows one update per drag.

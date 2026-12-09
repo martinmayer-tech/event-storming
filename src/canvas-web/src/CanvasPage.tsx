@@ -1,12 +1,22 @@
 import {
+  DEFAULT_STICKY_KIND,
   MAX_STICKY_TEXT_LENGTH,
   addSticky,
+  deleteSticky,
   listStickies,
+  updateSticky,
   type Sticky,
+  type StickyKind,
+  type StickyPatch,
 } from "@event-storming/board-model";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CanvasSession, ConnectionStatus } from "./session";
+import type { Point } from "./dragHandler";
+import { KindLegend } from "./KindLegend";
+import { KindSelect } from "./KindSelect";
+import { StickyEditForm } from "./StickyEditForm";
 import { StickyScene } from "./StickyScene";
+import { styleForKind } from "./stickyStyles";
 
 type CanvasPageProps = {
   canvasId: string;
@@ -18,11 +28,11 @@ const STATUS_LABELS: Record<ConnectionStatus, string> = {
   disconnected: "Disconnected",
 };
 
-/** Spreads new stickies over a grid of 8 columns. */
+/** Spreads new stickies over a grid of 5 columns. A cell fits any kind. */
 function nextPosition(count: number): { x: number; y: number } {
   return {
-    x: 40 + (count % 8) * 180,
-    y: 40 + Math.floor(count / 8) * 140,
+    x: 40 + (count % 5) * 240,
+    y: 40 + Math.floor(count / 5) * 200,
   };
 }
 
@@ -32,6 +42,10 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
   );
   const [status, setStatus] = useState<ConnectionStatus>(session.status);
   const [text, setText] = useState("");
+  const [kind, setKind] = useState<StickyKind>(DEFAULT_STICKY_KIND);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const textInput = useRef<HTMLInputElement>(null);
+  const editButtons = useRef(new Map<string, HTMLButtonElement>());
 
   useEffect(() => {
     const stickiesMap = session.doc.getMap("stickies");
@@ -48,9 +62,34 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    addSticky(session.doc, { text, ...nextPosition(stickies.length) });
+    addSticky(session.doc, { text, kind, ...nextPosition(stickies.length) });
     setText("");
   }
+
+  function closeEditForm(id: string): void {
+    setEditingId(null);
+    editButtons.current.get(id)?.focus();
+  }
+
+  function handleSave(id: string, patch: StickyPatch): void {
+    updateSticky(session.doc, id, patch);
+    closeEditForm(id);
+  }
+
+  function handleDelete(id: string): void {
+    const index = stickies.findIndex((sticky) => sticky.id === id);
+    const next = stickies[index + 1];
+    deleteSticky(session.doc, id);
+    const nextButton = next ? editButtons.current.get(next.id) : undefined;
+    (nextButton ?? textInput.current)?.focus();
+  }
+
+  function handleMove(id: string, position: Point): void {
+    updateSticky(session.doc, id, position);
+  }
+
+  // The form closes when its sticky goes, here or in another client.
+  const editing = stickies.find((sticky) => sticky.id === editingId);
 
   return (
     <main className="canvas-page">
@@ -61,9 +100,12 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
         </p>
       </header>
       <form className="add-sticky" onSubmit={handleSubmit}>
+        <label htmlFor="sticky-kind">Sticky kind</label>
+        <KindSelect id="sticky-kind" value={kind} onChange={setKind} />
         <label htmlFor="sticky-text">Sticky text</label>
         <input
           id="sticky-text"
+          ref={textInput}
           type="text"
           value={text}
           maxLength={MAX_STICKY_TEXT_LENGTH}
@@ -71,11 +113,50 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
         />
         <button type="submit">Add sticky</button>
       </form>
-      <StickyScene stickies={stickies} />
+      <KindLegend />
+      <StickyScene stickies={stickies} onMove={handleMove} />
       <ul aria-label="Stickies" className="sticky-list">
-        {stickies.map((sticky) => (
-          <li key={sticky.id}>{sticky.text}</li>
-        ))}
+        {stickies.map((sticky) => {
+          const style = styleForKind(sticky.kind);
+          const label = `${style.name}: ${sticky.text}`;
+          const isEditing = editing?.id === sticky.id;
+          return (
+            <li key={sticky.id} style={{ borderLeftColor: style.fill }}>
+              <span className="sticky-label">
+                <span className="sticky-kind">{style.name}:</span> {sticky.text}
+              </span>
+              <button
+                type="button"
+                aria-label={`Edit ${label}`}
+                aria-expanded={isEditing}
+                ref={(button) => {
+                  if (button) {
+                    editButtons.current.set(sticky.id, button);
+                  } else {
+                    editButtons.current.delete(sticky.id);
+                  }
+                }}
+                onClick={() => setEditingId(sticky.id)}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete ${label}`}
+                onClick={() => handleDelete(sticky.id)}
+              >
+                Delete
+              </button>
+              {isEditing && (
+                <StickyEditForm
+                  sticky={sticky}
+                  onSave={(patch) => handleSave(sticky.id, patch)}
+                  onCancel={() => closeEditForm(sticky.id)}
+                />
+              )}
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

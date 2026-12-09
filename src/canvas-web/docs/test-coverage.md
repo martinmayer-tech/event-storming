@@ -2,18 +2,24 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.1.0"
+version: "0.2.0"
 ---
 # Test Coverage - Canvas Web
 
 **Component:** canvas-web
-**Suite:** `src/canvas-web/test/canvas-page.test.tsx` (Vitest with jsdom and Testing Library)
+**Suites:** Vitest with jsdom and Testing Library
+
+- `src/canvas-web/test/canvas-page.test.tsx`
+- `src/canvas-web/test/palette-legend.test.tsx`
+- `src/canvas-web/test/sticky-styles.test.ts`
+- `src/canvas-web/test/edit-move-delete.test.tsx`
+- `src/canvas-web/test/drag-handler.test.ts`
 
 ## Counts
 
 | Kind | Cases |
 |------|-------|
-| Unit | 4 |
+| Unit | 26 |
 | Integration | 0 |
 | End-to-end | 1, shared with `sync-server` |
 
@@ -21,14 +27,38 @@ version: "0.1.0"
 
 | Case | Kind | Covers |
 |------|------|--------|
-| AC-1 | unit | An empty canvas shows no stickies in the list |
-| AC-2 | unit | The facilitator adds a sticky with the typed text |
-| AC-3 | unit | The status line follows the connection status |
+| REQ-003 AC-1 (0000001) | unit | An empty canvas shows no stickies in the list |
+| REQ-003 AC-2 (0000001) | unit | The facilitator adds a sticky with the typed text. The item reads "Domain event: Order placed". |
+| REQ-003 AC-3 (0000001) | unit | The status line follows the connection status |
 | Remote sticky | unit | A sticky from another collaborator appears in the list |
+| REQ-002 AC-1 | unit | The palette sets the kind of the added sticky |
+| REQ-002 AC-2 legend | unit | The legend names the eight kinds in legend order |
+| REQ-002 AC-2 palette | unit | The palette lists the eight names and starts on "Domain event" |
+| REQ-002 unknown kind | unit | A stored kind outside the eight ids shows as a domain event |
+| REQ-002 AC-3 styles | unit | Each name, fill, size, and rotation matches ADR-0006 |
+| REQ-002 AC-3 contrast | unit | `#1a1a1a` reaches 4.5:1 or more on each fill, computed from the hex values |
+| REQ-002 style fallback | unit | `styleForKind` returns the domain-event style for any other value |
+| REQ-003 button names | unit | Each item names its sticky in its "Edit" and "Delete" buttons |
+| REQ-003 form values | unit | The edit form starts with the text, kind, X, and Y of the sticky |
+| REQ-003 AC-1 | unit | Save writes text, kind, and position, closes the form, and returns focus to "Edit" |
+| REQ-003 changed fields | unit | Save writes only the fields changed since the form opened, so a remote text change stays |
+| REQ-003 Cancel | unit | Cancel closes the form, writes nothing, and returns focus to "Edit" |
+| REQ-003 Save disabled | unit | Save stays disabled while X or Y holds no finite number |
+| REQ-003 text cap | unit | The Text field caps input at 500 characters |
+| REQ-003 remote delete | unit | The form closes when another client deletes its sticky |
+| REQ-003 AC-3 | unit | Delete removes the sticky and moves focus to the next item's "Edit" button |
+| REQ-003 last delete | unit | Deleting the last item moves focus to the "Sticky text" box |
+| REQ-003 AC-2 | unit | A drag through three points records one document update and ends at (300, 200) |
+| REQ-003 grab offset | unit | A move keeps the grab offset and writes nothing |
+| REQ-003 gone sticky | unit | A drag whose sticky no longer exists writes nothing |
+| REQ-003 idle pointer | unit | Pointer moves and ups with no drag write nothing |
+| REQ-003 double up | unit | A second pointer up after a drag writes nothing more |
 | E2E AC-1 and AC-2 | end-to-end | Two browsers on one canvas see each other's stickies, the first within 1 s |
 
 ## Gaps
 
 - jsdom has no WebGL, so the unit suite replaces `StickyScene` with a stub.
-- No test asserts what PixiJS draws. The end-to-end suite asserts through the DOM list.
+- No test asserts what PixiJS draws. The end-to-end suite asserts through the DOM list. A screenshot checked the kind shapes once, at the end of REQ-002.
+- No automated test drives the PixiJS pointer events (R-002). The unit suite drives `dragHandler.ts`. A manual Playwright run at the end of REQ-003 dragged a sticky with the mouse. The client sent one WebSocket frame, on pointer up. The second client read (300, 200) in its edit form.
+- The list tests read each item's `.sticky-label`, since the whole item text also holds "Edit" and "Delete".
 - Only the end-to-end suite covers `connectCanvas` and the routes in `src/main.tsx`.

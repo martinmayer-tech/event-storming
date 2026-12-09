@@ -1,0 +1,248 @@
+// REGRESSION-CANDIDATE: covers the edit form, delete, and focus rules of the sticky list, tagged for human review
+import {
+  addSticky,
+  deleteSticky,
+  listStickies,
+  updateSticky,
+  type Sticky,
+} from "@event-storming/board-model";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as Y from "yjs";
+import { CanvasPage } from "../src/CanvasPage";
+import type { CanvasSession } from "../src/session";
+
+// jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
+vi.mock("../src/StickyScene", () => ({
+  StickyScene: () => null,
+  default: () => null,
+}));
+
+function createSession(): CanvasSession {
+  const doc = new Y.Doc();
+  return {
+    doc,
+    status: "connected",
+    onStatus: () => () => {},
+    destroy: () => doc.destroy(),
+  };
+}
+
+/** The "Kind: text" label of each item in the "Stickies" list. */
+function stickyLabels(): string[] {
+  const list = screen.getByRole("list", { name: "Stickies" });
+  return within(list)
+    .queryAllByRole("listitem")
+    .map((item) => item.querySelector(".sticky-label")?.textContent ?? "");
+}
+
+function editForm(): HTMLElement {
+  return screen.getByRole("form", { name: "Edit sticky" });
+}
+
+function field(name: string): HTMLInputElement {
+  return within(editForm()).getByLabelText(name);
+}
+
+function renderWith(...stickies: Array<Parameters<typeof addSticky>[1]>): {
+  session: CanvasSession;
+  added: Sticky[];
+} {
+  const session = createSession();
+  // Each sticky gets its own creation time, so list order is the given order.
+  const clock = vi.spyOn(Date, "now");
+  const added = stickies.map((input, index) => {
+    clock.mockReturnValue(1_000 + index);
+    return addSticky(session.doc, input);
+  });
+  clock.mockRestore();
+  render(<CanvasPage canvasId="edit-canvas" session={session} />);
+  return { session, added };
+}
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("req-003-edit-move-delete", () => {
+  it("each item names its sticky in its Edit and Delete buttons", () => {
+    renderWith({ text: "Place order", kind: "command", x: 40, y: 40 });
+
+    expect(
+      screen.getByRole("button", { name: "Edit Command: Place order" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Delete Command: Place order" }),
+    ).toBeTruthy();
+  });
+
+  it("the edit form starts with the values of the sticky", () => {
+    renderWith({ text: "Order placed", x: 40, y: 40 });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit Domain event: Order placed" }),
+    );
+
+    expect(field("Text").value).toBe("Order placed");
+    expect(field("Kind").value).toBe("domain-event");
+    expect(field("X").value).toBe("40");
+    expect(field("Y").value).toBe("40");
+  });
+
+  it("AC-1: Save writes text, kind, and position", () => {
+    const { session } = renderWith({ text: "Order placed", x: 40, y: 40 });
+    const editButton = screen.getByRole("button", {
+      name: "Edit Domain event: Order placed",
+    });
+
+    fireEvent.click(editButton);
+    fireEvent.change(field("Text"), { target: { value: "Order shipped" } });
+    fireEvent.change(field("Kind"), { target: { value: "policy" } });
+    fireEvent.change(field("X"), { target: { value: "300" } });
+    fireEvent.change(field("Y"), { target: { value: "200" } });
+    fireEvent.click(within(editForm()).getByRole("button", { name: "Save" }));
+
+    expect(stickyLabels()).toEqual(["Policy: Order shipped"]);
+    const [sticky] = listStickies(session.doc);
+    expect(sticky).toMatchObject({
+      text: "Order shipped",
+      kind: "policy",
+      x: 300,
+      y: 200,
+    });
+    expect(screen.queryByRole("form", { name: "Edit sticky" })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Edit Policy: Order shipped" }),
+    );
+  });
+
+  it("Save writes only the changed fields", () => {
+    const { session, added } = renderWith({
+      text: "Order placed",
+      x: 40,
+      y: 40,
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit Domain event: Order placed" }),
+    );
+    act(() => {
+      updateSticky(session.doc, added[0]!.id, { text: "Order taken" });
+    });
+    fireEvent.change(field("X"), { target: { value: "120" } });
+    fireEvent.click(within(editForm()).getByRole("button", { name: "Save" }));
+
+    expect(listStickies(session.doc)[0]).toMatchObject({
+      text: "Order taken",
+      x: 120,
+      y: 40,
+    });
+  });
+
+  it("Cancel closes the form and writes nothing", () => {
+    const { session } = renderWith({ text: "Order placed", x: 40, y: 40 });
+    const editButton = screen.getByRole("button", {
+      name: "Edit Domain event: Order placed",
+    });
+    let updates = 0;
+    session.doc.on("update", () => {
+      updates += 1;
+    });
+
+    fireEvent.click(editButton);
+    fireEvent.change(field("Text"), { target: { value: "Order shipped" } });
+    fireEvent.click(within(editForm()).getByRole("button", { name: "Cancel" }));
+
+    expect(updates).toBe(0);
+    expect(stickyLabels()).toEqual(["Domain event: Order placed"]);
+    expect(screen.queryByRole("form", { name: "Edit sticky" })).toBeNull();
+    expect(document.activeElement).toBe(editButton);
+  });
+
+  it("Save stays disabled while X or Y holds no finite number", () => {
+    renderWith({ text: "Order placed", x: 40, y: 40 });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit Domain event: Order placed" }),
+    );
+    const save = within(editForm()).getByRole("button", { name: "Save" });
+    expect(save).toHaveProperty("disabled", false);
+
+    fireEvent.change(field("X"), { target: { value: "" } });
+    expect(save).toHaveProperty("disabled", true);
+
+    fireEvent.change(field("X"), { target: { value: "10" } });
+    fireEvent.change(field("Y"), { target: { value: "" } });
+    expect(save).toHaveProperty("disabled", true);
+
+    fireEvent.change(field("Y"), { target: { value: "20" } });
+    expect(save).toHaveProperty("disabled", false);
+  });
+
+  it("the Text field caps input at 500 characters", () => {
+    renderWith({ text: "Order placed", x: 40, y: 40 });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit Domain event: Order placed" }),
+    );
+
+    expect(field("Text").maxLength).toBe(500);
+  });
+
+  it("the form closes when another client deletes its sticky", () => {
+    const { session, added } = renderWith({
+      text: "Order placed",
+      x: 40,
+      y: 40,
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit Domain event: Order placed" }),
+    );
+    expect(editForm()).toBeTruthy();
+
+    act(() => {
+      deleteSticky(session.doc, added[0]!.id);
+    });
+
+    expect(screen.queryByRole("form", { name: "Edit sticky" })).toBeNull();
+    expect(stickyLabels()).toEqual([]);
+  });
+
+  it("AC-3: Delete removes the sticky and moves focus to the next item", () => {
+    const { session } = renderWith(
+      { text: "Order placed", x: 40, y: 40 },
+      { text: "Payment taken", x: 280, y: 40 },
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete Domain event: Order placed" }),
+    );
+
+    expect(stickyLabels()).toEqual(["Domain event: Payment taken"]);
+    expect(listStickies(session.doc)).toHaveLength(1);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Edit Domain event: Payment taken" }),
+    );
+  });
+
+  it("deleting the last item moves focus to the Sticky text box", () => {
+    renderWith({ text: "Order placed", x: 40, y: 40 });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete Domain event: Order placed" }),
+    );
+
+    expect(stickyLabels()).toEqual([]);
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: "Sticky text" }),
+    );
+  });
+});
