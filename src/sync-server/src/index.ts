@@ -26,6 +26,13 @@ export interface SyncServerOptions {
 export interface SyncServer {
   port: number;
   url: string;
+  /** The membership store the server checks on every connection. */
+  accessStore: AccessStore;
+  /**
+   * Closes every open connection of `subject` on `canvasId` at once, so the client reconnects
+   * and meets its new role or a refusal. Returns the number of connections closed.
+   */
+  closeConnections: (canvasId: string, subject: string) => number;
   stop: () => Promise<void>;
 }
 
@@ -87,6 +94,17 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     release(entry);
     entry.connection.close({ code: CLOSE_CODE, reason });
     entry.connection.webSocket.close(CLOSE_CODE, reason);
+  }
+
+  function closeConnections(canvasId: string, subject: string): number {
+    let closed = 0;
+    for (const entry of [...tracked]) {
+      if (entry.canvasId !== canvasId || entry.subject !== subject) continue;
+      log({ event: "connection-closed", canvasId, subject, reason: "access-changed" });
+      closeTracked(entry, "access-changed");
+      closed += 1;
+    }
+    return closed;
   }
 
   const server = new Server({
@@ -181,6 +199,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   return {
     port,
     url: `ws://127.0.0.1:${port}`,
+    accessStore,
+    closeConnections,
     async stop() {
       for (const entry of tracked) release(entry);
       // destroy() stores every loaded document, so close the pool afterwards.

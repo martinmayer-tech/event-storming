@@ -54,6 +54,7 @@ interface ConnectOptions {
 }
 
 const owner: TestUser = { sub: "owner-sub", email: "owner@example.com", emailVerified: true };
+const editor: TestUser = { sub: "editor-sub", email: "editor@example.com", emailVerified: true };
 const stranger: TestUser = { sub: "stranger-sub", email: "stranger@example.com", emailVerified: true };
 
 describe("req-002-sync-server", () => {
@@ -243,6 +244,44 @@ describe("req-002-sync-server", () => {
         ),
       ).toBe(true);
       expect(JSON.stringify(logEvents)).not.toContain("stranger@example.com");
+    });
+  });
+
+  describe("req-004-sharing", () => {
+    it("AC-2: closeConnections closes a removed member within 1 s and the reconnect gets forbidden", async () => {
+      const canvasId = freshCanvas("removal");
+      await waitForSynced(connect(canvasId));
+      await server.accessStore.putInvite(canvasId, editor.email ?? "", "editor", owner.sub);
+      const member = connect(canvasId, { token: () => keys.sign(editor) });
+      await waitForSynced(member);
+      const refused = refusalReason(member, 4000);
+      let closedAt = 0;
+      member.on("close", () => {
+        if (!closedAt) closedAt = Date.now();
+      });
+
+      expect(await server.accessStore.removeMember(canvasId, editor.sub)).toBe("removed");
+      const startedAt = Date.now();
+      server.closeConnections(canvasId, editor.sub);
+
+      expect(await waitFor(() => closedAt > 0, 1000)).toBe(true);
+      expect(closedAt - startedAt).toBeLessThan(1000);
+      expect(await refused).toBe("forbidden");
+    });
+
+    it("closeConnections leaves other members and other canvases open", async () => {
+      const canvasId = freshCanvas("keep");
+      const ownerProvider = connect(canvasId);
+      await waitForSynced(ownerProvider);
+      let closed = false;
+      ownerProvider.on("close", () => {
+        closed = true;
+      });
+      server.closeConnections(canvasId, "someone-else");
+      server.closeConnections("other-canvas", owner.sub);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(closed).toBe(false);
+      expect(ownerProvider.isSynced).toBe(true);
     });
   });
 });
