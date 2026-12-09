@@ -77,14 +77,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T03:27:11Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T04:10:48Z` |
+| Wall clock | `43` |
+| Wall clock (s) | `2617` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `9` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - Dispatch departure: each unit runs as one TDD track agent on the primary tier (sonnet), as in 0000002. The human asked for more subagents. Batch 1 runs U1 and U2 in parallel. (2026-12-09T03:27:21Z)
 - RED: REQ-001 (test, 2026-12-09T03:28:08Z)
@@ -118,3 +118,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-005 (U4): the metric divides by nothing yet keeps a normalised name, and sync latency of 3 ms varies 17% between runs. The gate needs a clear name and a noise floor. (2026-12-09T04:00:35Z)
 - Deviation: the CI gate drops calibration, runs 9 times, and adds a 1 ms sync floor. Design, brief, risks, ADR-0009, and REQ-005 now match. (2026-12-09T04:02:42Z)
 - Tests run: REQ-005: rework: gate.test.ts and 2 perf:ci runs, ratios 1.009/0.971 and 1.009/0.824 (2026-12-09T04:10:07Z)
+- Tests run: full suite: lint, typecheck, 73 unit tests and 10 e2e tests pass. (2026-12-09T04:10:48Z)
+- Docs check: one ship breach, docs/about.md, which the P4 version bump updates. (2026-12-09T04:10:48Z)
+- Complete: P2 (2026-12-09T04:10:48Z)
