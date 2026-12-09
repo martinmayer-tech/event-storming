@@ -97,3 +97,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001: src/sync-server/test/offline.test.ts, 3 passed (sync-server suite 101 passed) (2026-12-09T22:06:41Z)
 - Planted fault: with the U1 expiry refusal disabled, offline.test.ts stale-token test failed. Restored, 3 of 3 pass. (2026-12-09T22:07:35Z)
 - Done: U6 (test, primary, medium, 2026-12-09T22:07:35Z)
+- GREEN: U2 (2026-12-09T22:08:14Z)
+- Tests run: REQ-001: src/canvas-web/test/link-state.test.ts, sync-link.test.ts, auth.test.tsx, canvas-page.test.tsx, 99 passed (canvas-web suite) (2026-12-09T22:08:50Z)
+- Done: U2 (code, primary, high, 2026-12-09T22:09:17Z)
