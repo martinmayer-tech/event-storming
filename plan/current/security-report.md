@@ -9,20 +9,20 @@ summary: "Security review of pan, zoom, culling, and the performance suites."
 
 ## Summary
 
-**Overall Risk Assessment:** low
+**Overall Risk Assessment:** none open
 **Components Reviewed:** canvas-web, e2e, CI workflow
 **Review Scope:** the whole feature, `git diff origin/main...HEAD`
 
-No critical or high finding exists. The view state stays in the browser and never enters the shared document.
+No critical or high finding exists. The agent mitigated S-001 to S-004 in a rework. The view state stays in the browser and never enters the shared document.
 
 ## Findings
 
 | ID | Severity | Category | Component | Description | Recommendation | Status |
 |----|----------|----------|-----------|-------------|----------------|--------|
-| S-001 | medium | config | canvas-web | `?perf=1` makes `measureRenders` add one `canvas-render` measure per render (`src/canvas-web/src/StickyScene.tsx:383,413`). Nothing clears the measures in the app. A crafted link makes the tab grow its entry buffer until the page is closed. | Cap the flag to non-production builds, or call `performance.clearMeasures` after each measure. Backlog it. | open |
-| S-002 | low | injection | canvas-web | A finite but huge negative `deltaY` makes `Math.exp` return Infinity (`StickyScene.tsx:299`). `zoomAt` then throws a `RangeError` at `src/canvas-web/src/viewport.ts:67`. The wheel handler does not catch it. The view stays unchanged and the page stays usable. | Clamp the factor before the call, or catch the error in `onWheel`. | open |
-| S-003 | low | injection | canvas-web | Repeated pans of huge finite deltas can overflow `view.x` to Infinity (`viewport.ts:54`). Every later call then throws at `viewport.ts:27`. Only a reload or the Reset view button restores the view, because `reset` skips the checks. | Clamp the pan range. | open |
-| S-004 | low | injection | e2e | `renderGpuMarkdown` and `renderCiMarkdown` write the renderer string unescaped (`src/e2e/perf/report.ts:187,239`). The string comes from the browser driver, so a pipe or newline could break the layout. It sits outside a table, and no HTML renders. | Strip control characters from the string. | open |
+| S-001 | medium | config | canvas-web | `?perf=1` makes `measureRenders` add one `canvas-render` measure per render (`src/canvas-web/src/StickyScene.tsx:383,413`). Nothing clears the measures in the app. A crafted link makes the tab grow its entry buffer until the page is closed. | Cap the flag to non-production builds, or call `performance.clearMeasures` after each measure. Mitigated: the render hook clears the measures at 5,000 entries (`StickyScene.tsx:330`). | mitigated |
+| S-002 | low | injection | canvas-web | A finite but huge negative `deltaY` makes `Math.exp` return Infinity (`StickyScene.tsx:299`). `zoomAt` then throws a `RangeError` at `src/canvas-web/src/viewport.ts:67`. The wheel handler does not catch it. The view stays unchanged and the page stays usable. | Mitigated: `onWheel` clamps deltaY to ±500 and drops non-finite factors (`StickyScene.tsx:305-307`). | mitigated |
+| S-003 | low | injection | canvas-web | Repeated pans of huge finite deltas can overflow `view.x` to Infinity (`viewport.ts:54`). Every later call then throws at `viewport.ts:27`. Only a reload or the Reset view button restores the view, because `reset` skips the checks. | Mitigated: `panBy` and `zoomAt` clamp the offset to `MAX_OFFSET`, 1e9 pixels (`viewport.ts:29,62-63,82-83`). | mitigated |
+| S-004 | low | injection | e2e | `renderGpuMarkdown` and `renderCiMarkdown` write the renderer string unescaped (`src/e2e/perf/report.ts:187,239`). The string comes from the browser driver, so a pipe or newline could break the layout. It sits outside a table, and no HTML renders. | Mitigated: `escapeMarkdownCell` escapes pipes, backticks, and newlines (`report.ts:99,111,164`). | mitigated |
 | S-005 | informational | injection | canvas-web | The wheel handler calls `preventDefault` on the canvas element only (`StickyScene.tsx:291,304`). It drops events with non-finite deltas or coordinates at line 293. Pan drops non-finite pointer points at line 276. | none | mitigated |
 | S-006 | informational | injection | canvas-web | Scale clamps to 0.1 through 4 (`viewport.ts:68`). Culling hides off-screen stickies (`src/canvas-web/src/sceneCulling.ts:105`). Labels hide below 50% zoom (`sceneCulling.ts:116`). | none | mitigated |
 | S-007 | informational | injection | canvas-web | Cleanup removes the wheel listener and all four stage listeners (`StickyScene.tsx:305-311`). The unmount path calls `stopPan` at line 425 and destroys the app at line 430. The resize listener at line 411 dies with the renderer. | none | mitigated |
@@ -50,9 +50,9 @@ The e2e package is private and its new dependencies run in tests only. No new wo
 
 | Threat | Attack Vector | Affected Component | Likelihood | Impact | Existing Mitigation | Gap |
 |--------|--------------|-------------------|------------|--------|--------------------|----|
-| Memory growth through the perf flag | A crafted link with `?perf=1` | canvas-web | low | low | The flag changes only the viewing tab | No cap on measures (S-001) |
-| Wheel event with extreme delta | Scripted or hostile device input | canvas-web | low | low | Non-finite values dropped, scale clamped | Factor overflow throws (S-002) |
-| Report layout break | A renderer string with a pipe or newline | e2e | low | low | The string comes from the local browser | No stripping (S-004) |
+| Memory growth through the perf flag | A crafted link with `?perf=1` | canvas-web | low | low | The flag changes only the viewing tab | none after S-001 fix |
+| Wheel event with extreme delta | Scripted or hostile device input | canvas-web | low | low | Non-finite values dropped, scale clamped | none after S-002 fix |
+| Report layout break | A renderer string with a pipe or newline | e2e | low | low | The string comes from the local browser | none after S-004 fix |
 | Secret leak through the artifact | Report upload | CI | low | low | The report holds timings only | none |
 | Large document slows the client | Many stickies from any client | canvas-web | medium | medium | Culling and hidden labels (S-006). The server accepts any update (0000002 S-001). | Server limits sit in backlog 0000013 |
 
@@ -70,9 +70,7 @@ The e2e package is private and its new dependencies run in tests only. No new wo
 
 ## Recommendations
 
-1. Clear or cap the `canvas-render` measures, or build the flag out of production (S-001).
-2. Clamp the wheel zoom factor and pan range, and catch errors in `onWheel` (S-002, S-003).
-3. Strip control characters from the renderer string before rendering (S-004).
-4. Validate document updates on the server (backlog 0000013).
+1. Keep the render measure cap, zoom clamp, pan clamp, and cell escaping covered by tests (S-001 to S-004).
+2. Validate document updates on the server (backlog 0000013).
 
 No critical or high finding is open.
