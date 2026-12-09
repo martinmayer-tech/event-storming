@@ -35,3 +35,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline started: 2026-12-09T05:11:21Z, output /tmp/claude-0/s/254905690561/scratchpad/baseline-0000004.txt (2026-12-09T05:11:21Z)
