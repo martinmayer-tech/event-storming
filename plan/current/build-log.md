@@ -65,3 +65,7 @@ Scope Lock (error path): If one client deletes a sticky while another edits it, 
 Scope Lock (cross-session continuity): Edits live in the Yjs document. A reload restores them from the sync server, which keeps them in memory until row 4. [source: agent]
 
 Scope Lock complete. All four scenario paths captured.
+
+Run speed: standard (2026-12-09T02:49:20Z)
+
+Design confirmed: agent (2026-12-09T02:49:20Z)
