@@ -136,3 +136,5 @@ Requirement change: cosmetic: build target set to local, Compose stays the run t
 - GREEN: U6 (config, 2026-12-09T01:52:16Z)
 - Done: U6 (config, inline, none, 2026-12-09T01:52:16Z)
 - RED: U7 (docs, 2026-12-09T01:53:16Z)
+- GREEN: U7 (docs, 2026-12-09T01:57:31Z)
+- Done: U7 (docs, primary, high, 2026-12-09T01:57:31Z)
