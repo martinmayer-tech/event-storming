@@ -1,3 +1,4 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { Server, type Connection } from "@hocuspocus/server";
 import {
   createMemoryAccessStore,
@@ -81,6 +82,23 @@ export function parseAllowedOrigins(value: string | undefined): string[] {
     .filter((origin) => origin.length > 0);
 }
 
+/**
+ * Answers one HTTP request and returns true, or returns false to pass it on.
+ * The /api/v1 routes (REQ-004) join `requestHandlers` in createSyncServer.
+ */
+export type RequestHandler = (
+  request: IncomingMessage,
+  response: ServerResponse,
+) => boolean | Promise<boolean>;
+
+function healthHandler(request: IncomingMessage, response: ServerResponse): boolean {
+  const path = (request.url ?? "").split("?")[0];
+  if (request.method !== "GET" || path !== "/health") return false;
+  response.writeHead(200, { "Content-Type": "application/json" });
+  response.end(JSON.stringify({ status: "ok" }));
+  return true;
+}
+
 const stdoutLogger: Logger = (event) => {
   process.stdout.write(`${JSON.stringify({ time: new Date().toISOString(), ...event })}\n`);
 };
@@ -116,7 +134,11 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     tracked.delete(entry);
   }
 
-  /** Ends the document connection and its socket, so the provider reconnects with a fresh token. */
+  /**
+   * Ends the document connection and its socket, so the provider reconnects with a fresh token.
+   * A provider ignores a document-level close alone. A socket that carries several canvases
+   * reconnects them all, and each one passes the checks again.
+   */
   function closeTracked(entry: TrackedConnection, reason: string): void {
     release(entry);
     entry.connection.close({ code: CLOSE_CODE, reason });
@@ -133,6 +155,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     }
     return closed;
   }
+
+  // Handlers run in order; the first that answers ends the request.
+  const requestHandlers: RequestHandler[] = [healthHandler];
 
   const server = new Server({
     ...(storage ? { extensions: [storage.extension], debounce: 500, maxDebounce: 2000 } : {}),
@@ -217,12 +242,11 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       log({ event: "disconnected", canvasId: documentName, socketId });
     },
     async onRequest({ request, response }) {
-      const path = (request.url ?? "").split("?")[0];
-      if (request.method === "GET" && path === "/health") {
-        response.writeHead(200, { "Content-Type": "application/json" });
-        response.end(JSON.stringify({ status: "ok" }));
-        // Hocuspocus skips its default response when the hook rejects with a falsy value.
-        throw null;
+      for (const handle of requestHandlers) {
+        if (await handle(request, response)) {
+          // Hocuspocus skips its default response when the hook rejects with a falsy value.
+          throw null;
+        }
       }
     },
   });
