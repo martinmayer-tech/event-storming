@@ -38,3 +38,40 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Track: light. A CI fix on PR #3: the Performance gate fails, because the GitHub runner runs slower than this session. Its baseline comes from the CI run. (2026-12-09T04:32:21Z)
 - Design confirmed: agent (2026-12-09T04:32:35Z) (2026-12-09T04:32:35Z)
 - Complete: P0 (2026-12-09T04:32:35Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T04:32:46Z` |
+| End | `2026-12-09T04:32:46Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Light track: the design and ADR-0009 carry the plan. No new requirement file beyond US-006. (2026-12-09T04:32:46Z)
+- Complete: P1 (2026-12-09T04:32:46Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T04:32:46Z` |
+| End | `2026-12-09T04:33:46Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `60` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U6 (config, 2026-12-09T04:32:46Z)
+- GREEN: U6 (2026-12-09T04:33:46Z)
+- Done: U6 (config, inline, none, 2026-12-09T04:33:46Z)
+- Rework: REQ-005 (U4): baseline from the CI runner, with per-run logging (2026-12-09T04:33:46Z)
+- Complete: P2 (2026-12-09T04:33:46Z)

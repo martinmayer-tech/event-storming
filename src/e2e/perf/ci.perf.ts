@@ -59,6 +59,7 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
   const frameTimes: number[] = [];
   const calibrations: number[] = [];
   const syncSamples: number[] = [];
+  const syncRunMedians: number[] = [];
   let renderer = "";
   for (let run = 0; run < RUNS; run++) {
     const result = await runScenario(browser, newCanvasId("perf-ci"));
@@ -68,8 +69,13 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
     // The frame time stays in milliseconds. Calibration only appears in the report.
     frameTimes.push(trimmedMean(renders, 0.1));
     calibrations.push(result.calibrationMs);
-    syncSamples.push(...(await measureSyncLatency(browser, SYNC_SAMPLES)));
+    const samples = await measureSyncLatency(browser, SYNC_SAMPLES);
+    syncSamples.push(...samples);
+    syncRunMedians.push(median(samples));
   }
+  // Per-run values let a maintainer judge the runner noise against the 10% gate.
+  console.log(`Per-run frameTimeMs: ${frameTimes.map((v) => v.toFixed(4)).join(", ")}`);
+  console.log(`Per-run syncLatencyMs medians: ${syncRunMedians.map((v) => v.toFixed(2)).join(", ")}`);
 
   const metrics: PerfMetrics = {
     frameTimeMs: median(frameTimes),
