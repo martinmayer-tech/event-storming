@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "3 backlog entries across 2 themes."
+summary: "2 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -16,5 +16,4 @@ summary: "3 backlog entries across 2 themes."
 
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
-| 0000012 | WebSocket origin allowlist | high | open | 2026-12-09 |
 | 0000013 | Server-side document validation | high | open | 2026-12-09 |
