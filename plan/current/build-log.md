@@ -147,7 +147,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U8 (2026-12-09T06:28:51Z)
 - GREEN: U8 (2026-12-09T06:29:00Z)
 - Done: U8 (docs, primary, medium, 2026-12-09T06:29:00Z)
-- Tests run: full suite: 258 passed, 0 failed (2026-12-09T06:29:38Z) (2026-12-09T06:29:38Z)
+- Tests run: full suite: 258 passed, 0 failed (2026-12-09T06:29:38Z)
 - Complete: P2 (2026-12-09T06:29:38Z)
 
 ### P3: Validate and Accept
