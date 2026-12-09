@@ -1,0 +1,114 @@
+import { listStickies } from "@event-storming/board-model";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as Y from "yjs";
+import { CanvasPage } from "../src/CanvasPage";
+import type { CanvasSession } from "../src/session";
+
+// jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
+vi.mock("../src/StickyScene", () => ({
+  StickyScene: () => null,
+  default: () => null,
+}));
+
+const LEGEND_NAMES = [
+  "Domain event",
+  "Command",
+  "Actor",
+  "Policy",
+  "Read model",
+  "External system",
+  "Aggregate",
+  "Hotspot",
+];
+
+function createSession(): CanvasSession {
+  const doc = new Y.Doc();
+  return {
+    doc,
+    status: "connected",
+    onStatus: () => () => {},
+    destroy: () => doc.destroy(),
+  };
+}
+
+function stickyItems(): string[] {
+  const list = screen.getByRole("list", { name: "Stickies" });
+  return within(list)
+    .queryAllByRole("listitem")
+    .map((item) => item.textContent ?? "");
+}
+
+function kindPicker(): HTMLSelectElement {
+  return screen.getByRole("combobox", { name: "Sticky kind" });
+}
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("req-002-palette-legend", () => {
+  it("AC-1: the palette sets the kind of the added sticky", () => {
+    const session = createSession();
+    render(<CanvasPage canvasId="palette-canvas" session={session} />);
+
+    fireEvent.change(kindPicker(), { target: { value: "command" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Sticky text" }), {
+      target: { value: "Place order" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add sticky" }));
+
+    expect(stickyItems()).toEqual(["Command: Place order"]);
+    expect(listStickies(session.doc).map((sticky) => sticky.kind)).toEqual([
+      "command",
+    ]);
+  });
+
+  it("AC-2: the legend names every kind in legend order", () => {
+    render(<CanvasPage canvasId="legend-canvas" session={createSession()} />);
+
+    const legend = screen.getByRole("list", { name: "Legend" });
+    const names = within(legend)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(names).toEqual(LEGEND_NAMES);
+  });
+
+  it("AC-2: the palette lists the kinds and starts on Domain event", () => {
+    render(<CanvasPage canvasId="picker-canvas" session={createSession()} />);
+
+    const picker = kindPicker();
+    expect(
+      Array.from(picker.options, (option) => option.textContent),
+    ).toEqual(LEGEND_NAMES);
+    expect(picker.selectedOptions[0]?.textContent).toBe("Domain event");
+  });
+
+  it("a stored kind outside the eight ids shows as a domain event", () => {
+    const session = createSession();
+    render(<CanvasPage canvasId="unknown-canvas" session={session} />);
+
+    act(() => {
+      const entry = new Y.Map<unknown>(
+        Object.entries({
+          id: "raw-1",
+          kind: "banana",
+          text: "Odd sticky",
+          x: 0,
+          y: 0,
+          createdAt: 1,
+        }),
+      );
+      session.doc.getMap("stickies").set("raw-1", entry);
+    });
+
+    expect(stickyItems()).toEqual(["Domain event: Odd sticky"]);
+  });
+});

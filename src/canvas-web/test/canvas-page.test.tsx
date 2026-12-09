@@ -79,7 +79,7 @@ describe("req-003-canvas-page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add sticky" }));
 
     const items = within(stickiesList()).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toContain("Order placed");
+    expect(items.map((item) => item.textContent)).toContain("Domain event: Order placed");
     expect(listStickies(session.doc).map((sticky) => sticky.text)).toEqual([
       "Order placed",
     ]);
@@ -107,6 +107,6 @@ describe("req-003-canvas-page", () => {
     });
 
     const items = within(stickiesList()).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(["Payment taken"]);
+    expect(items.map((item) => item.textContent)).toEqual(["Domain event: Payment taken"]);
   });
 });
