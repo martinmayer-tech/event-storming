@@ -15,6 +15,7 @@
 | [ADR-0007](adr/0007-sticky-kind-field.md) | Sticky kind field | accepted |
 | [ADR-0008](adr/0008-local-viewport-and-culling.md) | Local viewport and culling | accepted |
 | [ADR-0009](adr/0009-performance-suites-and-baseline.md) | Performance suites and baseline | accepted |
+| [ADR-0010](adr/0010-node-clients-for-sync-latency.md) | Node clients for the sync latency metric | accepted |
 
 ## Status key
 

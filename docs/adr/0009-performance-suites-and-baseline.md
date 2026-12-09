@@ -81,3 +81,7 @@ Sync latency on localhost is about 3 ms, with a spread of 17% per run. A 10% rel
 
 - ADR-0004 - depends-on
 - ADR-0008 - related-to
+
+## Revision
+
+- 2026-12-09, feature 0000014-ci-sync-metric: ADR-0010 amends this decision. It moves the sync latency samples from two browser contexts to two Node clients. The gate rule and both floors stay as they are.

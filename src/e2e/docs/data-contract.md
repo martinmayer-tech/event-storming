@@ -29,7 +29,7 @@ The e2e package owns this file. Nothing else writes it. A maintainer commits it 
 | Field | Type | Meaning | Rule |
 |-------|------|---------|------|
 | `frameTimeMs` | number | Median over 9 runs of the 10% trimmed mean of `canvas-render` durations in one run | Finite and above 0. Milliseconds. |
-| `syncLatencyMs` | number | Median of all sync samples pooled across 9 runs, 20 per run | Finite and above 0. Milliseconds. |
+| `syncLatencyMs` | number | Median of all sync samples pooled across 9 runs, 20 per run, between two Node clients (ADR-0010) | Finite and above 0. Milliseconds. |
 | `recordedAt` | string | Time of the recording | ISO 8601, from `Date.toISOString()` |
 | `renderer` | string | WebGL renderer string of the recording machine | Any string. The gate does not compare it. |
 | `commit` | string | Short git hash of the recorded commit | Any string |

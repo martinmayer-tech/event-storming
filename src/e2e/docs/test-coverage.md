@@ -14,6 +14,7 @@ version: "0.3.0"
 |------|-------|--------|
 | `src/e2e/perf/seed.test.ts` | 2 | Seeds 2,000 stickies with 250 of each kind, and rejects invalid options with a `RangeError` |
 | `src/e2e/perf/gate.test.ts` | 3 | Passes at 1.10x, fails at 1.11x, passes at 0.8x, and rejects a bad baseline. The 1 ms sync floor absorbs a small rise. A floor of 0 gates on the ratio alone. |
+| `src/e2e/perf/syncLatency.test.ts` | 3 | Returns one finite latency per sample between two Node clients, and rejects a bad sample count or canvas id with a `RangeError` |
 | `src/e2e/perf/report.test.ts` | 5 | Median, trimmed mean, p95, mean fps, and a software renderer that fails the report |
 
 ## Playwright end-to-end (`pnpm test:e2e`)
