@@ -103,3 +103,4 @@ Design confirmed: agent (2026-12-09T02:49:20Z)
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Dispatch departure: each requirement runs as one TDD track agent. The agent follows the test-writer, implementer, and refactor skills in order, then one review cycle. This cuts dispatch count. (2026-12-09T02:54:18Z)
+- RED: REQ-001 (test, 2026-12-09T02:55:10Z)
