@@ -61,15 +61,17 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T05:14:06Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T05:16:56Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `170` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Version: pg 8.23.1 latest at registry.npmjs.org (2026-12-09T05:15:20Z) (2026-12-09T05:15:20Z)
 - Version: @types/pg 8.23.1 latest at registry.npmjs.org (2026-12-09T05:15:20Z) (2026-12-09T05:15:20Z)
 - Version: @hocuspocus/extension-database 4.10.0 latest at registry.npmjs.org (2026-12-09T05:15:20Z) (2026-12-09T05:15:20Z)
+- Consistency check: clean. (2026-12-09T05:16:56Z)
+- Complete: P1 (2026-12-09T05:16:56Z)
