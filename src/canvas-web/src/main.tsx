@@ -1,7 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { CanvasPage } from "./CanvasPage";
+import { SignInError, startAuth } from "./auth";
+import { createOidcClient } from "./oidcClient";
+import { apiBaseFromSyncUrl, createShareApi } from "./shareApi";
 import { connectCanvas } from "./session";
+import { UserMenu } from "./UserMenu";
 import "./styles.css";
 
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
@@ -20,16 +24,48 @@ function resolveCanvasId(): string {
 
 const syncUrl =
   import.meta.env.VITE_SYNC_URL || `ws://${window.location.hostname}:1234`;
-const canvasId = resolveCanvasId();
-const session = connectCanvas(canvasId, syncUrl);
+const oidcClient = createOidcClient({
+  authority:
+    import.meta.env.VITE_OIDC_AUTHORITY || "http://localhost:8080/realms/eventstorming",
+  clientId: import.meta.env.VITE_OIDC_CLIENT_ID || "canvas-web",
+  origin: window.location.origin,
+});
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
   throw new Error("Missing #root element");
 }
+const root = createRoot(rootElement);
 
-createRoot(rootElement).render(
-  <StrictMode>
-    <CanvasPage canvasId={canvasId} session={session} />
-  </StrictMode>,
-);
+async function boot(): Promise<void> {
+  const auth = await startAuth(oidcClient, window.location, (path) =>
+    window.history.replaceState(null, "", path),
+  );
+  if (!auth) {
+    // The page is on its way to the identity provider.
+    return;
+  }
+  const canvasId = resolveCanvasId();
+  const session = connectCanvas(canvasId, syncUrl, auth.getAccessToken);
+  const shareApi = createShareApi(
+    import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl),
+    canvasId,
+    auth.getAccessToken,
+  );
+  root.render(
+    <StrictMode>
+      <UserMenu session={auth} />
+      <CanvasPage canvasId={canvasId} session={session} shareApi={shareApi} />
+    </StrictMode>,
+  );
+}
+
+boot().catch((error: unknown) => {
+  const message = error instanceof SignInError ? "Sign-in failed." : "The app could not start.";
+  root.render(
+    <main className="sign-in-error" role="alert">
+      <p>{message}</p>
+      <a href="/">Sign in again</a>
+    </main>,
+  );
+});

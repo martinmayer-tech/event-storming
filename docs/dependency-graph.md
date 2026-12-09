@@ -10,6 +10,10 @@ flowchart LR
     W -->|WebSocket, Yjs protocol| S[sync-server]
     S -->|package dependency| M
     S -->|SQL through pg| P[(PostgreSQL)]
+    W -->|OpenID Connect| K[Keycloak]
+    S -->|key set| K
+    W -->|REST /api/v1| S
+    E -->|password grant| K
     E[e2e] -->|imports| M
     E -->|seeds through Hocuspocus, Yjs protocol| S
     E -->|starts and drives| W
@@ -21,7 +25,10 @@ flowchart LR
 | From | To | Kind | Detail |
 |------|----|------|--------|
 | `canvas-web` | `board-model` | import | Calls `addSticky`, `listStickies`, `updateSticky`, `deleteSticky`, `isStickyKind`, `exportCanvas`, `serialiseCanvas`, `parseCanvasJson`, and `importCanvas`. Reads `STICKY_KINDS`, `DEFAULT_STICKY_KIND`, `MAX_STICKY_TEXT_LENGTH`, and the `Sticky`, `StickyKind`, and `StickyPatch` types. |
-| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas id |
+| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas id with a bearer token. Calls the sharing API under `/api/v1`. |
+| `canvas-web` | Keycloak | network | Signs the user in with the code flow and PKCE through `oidc-client-ts` |
+| `sync-server` | Keycloak | network | Fetches the key set that checks each token (ADR-0013) |
+| `e2e` | Keycloak | network | Signs in through the login page, and takes Node test tokens from the `e2e-cli` client |
 | `sync-server` | `board-model` | package | Declares the package. Only the integration tests import it. |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Loads and stores each canvas, and applies migrations at start-up (ADR-0011) |
@@ -35,6 +42,6 @@ No component depends on `canvas-web` or `e2e`. The graph holds no cycles.
 | Component | Runtime packages |
 |-----------|------------------|
 | `board-model` | `yjs` |
-| `sync-server` | `@hocuspocus/server`, `@hocuspocus/extension-database`, `pg`, `yjs`, `y-protocols`, `tsx` |
-| `canvas-web` | `react`, `react-dom`, `pixi.js`, `@hocuspocus/provider`, `yjs` |
+| `sync-server` | `@hocuspocus/server`, `@hocuspocus/extension-database`, `pg`, `jose`, `yjs`, `y-protocols`, `tsx` |
+| `canvas-web` | `react`, `react-dom`, `pixi.js`, `@hocuspocus/provider`, `oidc-client-ts`, `yjs` |
 | `e2e` | `@hocuspocus/provider`, `yjs`, `@playwright/test` (dev), `vitest` (dev) |

@@ -10,6 +10,10 @@ COPY src/board-model src/board-model
 COPY src/canvas-web src/canvas-web
 ARG VITE_SYNC_URL=""
 ENV VITE_SYNC_URL=${VITE_SYNC_URL}
+ARG VITE_OIDC_AUTHORITY=""
+ENV VITE_OIDC_AUTHORITY=${VITE_OIDC_AUTHORITY}
+ARG VITE_OIDC_CLIENT_ID=""
+ENV VITE_OIDC_CLIENT_ID=${VITE_OIDC_CLIENT_ID}
 RUN pnpm --filter @event-storming/canvas-web build
 
 FROM nginx:1.27-alpine

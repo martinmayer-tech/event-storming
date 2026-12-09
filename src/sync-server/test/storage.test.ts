@@ -4,6 +4,7 @@ import { addSticky, listStickies } from "@event-storming/board-model";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
+import { createTestKeys, TEST_ORIGIN, type TestKeys } from "./tokens";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
@@ -39,11 +40,16 @@ describeWithDatabase("storage", () => {
   const servers: SyncServer[] = [];
   const providers: HocuspocusProvider[] = [];
   let pool: pg.Pool;
+  let keys: TestKeys;
+  const user = { sub: "storage-user", email: "storage@example.com", emailVerified: true };
 
   async function start(): Promise<SyncServer> {
+    keys ??= await createTestKeys();
     const server = await createSyncServer({
       port: 0,
       databaseUrl: url,
+      auth: { verifier: keys.verifier },
+      allowedOrigins: [TEST_ORIGIN],
       logger: (event) => {
         logs.push(event);
       },
@@ -53,7 +59,11 @@ describeWithDatabase("storage", () => {
   }
 
   async function open(server: SyncServer, canvasId: string): Promise<HocuspocusProvider> {
-    const provider = new HocuspocusProvider({ url: server.url, name: canvasId });
+    const provider = new HocuspocusProvider({
+      url: server.url,
+      name: canvasId,
+      token: () => keys.sign(user),
+    });
     providers.push(provider);
     await synced(provider);
     return provider;
@@ -94,9 +104,15 @@ describeWithDatabase("storage", () => {
       const second = await start();
       await stopServer(second);
       const applied = logs.filter((e) => e.event === "migrations-applied");
-      expect(applied.map((e) => e.versions)).toEqual([["001_canvas_documents"], []]);
-      const rows = await pool.query("select version from schema_migrations");
-      expect(rows.rows).toEqual([{ version: "001_canvas_documents" }]);
+      expect(applied.map((e) => e.versions)).toEqual([
+        ["001_canvas_documents", "002_canvas_access"],
+        [],
+      ]);
+      const rows = await pool.query("select version from schema_migrations order by version");
+      expect(rows.rows).toEqual([
+        { version: "001_canvas_documents" },
+        { version: "002_canvas_access" },
+      ]);
     });
 
     it("lets two concurrent starts succeed", async () => {
@@ -106,7 +122,7 @@ describeWithDatabase("storage", () => {
       const versions = logs
         .filter((e) => e.event === "migrations-applied")
         .flatMap((e) => e.versions as string[]);
-      expect(versions).toEqual(["001_canvas_documents"]);
+      expect(versions).toEqual(["001_canvas_documents", "002_canvas_access"]);
     });
   });
 
@@ -164,10 +180,13 @@ describeWithDatabase("storage", () => {
   describe("req-001 AC-3 fail fast", () => {
     it("rejects start-up for an unreachable database without leaking the URL", async () => {
       const secretUrl = "postgres://nobody:s3cretpw@127.0.0.1:1/x";
+      keys ??= await createTestKeys();
       await expect(
         createSyncServer({
           port: 0,
           databaseUrl: secretUrl,
+          auth: { verifier: keys.verifier },
+          allowedOrigins: [TEST_ORIGIN],
           logger: (event) => {
             logs.push(event);
           },

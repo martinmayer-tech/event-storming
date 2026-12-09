@@ -2,7 +2,7 @@
 title: "Scope: E2E and Performance Suites"
 summary: "What the e2e package covers in this feature."
 status: "active"
-version: "0.4.0"
+version: "0.5.0"
 ---
 # Scope - E2E and Performance Suites
 
@@ -17,12 +17,16 @@ version: "0.4.0"
 - The CI suite, its gate, its report, and the baseline file, `pnpm perf:ci`.
 - The two-client export and import test, `json-exchange.spec.ts`.
 - The `persist-check.ts` script for the Compose restart check.
+- Sign-in helpers for browsers and Node clients, and the access spec `access.spec.ts` (row 5).
+- Checks of the test realm and the Keycloak Compose service, `realm.test.ts`.
 
 ## Out of Scope
 
 - Unit tests of `canvas-web` and `board-model`. Those packages hold them.
 - Deployment checks in the Compose stack. The CI job owns them and calls `persist-check.ts`.
 - Storage tests against PostgreSQL. `sync-server` holds them.
+- Token, membership, and API tests with locally signed tokens. `sync-server` holds them.
+- A production identity provider. The suites use the test realm only.
 - A MacBook run. The agent runs the GPU suite with software rendering only. The MacBook result stays unverified in this feature.
 
 ## Deferred

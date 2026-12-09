@@ -1,0 +1,374 @@
+import type pg from "pg";
+import type { Logger } from "./index";
+
+export type Role = "owner" | "editor" | "viewer";
+export type InviteRole = Exclude<Role, "owner">;
+
+/** The verified identity of a caller, taken from the access token. */
+export interface AccessUser {
+  subject: string;
+  email?: string;
+  emailVerified: boolean;
+}
+
+export interface Member {
+  subject: string;
+  /** Lower case. Null when the token carried no verified email. */
+  email: string | null;
+  role: Role;
+  addedAt: Date;
+}
+
+export interface Invite {
+  /** Lower case. */
+  email: string;
+  role: InviteRole;
+  /** The subject of the owner who sent the invite. */
+  invitedBy: string;
+  invitedAt: Date;
+}
+
+export interface CanvasAccess {
+  /** Ordered by the time they joined. */
+  members: Member[];
+  /** Ordered by the time they were sent. */
+  invites: Invite[];
+}
+
+export type PutInviteResult =
+  /** The invite was created, or its role updated. */
+  | { outcome: "invited" }
+  /** The email belongs to a member, whose role changed. Close that member's connections. */
+  | { outcome: "role-changed"; subject: string }
+  /** The email belongs to the owner. Nothing changed. */
+  | { outcome: "is-owner" }
+  /** No such canvas. Nothing changed. */
+  | { outcome: "not-found" };
+
+export type RemoveMemberResult = "removed" | "is-owner" | "not-found";
+
+/** Canvas ownership, membership, and invites. The sync server owns this data (ADR-0014). */
+export interface AccessStore {
+  /**
+   * Returns the caller's role on the canvas, or null for a non-member.
+   * Claims an unclaimed canvas for the caller as owner. Turns a pending invite into membership
+   * when the caller's verified email matches it.
+   */
+  resolveRole: (canvasId: string, user: AccessUser) => Promise<Role | null>;
+  canvasExists: (canvasId: string) => Promise<boolean>;
+  listAccess: (canvasId: string) => Promise<CanvasAccess>;
+  /** Invites an email, or changes the role of the member with that email. Never touches the owner. */
+  putInvite: (
+    canvasId: string,
+    email: string,
+    role: InviteRole,
+    invitedBy: string,
+  ) => Promise<PutInviteResult>;
+  /** Returns false when no such invite existed. */
+  deleteInvite: (canvasId: string, email: string) => Promise<boolean>;
+  /** Refuses to remove the owner. */
+  removeMember: (canvasId: string, subject: string) => Promise<RemoveMemberResult>;
+}
+
+export interface AccessStoreOptions {
+  log: Logger;
+}
+
+/** The email kept on a member row: only a verified address, in lower case. */
+function verifiedEmail(user: AccessUser): string | null {
+  return user.emailVerified && user.email ? user.email.toLowerCase() : null;
+}
+
+interface MemoryCanvas {
+  members: Map<string, Member>;
+  invites: Map<string, Invite>;
+}
+
+/** Keeps access data in memory, for `SYNC_STORAGE=memory`. Same rules as the PostgreSQL store. */
+export function createMemoryAccessStore(options: AccessStoreOptions): AccessStore {
+  const { log } = options;
+  const canvases = new Map<string, MemoryCanvas>();
+
+  function memberByEmail(canvas: MemoryCanvas, email: string): Member | undefined {
+    return [...canvas.members.values()].find((member) => member.email === email);
+  }
+
+  return {
+    async resolveRole(canvasId, user) {
+      const canvas = canvases.get(canvasId);
+      const email = verifiedEmail(user);
+      if (!canvas) {
+        const member: Member = { subject: user.subject, email, role: "owner", addedAt: new Date() };
+        canvases.set(canvasId, {
+          members: new Map([[user.subject, member]]),
+          invites: new Map(),
+        });
+        log({ event: "canvas-claimed", canvasId, subject: user.subject });
+        return "owner";
+      }
+      const member = canvas.members.get(user.subject);
+      if (member) return member.role;
+      const invite = email ? canvas.invites.get(email) : undefined;
+      if (!email || !invite) return null;
+      canvas.invites.delete(email);
+      canvas.members.set(user.subject, {
+        subject: user.subject,
+        email,
+        role: invite.role,
+        addedAt: new Date(),
+      });
+      log({ event: "invite-accepted", canvasId, subject: user.subject, role: invite.role });
+      return invite.role;
+    },
+    async canvasExists(canvasId) {
+      return canvases.has(canvasId);
+    },
+    async listAccess(canvasId) {
+      const canvas = canvases.get(canvasId);
+      return {
+        members: [...(canvas?.members.values() ?? [])].map((m) => ({ ...m })),
+        invites: [...(canvas?.invites.values() ?? [])].map((i) => ({ ...i })),
+      };
+    },
+    async putInvite(canvasId, rawEmail, role, invitedBy) {
+      const canvas = canvases.get(canvasId);
+      if (!canvas) return { outcome: "not-found" };
+      const email = rawEmail.toLowerCase();
+      const member = memberByEmail(canvas, email);
+      if (member?.role === "owner") return { outcome: "is-owner" };
+      if (member) {
+        member.role = role;
+        return { outcome: "role-changed", subject: member.subject };
+      }
+      canvas.invites.set(email, { email, role, invitedBy, invitedAt: new Date() });
+      return { outcome: "invited" };
+    },
+    async deleteInvite(canvasId, email) {
+      return canvases.get(canvasId)?.invites.delete(email.toLowerCase()) ?? false;
+    },
+    async removeMember(canvasId, subject) {
+      const canvas = canvases.get(canvasId);
+      const member = canvas?.members.get(subject);
+      if (!canvas || !member) return "not-found";
+      if (member.role === "owner") return "is-owner";
+      canvas.members.delete(subject);
+      return "removed";
+    },
+  };
+}
+
+export interface PostgresAccessStoreOptions extends AccessStoreOptions {
+  pool: pg.Pool;
+}
+
+function errorCode(error: unknown): string | undefined {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" ? code : undefined;
+}
+
+/** Keeps access data in the `canvases`, `canvas_members` and `canvas_invites` tables (M-004). */
+export function createPostgresAccessStore(options: PostgresAccessStoreOptions): AccessStore {
+  const { pool, log } = options;
+
+  /** Runs `work` in one transaction. Logs the error code, never the message, on failure. */
+  async function transaction<T>(
+    canvasId: string,
+    work: (client: pg.PoolClient) => Promise<T>,
+  ): Promise<T> {
+    let client: pg.PoolClient | undefined;
+    try {
+      client = await pool.connect();
+      await client.query("begin");
+      const result = await work(client);
+      await client.query("commit");
+      return result;
+    } catch (error) {
+      await client?.query("rollback").catch(() => undefined);
+      log({ event: "storage-error", canvasId, code: errorCode(error) });
+      throw error;
+    } finally {
+      client?.release();
+    }
+  }
+
+  async function query<T extends pg.QueryResultRow>(
+    canvasId: string,
+    text: string,
+    values: unknown[],
+  ): Promise<pg.QueryResult<T>> {
+    try {
+      return await pool.query<T>(text, values);
+    } catch (error) {
+      log({ event: "storage-error", canvasId, code: errorCode(error) });
+      throw error;
+    }
+  }
+
+  return {
+    async resolveRole(canvasId, user) {
+      const member = await query<{ role: Role }>(
+        canvasId,
+        "select role from canvas_members where canvas_id = $1 and subject = $2",
+        [canvasId, user.subject],
+      );
+      if (member.rows[0]) return member.rows[0].role;
+      const email = verifiedEmail(user);
+
+      const outcome = await transaction(canvasId, async (client) => {
+        // The insert that wins the canvases row decides a race between first openers.
+        const claimed = await client.query(
+          `insert into canvases (canvas_id, owner_subject) values ($1, $2)
+           on conflict (canvas_id) do nothing`,
+          [canvasId, user.subject],
+        );
+        if (claimed.rowCount === 1) {
+          await client.query(
+            `insert into canvas_members (canvas_id, subject, email, role)
+             values ($1, $2, $3, 'owner')`,
+            [canvasId, user.subject, email],
+          );
+          return { role: "owner" as Role, claimed: true, existing: false };
+        }
+        const memberRole = async (): Promise<Role | undefined> => {
+          const row = await client.query<{ role: Role }>(
+            "select role from canvas_members where canvas_id = $1 and subject = $2",
+            [canvasId, user.subject],
+          );
+          return row.rows[0]?.role;
+        };
+        // A lost claim waited for the winner's commit, so a fresh read sees its member row.
+        // The same user on two connections thus gets owner on both.
+        const claimedRole = await memberRole();
+        if (claimedRole) return { role: claimedRole, claimed: false, existing: true };
+        if (!email) return null;
+        // Deleting the invite first makes two connections of one user accept it only once.
+        const invite = await client.query<{ role: InviteRole }>(
+          "delete from canvas_invites where canvas_id = $1 and email = $2 returning role",
+          [canvasId, email],
+        );
+        const role = invite.rows[0]?.role;
+        if (!role) {
+          // A concurrent connection of this user may have accepted the invite meanwhile.
+          const acceptedRole = await memberRole();
+          return acceptedRole ? { role: acceptedRole, claimed: false, existing: true } : null;
+        }
+        const added = await client.query<{ role: Role }>(
+          `insert into canvas_members (canvas_id, subject, email, role) values ($1, $2, $3, $4)
+           on conflict (canvas_id, subject) do update set role = canvas_members.role
+           returning role`,
+          [canvasId, user.subject, email, role],
+        );
+        return { role: added.rows[0]?.role ?? role, claimed: false, existing: false };
+      });
+
+      if (!outcome) return null;
+      if (outcome.existing) return outcome.role;
+      if (outcome.claimed) {
+        log({ event: "canvas-claimed", canvasId, subject: user.subject });
+      } else {
+        log({ event: "invite-accepted", canvasId, subject: user.subject, role: outcome.role });
+      }
+      return outcome.role;
+    },
+    async canvasExists(canvasId) {
+      const result = await query(canvasId, "select 1 from canvases where canvas_id = $1", [
+        canvasId,
+      ]);
+      return result.rowCount === 1;
+    },
+    async listAccess(canvasId) {
+      const members = await query<{
+        subject: string;
+        email: string | null;
+        role: Role;
+        added_at: Date;
+      }>(
+        canvasId,
+        `select subject, email, role, added_at from canvas_members
+         where canvas_id = $1 order by added_at, subject`,
+        [canvasId],
+      );
+      const invites = await query<{
+        email: string;
+        role: InviteRole;
+        invited_by: string;
+        invited_at: Date;
+      }>(
+        canvasId,
+        `select email, role, invited_by, invited_at from canvas_invites
+         where canvas_id = $1 order by invited_at, email`,
+        [canvasId],
+      );
+      return {
+        members: members.rows.map((row) => ({
+          subject: row.subject,
+          email: row.email,
+          role: row.role,
+          addedAt: row.added_at,
+        })),
+        invites: invites.rows.map((row) => ({
+          email: row.email,
+          role: row.role,
+          invitedBy: row.invited_by,
+          invitedAt: row.invited_at,
+        })),
+      };
+    },
+    async putInvite(canvasId, rawEmail, role, invitedBy) {
+      const email = rawEmail.toLowerCase();
+      return transaction<PutInviteResult>(canvasId, async (client) => {
+        // Lock the canvas row so a concurrent claim or removal cannot interleave.
+        const canvas = await client.query(
+          "select 1 from canvases where canvas_id = $1 for update",
+          [canvasId],
+        );
+        if (canvas.rowCount !== 1) return { outcome: "not-found" };
+        const member = await client.query<{ subject: string; role: Role }>(
+          "select subject, role from canvas_members where canvas_id = $1 and email = $2",
+          [canvasId, email],
+        );
+        const found = member.rows[0];
+        if (found?.role === "owner") return { outcome: "is-owner" };
+        if (found) {
+          await client.query(
+            "update canvas_members set role = $3 where canvas_id = $1 and subject = $2",
+            [canvasId, found.subject, role],
+          );
+          return { outcome: "role-changed", subject: found.subject };
+        }
+        await client.query(
+          `insert into canvas_invites (canvas_id, email, role, invited_by) values ($1, $2, $3, $4)
+           on conflict (canvas_id, email)
+           do update set role = excluded.role, invited_by = excluded.invited_by,
+                         invited_at = now()`,
+          [canvasId, email, role, invitedBy],
+        );
+        return { outcome: "invited" };
+      });
+    },
+    async deleteInvite(canvasId, email) {
+      const result = await query(
+        canvasId,
+        "delete from canvas_invites where canvas_id = $1 and email = $2",
+        [canvasId, email.toLowerCase()],
+      );
+      return result.rowCount === 1;
+    },
+    async removeMember(canvasId, subject) {
+      const result = await query<{ role: Role }>(
+        canvasId,
+        `with target as (
+           select role from canvas_members where canvas_id = $1 and subject = $2
+         ), removed as (
+           delete from canvas_members where canvas_id = $1 and subject = $2 and role <> 'owner'
+           returning role
+         )
+         select role from target`,
+        [canvasId, subject],
+      );
+      const role = result.rows[0]?.role;
+      if (!role) return "not-found";
+      return role === "owner" ? "is-owner" : "removed";
+    },
+  };
+}

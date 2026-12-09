@@ -1,0 +1,244 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  createMemoryAccessStore,
+  createPostgresAccessStore,
+  type AccessStore,
+  type AccessUser,
+} from "../src/access";
+import type { LogEvent } from "../src/index";
+import { createPostgresStorage, type PostgresStorage } from "../src/storage";
+import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
+
+const url = testDatabaseUrl ?? "";
+
+const alice: AccessUser = { subject: "alice-sub", email: "alice@example.com", emailVerified: true };
+const bob: AccessUser = { subject: "bob-sub", email: "Bob@Example.com", emailVerified: true };
+const mallory: AccessUser = { subject: "mallory-sub", email: "mallory@example.com", emailVerified: true };
+
+interface Harness {
+  store: () => AccessStore;
+  logs: LogEvent[];
+  /** Builds a new store on fresh resources, as a server restart would. */
+  restart?: () => Promise<void>;
+}
+
+/** The rules every AccessStore implementation must keep. */
+function accessContract(harness: Harness): void {
+  describe("req-003-canvas-owner", () => {
+    it("AC-1: the first opener claims an unclaimed canvas as owner", async () => {
+      expect(await harness.store().canvasExists("fresh")).toBe(false);
+      expect(await harness.store().resolveRole("fresh", alice)).toBe("owner");
+      expect(await harness.store().canvasExists("fresh")).toBe(true);
+      expect(await harness.store().resolveRole("fresh", alice)).toBe("owner");
+      const claims = harness.logs.filter((e) => e.event === "canvas-claimed");
+      expect(claims).toEqual([expect.objectContaining({ canvasId: "fresh", subject: "alice-sub" })]);
+      expect(JSON.stringify(harness.logs)).not.toContain("alice@example.com");
+    });
+
+    it("AC-1: two simultaneous first openers give exactly one owner", async () => {
+      const store = harness.store();
+      const roles = await Promise.all([store.resolveRole("race", alice), store.resolveRole("race", bob)]);
+      expect(roles.filter((role) => role === "owner")).toHaveLength(1);
+      expect(roles.filter((role) => role === null)).toHaveLength(1);
+      const { members } = await store.listAccess("race");
+      expect(members).toHaveLength(1);
+      expect(members[0]?.role).toBe("owner");
+    });
+
+    it("AC-1: two simultaneous first opens by the same user both return owner", async () => {
+      const store = harness.store();
+      const roles = await Promise.all([
+        store.resolveRole("same-user", alice),
+        store.resolveRole("same-user", alice),
+        store.resolveRole("same-user", alice),
+      ]);
+      expect(roles).toEqual(["owner", "owner", "owner"]);
+      expect((await store.listAccess("same-user")).members).toHaveLength(1);
+      expect(harness.logs.filter((e) => e.event === "canvas-claimed")).toHaveLength(1);
+    });
+
+    it("AC-2: a signed-in non-member gets no role", async () => {
+      await harness.store().resolveRole("owned", alice);
+      expect(await harness.store().resolveRole("owned", mallory)).toBeNull();
+    });
+
+    it("AC-2: the owner row stores the verified email in lower case", async () => {
+      await harness.store().resolveRole("lower", bob);
+      const { members } = await harness.store().listAccess("lower");
+      expect(members).toEqual([
+        expect.objectContaining({ subject: "bob-sub", email: "bob@example.com", role: "owner" }),
+      ]);
+    });
+
+    it("AC-2: the owner row stores no unverified email", async () => {
+      await harness.store().resolveRole("unverified", { subject: "eve", email: "eve@x.io", emailVerified: false });
+      const { members } = await harness.store().listAccess("unverified");
+      expect(members[0]?.email).toBeNull();
+    });
+
+  });
+
+  describe("req-004-sharing", () => {
+    it("AC-1: an invite turns into membership only for a verified matching email", async () => {
+      const store = harness.store();
+      await store.resolveRole("shared", alice);
+      expect(await store.putInvite("shared", "BOB@example.com", "editor", alice.subject)).toEqual({
+        outcome: "invited",
+      });
+      expect((await store.listAccess("shared")).invites).toEqual([
+        expect.objectContaining({ email: "bob@example.com", role: "editor", invitedBy: "alice-sub" }),
+      ]);
+
+      expect(await store.resolveRole("shared", { ...bob, emailVerified: false })).toBeNull();
+      expect((await store.listAccess("shared")).invites).toHaveLength(1);
+
+      expect(await store.resolveRole("shared", bob)).toBe("editor");
+      const access = await store.listAccess("shared");
+      expect(access.invites).toEqual([]);
+      expect(access.members.map((m) => [m.subject, m.role])).toEqual([
+        ["alice-sub", "owner"],
+        ["bob-sub", "editor"],
+      ]);
+      expect(harness.logs).toContainEqual(
+        expect.objectContaining({ event: "invite-accepted", canvasId: "shared", subject: "bob-sub", role: "editor" }),
+      );
+      expect(JSON.stringify(harness.logs).toLowerCase()).not.toContain("bob@example.com");
+    });
+
+    it("AC-1: two simultaneous opens by an invited user both get the invited role", async () => {
+      const store = harness.store();
+      await store.resolveRole("invite-race", alice);
+      await store.putInvite("invite-race", "bob@example.com", "viewer", alice.subject);
+      const roles = await Promise.all([
+        store.resolveRole("invite-race", bob),
+        store.resolveRole("invite-race", bob),
+        store.resolveRole("invite-race", bob),
+      ]);
+      expect(roles).toEqual(["viewer", "viewer", "viewer"]);
+    });
+
+    it("AC-1: a second invite for the same email updates its role", async () => {
+      const store = harness.store();
+      await store.resolveRole("reinvite", alice);
+      await store.putInvite("reinvite", "carol@example.com", "editor", alice.subject);
+      await store.putInvite("reinvite", "carol@example.com", "viewer", alice.subject);
+      expect((await store.listAccess("reinvite")).invites.map((i) => i.role)).toEqual(["viewer"]);
+    });
+
+    it("AC-1: an invite for a member's email changes that member's role", async () => {
+      const store = harness.store();
+      await store.resolveRole("promote", alice);
+      await store.putInvite("promote", "bob@example.com", "viewer", alice.subject);
+      expect(await store.resolveRole("promote", bob)).toBe("viewer");
+      expect(await store.putInvite("promote", "Bob@Example.com", "editor", alice.subject)).toEqual({
+        outcome: "role-changed",
+        subject: "bob-sub",
+      });
+      expect(await store.resolveRole("promote", bob)).toBe("editor");
+      expect((await store.listAccess("promote")).invites).toEqual([]);
+    });
+
+    it("AC-3: an invite for the owner's email changes nothing", async () => {
+      const store = harness.store();
+      await store.resolveRole("self", alice);
+      expect(await store.putInvite("self", "alice@example.com", "viewer", alice.subject)).toEqual({
+        outcome: "is-owner",
+      });
+      expect(await store.resolveRole("self", alice)).toBe("owner");
+    });
+
+    it("AC-3: an invite on an unknown canvas reports not-found", async () => {
+      expect(await harness.store().putInvite("nowhere", "x@example.com", "editor", "a")).toEqual({
+        outcome: "not-found",
+      });
+    });
+
+    it("withdraws an invite", async () => {
+      const store = harness.store();
+      await store.resolveRole("withdraw", alice);
+      await store.putInvite("withdraw", "bob@example.com", "editor", alice.subject);
+      expect(await store.deleteInvite("withdraw", "BOB@example.com")).toBe(true);
+      expect(await store.deleteInvite("withdraw", "bob@example.com")).toBe(false);
+      expect(await store.resolveRole("withdraw", bob)).toBeNull();
+    });
+
+    it("AC-2: removes a member and refuses to remove the owner", async () => {
+      const store = harness.store();
+      await store.resolveRole("remove", alice);
+      await store.putInvite("remove", "bob@example.com", "editor", alice.subject);
+      await store.resolveRole("remove", bob);
+      expect(await store.removeMember("remove", "alice-sub")).toBe("is-owner");
+      expect(await store.removeMember("remove", "bob-sub")).toBe("removed");
+      expect(await store.removeMember("remove", "bob-sub")).toBe("not-found");
+      expect(await store.resolveRole("remove", bob)).toBeNull();
+      expect(await store.resolveRole("remove", alice)).toBe("owner");
+    });
+
+    if (harness.restart) {
+      const restart = harness.restart;
+      it("req-003 AC-3: an editor survives a restart", async () => {
+        await harness.store().resolveRole("durable-editor", alice);
+        await harness.store().putInvite("durable-editor", "bob@example.com", "editor", alice.subject);
+        expect(await harness.store().resolveRole("durable-editor", bob)).toBe("editor");
+        await restart();
+        expect(await harness.store().resolveRole("durable-editor", bob)).toBe("editor");
+        expect(await harness.store().resolveRole("durable-editor", alice)).toBe("owner");
+      });
+    }
+  });
+
+  if (harness.restart) {
+    const restart = harness.restart;
+    describe("req-003-canvas-owner: restart", () => {
+      it("AC-3: the owner survives a restart and a non-member stays refused", async () => {
+        await harness.store().resolveRole("durable", alice);
+        await restart();
+        expect(await harness.store().resolveRole("durable", alice)).toBe("owner");
+        expect(await harness.store().resolveRole("durable", mallory)).toBeNull();
+      });
+    });
+  }
+}
+
+describe("access store: memory", () => {
+  const logs: LogEvent[] = [];
+  let store: AccessStore;
+  beforeEach(() => {
+    logs.length = 0;
+    store = createMemoryAccessStore({ log: (event) => logs.push(event) });
+  });
+  accessContract({ store: () => store, logs });
+});
+
+describeWithDatabase("access store: postgres", () => {
+  const logs: LogEvent[] = [];
+  let storage: PostgresStorage;
+  let store: AccessStore;
+
+  async function open(): Promise<void> {
+    storage = createPostgresStorage({ databaseUrl: url, log: () => {} });
+    await storage.start();
+    // Open several connections up front so concurrent calls really overlap in the database.
+    await Promise.all(Array.from({ length: 4 }, () => storage.pool.query("select pg_sleep(0.02)")));
+    store = createPostgresAccessStore({ pool: storage.pool, log: (event) => logs.push(event) });
+  }
+
+  beforeEach(async () => {
+    logs.length = 0;
+    await resetDatabase(url);
+    await open();
+  });
+
+  afterEach(async () => {
+    await storage.stop();
+  });
+
+  accessContract({
+    store: () => store,
+    logs,
+    restart: async () => {
+      await storage.stop();
+      await open();
+    },
+  });
+});

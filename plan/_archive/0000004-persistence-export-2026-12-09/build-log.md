@@ -150,9 +150,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T05:35:23Z` |
-| End | `2026-12-09T05:35:35Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `12` |
+| End | `2026-12-09T05:44:46Z` |
+| Wall clock | `9` |
+| Wall clock (s) | `563` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -162,6 +162,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-corrections: 2. S-001 import batches, and the REQ-001 AC-3 event name. (2026-12-09T05:35:35Z)
 - Complete: P4 (2026-12-09T05:35:35Z)
 
+- P4 closed: 2026-12-09T05:44:46Z
 ---
 
 ## Summary
@@ -169,8 +170,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `24` |
-| Total wall clock (s) | `1465` |
+| Total wall clock | `33` |
+| Total wall clock (s) | `2016` |
 | Total agents spawned | `12` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `4` |
@@ -178,3 +179,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `2` |
 | Phases skipped | `none` |
+- CI duration: 17s (run 48237293630, 2026-12-09T05:48:51Z)
+- Merged: PR #5 (2026-12-09T05:44:46Z)

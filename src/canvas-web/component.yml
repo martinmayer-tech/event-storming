@@ -1,11 +1,11 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000004-persistence-export"
-version: "0.4.0"
+feature: "0000005-human-auth"
+version: "0.5.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
-summary: "Renders, pans, zooms, and edits one canvas in the browser."
+summary: "Signs a person in, then renders, pans, zooms, edits, and shares one canvas in the browser."
 systemContext: "The human client of the sync server."
 
 responsibilities:
@@ -16,15 +16,21 @@ responsibilities:
   - "Show connection status"
   - "Expose the zoom buttons and the zoom level readout"
   - "Export the canvas to a JSON file and import stickies from one, through board-model"
+  - "Sign the visitor in with the OIDC code flow and PKCE, renew the token silently, and sign out"
+  - "Pass the current access token to the Hocuspocus provider"
+  - "Show the access message, the View only badge, and the read-only page for a viewer"
+  - "Show the Share panel, with invite, withdraw, and remove for the owner"
 
 exceptions:
   - "Owning canvas data"
   - "Server-side checks"
+  - "User accounts and passwords"
 
 purpose:
   notResponsibleFor:
     - "Owning canvas data"
-    - "Server-side checks"
+    - "Server-side checks, including the role checks the sync server enforces"
+    - "User accounts and passwords, which Keycloak owns"
 
 stack:
   language: "typescript"
@@ -42,11 +48,17 @@ stack:
   ci: "github-actions"
 
 contract:
-  apiSpec: "plan/_archive/0000001-walking-skeleton-2026-12-09/openapi-spec.yaml"
+  apiSpec: "src/sync-server/docs/openapi.yaml"
   inputs:
     - name: "/c/{canvasId}"
       type: "http"
-      description: "Browser route that opens one canvas. Other paths move to /c/{random UUID}. The query flag ?perf=1 turns on canvas-render measures."
+      description: "Browser route that opens one canvas after sign-in. Other paths move to /c/{random UUID}. The query flag ?perf=1 turns on canvas-render measures."
+    - name: "/auth/callback"
+      type: "http"
+      description: "OIDC redirect URI. Completes the code flow and returns to the requested path through safeReturnPath."
+    - name: "Provider scope and refusal"
+      type: "event"
+      description: "The scope readonly or read-write, or a refusal reason forbidden, invalid-token, or origin. Any other reason maps to unknown."
     - name: "Canvas document updates"
       type: "event"
       description: "Yjs updates from other clients through the Hocuspocus provider. The page re-renders on each."
@@ -59,7 +71,13 @@ contract:
       description: "Browser download of the canvas JSON file after a click on Export JSON. Built in the browser. The server gains no endpoint."
     - name: "Hocuspocus WebSocket"
       type: "http"
-      description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234. Sends sticky adds, edits, moves, and deletes made through board-model. A drag sends one write, on pointer up."
+      description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234, with the current access token. Sends sticky adds, edits, moves, and deletes made through board-model. A drag sends one write, on pointer up."
+    - name: "Sharing API calls"
+      type: "http"
+      description: "GET members, PUT and DELETE invites, and DELETE members under VITE_API_URL/api/v1, with a bearer token."
+    - name: "OIDC requests"
+      type: "http"
+      description: "Authorisation, token, silent renewal, and end-session requests to VITE_OIDC_AUTHORITY with client VITE_OIDC_CLIENT_ID."
     - name: "canvas-render measure"
       type: "event"
       description: "Performance measure per render, recorded only with ?perf=1. The e2e performance suites read it."
@@ -84,12 +102,14 @@ scope:
     - "Add, edit, move, and delete stickies through board-model"
     - "Show connection status"
     - "Export and import the canvas as JSON (ADR-0012)"
+    - "Sign-in, silent renewal, and sign-out (ADR-0013)"
+    - "Access messages, the viewer interface, and the Share panel (ADR-0014, ADR-0015)"
   outOfScope:
     - "Shared or saved view, and a minimap (ADR-0008)"
     - "Presence and history (roadmap row 9)"
+    - "Invitation emails and ownership transfer"
   deferred:
     - "Keyboard pan and zoom on the canvas itself (roadmap row 11)"
-    - "Sign-in (roadmap row 5)"
     - "Offline merge and latency targets (roadmap row 6)"
 
 risk:
@@ -101,12 +121,15 @@ risk:
     - "CW-R2: sticky text from other clients renders as text only"
     - "CW-R3: culling bookkeeping costs more than it saves on a small map (ADR-0008)"
     - "CW-R4: import skips a sticky whose id the canvas holds, so an edited file never changes a sticky"
+    - "CW-R5: the access token sits in session storage"
+    - "CW-R6: a modified client can still send viewer updates, which the server drops"
+    - "CW-R7: no sign-in while Keycloak stays out of reach"
 
 quality:
   testCoverage:
-    unit: 34
+    unit: 72
     integration: 0
-    e2e: 1
+    e2e: 16
   techDebt: []
   quirks:
     - "Q-1: the scene stays empty when PixiJS fails, the zoom buttons stay disabled, and the DOM list remains"
@@ -121,15 +144,20 @@ quality:
     - "Q-10: the view is local and resets on reload"
     - "Q-11: the zoom readout uses role note, not status"
     - "Q-12: the import message adds a second status element, hidden until an import succeeds, so tests filter by text"
+    - "Q-13: the page offers no edit, import, or drag until the server answers"
+    - "Q-14: every member sees the Share panel, with controls for the owner only"
+    - "Q-15: after a refusal other than invalid-token, the page stops reconnecting until a reload"
+    - "Q-16: the access message replaces the whole canvas, including export"
+    - "Q-17: a token expiry or an access change closes the whole WebSocket, and the provider reconnects"
 
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "greenfield"
-  domainKnowledgePath: "plan/_archive/0000001-walking-skeleton-2026-12-09"
+  domainKnowledgePath: "plan/current"
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T05:25:00Z"
+  updatedAt: "2026-12-09T06:24:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

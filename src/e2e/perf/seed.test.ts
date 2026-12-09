@@ -1,6 +1,7 @@
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { listStickies, STICKY_KINDS } from "@event-storming/board-model";
 import { createSyncServer } from "@event-storming/sync-server";
+import { createTestKeys, TEST_ORIGIN, type TestKeys } from "@event-storming/sync-server/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { seedCanvas } from "./seed";
 
@@ -8,9 +9,17 @@ type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 
 describe("REQ-004 seed script", () => {
   let server: SyncServer;
+  let keys: TestKeys;
+  const token = () => keys.sign({ sub: "alice" });
 
   beforeAll(async () => {
-    server = await createSyncServer({ port: 0, logger: () => {} });
+    keys = await createTestKeys();
+    server = await createSyncServer({
+      port: 0,
+      logger: () => {},
+      auth: { verifier: keys.verifier },
+      allowedOrigins: [TEST_ORIGIN],
+    });
   });
 
   afterAll(async () => {
@@ -19,7 +28,7 @@ describe("REQ-004 seed script", () => {
 
   it("AC-1: writes 2,000 stickies with 250 of each kind", async () => {
     // The server keeps no storage, so a second client holds the canvas open while the seeder leaves.
-    const reader = new HocuspocusProvider({ url: server.url, name: "perf-seed-test" });
+    const reader = new HocuspocusProvider({ url: server.url, name: "perf-seed-test", token });
     try {
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error("reader did not sync")), 10000);
@@ -36,6 +45,7 @@ describe("REQ-004 seed script", () => {
         canvasId: "perf-seed-test",
         count: 2000,
         columns: 50,
+        token,
       });
       console.log(`seed time ms: ${Math.round(performance.now() - started)}`);
       await vi.waitFor(() => expect(listStickies(reader.document)).toHaveLength(2000), 10000);

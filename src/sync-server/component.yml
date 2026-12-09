@@ -1,11 +1,11 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000004-persistence-export"
-version: "0.4.0"
+feature: "0000005-human-auth"
+version: "0.5.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
-summary: "Relays canvas documents between clients and stores each one in PostgreSQL."
+summary: "Relays canvas documents between signed-in members, stores each one in PostgreSQL, and controls access to it."
 systemContext: "The Hocuspocus hub between canvas-web clients and, later, agents."
 
 responsibilities:
@@ -14,13 +14,21 @@ responsibilities:
   - "Serve GET /health"
   - "Store each canvas document in PostgreSQL and load it on first use"
   - "Apply the SQL migrations at start-up"
+  - "Check the access token of each connection and API call, and close a connection at token expiry"
+  - "Check the Origin header against ALLOWED_ORIGINS"
+  - "Own canvas ownership, membership, and invites, and open viewers read-only"
+  - "Serve the sharing API under /api/v1"
 
 exceptions:
   - "Rendering"
+  - "Sign-in pages and user accounts"
+  - "Invitation emails"
 
 purpose:
   notResponsibleFor:
     - "Rendering"
+    - "Sign-in pages and user accounts, which Keycloak owns"
+    - "Invitation emails"
 
 stack:
   language: "typescript"
@@ -38,21 +46,42 @@ stack:
   ci: "github-actions"
 
 contract:
-  apiSpec: "plan/_archive/0000001-walking-skeleton-2026-12-09/openapi-spec.yaml"
+  apiSpec: "src/sync-server/docs/openapi.yaml"
   inputs:
     - name: "GET /health"
       type: "http"
       description: "Answers 200 with {\"status\":\"ok\"}."
     - name: "Hocuspocus WebSocket"
       type: "http"
-      description: "WebSocket upgrade on port 1234. Yjs sync by document name. The name is the canvas id and must match ^[a-z0-9-]{1,64}$. Messages over 1 MiB close the socket."
+      description: "WebSocket upgrade on port 1234. Yjs sync by document name. The name is the canvas id and must match ^[a-z0-9-]{1,64}$. Messages over 1 MiB close the socket. The Origin header must be absent or listed in ALLOWED_ORIGINS. The provider token must be a valid access token, and the caller must hold a role on the canvas."
+    - name: "GET /api/v1/canvases/{canvasId}/members"
+      type: "http"
+      description: "Any member reads the caller's role, the members, and the pending invites. Bearer token required."
+    - name: "PUT /api/v1/canvases/{canvasId}/invites/{email}"
+      type: "http"
+      description: "The owner invites an email as editor or viewer, or changes the role of the member with that email. JSON body of at most 4096 bytes."
+    - name: "DELETE /api/v1/canvases/{canvasId}/invites/{email}"
+      type: "http"
+      description: "The owner withdraws an invite."
+    - name: "DELETE /api/v1/canvases/{canvasId}/members/{subject}"
+      type: "http"
+      description: "The owner removes a member. Removal of the owner answers 409."
   outputs:
     - name: "Canvas document updates"
       type: "event"
       description: "Relays each Yjs update to every other client on the same canvas."
     - name: "Connection log"
       type: "event"
-      description: "JSON lines on stdout with event connected, disconnected, or rejected."
+      description: "JSON lines on stdout with event connected, disconnected, rejected (reason invalid-canvas-id, origin, invalid-token, storage-error, or forbidden), auth-error, token-expired, or connection-closed. Lines carry no token and no email address."
+    - name: "Access log"
+      type: "event"
+      description: "JSON lines on stdout with event canvas-claimed, invite-accepted, invite-added, invite-removed, role-changed, member-removed, or api-error. Lines carry the canvas id and a subject, never an email address."
+    - name: "Sharing API answers"
+      type: "http"
+      description: "JSON bodies per src/sync-server/docs/openapi.yaml. Errors carry {\"error\": code} with status 400, 401, 403, 404, 409, or 500. CORS headers go to listed origins only."
+    - name: "WebSocket close 4401"
+      type: "event"
+      description: "The server closes the whole WebSocket with code 4401 at token expiry (reason token-expired) and after a role change or removal (reason access-changed). The provider reconnects."
     - name: "Storage log"
       type: "event"
       description: "JSON lines on stdout with event migrations-applied, canvas-loaded, canvas-stored, or storage-error. Lines carry no connection string and no sticky text."
@@ -70,7 +99,10 @@ data:
   tables:
     - "canvas_documents"
     - "schema_migrations"
-  schemaVersion: "0.4.0"
+    - "canvases"
+    - "canvas_members"
+    - "canvas_invites"
+  schemaVersion: "0.5.0"
   migrationPath: "src/sync-server/docs/migrations/"
 
 scope:
@@ -79,46 +111,63 @@ scope:
     - "Check canvas ids and cap message size"
     - "Serve GET /health"
     - "Store canvases in PostgreSQL with SQL migrations (ADR-0011)"
+    - "Check access tokens and close connections at expiry (ADR-0013)"
+    - "Canvas ownership, membership, invites, and read-only viewers (ADR-0014)"
+    - "The sharing API and the origin allowlist (ADR-0015)"
   outOfScope:
     - "Rendering and client code"
     - "Agent API and MCP (roadmap rows 7 and 8)"
+    - "Invitation emails and ownership transfer"
+    - "User accounts and sign-in pages"
   deferred:
     - "Server-side validation of each Yjs update (backlog 0000013)"
-    - "Sign-in and access control (roadmap row 5)"
     - "Latency and scale targets (roadmap row 6)"
+    - "Agent tokens (roadmap row 7)"
 
 risk:
   level: "medium"
   items:
-    - "R-003: no sign-in until roadmap row 5"
     - "R-004: large messages, capped at 1 MiB"
     - "SS-R1: a crash can lose up to 2 s of edits, and clients resend them on reconnect"
     - "SS-R2: the server does not check document content"
     - "SS-R3: two hook workarounds depend on Hocuspocus internals"
     - "SS-R4: PostgreSQL adds a start-up dependency and a failure point"
     - "SS-R5: each store writes the full Yjs state"
+    - "SS-R6: the test realm holds fixed passwords in the repository"
+    - "SS-R7: a canvas has one owner and no ownership transfer"
+    - "SS-R8: a key set out of reach refuses every connection"
+    - "SS-R9: the server drops viewer updates without telling the client"
+    - "SS-R10: a session revoked at Keycloak keeps its connections until the token expires"
+    - "SS-R11: the access tables hold email addresses"
 
 quality:
   testCoverage:
-    unit: 1
-    integration: 15
-    e2e: 1
+    unit: 27
+    integration: 67
+    e2e: 16
   techDebt: []
   quirks:
     - "Q-1: onRequest answers /health, then throws null so Hocuspocus skips its default response"
-    - "Q-2: onConnect throws an object without message, so Hocuspocus denies the document with no stack trace"
+    - "Q-2: onConnect and onAuthenticate throw objects without message, so Hocuspocus denies the document with no stack trace"
     - "Q-3: stopOnSignals is false, so src/main.ts owns SIGINT and SIGTERM"
     - "Q-4: storage errors log the error code only, because the message can hold the connection string"
     - "Q-5: the database tests skip without TEST_DATABASE_URL, and throw when CI exists"
+    - "Q-6: stop() closes the pool after server.destroy()"
+    - "Q-7: token expiry and closeConnections close the whole WebSocket with code 4401, so the provider reconnects"
+    - "Q-8: a viewer's connection reports the scope readonly"
+    - "Q-9: a known API path with the wrong method answers 404"
+    - "Q-10: Member.email can hold null"
+    - "Q-11: an API call never claims a canvas or accepts an invite"
+    - "Q-12: test files run one at a time (fileParallelism false)"
 
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "greenfield"
-  domainKnowledgePath: "plan/_archive/0000001-walking-skeleton-2026-12-09"
+  domainKnowledgePath: "plan/current"
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T05:25:00Z"
+  updatedAt: "2026-12-09T06:22:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

@@ -2,7 +2,7 @@
 
 **Feature:** Persistence and JSON exchange
 **Version:** 0.4.0
-**PR:** pending
+**PR:** [#5](https://github.com/martinmayer-tech/event-storming/pull/5)
 
 ## What changed
 

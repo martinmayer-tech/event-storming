@@ -11,6 +11,8 @@ export interface PostgresStorageOptions {
 
 export interface PostgresStorage {
   extension: Database;
+  /** The shared pool, for other stores on the same database such as the access store. */
+  pool: pg.Pool;
   start: () => Promise<void>;
   stop: () => Promise<void>;
 }
@@ -69,6 +71,7 @@ export function createPostgresStorage(options: PostgresStorageOptions): Postgres
 
   return {
     extension,
+    pool,
     async start() {
       try {
         await applyMigrations(pool, MIGRATIONS_DIR, log);

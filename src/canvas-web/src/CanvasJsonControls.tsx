@@ -12,6 +12,8 @@ import type * as Y from "yjs";
 type CanvasJsonControlsProps = {
   doc: Y.Doc;
   canvasId: string;
+  /** A viewer exports but never imports. */
+  readOnly?: boolean;
 };
 
 type Message = { kind: "status" | "alert"; text: string };
@@ -25,7 +27,11 @@ function failure(reason: string): Message {
 }
 
 /** The buttons that save the canvas to a JSON file and load stickies from one. */
-export function CanvasJsonControls({ doc, canvasId }: CanvasJsonControlsProps) {
+export function CanvasJsonControls({
+  doc,
+  canvasId,
+  readOnly = false,
+}: CanvasJsonControlsProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<Message | null>(null);
 
@@ -41,7 +47,9 @@ export function CanvasJsonControls({ doc, canvasId }: CanvasJsonControlsProps) {
     URL.revokeObjectURL(url);
   }
 
-  async function handleFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+  async function handleFile(
+    event: ChangeEvent<HTMLInputElement>,
+  ): Promise<void> {
     const input = event.target;
     const file = input.files?.[0];
     setMessage(null);
@@ -80,18 +88,22 @@ export function CanvasJsonControls({ doc, canvasId }: CanvasJsonControlsProps) {
       <button type="button" onClick={handleExport}>
         Export JSON
       </button>
-      <button type="button" onClick={() => fileInput.current?.click()}>
-        Import JSON
-      </button>
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".json,application/json"
-        aria-label="Canvas JSON file"
-        className="visually-hidden"
-        tabIndex={-1}
-        onChange={(event) => void handleFile(event)}
-      />
+      {!readOnly && (
+        <>
+          <button type="button" onClick={() => fileInput.current?.click()}>
+            Import JSON
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            aria-label="Canvas JSON file"
+            className="visually-hidden"
+            tabIndex={-1}
+            onChange={(event) => void handleFile(event)}
+          />
+        </>
+      )}
       <p
         role="status"
         aria-live="polite"

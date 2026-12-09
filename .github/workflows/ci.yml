@@ -62,6 +62,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium
+      - name: Start Keycloak with the test realm
+        run: docker compose up -d --wait keycloak
       - run: pnpm test:e2e
         env:
           CI: "true"
@@ -71,6 +73,8 @@ jobs:
           name: playwright-report
           path: src/e2e/playwright-report
           retention-days: 7
+      - if: always()
+        run: docker compose down
 
   perf:
     name: Performance gate
@@ -86,6 +90,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium
+      - name: Start Keycloak with the test realm
+        run: docker compose up -d --wait keycloak
       - run: pnpm perf:ci
         env:
           CI: "true"
@@ -95,6 +101,8 @@ jobs:
           name: perf-report
           path: src/e2e/perf-report
           retention-days: 14
+      - if: always()
+        run: docker compose down
 
   compose:
     name: Docker Compose build

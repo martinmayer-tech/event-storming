@@ -1,8 +1,8 @@
 ---
 title: "Interface Contract: Canvas Web"
-summary: "The routes, settings, page contract, view controls, and modules of the canvas page."
+summary: "The routes, sign-in, settings, page contract, access states, view controls, and modules of the canvas page."
 status: "active"
-version: "0.4.0"
+version: "0.5.0"
 ---
 # Interface Contract - Canvas Web
 
@@ -14,15 +14,33 @@ version: "0.4.0"
 | Path | Behaviour |
 |------|-----------|
 | `/c/{canvasId}` | Opens that canvas when the id matches `^[a-z0-9-]{1,64}$` |
+| `/auth/callback` | Completes the sign-in, then replaces the URL with the path the visitor asked for |
 | `/` or any other path | Replaces the URL with `/c/{random UUID}` through `history.replaceState` and opens that canvas |
 
+Every route needs a signed-in user. A visitor with no session, or with an expired access token, goes to the Keycloak sign-in page first.
+
 nginx sends every path to `index.html`.
+
+## Sign-in
+
+`src/auth.ts` and `src/oidcClient.ts` run the OpenID Connect sign-in with `oidc-client-ts` 3.5.0 (ADR-0013).
+
+- The flow is the authorisation code flow with PKCE, with scope `openid profile email`.
+- The redirect URI is `{page origin}/auth/callback`. The post-sign-out URI is `{page origin}/`.
+- `oidc-client-ts` keeps the user in session storage, so the session ends with the tab.
+- `automaticSilentRenew` renews the access token before expiry. `getAccessToken()` always returns the latest token.
+- The sign-in carries the requested path and query as its `state`. After the callback, `safeReturnPath` accepts only a path that starts with one `/`. It turns a path under `/auth/callback` into `/`.
+- A failed callback shows "Sign-in failed." with a **Sign in again** link to `/`. Any other start-up failure shows "The app could not start." with the same link.
+- **Sign out** calls the end-session endpoint. Keycloak then sends the browser back to `/`, which asks for sign-in again.
 
 ## Settings
 
 | Setting | When read | Default |
 |---------|-----------|---------|
 | `VITE_SYNC_URL` | Build time | `ws://{page hostname}:1234` when empty |
+| `VITE_OIDC_AUTHORITY` | Build time | `http://localhost:8080/realms/eventstorming` when empty |
+| `VITE_OIDC_CLIENT_ID` | Build time | `canvas-web` when empty |
+| `VITE_API_URL` | Build time | The HTTP origin of `VITE_SYNC_URL` when empty, such as `http://localhost:1234` |
 | `perf` query parameter | Each page load | Off. The value `1` turns on frame timing. |
 
 ## Page contract
@@ -31,8 +49,12 @@ The end-to-end suite and assistive technology rely on these elements.
 
 | Element | Role or label | Content |
 |---------|---------------|---------|
+| User menu | `nav`, label "Account", test id `user-menu` | The `preferred_username` claim, cut at 64 characters, then a "Sign out" button |
 | Heading | `h1` | The canvas id |
 | Status line | role `status` | "Connected" or "Disconnected" |
+| View-only badge | text "View only" | Shows only to a viewer |
+| Access message | role `alert`, class `access-message` | Replaces the whole canvas when the sync server refuses the connection. See "Access states". |
+| Sharing | `section`, label "Sharing" | A "Share" button with `aria-expanded`. It shows once the server grants access. See "Share panel". |
 | Palette | `select`, label "Sticky kind" | The eight kind names in legend order. It starts on "Domain event". |
 | Text box | label "Sticky text" | Up to 500 characters (`maxLength`) |
 | Button | "Add sticky" | Adds a sticky of the selected kind with the text box value, then clears the box |
@@ -57,6 +79,39 @@ The end-to-end suite and assistive technology rely on these elements.
 | Scene | `aria-hidden` | The PixiJS canvas. A primary-button drag on a sticky moves it. A primary-button drag on empty canvas pans the view. |
 
 The edit form closes when its sticky goes, in this client or another.
+
+## Access states
+
+`connectCanvas` reports a `CanvasAccess` value that follows the provider's answer.
+
+| State | Source | Page |
+|-------|--------|------|
+| `pending` | Before the server answers | The page offers no edit, import, or drag |
+| `granted`, `readOnly: false` | The scope `read-write` | The full page |
+| `granted`, `readOnly: true` | The scope `readonly` | The "View only" badge. No add form, no "Edit" or "Delete" buttons, no "Import JSON", and no drag. "Export JSON" stays. |
+| `denied` | The refusal reason | The heading and the access message only |
+
+| Reason | Access message |
+|--------|----------------|
+| `forbidden` | "You do not have access to this canvas. Ask its owner to share it with you." |
+| `invalid-token` | "Your sign-in has expired. Reload the page to sign in again." |
+| `origin` | "The sync server does not accept this web address." |
+| Any other reason (`unknown`) | "The sync server refused the connection." |
+
+The page maps any reason outside the first three to `unknown`, so server text never reaches the page. After `forbidden`, `origin`, or `unknown`, the provider disconnects and stays off until a reload. After `invalid-token`, it keeps trying with the current token.
+
+## Share panel
+
+`SharePanel` calls the sharing API through `createShareApi` with the current access token as a bearer token.
+
+- "Share" opens the panel and loads the member list with `GET /api/v1/canvases/{canvasId}/members`.
+- The "Members" list shows each member's email, or the subject when the email is null, and the role.
+- The "Pending invites" list shows each invite's email and "{role}, invited". It shows only when an invite exists.
+- The owner also sees a form with "Email" (at most 254 characters), "Role" ("Editor" or "Viewer"), and "Invite". The page trims and lower-cases the email.
+- The owner sees "Remove {name}" on each member except the owner, and "Withdraw {email}" on each invite.
+- An editor or a viewer sees both lists with no controls.
+- A refused call shows "The server refused the change ({status})." in a role `alert` line. A network failure shows "The server could not be reached."
+- After each change the panel reloads the list.
 
 ## Canvas file
 
@@ -111,15 +166,25 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 
 ## Network
 
-`connectCanvas` opens one Hocuspocus provider per page. The document name is the canvas id.
+`connectCanvas` opens one Hocuspocus provider per page. The document name is the canvas id. The provider calls `getToken` on each connect, so a reconnect sends the renewed token.
+
+The sharing API runs on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`.
 
 ## Modules
 
 | Export | File | Contract |
 |--------|------|----------|
-| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId` and `session`. Renders the page contract and holds the scale and the view controls. |
+| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, and optional `shareApi`. Renders the page contract, the access states, and the view controls. |
+| `UserMenu` | `src/UserMenu.tsx` | Prop `session` (`AuthSession`). Renders the "Account" menu. |
+| `SharePanel` | `src/SharePanel.tsx` | Prop `api` (`ShareApi`). Renders the "Sharing" section. |
+| `startAuth(client, location, replacePath, now?)` | `src/auth.ts` | Resolves an `AuthSession` (`username`, `getAccessToken()`, `signOut()`), or null when the page leaves for the identity provider. Throws `SignInError` when the callback fails. |
+| `safeReturnPath(value)`, `displayName(username)`, `CALLBACK_PATH` | `src/auth.ts` | The return path check, the 64-character name cut, and `/auth/callback` |
+| `IdentityClient`, `AuthUser`, `AuthSession` | `src/auth.ts` | The seam between `startAuth` and `oidc-client-ts`. Tests stub `IdentityClient`. |
+| `createOidcClient(config)` | `src/oidcClient.ts` | Config `authority`, `clientId`, and `origin`. Returns an `IdentityClient` on a `UserManager`. |
+| `createShareApi(baseUrl, canvasId, getToken, doFetch?)` | `src/shareApi.ts` | Returns a `ShareApi` with `listAccess`, `putInvite`, `deleteInvite`, and `removeMember`. Throws `ShareApiError` with the status on a refused call. |
+| `apiBaseFromSyncUrl(syncUrl)` | `src/shareApi.ts` | Turns `ws:` into `http:` and `wss:` into `https:`, and keeps the origin |
 | `StickyScene` | `src/StickyScene.tsx` | Props `stickies`, optional `onMove(id, position)`, optional `onViewReady(controls)`, and optional `onScaleChange(scale)`. Draws each sticky in its kind style with PixiJS, applies the view, and culls. `onViewReady` gets `SceneControls` (`zoomBy(factor)`, `reset()`) once the scene runs, and `null` when it stops. `onScaleChange` gets the scale at the start and after each change. |
-| `CanvasJsonControls` | `src/CanvasJsonControls.tsx` | Props `doc` and `canvasId`. Renders the "Canvas file" group, runs export and import, and shows the status or alert. |
+| `CanvasJsonControls` | `src/CanvasJsonControls.tsx` | Props `doc`, `canvasId`, and optional `readOnly`. Renders the "Canvas file" group, runs export and import, and shows the status or alert. With `readOnly` it offers export only. |
 | `ZoomControls` | `src/ZoomControls.tsx` | Props `scale`, `ready`, `onZoomIn`, `onZoomOut`, and `onReset`. Renders the "Zoom" group and the "Zoom level" output. Buttons stay disabled while `ready` is false. |
 | `viewport` functions | `src/viewport.ts` | `screenToWorld`, `worldToScreen`, `panBy`, `zoomAt`, and `visibleRect`. Constants `MIN_SCALE` (0.1), `MAX_SCALE` (4), and `DEFAULT_VIEWPORT`. No PixiJS or DOM dependency. |
 | `isVisible`, `labelsVisible`, `CULL_MARGIN`, `LABEL_MIN_SCALE` | `src/sceneCulling.ts` | `isVisible(rect, bounds, scale)` tests overlap with a margin of 100 screen pixels. `labelsVisible(scale)` is true at or above 0.5. No PixiJS dependency. |
@@ -130,5 +195,7 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 | `STICKY_STYLES` | `src/stickyStyles.ts` | `Record<StickyKind, StickyStyle>` in legend order. `StickyStyle` holds `name`, `fill`, `width`, `height`, and `rotation` in degrees. |
 | `STICKY_TEXT_COLOUR` | `src/stickyStyles.ts` | `"#1a1a1a"` |
 | `styleForKind(kind)` | `src/stickyStyles.ts` | Returns the style of a kind id. Any other value returns the domain-event style. |
-| `connectCanvas(canvasId, url)` | `src/session.ts` | Returns a `CanvasSession`: `doc`, `status`, `onStatus(listener)`, and `destroy()` |
+| `connectCanvas(canvasId, url, getToken)` | `src/session.ts` | Returns a `CanvasSession`: `doc`, `status`, `access`, `onStatus(listener)`, `onAccess(listener)`, and `destroy()` |
+| `accessFromScope(scope)`, `accessFromFailure(reason)` | `src/session.ts` | Turn the provider's answer into a `CanvasAccess` value |
 | `ConnectionStatus` | `src/session.ts` | `"connected"` or `"disconnected"` |
+| `CanvasAccess`, `DenialReason` | `src/session.ts` | See "Access states" |

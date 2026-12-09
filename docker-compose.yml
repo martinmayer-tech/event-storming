@@ -15,16 +15,48 @@ services:
       retries: 10
     restart: unless-stopped
 
+  keycloak:
+    # Test identity provider only (ADR-0013). The realm file holds test users with known passwords.
+    image: keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HOSTNAME: http://localhost:8080
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./deploy/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
   sync-server:
     build:
       context: .
       dockerfile: src/sync-server/Dockerfile
     environment:
       DATABASE_URL: postgres://eventstorming:${POSTGRES_PASSWORD:-eventstorming}@postgres:5432/eventstorming
+      OIDC_ISSUER: http://localhost:8080/realms/eventstorming
+      OIDC_AUDIENCE: sync-server
+      OIDC_JWKS_URL: http://keycloak:8080/realms/eventstorming/protocol/openid-connect/certs
+      ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
     ports:
       - "127.0.0.1:1234:1234"
     depends_on:
       postgres:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
     restart: unless-stopped
 

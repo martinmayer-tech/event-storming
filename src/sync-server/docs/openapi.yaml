@@ -1,0 +1,317 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: sync-server
+  version: 0.5.0
+  description: |
+    HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
+    The sharing API lives under `/api/v1` and runs inside the Hocuspocus `onRequest` hook (ADR-0015).
+
+    Authentication: every `/api/v1` call needs an OpenID Connect access token from Keycloak in an
+    `Authorization: Bearer` header. The server checks the signature, issuer, audience `sync-server`,
+    and expiry (ADR-0013). A missing or invalid token returns 401.
+
+    Roles: a canvas has one owner and any number of editors and viewers (ADR-0014). Any member reads
+    the member list. Only the owner changes it.
+
+    Request bodies: JSON only, at most 4096 bytes. A larger body returns 400.
+
+    A known path called with another method returns 404 `not-found`. A store failure
+    returns 500 `{"error":"server-error"}` on any route.
+
+    CORS and origins: `ALLOWED_ORIGINS` holds a comma-separated list of web origins.
+    A request whose `Origin` header lists no allowed origin returns 403 before any token check.
+    A request from an allowed origin gets `Access-Control-Allow-Origin` set to that origin and
+    `Vary: Origin`. A preflight `OPTIONS` request from an allowed origin returns 204 with
+    `Access-Control-Allow-Methods: GET, PUT, DELETE`, `Access-Control-Allow-Headers: Authorization, Content-Type`,
+    and `Access-Control-Max-Age: 600`. A request with no `Origin` header passes the origin check,
+    so Node clients and tests work, but it still needs a token. The same list guards the WebSocket upgrade.
+servers:
+  - url: http://localhost:1234
+    description: Local sync server from Docker Compose or `pnpm dev`
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness of the sync server
+      security: []
+      responses:
+        "200":
+          description: The server is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status:
+                    type: string
+                    const: ok
+  /api/v1/canvases/{canvasId}/members:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listCanvasMembers
+      summary: List the members and pending invites of a canvas
+      description: Any member calls this. The response names the caller's own role and shows pending invites to every member.
+      responses:
+        "200":
+          description: The members and pending invites of the canvas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/canvases/{canvasId}/invites/{email}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/Email"
+    put:
+      operationId: putCanvasInvite
+      summary: Share a canvas by email, or change a member's role
+      description: |
+        Owner only. The server compares the email with the verified email of each current member, case-insensitively.
+        On a match it changes that member's role and closes the member's open connections, which then reconnect
+        with the new role. Otherwise it creates the invite or updates its role. An invite turns into membership
+        when a user with that verified email opens the canvas. The owner's own email returns 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteRequest"
+      responses:
+        "200":
+          description: The member with the new role, or the created or updated invite.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteCanvasInvite
+      summary: Withdraw a pending invite
+      description: Owner only.
+      responses:
+        "204":
+          description: The server removed the invite.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/canvases/{canvasId}/members/{subject}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - name: subject
+        in: path
+        required: true
+        description: The OIDC `sub` claim of the member.
+        schema:
+          $ref: "#/components/schemas/Subject"
+    delete:
+      operationId: deleteCanvasMember
+      summary: Remove a member from a canvas
+      description: Owner only. The server closes the member's open connections within 1 s.
+      responses:
+        "204":
+          description: The server removed the member.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Keycloak access token with audience `sync-server`.
+  parameters:
+    CanvasId:
+      name: canvasId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/CanvasId"
+    Email:
+      name: email
+      in: path
+      required: true
+      description: Email address of the invitee or member, percent-encoded. The server compares it in lower case.
+      schema:
+        $ref: "#/components/schemas/Email"
+  schemas:
+    CanvasId:
+      type: string
+      pattern: "^[a-z0-9-]{1,64}$"
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+    Subject:
+      type: string
+      minLength: 1
+      maxLength: 255
+    Role:
+      type: string
+      enum: [owner, editor, viewer]
+    SharedRole:
+      type: string
+      enum: [editor, viewer]
+    Member:
+      type: object
+      required: [subject, email, role]
+      additionalProperties: false
+      properties:
+        subject:
+          $ref: "#/components/schemas/Subject"
+        email:
+          description: Null when the member's token carried no verified email.
+          oneOf:
+            - $ref: "#/components/schemas/Email"
+            - type: "null"
+        role:
+          $ref: "#/components/schemas/Role"
+    Invite:
+      type: object
+      required: [email, role, invitedAt]
+      additionalProperties: false
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        role:
+          $ref: "#/components/schemas/SharedRole"
+        invitedAt:
+          type: string
+          format: date-time
+    MemberList:
+      type: object
+      required: [canvasId, role, members, invites]
+      additionalProperties: false
+      properties:
+        canvasId:
+          $ref: "#/components/schemas/CanvasId"
+        role:
+          description: The caller's own role on the canvas.
+          $ref: "#/components/schemas/Role"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+        invites:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invite"
+    InviteRequest:
+      type: object
+      required: [role]
+      additionalProperties: false
+      properties:
+        role:
+          $ref: "#/components/schemas/SharedRole"
+    MemberResult:
+      type: object
+      required: [kind, subject, email, role]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          const: member
+        subject:
+          $ref: "#/components/schemas/Subject"
+        email:
+          $ref: "#/components/schemas/Email"
+        role:
+          $ref: "#/components/schemas/SharedRole"
+    InviteResult:
+      type: object
+      required: [kind, email, role, invitedAt]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          const: invite
+        email:
+          $ref: "#/components/schemas/Email"
+        role:
+          $ref: "#/components/schemas/SharedRole"
+        invitedAt:
+          type: string
+          format: date-time
+    ShareResult:
+      oneOf:
+        - $ref: "#/components/schemas/MemberResult"
+        - $ref: "#/components/schemas/InviteResult"
+      discriminator:
+        propertyName: kind
+        mapping:
+          member: "#/components/schemas/MemberResult"
+          invite: "#/components/schemas/InviteResult"
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+          description: A short machine-readable reason, such as `invalid-token` or `not-owner`.
+  responses:
+    BadRequest:
+      description: A malformed canvas id, email, or subject, a body that is not valid JSON, a body over 4096 bytes, or an unknown role.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: A missing, malformed, forged, or expired access token, or a token with the wrong issuer or audience.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: The request came from an origin outside `ALLOWED_ORIGINS`, the caller is not a member, or the caller is not the owner.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: The canvas has no owner yet, or the invite or member does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: The target is the canvas owner. The owner cannot leave the canvas or change their own role.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

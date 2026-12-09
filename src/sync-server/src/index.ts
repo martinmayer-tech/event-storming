@@ -1,5 +1,35 @@
-import { Server } from "@hocuspocus/server";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { Server, type Connection } from "@hocuspocus/server";
+import {
+  createMemoryAccessStore,
+  createPostgresAccessStore,
+  type AccessStore,
+  type Role,
+} from "./access";
+import { createApiHandler } from "./api";
+import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createPostgresStorage } from "./storage";
+
+export {
+  createMemoryAccessStore,
+  createPostgresAccessStore,
+  type AccessStore,
+  type AccessUser,
+  type CanvasAccess,
+  type Invite,
+  type InviteRole,
+  type Member,
+  type PutInviteResult,
+  type RemoveMemberResult,
+  type Role,
+} from "./access";
+export {
+  createTokenVerifier,
+  InvalidTokenError,
+  type TokenVerifier,
+  type TokenVerifierOptions,
+  type VerifiedToken,
+} from "./auth";
 
 export type LogEvent = Record<string, unknown>;
 export type Logger = (event: LogEvent) => void;
@@ -10,34 +40,164 @@ export interface SyncServerOptions {
   logger?: Logger;
   /** PostgreSQL connection string. Without it the server keeps canvases in memory. */
   databaseUrl?: string;
+  /** Checks the access token on every connection. */
+  auth: { verifier: TokenVerifier };
+  /**
+   * Exact browser origins the server accepts, such as `http://localhost:5173`. A request with
+   * no Origin header passes this check and still needs a token (ADR-0015).
+   */
+  allowedOrigins: string[];
+  /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
+  accessStore?: AccessStore;
 }
 
 export interface SyncServer {
   port: number;
   url: string;
+  /** The membership store the server checks on every connection. */
+  accessStore: AccessStore;
+  /**
+   * Closes every open connection of `subject` on `canvasId` at once, so the client reconnects
+   * and meets its new role or a refusal. Returns the number of connections closed.
+   */
+  closeConnections: (canvasId: string, subject: string) => number;
   stop: () => Promise<void>;
+}
+
+/** The context `onAuthenticate` hands to every later hook of a connection. */
+export interface ConnectionContext {
+  subject: string;
+  role: Role;
+  expiresAt: number;
+  /** The access version read before the role lookup. */
+  accessVersion: number;
 }
 
 const MAX_CANVAS_ID_LENGTH = 64;
 const CANVAS_ID_PATTERN = new RegExp(`^[a-z0-9-]{1,${MAX_CANVAS_ID_LENGTH}}$`);
 const MAX_MESSAGE_BYTES = 1024 * 1024;
+/** setTimeout holds at most a signed 32-bit delay. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+/** WebSocket close code for a connection the server ends on purpose. */
+const CLOSE_CODE = 4401;
 
 export function isValidCanvasId(id: string): boolean {
   return CANVAS_ID_PATTERN.test(id);
+}
+
+/** The server refuses a longer Origin header without comparing it. */
+export const MAX_ORIGIN_LENGTH = 2048;
+
+/**
+ * True when the request carries no Origin header, or one that equals a listed origin exactly.
+ * Never matches a pattern or a prefix.
+ */
+export function isAllowedOrigin(origin: string | null | undefined, allowed: readonly string[]): boolean {
+  if (origin === null || origin === undefined) return true;
+  if (origin.length === 0 || origin.length > MAX_ORIGIN_LENGTH) return false;
+  return allowed.includes(origin.trim());
+}
+
+/** Splits a comma-separated origin list, trims each entry, and drops empty ones. */
+export function parseAllowedOrigins(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+}
+
+/** Answers one HTTP request and returns true, or returns false to pass it on. */
+export type RequestHandler = (
+  request: IncomingMessage,
+  response: ServerResponse,
+) => boolean | Promise<boolean>;
+
+function healthHandler(request: IncomingMessage, response: ServerResponse): boolean {
+  const path = (request.url ?? "").split("?")[0];
+  if (request.method !== "GET" || path !== "/health") return false;
+  response.writeHead(200, { "Content-Type": "application/json" });
+  response.end(JSON.stringify({ status: "ok" }));
+  return true;
 }
 
 const stdoutLogger: Logger = (event) => {
   process.stdout.write(`${JSON.stringify({ time: new Date().toISOString(), ...event })}\n`);
 };
 
+interface TrackedConnection {
+  canvasId: string;
+  subject: string;
+  connection: Connection;
+  timer?: NodeJS.Timeout;
+}
+
 export async function createSyncServer(options: SyncServerOptions): Promise<SyncServer> {
   const log = options.logger ?? stdoutLogger;
+  const { verifier } = options.auth;
+  const allowedOrigins = options.allowedOrigins.map((origin) => origin.trim()).filter(Boolean);
 
   const storage = options.databaseUrl
     ? createPostgresStorage({ databaseUrl: options.databaseUrl, log })
     : undefined;
   // Fail fast: migrate before the server accepts any connection.
   await storage?.start();
+
+  const accessStore =
+    options.accessStore ??
+    (storage
+      ? createPostgresAccessStore({ pool: storage.pool, log })
+      : createMemoryAccessStore({ log }));
+
+  const tracked = new Set<TrackedConnection>();
+
+  function release(entry: TrackedConnection): void {
+    clearTimeout(entry.timer);
+    tracked.delete(entry);
+  }
+
+  /**
+   * Ends the document connection and its socket, so the provider reconnects with a fresh token.
+   * A provider ignores a document-level close alone. A socket that carries several canvases
+   * reconnects them all, and each one passes the checks again.
+   */
+  function closeTracked(entry: TrackedConnection, reason: string): void {
+    release(entry);
+    entry.connection.close({ code: CLOSE_CODE, reason });
+    entry.connection.webSocket.close(CLOSE_CODE, reason);
+  }
+
+  // A change bumps the version, so a connection whose role lookup was in flight closes too.
+  const accessVersions = new Map<string, number>();
+  const accessKey = (canvasId: string, subject: string) => `${canvasId}\u0000${subject}`;
+  const accessVersion = (canvasId: string, subject: string) =>
+    accessVersions.get(accessKey(canvasId, subject)) ?? 0;
+
+  function closeConnections(canvasId: string, subject: string): number {
+    const key = accessKey(canvasId, subject);
+    accessVersions.set(key, (accessVersions.get(key) ?? 0) + 1);
+    let closed = 0;
+    for (const entry of [...tracked]) {
+      if (entry.canvasId !== canvasId || entry.subject !== subject) continue;
+      log({ event: "connection-closed", canvasId, subject, reason: "access-changed" });
+      closeTracked(entry, "access-changed");
+      closed += 1;
+    }
+    return closed;
+  }
+
+  // Handlers run in order; the first that answers ends the request.
+  const requestHandlers: RequestHandler[] = [
+    healthHandler,
+    // The sharing API under /api (REQ-004, ADR-0015).
+    createApiHandler({
+      accessStore,
+      verifier,
+      allowedOrigins,
+      isAllowedOrigin,
+      closeConnections,
+      log,
+    }),
+  ];
 
   const server = new Server({
     ...(storage ? { extensions: [storage.extension], debounce: 500, maxDebounce: 2000 } : {}),
@@ -46,7 +206,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     quiet: true,
     stopOnSignals: false,
     websocketOptions: { maxPayload: MAX_MESSAGE_BYTES },
-    async onConnect({ documentName, socketId }) {
+    async onConnect({ documentName, socketId, requestHeaders }) {
       if (!isValidCanvasId(documentName)) {
         log({
           event: "rejected",
@@ -58,20 +218,87 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         // A thrown value without `message` denies the document without a console trace.
         throw { reason: "invalid-canvas-id" };
       }
+      if (!isAllowedOrigin(requestHeaders.get("origin"), allowedOrigins)) {
+        // Never log the header value: a foreign page chose it.
+        log({ event: "rejected", canvasId: documentName, reason: "origin", socketId });
+        throw { reason: "origin" };
+      }
     },
-    async connected({ documentName, socketId }) {
-      log({ event: "connected", canvasId: documentName, socketId });
+    async onAuthenticate({
+      documentName,
+      socketId,
+      token,
+      connectionConfig,
+    }): Promise<ConnectionContext> {
+      let verified;
+      try {
+        verified = await verifier.verify(token);
+      } catch (error) {
+        if (!(error instanceof InvalidTokenError)) {
+          log({ event: "auth-error", canvasId: documentName, socketId });
+        }
+        // Never log the token: the reason alone names the refusal.
+        log({ event: "rejected", canvasId: documentName, reason: "invalid-token", socketId });
+        throw { reason: "invalid-token" };
+      }
+
+      const versionBefore = accessVersion(documentName, verified.subject);
+      let role: Role | null;
+      try {
+        role = await accessStore.resolveRole(documentName, verified);
+      } catch {
+        // The store has logged the storage-error code. Refuse rather than open the canvas.
+        log({ event: "rejected", canvasId: documentName, reason: "storage-error", socketId });
+        throw { reason: "storage-error" };
+      }
+      if (!role) {
+        log({
+          event: "rejected",
+          canvasId: documentName,
+          reason: "forbidden",
+          subject: verified.subject,
+          socketId,
+        });
+        throw { reason: "forbidden" };
+      }
+      // Hocuspocus drops every document update from a read-only connection.
+      connectionConfig.readOnly = role === "viewer";
+      return {
+        subject: verified.subject,
+        role,
+        expiresAt: verified.expiresAt,
+        accessVersion: versionBefore,
+      };
+    },
+    async connected({ documentName, socketId, connection, context }) {
+      const { subject, expiresAt } = context as ConnectionContext;
+      const entry: TrackedConnection = { canvasId: documentName, subject, connection };
+      tracked.add(entry);
+      connection.onClose(() => release(entry));
+      entry.timer = setTimeout(
+        () => {
+          log({ event: "token-expired", canvasId: documentName, subject, socketId });
+          closeTracked(entry, "token-expired");
+        },
+        Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMER_MS),
+      );
+      if (accessVersion(documentName, subject) !== (context as ConnectionContext).accessVersion) {
+        // Access changed while the role lookup ran: the role may be stale.
+        log({ event: "connection-closed", canvasId: documentName, subject, reason: "access-changed" });
+        closeTracked(entry, "access-changed");
+        return;
+      }
+      log({ event: "connected", canvasId: documentName, subject, role: context.role, socketId });
     },
     async onDisconnect({ documentName, socketId }) {
       log({ event: "disconnected", canvasId: documentName, socketId });
     },
     async onRequest({ request, response }) {
-      const path = (request.url ?? "").split("?")[0];
-      if (request.method === "GET" && path === "/health") {
-        response.writeHead(200, { "Content-Type": "application/json" });
-        response.end(JSON.stringify({ status: "ok" }));
-        // Hocuspocus skips its default response when the hook rejects with a falsy value.
-        throw null;
+      for (const handle of requestHandlers) {
+        if (await handle(request, response)) {
+          // Hocuspocus skips its default response when the hook rejects with a falsy value.
+          throw null;
+        }
       }
     },
   });
@@ -87,7 +314,10 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   return {
     port,
     url: `ws://127.0.0.1:${port}`,
+    accessStore,
+    closeConnections,
     async stop() {
+      for (const entry of tracked) release(entry);
       // destroy() stores every loaded document, so close the pool afterwards.
       await server.destroy();
       await storage?.stop();

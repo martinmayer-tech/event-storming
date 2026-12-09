@@ -2,27 +2,38 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.4.0"
+version: "0.5.0"
 ---
 # Test Coverage - Canvas Web
 
 **Component:** canvas-web
 **Suites:** Vitest with jsdom and Testing Library
 
-- `src/canvas-web/test/canvas-page.test.tsx`
-- `src/canvas-web/test/palette-legend.test.tsx`
-- `src/canvas-web/test/sticky-styles.test.ts`
-- `src/canvas-web/test/edit-move-delete.test.tsx`
-- `src/canvas-web/test/drag-handler.test.ts`
-- `src/canvas-web/test/canvas-json-controls.test.tsx`
+| File | Tests |
+|------|-------|
+| `src/canvas-web/test/auth.test.tsx` | 7 |
+| `src/canvas-web/test/canvas-json-controls.test.tsx` | 8 |
+| `src/canvas-web/test/canvas-page.test.tsx` | 8 |
+| `src/canvas-web/test/drag-handler.test.ts` | 5 |
+| `src/canvas-web/test/edit-move-delete.test.tsx` | 10 |
+| `src/canvas-web/test/palette-legend.test.tsx` | 4 |
+| `src/canvas-web/test/scene-culling.test.ts` | 4 |
+| `src/canvas-web/test/session-access.test.ts` | 4 |
+| `src/canvas-web/test/share-panel.test.tsx` | 8 |
+| `src/canvas-web/test/sticky-styles.test.ts` | 3 |
+| `src/canvas-web/test/viewport.test.ts` | 7 |
+| `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
+| Total | 72 |
+
+No unit test calls Keycloak or the sync server. `auth.test.tsx` stubs `IdentityClient`, and `share-panel.test.tsx` stubs `fetch`.
 
 ## Counts
 
 | Kind | Cases |
 |------|-------|
-| Unit | 34 |
+| Unit | 72 |
 | Integration | 0 |
-| End-to-end | 1, shared with `sync-server` |
+| End-to-end | 16 in `src/e2e`, shared with `sync-server` |
 
 ## Cases
 
@@ -62,6 +73,24 @@ version: "0.4.0"
 | REQ-004 message reset | unit | A new attempt clears the previous message |
 | REQ-004 size cap | unit | A file over 5 MB fails without a read |
 | REQ-003 keyboard | unit | The buttons work from the keyboard |
+| Viewport, culling, and zoom | unit | The 15 cases in `viewport.test.ts`, `scene-culling.test.ts`, and `zoom-controls.test.tsx`, plus the disabled zoom buttons on the canvas page (row 3) |
+| REQ-001 AC-1 (0000005) | unit | A visitor with no session, or with an expired token, goes to the identity provider. The callback returns to the canvas. |
+| REQ-001 return path | unit | `safeReturnPath` refuses a path that leaves the site |
+| REQ-001 failed callback | unit | A failed callback throws `SignInError` |
+| REQ-001 AC-2 (0000005) | unit | The user menu shows the username, and "Sign out" signs out |
+| REQ-001 AC-3 (0000005) | unit | After a silent renewal, `getAccessToken` returns the renewed token |
+| REQ-003 AC-2 (0000005) | unit | The page shows the access message for `forbidden` and hides the canvas |
+| REQ-003 reasons | unit | `accessFromFailure` names a known reason and maps any other reason to `unknown` |
+| REQ-005 scope | unit | `accessFromScope` grants write access for `read-write` and read-only access for `readonly` |
+| REQ-005 AC-2 | unit | A viewer sees "View only", no add form, no "Edit", "Delete", or "Import JSON", and keeps "Export JSON" |
+| REQ-005 editor | unit | An editor keeps every edit control |
+| REQ-004 API client | unit | The client sends the bearer token, encodes the email in the path, sends the role, and raises `ShareApiError` with the status |
+| REQ-004 AC-1 (0000005) | unit | The owner invites an email with a role |
+| REQ-004 AC-2 (0000005) | unit | The owner removes a member, and the panel offers no removal of the owner |
+| REQ-004 withdraw | unit | The owner withdraws a pending invite |
+| REQ-004 editor view | unit | An editor sees the members without controls |
+| REQ-004 refusal | unit | A refused invite shows an alert |
+| E2E 0000005 | end-to-end | `src/e2e/tests/access.spec.ts` covers sign-in, sign-out, a refused non-member, an invited editor, removal, and a viewer through Keycloak |
 | E2E REQ-003 and REQ-004 | end-to-end | `src/e2e/tests/json-exchange.spec.ts` exports from one canvas and imports into another, with two browsers |
 | E2E AC-1 and AC-2 | end-to-end | Two browsers on one canvas see each other's stickies, the first within 1 s |
 
@@ -71,4 +100,5 @@ version: "0.4.0"
 - No test asserts what PixiJS draws. The end-to-end suite asserts through the DOM list. A screenshot checked the kind shapes once, at the end of REQ-002.
 - No automated test drives the PixiJS pointer events (R-002). The unit suite drives `dragHandler.ts`. A manual Playwright run at the end of REQ-003 dragged a sticky with the mouse. The client sent one WebSocket frame, on pointer up. The second client read (300, 200) in its edit form.
 - The list tests read each item's `.sticky-label`, since the whole item text also holds "Edit" and "Delete".
-- Only the end-to-end suite covers `connectCanvas` and the routes in `src/main.tsx`.
+- Only the end-to-end suite covers `connectCanvas`, `createOidcClient`, and the routes in `src/main.tsx`.
+- No automated test runs a real silent renewal in the browser. The unit test stubs the renewal event.

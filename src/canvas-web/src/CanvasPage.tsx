@@ -10,11 +10,18 @@ import {
   type StickyPatch,
 } from "@event-storming/board-model";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { CanvasSession, ConnectionStatus } from "./session";
+import type {
+  CanvasAccess,
+  CanvasSession,
+  ConnectionStatus,
+  DenialReason,
+} from "./session";
 import type { Point } from "./dragHandler";
 import { CanvasJsonControls } from "./CanvasJsonControls";
 import { KindLegend } from "./KindLegend";
 import { KindSelect } from "./KindSelect";
+import { SharePanel } from "./SharePanel";
+import type { ShareApi } from "./shareApi";
 import { StickyEditForm } from "./StickyEditForm";
 import { StickyScene, type SceneControls } from "./StickyScene";
 import { styleForKind } from "./stickyStyles";
@@ -26,6 +33,17 @@ const ZOOM_STEP = 1.25;
 type CanvasPageProps = {
   canvasId: string;
   session: CanvasSession;
+  /** The sharing API for this canvas. Absent in tests that do not need it. */
+  shareApi?: ShareApi;
+};
+
+const DENIAL_MESSAGES: Record<DenialReason, string> = {
+  forbidden:
+    "You do not have access to this canvas. Ask its owner to share it with you.",
+  "invalid-token":
+    "Your sign-in has expired. Reload the page to sign in again.",
+  origin: "The sync server does not accept this web address.",
+  unknown: "The sync server refused the connection.",
 };
 
 const STATUS_LABELS: Record<ConnectionStatus, string> = {
@@ -41,11 +59,12 @@ function nextPosition(count: number): { x: number; y: number } {
   };
 }
 
-export function CanvasPage({ canvasId, session }: CanvasPageProps) {
+export function CanvasPage({ canvasId, session, shareApi }: CanvasPageProps) {
   const [stickies, setStickies] = useState<Sticky[]>(() =>
     listStickies(session.doc),
   );
   const [status, setStatus] = useState<ConnectionStatus>(session.status);
+  const [access, setAccess] = useState<CanvasAccess>(session.access);
   const [text, setText] = useState("");
   const [kind, setKind] = useState<StickyKind>(DEFAULT_STICKY_KIND);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -65,6 +84,11 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
   useEffect(() => {
     setStatus(session.status);
     return session.onStatus(setStatus);
+  }, [session]);
+
+  useEffect(() => {
+    setAccess(session.access);
+    return session.onAccess(setAccess);
   }, [session]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -97,6 +121,21 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
 
   // The form closes when its sticky goes, here or in another client.
   const editing = stickies.find((sticky) => sticky.id === editingId);
+  // Until the server answers, the page offers no edits. The server enforces the role anyway.
+  const readOnly = access.state !== "granted" || access.readOnly;
+
+  if (access.state === "denied") {
+    return (
+      <main className="canvas-page">
+        <header className="canvas-header">
+          <h1>{canvasId}</h1>
+        </header>
+        <p role="alert" className="access-message">
+          {DENIAL_MESSAGES[access.reason]}
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main className="canvas-page">
@@ -105,21 +144,29 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
         <p role="status" className={`status status-${status}`}>
           {STATUS_LABELS[status]}
         </p>
+        {access.state === "granted" && access.readOnly && (
+          <p className="view-only-badge">View only</p>
+        )}
+        {shareApi && access.state === "granted" && (
+          <SharePanel api={shareApi} />
+        )}
       </header>
-      <form className="add-sticky" onSubmit={handleSubmit}>
-        <label htmlFor="sticky-kind">Sticky kind</label>
-        <KindSelect id="sticky-kind" value={kind} onChange={setKind} />
-        <label htmlFor="sticky-text">Sticky text</label>
-        <input
-          id="sticky-text"
-          ref={textInput}
-          type="text"
-          value={text}
-          maxLength={MAX_STICKY_TEXT_LENGTH}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <button type="submit">Add sticky</button>
-      </form>
+      {!readOnly && (
+        <form className="add-sticky" onSubmit={handleSubmit}>
+          <label htmlFor="sticky-kind">Sticky kind</label>
+          <KindSelect id="sticky-kind" value={kind} onChange={setKind} />
+          <label htmlFor="sticky-text">Sticky text</label>
+          <input
+            id="sticky-text"
+            ref={textInput}
+            type="text"
+            value={text}
+            maxLength={MAX_STICKY_TEXT_LENGTH}
+            onChange={(event) => setText(event.target.value)}
+          />
+          <button type="submit">Add sticky</button>
+        </form>
+      )}
       <KindLegend />
       <ZoomControls
         scale={scale}
@@ -128,10 +175,14 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
         onZoomOut={() => controls?.zoomBy(1 / ZOOM_STEP)}
         onReset={() => controls?.reset()}
       />
-      <CanvasJsonControls doc={session.doc} canvasId={canvasId} />
+      <CanvasJsonControls
+        doc={session.doc}
+        canvasId={canvasId}
+        readOnly={readOnly}
+      />
       <StickyScene
         stickies={stickies}
-        onMove={handleMove}
+        onMove={readOnly ? undefined : handleMove}
         onViewReady={setControls}
         onScaleChange={setScale}
       />
@@ -145,29 +196,33 @@ export function CanvasPage({ canvasId, session }: CanvasPageProps) {
               <span className="sticky-label">
                 <span className="sticky-kind">{style.name}:</span> {sticky.text}
               </span>
-              <button
-                type="button"
-                aria-label={`Edit ${label}`}
-                aria-expanded={isEditing}
-                ref={(button) => {
-                  if (button) {
-                    editButtons.current.set(sticky.id, button);
-                  } else {
-                    editButtons.current.delete(sticky.id);
-                  }
-                }}
-                onClick={() => setEditingId(sticky.id)}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                aria-label={`Delete ${label}`}
-                onClick={() => handleDelete(sticky.id)}
-              >
-                Delete
-              </button>
-              {isEditing && (
+              {!readOnly && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={`Edit ${label}`}
+                    aria-expanded={isEditing}
+                    ref={(button) => {
+                      if (button) {
+                        editButtons.current.set(sticky.id, button);
+                      } else {
+                        editButtons.current.delete(sticky.id);
+                      }
+                    }}
+                    onClick={() => setEditingId(sticky.id)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${label}`}
+                    onClick={() => handleDelete(sticky.id)}
+                  >
+                    Delete
+                  </button>
+                </>
+              )}
+              {isEditing && !readOnly && (
                 <StickyEditForm
                   sticky={sticky}
                   onSave={(patch) => handleSave(sticky.id, patch)}

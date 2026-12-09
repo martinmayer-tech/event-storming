@@ -6,6 +6,7 @@ import { compareToBaseline, type PerfMetrics } from "./gate";
 import { buildCiReport, median, renderCiMarkdown, trimmedMean } from "./report";
 import { newCanvasId, runScenario, SYNC_URL } from "./scenario";
 import { measureSyncLatency } from "./syncLatency";
+import { createTokenSource } from "../auth/tokens";
 
 const REPORT_DIR = path.resolve(import.meta.dirname, "../perf-report");
 const BASELINE_FILE = path.resolve(import.meta.dirname, "baseline/ci-baseline.json");
@@ -70,7 +71,12 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
     // The frame time stays in milliseconds. Calibration only appears in the report.
     frameTimes.push(trimmedMean(renders, 0.1));
     calibrations.push(result.calibrationMs);
-    const samples = await measureSyncLatency({ url: SYNC_URL, canvasId: newCanvasId("perf-sync"), samples: SYNC_SAMPLES });
+    const samples = await measureSyncLatency({
+      url: SYNC_URL,
+      canvasId: newCanvasId("perf-sync"),
+      samples: SYNC_SAMPLES,
+      token: createTokenSource("alice"),
+    });
     syncSamples.push(...samples);
     syncRunMedians.push(median(samples));
   }

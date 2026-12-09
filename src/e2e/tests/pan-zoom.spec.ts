@@ -1,5 +1,6 @@
 // REGRESSION-CANDIDATE: covers wheel, drag, and frame timing on the canvas, tagged for human review
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { signIn } from "../auth/signIn";
 
 function randomCanvasId(): string {
   const letters = "abcdefghijklmnopqrstuvwxyz";
@@ -14,7 +15,7 @@ type Box = { x: number; y: number };
 
 /** Opens a canvas with one sticky at (40, 40) and waits for the scene to run. */
 async function openScene(page: Page, query = ""): Promise<Locator> {
-  await page.goto(`/c/${randomCanvasId()}${query}`);
+  await signIn(page, "alice", `/c/${randomCanvasId()}${query}`);
   await expect(page.getByRole("status")).toHaveText("Connected");
   await page.getByLabel("Sticky kind").selectOption({ label: "Command" });
   await page.getByLabel("Sticky text").fill("Place order");

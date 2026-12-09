@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import type { Browser, Page } from "@playwright/test";
 import { seedCanvas } from "./seed";
+import { signIn } from "../auth/signIn";
+import { createTokenSource } from "../auth/tokens";
 
 export const SYNC_URL = "ws://127.0.0.1:1240";
 export const STICKY_COUNT = 2000;
@@ -34,7 +36,7 @@ export function newCanvasId(prefix: string): string {
 
 /** Opens a canvas page with perf measures on and waits for the connection. */
 export async function openCanvas(page: Page, canvasId: string): Promise<void> {
-  await page.goto(`/c/${canvasId}?perf=1`);
+  await signIn(page, "alice", `/c/${canvasId}?perf=1`);
   await page.getByText("Connected", { exact: true }).waitFor({ timeout: 30000 });
 }
 
@@ -148,7 +150,13 @@ export async function runScenario(browser: Browser, canvasId: string): Promise<S
   const page = await context.newPage();
   try {
     await openCanvas(page, canvasId);
-    await seedCanvas({ url: SYNC_URL, canvasId, count: STICKY_COUNT, columns: COLUMNS });
+    await seedCanvas({
+      url: SYNC_URL,
+      canvasId,
+      count: STICKY_COUNT,
+      columns: COLUMNS,
+      token: createTokenSource("alice"),
+    });
     await waitForStickies(page, STICKY_COUNT);
 
     const renderer = await readRenderer(page);

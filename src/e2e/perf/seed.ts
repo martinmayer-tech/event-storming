@@ -2,6 +2,8 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import { addSticky, STICKY_KINDS, type StickyKind } from "@event-storming/board-model";
 
 export type SeedOptions = {
+  /** Returns an access token for the sync server (ADR-0013). */
+  token?: () => Promise<string>;
   url: string;
   canvasId: string;
   count: number;
@@ -56,9 +58,9 @@ function waitUntil(check: () => boolean, timeoutMs: number, what: string): Promi
 /** Writes `count` stickies to one canvas in a single Yjs transaction, then disconnects. */
 export async function seedCanvas(options: SeedOptions): Promise<void> {
   validate(options);
-  const { url, canvasId, count, columns } = options;
+  const { url, canvasId, count, columns, token } = options;
 
-  const provider = new HocuspocusProvider({ url, name: canvasId });
+  const provider = new HocuspocusProvider({ url, name: canvasId, token: token ?? null });
   try {
     await waitUntil(() => provider.isSynced, SYNC_TIMEOUT_MS, "the initial sync");
     provider.document.transact(() => {

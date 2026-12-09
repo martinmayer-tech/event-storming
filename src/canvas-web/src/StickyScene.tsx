@@ -94,6 +94,8 @@ type Scene = {
   /** Whether the text labels show at the current scale. */
   labelsOn: boolean;
   onScaleChange: (scale: number) => void;
+  /** False when the page passes no move handler, as for a viewer. */
+  canMove: () => boolean;
 };
 
 /** The bounding box of a shape turned about its centre. */
@@ -164,6 +166,10 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
   entry.node.addChild(entry.shape, entry.kindLabel, entry.label);
   entry.node.on("pointerdown", (event: FederatedPointerEvent) => {
     if (event.button !== 0) {
+      return;
+    }
+    // A viewer cannot move stickies, so the stage pans instead.
+    if (!scene.canMove()) {
       return;
     }
     // The stage pans on pointer down, so a sticky keeps the event.
@@ -417,6 +423,7 @@ export function StickyScene({
           view: DEFAULT_VIEWPORT,
           labelsOn: true,
           onScaleChange: (scale) => onScaleChangeRef.current?.(scale),
+          canMove: () => onMoveRef.current !== undefined,
         };
         listenForDrag(started);
         stopPan = listenForPan(started);

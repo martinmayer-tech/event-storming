@@ -16,6 +16,7 @@ body {
 
 .canvas-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 1rem;
 }
@@ -158,4 +159,59 @@ button {
 
 .canvas-json-message {
   margin: 0;
+}
+
+.user-menu {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.25rem 1rem;
+}
+
+.view-only-badge {
+  margin: 0;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid #555;
+  border-radius: 0.25rem;
+  font-weight: 600;
+}
+
+.access-message,
+.sign-in-error {
+  padding: 1rem;
+}
+
+.share-panel {
+  flex: 0 1 auto;
+}
+
+/* In the page flow: the open panel takes its own row, so it pushes the canvas down and covers no control. */
+.share-panel:has(.share-body) {
+  flex-basis: 100%;
+}
+
+.share-body {
+  box-sizing: border-box;
+  max-width: min(32rem, 100%);
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #888;
+  background: #fff;
+}
+
+.share-invite {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.share-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1rem;
+}
+
+.share-role {
+  color: #444;
 }

@@ -5,6 +5,8 @@ export type SyncLatencyOptions = {
   url: string;
   canvasId: string;
   samples: number;
+  /** Returns an access token for the sync server (ADR-0013). */
+  token?: () => Promise<string>;
 };
 
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
@@ -58,9 +60,9 @@ function whenTextArrives(provider: HocuspocusProvider, text: string): Promise<nu
  */
 export async function measureSyncLatency(options: SyncLatencyOptions): Promise<number[]> {
   validate(options);
-  const { url, canvasId, samples } = options;
-  const sender = new HocuspocusProvider({ url, name: canvasId });
-  const receiver = new HocuspocusProvider({ url, name: canvasId });
+  const { url, canvasId, samples, token } = options;
+  const sender = new HocuspocusProvider({ url, name: canvasId, token: token ?? null });
+  const receiver = new HocuspocusProvider({ url, name: canvasId, token: token ?? null });
   try {
     await Promise.all([whenSynced(sender), whenSynced(receiver)]);
     const latencies: number[] = [];
