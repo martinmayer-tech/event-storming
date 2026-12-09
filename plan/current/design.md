@@ -85,8 +85,9 @@ None
 | REQ-001 - sign-in | ravintio-implement | Keycloak realm, Compose service, and the canvas-web OIDC flow |
 | REQ-002 - token-check | ravintio-implement | Sync server token check and expiry, with integration tests |
 | REQ-003 - canvas-owner | ravintio-implement | Migration, membership store, and claim on first open |
-| REQ-004 - sharing | ravintio-implement | REST API, roles, read-only viewers, and the Share panel |
-| REQ-005 - origin-allowlist | ravintio-implement | Origin check on upgrade and on the API |
+| REQ-004 - sharing | ravintio-implement | REST API, invites, removal, and the Share panel |
+| REQ-005 - viewer-read-only | ravintio-implement | Read-only connections for viewers and the view-only canvas |
+| REQ-006 - origin-allowlist | ravintio-implement | Origin check on the upgrade and on the API |
 
 ## Repo Instructions
 None

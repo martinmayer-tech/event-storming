@@ -17,6 +17,7 @@ As an operator, I list the web origins the server accepts, so that another site 
 ## Functional Requirements
 - Component: sync-server.
 - The sync server reads `ALLOWED_ORIGINS` as a comma-separated list of origins.
+- If `ALLOWED_ORIGINS` is unset or empty, `main.ts` exits 1 with the log event `origin-config-missing`. The server never starts open to every origin (ADR-0015).
 - The server refuses a WebSocket upgrade whose `Origin` header lies outside the list. It logs `{"event":"rejected","reason":"origin"}`.
 - The REST API sends CORS headers only for a listed origin. It answers a call from an unlisted origin with 403.
 - A request without an `Origin` header passes the origin check. Node clients send no origin. The request still needs a valid token.
