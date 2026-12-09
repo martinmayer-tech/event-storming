@@ -21,6 +21,7 @@ As a facilitator, I pick a sticky kind and read a legend, so that the map follow
 - One style table maps each kind to its fill, width, height, and rotation, as ADR-0006 sets them. The legend and the PixiJS scene both read it.
 - The scene draws each sticky in the colour and size of its kind. It draws a hotspot as a square turned 45 degrees, with upright text.
 - Each sticky shows its kind name above its text, on the canvas and in the "Stickies" list. Colour is never the only cue.
+- A stored kind outside the eight ids draws with the domain-event style and name (risk R-003).
 - The text colour `#1a1a1a` reaches a contrast ratio of 4.5:1 or more on every fill.
 
 ## Acceptance Criteria
