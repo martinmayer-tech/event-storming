@@ -2,13 +2,13 @@
 title: "Purpose: Sync Server"
 summary: "Why the sync server exists and what it does."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Purpose - Sync Server
 
 **Component:** sync-server
 **Type:** microservice (Hocuspocus on Node.js 22)
-**Feature:** 0000005-human-auth
+**Feature:** 0000006-sync-resilience
 
 ## Summary
 
@@ -22,6 +22,7 @@ Sync Server relays canvas documents between signed-in clients and stores each on
 - Serve `GET /health`.
 - Check the `Origin` header of each connection and API call against `ALLOWED_ORIGINS` (ADR-0015).
 - Check the OpenID Connect access token on each connection and API call with `jose` (ADR-0013).
+- Refuse an expired token at once with `invalid-token`, so no connection opens on it (ADR-0016).
 - Close a connection when its token expires, so the client reconnects with a fresh token.
 - Give an unclaimed canvas to its first signed-in opener as owner (ADR-0014).
 - Refuse a signed-in user who holds no membership and no matching invite.

@@ -2,7 +2,7 @@
 title: "Risk: Sync Server"
 summary: "Risks that the sync server carries."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Risk - Sync Server
 
@@ -25,3 +25,5 @@ version: "0.5.0"
 | SS-R9 | The server drops a viewer's updates and does not tell the client. A client that skips the `readonly` scope sees its own edits vanish on reload. | low | low | `canvas-web` hides every edit control for a viewer. |
 | SS-R10 | A session revoked at Keycloak keeps its open connections until the token expires | medium | low | The server closes each connection at the token `exp`, and Keycloak issues short-lived access tokens. |
 | SS-R11 | The access tables hold email addresses, which count as personal data | high | medium | The server stores only verified emails in lower case. No log line holds an email address. |
+| SS-R12 | A server clock that runs ahead of the issuer refuses a token up to 30 s sooner than before, since `exp` has no clock tolerance | low | low | `canvas-web` renews a token with less than 30 s left before each connect, and renews again after an `invalid-token` refusal (ADR-0016) |
+| SS-R13 | A local copy in a browser replays edits on reconnect, and the server takes them without a content check | medium | medium | The server checks the role on each connection and drops a viewer's updates. Server-side content checks wait for backlog 0000013. |

@@ -2,7 +2,7 @@
 title: "Scope: Sync Server"
 summary: "What the sync server covers in this feature."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Scope - Sync Server
 
@@ -16,6 +16,7 @@ version: "0.5.0"
 - Log connection events as JSON lines.
 - Store each canvas in PostgreSQL, apply the SQL migrations, and log storage events (ADR-0011).
 - Check each access token and close a connection at token expiry (ADR-0013).
+- Refuse an expired token at once, with no clock tolerance on `exp` (ADR-0016).
 - Canvas ownership, membership, invites, and the read-only viewer role (ADR-0014).
 - The sharing API under `/api/v1` and the origin allowlist for WebSockets and the API (ADR-0015).
 
@@ -30,5 +31,4 @@ version: "0.5.0"
 ## Deferred
 
 - Server-side validation of each Yjs update (backlog 0000013).
-- Latency and scale targets (roadmap row 6).
 - Agent tokens (roadmap row 7).

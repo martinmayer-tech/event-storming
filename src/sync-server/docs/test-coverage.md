@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Test Coverage - Sync Server
 
@@ -11,15 +11,16 @@ version: "0.5.0"
 
 | File | Tests | Needs |
 |------|-------|-------|
-| `src/sync-server/test/auth.test.ts` | 11 | Nothing |
+| `src/sync-server/test/auth.test.ts` | 13 | Nothing |
 | `src/sync-server/test/access.test.ts` | 30 | 14 run on the memory store. 16 run on PostgreSQL. |
-| `src/sync-server/test/sync-server.test.ts` | 20 | Nothing |
+| `src/sync-server/test/sync-server.test.ts` | 21 | Nothing |
 | `src/sync-server/test/main.test.ts` | 6 | Nothing. It starts `src/main.ts` as a process. |
 | `src/sync-server/test/storage.test.ts` | 9 | PostgreSQL |
 | `src/sync-server/test/import-sync.test.ts` | 1 | Nothing. It imports 10,000 stickies on one client and checks that a second client receives them all. |
 | `src/sync-server/test/api.test.ts` | 17 | 16 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/access-race.test.ts` | 1 | Nothing. It delays the role lookup and removes the member during it. |
-| Total | 95 | 26 need PostgreSQL |
+| `src/sync-server/test/offline.test.ts` | 3 | Nothing. A TCP relay in the test cuts and restores the link between providers and the server. |
+| Total | 101 | 26 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -31,11 +32,11 @@ version: "0.5.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 27 |
-| Integration | 67 |
-| End-to-end | 16 in `src/e2e`, shared with `canvas-web` |
+| Unit | 29 |
+| Integration | 72 |
+| End-to-end | 22 in `src/e2e`, shared with `canvas-web` |
 
-The unit cases are the 11 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`.
+The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`.
 
 ## Cases
 
@@ -51,11 +52,15 @@ The unit cases are the 11 token verifier cases, the 14 memory store cases, `isVa
 | REQ-002 AC-1 | unit | The verifier accepts a token from the trusted key with the right issuer and audience |
 | REQ-002 AC-1 | unit | `emailVerified` reads false unless the claim is exactly `true` |
 | REQ-002 AC-2 | unit | The verifier refuses a missing, malformed, forged, wrong-audience, wrong-issuer, expired, or subject-less token |
+| REQ-001 AC-2 (0000006) | unit | The verifier refuses a token that expired 1 s ago with `invalid-token`. At its `exp` it refuses, and 1 ms before it accepts. The 30 s tolerance stays for `nbf`. |
 | REQ-002 length | unit | The verifier refuses a token over 8,192 characters before any parse |
 | REQ-002 logging | unit | The error message never holds the token |
 | REQ-002 AC-1 | integration | A valid token opens the canvas |
 | REQ-002 AC-2 | integration | The server refuses five bad tokens and logs one `invalid-token` line for each |
 | REQ-002 AC-3 | integration | The server closes the connection at token expiry, and the provider reconnects with a fresh token |
+| REQ-001 AC-2 (0000006) refusal | integration | A token that expired 10 s ago gets `invalid-token` at once. The log holds a `rejected` line, and no `connected` or `token-expired` line. |
+| REQ-001 AC-1 (0000006) | integration | One provider edits behind a cut link while two others edit online. Adds, edits, moves, and deletes on both sides converge within 10 s of the link returning, and a fresh client loads the same state. A delete wins over a concurrent move or edit. Different fields of one sticky merge. |
+| REQ-001 AC-2 (0000006) offline | integration | A token that expires during the cut renews on reconnect, and the offline edits sync. A stale expired token gets `invalid-token` with no `token-expired` loop. |
 | REQ-002 `main.ts` | integration | `main.ts` exits 1 with `auth-config-missing` without `OIDC_ISSUER` |
 | REQ-003 AC-1 | integration | Of two first openers, exactly one owns the canvas and the other gets `forbidden`. Both stores cover the claim race. |
 | REQ-003 AC-2 | integration | The server refuses a signed-in non-member with `forbidden`. The owner row stores only a verified email, in lower case. |

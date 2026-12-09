@@ -2,7 +2,7 @@
 title: "Dependencies: Sync Server"
 summary: "What the sync server depends on and what depends on it."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Dependencies - Sync Server
 
@@ -30,7 +30,8 @@ version: "0.5.0"
 |----------|------|-----|
 | `canvas-web` | network | One Hocuspocus WebSocket per open canvas, and the sharing API from the Share panel |
 | `src/e2e` | process | Playwright starts the server and waits for `/health` |
-| `src/e2e` | workspace dev | Imports `@event-storming/sync-server/testing` for locally signed test tokens |
+| `src/e2e` | workspace dev | Imports `@event-storming/sync-server/testing` for locally signed test tokens, and `createSyncServer` for the latency tests |
+| `canvas-web` | workspace dev | `test/sync-link.test.ts` starts a server with `createSyncServer` and signs tokens with `@event-storming/sync-server/testing`. No runtime code imports it. |
 | Docker Compose | health check | The container health check calls `/health`. The service waits for the PostgreSQL and Keycloak health checks. |
 | `src/e2e/scripts/persist-check.ts` | network | The Compose job writes and reads one sticky across a restart |
 

@@ -2,7 +2,7 @@
 title: "Quirks: Sync Server"
 summary: "Unusual behaviour in the sync server and the reasons for it."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Quirks - Sync Server
 
@@ -24,10 +24,13 @@ version: "0.5.0"
 | Q-10 | `Member.email` can hold null | The server stores only a verified email. A token with no verified email leaves the column empty. | `src/access.ts`, `verifiedEmail` |
 | Q-11 | An API call reads membership with `listAccess` and never with `resolveRole` | An API call must never claim a canvas or accept an invite. Only a WebSocket connection does. | `src/api.ts`, `callerRole` |
 | Q-12 | The test files run one at a time (`fileParallelism: false`) | Several files reset the one shared test database | `vitest.config.ts` |
+| Q-13 | The verifier refuses a token at or past its `exp` with `invalid-token` at once. The 30 s clock tolerance applies to `nbf` and `iat` only. | With tolerance on `exp`, a recently expired token opened a connection, and the expiry timer closed it at once with `token-expired`. The provider reconnected with the same token in a loop (ADR-0016). | `src/auth.ts`, `createTokenVerifier` |
+| Q-14 | The verifier takes an injectable `now` clock | Tests check the `exp` boundary to the millisecond | `src/auth.ts`, `TokenVerifierOptions.now` |
+| Q-15 | The server sends each awareness update back to its sender too | Hocuspocus broadcasts awareness to every connection on the document. `canvas-web` relies on the echo: its 4 s heartbeat keeps an idle link under its 10 s dead-link timeout (ADR-0016). | `@hocuspocus/server`, `canvas-web/test/sync-link.test.ts` |
 
 ## Effect on change
 
-- A Hocuspocus upgrade can change Q-1, Q-2, Q-7, or Q-8. Run the integration suite after any upgrade.
+- A Hocuspocus upgrade can change Q-1, Q-2, Q-7, Q-8, or Q-15. Run the integration suite after any upgrade.
 - Code that embeds `createSyncServer` must stop the server itself.
 - A new migration file needs the next `NNN_` number. The runner sorts file names and applies each one once.
 - A route added to `src/api.ts` needs a no-token test, since `matchRoute` decides which paths reach the token check.
