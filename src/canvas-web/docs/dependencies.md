@@ -2,7 +2,7 @@
 title: "Dependencies: Canvas Web"
 summary: "What the canvas page depends on and what depends on it."
 status: "active"
-version: "0.1.0"
+version: "0.5.0"
 ---
 # Dependencies - Canvas Web
 
@@ -13,7 +13,9 @@ version: "0.1.0"
 | Dependency | Kind | Use |
 |------------|------|-----|
 | `board-model` | workspace import | `addSticky`, `listStickies`, `updateSticky`, `deleteSticky`, `isStickyKind`, `STICKY_KINDS`, `DEFAULT_STICKY_KIND`, `MAX_STICKY_TEXT_LENGTH`, and the `Sticky`, `StickyKind`, and `StickyPatch` types |
-| `sync-server` | network | Hocuspocus WebSocket per canvas |
+| `sync-server` | network | Hocuspocus WebSocket per canvas, and the sharing API under `/api/v1` |
+| Keycloak 26.4 | network | The OpenID Connect provider at `VITE_OIDC_AUTHORITY`, with the public client `canvas-web` |
+| `oidc-client-ts` | npm runtime, 3.5.0 | Code flow with PKCE, session storage, silent renewal, and sign-out |
 | `@hocuspocus/provider` | npm runtime | Client side of the sync protocol |
 | `yjs` | npm runtime | The local canvas document |
 | `react`, `react-dom` | npm runtime | Page and controls |

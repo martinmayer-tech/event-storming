@@ -2,7 +2,7 @@
 title: "Quirks: Canvas Web"
 summary: "Unusual behaviour in the canvas page and the reasons for it."
 status: "active"
-version: "0.4.0"
+version: "0.5.0"
 ---
 # Quirks - Canvas Web
 
@@ -24,6 +24,11 @@ version: "0.4.0"
 | Q-10 | The view resets to 100% on reload, and each browser keeps its own view | The view stays local, so one collaborator never moves another's view (ADR-0008) | `src/StickyScene.tsx`, `DEFAULT_VIEWPORT` |
 | Q-11 | The zoom readout has role `note`, not `status` | A `status` role on the readout would add a live region that announces every zoom change | `src/ZoomControls.tsx` |
 | Q-12 | The import message adds a second `status` element, hidden until an import succeeds | The same line shows the counts, and the alert role shows failures. Tests filter by text. | `src/CanvasJsonControls.tsx` |
+| Q-13 | Until the sync server answers, the page offers no edit, import, or drag | The page learns the role only from the provider's scope. It never offers an action the server may drop. | `src/CanvasPage.tsx` |
+| Q-14 | The page shows the **Share** panel to every member, with controls for the owner only | Any member may read the member list. The role comes from the list answer, not from the connection. | `src/SharePanel.tsx` |
+| Q-15 | After a refusal other than `invalid-token`, the page stops reconnecting until a reload | A refusal for membership or origin does not change on retry | `src/session.ts` |
+| Q-16 | The access message replaces the whole canvas, including export | A refused user holds no canvas content to export | `src/CanvasPage.tsx` |
+| Q-17 | A token expiry or an access change on the server closes the whole WebSocket | The provider then reconnects with the current token and meets the current role | `src/session.ts`, sync-server Q-7 |
 
 ## Effect on change
 
@@ -32,3 +37,5 @@ version: "0.4.0"
 - Keep the drag write on pointer up only. NFR-004 allows one update per drag.
 - Keep the view local. A shared view needs a new decision record (ADR-0008).
 - Keep the zoom readout as role `note`. Select the connection line by its text, not by role alone.
+- Read the role from the provider's scope only. The server enforces it anyway.
+- Pass `getAccessToken` as a function, never a fixed token, so each reconnect sends the renewed token.
