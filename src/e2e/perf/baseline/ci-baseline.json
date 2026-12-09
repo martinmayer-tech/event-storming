@@ -1,0 +1,7 @@
+{
+  "normalisedFrameTime": 0.4742400000005961,
+  "syncLatencyMs": 3.4000244140625,
+  "recordedAt": "2026-12-09T03:41:21.508Z",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "commit": "857069e"
+}

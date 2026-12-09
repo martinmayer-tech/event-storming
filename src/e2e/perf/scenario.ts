@@ -26,7 +26,7 @@ export type ScenarioResult = {
 
 const PAN_MS = 4000;
 const MAX_ZOOM_STEPS = 400;
-const ZOOM_STEP = 100;
+const ZOOM_STEP = 10;
 
 export function newCanvasId(prefix: string): string {
   return `${prefix}-${randomBytes(4).toString("hex")}`;

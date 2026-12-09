@@ -3,14 +3,15 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { compareToBaseline, type PerfMetrics } from "./gate";
-import { buildCiReport, median, renderCiMarkdown } from "./report";
+import { buildCiReport, median, renderCiMarkdown, trimmedMean } from "./report";
 import { measureSyncLatency, newCanvasId, runScenario } from "./scenario";
 
 const REPORT_DIR = path.resolve(import.meta.dirname, "../perf-report");
 const BASELINE_FILE = path.resolve(import.meta.dirname, "baseline/ci-baseline.json");
 const BASELINE_LABEL = "src/e2e/perf/baseline/ci-baseline.json";
 const MAX_BASELINE_BYTES = 4096;
-const RUNS = 5;
+/** Nine runs bring the run-to-run spread of the median under 3%. See ADR-0009. */
+const RUNS = 9;
 const SYNC_SAMPLES = 20;
 
 type Baseline = PerfMetrics & {
@@ -63,7 +64,9 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
     const result = await runScenario(browser, newCanvasId("perf-ci"));
     renderer = result.renderer;
     const renders = result.phases.flatMap((phase) => phase.renderDurations);
-    frameTimes.push(median(renders) / result.calibrationMs);
+    // The 10% trimmed mean keeps sensitivity because measures round to 0.1 ms.
+    // Dividing by the calibration time raised the spread, so the divisor stays at 1.
+    frameTimes.push(trimmedMean(renders, 0.1));
     calibrations.push(result.calibrationMs);
     syncMedians.push(median(await measureSyncLatency(browser, SYNC_SAMPLES)));
   }

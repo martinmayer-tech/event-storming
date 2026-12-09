@@ -4,6 +4,7 @@ import {
   isSoftwareRenderer,
   meanFps,
   median,
+  trimmedMean,
   p95,
   renderGpuMarkdown,
 } from "./report";
@@ -14,6 +15,12 @@ describe("REQ-004 report", () => {
     expect(median([3, 1, 2])).toBe(2);
     expect(median([4, 1, 3, 2])).toBe(2.5);
     expect(median([])).toBe(0);
+  });
+
+  test("AC-2: trimmed mean drops 10% from each end", () => {
+    const values = [1000, 2, 2, 2, 2, 2, 2, 2, 2, 0];
+    expect(trimmedMean(values)).toBe(2);
+    expect(trimmedMean([])).toBe(0);
   });
 
   test("AC-2: p95 takes the nearest rank", () => {

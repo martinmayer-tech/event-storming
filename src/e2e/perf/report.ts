@@ -21,6 +21,15 @@ export function median(values: readonly number[]): number {
     : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
 }
 
+/** Mean after dropping the lowest and highest `fraction` of the values. */
+export function trimmedMean(values: readonly number[], fraction = 0.1): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const drop = Math.floor(sorted.length * fraction);
+  const kept = sorted.slice(drop, sorted.length - drop);
+  return kept.reduce((sum, v) => sum + v, 0) / kept.length;
+}
+
 /** Nearest-rank percentile, with `fraction` between 0 and 1. */
 export function percentile(values: readonly number[], fraction: number): number {
   if (values.length === 0) return 0;
