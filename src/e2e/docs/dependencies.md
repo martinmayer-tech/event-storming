@@ -2,7 +2,7 @@
 title: "Dependencies: E2E and Performance Suites"
 summary: "What the e2e package depends on and what depends on it."
 status: "active"
-version: "0.3.0"
+version: "0.5.0"
 ---
 # Dependencies - E2E and Performance Suites
 
@@ -18,8 +18,10 @@ version: "0.3.0"
 | `@hocuspocus/provider` | npm runtime | The seed script and the sync latency suite open providers |
 | `yjs` | npm runtime | The seed script writes one Yjs transaction |
 | `@playwright/test` | npm dev | Test runner and browser control, pinned at 1.63.0 |
-| `vitest` | npm dev | Unit tests for the seed script, the gate, and the report helpers |
-| `@event-storming/sync-server` | workspace dev | Declared in devDependencies. The suites start the server with `pnpm --filter`. |
+| `vitest` | npm dev | Unit tests for the seed script, the gate, the report helpers, the token source, and the realm file |
+| `@event-storming/sync-server` | workspace dev | The suites start the server with `pnpm --filter`. The seed and sync latency tests import `createTestKeys` from `@event-storming/sync-server/testing`. |
+| Keycloak 26.4 | network | Start it with `docker compose up -d --wait keycloak`. The browser specs sign in on its page, and Node clients fetch tokens from it through `e2e-cli`. |
+| `deploy/keycloak/eventstorming-realm.json`, `docker-compose.yml` | file | `realm.test.ts` reads both and checks the realm, the clients, the users, and the Keycloak service |
 
 ## Downstream
 

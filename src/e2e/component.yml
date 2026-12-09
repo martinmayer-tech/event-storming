@@ -1,12 +1,12 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000004-persistence-export"
-version: "0.4.0"
+feature: "0000005-human-auth"
+version: "0.5.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
-summary: "Runs the browser tests and the performance suites against the sync server and the canvas page."
-systemContext: "A test-only package. It starts sync-server and canvas-web, drives browsers against them, and owns the performance baseline. No runtime path depends on it."
+summary: "Runs the signed-in browser tests and the performance suites against the sync server and the canvas page."
+systemContext: "A test-only package. It starts sync-server and canvas-web, signs test users in through the Keycloak test realm, drives browsers against them, and owns the performance baseline. No runtime path depends on it."
 
 responsibilities:
   - "Run the Playwright end-to-end tests with two browser clients"
@@ -16,18 +16,23 @@ responsibilities:
   - "Own the performance baseline file src/e2e/perf/baseline/ci-baseline.json"
   - "Run the two-client export and import test for the canvas JSON file"
   - "Provide the persist-check script that the CI Compose job runs across a sync server restart"
-  - "Start the sync server with SYNC_STORAGE=memory in the three Playwright configs"
+  - "Start the sync server with SYNC_STORAGE=memory, OIDC_ISSUER, OIDC_JWKS_URL, and ALLOWED_ORIGINS in the three Playwright configs"
+  - "Sign test users in through the Keycloak page, and fetch Node client tokens through the test-only e2e-cli client"
+  - "Run the access spec for sign-in, sign-out, a refused non-member, sharing, removal, the viewer page, and a foreign origin"
+  - "Check the test realm file and the Keycloak Compose service"
 
 exceptions:
   - "Shipping code to any runtime image"
   - "Changing canvas or sync behaviour to make a suite pass"
   - "Owning canvas documents"
+  - "Running Keycloak"
 
 purpose:
   notResponsibleFor:
     - "Shipping code to any runtime image"
     - "Changing canvas or sync behaviour to make a suite pass"
     - "Owning canvas documents"
+    - "Running Keycloak, which Docker Compose starts"
 
 stack:
   language: "typescript"
@@ -55,7 +60,10 @@ contract:
       description: "Built canvas-web page at /c/{canvasId}?perf=1, driven by Playwright"
     - name: "Docker Compose stack on ports 1234 and 5173"
       type: "event"
-      description: "The CI Compose job runs src/e2e/scripts/persist-check.ts against the stack. Mode write adds one sticky. Mode read checks that it survived a restart."
+      description: "The CI Compose job runs src/e2e/scripts/persist-check.ts against the stack as alice. Mode write adds one sticky. Mode read checks that it survived a restart."
+    - name: "Keycloak test realm on port 8080"
+      type: "http"
+      description: "The browser sign-in page, and the password grant token endpoint for the e2e-cli client. Start it with docker compose up -d --wait keycloak."
   outputs:
     - name: "perf-report/gpu-report.json and gpu-report.md"
       type: "event"
@@ -86,8 +94,11 @@ scope:
     - "The CI suite, its gate, and the baseline file"
     - "The two-client JSON export and import test"
     - "The persist-check script for the Compose restart check"
+    - "Sign-in helpers and the access spec (ADR-0013, ADR-0014, ADR-0015)"
+    - "Checks of the test realm and the Keycloak Compose service"
   outOfScope:
     - "Unit tests of canvas-web and board-model (in those packages)"
+    - "Token, membership, and API tests with local keys (in sync-server)"
     - "Deployment checks (CI job in .github/workflows/ci.yml)"
   deferred:
     - "Sync under injected delay (roadmap row 6)"
@@ -97,17 +108,26 @@ risk:
   items:
     - "E2E-R1: the CI gate fails on runner noise (medium likelihood)"
     - "E2E-R2: the agent cannot run the GPU suite on a MacBook, so its frame-rate result stays unverified in CI"
+    - "E2E-R5: Keycloak start-up adds 20 to 40 s and a failure point"
+    - "E2E-R6: the test realm holds fixed passwords and turns brute-force protection off"
+    - "E2E-R7: sign-in steps add noise to the performance suites"
 
 quality:
   testCoverage:
-    unit: 7
+    unit: 25
     integration: 0
-    e2e: 11
+    e2e: 16
   techDebt: []
   quirks:
     - "Q-1: headless frame intervals stop at the 16.7 ms display cap, so the CI gate uses render time"
     - "Q-2: the performance suites serve the production build on ports 1240 and 5180, so they never clash with the test ports 1234 and 5173"
     - "Q-4: the three Playwright configs start the sync server with SYNC_STORAGE=memory, so the browser suites need no database"
+    - "Q-5: the test realm turns brute-force protection off, because tests sign one user in many times a second"
+    - "Q-6: the Playwright test timeout is 60 s, because each test signs in first"
+    - "Q-7: signIn skips the Keycloak form when the context holds a Keycloak session"
+    - "Q-8: OIDC_ISSUER uses localhost and OIDC_JWKS_URL uses 127.0.0.1"
+    - "Q-9: every spec and both performance suites sign in as alice"
+    - "Q-10: the token source renews a token 30 s before it expires"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -116,7 +136,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T03:35:16Z"
-  updatedAt: "2026-12-09T05:25:00Z"
+  updatedAt: "2026-12-09T06:26:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

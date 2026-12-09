@@ -2,11 +2,13 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.4.0"
+version: "0.5.0"
 ---
 # Test Coverage - E2E and Performance Suites
 
 **Component:** e2e
+
+The Vitest tests need no Keycloak. Every Playwright test, both performance suites, and the persist check sign in through Keycloak, so start it first with `docker compose up -d --wait keycloak`.
 
 ## Vitest (`pnpm test`)
 
@@ -15,9 +17,16 @@ version: "0.4.0"
 | `src/e2e/perf/seed.test.ts` | 2 | Seeds 2,000 stickies with 250 of each kind, and rejects invalid options with a `RangeError` |
 | `src/e2e/perf/gate.test.ts` | 3 | Passes at 1.10x, fails at 1.11x, passes at 0.8x, and rejects a bad baseline. The 1 ms sync floor absorbs a small rise. A floor of 0 gates on the ratio alone. |
 | `src/e2e/perf/syncLatency.test.ts` | 3 | Returns one finite latency per sample between two Node clients, and rejects a bad sample count or canvas id with a `RangeError` |
-| `src/e2e/perf/report.test.ts` | 5 | Median, trimmed mean, p95, mean fps, and a software renderer that fails the report |
+| `src/e2e/perf/report.test.ts` | 6 | Median, trimmed mean, p95, mean fps, and a software renderer that fails the report |
+| `src/e2e/auth/realm.test.ts` | 8 | REQ-001: the `eventstorming` realm, `canvas-web` as a public client with the code flow and PKCE only, the password grant on `e2e-cli` only, three users with verified emails, Keycloak 26.4 from Docker Hub with the realm import, a loopback-only port, the sync server's issuer, key set, and origins in Compose, and brute-force protection off |
+| `src/e2e/auth/tokens.test.ts` | 3 | REQ-002: the token source asks `e2e-cli` for a password grant, reuses a token until 30 s before expiry, and reports a refusal with its status |
+| Total | 25 | |
+
+The seed and sync latency tests start a sync server that trusts a local key from `createTestKeys`.
 
 ## Playwright end-to-end (`pnpm test:e2e`)
+
+Each spec signs in through the Keycloak page with `signIn`. The specs before row 5 sign in as `alice` in each browser.
 
 | File | Tests | Covers |
 |------|-------|--------|
@@ -25,10 +34,12 @@ version: "0.4.0"
 | `src/e2e/tests/shared-changes.spec.ts` | 5 | A kind, an edit, a move, and a delete reach the other client. A concurrent delete and edit converge. |
 | `src/e2e/tests/json-exchange.spec.ts` | 1 | REQ-003 and REQ-004: a client exports a canvas as `{canvasId}.json` and the file holds the stickies. A second canvas imports that file with two clients on it, and both see the stickies. A repeat import adds 0 and skips 2. An invalid file shows an alert. |
 | `src/e2e/tests/pan-zoom.spec.ts` | 4 | Wheel pan and zoom, drag pan on empty canvas but not on a sticky, and the render measure with and without `?perf=1` |
+| `src/e2e/tests/access.spec.ts` | 5 | REQ-001 AC-1 and AC-2: `alice` signs in, owns a canvas, and signs out to the Keycloak form. REQ-003 AC-1: `bob` gets the access message. REQ-004 AC-1 and AC-2: `bob` joins as an invited editor, edits live, and gets the access message after removal. REQ-005 AC-2 and AC-3: `carol` joins as a viewer, sees "View only" with export only, and follows a change. REQ-006 AC-2: the API answers a foreign origin with 403 and no CORS header. |
+| Total | 16 | |
 
 ## Restart check (CI Compose job)
 
-`src/e2e/scripts/persist-check.ts` has no test file. The CI Compose job runs `write`, restarts the sync server, then runs `read`. The job covers REQ-001 across a restart of the real stack.
+`src/e2e/scripts/persist-check.ts` has no test file. The CI Compose job runs `write`, restarts the sync server, then runs `read`, as `alice` both times. The job covers REQ-001 of 0000004 across a restart of the real stack.
 
 ## Performance suites (not run by `pnpm test:e2e`)
 
@@ -38,3 +49,13 @@ version: "0.4.0"
 | `src/e2e/perf/ci.perf.ts` | 1 | `pnpm perf:ci`: nine runs, the gate, and the report |
 
 The performance suites check frame time against a threshold, so they have no separate unit tests for the frame figures. The report helpers have Vitest coverage.
+
+The performance suites sign in as `alice` before the timed steps. Their Node clients fetch tokens through `createTokenSource("alice")`.
+
+## Gaps
+
+- No end-to-end test waits for a real silent renewal. The test realm issues 300 s tokens, and the `canvas-web` unit suite covers the renewal (REQ-001 AC-3).
+- The sign-out test checks the Keycloak form only. It does not reload the canvas URL afterwards.
+- The viewer test checks that "Export JSON" shows. It does not download the file.
+- The removal test waits up to 5 s for the access message. The 1 s limit holds only in the `sync-server` integration test.
+- No end-to-end test drags a sticky as a viewer.
