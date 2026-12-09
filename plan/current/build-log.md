@@ -146,3 +146,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Accepted: all 12 criteria verified by execution, no critical or high finding, 1 rework cycle (2026-12-09T22:45:05Z)
 - Tests run: full suite: 420 passed, 0 failed in the clean clone, then canvas-web 119 and browser specs 11 after the fix (2026-12-09T22:45:05Z)
 - Complete: P3 (2026-12-09T22:45:05Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T22:45:12Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
