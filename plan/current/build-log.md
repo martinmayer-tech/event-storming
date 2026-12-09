@@ -71,3 +71,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Dispatch: 5 requirement writers run in parallel on the primary tier (sonnet), one per requirement. (2026-12-09T03:23:26Z)
 - Spike: culling with no text below 50% cut render CPU from about 2.1 ms to 0.9 ms per frame. Calibration did not reduce run noise of 13%. (2026-12-09T03:26:55Z)
 - Complete: P1 (2026-12-09T03:27:03Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T03:27:11Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Dispatch departure: each unit runs as one TDD track agent on the primary tier (sonnet), as in 0000002. The human asked for more subagents. Batch 1 runs U1 and U2 in parallel. (2026-12-09T03:27:21Z)
