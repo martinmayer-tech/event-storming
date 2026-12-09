@@ -15,7 +15,8 @@ export interface SyncServer {
   stop: () => Promise<void>;
 }
 
-const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
+const MAX_CANVAS_ID_LENGTH = 64;
+const CANVAS_ID_PATTERN = new RegExp(`^[a-z0-9-]{1,${MAX_CANVAS_ID_LENGTH}}$`);
 const MAX_MESSAGE_BYTES = 1024 * 1024;
 
 export function isValidCanvasId(id: string): boolean {
@@ -39,7 +40,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       if (!isValidCanvasId(documentName)) {
         log({
           event: "rejected",
-          canvasId: documentName.slice(0, 64),
+          // Raw input is untrusted: log a bounded prefix; JSON.stringify escapes it.
+          canvasId: documentName.slice(0, MAX_CANVAS_ID_LENGTH),
           reason: "invalid-canvas-id",
           socketId,
         });
