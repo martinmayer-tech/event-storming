@@ -2,7 +2,7 @@
 title: "Scope: E2E and Performance Suites"
 summary: "What the e2e package covers in this feature."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Scope - E2E and Performance Suites
 
@@ -19,6 +19,8 @@ version: "0.5.0"
 - The `persist-check.ts` script for the Compose restart check.
 - Sign-in helpers for browsers and Node clients, and the access spec `access.spec.ts` (row 5).
 - Checks of the test realm and the Keycloak Compose service, `realm.test.ts`.
+- The delay proxy and the 20-client latency test with its absolute 200 ms gate, `delayProxy.ts` and `scaleLatency.ts` (row 6).
+- Browser tests for a cut link, link states, the local copy, and its clearing, `offline.spec.ts` (row 6).
 
 ## Out of Scope
 
@@ -31,4 +33,4 @@ version: "0.5.0"
 
 ## Deferred
 
-- Sync latency under injected delay (roadmap row 6).
+- Latency of the browser render path under delay. The frame-time gate covers rendering.

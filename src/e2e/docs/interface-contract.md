@@ -1,8 +1,8 @@
 ---
 title: "Interface Contract: E2E and Performance Suites"
-summary: "The commands, sign-in helpers, scripts, seed API, shared scenario, and gate functions of the e2e package."
+summary: "The commands, sign-in helpers, scripts, seed API, shared scenario, latency suites, and gate functions of the e2e package."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Interface Contract - E2E and Performance Suites
 
@@ -18,7 +18,7 @@ Run each command from the repository root. Start Keycloak first with `docker com
 | `pnpm test:e2e` | Playwright tests in `src/e2e/tests`, with two or three signed-in clients | Playwright report |
 | `pnpm test` | Vitest tests in `src/e2e/perf/**/*.test.ts` and `src/e2e/auth/**/*.test.ts` (the root test script runs them). They need no Keycloak. | Vitest report |
 | `pnpm perf:gpu` | `playwright test -c perf/gpu.config.ts`: headed Chromium with GPU flags | `src/e2e/perf-report/gpu-report.json` and `gpu-report.md` |
-| `pnpm perf:ci` | `playwright test -c perf/ci.config.ts`: headless Chromium with SwiftShader | `src/e2e/perf-report/ci-report.json` and `ci-report.md` |
+| `pnpm perf:ci` | `playwright test -c perf/ci.config.ts`: headless Chromium with SwiftShader, then the 20-client latency test | `src/e2e/perf-report/ci-report.json`, `ci-report.md`, `scale-report.json`, and `scale-report.md` |
 | `PERF_UPDATE_BASELINE=1 pnpm perf:ci` | The CI suite with the comparison skipped | Rewrites `src/e2e/perf/baseline/ci-baseline.json` |
 | `pnpm perf:ci --update-baseline` | Same as the environment variable | Same as above |
 
@@ -107,6 +107,22 @@ The scenario reads the page contract. It uses the "Zoom level" output and the `.
 ## Sync latency
 
 `src/e2e/perf/syncLatency.ts` exports `measureSyncLatency({ url, canvasId, samples, token })`. It opens two Hocuspocus providers in the Node process on one canvas (ADR-0010). For each sample, the sender adds a sticky with `addSticky`. The function returns the time until the receiver lists that sticky, in milliseconds. It throws a `RangeError` when `canvasId` breaks the id rule or `samples` is not an integer from 1 to 1,000. It destroys both providers when it ends.
+
+## Scale latency
+
+`src/e2e/perf/delayProxy.ts` exports `startDelayProxy({ targetPort, targetHost?, delayMs, listenPort? })`. It runs a TCP proxy with `node:net` on `127.0.0.1` in the test process. It holds each chunk for `delayMs` in each direction and keeps the order of chunks on each socket. It throws a `RangeError` when `delayMs` is not a finite number of 0 or more. `close()` ends every link and stops listening.
+
+`src/e2e/perf/scaleLatency.ts` exports these functions (ADR-0018).
+
+| Export | Contract |
+|--------|----------|
+| `measureScaleLatency({ url, canvasId, token, clients?, rounds?, hopDelayMs? })` | Opens 20 Hocuspocus providers on one canvas through a delay proxy of 50 ms per hop. Turn mode adds one sticky per client in turn for 20 rounds. Burst mode adds one sticky on every client at once for 20 rounds. Each mode gives 400 samples. A sample runs from `addSticky` until every other client holds the sticky. Returns `ModeStats` (`samples`, `p50Ms`, `p95Ms`, `maxMs`) per mode. Throws a `RangeError` for a bad canvas id, fewer than 2 clients, or fewer than 1 round. |
+| `whenAllSee(docs, id, timeoutMs?)`, `assertListed(docs, ids)` | The sample end, and the `listStickies` check after each round. A sample that waits more than 10 s fails. |
+| `scaleGate(result, limitMs = 200)` | Returns `{ metric: "scaleLatencyP95Ms", pass, verdict, results }`. A mode fails when its p95 reaches the limit. |
+| `renderScaleMarkdown(gate)` | The Markdown report with the mode, the sample count, p50, p95, max, and the verdict |
+| `SCALE_CLIENTS`, `SCALE_ROUNDS`, `HOP_DELAY_MS`, `SCALE_P95_LIMIT_MS` | 20, 20, 50, and 200 |
+
+`ci.perf.ts` runs the test against the sync server on port 1240 with `createTokenSource("alice")`. The Performance gate job fails when either p95 reaches 200 ms.
 
 ## Gate and reports
 

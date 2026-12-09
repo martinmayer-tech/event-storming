@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000005-human-auth"
-version: "0.5.0"
+feature: "0000006-sync-resilience"
+version: "0.6.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -20,6 +20,8 @@ responsibilities:
   - "Sign test users in through the Keycloak page, and fetch Node client tokens through the test-only e2e-cli client"
   - "Run the access spec for sign-in, sign-out, a refused non-member, sharing, removal, the viewer page, and a foreign origin"
   - "Check the test realm file and the Keycloak Compose service"
+  - "Gate the p95 sync latency of 20 clients behind a 50 ms per hop delay proxy below 200 ms"
+  - "Run the offline browser spec for a cut link, link states, the local copy, and its clearing"
 
 exceptions:
   - "Shipping code to any runtime image"
@@ -71,6 +73,9 @@ contract:
     - name: "perf-report/ci-report.json and ci-report.md"
       type: "event"
       description: "CI suite report with each metric, its baseline, the ratio, and pass or fail"
+    - name: "perf-report/scale-report.json and scale-report.md"
+      type: "event"
+      description: "20-client latency report with p50, p95, and max per mode, the sample count, and the 200 ms verdict"
   consumedBy: []
   consumes:
     - "board-model"
@@ -96,12 +101,14 @@ scope:
     - "The persist-check script for the Compose restart check"
     - "Sign-in helpers and the access spec (ADR-0013, ADR-0014, ADR-0015)"
     - "Checks of the test realm and the Keycloak Compose service"
+    - "The delay proxy and the 20-client latency gate (ADR-0018)"
+    - "Browser tests for a cut link and the local copy (ADR-0016, ADR-0017)"
   outOfScope:
     - "Unit tests of canvas-web and board-model (in those packages)"
     - "Token, membership, and API tests with local keys (in sync-server)"
     - "Deployment checks (CI job in .github/workflows/ci.yml)"
   deferred:
-    - "Sync under injected delay (roadmap row 6)"
+    - "Latency of the browser render path under delay"
 
 risk:
   level: "medium"
@@ -111,12 +118,15 @@ risk:
     - "E2E-R5: Keycloak start-up adds 20 to 40 s and a failure point"
     - "E2E-R6: the test realm holds fixed passwords and turns brute-force protection off"
     - "E2E-R7: sign-in steps add noise to the performance suites"
+    - "E2E-R8: a slow runner pushes the 20-client p95 near 200 ms"
+    - "E2E-R9: the latency test covers the sync path, not the render path"
+    - "E2E-R10: the proxy timers add delay under load"
 
 quality:
   testCoverage:
-    unit: 25
+    unit: 34
     integration: 0
-    e2e: 16
+    e2e: 22
   techDebt: []
   quirks:
     - "Q-1: headless frame intervals stop at the 16.7 ms display cap, so the CI gate uses render time"
@@ -128,6 +138,10 @@ quality:
     - "Q-8: OIDC_ISSUER uses localhost and OIDC_JWKS_URL uses 127.0.0.1"
     - "Q-9: every spec and both performance suites sign in as alice"
     - "Q-10: the token source renews a token 30 s before it expires"
+    - "Q-11: a latency sample ends when the sticky map entry appears, and listStickies runs after each round"
+    - "Q-12: the 200 ms gate is absolute and never enters the baseline file"
+    - "Q-13: a change between two clients crosses two 50 ms hops"
+    - "Q-14: offline.spec.ts cuts the link with context.routeWebSocket, since setOffline stalls the socket and blocks Vite"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -136,7 +150,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T03:35:16Z"
-  updatedAt: "2026-12-09T06:26:00Z"
+  updatedAt: "2026-12-09T22:30:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

@@ -2,17 +2,17 @@
 title: "Purpose: E2E and Performance Suites"
 summary: "Why the e2e package exists and what it checks."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Purpose - E2E and Performance Suites
 
 **Component:** e2e
 **Type:** component-pack (Playwright and Vitest, Node.js 22)
-**Feature:** 0000005-human-auth
+**Feature:** 0000006-sync-resilience
 
 ## Summary
 
-The e2e package drives real browsers against `sync-server` and `canvas-web`, with test users who sign in through Keycloak. It checks that the system works end to end, and it measures frame time and sync latency with 2,000 stickies.
+The e2e package drives real browsers against `sync-server` and `canvas-web`, with test users who sign in through Keycloak. It checks that the system works end to end, also through a cut link. It measures frame time and sync latency with 2,000 stickies, and the sync latency of 20 clients behind 50 ms of delay on each hop.
 
 ## Responsibilities
 
@@ -25,6 +25,8 @@ The e2e package drives real browsers against `sync-server` and `canvas-web`, wit
 - Drive the shared pan, zoom, and pan scenario with real wheel input (`src/e2e/perf/scenario.ts`).
 - Write the GPU report for a MacBook (`pnpm perf:gpu`).
 - Gate frame time and sync latency against the stored baseline (`pnpm perf:ci`).
+- Gate the p95 sync latency of 20 clients behind a delay proxy below 200 ms (`pnpm perf:ci`, ADR-0018).
+- Check editing through a cut link, the link states, a reload with unsynced edits, and the clearing of local copies (`src/e2e/tests/offline.spec.ts`).
 
 ## Not Responsible For
 
