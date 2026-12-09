@@ -17,7 +17,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 3 | 0000003-infinite-canvas | Infinite canvas and performance | Pan and zoom hold 60 fps with 2,000 elements. A MacBook GPU suite and a CI baseline suite measure it. | shipped | [#3](https://github.com/martinmayer-tech/event-storming/pull/3) |
 | 4 | 0000014-ci-sync-metric | CI sync latency metric | The CI gate measures sync latency between two Node clients, so runner CPU load does not fail main. | shipped | [#4](https://github.com/martinmayer-tech/event-storming/pull/4) |
 | 5 | 0000004-persistence-export | Persistence and JSON exchange | Canvases persist in PostgreSQL, survive a server restart, and export to and import from JSON. | shipped | [#5](https://github.com/martinmayer-tech/event-storming/pull/5) |
-| 6 | 0000005-human-auth | Human sign-in and canvas access | Humans sign in through OpenID Connect against Keycloak. Each canvas enforces per-canvas access control. | planned | - |
+| 6 | 0000005-human-auth | Human sign-in and canvas access | Humans sign in through OpenID Connect against Keycloak. Each canvas enforces per-canvas access control. | active | - |
 | 7 | 0000006-sync-resilience | Offline, latency, and scale | Clients edit offline and merge on reconnect. Sync meets 200 ms p95 under 50 ms delay with 20 collaborators. | planned | - |
 | 8 | 0000007-agent-api | Agent REST and WebSocket API | Agents use scoped, revocable tokens and a versioned, documented API to do every canvas action. | planned | - |
 | 9 | 0000008-agent-mcp | MCP server for agents | Agents reach the canvas through an MCP server built on the agent API. | planned | - |
@@ -41,3 +41,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-09T05:10:58Z: 0000014-ci-sync-metric set to shipped (PR 4 squashed into main).
 - 2026-12-09T05:11:10Z: 0000004-persistence-export set to active (first planned row).
 - 2026-12-09T05:48:51Z: 0000004-persistence-export set to shipped (PR 5 squashed into main).
+- 2026-12-09T05:49:18Z: 0000005-human-auth set to active (first planned row).
