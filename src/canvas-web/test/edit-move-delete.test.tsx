@@ -30,6 +30,8 @@ function createSession(): CanvasSession {
   return {
     doc,
     status: "connected",
+    access: { state: "granted", readOnly: false },
+    onAccess: () => () => {},
     onStatus: () => () => {},
     destroy: () => doc.destroy(),
   };

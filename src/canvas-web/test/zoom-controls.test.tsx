@@ -39,6 +39,8 @@ function createSession(): CanvasSession {
   return {
     doc: new Y.Doc(),
     status: "connected",
+    access: { state: "granted", readOnly: false },
+    onAccess: () => () => {},
     onStatus: () => () => undefined,
     destroy: () => undefined,
   };

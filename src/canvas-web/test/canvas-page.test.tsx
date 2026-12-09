@@ -33,6 +33,8 @@ function createFakeSession(
   const session: FakeSession = {
     doc,
     status,
+    access: { state: "granted", readOnly: false },
+    onAccess: () => () => {},
     onStatus(listener) {
       listeners.add(listener);
       return () => {
