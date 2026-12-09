@@ -132,8 +132,10 @@ jobs:
       - name: Check the living docs against their manifests
         run: node ravintio-north-star/scripts/docs-check.mjs check
 
-  # Runs the pack suite on every open or updated PR (0000029 ADR-0024). The
-  # shell expands the glob, so the step runs on the runner's own Node.
+  # Runs the pack suite on every open or updated PR that changes the pack
+  # (0000029 ADR-0024, project ADR-0005). Some pack tests read the pack's own
+  # source repo, so they fail in this project when the pack has not changed.
+  # The shell expands the glob, so the step runs on the runner's own Node.
   pack-tests:
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
@@ -142,10 +144,25 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          fetch-depth: 0
           persist-credentials: false
 
+      - name: Check whether the PR changes the pack
+        id: pack
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- ravintio-north-star/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "The PR does not change ravintio-north-star/. The pack suite does not run."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Show the Node version
+        if: steps.pack.outputs.changed == 'true'
         run: node --version
 
       - name: Run the pack suite
+        if: steps.pack.outputs.changed == 'true'
         run: node --test ravintio-north-star/tests/*.test.mjs
