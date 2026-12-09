@@ -227,8 +227,19 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
              values ($1, $2, $3, 'owner')`,
             [canvasId, user.subject, email],
           );
-          return { role: "owner" as Role, claimed: true };
+          return { role: "owner" as Role, claimed: true, existing: false };
         }
+        const memberRole = async (): Promise<Role | undefined> => {
+          const row = await client.query<{ role: Role }>(
+            "select role from canvas_members where canvas_id = $1 and subject = $2",
+            [canvasId, user.subject],
+          );
+          return row.rows[0]?.role;
+        };
+        // A lost claim waited for the winner's commit, so a fresh read sees its member row.
+        // The same user on two connections thus gets owner on both.
+        const claimedRole = await memberRole();
+        if (claimedRole) return { role: claimedRole, claimed: false, existing: true };
         if (!email) return null;
         // Deleting the invite first makes two connections of one user accept it only once.
         const invite = await client.query<{ role: InviteRole }>(
@@ -236,17 +247,22 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
           [canvasId, email],
         );
         const role = invite.rows[0]?.role;
-        if (!role) return null;
+        if (!role) {
+          // A concurrent connection of this user may have accepted the invite meanwhile.
+          const acceptedRole = await memberRole();
+          return acceptedRole ? { role: acceptedRole, claimed: false, existing: true } : null;
+        }
         const added = await client.query<{ role: Role }>(
           `insert into canvas_members (canvas_id, subject, email, role) values ($1, $2, $3, $4)
            on conflict (canvas_id, subject) do update set role = canvas_members.role
            returning role`,
           [canvasId, user.subject, email, role],
         );
-        return { role: added.rows[0]?.role ?? role, claimed: false };
+        return { role: added.rows[0]?.role ?? role, claimed: false, existing: false };
       });
 
       if (!outcome) return null;
+      if (outcome.existing) return outcome.role;
       if (outcome.claimed) {
         log({ event: "canvas-claimed", canvasId, subject: user.subject });
       } else {

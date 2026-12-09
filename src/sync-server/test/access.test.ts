@@ -45,6 +45,18 @@ function accessContract(harness: Harness): void {
       expect(members[0]?.role).toBe("owner");
     });
 
+    it("AC-1: two simultaneous first opens by the same user both return owner", async () => {
+      const store = harness.store();
+      const roles = await Promise.all([
+        store.resolveRole("same-user", alice),
+        store.resolveRole("same-user", alice),
+        store.resolveRole("same-user", alice),
+      ]);
+      expect(roles).toEqual(["owner", "owner", "owner"]);
+      expect((await store.listAccess("same-user")).members).toHaveLength(1);
+      expect(harness.logs.filter((e) => e.event === "canvas-claimed")).toHaveLength(1);
+    });
+
     it("AC-2: a signed-in non-member gets no role", async () => {
       await harness.store().resolveRole("owned", alice);
       expect(await harness.store().resolveRole("owned", mallory)).toBeNull();
@@ -91,6 +103,18 @@ function accessContract(harness: Harness): void {
         expect.objectContaining({ event: "invite-accepted", canvasId: "shared", subject: "bob-sub", role: "editor" }),
       );
       expect(JSON.stringify(harness.logs).toLowerCase()).not.toContain("bob@example.com");
+    });
+
+    it("AC-1: two simultaneous opens by an invited user both get the invited role", async () => {
+      const store = harness.store();
+      await store.resolveRole("invite-race", alice);
+      await store.putInvite("invite-race", "bob@example.com", "viewer", alice.subject);
+      const roles = await Promise.all([
+        store.resolveRole("invite-race", bob),
+        store.resolveRole("invite-race", bob),
+        store.resolveRole("invite-race", bob),
+      ]);
+      expect(roles).toEqual(["viewer", "viewer", "viewer"]);
     });
 
     it("AC-1: a second invite for the same email updates its role", async () => {
@@ -194,6 +218,8 @@ describeWithDatabase("access store: postgres", () => {
   async function open(): Promise<void> {
     storage = createPostgresStorage({ databaseUrl: url, log: () => {} });
     await storage.start();
+    // Open several connections up front so concurrent calls really overlap in the database.
+    await Promise.all(Array.from({ length: 4 }, () => storage.pool.query("select pg_sleep(0.02)")));
     store = createPostgresAccessStore({ pool: storage.pool, log: (event) => logs.push(event) });
   }
 
