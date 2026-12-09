@@ -27,7 +27,7 @@
 - Cost boundary: not constrained
 
 ## Engineering Layer
-- Stack: React 19, Vite, PixiJS 8, oidc-client-ts 3.5.0 / Hocuspocus 4.10, Node.js 22, jose 6.3.1 / PostgreSQL 16, pg 8.23.1 / Keycloak 26.4 / Docker Compose / GitHub Actions / Build target: docker
+- Stack: React 19, Vite, PixiJS 8, oidc-client-ts 3.5.0 / Hocuspocus 4.10, jose 6.3.1 / PostgreSQL 16, pg 8.23.1 / Keycloak 26.4 / Compose, GitHub Actions / Build target: docker
 - Components:
   - sync-server: token check, origin check, roles, membership store, REST sharing API, migration 002
   - canvas-web: sign-in flow, user menu, Share panel, read-only mode, access messages
