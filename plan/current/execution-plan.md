@@ -63,6 +63,8 @@ flowchart LR
 | Schema change: sticky maps gain `kind` | `src/board-model/test/board-model.test.ts` lines 95 to 116 build raw maps with no `kind`. They now prove the default. | U1 |
 | Output change: list items show a kind name | `src/canvas-web/test/canvas-page.test.tsx` lines 82 and 110 match the whole item text | U2 |
 | Output change: list items gain "Edit" and "Delete" buttons | `src/canvas-web/test/canvas-page.test.tsx` lines 82 and 110 | U3 |
+| Output change: list items gain "Edit" and "Delete" buttons | `src/canvas-web/test/palette-legend.test.tsx` `stickyItems` matches the whole item text. U3 reads the `.sticky-label` span. | U3 |
+| Output change: list items gain "Edit" and "Delete" buttons | `src/e2e/tests/two-clients.spec.ts` `stickies` matches the whole item text. U3 reads the `.sticky-label` span, so `pnpm test:e2e` stays green before U4. | U3 |
 | Output change: list items show a kind name and buttons | `src/e2e/tests/two-clients.spec.ts` lines 50 and 57 match the whole item text. U2 already added the "Domain event: " prefix, since its list change broke the spec. | U2, U4 |
 | New test file | `src/canvas-web/vite.config.ts` includes `test/**/*.test.tsx` and `test/**/*.test.ts` | U2, U3 |
 | New test file | `src/e2e/playwright.config.ts` uses `testDir: "tests"` | U4 |
@@ -107,7 +109,7 @@ Base branch `origin/main`.
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | `src/board-model/src/index.ts`, `src/board-model/test/board-model.test.ts` | 1 | U2 and U3 import the kinds and the update and delete operations | none |
 | U2 | U1 | `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/StickyScene.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/src/stickyStyles.ts`, `src/canvas-web/src/KindLegend.tsx`, `src/canvas-web/test/canvas-page.test.tsx`, `src/canvas-web/test/sticky-styles.test.ts`, `src/canvas-web/test/palette-legend.test.tsx`, `src/e2e/tests/two-clients.spec.ts` | 2 | U3 edits the same page, scene, styles, and page test | none |
-| U3 | U2 | `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/StickyScene.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/src/StickyEditForm.tsx`, `src/canvas-web/src/dragHandler.ts`, `src/canvas-web/test/canvas-page.test.tsx`, `src/canvas-web/test/edit-move-delete.test.tsx`, `src/canvas-web/test/drag-handler.test.ts` | 3 | Shares the page, scene, styles, and page test with U2, and reads its style table | none |
+| U3 | U2 | `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/StickyScene.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/src/StickyEditForm.tsx`, `src/canvas-web/src/dragHandler.ts`, `src/canvas-web/src/KindSelect.tsx`, `src/canvas-web/test/canvas-page.test.tsx`, `src/canvas-web/test/palette-legend.test.tsx`, `src/canvas-web/test/edit-move-delete.test.tsx`, `src/canvas-web/test/drag-handler.test.ts`, `src/e2e/tests/two-clients.spec.ts` | 3 | Shares the page, scene, styles, and page test with U2, and reads its style table | none |
 | U4 | U3 | `src/e2e/tests/sticky-changes.spec.ts`, `src/e2e/tests/two-clients.spec.ts` | 4 | none | port:1234, port:5173 |
 | U5 | U3 | `docs/architecture-overview.md`, `docs/component-registry.md`, `README.md`, `src/sync-server/docs/data-contract.md`, `src/board-model/docs/interface-contract.md`, `src/board-model/component.yml`, `src/canvas-web/docs/interface-contract.md`, `src/canvas-web/component.yml` | 4 | none | none |
 
