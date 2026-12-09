@@ -18,6 +18,7 @@ flowchart LR
     E -->|seeds through Hocuspocus, Yjs protocol| S
     E -->|starts and drives| W
     E -->|starts| S
+    W -->|local copy| I[(IndexedDB)]
 ```
 
 ## Edges
@@ -32,10 +33,13 @@ flowchart LR
 | `sync-server` | `board-model` | package | Declares the package. Only the integration tests import it. |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Loads and stores each canvas, and applies migrations at start-up (ADR-0011) |
-| `e2e` | `sync-server` | network | The seed script, the sync latency suite, and the restart check open a Hocuspocus provider. Playwright starts the server for both suites. |
+| `e2e` | `sync-server` | network | The seed script, both latency suites, and the restart check open a Hocuspocus provider. The 20-client suite connects through a delay proxy. Playwright starts the server for both suites. |
 | `e2e` | `canvas-web` | process | Playwright starts the built page and drives browsers against it |
+| `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts a real server with `createSyncServer` and signs tokens with `@event-storming/sync-server/testing` |
+| `e2e` | `sync-server` | package, dev only | The latency tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
+| `canvas-web` | IndexedDB | browser storage | Keeps the local copy of each canvas through `y-indexeddb` (ADR-0017) |
 
-No component depends on `canvas-web` or `e2e`. The graph holds no cycles.
+No component depends on `canvas-web` or `e2e`. The graph holds no cycles. The dev-only package edges serve tests and never reach a runtime bundle.
 
 ## External packages
 
@@ -43,5 +47,5 @@ No component depends on `canvas-web` or `e2e`. The graph holds no cycles.
 |-----------|------------------|
 | `board-model` | `yjs` |
 | `sync-server` | `@hocuspocus/server`, `@hocuspocus/extension-database`, `pg`, `jose`, `yjs`, `y-protocols`, `tsx` |
-| `canvas-web` | `react`, `react-dom`, `pixi.js`, `@hocuspocus/provider`, `oidc-client-ts`, `yjs` |
+| `canvas-web` | `react`, `react-dom`, `pixi.js`, `@hocuspocus/provider`, `oidc-client-ts`, `yjs`, `y-indexeddb` |
 | `e2e` | `@hocuspocus/provider`, `yjs`, `@playwright/test` (dev), `vitest` (dev) |

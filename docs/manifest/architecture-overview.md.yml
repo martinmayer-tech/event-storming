@@ -10,6 +10,7 @@ sections:
   - "Components"
   - "Communication Patterns"
   - "Access Control"
+  - "Offline and reconnect"
   - "View and Rendering"
   - "Performance Suites"
   - "Data Ownership"
