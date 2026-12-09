@@ -39,7 +39,7 @@ As a facilitator, I reopen a canvas after the server restarts, so that I lose no
   - Given a database with pending migrations, and a second case with a database that refuses connections
   - When the server starts against each database
   - Then the first start logs `migrations-applied` and a second start applies none
-  - And the unreachable database makes the server log `storage-error` and exit non-zero
+  - And the unreachable database makes the server log `storage-unavailable` with the error code and exit non-zero
 
 ## Dependencies
 - 0000001-realtime-sync: the Hocuspocus server in `src/sync-server/src/index.ts`
