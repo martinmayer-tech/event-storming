@@ -48,6 +48,17 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
   return sticky;
 }
 
+/** Orders by creation time, then by id so ties are deterministic. */
+function compareStickies(a: Sticky, b: Sticky): number {
+  if (a.createdAt !== b.createdAt) {
+    return a.createdAt - b.createdAt;
+  }
+  if (a.id === b.id) {
+    return 0;
+  }
+  return a.id < b.id ? -1 : 1;
+}
+
 export function listStickies(doc: Y.Doc): Sticky[] {
   const result: Sticky[] = [];
   stickiesOf(doc).forEach((entry) => {
@@ -59,13 +70,5 @@ export function listStickies(doc: Y.Doc): Sticky[] {
       createdAt: entry.get("createdAt") as number,
     });
   });
-  return result.sort((a, b) =>
-    a.createdAt !== b.createdAt
-      ? a.createdAt - b.createdAt
-      : a.id < b.id
-        ? -1
-        : a.id > b.id
-          ? 1
-          : 0,
-  );
+  return result.sort(compareStickies);
 }
