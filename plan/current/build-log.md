@@ -124,14 +124,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T22:28:34Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T22:45:05Z` |
+| Wall clock | `16` |
+| Wall clock (s) | `991` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Checks: library audit ok (y-indexeddb on no avoid list), lint 0, typecheck 0, build 0, archetype gates none installed (2026-12-09T22:32:07Z)
 - Tests run: clean clone with the test database: 420 Vitest cases passed, 0 failed. Baseline: no new failure (2026-12-09T22:32:07Z)
@@ -143,3 +143,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-002 (U3): sign-out now stops the session before it clears local copies, which closes security finding S-002 (2026-12-09T22:44:10Z)
 - Tests run: REQ-002: src/canvas-web 119 passed, offline.spec.ts and access.spec.ts 11 passed (2026-12-09T22:44:10Z)
 - Deviation: the unsynced count covers edits made since the page loaded, not edits restored from the local copy. REQ-001, ADR-0016, the glossary, and the README now say so (2026-12-09T22:44:33Z)
+- Accepted: all 12 criteria verified by execution, no critical or high finding, 1 rework cycle (2026-12-09T22:45:05Z)
+- Tests run: full suite: 420 passed, 0 failed in the clean clone, then canvas-web 119 and browser specs 11 after the fix (2026-12-09T22:45:05Z)
+- Complete: P3 (2026-12-09T22:45:05Z)
