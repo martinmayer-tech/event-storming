@@ -26,14 +26,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T03:19:47Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T03:22:55Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `188` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Baseline: clean clone, install and pnpm test, output in the session scratchpad as baseline3.log (2026-12-09T03:20:03Z)
 - Baseline: 48 tests pass in a clean clone. Vitest output has no totals line, so the agent wrote baseline-failures.md by hand. (2026-12-09T03:20:20Z)
@@ -52,3 +52,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock complete. All four scenario paths captured. (2026-12-09T03:21:55Z)
 - P0 exchange (problem): Q: what blocks a team on today's canvas? / A: the scene has one fixed size, so a map past the window is out of reach. Source: north star goal and roadmap row 3. (2026-12-09T03:21:58Z)
 - Design confirmed: agent (2026-12-09T03:22:50Z) (2026-12-09T03:22:50Z)
+- Complete: P0 (2026-12-09T03:22:55Z)
