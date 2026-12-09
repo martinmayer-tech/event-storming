@@ -15,6 +15,7 @@
     "@event-storming/board-model": "workspace:*",
     "@hocuspocus/extension-database": "4.10.0",
     "@hocuspocus/server": "^4.10.0",
+    "jose": "6.3.1",
     "pg": "8.23.1",
     "tsx": "^4.23.15",
     "y-protocols": "^1.0.7",
