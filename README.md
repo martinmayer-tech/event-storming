@@ -12,10 +12,32 @@ docker compose up --build
 
 - Canvas page: <http://localhost:5173>
 - Sync server health: <http://localhost:1234/health>
+- Keycloak, the test identity provider: <http://localhost:8080>
 
 Compose starts a PostgreSQL 16 service with the named volume `pgdata`. The sync server waits for its health check, then reads `DATABASE_URL`. Compose binds the two web ports to `127.0.0.1`, so other machines can't reach them. A canvas survives `docker compose restart sync-server`.
 
-Open the canvas page in two browser windows on the same `/c/{canvas-id}` URL. A sticky that one window adds appears in the other.
+Open the canvas page and sign in as a test user. The first user who opens a canvas becomes its owner. The owner selects **Share** and invites another user by email as editor or viewer. That user opens the same `/c/{canvas-id}` URL and joins the canvas.
+
+## Sign-in and test users
+
+Compose runs Keycloak 26.4 with the test realm in `deploy/keycloak/eventstorming-realm.json` (ADR-0013). The realm holds three test users:
+
+| User | Email | Password |
+|------|-------|----------|
+| `alice` | `alice@example.test` | `alice-test` |
+| `bob` | `bob@example.test` | `bob-test` |
+| `carol` | `carol@example.test` | `carol-test` |
+
+These passwords and the Keycloak admin default exist for local runs and tests only. Never reuse the realm file in a shared deployment.
+
+Each canvas has one owner, and any number of editors and viewers (ADR-0014):
+
+- An owner shares the canvas, changes roles, and removes members.
+- An editor changes the canvas.
+- A viewer reads the canvas and exports it, but the server drops any change from a viewer.
+- The server refuses everyone else.
+
+An invite turns into membership when a user with that verified email opens the canvas. A removed member loses the open connection within 1 s.
 
 ## Settings
 
@@ -24,6 +46,13 @@ Open the canvas page in two browser windows on the same `/c/{canvas-id}` URL. A 
 | `DATABASE_URL` | Sync server | PostgreSQL connection string. Compose sets it. Without it the server exits, unless `SYNC_STORAGE=memory`. |
 | `SYNC_STORAGE` | Sync server | `memory` keeps canvases in server memory and needs no database. Use it for development only. A restart then loses every canvas. |
 | `POSTGRES_PASSWORD` | Compose | Password for the database user. The default suits local use only. |
+| `KEYCLOAK_ADMIN_PASSWORD` | Compose | Password for the Keycloak `admin` user. The default suits local use only. |
+| `OIDC_ISSUER` | Sync server | Token issuer, such as `http://localhost:8080/realms/eventstorming`. Without it the server exits. |
+| `OIDC_AUDIENCE` | Sync server | Required token audience. Default `sync-server`. |
+| `OIDC_JWKS_URL` | Sync server | Key set address. Default: the issuer plus `/protocol/openid-connect/certs`. |
+| `ALLOWED_ORIGINS` | Sync server | Comma-separated web origins that may connect, such as `http://localhost:5173`. Without it the server exits. |
+| `VITE_OIDC_AUTHORITY` | canvas-web build | Identity provider address. Default `http://localhost:8080/realms/eventstorming`. |
+| `VITE_OIDC_CLIENT_ID` | canvas-web build | OpenID Connect client. Default `canvas-web`. |
 | `PORT` | Sync server | Listen port. Default 1234. |
 
 ## Sticky kinds
@@ -71,7 +100,9 @@ Use Node.js 22.12 or later and pnpm 10.
 
 ```sh
 pnpm install
-SYNC_STORAGE=memory pnpm --filter @event-storming/sync-server start
+docker compose up -d --wait keycloak
+SYNC_STORAGE=memory OIDC_ISSUER=http://localhost:8080/realms/eventstorming \
+  ALLOWED_ORIGINS=http://localhost:5173 pnpm --filter @event-storming/sync-server start
 pnpm --filter @event-storming/canvas-web dev
 ```
 
@@ -90,11 +121,11 @@ Without `TEST_DATABASE_URL`, the storage tests skip with a warning. A missing va
 | `pnpm lint` | ESLint over the workspace |
 | `pnpm typecheck` | TypeScript checks in every package |
 | `pnpm test` | Vitest unit and integration tests |
-| `pnpm test:e2e` | Playwright end-to-end tests with two clients |
+| `pnpm test:e2e` | Playwright end-to-end tests with two or three signed-in clients. Start Keycloak first. |
 
 ## Performance suites
 
-Both suites seed 2,000 stickies, then pan and zoom with real input. Each command starts the sync server and the page itself.
+Both suites seed 2,000 stickies, then pan and zoom with real input. Each command starts the sync server and the page itself. Start Keycloak first with `docker compose up -d --wait keycloak`, because each suite signs in as `alice`.
 
 | Command | Where it runs | Output |
 |---------|---------------|--------|
@@ -121,4 +152,7 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 - PostgreSQL holds the full state of each canvas. A crash, not a graceful stop, can lose up to 2 s of edits. Connected clients resend them.
 - The database has no backups. Back up the `pgdata` volume yourself.
 - Import never edits or deletes a sticky that the canvas already holds.
-- The sync server has no sign-in. Run it on a trusted machine only.
+- The test realm is the only identity provider set-up. A shared deployment needs its own realm, clients, and secrets.
+- Owners share by email inside the app. The app sends no invitation email.
+- A canvas has exactly one owner. Ownership never moves to another user.
+- Agents have no tokens yet. Roadmap row 0000007 adds them.
