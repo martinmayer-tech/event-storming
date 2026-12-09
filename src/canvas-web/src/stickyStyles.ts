@@ -29,7 +29,13 @@ export const STICKY_STYLES: Record<StickyKind, StickyStyle> = {
     height: 100,
     rotation: 0,
   },
-  actor: { name: "Actor", fill: "#fff275", width: 100, height: 80, rotation: 0 },
+  actor: {
+    name: "Actor",
+    fill: "#fff275",
+    width: 100,
+    height: 80,
+    rotation: 0,
+  },
   policy: {
     name: "Policy",
     fill: "#c9a7eb",

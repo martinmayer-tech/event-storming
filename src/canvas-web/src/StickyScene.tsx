@@ -44,31 +44,45 @@ type Scene = {
   nodes: Map<string, StickyNode>;
 };
 
-/**
- * Fills the shape, turned about its centre, inside its bounding box.
- * Places the labels upright in the largest upright box inside the shape.
- */
-function applyStyle(entry: StickyNode, style: StickyStyle): void {
-  const { shape, kindLabel, label } = entry;
+/** The bounding box of a shape turned about its centre. */
+function boundingBox(style: StickyStyle): { width: number; height: number } {
   const radians = (style.rotation * Math.PI) / 180;
   const cos = Math.abs(Math.cos(radians));
   const sin = Math.abs(Math.sin(radians));
-  const boxWidth = style.width * cos + style.height * sin;
-  const boxHeight = style.width * sin + style.height * cos;
-  // A square turned 45 degrees holds an upright square of side / sqrt(2).
-  const inset = style.rotation === 0 ? 0 : (boxWidth - style.width * cos) / 2;
+  return {
+    width: style.width * cos + style.height * sin,
+    height: style.width * sin + style.height * cos,
+  };
+}
 
+/**
+ * The upright area for the labels. An upright shape uses its whole box.
+ * A square turned 45 degrees holds an upright square half its box wide.
+ */
+function labelArea(style: StickyStyle): { x: number; y: number; width: number } {
+  const box = boundingBox(style);
+  const inset = style.rotation === 0 ? 0 : box.width / 4;
+  return {
+    x: inset + STICKY_PADDING,
+    y: inset + STICKY_PADDING,
+    width: box.width - inset * 2 - STICKY_PADDING * 2,
+  };
+}
+
+/** Fills the shape inside its bounding box and places the labels upright. */
+function applyStyle(entry: StickyNode, style: StickyStyle): void {
+  const { shape, kindLabel, label } = entry;
+  const box = boundingBox(style);
   shape.clear().rect(0, 0, style.width, style.height).fill(style.fill);
   shape.pivot.set(style.width / 2, style.height / 2);
-  shape.position.set(boxWidth / 2, boxHeight / 2);
+  shape.position.set(box.width / 2, box.height / 2);
   shape.angle = style.rotation;
 
-  const textX = inset + STICKY_PADDING;
-  const textY = (style.rotation === 0 ? 0 : boxHeight / 4) + STICKY_PADDING;
+  const area = labelArea(style);
   kindLabel.text = style.name;
-  kindLabel.position.set(textX, textY);
-  label.position.set(textX, textY + KIND_LABEL_HEIGHT);
-  label.style.wordWrapWidth = boxWidth - inset * 2 - STICKY_PADDING * 2;
+  kindLabel.position.set(area.x, area.y);
+  label.position.set(area.x, area.y + KIND_LABEL_HEIGHT);
+  label.style.wordWrapWidth = area.width;
   entry.style = style;
 }
 
