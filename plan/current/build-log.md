@@ -75,3 +75,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: @hocuspocus/extension-database 4.10.0 latest at registry.npmjs.org (2026-12-09T05:15:20Z) (2026-12-09T05:15:20Z)
 - Consistency check: clean. (2026-12-09T05:16:56Z)
 - Complete: P1 (2026-12-09T05:16:56Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T05:17:01Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Dispatch: batch 1 holds U1 and U2 as parallel TDD tracks on the primary tier. Each unit spans several files, so the haiku tier does not fit. (2026-12-09T05:18:02Z)
