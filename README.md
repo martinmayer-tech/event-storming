@@ -39,6 +39,14 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 
 Stickies from an older canvas with no kind show as domain events.
 
+## Pan and zoom
+
+- **Pan:** drag empty canvas with the primary button, or scroll with a mouse or trackpad.
+- **Zoom:** hold Ctrl (or Cmd on macOS) and scroll, or pinch on a trackpad. The zoom follows the pointer.
+- **Zoom buttons:** "Zoom out", "Zoom in", and "Reset view" zoom about the centre of the canvas. The "Zoom level" readout shows the scale.
+- The zoom runs from 10% to 400%. Below 50%, the text labels hide. Each shape keeps its colour and size.
+- Each browser keeps its own view. A reload resets it to 100%.
+
 ## Develop
 
 Use Node.js 22.12 or later and pnpm 10.
@@ -56,6 +64,19 @@ pnpm --filter @event-storming/canvas-web dev
 | `pnpm test` | Vitest unit and integration tests |
 | `pnpm test:e2e` | Playwright end-to-end tests with two clients |
 
+## Performance suites
+
+Both suites seed 2,000 stickies, then pan and zoom with real input. Each command starts the sync server and the page itself.
+
+| Command | Where it runs | Output |
+|---------|---------------|--------|
+| `pnpm perf:gpu` | A MacBook with a GPU, in a headed Chromium window | `src/e2e/perf-report/gpu-report.json` and `gpu-report.md` |
+| `pnpm perf:ci` | Headless Chromium with software WebGL, in CI | `src/e2e/perf-report/ci-report.json` and `ci-report.md` |
+
+- `pnpm perf:gpu` passes when each phase has a mean of 58 fps or more and a p95 frame interval of 20 ms or less. It fails on a software renderer.
+- `pnpm perf:ci` compares normalised frame time and sync latency with `src/e2e/perf/baseline/ci-baseline.json`. It fails when either metric exceeds 110% of the baseline.
+- After an intended change, record a new baseline with `PERF_UPDATE_BASELINE=1 pnpm perf:ci`. Then commit `src/e2e/perf/baseline/ci-baseline.json`.
+
 ## Layout
 
 | Path | Component |
@@ -63,7 +84,7 @@ pnpm --filter @event-storming/canvas-web dev
 | `src/board-model` | Canvas document schema and sticky operations |
 | `src/sync-server` | Hocuspocus sync server |
 | `src/canvas-web` | React and PixiJS canvas page |
-| `src/e2e` | Playwright end-to-end tests |
+| `src/e2e` | Playwright end-to-end tests and performance suites |
 
 Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.md`.
 
