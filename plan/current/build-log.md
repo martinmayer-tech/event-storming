@@ -96,3 +96,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (code, 2026-12-09T05:18:59Z)
 - Done: U1 (code, primary, medium, 2026-12-09T05:19:00Z)
 - Tests run: REQ-003, REQ-004: src/board-model/test/canvas-json.test.ts and board-model suite, 66 passed (2026-12-09T05:19:09Z) (2026-12-09T05:19:09Z)
+- GREEN: U2 (2026-12-09T05:19:25Z)
+- Dispatch: U3 starts as soon as U1 ends, ahead of the rest of batch 2. U3 depends only on U1 and shares no file with U2. (2026-12-09T05:19:27Z)
