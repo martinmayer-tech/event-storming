@@ -2,7 +2,7 @@
 title: "Quirks: E2E and Performance Suites"
 summary: "Unusual behaviour in the suites and the reasons for it."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Quirks - E2E and Performance Suites
 
@@ -22,6 +22,10 @@ version: "0.5.0"
 | Q-8 | The configs set `OIDC_ISSUER` to `localhost:8080` and `OIDC_JWKS_URL` to `127.0.0.1:8080` | `KC_HOSTNAME` fixes the token issuer at `localhost:8080`. The key set address only needs to reach Keycloak, so it uses the loopback address the other URLs use. | `src/e2e/playwright.config.ts`, `src/e2e/perf/*.config.ts` |
 | Q-9 | Every spec and both performance suites sign in as `alice` | `alice` owns each canvas a test claims. `access.spec.ts` adds `bob` and `carol` as other members. | `src/e2e/tests`, `src/e2e/perf/scenario.ts`, `src/e2e/perf/ci.perf.ts` |
 | Q-10 | `createTokenSource` renews a token 30 s before it expires | A long performance run outlives one token | `src/e2e/auth/tokens.ts` |
+| Q-11 | A latency sample ends when the sticky's entry appears in the `stickies` map of every other client, not on a `listStickies` call. `assertListed` checks `listStickies` on every client after each round, outside the timed path. | `listStickies` reads that map, so the entry marks the moment the sticky lists. A full `listStickies` call on each update would cost time per sticky and inflate the samples. | `src/e2e/perf/scaleLatency.ts`, `holds`, `assertListed` |
+| Q-12 | The 200 ms latency gate is absolute and sits beside the 10% baseline gate. `scaleLatencyP95Ms` never enters the baseline file. | 10% of about 108 ms lies inside the run-to-run spread above the 100 ms floor, and the north star fixes 200 ms (ADR-0018) | `src/e2e/perf/ci.perf.ts`, `scaleGate` |
+| Q-13 | A hop is one direction of one client socket, so a change between two clients crosses two hops and takes at least 100 ms | The delay proxy holds each chunk for 50 ms in each direction | `src/e2e/perf/delayProxy.ts` |
+| Q-14 | `offline.spec.ts` cuts the sync link with `routeWebSocket` on the sync server address only | Keycloak and the page server stay reachable, so a page still reloads and signs in during the cut. During the cut each new socket closes before it opens, as a refused connect does. Each browser context holds its own route. `context.setOffline(true)` would stall the open socket until the 10 s dead-link timeout, and it would also block the Vite page server. | `src/e2e/tests/offline.spec.ts`, `SyncLink` |
 
 ## Effect on change
 
@@ -30,3 +34,4 @@ version: "0.5.0"
 - Keep `SYNC_STORAGE=memory` in each config that starts the sync server.
 - Keep `OIDC_ISSUER` and `ALLOWED_ORIGINS` in each config that starts the sync server. Without them `src/main.ts` exits.
 - Keep brute-force protection off in the test realm only. Never copy that setting to a shared realm.
+- Keep the latency sample oracle on the map entry, and keep the `listStickies` check after each round.

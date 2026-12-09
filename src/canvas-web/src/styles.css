@@ -35,8 +35,17 @@ body {
   color: #1b6e2c;
 }
 
-.status-disconnected {
+.status-reconnecting {
+  color: #8a5300;
+}
+
+.status-offline {
   color: #a1260d;
+}
+
+.unsynced-count {
+  margin: 0;
+  color: #444;
 }
 
 .add-sticky {

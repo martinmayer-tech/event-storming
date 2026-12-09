@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000005-human-auth"
-version: "0.5.0"
+feature: "0000006-sync-resilience"
+version: "0.6.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -14,7 +14,7 @@ responsibilities:
   - "Serve GET /health"
   - "Store each canvas document in PostgreSQL and load it on first use"
   - "Apply the SQL migrations at start-up"
-  - "Check the access token of each connection and API call, and close a connection at token expiry"
+  - "Check the access token of each connection and API call, refuse an expired token at once, and close a connection at token expiry"
   - "Check the Origin header against ALLOWED_ORIGINS"
   - "Own canvas ownership, membership, and invites, and open viewers read-only"
   - "Serve the sharing API under /api/v1"
@@ -53,7 +53,7 @@ contract:
       description: "Answers 200 with {\"status\":\"ok\"}."
     - name: "Hocuspocus WebSocket"
       type: "http"
-      description: "WebSocket upgrade on port 1234. Yjs sync by document name. The name is the canvas id and must match ^[a-z0-9-]{1,64}$. Messages over 1 MiB close the socket. The Origin header must be absent or listed in ALLOWED_ORIGINS. The provider token must be a valid access token, and the caller must hold a role on the canvas."
+      description: "WebSocket upgrade on port 1234. Yjs sync by document name. The name is the canvas id and must match ^[a-z0-9-]{1,64}$. Messages over 1 MiB close the socket. The Origin header must be absent or listed in ALLOWED_ORIGINS. The provider token must be a valid access token that has not reached its exp, and the caller must hold a role on the canvas."
     - name: "GET /api/v1/canvases/{canvasId}/members"
       type: "http"
       description: "Any member reads the caller's role, the members, and the pending invites. Bearer token required."
@@ -72,7 +72,7 @@ contract:
       description: "Relays each Yjs update to every other client on the same canvas."
     - name: "Connection log"
       type: "event"
-      description: "JSON lines on stdout with event connected, disconnected, rejected (reason invalid-canvas-id, origin, invalid-token, storage-error, or forbidden), auth-error, token-expired, or connection-closed. Lines carry no token and no email address."
+      description: "JSON lines on stdout with event connected, disconnected, rejected (reason invalid-canvas-id, origin, invalid-token, storage-error, or forbidden), auth-error, token-expired, or connection-closed. An expired token logs rejected with invalid-token, never token-expired. Lines carry no token and no email address."
     - name: "Access log"
       type: "event"
       description: "JSON lines on stdout with event canvas-claimed, invite-accepted, invite-added, invite-removed, role-changed, member-removed, or api-error. Lines carry the canvas id and a subject, never an email address."
@@ -112,6 +112,7 @@ scope:
     - "Serve GET /health"
     - "Store canvases in PostgreSQL with SQL migrations (ADR-0011)"
     - "Check access tokens and close connections at expiry (ADR-0013)"
+    - "Refuse an expired token at once, with no clock tolerance on exp (ADR-0016)"
     - "Canvas ownership, membership, invites, and read-only viewers (ADR-0014)"
     - "The sharing API and the origin allowlist (ADR-0015)"
   outOfScope:
@@ -121,7 +122,6 @@ scope:
     - "User accounts and sign-in pages"
   deferred:
     - "Server-side validation of each Yjs update (backlog 0000013)"
-    - "Latency and scale targets (roadmap row 6)"
     - "Agent tokens (roadmap row 7)"
 
 risk:
@@ -139,12 +139,14 @@ risk:
     - "SS-R9: the server drops viewer updates without telling the client"
     - "SS-R10: a session revoked at Keycloak keeps its connections until the token expires"
     - "SS-R11: the access tables hold email addresses"
+    - "SS-R12: a server clock ahead of the issuer refuses a token up to 30 s sooner"
+    - "SS-R13: a local copy replays edits that the server takes without a content check"
 
 quality:
   testCoverage:
-    unit: 27
-    integration: 67
-    e2e: 16
+    unit: 29
+    integration: 72
+    e2e: 22
   techDebt: []
   quirks:
     - "Q-1: onRequest answers /health, then throws null so Hocuspocus skips its default response"
@@ -159,6 +161,9 @@ quality:
     - "Q-10: Member.email can hold null"
     - "Q-11: an API call never claims a canvas or accepts an invite"
     - "Q-12: test files run one at a time (fileParallelism false)"
+    - "Q-13: a token at or past its exp gets invalid-token at once, and the 30 s tolerance covers nbf and iat only"
+    - "Q-14: the token verifier takes an injectable now clock"
+    - "Q-15: the server echoes each awareness update to its sender, which the canvas-web heartbeat needs"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -167,7 +172,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T06:22:00Z"
+  updatedAt: "2026-12-09T22:30:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

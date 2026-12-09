@@ -7,7 +7,7 @@
 | Method | Path | Component | Description | Auth |
 |--------|------|-----------|-------------|------|
 | GET | `/health` | `sync-server` | Answers 200 with `{"status":"ok"}` while the server runs | none |
-| WebSocket | `/` | `sync-server` | Hocuspocus sync. The document name is the canvas id and must match `^[a-z0-9-]{1,64}$`. A viewer connects read-only. | bearer token and membership |
+| WebSocket | `/` | `sync-server` | Hocuspocus sync. The document name is the canvas id and must match `^[a-z0-9-]{1,64}$`. A viewer connects read-only. An expired token gets `invalid-token` at once. | bearer token and membership |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members, pending invites, and the caller's role | bearer token, any member |
 | PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email as editor or viewer, or changes a member's role | bearer token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | bearer token, owner |

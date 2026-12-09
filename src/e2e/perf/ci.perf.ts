@@ -4,6 +4,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { compareToBaseline, type PerfMetrics } from "./gate";
 import { buildCiReport, median, renderCiMarkdown, trimmedMean } from "./report";
+import { measureScaleLatency, renderScaleMarkdown, scaleGate } from "./scaleLatency";
 import { newCanvasId, runScenario, SYNC_URL } from "./scenario";
 import { measureSyncLatency } from "./syncLatency";
 import { createTokenSource } from "../auth/tokens";
@@ -110,4 +111,19 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
     return;
   }
   expect(report.pass, report.verdict).toBe(true);
+});
+
+// ADR-0018: an absolute gate, apart from the 10% baseline gate above.
+test("REQ-003 AC-3: 20-client p95 stays below 200 ms with 50 ms per hop", async () => {
+  const result = await measureScaleLatency({
+    url: SYNC_URL,
+    canvasId: newCanvasId("perf-scale"),
+    token: createTokenSource("alice"),
+  });
+  const gate = scaleGate(result);
+  mkdirSync(REPORT_DIR, { recursive: true });
+  writeFileSync(path.join(REPORT_DIR, "scale-report.json"), `${JSON.stringify(gate, null, 2)}\n`);
+  writeFileSync(path.join(REPORT_DIR, "scale-report.md"), renderScaleMarkdown(gate));
+  console.log(renderScaleMarkdown(gate));
+  expect(gate.pass, gate.verdict).toBe(true);
 });

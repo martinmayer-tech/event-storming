@@ -1,0 +1,67 @@
+---
+title: "Data Contract: Canvas Web"
+summary: "The local canvas copies that canvas-web keeps in browser IndexedDB."
+status: "active"
+version: "0.6.0"
+---
+# Data Contract - Canvas Web
+
+**Component:** canvas-web
+**Feature:** 0000006-sync-resilience
+**Owner:** canvas-web
+**Schema Version:** 0.6.0
+
+> canvas-web owns the local copies in the browser. `sync-server` owns the canonical canvas documents in PostgreSQL. The document schema stays in `src/sync-server/docs/data-contract.md`.
+
+## Tables
+
+canvas-web keeps one IndexedDB database per subject and canvas (ADR-0017). `y-indexeddb` 9.0.12 creates its two object stores.
+
+### Database name
+
+`es-canvas:{encodeURIComponent(subject)}:{canvasId}`
+
+| Part | Source | Rule |
+|------|--------|------|
+| `es-canvas:` | `DATABASE_PREFIX` | Fixed. Sign-out deletes every database with this prefix. |
+| `subject` | The `sub` claim of the access token | 1 to 255 characters, encoded with `encodeURIComponent` |
+| `canvasId` | The URL path `/c/{canvasId}` | Matches `^[a-z0-9-]{1,64}$` |
+
+### Object store `updates`
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| key | auto-increment integer | Write order |
+| value | `Uint8Array` | One Yjs update of the canvas document. `y-indexeddb` merges the stored updates into one after 500 rows. |
+
+### Object store `custom`
+
+| Key | Value | Meaning |
+|-----|-------|---------|
+| `role` | `"editor"` or `"viewer"` | The last known role of the subject, from the provider scope after the last successful authentication. The page also reads `"owner"`. |
+
+## Lifecycle
+
+| Event | Effect |
+|-------|--------|
+| First server acknowledgement of a sync | The session creates the database from the current document. No copy exists before that. |
+| Each local or remote change | `y-indexeddb` stores the update |
+| Successful authentication | The session writes `role` |
+| Page load | The page reads the copy into the document before the provider connects. It waits at most 3 s. |
+| `forbidden` refusal | The session closes and deletes the database of that canvas |
+| Sign-out | The page deletes every `es-canvas:` database in the browser profile |
+
+## Invariants
+
+- Only `src/localStore.ts` imports `y-indexeddb`.
+- One database holds one subject only. One subject never reads another subject's copy.
+- The copy never replaces the server check. The server checks each role again on reconnect.
+- No eviction runs. A copy stays until sign-out or a `forbidden` refusal.
+- The store does not encrypt the copy.
+- Console warnings never hold canvas content or the subject.
+
+## Migration History
+
+| ID | Version | Description | Status | Destructive |
+|----|---------|------------|--------|------------|
+| M-001 | 0.6.0 | Local canvas copy in IndexedDB, with stores `updates` and `custom` | applied | no |

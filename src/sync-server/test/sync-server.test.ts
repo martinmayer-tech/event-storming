@@ -194,6 +194,18 @@ describe("req-002-sync-server", () => {
       for (const token of tokens.filter(Boolean)) expect(text).not.toContain(token);
     });
 
+    it("AC-2: refuses a token expired by less than 30 s at once, with no token-expired close loop", async () => {
+      const canvasId = freshCanvas("stale-token");
+      const token = await keys.sign(owner, { expiresIn: -10 });
+      const reason = await refusalReason(connect(canvasId, { token }));
+      expect(reason).toBe("invalid-token");
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const forCanvas = logEvents.filter((e) => e.canvasId === canvasId);
+      expect(forCanvas.some((e) => e.event === "rejected" && e.reason === "invalid-token")).toBe(true);
+      expect(forCanvas.filter((e) => e.event === "token-expired")).toHaveLength(0);
+      expect(forCanvas.some((e) => e.event === "connected")).toBe(false);
+    });
+
     it("AC-3: closes the connection at token expiry and the provider reconnects", { timeout: 10000 }, async () => {
       const canvasId = freshCanvas("expiry");
       let issued = 0;

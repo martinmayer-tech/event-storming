@@ -25,6 +25,7 @@ export function createOidcClient(config: OidcConfig): IdentityClient {
     post_logout_redirect_uri: `${config.origin}/`,
     response_type: "code",
     scope: "openid profile email",
+    // Renews while the link is up. canvas-web also renews before each connect (ADR-0016).
     automaticSilentRenew: true,
     // Session storage ends with the tab, and no other origin can read it.
     userStore: new WebStorageStateStore({ store: window.sessionStorage }),
@@ -42,6 +43,13 @@ export function createOidcClient(config: OidcConfig): IdentityClient {
     },
     async signoutRedirect() {
       await manager.signoutRedirect();
+    },
+    async renew() {
+      const user = await manager.signinSilent();
+      if (!user) {
+        throw new Error("Silent renewal returned no user");
+      }
+      return toAuthUser(user);
     },
     onUserLoaded(listener) {
       const handler = (user: User) => listener(toAuthUser(user));

@@ -4,6 +4,7 @@ import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 export const MAX_TOKEN_LENGTH = 8192;
 const MAX_SUBJECT_LENGTH = 255;
 const MAX_EMAIL_LENGTH = 254;
+/** Clock skew allowed on `nbf` and `iat`. It never extends `exp` (ADR-0016). */
 const CLOCK_TOLERANCE_SECONDS = 30;
 const ALGORITHMS = ["RS256", "ES256"];
 const COMPACT_JWS = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -32,6 +33,8 @@ export interface TokenVerifierOptions {
   jwksUrl?: string;
   /** A key set to trust instead of the remote one, such as jose `createLocalJWKSet` in tests. */
   keySet?: JWTVerifyGetKey;
+  /** The current time in milliseconds since the epoch. Defaults to `Date.now`. Tests inject a clock. */
+  now?: () => number;
 }
 
 /** A refused token. The message never holds the token. */
@@ -51,6 +54,7 @@ function optionalString(value: unknown, maxLength: number): string | undefined {
 
 export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifier {
   const issuer = options.issuer;
+  const now = options.now ?? Date.now;
   const keySet =
     options.keySet ??
     createRemoteJWKSet(
@@ -66,12 +70,14 @@ export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifie
       if (!COMPACT_JWS.test(token)) throw new InvalidTokenError("malformed");
 
       let payload;
+      const checkedAt = now();
       try {
         ({ payload } = await jwtVerify(token, keySet, {
           issuer,
           audience: options.audience,
           algorithms: ALGORITHMS,
           clockTolerance: CLOCK_TOLERANCE_SECONDS,
+          currentDate: new Date(checkedAt),
           requiredClaims: ["sub", "exp"],
         }));
       } catch (error) {
@@ -83,6 +89,8 @@ export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifie
       const subject = optionalString(payload.sub, MAX_SUBJECT_LENGTH);
       if (!subject) throw new InvalidTokenError("subject");
       if (typeof payload.exp !== "number") throw new InvalidTokenError("expiry");
+      // A token at or past its exp is refused at once, so no connection opens on it.
+      if (payload.exp * 1000 <= checkedAt) throw new InvalidTokenError("expired");
 
       return {
         subject,

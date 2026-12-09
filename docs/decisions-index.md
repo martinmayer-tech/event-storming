@@ -21,6 +21,9 @@
 | [ADR-0013](adr/0013-oidc-sign-in-and-token-check.md) | OpenID Connect sign-in and token check | accepted |
 | [ADR-0014](adr/0014-canvas-membership-and-roles.md) | Canvas membership and roles | accepted |
 | [ADR-0015](adr/0015-sharing-api-and-origin-allowlist.md) | Sharing API and origin allowlist | accepted |
+| [ADR-0016](adr/0016-reconnect-and-token-renewal.md) | Reconnect and token renewal | accepted |
+| [ADR-0017](adr/0017-local-canvas-copy-in-indexeddb.md) | Local canvas copy in IndexedDB | accepted |
+| [ADR-0018](adr/0018-latency-and-convergence-proofs.md) | Latency and convergence proofs | accepted |
 
 ## Status key
 

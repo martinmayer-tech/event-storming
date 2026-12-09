@@ -2,7 +2,7 @@
 title: "Interface Contract: Board Model"
 summary: "The exports of the board model package."
 status: "active"
-version: "0.4.0"
+version: "0.6.0"
 ---
 # Interface Contract - Board Model
 
@@ -115,6 +115,20 @@ N counts stickies from 1. The count check runs before the sticky checks.
 - Input: a `Y.Doc` and a parsed `CanvasJson`.
 - Output: `{ added, skipped }`.
 - Effect: one transaction per batch of `IMPORT_BATCH_SIZE` (250) stickies, so each sync message stays under the 1 MiB server cap. It adds each sticky whose id the `stickies` map lacks, with its own id and `createdAt`. It skips each id the map holds and leaves that sticky unchanged. A repeat import adds 0.
+
+## Merge rules
+
+Yjs merges concurrent changes from any number of documents. Every copy that has received the same updates lists the same stickies. Delivery order does not matter. A state-vector exchange repairs dropped updates, and Yjs ignores duplicates (ADR-0018).
+
+| Concurrent changes | Result |
+|--------------------|--------|
+| Two adds | Both stickies stay. Each has its own UUID key. |
+| Changes to different fields of one sticky, such as text on one side and `x` on the other | Both changes stay. Each field is its own key in the nested `Y.Map`. |
+| Changes to the same field of one sticky | One value wins on every copy. Yjs picks it by the client id of each document, not by time, so the later edit can lose. |
+| A delete and a move or edit of the same sticky | The delete wins. The sticky is gone on every copy. |
+| Two deletes of one sticky | The sticky is gone once |
+
+No function shows a conflict to the user. A Yjs client id is a random number that each `Y.Doc` picks when it starts.
 
 ## Document schema
 

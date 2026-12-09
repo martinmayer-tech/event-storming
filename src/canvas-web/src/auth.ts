@@ -5,6 +5,8 @@
  */
 export const CALLBACK_PATH = "/auth/callback";
 const MAX_USERNAME_LENGTH = 64;
+/** A token with less time left than this is renewed before it reaches the provider (ADR-0016). */
+export const RENEWAL_MARGIN_MS = 30_000;
 
 export interface AuthUser {
   accessToken: string;
@@ -19,15 +21,35 @@ export interface IdentityClient {
   /** Completes the code flow and returns the user and the path to return to. */
   signinCallback(): Promise<{ user: AuthUser; returnTo: unknown }>;
   signoutRedirect(): Promise<void>;
+  /** Fetches a fresh access token through silent renewal. Rejects when renewal fails. */
+  renew(): Promise<AuthUser>;
   /** Calls the listener after each silent renewal. Returns an unsubscribe function. */
   onUserLoaded(listener: (user: AuthUser) => void): () => void;
 }
 
+export interface TokenOptions {
+  /** Renews even when the token looks valid, as after the server refused it. */
+  forceRenewal?: boolean;
+}
+
 export interface AuthSession {
   readonly username: string;
-  /** Returns the current access token. The client renews it before expiry. */
-  getAccessToken(): string;
+  /**
+   * Returns an access token with at least 30 s left. A token closer to expiry is renewed first.
+   * Rejects with `RenewalError` when renewal fails. The session stays, so the next call tries again.
+   */
+  getAccessToken(options?: TokenOptions): Promise<string>;
+  /** Returns the last token without renewal, for callers that cannot wait. */
+  currentAccessToken(): string;
   signOut(): Promise<void>;
+}
+
+/** Silent renewal failed. `offline` tells whether the browser had no network at the time. */
+export class RenewalError extends Error {
+  constructor(readonly offline: boolean) {
+    super(offline ? "Token renewal failed while offline" : "Token renewal failed");
+    this.name = "RenewalError";
+  }
 }
 
 export class SignInError extends Error {
@@ -57,14 +79,44 @@ export function displayName(username: string): string {
   return username.length > MAX_USERNAME_LENGTH ? username.slice(0, MAX_USERNAME_LENGTH) : username;
 }
 
-function sessionFor(client: IdentityClient, first: AuthUser): AuthSession {
+function browserIsOnline(): boolean {
+  return typeof navigator === "undefined" || navigator.onLine;
+}
+
+function sessionFor(
+  client: IdentityClient,
+  first: AuthUser,
+  now: () => number,
+  isOnline: () => boolean,
+): AuthSession {
   let current = first;
+  // Concurrent calls share one renewal.
+  let renewal: Promise<AuthUser> | null = null;
   client.onUserLoaded((user) => {
     current = user;
   });
+
+  async function renew(): Promise<string> {
+    renewal ??= client.renew().finally(() => {
+      renewal = null;
+    });
+    try {
+      current = await renewal;
+    } catch {
+      throw new RenewalError(!isOnline());
+    }
+    return current.accessToken;
+  }
+
   return {
     username: displayName(first.username),
-    getAccessToken: () => current.accessToken,
+    async getAccessToken(options = {}) {
+      if (!options.forceRenewal && current.expiresAt - now() >= RENEWAL_MARGIN_MS) {
+        return current.accessToken;
+      }
+      return renew();
+    },
+    currentAccessToken: () => current.accessToken,
     signOut: () => client.signoutRedirect(),
   };
 }
@@ -78,6 +130,7 @@ export async function startAuth(
   location: Location,
   replacePath: (path: string) => void,
   now: () => number = Date.now,
+  isOnline: () => boolean = browserIsOnline,
 ): Promise<AuthSession | null> {
   if (location.pathname === CALLBACK_PATH) {
     let result: { user: AuthUser; returnTo: unknown };
@@ -87,12 +140,12 @@ export async function startAuth(
       throw new SignInError();
     }
     replacePath(safeReturnPath(result.returnTo));
-    return sessionFor(client, result.user);
+    return sessionFor(client, result.user, now, isOnline);
   }
 
   const user = await client.getUser();
   if (user && user.expiresAt > now()) {
-    return sessionFor(client, user);
+    return sessionFor(client, user, now, isOnline);
   }
   await client.signinRedirect(`${location.pathname}${location.search}`);
   return null;

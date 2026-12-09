@@ -2,7 +2,7 @@
 title: "Risk: E2E and Performance Suites"
 summary: "Risks that the e2e package carries."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Risk - E2E and Performance Suites
 
@@ -20,3 +20,6 @@ version: "0.5.0"
 | E2E-R5 | Keycloak start-up adds 20 to 40 s to each run and a failure point | high | low | Start it first with `docker compose up -d --wait keycloak`. CI waits on its health endpoint. |
 | E2E-R6 | The test realm holds fixed passwords and turns brute-force protection off | high | low | Compose binds Keycloak to the loopback address. The README marks the realm as test-only. |
 | E2E-R7 | Sign-in steps add noise to the performance suites | medium | medium | The suites sign in before the timed steps. Node clients use the password grant. |
+| E2E-R8 | A slow or shared runner pushes the 20-client p95 near 200 ms | low | medium | The P0 spike measured 108 ms in turn mode and 120 ms in burst mode. The report prints both p95 values, so a failure shows the margin. |
+| E2E-R9 | The latency test covers the sync path, not the browser render path | high | low | The frame-time gate covers rendering (ADR-0018) |
+| E2E-R10 | The proxy's own timers add delay under load | medium | low | The measure includes the proxy, so the gate errs on the safe side |

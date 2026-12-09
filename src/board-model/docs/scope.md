@@ -2,7 +2,7 @@
 title: "Scope: Board Model"
 summary: "What the board model covers in this feature."
 status: "active"
-version: "0.4.0"
+version: "0.6.0"
 ---
 # Scope - Board Model
 
@@ -14,6 +14,7 @@ version: "0.4.0"
 - `addSticky` with text and coordinate checks.
 - `listStickies` with a deterministic order.
 - The canvas JSON format, with export, parse, and merge import (ADR-0012).
+- The documented Yjs merge rules, and a seeded convergence test over 100 fixed seeds (ADR-0018).
 
 ## Out of Scope
 

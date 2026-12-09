@@ -2,20 +2,28 @@
 title: "Test Coverage: Board Model"
 summary: "The tests that cover the board model."
 status: "active"
-version: "0.4.0"
+version: "0.6.0"
 ---
 # Test Coverage - Board Model
 
 **Component:** board-model
-**Suites:** `src/board-model/test/board-model.test.ts`, `src/board-model/test/sticky-kinds.test.ts`, and `src/board-model/test/canvas-json.test.ts` (Vitest)
+**Suites:** `src/board-model/test/board-model.test.ts`, `src/board-model/test/sticky-kinds.test.ts`, `src/board-model/test/canvas-json.test.ts`, and `src/board-model/test/convergence.test.ts` (Vitest)
 
 ## Counts
 
 | Kind | Cases |
 |------|-------|
-| Unit | 49 |
+| Unit | 167 |
 | Integration | 0 |
 | End-to-end | 0 |
+
+| File | Tests |
+|------|-------|
+| `src/board-model/test/board-model.test.ts` | 6 |
+| `src/board-model/test/sticky-kinds.test.ts` | 11 |
+| `src/board-model/test/canvas-json.test.ts` | 50 |
+| `src/board-model/test/convergence.test.ts` | 100, one per seed |
+| Total | 167 |
 
 ## Cases: board-model.test.ts
 
@@ -63,7 +71,18 @@ version: "0.4.0"
 | REQ-004 merge | Import merges into a canvas that holds other stickies. A worst-case file of 10,000 stickies emits 40 updates, each under 1 MiB. |
 | REQ-004 sync | Imported stickies reach a second document |
 
+## Cases: convergence.test.ts (REQ-004 of 0000006)
+
+| Case | Covers |
+|------|--------|
+| AC-1 | For each of 100 fixed seeds, 5 documents apply 1,000 random adds, edits, moves, and deletes. Each update reaches the other documents in random order, with 10% dropped and 10% delivered twice. A state-vector exchange between every pair follows. Every `listStickies` output, sorted by id, is equal. |
+| AC-2 | The final ids hold no duplicate and equal the ids added minus the ids deleted on any document |
+| AC-3 | The seed list is fixed, so CI runs the same cases each time. The test title and each failure message name the seed. |
+
+The seeded generator lives in the test file, so the test adds no dependency. To replay a seed, run `pnpm --filter @event-storming/board-model exec vitest run test/convergence.test.ts -t "seed {n} "`.
+
 ## Gaps
 
 - No unit test covers empty text. `addSticky` accepts it.
 - The `sync-server` integration tests and the end-to-end suite exercise this package through real providers.
+- The convergence test runs in memory. `sync-server/test/offline.test.ts` covers the merge rules through a real server and a cut link.

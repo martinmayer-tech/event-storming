@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 
@@ -94,6 +94,30 @@ The "Canvas file" group on the canvas page moves a canvas in and out as a file.
 - The zoom runs from 10% to 400%. Below 50%, the text labels hide. Each shape keeps its colour and size.
 - Each browser keeps its own view. A reload resets it to 100%.
 
+## Offline editing
+
+The page keeps working when the link to the sync server drops (ADR-0016, ADR-0017).
+
+| Link state | Meaning |
+|------------|---------|
+| **Connected** | The page and the server exchange changes |
+| **Reconnecting** | The link dropped, and the page tries again |
+| **Offline** | A reconnect failed, or the browser reports no network |
+
+- Beside the state, the page counts the unsynced changes, such as "2 unsynced changes". The count falls to 0 when the server holds them. It counts changes made since the page loaded. After a reload, restored edits still sync but do not count.
+- The page retries at most 5 s apart, and at once when the browser comes back online. Edits reach the server within 10 s after the link returns.
+- The page renews the sign-in token before each reconnect. The sync server refuses an expired token at once.
+- The browser keeps a local copy of each canvas in IndexedDB, one per user and canvas. Unsynced edits survive a reload or a closed tab.
+- A page that loads with no server shows the local copy. It allows edits only when the user was last an owner or an editor.
+- An offline reload works only while the stored sign-in is valid, 300 s in the test realm. Sign-in needs the identity provider.
+- Sign-out deletes every local copy in the browser. A `forbidden` refusal deletes the copy of that canvas. Nothing else clears a copy.
+
+When two people change the canvas while apart, Yjs merges their changes:
+
+- Changes to different stickies, or to different fields of one sticky, all stay.
+- A delete wins over a concurrent move or edit of the same sticky.
+- When both change the same field of one sticky, one value wins on every copy. Yjs picks it by client id, not by time, so the later edit can lose.
+
 ## Develop
 
 Use Node.js 22.12 or later and pnpm 10.
@@ -121,7 +145,7 @@ Without `TEST_DATABASE_URL`, the storage tests skip with a warning. A missing va
 | `pnpm lint` | ESLint over the workspace |
 | `pnpm typecheck` | TypeScript checks in every package |
 | `pnpm test` | Vitest unit and integration tests |
-| `pnpm test:e2e` | Playwright end-to-end tests with two or three signed-in clients. Start Keycloak first. |
+| `pnpm test:e2e` | Playwright end-to-end tests with two or three signed-in clients, including the offline tests in `offline.spec.ts`. Start Keycloak first. |
 
 ## Performance suites
 
@@ -134,7 +158,10 @@ Both suites seed 2,000 stickies, then pan and zoom with real input. Each command
 
 - `pnpm perf:gpu` passes when each phase has a mean of 58 fps or more and a p95 frame interval of 20 ms or less. It fails on a software renderer.
 - `pnpm perf:ci` compares frame time and sync latency with `src/e2e/perf/baseline/ci-baseline.json`. A metric fails above 110% of the baseline and past its noise floor. The floor is 0 ms for frame time and 1 ms for sync latency.
+- `pnpm perf:ci` also opens 20 Node clients on one canvas through a delay proxy that adds 50 ms on each hop. It fails when the p95 sync latency reaches 200 ms in turn mode or burst mode. It writes `scale-report.json` and `scale-report.md`. This gate is absolute and needs no baseline.
 - After an intended change, record a new baseline with `PERF_UPDATE_BASELINE=1 pnpm perf:ci`. Then commit `src/e2e/perf/baseline/ci-baseline.json`.
+
+`pnpm test` also runs two sync proofs. `src/board-model/test/convergence.test.ts` checks that 5 copies converge over 100 fixed seeds with random order, drops, and duplicates. `src/sync-server/test/offline.test.ts` edits through a cut link and checks that every copy converges within 10 s.
 
 ## Layout
 
@@ -156,3 +183,5 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 - Owners share by email inside the app. The app sends no invitation email.
 - A canvas has exactly one owner. Ownership never moves to another user.
 - Agents have no tokens yet. Roadmap row 0000007 adds them.
+- Local copies stay unencrypted in the browser until sign-out. On a shared device, sign out between users.
+- No eviction runs on local copies. Copies of canvases a user no longer opens stay until sign-out.

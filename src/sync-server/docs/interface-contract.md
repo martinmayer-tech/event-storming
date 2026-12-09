@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, and module interfaces of the sync server."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Interface Contract - Sync Server
 
@@ -56,7 +56,8 @@ Each connection passes these checks in order. A refusal ends the document connec
 | 5 | `onAuthenticate` | `resolveRole` returns a role | `forbidden` |
 
 - The token verifier refuses an empty token, one over 8,192 characters, and one that is not a compact JWS, before any parse.
-- `jose` then checks the signature with `RS256` or `ES256`, the issuer, the audience, and the expiry. It allows 30 s of clock skew and needs the `sub` and `exp` claims.
+- `jose` then checks the signature with `RS256` or `ES256`, the issuer, the audience, and the expiry. It allows 30 s of clock skew on `nbf` and `iat`, and needs the `sub` and `exp` claims.
+- A token at or past its `exp` fails at once with `invalid-token`, with no clock tolerance (ADR-0016). No connection opens on it, so the `connected` expiry timer and its `token-expired` close never start. The log shows one `rejected` line with `reason: "invalid-token"`.
 - `resolveRole` claims an unclaimed canvas for the caller as owner. It turns a matching invite into membership when the token carries `email_verified: true`.
 - A viewer connects with `connectionConfig.readOnly` set. Hocuspocus answers the provider with the scope `readonly` and drops each document update from it.
 - An owner or an editor gets the scope `read-write`.
@@ -121,7 +122,7 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `rejected` | `canvasId`, `reason: "forbidden"`, `subject`, `socketId` | The server refuses a signed-in non-member |
 | `rejected` | `reason` (`origin` or `invalid-token`) | The sharing API refuses a call |
 | `auth-error` | `canvasId` and `socketId` on a connection, none on an API call | The verifier failed with an error other than `InvalidTokenError`. A `rejected` line follows. |
-| `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires |
+| `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires. A token that has already expired gets `rejected` instead. |
 | `connection-closed` | `canvasId`, `subject`, `reason: "access-changed"` | `closeConnections` closes a connection |
 | `canvas-claimed` | `canvasId`, `subject` | The first signed-in opener claims a canvas |
 | `invite-accepted` | `canvasId`, `subject`, `role` | An invite turns into membership |
@@ -149,7 +150,7 @@ On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":.
 | `isAllowedOrigin(origin, allowed)` | Returns `true` for a missing header, or for a trimmed header that equals a listed origin |
 | `parseAllowedOrigins(value)` | Splits a comma-separated list, trims each entry, and drops empty ones |
 | `MAX_ORIGIN_LENGTH` | 2048 |
-| `createTokenVerifier(options)` | Options: `issuer`, `audience`, optional `jwksUrl`, optional `keySet`. Returns a `TokenVerifier` whose `verify(token)` resolves a `VerifiedToken` or rejects with `InvalidTokenError`. |
+| `createTokenVerifier(options)` | Options: `issuer`, `audience`, optional `jwksUrl`, optional `keySet`, and optional `now` (a clock in milliseconds, default `Date.now`). Returns a `TokenVerifier` whose `verify(token)` resolves a `VerifiedToken` or rejects with `InvalidTokenError`. |
 | `InvalidTokenError` | The refusal error. Its `reason` reads `invalid-token`, and its message never holds the token. |
 | `createMemoryAccessStore`, `createPostgresAccessStore` | The two `AccessStore` implementations, with the same rules |
 | `SyncServerOptions`, `SyncServer`, `ConnectionContext`, `RequestHandler`, `Logger`, `LogEvent` | Types for the above |

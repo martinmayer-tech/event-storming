@@ -1,11 +1,11 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000005-human-auth"
-version: "0.5.0"
+feature: "0000006-sync-resilience"
+version: "0.6.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
-summary: "Signs a person in, then renders, pans, zooms, edits, and shares one canvas in the browser."
+summary: "Signs a person in, then renders, pans, zooms, edits, and shares one canvas in the browser, and keeps editing through a lost link."
 systemContext: "The human client of the sync server."
 
 responsibilities:
@@ -13,22 +13,24 @@ responsibilities:
   - "Pan and zoom the view in the browser, never in the canvas document"
   - "Cull stickies outside the view and hide text labels below 50% zoom"
   - "Add, edit, move, and delete stickies through board-model"
-  - "Show connection status"
+  - "Show the link state Connected, Reconnecting, or Offline, with the count of unsynced changes"
+  - "Renew the access token before each connect, and reconnect within 5 s of a lost link (ADR-0016)"
+  - "Keep a local copy of each canvas in IndexedDB, and clear it on sign-out and on a forbidden refusal (ADR-0017)"
   - "Expose the zoom buttons and the zoom level readout"
   - "Export the canvas to a JSON file and import stickies from one, through board-model"
   - "Sign the visitor in with the OIDC code flow and PKCE, renew the token silently, and sign out"
-  - "Pass the current access token to the Hocuspocus provider"
+  - "Pass a renewed access token to the Hocuspocus provider on each connect"
   - "Show the access message, the View only badge, and the read-only page for a viewer"
   - "Show the Share panel, with invite, withdraw, and remove for the owner"
 
 exceptions:
-  - "Owning canvas data"
+  - "Owning canonical canvas data"
   - "Server-side checks"
   - "User accounts and passwords"
 
 purpose:
   notResponsibleFor:
-    - "Owning canvas data"
+    - "Owning canonical canvas data, which the sync server holds"
     - "Server-side checks, including the role checks the sync server enforces"
     - "User accounts and passwords, which Keycloak owns"
 
@@ -62,22 +64,31 @@ contract:
     - name: "Canvas document updates"
       type: "event"
       description: "Yjs updates from other clients through the Hocuspocus provider. The page re-renders on each."
+    - name: "Browser online and offline events"
+      type: "event"
+      description: "The window online event starts a reconnect at once. The offline event shows Offline at once."
+    - name: "Local canvas copy"
+      type: "event"
+      description: "IndexedDB database es-canvas:{encoded subject}:{canvasId}. The page loads it into the Yjs document before the provider connects, and waits at most 3 s for it."
   outputs:
     - name: "Canvas page"
       type: "http"
-      description: "HTML page on port 5173 with PixiJS scene, drag, pan and wheel zoom, a Zoom group with Zoom out, Zoom in, Reset view, and a Zoom level readout, Sticky kind palette, Legend, Stickies list with Edit and Delete buttons, Edit sticky form, Sticky text box, Add sticky button, a Canvas file group with Export JSON and Import JSON buttons and a status or alert line, and Connected or Disconnected status."
+      description: "HTML page on port 5173 with PixiJS scene, drag, pan and wheel zoom, a Zoom group with Zoom out, Zoom in, Reset view, and a Zoom level readout, Sticky kind palette, Legend, Stickies list with Edit and Delete buttons, Edit sticky form, Sticky text box, Add sticky button, a Canvas file group with Export JSON and Import JSON buttons and a status or alert line, the link state Connected, Reconnecting, or Offline, and an unsynced change count such as 1 unsynced change."
     - name: "{canvasId}.json download"
       type: "http"
       description: "Browser download of the canvas JSON file after a click on Export JSON. Built in the browser. The server gains no endpoint."
     - name: "Hocuspocus WebSocket"
       type: "http"
-      description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234, with the current access token. Sends sticky adds, edits, moves, and deletes made through board-model. A drag sends one write, on pointer up."
+      description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234, on an explicit HocuspocusProviderWebsocket with maxDelay 5,000 ms and messageReconnectTimeout 10,000 ms. Sends a token with at least 30 s left on each connect, and an awareness heartbeat every 4 s while connected. Sends sticky adds, edits, moves, and deletes made through board-model. A drag sends one write, on pointer up."
     - name: "Sharing API calls"
       type: "http"
       description: "GET members, PUT and DELETE invites, and DELETE members under VITE_API_URL/api/v1, with a bearer token."
     - name: "OIDC requests"
       type: "http"
-      description: "Authorisation, token, silent renewal, and end-session requests to VITE_OIDC_AUTHORITY with client VITE_OIDC_CLIENT_ID."
+      description: "Authorisation, token, silent renewal, and end-session requests to VITE_OIDC_AUTHORITY with client VITE_OIDC_CLIENT_ID. Silent renewal also runs before a connect when the token has less than 30 s left."
+    - name: "Local canvas copy writes"
+      type: "event"
+      description: "y-indexeddb writes each Yjs update and the last known role (editor or viewer) to the local copy, from the first acknowledged sync on. Sign-out deletes every es-canvas: database. A forbidden refusal deletes the copy of that canvas."
     - name: "canvas-render measure"
       type: "event"
       description: "Performance measure per render, recorded only with ?perf=1. The e2e performance suites read it."
@@ -88,10 +99,11 @@ contract:
   breakingChangePolicy: "requires-adr"
 
 data:
-  ownsData: false
-  dataContract: ""
-  tables: []
-  schemaVersion: "0.1.0"
+  ownsData: true
+  dataContract: "src/canvas-web/docs/data-contract.md"
+  tables:
+    - "IndexedDB es-canvas:{subject}:{canvasId} (stores updates and custom)"
+  schemaVersion: "0.6.0"
   migrationPath: "src/canvas-web/docs/migrations/"
 
 scope:
@@ -100,7 +112,9 @@ scope:
     - "Pan and zoom with a mouse, a trackpad, or the zoom buttons"
     - "Cull stickies outside the view and hide text labels below 50% zoom"
     - "Add, edit, move, and delete stickies through board-model"
-    - "Show connection status"
+    - "Show the link state and the unsynced change count (ADR-0016)"
+    - "Token renewal before connect and the reconnect settings (ADR-0016)"
+    - "The local canvas copy in IndexedDB and its clearing rules (ADR-0017)"
     - "Export and import the canvas as JSON (ADR-0012)"
     - "Sign-in, silent renewal, and sign-out (ADR-0013)"
     - "Access messages, the viewer interface, and the Share panel (ADR-0014, ADR-0015)"
@@ -108,9 +122,11 @@ scope:
     - "Shared or saved view, and a minimap (ADR-0008)"
     - "Presence and history (roadmap row 9)"
     - "Invitation emails and ownership transfer"
+    - "Sign-in while the identity provider is unreachable"
+    - "A service worker, and encryption of local copies at rest"
   deferred:
     - "Keyboard pan and zoom on the canvas itself (roadmap row 11)"
-    - "Offline merge and latency targets (roadmap row 6)"
+    - "Eviction of stale local copies by age or size"
 
 risk:
   level: "medium"
@@ -124,12 +140,16 @@ risk:
     - "CW-R5: the access token sits in session storage"
     - "CW-R6: a modified client can still send viewer updates, which the server drops"
     - "CW-R7: no sign-in while Keycloak stays out of reach"
+    - "CW-R8: a local copy stays unencrypted in the browser profile until sign-out"
+    - "CW-R9: y-indexeddb 9.0.12 has had no release since 2023-11"
+    - "CW-R10: a stale last known role lets a demoted user edit offline, and the server drops those edits"
+    - "CW-R11: copies of canvases the user no longer opens stay until sign-out"
 
 quality:
   testCoverage:
-    unit: 72
-    integration: 0
-    e2e: 16
+    unit: 115
+    integration: 3
+    e2e: 22
   techDebt: []
   quirks:
     - "Q-1: the scene stays empty when PixiJS fails, the zoom buttons stay disabled, and the DOM list remains"
@@ -144,11 +164,21 @@ quality:
     - "Q-10: the view is local and resets on reload"
     - "Q-11: the zoom readout uses role note, not status"
     - "Q-12: the import message adds a second status element, hidden until an import succeeds, so tests filter by text"
-    - "Q-13: the page offers no edit, import, or drag until the server answers"
+    - "Q-13: with no local copy, the page offers no edit, import, or drag until the server answers"
     - "Q-14: every member sees the Share panel, with controls for the owner only"
-    - "Q-15: after a refusal other than invalid-token, the page stops reconnecting until a reload"
+    - "Q-15: after a refusal other than invalid-token, a fourth invalid-token in a row, or a failed online renewal, the page stops reconnecting until a reload"
     - "Q-16: the access message replaces the whole canvas, including export"
     - "Q-17: a token expiry or an access change closes the whole WebSocket, and the provider reconnects"
+    - "Q-18: a same-field conflict resolves by Yjs client id, not by time"
+    - "Q-19: a delete wins over a concurrent move or edit"
+    - "Q-20: the stored role is editor or viewer, because the server scope only says read-write or read-only. A stored owner still allows edits."
+    - "Q-21: the subject in the database name comes from the access token sub claim"
+    - "Q-22: an offline reload works only while the stored token is valid (300 s)"
+    - "Q-23: y-indexeddb raises an unhandled rejection when the database fails to open"
+    - "Q-24: the page uses an explicit socket for the reconnect settings"
+    - "Q-25: the unsynced change count shows in every link state, including 0 when connected"
+    - "Q-26: the unsynced change count counts local Yjs transactions, and falls to 0 only on a server acknowledgement"
+    - "Q-27: Connected shows once the socket opens, before authentication, so a new canvas cut off in that gap stays pending with no edits"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -157,7 +187,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T06:24:00Z"
+  updatedAt: "2026-12-09T22:30:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

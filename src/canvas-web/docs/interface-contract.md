@@ -1,8 +1,8 @@
 ---
 title: "Interface Contract: Canvas Web"
-summary: "The routes, sign-in, settings, page contract, access states, view controls, and modules of the canvas page."
+summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, view controls, and modules of the canvas page."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Interface Contract - Canvas Web
 
@@ -28,10 +28,14 @@ nginx sends every path to `index.html`.
 - The flow is the authorisation code flow with PKCE, with scope `openid profile email`.
 - The redirect URI is `{page origin}/auth/callback`. The post-sign-out URI is `{page origin}/`.
 - `oidc-client-ts` keeps the user in session storage, so the session ends with the tab.
-- `automaticSilentRenew` renews the access token before expiry. `getAccessToken()` always returns the latest token.
+- `automaticSilentRenew` renews the access token before expiry while the link is up.
+- `getAccessToken(options?)` is async. It returns the current token when it has 30 s or more left (`RENEWAL_MARGIN_MS`). Otherwise, or with `forceRenewal: true`, it renews through `signinSilent` first. Concurrent calls share one renewal (ADR-0016).
+- A failed renewal rejects with `RenewalError`. Its `offline` field tells whether the browser had no network. The session stays, so the next call tries again.
+- `currentAccessToken()` returns the last token with no renewal. The sharing API uses it.
+- On load, a stored user whose token has expired goes to the identity provider. A page with no network then cannot start, even with a local copy.
 - The sign-in carries the requested path and query as its `state`. After the callback, `safeReturnPath` accepts only a path that starts with one `/`. It turns a path under `/auth/callback` into `/`.
 - A failed callback shows "Sign-in failed." with a **Sign in again** link to `/`. Any other start-up failure shows "The app could not start." with the same link.
-- **Sign out** calls the end-session endpoint. Keycloak then sends the browser back to `/`, which asks for sign-in again.
+- **Sign out** first closes the local copy and deletes every IndexedDB database whose name starts with `es-canvas:`. It then calls the end-session endpoint. Keycloak sends the browser back to `/`, which asks for sign-in again.
 
 ## Settings
 
@@ -51,7 +55,8 @@ The end-to-end suite and assistive technology rely on these elements.
 |---------|---------------|---------|
 | User menu | `nav`, label "Account", test id `user-menu` | The `preferred_username` claim, cut at 64 characters, then a "Sign out" button |
 | Heading | `h1` | The canvas id |
-| Status line | role `status` | "Connected" or "Disconnected" |
+| Status line | role `status`, class `status status-{state}` | "Connected", "Reconnecting", or "Offline". "Connected" stays exactly that text. |
+| Unsynced count | class `unsynced-count`, test id `unsynced-count` | "1 unsynced change" or "{n} unsynced changes". It shows in every link state. |
 | View-only badge | text "View only" | Shows only to a viewer |
 | Access message | role `alert`, class `access-message` | Replaces the whole canvas when the sync server refuses the connection. See "Access states". |
 | Sharing | `section`, label "Sharing" | A "Share" button with `aria-expanded`. It shows once the server grants access. See "Share panel". |
@@ -82,11 +87,13 @@ The edit form closes when its sticky goes, in this client or another.
 
 ## Access states
 
-`connectCanvas` reports a `CanvasAccess` value that follows the provider's answer.
+`connectCanvas` reports a `CanvasAccess` value that follows the provider's answer. Before the answer, a local copy's last known role sets the value.
 
 | State | Source | Page |
 |-------|--------|------|
-| `pending` | Before the server answers | The page offers no edit, import, or drag |
+| `pending` | Before the server answers, with no local copy or no stored role | The page offers no edit, import, or drag |
+| `granted`, `readOnly: false` | A local copy with a last known role of `owner` or `editor`, before the server answers | The full page |
+| `granted`, `readOnly: true` | A local copy with a last known role of `viewer`, before the server answers | The read-only page below |
 | `granted`, `readOnly: false` | The scope `read-write` | The full page |
 | `granted`, `readOnly: true` | The scope `readonly` | The "View only" badge. No add form, no "Edit" or "Delete" buttons, no "Import JSON", and no drag. "Export JSON" stays. |
 | `denied` | The refusal reason | The heading and the access message only |
@@ -98,7 +105,37 @@ The edit form closes when its sticky goes, in this client or another.
 | `origin` | "The sync server does not accept this web address." |
 | Any other reason (`unknown`) | "The sync server refused the connection." |
 
-The page maps any reason outside the first three to `unknown`, so server text never reaches the page. After `forbidden`, `origin`, or `unknown`, the provider disconnects and stays off until a reload. After `invalid-token`, it keeps trying with the current token.
+The page maps any reason outside the first three to `unknown`, so server text never reaches the page. After `forbidden`, `origin`, or `unknown`, the provider disconnects and stays off until a reload. A `forbidden` refusal also deletes the local copy of that canvas.
+
+After `invalid-token`, the canvas stays mounted and editable. The session forces a token renewal and authenticates again, up to 3 times in a row. A success resets the count. The access message shows only after a fourth refusal in a row, or when the renewal itself fails while the browser is online. A renewal that fails while offline shows no message. The session tries again on the next connect or `online` event.
+
+## Link states
+
+`connectCanvas` reports a `ConnectionStatus` (ADR-0016).
+
+| State | When |
+|-------|------|
+| `connected` | The socket is open, the browser is online, and no renewal waits |
+| `reconnecting` | The link dropped, and no reconnect attempt has failed yet |
+| `offline` | A reconnect attempt failed, the browser fired `offline`, or a renewal failed while offline |
+
+- The socket waits at most 5 s between reconnect attempts (`MAX_RECONNECT_DELAY_MS`).
+- The socket treats a link with no message for 10 s as dead (`DEAD_LINK_TIMEOUT_MS`).
+- While connected, the session writes an awareness field `heartbeat` every 4 s (`HEARTBEAT_INTERVAL_MS`). The server echo keeps a healthy idle link under the dead-link timeout.
+- The window `online` event connects and authenticates at once, unless a refusal stopped the session.
+- `unsyncedChanges` counts local Yjs transactions. It falls to 0 when the provider reports no unacknowledged changes.
+
+## Local copy
+
+`src/localStore.ts` keeps a local copy of each canvas in IndexedDB through `y-indexeddb` 9.0.12 (ADR-0017). `data-contract.md` holds the database layout.
+
+- `main.tsx` reads the subject from the access token's `sub` claim and opens the store for that subject and canvas.
+- `openCanvas` loads an existing copy into a new Yjs document, then connects. The provider sends the restored edits to the server.
+- A store that does not load within 3 s (`LOAD_TIMEOUT_MS`) counts as unavailable. The page then runs without a local copy and logs a warning.
+- The session creates the copy only after the server first acknowledges a sync. No copy exists before that.
+- After each successful authentication, the session stores the last known role: `editor` for `read-write`, `viewer` for `readonly`.
+- Without IndexedDB, or without a readable `sub` claim, the page runs without a local copy.
+- Warnings never hold canvas content or the subject.
 
 ## Share panel
 
@@ -166,7 +203,7 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 
 ## Network
 
-`connectCanvas` opens one Hocuspocus provider per page. The document name is the canvas id. The provider calls `getToken` on each connect, so a reconnect sends the renewed token.
+`connectCanvas` opens one Hocuspocus provider per page on an explicit `HocuspocusProviderWebsocket` that holds the reconnect settings. The document name is the canvas id. The provider calls the token function after each socket opens, so a renewal runs only when the sync server is reachable.
 
 The sharing API runs on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`.
 
@@ -177,9 +214,10 @@ The sharing API runs on the sync server at `VITE_API_URL`, under `/api/v1/canvas
 | `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, and optional `shareApi`. Renders the page contract, the access states, and the view controls. |
 | `UserMenu` | `src/UserMenu.tsx` | Prop `session` (`AuthSession`). Renders the "Account" menu. |
 | `SharePanel` | `src/SharePanel.tsx` | Prop `api` (`ShareApi`). Renders the "Sharing" section. |
-| `startAuth(client, location, replacePath, now?)` | `src/auth.ts` | Resolves an `AuthSession` (`username`, `getAccessToken()`, `signOut()`), or null when the page leaves for the identity provider. Throws `SignInError` when the callback fails. |
+| `startAuth(client, location, replacePath, now?, isOnline?)` | `src/auth.ts` | Resolves an `AuthSession` (`username`, `getAccessToken(options?)`, `currentAccessToken()`, `signOut()`), or null when the page leaves for the identity provider. Throws `SignInError` when the callback fails. |
+| `RenewalError`, `TokenOptions`, `RENEWAL_MARGIN_MS` | `src/auth.ts` | A failed renewal with its `offline` flag, the `forceRenewal` option, and the 30,000 ms margin |
 | `safeReturnPath(value)`, `displayName(username)`, `CALLBACK_PATH` | `src/auth.ts` | The return path check, the 64-character name cut, and `/auth/callback` |
-| `IdentityClient`, `AuthUser`, `AuthSession` | `src/auth.ts` | The seam between `startAuth` and `oidc-client-ts`. Tests stub `IdentityClient`. |
+| `IdentityClient`, `AuthUser`, `AuthSession` | `src/auth.ts` | The seam between `startAuth` and `oidc-client-ts`. `IdentityClient.renew()` fetches a fresh token. Tests stub `IdentityClient`. |
 | `createOidcClient(config)` | `src/oidcClient.ts` | Config `authority`, `clientId`, and `origin`. Returns an `IdentityClient` on a `UserManager`. |
 | `createShareApi(baseUrl, canvasId, getToken, doFetch?)` | `src/shareApi.ts` | Returns a `ShareApi` with `listAccess`, `putInvite`, `deleteInvite`, and `removeMember`. Throws `ShareApiError` with the status on a refused call. |
 | `apiBaseFromSyncUrl(syncUrl)` | `src/shareApi.ts` | Turns `ws:` into `http:` and `wss:` into `https:`, and keeps the origin |
@@ -195,7 +233,14 @@ The sharing API runs on the sync server at `VITE_API_URL`, under `/api/v1/canvas
 | `STICKY_STYLES` | `src/stickyStyles.ts` | `Record<StickyKind, StickyStyle>` in legend order. `StickyStyle` holds `name`, `fill`, `width`, `height`, and `rotation` in degrees. |
 | `STICKY_TEXT_COLOUR` | `src/stickyStyles.ts` | `"#1a1a1a"` |
 | `styleForKind(kind)` | `src/stickyStyles.ts` | Returns the style of a kind id. Any other value returns the domain-event style. |
-| `connectCanvas(canvasId, url, getToken)` | `src/session.ts` | Returns a `CanvasSession`: `doc`, `status`, `access`, `onStatus(listener)`, `onAccess(listener)`, and `destroy()` |
+| `connectCanvas(canvasId, url, getToken, options?)` | `src/session.ts` | Returns a `CanvasSession`: `doc`, `status`, `access`, `unsyncedChanges`, `onStatus(listener)`, `onAccess(listener)`, `onUnsyncedChanges(listener)`, and `destroy()`. `getToken` is a `TokenSource`. `options` (`ConnectOptions`) takes a provider factory, an event target, an online check, a document, and a local store with its loaded copy. Tests pass stubs. |
+| `openCanvas(canvasId, url, getToken, store, options?)` | `src/session.ts` | Loads the local copy from `store` into a new document, then calls `connectCanvas`. Resolves the `CanvasSession`. |
+| `createLinkProvider(config)` | `src/session.ts` | Builds the socket with `maxDelay` and `messageReconnectTimeout`, attaches a `HocuspocusProvider` to it, and returns a `LinkProvider` with `provider`, `socket`, `connect`, `disconnect`, `authenticate`, `setAwarenessField`, and `destroy` |
+| `MAX_RECONNECT_DELAY_MS`, `DEAD_LINK_TIMEOUT_MS`, `HEARTBEAT_INTERVAL_MS` | `src/session.ts` | 5,000, 10,000, and 4,000 ms |
+| `createLocalStore(subject, canvasId, options?)` | `src/localStore.ts` | Returns a `LocalStore` (`databaseName`, `load(doc)`, `create(doc)`, `close()`, `clear()`), or null without IndexedDB. `load` and `create` resolve a `LocalCopy` (`lastRole`, `setRole(role)`, `close()`), or null when no copy exists or the store fails. |
+| `clearLocalCopies(fallback?, options?)` | `src/localStore.ts` | Deletes every database whose name starts with `es-canvas:`. Without `indexedDB.databases()` it deletes the names in `fallback` and logs a warning. |
+| `databaseName(subject, canvasId)`, `subjectFromToken(token)` | `src/localStore.ts` | `es-canvas:{encodeURIComponent(subject)}:{canvasId}`, and the `sub` claim of a token, or null when the token has none of 1 to 255 characters |
+| `DATABASE_PREFIX`, `LOAD_TIMEOUT_MS`, `LastKnownRole` | `src/localStore.ts` | `"es-canvas:"`, 3,000 ms, and `"owner"`, `"editor"`, or `"viewer"` |
 | `accessFromScope(scope)`, `accessFromFailure(reason)` | `src/session.ts` | Turn the provider's answer into a `CanvasAccess` value |
-| `ConnectionStatus` | `src/session.ts` | `"connected"` or `"disconnected"` |
+| `ConnectionStatus` | `src/session.ts` | `"connected"`, `"reconnecting"`, or `"offline"`. See "Link states". |
 | `CanvasAccess`, `DenialReason` | `src/session.ts` | See "Access states" |

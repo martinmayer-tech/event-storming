@@ -2,7 +2,7 @@
 title: "Dependencies: Canvas Web"
 summary: "What the canvas page depends on and what depends on it."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Dependencies - Canvas Web
 
@@ -15,9 +15,11 @@ version: "0.5.0"
 | `board-model` | workspace import | `addSticky`, `listStickies`, `updateSticky`, `deleteSticky`, `isStickyKind`, `STICKY_KINDS`, `DEFAULT_STICKY_KIND`, `MAX_STICKY_TEXT_LENGTH`, and the `Sticky`, `StickyKind`, and `StickyPatch` types |
 | `sync-server` | network | Hocuspocus WebSocket per canvas, and the sharing API under `/api/v1` |
 | Keycloak 26.4 | network | The OpenID Connect provider at `VITE_OIDC_AUTHORITY`, with the public client `canvas-web` |
-| `oidc-client-ts` | npm runtime, 3.5.0 | Code flow with PKCE, session storage, silent renewal, and sign-out |
-| `@hocuspocus/provider` | npm runtime | Client side of the sync protocol |
+| `oidc-client-ts` | npm runtime, 3.5.0 | Code flow with PKCE, session storage, silent renewal, and sign-out. `signinSilent` renews the token before a connect. |
+| `@hocuspocus/provider` | npm runtime, 4.10 | Client side of the sync protocol. `HocuspocusProviderWebsocket` carries the reconnect settings. |
 | `yjs` | npm runtime | The local canvas document |
+| `y-indexeddb` | npm runtime, 9.0.12, pinned exactly | The local canvas copy in IndexedDB. Only `src/localStore.ts` imports it (ADR-0017). |
+| `@event-storming/sync-server` | workspace dev dependency | `test/sync-link.test.ts` starts a real sync server with `createSyncServer` and signs tokens with `createTestKeys`. No runtime code imports it. |
 | `react`, `react-dom` | npm runtime | Page and controls |
 | `pixi.js` | npm runtime | WebGL scene for the stickies |
 | `nginx` | container image | Serves the built page on port 5173 |

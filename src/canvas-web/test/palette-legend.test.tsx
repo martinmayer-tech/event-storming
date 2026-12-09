@@ -35,8 +35,10 @@ function createSession(): CanvasSession {
     doc,
     status: "connected",
     access: { state: "granted", readOnly: false },
+    unsyncedChanges: 0,
     onAccess: () => () => {},
     onStatus: () => () => {},
+    onUnsyncedChanges: () => () => {},
     destroy: () => doc.destroy(),
   };
 }

@@ -92,7 +92,8 @@ jobs:
       - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium
       - name: Start Keycloak with the test realm
         run: docker compose up -d --wait keycloak
-      - run: pnpm perf:ci
+      - name: Run the baseline gate and the 20-client scale latency gate
+        run: pnpm perf:ci
         env:
           CI: "true"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

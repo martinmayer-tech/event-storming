@@ -2,7 +2,7 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Test Coverage - E2E and Performance Suites
 
@@ -20,9 +20,10 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/perf/report.test.ts` | 6 | Median, trimmed mean, p95, mean fps, and a software renderer that fails the report |
 | `src/e2e/auth/realm.test.ts` | 8 | REQ-001: the `eventstorming` realm, `canvas-web` as a public client with the code flow and PKCE only, the password grant on `e2e-cli` only, three users with verified emails, Keycloak 26.4 from Docker Hub with the realm import, a loopback-only port, the sync server's issuer, key set, and origins in Compose, and brute-force protection off |
 | `src/e2e/auth/tokens.test.ts` | 3 | REQ-002: the token source asks `e2e-cli` for a password grant, reuses a token until 30 s before expiry, and reports a refusal with its status |
-| Total | 25 | |
+| `src/e2e/perf/scaleLatency.test.ts` | 9 | REQ-003 of 0000006: the proxy adds 50 ms per hop in each direction, keeps chunk order, and closes cleanly. A sample ends only when all other clients hold the sticky, the round check confirms each sticky through `listStickies`, and a sample times out when one client never sees it. The gate fails at 200 ms in either mode, and the report names the mode, p95, and sample count. 20 clients through the proxy stay below 200 ms in both modes. |
+| Total | 34 | |
 
-The seed and sync latency tests start a sync server that trusts a local key from `createTestKeys`.
+The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 
 ## Playwright end-to-end (`pnpm test:e2e`)
 
@@ -34,8 +35,9 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/shared-changes.spec.ts` | 5 | A kind, an edit, a move, and a delete reach the other client. A concurrent delete and edit converge. |
 | `src/e2e/tests/json-exchange.spec.ts` | 1 | REQ-003 and REQ-004: a client exports a canvas as `{canvasId}.json` and the file holds the stickies. A second canvas imports that file with two clients on it, and both see the stickies. A repeat import adds 0 and skips 2. An invalid file shows an alert. |
 | `src/e2e/tests/pan-zoom.spec.ts` | 4 | Wheel pan and zoom, drag pan on empty canvas but not on a sticky, and the render measure with and without `?perf=1` |
+| `src/e2e/tests/offline.spec.ts` | 5 | REQ-001 AC-1 and AC-3 of 0000006: two pages edit through a cut link and converge within 10 s. REQ-001 AC-3: the browser `offline` and `online` events drive the link state. REQ-002 AC-1: an unsynced sticky survives a reload during the cut. REQ-002 AC-2: a viewer's offline load shows the local copy read-only. REQ-002 AC-3: sign-out deletes every local canvas copy. |
 | `src/e2e/tests/access.spec.ts` | 6 | REQ-001 AC-1 and AC-2: `alice` signs in, owns a canvas, and signs out to the Keycloak form. A reload then shows the form again. REQ-003 AC-1: `bob` gets the access message. REQ-004 AC-1 and AC-2: `bob` joins as an invited editor, edits live, and gets the access message after removal. REQ-005 AC-2 and AC-3: `carol` joins as a viewer, sees "View only" with export only, follows a change, and exports a file that holds it. REQ-004 AC-1 also checks that the open **Share** panel stays inside the viewport for a short canvas id. REQ-006 AC-2: the API answers a foreign origin with 403 and no CORS header. |
-| Total | 17 | |
+| Total | 22 | |
 
 ## Restart check (CI Compose job)
 
@@ -46,7 +48,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | File | Tests | Covers |
 |------|-------|--------|
 | `src/e2e/perf/gpu.perf.ts` | 1 | `pnpm perf:gpu`: three phases and the report verdict |
-| `src/e2e/perf/ci.perf.ts` | 1 | `pnpm perf:ci`: nine runs, the gate, and the report |
+| `src/e2e/perf/ci.perf.ts` | 2 | `pnpm perf:ci`: nine runs, the gate, and the report. REQ-003 AC-3 of 0000006: the 20-client p95 stays below 200 ms with 50 ms per hop. |
 
 The performance suites check frame time against a threshold, so they have no separate unit tests for the frame figures. The report helpers have Vitest coverage.
 
@@ -59,3 +61,5 @@ The performance suites sign in as `alice` before the timed steps. Their Node cli
 - The viewer test checks that "Export JSON" shows. It does not download the file.
 - The removal test waits up to 5 s for the access message. The 1 s limit holds only in the `sync-server` integration test.
 - No end-to-end test drags a sticky as a viewer.
+- The latency tests do not cover the browser render path.
+- No browser test reloads offline after the stored token expires. Such a page goes to the identity provider.
