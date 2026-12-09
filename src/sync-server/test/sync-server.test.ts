@@ -2,8 +2,8 @@
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { addSticky, listStickies } from "@event-storming/board-model";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { createSyncServer, isValidCanvasId } from "../src/index";
-import { createTestKeys, type TestKeys, type TestUser } from "./tokens";
+import { createSyncServer, isAllowedOrigin, isValidCanvasId } from "../src/index";
+import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
@@ -97,6 +97,7 @@ describe("req-002-sync-server", () => {
     server = await createSyncServer({
       port: 0,
       auth: { verifier: keys.verifier },
+      allowedOrigins: [TEST_ORIGIN],
       logger: (event) => {
         logEvents.push(event);
       },
@@ -279,6 +280,50 @@ describe("req-002-sync-server", () => {
       expect(
         await waitFor(() => listStickies(viewerProvider.document).some((s) => s.id === added.id)),
       ).toBe(true);
+    });
+  });
+
+  describe("req-006-origin-allowlist", () => {
+    it("AC-1: a listed origin with a valid token connects", async () => {
+      const provider = connect(freshCanvas("listed"), { origin: TEST_ORIGIN });
+      await waitForSynced(provider);
+      expect(provider.isSynced).toBe(true);
+    });
+
+    it("AC-2: refuses a foreign origin with reason origin before the token check", async () => {
+      const canvasId = freshCanvas("foreign");
+      const before = logEvents.length;
+      const reason = await refusalReason(connect(canvasId, { origin: "http://evil.example" }));
+      expect(reason).toBe("origin");
+      const lines = logEvents.slice(before).filter((e) => e.event === "rejected");
+      expect(lines).toEqual([expect.objectContaining({ reason: "origin", canvasId })]);
+      expect(JSON.stringify(lines)).not.toContain("evil.example");
+    });
+
+    it("AC-2: refuses an origin that only matches as a pattern or prefix", async () => {
+      for (const origin of [`${TEST_ORIGIN}.evil.example`, "http://localhost:51730", "HTTP://LOCALHOST:5173"]) {
+        expect(await refusalReason(connect(freshCanvas("near"), { origin }))).toBe("origin");
+      }
+    });
+
+    it("refuses an Origin header longer than 2,048 characters", async () => {
+      const origin = `http://${"a".repeat(2050)}.example`;
+      expect(await refusalReason(connect(freshCanvas("long"), { origin }))).toBe("origin");
+    });
+
+    it("AC-3: a client with no Origin header and no token gets invalid-token", async () => {
+      expect(await refusalReason(connect(freshCanvas("no-origin"), { token: "" }))).toBe(
+        "invalid-token",
+      );
+    });
+
+    it("isAllowedOrigin passes a missing header and compares exact strings only", () => {
+      const allowed = ["http://localhost:5173", "http://127.0.0.1:5173"];
+      expect(isAllowedOrigin(null, allowed)).toBe(true);
+      expect(isAllowedOrigin("http://127.0.0.1:5173", allowed)).toBe(true);
+      expect(isAllowedOrigin("http://localhost:5173/", allowed)).toBe(false);
+      expect(isAllowedOrigin("null", allowed)).toBe(false);
+      expect(isAllowedOrigin("", allowed)).toBe(false);
     });
   });
 

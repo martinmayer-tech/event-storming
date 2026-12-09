@@ -2,7 +2,7 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import { importCanvas, listStickies, parseCanvasJson } from "@event-storming/board-model";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSyncServer, type SyncServer } from "../src/index";
-import { createTestKeys, type TestKeys } from "./tokens";
+import { createTestKeys, TEST_ORIGIN, type TestKeys } from "./tokens";
 
 function waitFor(check: () => boolean, what: string, timeoutMs = 20000): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -27,6 +27,7 @@ describe("req-004 import of a large file through the sync server", () => {
       port: 0,
       logger: () => {},
       auth: { verifier: keys.verifier },
+      allowedOrigins: [TEST_ORIGIN],
     });
   });
 

@@ -19,6 +19,11 @@ export interface SyncServerOptions {
   databaseUrl?: string;
   /** Checks the access token on every connection. */
   auth: { verifier: TokenVerifier };
+  /**
+   * Exact browser origins the server accepts, such as `http://localhost:5173`. A request with
+   * no Origin header passes this check and still needs a token (ADR-0015).
+   */
+  allowedOrigins: string[];
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
   accessStore?: AccessStore;
 }
@@ -55,6 +60,27 @@ export function isValidCanvasId(id: string): boolean {
   return CANVAS_ID_PATTERN.test(id);
 }
 
+/** The server refuses a longer Origin header without comparing it. */
+export const MAX_ORIGIN_LENGTH = 2048;
+
+/**
+ * True when the request carries no Origin header, or one that equals a listed origin exactly.
+ * Never matches a pattern or a prefix.
+ */
+export function isAllowedOrigin(origin: string | null | undefined, allowed: readonly string[]): boolean {
+  if (origin === null || origin === undefined) return true;
+  if (origin.length === 0 || origin.length > MAX_ORIGIN_LENGTH) return false;
+  return allowed.includes(origin.trim());
+}
+
+/** Splits a comma-separated origin list, trims each entry, and drops empty ones. */
+export function parseAllowedOrigins(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+}
+
 const stdoutLogger: Logger = (event) => {
   process.stdout.write(`${JSON.stringify({ time: new Date().toISOString(), ...event })}\n`);
 };
@@ -69,6 +95,7 @@ interface TrackedConnection {
 export async function createSyncServer(options: SyncServerOptions): Promise<SyncServer> {
   const log = options.logger ?? stdoutLogger;
   const { verifier } = options.auth;
+  const allowedOrigins = options.allowedOrigins.map((origin) => origin.trim()).filter(Boolean);
 
   const storage = options.databaseUrl
     ? createPostgresStorage({ databaseUrl: options.databaseUrl, log })
@@ -114,7 +141,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     quiet: true,
     stopOnSignals: false,
     websocketOptions: { maxPayload: MAX_MESSAGE_BYTES },
-    async onConnect({ documentName, socketId }) {
+    async onConnect({ documentName, socketId, requestHeaders }) {
       if (!isValidCanvasId(documentName)) {
         log({
           event: "rejected",
@@ -125,6 +152,11 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         });
         // A thrown value without `message` denies the document without a console trace.
         throw { reason: "invalid-canvas-id" };
+      }
+      if (!isAllowedOrigin(requestHeaders.get("origin"), allowedOrigins)) {
+        // Never log the header value: a foreign page chose it.
+        log({ event: "rejected", canvasId: documentName, reason: "origin", socketId });
+        throw { reason: "origin" };
       }
     },
     async onAuthenticate({

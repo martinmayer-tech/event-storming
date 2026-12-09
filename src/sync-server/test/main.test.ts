@@ -56,3 +56,18 @@ describe("req-002-token-check: main entry point", () => {
     expect(proc.out().stdout).not.toContain('"listening"');
   });
 });
+
+describe("req-006-origin-allowlist: main entry point", () => {
+  for (const value of [undefined, "", " , "]) {
+    const label = value === undefined ? "unset" : JSON.stringify(value);
+    it(`exits 1 with origin-config-missing when ALLOWED_ORIGINS is ${label}`, { timeout: 20000 }, async () => {
+      const env: Record<string, string> = { ...configured, SYNC_STORAGE: "memory" };
+      if (value === undefined) delete env.ALLOWED_ORIGINS;
+      else env.ALLOWED_ORIGINS = value;
+      const proc = run(env);
+      expect(await proc.exited).toBe(1);
+      expect(proc.out().stderr).toContain('"event":"origin-config-missing"');
+      expect(proc.out().stdout).not.toContain('"listening"');
+    });
+  }
+});

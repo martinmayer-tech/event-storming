@@ -4,7 +4,7 @@ import { addSticky, listStickies } from "@event-storming/board-model";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
-import { createTestKeys, type TestKeys } from "./tokens";
+import { createTestKeys, TEST_ORIGIN, type TestKeys } from "./tokens";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
@@ -49,6 +49,7 @@ describeWithDatabase("storage", () => {
       port: 0,
       databaseUrl: url,
       auth: { verifier: keys.verifier },
+      allowedOrigins: [TEST_ORIGIN],
       logger: (event) => {
         logs.push(event);
       },
@@ -185,6 +186,7 @@ describeWithDatabase("storage", () => {
           port: 0,
           databaseUrl: secretUrl,
           auth: { verifier: keys.verifier },
+          allowedOrigins: [TEST_ORIGIN],
           logger: (event) => {
             logs.push(event);
           },

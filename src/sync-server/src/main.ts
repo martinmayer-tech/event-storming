@@ -1,5 +1,5 @@
 import { createTokenVerifier } from "./auth";
-import { createSyncServer } from "./index";
+import { createSyncServer, parseAllowedOrigins } from "./index";
 
 const port = Number(process.env.PORT ?? 1234);
 const databaseUrl = process.env.DATABASE_URL;
@@ -7,6 +7,7 @@ const memoryOnly = process.env.SYNC_STORAGE === "memory";
 const issuer = process.env.OIDC_ISSUER?.trim();
 const audience = process.env.OIDC_AUDIENCE?.trim() || "sync-server";
 const jwksUrl = process.env.OIDC_JWKS_URL?.trim() || undefined;
+const allowedOrigins = parseAllowedOrigins(process.env.ALLOWED_ORIGINS);
 
 function fail(event: Record<string, unknown>): never {
   process.stderr.write(`${JSON.stringify(event)}\n`);
@@ -15,6 +16,11 @@ function fail(event: Record<string, unknown>): never {
 
 if (!issuer) {
   fail({ event: "auth-config-missing", reason: "OIDC_ISSUER is not set" });
+}
+
+if (allowedOrigins.length === 0) {
+  // The server never starts open to every origin (ADR-0015).
+  fail({ event: "origin-config-missing", reason: "ALLOWED_ORIGINS is not set" });
 }
 
 if (!databaseUrl && !memoryOnly) {
@@ -26,6 +32,7 @@ const server = await createSyncServer({
   host: "0.0.0.0",
   databaseUrl: memoryOnly ? undefined : databaseUrl,
   auth: { verifier: createTokenVerifier({ issuer, audience, jwksUrl }) },
+  allowedOrigins,
 }).catch((error: unknown) => {
   // Report the code only: the error message can hold the connection string.
   const code = (error as { code?: unknown } | null)?.code;

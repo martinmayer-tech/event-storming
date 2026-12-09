@@ -128,3 +128,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2-REQ-003-same-user (2026-12-09T06:07:12Z)
 - GREEN: U2-REQ-003-same-user (2026-12-09T06:08:31Z)
 - Tests run: REQ-003 same-user race: src/sync-server/test/access.test.ts, 6 runs passed (2026-12-09T06:08:31Z)
+- RED: U2-REQ-006 (2026-12-09T06:08:53Z)
+- GREEN: U2-REQ-006 (2026-12-09T06:10:23Z)
+- Tests run: REQ-006: src/sync-server/test/sync-server.test.ts, src/sync-server/test/main.test.ts (2026-12-09T06:10:23Z)
