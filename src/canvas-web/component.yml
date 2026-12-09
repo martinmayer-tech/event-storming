@@ -178,6 +178,7 @@ quality:
     - "Q-24: the page uses an explicit socket for the reconnect settings"
     - "Q-25: the unsynced change count shows in every link state, including 0 when connected"
     - "Q-26: the unsynced change count counts local Yjs transactions, and falls to 0 only on a server acknowledgement"
+    - "Q-27: Connected shows once the socket opens, before authentication, so a new canvas cut off in that gap stays pending with no edits"
 
 pipeline:
   templateVersion: "1.0.0"

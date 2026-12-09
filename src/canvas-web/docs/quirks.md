@@ -38,6 +38,7 @@ version: "0.6.0"
 | Q-24 | The page builds an explicit `HocuspocusProviderWebsocket` and attaches the document provider to it. The wrapper calls `connect` and `disconnect` on the socket. | In `@hocuspocus/provider` 4.10 both the URL-only path and the explicit-socket path carry `maxDelay` and `messageReconnectTimeout`. The explicit socket keeps the settings visible in one place, and tests read them from `socket.configuration`. A provider on an explicit socket ignores its own `connect` and `disconnect`. | `src/session.ts`, `createLinkProvider` |
 | Q-25 | The unsynced change count shows in every link state, as "0 unsynced changes" while connected. The status line itself stays exactly "Connected". | The count sits in its own element, so browser tests that wait for the text "Connected" keep working | `src/CanvasPage.tsx` |
 | Q-26 | The unsynced change count counts local Yjs transactions, not stickies. It falls to 0 only when the server acknowledges a sync. | The provider reports only whether unacknowledged updates remain, not which ones | `src/session.ts`, `setUnsynced` |
+| Q-27 | The status line shows "Connected" as soon as the socket opens, before the server authenticates. If the link drops in that gap, a new canvas with no last known role stays pending, with no edit controls. | The link state follows the socket. Access follows the server's answer or a local copy's last known role, and a new canvas has neither. | `src/session.ts`, `linkStatus`, `accessFromLastRole` |
 
 ## Effect on change
 
