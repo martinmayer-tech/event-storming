@@ -26,14 +26,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T21:31:10Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T21:54:31Z` |
+| Wall clock | `23` |
+| Wall clock (s) | `1401` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Baseline: clean clone on d006896 with the test database, 259 Vitest cases passed, 0 failed. Output /tmp/claude-0/s/254905690561/scratchpad/baseline-0000006.txt (2026-12-09T21:31:50Z)
 - Backlog: 0000013 leave (row 0000007), 0000015 leave (no repeat failure) (2026-12-09T21:32:12Z)
@@ -45,3 +45,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (happy path): Alice and Bob edit one canvas. Alice's link drops, she keeps editing, and her edits reach Bob when it returns. [source: agent] (2026-12-09T21:53:47Z)
 - Scope Lock (first-run path): a first visit stores the canvas locally after the first sync. No local copy exists before that. [source: agent] (2026-12-09T21:53:47Z)
 - Scope Lock (cross-session continuity): unsynced edits survive a reload and sync on the next connection. Sign-out clears every local copy. [source: agent] (2026-12-09T21:53:47Z)
+- Design confirmed against the north star. Version 0.6.0. (2026-12-09T21:54:31Z)
+- Complete: P0 (2026-12-09T21:54:31Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T21:54:31Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
