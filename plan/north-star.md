@@ -26,6 +26,7 @@ Build an infinite canvas web application for real-time interaction between multi
   - **Test identity provider:** Keycloak in Docker Compose. Tests never call a real identity provider.
   - **Tests:** Vitest for unit and integration tests. Playwright for end-to-end tests.
   - **Run and CI:** Docker Compose for local runs. GitHub Actions for CI.
+- In a cloud session, Docker does not start on its own. Run `docker info` first. If it fails, start `dockerd` in the background, then retry.
 - Do not use tldraw or other whiteboard SDKs with restrictive production licences.
 
 ## Quality bar
