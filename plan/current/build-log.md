@@ -36,3 +36,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline started: 2026-12-09T05:11:21Z, output /tmp/claude-0/s/254905690561/scratchpad/baseline-0000004.txt (2026-12-09T05:11:21Z)
+- P0 exchange (problem): Q: who needs persistence and JSON exchange? / A: facilitators and agents lose a canvas when the server restarts or the last client leaves. The north star asks for restart survival and JSON export and import. [source: north star] (2026-12-09T05:12:29Z)
+- P0 exchange (stories): Q: which stories? / A: US-001 restart survival, US-002 canvas kept after the last client leaves, US-003 export to JSON, US-004 import from JSON. [source: north star, roadmap row] (2026-12-09T05:12:29Z)
+- P0 exchange (owner): Q: which component owns stored canvases? / A: sync-server, which owns each canvas document (ADR-0003). board-model owns the JSON format and its validation. [source: ADR-0003] (2026-12-09T05:12:29Z)
+- P0 exchange (export surface): Q: server endpoint or client action for JSON exchange? / A: client action in canvas-web through board-model. The server has no auth until row 0000005, so a new HTTP surface waits for the agent API. [source: roadmap order, good practice] (2026-12-09T05:12:29Z)
+- P0 exchange (import semantics): Q: does import replace or merge? / A: merge. Import adds stickies whose ids are absent and leaves present ids alone, so a repeat import changes nothing and collaborators lose no work. [source: north star real-time sync bar] (2026-12-09T05:12:29Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.4.0. New behaviour, no breaking change. [source: p0-start-version-bump] (2026-12-09T05:12:30Z)
