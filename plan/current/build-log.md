@@ -87,3 +87,19 @@ Design confirmed: agent (2026-12-09T02:49:20Z)
 | Notes | `none` |
 - Consistency check: clean (2026-12-09T02:54:00Z)
 - Complete: P1 (2026-12-09T02:54:00Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T02:54:18Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Dispatch departure: each requirement runs as one TDD track agent. The agent follows the test-writer, implementer, and refactor skills in order, then one review cycle. This cuts dispatch count. (2026-12-09T02:54:18Z)
