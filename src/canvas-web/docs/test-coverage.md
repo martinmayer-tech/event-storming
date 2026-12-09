@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.5.0"
+version: "0.6.0"
 ---
 # Test Coverage - Canvas Web
 
@@ -11,29 +11,34 @@ version: "0.5.0"
 
 | File | Tests |
 |------|-------|
-| `src/canvas-web/test/auth.test.tsx` | 7 |
+| `src/canvas-web/test/auth.test.tsx` | 14 |
 | `src/canvas-web/test/canvas-json-controls.test.tsx` | 8 |
-| `src/canvas-web/test/canvas-page.test.tsx` | 8 |
+| `src/canvas-web/test/canvas-page.test.tsx` | 13 |
 | `src/canvas-web/test/drag-handler.test.ts` | 5 |
 | `src/canvas-web/test/edit-move-delete.test.tsx` | 10 |
+| `src/canvas-web/test/link-state.test.ts` | 12 |
+| `src/canvas-web/test/local-store.test.ts` | 19 |
 | `src/canvas-web/test/palette-legend.test.tsx` | 4 |
 | `src/canvas-web/test/scene-culling.test.ts` | 4 |
 | `src/canvas-web/test/session-access.test.ts` | 4 |
 | `src/canvas-web/test/share-panel.test.tsx` | 8 |
 | `src/canvas-web/test/sticky-styles.test.ts` | 3 |
+| `src/canvas-web/test/sync-link.test.ts` | 3 |
 | `src/canvas-web/test/viewport.test.ts` | 7 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
-| Total | 72 |
+| Total | 118 |
 
-No unit test calls Keycloak or the sync server. `auth.test.tsx` stubs `IdentityClient`, and `share-panel.test.tsx` stubs `fetch`.
+No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`, and `share-panel.test.tsx` stubs `fetch`. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
+
+`sync-link.test.ts` runs in the Node environment against a real sync server from `@event-storming/sync-server`, on a free port with the memory store and locally signed tokens. It needs no database.
 
 ## Counts
 
 | Kind | Cases |
 |------|-------|
-| Unit | 72 |
-| Integration | 0 |
-| End-to-end | 16 in `src/e2e`, shared with `sync-server` |
+| Unit | 115 |
+| Integration | 3, in `sync-link.test.ts` |
+| End-to-end | 22 in `src/e2e`, shared with `sync-server` |
 
 ## Cases
 
@@ -90,6 +95,22 @@ No unit test calls Keycloak or the sync server. `auth.test.tsx` stubs `IdentityC
 | REQ-004 withdraw | unit | The owner withdraws a pending invite |
 | REQ-004 editor view | unit | An editor sees the members without controls |
 | REQ-004 refusal | unit | A refused invite shows an alert |
+| REQ-001 AC-2 (0000006) renewal | unit | `getAccessToken` keeps a token with 30 s or more left, renews one with less, shares one renewal between concurrent calls, and renews on demand after a refusal |
+| REQ-001 AC-2 (0000006) failure | unit | A failed renewal reports `RenewalError` with its `offline` flag. The session stays and tries again. `currentAccessToken` returns the last token. |
+| REQ-001 AC-2 (0000006) refusal | unit | An `invalid-token` refusal keeps access and renews before it authenticates again. A renewal that fails online asks for a reload. One that fails offline keeps the canvas. |
+| REQ-001 AC-2 (0000006) page | unit | The canvas stays mounted and editable while renewal runs. The reload prompt shows only when renewal itself fails. |
+| REQ-001 AC-3 (0000006) states | unit | Provider events map to connected, reconnecting, and offline. The browser `offline` event shows offline at once, and `online` reconnects at once. |
+| REQ-001 AC-3 (0000006) settings | unit and integration | The provider gets a 5 s backoff cap and a 10 s dead-link timeout. The real socket carries both. |
+| REQ-001 AC-3 (0000006) heartbeat | unit and integration | The session writes the awareness `heartbeat` field every 4 s while connected. The real server echoes it to the sender. |
+| REQ-001 AC-3 (0000006) count | unit and integration | The unsynced count follows local transactions and falls to 0 once the real server holds the edit |
+| REQ-001 AC-3 (0000006) status line | unit | The page shows "Offline" or "Reconnecting" with the count, keeps "Add sticky", and then shows exactly "Connected" |
+| REQ-001 forbidden and destroy | unit | A `forbidden` refusal stops the session until a reload. A destroyed session stops listening to the browser. |
+| REQ-002 naming (0000006) | unit | The database name is `es-canvas:{encoded subject}:{canvasId}`, and the subject comes from the token |
+| REQ-002 AC-1 (0000006) | unit | No copy exists before the first sync. A reload loads unsynced edits into the new document before the provider connects. |
+| REQ-002 AC-2 (0000006) | unit | A last known owner or editor may edit a local copy. A viewer, no role, or an unknown role sees it read-only. The server role replaces the last known one. |
+| REQ-002 AC-3 (0000006) | unit | Sign-out deletes every `es-canvas:` database and keeps others, or the known names without a database list. A `forbidden` refusal deletes that copy, even before the first sync. Other refusals keep it. |
+| REQ-002 failures (0000006) | unit | No IndexedDB, a failed open, an open that never ends, and a provider that throws each leave a page with no local copy. The warning holds no subject. |
+| E2E 0000006 | end-to-end | `src/e2e/tests/offline.spec.ts` cuts the link between two pages, drives the browser `offline` and `online` events, reloads with an unsynced sticky, loads a viewer's copy offline, and signs out |
 | E2E 0000005 | end-to-end | `src/e2e/tests/access.spec.ts` covers sign-in, sign-out, a refused non-member, an invited editor, removal, and a viewer through Keycloak |
 | E2E REQ-003 and REQ-004 | end-to-end | `src/e2e/tests/json-exchange.spec.ts` exports from one canvas and imports into another, with two browsers |
 | E2E AC-1 and AC-2 | end-to-end | Two browsers on one canvas see each other's stickies, the first within 1 s |
@@ -100,5 +121,6 @@ No unit test calls Keycloak or the sync server. `auth.test.tsx` stubs `IdentityC
 - No test asserts what PixiJS draws. The end-to-end suite asserts through the DOM list. A screenshot checked the kind shapes once, at the end of REQ-002.
 - No automated test drives the PixiJS pointer events (R-002). The unit suite drives `dragHandler.ts`. A manual Playwright run at the end of REQ-003 dragged a sticky with the mouse. The client sent one WebSocket frame, on pointer up. The second client read (300, 200) in its edit form.
 - The list tests read each item's `.sticky-label`, since the whole item text also holds "Edit" and "Delete".
-- Only the end-to-end suite covers `connectCanvas`, `createOidcClient`, and the routes in `src/main.tsx`.
-- No automated test runs a real silent renewal in the browser. The unit test stubs the renewal event.
+- Only the end-to-end suite covers `createOidcClient`, the routes in `src/main.tsx`, and the real `y-indexeddb` store.
+- No automated test runs a real silent renewal in the browser. The unit tests stub `IdentityClient.renew`.
+- No test covers the unhandled rejection that `y-indexeddb` raises on a failed open (Q-23).
