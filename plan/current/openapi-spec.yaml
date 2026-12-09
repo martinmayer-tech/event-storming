@@ -1,0 +1,22 @@
+openapi: 3.1.0
+info:
+  title: sync-server
+  version: 0.1.0
+  description: HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness of the sync server
+      responses:
+        "200":
+          description: The server is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
