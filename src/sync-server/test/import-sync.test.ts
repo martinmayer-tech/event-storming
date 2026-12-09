@@ -2,6 +2,7 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import { importCanvas, listStickies, parseCanvasJson } from "@event-storming/board-model";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSyncServer, type SyncServer } from "../src/index";
+import { createTestKeys, type TestKeys } from "./tokens";
 
 function waitFor(check: () => boolean, what: string, timeoutMs = 20000): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -17,9 +18,16 @@ function waitFor(check: () => boolean, what: string, timeoutMs = 20000): Promise
 
 describe("req-004 import of a large file through the sync server", () => {
   let server: SyncServer;
+  let keys: TestKeys;
+  const user = { sub: "import-user" };
 
   beforeAll(async () => {
-    server = await createSyncServer({ port: 0, logger: () => {} });
+    keys = await createTestKeys();
+    server = await createSyncServer({
+      port: 0,
+      logger: () => {},
+      auth: { verifier: keys.verifier },
+    });
   });
 
   afterAll(async () => {
@@ -45,8 +53,9 @@ describe("req-004 import of a large file through the sync server", () => {
         stickies,
       }),
     );
-    const sender = new HocuspocusProvider({ url: server.url, name: "import-sync-test" });
-    const receiver = new HocuspocusProvider({ url: server.url, name: "import-sync-test" });
+    const token = () => keys.sign(user);
+    const sender = new HocuspocusProvider({ url: server.url, name: "import-sync-test", token });
+    const receiver = new HocuspocusProvider({ url: server.url, name: "import-sync-test", token });
     try {
       await waitFor(() => sender.isSynced && receiver.isSynced, "the initial sync");
       expect(importCanvas(sender.document, data).added).toBe(10000);

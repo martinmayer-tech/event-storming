@@ -1,0 +1,96 @@
+import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
+
+/** The server refuses a longer token before it parses anything. */
+export const MAX_TOKEN_LENGTH = 8192;
+const MAX_SUBJECT_LENGTH = 255;
+const MAX_EMAIL_LENGTH = 254;
+const CLOCK_TOLERANCE_SECONDS = 30;
+const ALGORITHMS = ["RS256", "ES256"];
+const COMPACT_JWS = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+export interface VerifiedToken {
+  /** The `sub` claim. */
+  subject: string;
+  email?: string;
+  /** True only when the `email_verified` claim is exactly `true`. */
+  emailVerified: boolean;
+  /** The `preferred_username` claim. */
+  username?: string;
+  /** The `exp` claim in milliseconds since the epoch. */
+  expiresAt: number;
+}
+
+export interface TokenVerifier {
+  /** Resolves the verified claims, or rejects with an InvalidTokenError. */
+  verify: (token: string) => Promise<VerifiedToken>;
+}
+
+export interface TokenVerifierOptions {
+  issuer: string;
+  audience: string;
+  /** Defaults to `${issuer}/protocol/openid-connect/certs`. Ignored when keySet is given. */
+  jwksUrl?: string;
+  /** A key set to trust instead of the remote one, such as jose `createLocalJWKSet` in tests. */
+  keySet?: JWTVerifyGetKey;
+}
+
+/** A refused token. The message never holds the token. */
+export class InvalidTokenError extends Error {
+  readonly reason = "invalid-token";
+  constructor(detail: string) {
+    super(`invalid token: ${detail}`);
+    this.name = "InvalidTokenError";
+  }
+}
+
+function optionalString(value: unknown, maxLength: number): string | undefined {
+  return typeof value === "string" && value.length > 0 && value.length <= maxLength
+    ? value
+    : undefined;
+}
+
+export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifier {
+  const issuer = options.issuer;
+  const keySet =
+    options.keySet ??
+    createRemoteJWKSet(
+      new URL(options.jwksUrl ?? `${issuer.replace(/\/+$/, "")}/protocol/openid-connect/certs`),
+    );
+
+  return {
+    async verify(token) {
+      if (typeof token !== "string" || token.length === 0) {
+        throw new InvalidTokenError("missing");
+      }
+      if (token.length > MAX_TOKEN_LENGTH) throw new InvalidTokenError("too long");
+      if (!COMPACT_JWS.test(token)) throw new InvalidTokenError("malformed");
+
+      let payload;
+      try {
+        ({ payload } = await jwtVerify(token, keySet, {
+          issuer,
+          audience: options.audience,
+          algorithms: ALGORITHMS,
+          clockTolerance: CLOCK_TOLERANCE_SECONDS,
+          requiredClaims: ["sub", "exp"],
+        }));
+      } catch (error) {
+        // jose error codes name the failed check and never echo the token.
+        const code = (error as { code?: unknown } | null)?.code;
+        throw new InvalidTokenError(typeof code === "string" ? code : "unverifiable");
+      }
+
+      const subject = optionalString(payload.sub, MAX_SUBJECT_LENGTH);
+      if (!subject) throw new InvalidTokenError("subject");
+      if (typeof payload.exp !== "number") throw new InvalidTokenError("expiry");
+
+      return {
+        subject,
+        email: optionalString(payload.email, MAX_EMAIL_LENGTH),
+        emailVerified: payload.email_verified === true,
+        username: optionalString(payload.preferred_username, MAX_SUBJECT_LENGTH),
+        expiresAt: payload.exp * 1000,
+      };
+    },
+  };
+}

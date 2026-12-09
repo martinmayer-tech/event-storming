@@ -1,4 +1,5 @@
-import { Server } from "@hocuspocus/server";
+import { Server, type Connection } from "@hocuspocus/server";
+import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createPostgresStorage } from "./storage";
 
 export type LogEvent = Record<string, unknown>;
@@ -10,6 +11,8 @@ export interface SyncServerOptions {
   logger?: Logger;
   /** PostgreSQL connection string. Without it the server keeps canvases in memory. */
   databaseUrl?: string;
+  /** Checks the access token on every connection. */
+  auth: { verifier: TokenVerifier };
 }
 
 export interface SyncServer {
@@ -18,9 +21,19 @@ export interface SyncServer {
   stop: () => Promise<void>;
 }
 
+/** The context `onAuthenticate` hands to every later hook of a connection. */
+export interface ConnectionContext {
+  subject: string;
+  expiresAt: number;
+}
+
 const MAX_CANVAS_ID_LENGTH = 64;
 const CANVAS_ID_PATTERN = new RegExp(`^[a-z0-9-]{1,${MAX_CANVAS_ID_LENGTH}}$`);
 const MAX_MESSAGE_BYTES = 1024 * 1024;
+/** setTimeout holds at most a signed 32-bit delay. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+/** WebSocket close code for a connection the server ends on purpose. */
+const CLOSE_CODE = 4401;
 
 export function isValidCanvasId(id: string): boolean {
   return CANVAS_ID_PATTERN.test(id);
@@ -30,14 +43,36 @@ const stdoutLogger: Logger = (event) => {
   process.stdout.write(`${JSON.stringify({ time: new Date().toISOString(), ...event })}\n`);
 };
 
+interface TrackedConnection {
+  canvasId: string;
+  subject: string;
+  connection: Connection;
+  timer?: NodeJS.Timeout;
+}
+
 export async function createSyncServer(options: SyncServerOptions): Promise<SyncServer> {
   const log = options.logger ?? stdoutLogger;
+  const { verifier } = options.auth;
 
   const storage = options.databaseUrl
     ? createPostgresStorage({ databaseUrl: options.databaseUrl, log })
     : undefined;
   // Fail fast: migrate before the server accepts any connection.
   await storage?.start();
+
+  const tracked = new Set<TrackedConnection>();
+
+  function release(entry: TrackedConnection): void {
+    clearTimeout(entry.timer);
+    tracked.delete(entry);
+  }
+
+  /** Ends the document connection and its socket, so the provider reconnects with a fresh token. */
+  function closeTracked(entry: TrackedConnection, reason: string): void {
+    release(entry);
+    entry.connection.close({ code: CLOSE_CODE, reason });
+    entry.connection.webSocket.close(CLOSE_CODE, reason);
+  }
 
   const server = new Server({
     ...(storage ? { extensions: [storage.extension], debounce: 500, maxDebounce: 2000 } : {}),
@@ -59,8 +94,33 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         throw { reason: "invalid-canvas-id" };
       }
     },
-    async connected({ documentName, socketId }) {
-      log({ event: "connected", canvasId: documentName, socketId });
+    async onAuthenticate({ documentName, socketId, token }): Promise<ConnectionContext> {
+      let verified;
+      try {
+        verified = await verifier.verify(token);
+      } catch (error) {
+        if (!(error instanceof InvalidTokenError)) {
+          log({ event: "auth-error", canvasId: documentName, socketId });
+        }
+        // Never log the token: the reason alone names the refusal.
+        log({ event: "rejected", canvasId: documentName, reason: "invalid-token", socketId });
+        throw { reason: "invalid-token" };
+      }
+      return { subject: verified.subject, expiresAt: verified.expiresAt };
+    },
+    async connected({ documentName, socketId, connection, context }) {
+      const { subject, expiresAt } = context as ConnectionContext;
+      const entry: TrackedConnection = { canvasId: documentName, subject, connection };
+      tracked.add(entry);
+      connection.onClose(() => release(entry));
+      entry.timer = setTimeout(
+        () => {
+          log({ event: "token-expired", canvasId: documentName, subject, socketId });
+          closeTracked(entry, "token-expired");
+        },
+        Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMER_MS),
+      );
+      log({ event: "connected", canvasId: documentName, subject, socketId });
     },
     async onDisconnect({ documentName, socketId }) {
       log({ event: "disconnected", canvasId: documentName, socketId });
@@ -88,6 +148,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     port,
     url: `ws://127.0.0.1:${port}`,
     async stop() {
+      for (const entry of tracked) release(entry);
       // destroy() stores every loaded document, so close the pool afterwards.
       await server.destroy();
       await storage?.stop();
