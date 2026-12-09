@@ -97,3 +97,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U0 (2026-12-09T05:57:25Z)
 - Done: U0 (test, inline, none, 2026-12-09T05:57:25Z)
 - Tests run: U0: src/sync-server/test/import-sync.test.ts, 3 runs passed (2026-12-09T05:57:25Z)
+- RED: U1 (2026-12-09T05:58:17Z)
+- GREEN: U1 (2026-12-09T05:59:09Z)
+- Done: U1 (config, inline, low, 2026-12-09T05:59:09Z)
+- Tests run: REQ-001: src/e2e/auth/realm.test.ts, 7 passed. Compose Keycloak became healthy in 27 s. (2026-12-09T05:59:09Z)
