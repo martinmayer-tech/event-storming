@@ -93,7 +93,7 @@ Base branch `origin/main`.
 | src/canvas-web/test/edit-move-delete.test.tsx | new | U3 |
 | src/canvas-web/test/drag-handler.test.ts | new | U3 |
 | src/e2e/tests/two-clients.spec.ts | 88ba374 | U4 |
-| src/e2e/tests/sticky-changes.spec.ts | new | U4 |
+| src/e2e/tests/shared-changes.spec.ts | new | U4 |
 | src/sync-server/docs/data-contract.md | 88ba374 | U5 |
 | src/board-model/docs/interface-contract.md | 88ba374 | U5 |
 | src/board-model/component.yml | 88ba374 | U5 |
@@ -110,7 +110,7 @@ Base branch `origin/main`.
 | U1 | none | `src/board-model/src/index.ts`, `src/board-model/test/board-model.test.ts` | 1 | U2 and U3 import the kinds and the update and delete operations | none |
 | U2 | U1 | `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/StickyScene.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/src/stickyStyles.ts`, `src/canvas-web/src/KindLegend.tsx`, `src/canvas-web/test/canvas-page.test.tsx`, `src/canvas-web/test/sticky-styles.test.ts`, `src/canvas-web/test/palette-legend.test.tsx`, `src/e2e/tests/two-clients.spec.ts` | 2 | U3 edits the same page, scene, styles, and page test | none |
 | U3 | U2 | `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/StickyScene.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/src/StickyEditForm.tsx`, `src/canvas-web/src/dragHandler.ts`, `src/canvas-web/src/KindSelect.tsx`, `src/canvas-web/test/canvas-page.test.tsx`, `src/canvas-web/test/palette-legend.test.tsx`, `src/canvas-web/test/edit-move-delete.test.tsx`, `src/canvas-web/test/drag-handler.test.ts`, `src/e2e/tests/two-clients.spec.ts` | 3 | Shares the page, scene, styles, and page test with U2, and reads its style table | none |
-| U4 | U3 | `src/e2e/tests/sticky-changes.spec.ts`, `src/e2e/tests/two-clients.spec.ts` | 4 | none | port:1234, port:5173 |
+| U4 | U3 | `src/e2e/tests/shared-changes.spec.ts`, `src/e2e/tests/two-clients.spec.ts` | 4 | none | port:1234, port:5173 |
 | U5 | U3 | `docs/architecture-overview.md`, `docs/component-registry.md`, `README.md`, `src/sync-server/docs/data-contract.md`, `src/board-model/docs/interface-contract.md`, `src/board-model/component.yml`, `src/canvas-web/docs/interface-contract.md`, `src/canvas-web/component.yml` | 4 | none | none |
 
 ## Assumptions

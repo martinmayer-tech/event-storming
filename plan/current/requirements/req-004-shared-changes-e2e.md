@@ -15,7 +15,7 @@ version: "0.2.0"
 As a facilitator, I see a collaborator's edit, move, and delete, so that we keep one map.
 
 ## Functional Requirements
-- A Playwright suite at `src/e2e/tests/sticky-changes.spec.ts` opens two browser contexts on one canvas id.
+- A Playwright suite at `src/e2e/tests/shared-changes.spec.ts` opens two browser contexts on one canvas id.
 - The suite moves stickies through the edit form, since PixiJS pointer events are not reliable in headless CI.
 - The `two-clients.spec.ts` suite matches each list item by its sticky text, since items now also show a kind name and buttons.
 
