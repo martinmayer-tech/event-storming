@@ -1,7 +1,7 @@
 ---
 title: "ADR 0015: Sharing API and origin allowlist"
 summary: "The sync server serves a REST sharing API under /api/v1 from the Hocuspocus onRequest hook on its own port. ALLOWED_ORIGINS guards both the WebSocket upgrade and the API."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.5.0"
 ---

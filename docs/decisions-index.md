@@ -18,9 +18,9 @@
 | [ADR-0010](adr/0010-node-clients-for-sync-latency.md) | Node clients for the sync latency metric | accepted |
 | [ADR-0011](adr/0011-postgresql-canvas-storage.md) | PostgreSQL canvas storage | accepted |
 | [ADR-0012](adr/0012-canvas-json-format.md) | Canvas JSON format and merge import | accepted |
-| [ADR-0013](adr/0013-oidc-sign-in-and-token-check.md) | OpenID Connect sign-in and token check | proposed |
-| [ADR-0014](adr/0014-canvas-membership-and-roles.md) | Canvas membership and roles | proposed |
-| [ADR-0015](adr/0015-sharing-api-and-origin-allowlist.md) | Sharing API and origin allowlist | proposed |
+| [ADR-0013](adr/0013-oidc-sign-in-and-token-check.md) | OpenID Connect sign-in and token check | accepted |
+| [ADR-0014](adr/0014-canvas-membership-and-roles.md) | Canvas membership and roles | accepted |
+| [ADR-0015](adr/0015-sharing-api-and-origin-allowlist.md) | Sharing API and origin allowlist | accepted |
 
 ## Status key
 

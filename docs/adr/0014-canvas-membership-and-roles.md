@@ -1,7 +1,7 @@
 ---
 title: "ADR 0014: Canvas membership and roles"
 summary: "The sync server owns canvas ownership, membership, and invites in three new PostgreSQL tables. The first signed-in opener claims a canvas, and viewers connect read-only."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.5.0"
 ---

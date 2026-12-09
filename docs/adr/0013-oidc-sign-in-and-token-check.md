@@ -1,7 +1,7 @@
 ---
 title: "ADR 0013: OpenID Connect sign-in and token check"
 summary: "Keycloak 26.4 serves as the test identity provider. canvas-web signs in with oidc-client-ts through the code flow with PKCE, and the sync server checks each access token locally with jose."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.5.0"
 ---
