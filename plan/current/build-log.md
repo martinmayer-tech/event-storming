@@ -81,14 +81,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-09T05:17:01Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-09T05:26:13Z` |
+| Wall clock | `9` |
+| Wall clock (s) | `552` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `5` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - Dispatch: batch 1 holds U1 and U2 as parallel TDD tracks on the primary tier. Each unit spans several files, so the haiku tier does not fit. (2026-12-09T05:18:02Z)
 - RED: U1 (code, 2026-12-09T05:18:31Z)
@@ -117,3 +117,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U6 (docs, 2026-12-09T05:25:20Z)
 - GREEN: U6 (2026-12-09T05:25:32Z)
 - Done: U6 (docs, primary, medium, 2026-12-09T05:25:32Z)
+- Tests run: full suite: 157 passed, 0 failed. Lint and type checks pass. (2026-12-09T05:26:13Z) (2026-12-09T05:26:13Z)
+- Batches: 3. U1 and U2 ran in parallel, then U3, U4, U5, and U6 ran as each dependency ended. (2026-12-09T05:26:13Z)
+- Complete: P2 (2026-12-09T05:26:13Z)
