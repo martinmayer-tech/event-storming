@@ -16,9 +16,9 @@ A workshop must not lose work when a network link drops. Today a token that expi
 
 | Feature | User Stories | Priority | Wave |
 |---------|-------------|----------|------|
-| Edit through an outage | As a facilitator, I keep editing while my link is down, and my edits merge when it returns, so that a network drop costs no work | must-have | 1 |
+| Edit through an outage | As a facilitator, I keep editing during an outage and my edits merge afterwards, so that a dropped link costs no work | must-have | 1 |
 | Keep edits across a reload | As a facilitator, my unsynced edits survive a reload or a closed tab, so that I lose nothing before the next sync | must-have | 1 |
-| Latency at scale | As a facilitator in a workshop of 20, I see each change within 200 ms at the 95th percentile, so that the room works as one | must-have | 1 |
+| Latency at scale | As a facilitator among 20, I see each change within 200 ms at p95, so that the room works as one | must-have | 1 |
 | Proof of convergence | As a maintainer, I run a seeded test that reorders, drops, and duplicates updates, so that I know every copy converges | must-have | 1 |
 
 ## Waves
