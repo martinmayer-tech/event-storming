@@ -174,3 +174,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 259 passed, 0 failed (2026-12-09T21:24:48Z) (2026-12-09T21:24:48Z)
 - Accepted: 18 of 18 criteria verified by execution, 0 critical or high findings, 2 rework cycles (2026-12-09T21:24:48Z) (2026-12-09T21:24:48Z)
 - Complete: P3 (2026-12-09T21:24:48Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-09T21:24:51Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
