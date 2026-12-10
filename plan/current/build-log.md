@@ -68,3 +68,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: 576 passed, 1 skipped, 0 failed (board-model 197, sync-server 209, canvas-web 136, e2e 34) (2026-12-10T04:28:42Z)
 - Decision: the bin runs through tsx, as the sync server does. It retires assumption A-003 on a tsc build (2026-12-10T04:32:11Z)
 - Complete: P1 (2026-12-10T04:32:12Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T04:32:18Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Batch 1 dispatched: U1 alone, because U2 and U3 build on its package and server (2026-12-10T04:32:34Z)
