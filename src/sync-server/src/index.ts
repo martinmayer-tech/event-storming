@@ -13,6 +13,7 @@ import {
 } from "./agentTokens";
 import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
+import { createCanvasApiHandler } from "./canvasApi";
 import { createPostgresStorage } from "./storage";
 import { createUpdateCheck } from "./updateCheck";
 
@@ -45,6 +46,11 @@ export {
   type CallerResolver,
   type HumanCaller,
 } from "./api";
+export {
+  CANVAS_API_ROUTES,
+  type RestActor,
+  type RestContext,
+} from "./canvasApi";
 export {
   createTokenVerifier,
   InvalidTokenError,
@@ -265,6 +271,18 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   // Handlers run in order; the first that answers ends the request.
   const requestHandlers: RequestHandler[] = [
     healthHandler,
+    // The sticky, export, and import routes (REQ-002, ADR-0021). It claims only its own
+    // methods and paths, so it runs before the sharing API answers the rest of /api.
+    createCanvasApiHandler({
+      accessStore,
+      resolveCaller,
+      allowedOrigins,
+      isAllowedOrigin,
+      updateCheck,
+      openDirectConnection: (canvasId, context) =>
+        server.hocuspocus.openDirectConnection(canvasId, context),
+      log,
+    }),
     // The sharing API under /api (REQ-004, ADR-0015).
     createApiHandler({
       accessStore,

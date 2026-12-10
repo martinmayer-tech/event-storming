@@ -105,3 +105,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4 (2026-12-10T02:47:43Z)
 - Done: U4 (code, primary, medium, 2026-12-10T02:49:39Z)
 - Tests run: REQ-001: src/sync-server/test/agent-api.test.ts, 20 passed (sync-server suite 175 passed, 1 skipped) (2026-12-10T02:49:39Z)
+- RED: U5 (2026-12-10T02:53:19Z)
+- GREEN: U5 (2026-12-10T02:55:42Z)
+- Done: U5 (code, primary, medium, 2026-12-10T02:57:29Z)
+- Tests run: REQ-002: src/sync-server/test/canvas-api.test.ts, 16 passed, REST write p95 3.44 to 4.48 ms (sync-server suite 191 passed, 1 skipped) (2026-12-10T02:57:29Z)

@@ -17,7 +17,7 @@ const MAX_SUBJECT_LENGTH = 255;
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 /** One `@`, a non-empty local part and domain, no spaces or control characters. */
 const EMAIL_PATTERN = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+$/u;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AGENT_TOKEN_FIELDS: readonly string[] = ["name", "role", "expiresInDays"];
 const PREFLIGHT_HEADERS = {
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
@@ -109,7 +109,7 @@ export interface ApiHandlerOptions {
 }
 
 /** A refusal that ends the request with a status and a JSON `{ error }` body. */
-class ApiError extends Error {
+export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
@@ -191,7 +191,7 @@ function matchRoute(method: string, path: string): Route | null {
 }
 
 /** Reads a JSON body of at most MAX_BODY_BYTES. Stops reading at the first byte over the cap. */
-async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+export async function readJsonBody(request: IncomingMessage): Promise<unknown> {
   const contentType = (request.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase();
   if (contentType !== "application/json") throw new ApiError(400, "invalid-content-type");
   const declared = Number(request.headers["content-length"]);
@@ -262,7 +262,7 @@ function agentTokenBody(token: AgentToken): Record<string, string> {
   };
 }
 
-function bearerToken(request: IncomingMessage): string {
+export function bearerToken(request: IncomingMessage): string {
   const match = /^Bearer +(\S+)\s*$/i.exec(request.headers.authorization ?? "");
   return match?.[1] ?? "";
 }
