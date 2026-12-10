@@ -14,6 +14,7 @@ import {
 import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createCanvasApiHandler } from "./canvasApi";
+import { createEventStreams, scheduleExpiry } from "./events";
 import { createPostgresStorage } from "./storage";
 import { createUpdateCheck } from "./updateCheck";
 
@@ -123,8 +124,6 @@ export interface ConnectionContext {
 const MAX_CANVAS_ID_LENGTH = 64;
 const CANVAS_ID_PATTERN = new RegExp(`^[a-z0-9-]{1,${MAX_CANVAS_ID_LENGTH}}$`);
 const MAX_MESSAGE_BYTES = 1024 * 1024;
-/** setTimeout holds at most a signed 32-bit delay. */
-const MAX_TIMER_MS = 2 ** 31 - 1;
 /** WebSocket close code for a connection the server ends on purpose. */
 const CLOSE_CODE = 4401;
 
@@ -176,19 +175,6 @@ interface TrackedConnection {
   subject: string;
   connection: Connection;
   timer?: NodeJS.Timeout;
-}
-
-/**
- * Calls `onExpiry` at `expiresAt`. A wait past the setTimeout limit runs in steps, since an
- * agent token lives for up to 365 days.
- */
-function scheduleExpiry(entry: TrackedConnection, expiresAt: number, onExpiry: () => void): void {
-  const remaining = Math.max(expiresAt - Date.now(), 0);
-  if (remaining > MAX_TIMER_MS) {
-    entry.timer = setTimeout(() => scheduleExpiry(entry, expiresAt, onExpiry), MAX_TIMER_MS);
-    return;
-  }
-  entry.timer = setTimeout(onExpiry, remaining);
 }
 
 export async function createSyncServer(options: SyncServerOptions): Promise<SyncServer> {
@@ -294,6 +280,19 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       log,
     }),
   ];
+
+  // The JSON event stream WebSocket (REQ-003, ADR-0021). The onUpgrade hook hands it its path.
+  const eventStreams = createEventStreams({
+    accessStore,
+    resolveCaller,
+    allowedOrigins,
+    isAllowedOrigin,
+    accessVersion,
+    onConnectionsClosed,
+    openDirectConnection: (canvasId, context) =>
+      server.hocuspocus.openDirectConnection(canvasId, context),
+    log,
+  });
 
   const server = new Server({
     ...(storage ? { extensions: [storage.extension], debounce: 500, maxDebounce: 2000 } : {}),
@@ -416,6 +415,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     async onDisconnect({ documentName, socketId }) {
       log({ event: "disconnected", canvasId: documentName, socketId });
     },
+    async onUpgrade({ request, socket, head }) {
+      if (await eventStreams.handleUpgrade(request, socket, head)) {
+        // Hocuspocus skips its own upgrade when the hook rejects with a falsy value.
+        throw null;
+      }
+    },
     async onRequest({ request, response }) {
       for (const handle of requestHandlers) {
         if (await handle(request, response)) {
@@ -444,6 +449,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     onConnectionsClosed,
     async stop() {
       for (const entry of tracked) release(entry);
+      // Close the streams and release their canvases before the server stores and unloads them.
+      await eventStreams.stop();
       // destroy() stores every loaded document, so close the pool afterwards.
       await server.destroy();
       await storage?.stop();
