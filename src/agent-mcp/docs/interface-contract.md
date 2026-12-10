@@ -2,7 +2,7 @@
 title: "Interface Contract: Agent MCP Server"
 summary: "The process, environment, MCP tool, phase tool, error, change feed, and log interfaces of the agent MCP server."
 status: "active"
-version: "0.10.0"
+version: "0.13.1"
 ---
 # Interface Contract - Agent MCP Server
 
@@ -103,7 +103,7 @@ The MCP SDK checks each input against its schema before the tool runs. A bad inp
 | Buffer | `MAX_BUFFERED_EVENTS` = 1,000. A newer event drops the oldest. |
 | Cursor | The `seq` of the last returned event, or the highest `seq` when none returns |
 | `gap` | True when the buffer dropped a `seq` above `after`, a reconnect happened at a `seq` at or above `after`, or `after` exceeds the highest `seq` |
-| Wait | Up to `waitMs`, capped at `MAX_WAIT_MS` = 30,000. The next event, access loss, or `close` ends the wait. |
+| Wait | Up to `waitMs`, capped at `MAX_WAIT_MS` = 30,000. The next event, access loss, or `close` ends the wait. Otherwise the wait lasts at least `waitMs` on the `performance.now()` clock (ADR-0030). |
 | Backoff | 1 s, doubling to 30 s. A good open resets it. |
 | Access loss | A 4401 close, or a refused upgrade with 401 `invalid-token`. The feed stops reconnecting. |
 

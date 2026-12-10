@@ -39,7 +39,7 @@ flowchart LR
 - The sync server relays each update to the other clients.
 - The sync server stores a canvas in PostgreSQL at most 2 s after a change (ADR-0011).
 - Agents call REST routes, read a JSON event stream, or join through Yjs (ADR-0021).
-- An MCP host runs `agent-mcp` per canvas. Its tools call the REST API (ADR-0022).
+- Per canvas, an MCP host runs `agent-mcp`, whose tools call REST routes (ADR-0022, ADR-0030).
 - The sync server checks every update against the schema (ADR-0020).
 - The sync server tracks presence in memory and records changes in `canvas_history` (ADR-0023, ADR-0028).
 

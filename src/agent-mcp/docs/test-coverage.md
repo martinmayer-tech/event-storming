@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.10.0"
+version: "0.13.1"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -30,3 +30,5 @@ version: "0.10.0"
 `phase-tools.test.ts` covers REQ-005 of 0000010. An agent reads and sets the phase, and a viewer gets `403 read-only`. The tool list carries the phase hints, and the `set_phase` description says the phase refuses no kind. `list_stickies` with `kind: hotspot` sends the kind filter, and notes travel through `add_sticky` and `update_sticky`. Bad input stays local, and a revoked token reads `401 invalid-token` with no token in any output.
 
 `src/e2e/tests/agent-mcp.spec.ts` adds 1 Playwright test. A signed-in browser and an MCP agent over stdio edit one canvas.
+
+`change-feed.test.ts` covers 0000020. When the timer fires 0.13 ms before the deadline, `wait` arms it again. A 300 ms wait with no event does not end early. An event still ends a re-armed wait at once.

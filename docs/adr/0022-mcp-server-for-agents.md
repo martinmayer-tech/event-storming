@@ -135,3 +135,10 @@ Canvas binding:
 - ADR-0019 - depends-on
 - ADR-0020 - depends-on
 - ADR-0021 - depends-on
+
+## Revision
+
+**Date:** 2026-12-10
+**Feature:** 0000020-long-poll-early-wake
+
+Under ADR-0030, a `get_changes` wait with no event lasts at least `waitMs` on the `performance.now()` clock.

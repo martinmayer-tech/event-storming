@@ -238,14 +238,24 @@ export function createChangeFeed(options: ChangeFeedOptions): ChangeFeed {
     return { events, cursor, gap };
   }
 
+  /** Ends at the next wake or once `performance.now()` reaches the deadline. A timer that fires early arms again. */
   function wait(waitMs: number): Promise<void> {
     return new Promise((resolve) => {
+      const deadline = performance.now() + waitMs;
       const done = () => {
         clearTimeout(timer);
         waiters.delete(done);
         resolve();
       };
-      const timer = setTimeout(done, waitMs);
+      const fire = () => {
+        const left = deadline - performance.now();
+        if (left > 0) {
+          timer = setTimeout(fire, Math.ceil(left));
+          return;
+        }
+        done();
+      };
+      let timer = setTimeout(fire, waitMs);
       waiters.add(done);
     });
   }
