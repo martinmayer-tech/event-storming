@@ -38,7 +38,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/offline.spec.ts` | 5 | REQ-001 AC-1 and AC-3 of 0000006: two pages edit through a cut link and converge within 10 s. REQ-001 AC-3: the browser `offline` and `online` events drive the link state. REQ-002 AC-1: an unsynced sticky survives a reload during the cut. REQ-002 AC-2: a viewer's offline load shows the local copy read-only. REQ-002 AC-3: sign-out deletes every local canvas copy. |
 | `src/e2e/tests/access.spec.ts` | 6 | REQ-001 AC-1 and AC-2: `alice` signs in, owns a canvas, and signs out to the Keycloak form. A reload then shows the form again. REQ-003 AC-1: `bob` gets the access message. REQ-004 AC-1 and AC-2: `bob` joins as an invited editor, edits live, and gets the access message after removal. REQ-005 AC-2 and AC-3: `carol` joins as a viewer, sees "View only" with export only, follows a change, and exports a file that holds it. REQ-004 AC-1 also checks that the open **Share** panel stays inside the viewport for a short canvas id. REQ-006 AC-2: the API answers a foreign origin with 403 and no CORS header. |
 | `src/e2e/tests/agents.spec.ts` | 4 | 0000007 REQ-001 AC-1 and REQ-002 AC-1: the owner issues an agent token in the **Share** panel, and a Node agent adds and moves a sticky over REST that the page shows. REQ-001 AC-3: the owner revokes the token, and the agent's next request gets 401. REQ-001 AC-2: a member who is not the owner sees no **Agents** section. REQ-004 AC-2: a forged update from the page's own provider shows the reload prompt. |
-| Total | 26 | |
+| `src/e2e/tests/agent-mcp.spec.ts` | 1 | 0000008 REQ-004 AC-3: the owner issues an editor token, and an MCP agent over stdio adds and moves a sticky that the browser shows. The agent's `get_changes` sees the person's sticky. |
+| Total | 27 | |
 
 ## Restart check (CI Compose job)
 

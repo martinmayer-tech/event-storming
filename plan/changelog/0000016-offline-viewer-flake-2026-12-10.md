@@ -2,7 +2,7 @@
 
 **Feature:** Offline viewer test wait
 **Version:** 0.7.0
-**PR:** pending
+**PR:** [#9](https://github.com/martinmayer-tech/event-storming/pull/9)
 
 ## What changed
 

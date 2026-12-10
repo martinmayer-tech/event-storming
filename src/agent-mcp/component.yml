@@ -1,0 +1,139 @@
+id: "agent-mcp"
+name: "Agent MCP Server"
+feature: "0000008-agent-mcp"
+version: "0.8.0"
+status: "active"
+type: "component-pack"
+domain: "canvas"
+summary: "Serves MCP tools over stdio that let an agent read, write, and follow one canvas through the agent API."
+systemContext: "An MCP host starts it as a child process. It calls the sync-server /api/v1 routes and event stream with one token for one canvas."
+
+responsibilities:
+  - "Serve the MCP protocol over stdio with @modelcontextprotocol/sdk 1.32.2"
+  - "Read EVENT_STORMING_URL, EVENT_STORMING_CANVAS, and EVENT_STORMING_TOKEN at start and exit with code 1 on a missing or bad value"
+  - "Serve list_stickies, get_sticky, add_sticky, update_sticky, and delete_sticky over the sticky routes"
+  - "Serve export_canvas and import_canvas over the export and import routes"
+  - "Check every tool input with zod schemas that mirror the board-model limits"
+  - "Return the API JSON as structured content, and each API error as {status} {error code}"
+  - "Hold the event stream open, buffer at most 1,000 events, and serve them through get_changes (ADR-0022)"
+  - "Log to stderr only, with no token"
+
+exceptions:
+  - "Token management"
+  - "Storage of canvases or tokens"
+  - "Schema enforcement beyond input checks"
+  - "HTTP transport for MCP"
+
+purpose:
+  notResponsibleFor:
+    - "Token management: issue, list, and revoke, which sync-server owns"
+    - "Storage of canvases, tokens, or any other data, which sync-server owns"
+    - "Schema enforcement, which board-model and the sync-server update check own (ADR-0020)"
+    - "An MCP transport over HTTP, which stays out of scope"
+    - "Presence and history marks (roadmap row 0000009)"
+
+stack:
+  language: "typescript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "vitest"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+
+contract:
+  apiSpec: "none"
+  inputs:
+    - name: "MCP tools over stdio"
+      type: "event"
+      description: "JSON-RPC on stdin. Tools list_stickies, get_sticky, add_sticky, update_sticky, delete_sticky, export_canvas, import_canvas, and get_changes. Inputs hold text of 0 to 500 characters, finite x and y, and one of the 8 kinds."
+    - name: "Environment"
+      type: "event"
+      description: "EVENT_STORMING_URL (default http://localhost:1234), EVENT_STORMING_CANVAS (^[a-z0-9-]{1,64}$, required), and EVENT_STORMING_TOKEN (required)."
+    - name: "GET /api/v1/canvases/{canvasId}/events"
+      type: "event"
+      description: "The sync-server event stream, opened at start with the Authorization header. Reconnects with backoff from 1 s to 30 s. A 4401 close stops reconnects."
+  outputs:
+    - name: "MCP tool results"
+      type: "event"
+      description: "JSON-RPC on stdout. Structured content with the API JSON plus a text copy. A failed call sets isError with the text {status} {error code}, such as 403 read-only. get_changes returns {events, cursor, gap}."
+    - name: "Sync-server /api/v1 calls"
+      type: "http"
+      description: "Calls the sticky, export, and import routes of src/sync-server/docs/openapi.yaml with the token in the Authorization header."
+    - name: "Process log"
+      type: "event"
+      description: "Lines on stderr that name the canvas and the error code. Lines never hold the token or sticky text."
+  consumedBy: []
+  consumes:
+    - "sync-server"
+    - "board-model"
+  breakingChangePolicy: "requires-adr"
+
+data:
+  ownsData: false
+  dataContract: "none"
+  tables: []
+  schemaVersion: "0.0.0"
+  migrationPath: "none"
+
+scope:
+  inScope:
+    - "A stdio MCP server with tools for every sticky action, canvas export and import, and a change feed"
+    - "Configuration through three environment variables, one canvas per process"
+    - "Tool errors that carry the API error code"
+    - "The bin event-storming-mcp and the setup page docs/agent-mcp.md"
+  outOfScope:
+    - "An MCP transport over HTTP"
+    - "Token management through MCP"
+    - "Presence and history marks (roadmap row 0000009)"
+  deferred:
+    - "MCP resource subscriptions for canvas changes"
+
+risk:
+  level: "medium"
+  items:
+    - "R-001: the token leaks through a log or a tool result"
+    - "R-002: prompt-injected canvas text steers an agent"
+    - "R-003: the SDK pulls express, hono, and ajv into the install"
+    - "R-004: a write to stdout breaks the protocol"
+    - "R-005: the change buffer grows, capped at 1,000 events"
+    - "R-006: reconnect storms after a sync server outage"
+    - "R-007: tool schemas drift from the 0.7.0 openapi.yaml"
+    - "R-008: zod 4 and the SDK disagree on schema conversion"
+    - "R-009: a revoked token leaves the process running"
+    - "R-010: an MCP host logs tool results"
+
+quality:
+  testCoverage:
+    unit: 38
+    integration: 19
+    e2e: 1
+  techDebt: []
+  quirks:
+    - "Q-1: the bin registers tsx and imports src/main.ts, with no build step"
+    - "Q-2: a bad tool input returns the SDK text MCP error -32602, not {status} {code}, and logs no tool-error"
+    - "Q-3: the 0 file-too-large log line carries no status"
+    - "Q-4: after a reconnect, gap reads true for each after at or below the reconnect seq until a later event"
+    - "Q-5: a refused upgrade other than 401 invalid-token retries with backoff for the life of the process"
+    - "Q-6: an after above the highest seq returns gap true and a cursor that drops to the highest seq"
+    - "Q-7: the process never renews an OpenID Connect token, so the feed reports 401 access-lost at expiry"
+
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "agent-interface"
+  domainKnowledgePath: "plan/current"
+
+metadata:
+  createdAt: "2026-12-10T04:30:00Z"
+  updatedAt: "2026-12-10T04:50:00Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-implement"
+  tool: "claude-code"
+  model: "primary tier"

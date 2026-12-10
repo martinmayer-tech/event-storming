@@ -26,7 +26,7 @@
 
 The browser runs JSON export and import itself (ADR-0012). Agents use the export and import routes. The sync server serves the WebSocket and the REST API on port 1234. Docker Compose binds that port to `127.0.0.1` only. Messages over 1 MiB close the WebSocket.
 
-Every route apart from `/health` needs a token. The server refuses a web origin outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) explains the agent routes and errors.
+Every route apart from `/health` needs a token. The server refuses a web origin outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) explains the agent routes and errors. `agent-mcp` exposes no endpoint. Its MCP tools run over stdio and call these routes. [`agent-mcp.md`](agent-mcp.md) lists its tools.
 
 ## Versioning Strategy
 

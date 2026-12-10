@@ -17,6 +17,8 @@ version: "0.7.0"
 | `board-model` | workspace import | `addSticky` and `STICKY_KINDS` in the seed script. `addSticky`, `listStickies`, and `stickiesOf` in the latency tests. |
 | `@hocuspocus/provider` | npm runtime | The seed script and both latency suites open providers |
 | `yjs` | npm runtime | The seed script writes one Yjs transaction |
+| `agent-mcp` | workspace dev | `agent-mcp.spec.ts` starts its `event-storming-mcp` bin over stdio |
+| `@modelcontextprotocol/sdk` | npm dev | The stdio MCP client in `agent-mcp.spec.ts`, pinned at 1.32.2 |
 | `@playwright/test` | npm dev | Test runner and browser control, pinned at 1.63.0 |
 | `vitest` | npm dev | Unit tests for the seed script, the gate, the report helpers, the token source, and the realm file |
 | `@event-storming/sync-server` | workspace dev | The suites start the server with `pnpm --filter`. The seed and latency tests import `createTestKeys` from `@event-storming/sync-server/testing`. `scaleLatency.test.ts` starts a server with `createSyncServer`. |

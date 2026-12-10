@@ -20,6 +20,10 @@ flowchart LR
     E -->|starts| S
     W -->|local copy| I[(IndexedDB)]
     A[Agent] -->|REST, event stream, Yjs protocol| S
+    H[MCP host] -->|starts, MCP over stdio| C[agent-mcp]
+    C -->|imports| M
+    C -->|REST /api/v1, event stream| S
+    E -->|starts over stdio| C
 ```
 
 ## Edges
@@ -40,8 +44,13 @@ flowchart LR
 | `e2e` | `sync-server` | package, dev only | The latency tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
 | `canvas-web` | IndexedDB | browser storage | Keeps the local copy of each canvas through `y-indexeddb` (ADR-0017) |
 | Agent | `sync-server` | network | Calls the REST routes, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
+| `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS` and `MAX_STICKY_TEXT_LENGTH`, and the change feed reads the `Sticky` and `StickyPatch` types |
+| `agent-mcp` | `sync-server` | network | Calls the sticky, export, and import routes, and holds the event stream open, with one token (ADR-0022) |
+| `agent-mcp` | `sync-server` | package, dev only | The tests start a real server with `createSyncServer` and sign tokens with `createTestKeys` |
+| MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio |
+| `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio through the MCP SDK client |
 
-No component depends on `canvas-web` or `e2e`. The graph holds no cycles. The dev-only package edges serve tests and never reach a runtime bundle.
+No component depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`, in its tests. The graph holds no cycles. The dev-only package edges serve tests and never reach a runtime bundle.
 
 ## External packages
 
@@ -50,4 +59,5 @@ No component depends on `canvas-web` or `e2e`. The graph holds no cycles. The de
 | `board-model` | `yjs` |
 | `sync-server` | `@hocuspocus/server`, `@hocuspocus/extension-database`, `pg`, `jose`, `ws`, `yjs`, `y-protocols`, `tsx` |
 | `canvas-web` | `react`, `react-dom`, `pixi.js`, `@hocuspocus/provider`, `oidc-client-ts`, `yjs`, `y-indexeddb` |
-| `e2e` | `@hocuspocus/provider`, `yjs`, `@playwright/test` (dev), `vitest` (dev) |
+| `e2e` | `@hocuspocus/provider`, `yjs`, `@playwright/test` (dev), `vitest` (dev), `@modelcontextprotocol/sdk` (dev) |
+| `agent-mcp` | `@modelcontextprotocol/sdk`, `zod`, `ws`, `tsx` |

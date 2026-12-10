@@ -1,0 +1,14 @@
+import { MAX_STICKY_TEXT_LENGTH, STICKY_KINDS } from "@event-storming/board-model";
+import { z } from "zod";
+
+/** The sticky id pattern the sync server checks. */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const stickyIdSchema = z.string().regex(UUID_PATTERN).describe("The sticky id, a UUID");
+export const stickyTextSchema = z
+  .string()
+  .max(MAX_STICKY_TEXT_LENGTH)
+  .describe(`The sticky text, 0 to ${MAX_STICKY_TEXT_LENGTH} characters`);
+export const stickyKindSchema = z.enum(STICKY_KINDS).describe("The sticky kind");
+/** zod 4 numbers refuse Infinity and NaN. */
+export const coordinateSchema = z.number().describe("A finite canvas coordinate");

@@ -4,7 +4,7 @@
 
 ## System Summary
 
-Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators sign in, open a canvas by URL, and add, edit, move, and delete stickies of eight EventStorming kinds. Every browser on the same canvas sees the same stickies at once. Agents use a token-based API.
+Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators sign in, open a canvas by URL, and add, edit, move, and delete stickies of eight kinds. Every browser on the same canvas sees the same stickies at once. Agents use a token-based API.
 
 ## Components
 
@@ -14,6 +14,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, and serves the sharing and agent APIs | active |
 | `canvas-web` | microfrontend | Signs the user in and renders one canvas, with editing, pan, zoom, JSON exchange, and the Share panel | active |
 | `e2e` | component-pack | Runs the Playwright tests and the performance suites | active |
+| `agent-mcp` | component-pack | Serves MCP tools over stdio for one canvas through the agent API | active |
 
 ## Communication Patterns
 
@@ -30,6 +31,9 @@ flowchart LR
     E -->|drives in Playwright| B1
     O[Docker or CI probe] -->|GET /health| S
     A[Agent] -->|REST, event stream, or Yjs, agent token| S
+    H[MCP host] -->|MCP over stdio| C[agent-mcp]
+    C -->|REST and event stream, token| S
+    E -->|starts over stdio| C
 ```
 
 - Each browser holds a Yjs document for one canvas. The document name is the canvas id.
@@ -39,12 +43,13 @@ flowchart LR
 - The sync server loads a canvas from PostgreSQL on first use, and stores it at most 2 s after a change (ADR-0011).
 - Export and import run in the browser through `board-model` (ADR-0012).
 - Agents call REST routes, read a JSON event stream, or join through Yjs (ADR-0021, `docs/agent-api.md`).
+- An MCP host runs `agent-mcp` per canvas. Its tools call the REST API (ADR-0022).
 - The sync server checks every update against the schema before it applies it (ADR-0020).
 
 ## Access Control
 
 - canvas-web signs the user in through OpenID Connect with PKCE (ADR-0013).
-- The sync server checks each token's signature, issuer, audience, and expiry, and closes a connection when its token expires.
+- The sync server checks each token's signature, issuer, audience, and expiry, and closes a connection at token expiry.
 - The first signed-in opener owns a canvas. The owner invites editors and viewers by email (ADR-0014).
 - A viewer connects read-only, so the server drops its updates.
 - The sync server refuses web origins outside `ALLOWED_ORIGINS` (ADR-0015).
@@ -52,7 +57,7 @@ flowchart LR
 
 ## Offline and reconnect
 
-- `canvas-web` keeps editing through a lost link. The page shows "Connected", "Reconnecting", or "Offline", and the unsynced change count (ADR-0016).
+- `canvas-web` keeps editing through a lost link. The page shows the link state and the unsynced change count (ADR-0016).
 - `canvas-web` renews the token before each connect. The sync server refuses an expired token at once.
 - `canvas-web` keeps a local copy of each canvas in IndexedDB. Sign-out and a `forbidden` refusal clear it (ADR-0017).
 - Yjs merges the copies on reconnect. A delete wins over a concurrent edit.
@@ -65,9 +70,9 @@ flowchart LR
 
 ## Performance Suites
 
-- `pnpm perf:gpu` runs headed Chromium on a MacBook. It fails below a mean of 58 fps or a p95 frame interval above 20 ms (ADR-0009).
-- `pnpm perf:ci` runs headless Chromium with software WebGL. It fails when frame time or sync latency rises over 110% of the stored baseline and past its noise floor.
-- `pnpm perf:ci` also fails when the p95 sync latency of 20 clients, with 50 ms of delay on each hop, reaches 200 ms (ADR-0018).
+- `pnpm perf:gpu` gates frame rate and frame interval in headed Chromium on a MacBook (ADR-0009).
+- `pnpm perf:ci` compares frame time and sync latency in headless Chromium with a stored baseline.
+- `pnpm perf:ci` also fails when the p95 sync latency of 20 clients reaches 200 ms (ADR-0018).
 
 ## Data Ownership
 
@@ -81,7 +86,7 @@ flowchart LR
 | Local canvas copies, in browser IndexedDB databases `es-canvas:{subject}:{canvasId}` | `canvas-web` | `canvas-web` |
 | Performance baseline, `src/e2e/perf/baseline/ci-baseline.json` | `e2e` | `e2e` CI suite |
 
-`board-model` defines the schema of a canvas document but stores nothing. Each component keeps its data contract in `src/{component-id}/docs/data-contract.md`.
+`board-model` defines the canvas document schema but stores nothing. `agent-mcp` stores nothing. Data contracts live in `src/{component-id}/docs/data-contract.md`.
 
 ## External Dependencies
 
@@ -96,9 +101,10 @@ flowchart LR
 | PostgreSQL 16 and `pg` | container image and npm | `sync-server` |
 | Keycloak 26.4 | container image, test identity provider | `canvas-web`, `sync-server`, `e2e` |
 | `jose` | npm | `sync-server` |
-| `ws` | npm | `sync-server`, for the event stream |
+| `ws` | npm | `sync-server` and `agent-mcp`, for the event stream |
 | `oidc-client-ts` | npm | `canvas-web` |
 | `y-indexeddb` | npm | `canvas-web` |
+| `@modelcontextprotocol/sdk` and `zod` | npm | `agent-mcp` |
 
 ## Runtime
 
@@ -109,4 +115,4 @@ flowchart LR
 
 ## Key Architectural Decisions
 
-`docs/decisions-index.md` lists every ADR with its status. ADR-0003 fixes document ownership. ADR-0011 fixes storage. ADR-0013 to ADR-0015 cover access, ADR-0016 to ADR-0018 offline editing, and ADR-0019 to ADR-0021 agents.
+`docs/decisions-index.md` lists every ADR with its status. ADR-0003 fixes document ownership. ADR-0011 fixes storage. ADR-0013 to ADR-0015 cover access, ADR-0016 to ADR-0018 offline editing, and ADR-0019 to ADR-0022 agents.

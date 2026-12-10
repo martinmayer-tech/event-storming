@@ -1,0 +1,74 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+/** REQ-004 AC-2: the setup page covers every tool and variable, and names only real routes. */
+
+const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+const read = (rel: string) => readFileSync(`${REPO_ROOT}${rel}`, "utf8");
+
+const TOOLS = [
+  "list_stickies",
+  "get_sticky",
+  "add_sticky",
+  "update_sticky",
+  "delete_sticky",
+  "export_canvas",
+  "import_canvas",
+  "get_changes",
+];
+const ENV_VARS = ["EVENT_STORMING_URL", "EVENT_STORMING_CANVAS", "EVENT_STORMING_TOKEN"];
+/** A Markdown link to the setup page, from the repository root or from `docs/`. */
+const SETUP_LINK = /\]\((?:docs\/)?agent-mcp\.md(?:#[^)]*)?\)/;
+
+/** Replaces each `{param}` with one marker, so two names for one segment still match. */
+const shape = (route: string) => route.replace(/\{[^}]+\}/g, "{}");
+
+function openapiRoutes(): Set<string> {
+  const paths = [...read("src/sync-server/docs/openapi.yaml").matchAll(/^ {2}(\/\S*):\s*$/gm)].map((m) => m[1] ?? "");
+  return new Set(paths.map(shape));
+}
+
+describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
+  const page = read("docs/agent-mcp.md");
+
+  it("names all 8 tools and all 3 env vars", () => {
+    for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
+    for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
+  });
+
+  it("holds exactly one MCP host config block with the bin, the env vars, and a placeholder token", () => {
+    const blocks = [...page.matchAll(/```json\n([\s\S]*?)```/g)]
+      .map((m) => m[1] ?? "")
+      .filter((body) => body.includes('"mcpServers"'));
+    expect(blocks).toHaveLength(1);
+    const config = JSON.parse(blocks[0] ?? "") as {
+      mcpServers: Record<string, { command: string; args: string[]; env: Record<string, string> }>;
+    };
+    const servers = Object.values(config.mcpServers);
+    expect(servers).toHaveLength(1);
+    const server = servers[0];
+    if (server === undefined) throw new Error("the config block names no server");
+    expect(server.command).toBe("node");
+    expect(server.args.join(" ")).toContain("src/agent-mcp/bin/event-storming-mcp.mjs");
+    expect(Object.keys(server.env).sort()).toEqual([...ENV_VARS].sort());
+    expect(server.env.EVENT_STORMING_TOKEN).toBe("esa_...");
+  });
+
+  it("names only routes that appear in openapi.yaml", () => {
+    const known = openapiRoutes();
+    const routes = [...page.matchAll(/\/api\/v1\/[A-Za-z0-9_{}\-/]+/g)].map((m) => m[0].replace(/\/+$/, ""));
+    expect(routes.length).toBeGreaterThan(0);
+    for (const route of routes) expect(known.has(shape(route)), route).toBe(true);
+  });
+
+  it("links the error table in docs/agent-api.md", () => {
+    expect(page).toMatch(/\]\(agent-api\.md#errors\)/);
+  });
+});
+
+describe("links to the setup page (REQ-004 AC-2)", () => {
+  it.each(["docs/api-index.md", "README.md", "docs/agent-api.md"])("%s links to docs/agent-mcp.md", (rel) => {
+    expect(read(rel)).toMatch(SETUP_LINK);
+  });
+});

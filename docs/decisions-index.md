@@ -27,6 +27,7 @@
 | [ADR-0019](adr/0019-agent-tokens.md) | Agent tokens | accepted |
 | [ADR-0020](adr/0020-server-side-update-validation.md) | Server-side update validation | accepted |
 | [ADR-0021](adr/0021-agent-rest-and-event-stream.md) | Agent REST API and event stream | accepted |
+| [ADR-0022](adr/0022-mcp-server-for-agents.md) | MCP server for agents | accepted |
 
 ## Status key
 
