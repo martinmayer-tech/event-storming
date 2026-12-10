@@ -65,3 +65,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: 576 passed, 1 skipped, 0 failed (board-model 197, sync-server 209, canvas-web 136, e2e 34) (2026-12-10T04:28:42Z)
