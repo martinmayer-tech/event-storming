@@ -41,7 +41,7 @@ flowchart LR
 - Agents call REST routes, read a JSON event stream, or join through Yjs (ADR-0021).
 - An MCP host runs `agent-mcp` per canvas. Its tools call the REST API (ADR-0022).
 - The sync server checks every update against the schema first (ADR-0020).
-- The sync server tracks presence in memory and records sticky changes in `canvas_history` (ADR-0023).
+- The sync server tracks presence in memory and records changes in `canvas_history` (ADR-0023, ADR-0028).
 
 ## Access Control
 

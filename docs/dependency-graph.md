@@ -35,7 +35,7 @@ flowchart LR
 | `canvas-web` | Keycloak | network | Signs the user in with the code flow and PKCE through `oidc-client-ts` |
 | `sync-server` | Keycloak | network | Fetches the key set that checks each token (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page, and takes Node test tokens from the `e2e-cli` client |
-| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. The REST routes call the body parsers, the sticky operations, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. |
+| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. The REST routes call the body parsers, the sticky operations, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Its queue has a cap (ADR-0028). |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Loads and stores each canvas, and applies migrations at start-up (ADR-0011) |
 | `e2e` | `sync-server` | network | The seed script, both latency suites, and the restart check open a Hocuspocus provider. The 20-client suite connects through a delay proxy. Playwright starts the server for both suites. |
