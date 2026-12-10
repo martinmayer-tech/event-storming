@@ -36,7 +36,7 @@ The P0 spike found these facts:
   - `GET /export` and `POST /import`
 - A route accepts an OIDC access token or an agent token (ADR-0019). Editors and owners write. Viewers read, and a write returns 403 `read-only`.
 - Each write opens a direct connection with `openDirectConnection`, runs one `transact`, and disconnects with `{ unloadImmediately: false }`.
-- Each write runs the ADR-0020 check before it commits. A refusal returns 400 `invalid-sticky`.
+- Each write runs the ADR-0020 check before it commits. A refusal returns 400 `invalid-sticky`, or `invalid-canvas-file` for an import.
 - `POST /stickies` writes the whole sticky map in one transaction. The server sets the id and `createdAt`. A missing kind reads as `domain-event`.
 - `PATCH` edits text, moves, or changes the kind of one sticky.
 - `GET /export` returns the version 1 canvas file format from board-model `canvasJson.ts` (ADR-0012).
@@ -100,11 +100,11 @@ Writes:
 **Negative:**
 - The server adds `ws` and `@types/ws` as dependencies.
 - A token in the query string can reach proxy logs. Agents should prefer the header.
-- The hand-written router in `api.ts` grows by seven routes.
+- A second hand-written router, in `canvasApi.ts`, serves the seven new routes.
 
 **Risks:**
 - A future Hocuspocus release changes the `onUpgrade` contract. An integration test opens the stream through the real server.
-- A slow stream reader holds memory in the server's send buffer. Integration tests watch the buffer under load.
+- A slow stream reader holds memory in the server's send buffer. No test covers a slow reader. A later feature can drop slow readers.
 
 ## Related ADRs
 

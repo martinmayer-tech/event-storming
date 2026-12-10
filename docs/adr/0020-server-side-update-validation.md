@@ -57,7 +57,7 @@ The spike also found four quirks that shape the design:
 - The server leaves the socket open. A socket close starts a reconnect loop that resends the bad state.
 - canvas-web treats `invalid-update` as final. It stops the provider for that canvas and tells the user to reload.
 - The server logs one line per refusal, with the canvas id, the actor, and the reason. Hocuspocus also writes its own `console.error` (Q4). The risk register tracks the log volume.
-- The REST write path runs the same check before it commits a change through its direct connection. A refusal returns 400 `invalid-sticky`.
+- The REST write path runs the same check before it commits a change through its direct connection. A refusal returns 400 `invalid-sticky`, or `invalid-canvas-file` for an import.
 - `addSticky` writes the whole sticky map in one transaction (Q5). The agent API reference states the rule.
 - This ADR closes backlog entry 0000013.
 

@@ -8,10 +8,10 @@
 |--------|------|-----------|-------------|------|
 | GET | `/health` | `sync-server` | Answers 200 with `{"status":"ok"}` while the server runs | none |
 | WebSocket | `/` | `sync-server` | Hocuspocus sync. The document name is the canvas id and must match `^[a-z0-9-]{1,64}$`. A viewer connects read-only. An expired token gets `invalid-token` at once. A refused update closes the document with `invalid-update`. | OIDC token and membership, or agent token |
-| GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members, pending invites, and the caller's role | bearer token, any member |
-| PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email as editor or viewer, or changes a member's role | bearer token, owner |
-| DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | bearer token, owner |
-| DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes a member and closes their connections | bearer token, owner |
+| GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members, pending invites, and the caller's role | OIDC token, any member |
+| PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email as editor or viewer, or changes a member's role | OIDC token, owner |
+| DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | OIDC token, owner |
+| DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes a member and closes their connections | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active agent tokens | OIDC token, owner |
 | POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues an agent token | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `sync-server` | Revokes an agent token | OIDC token, owner |
@@ -26,7 +26,7 @@
 
 The browser runs JSON export and import itself (ADR-0012). Agents use the export and import routes. The sync server serves the WebSocket and the REST API on port 1234. Docker Compose binds that port to `127.0.0.1` only. Messages over 1 MiB close the WebSocket.
 
-Every route apart from `/health` needs an access token from the identity provider (ADR-0013). The server refuses a web origin outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) explains the agent routes and errors.
+Every route apart from `/health` needs a token. The server refuses a web origin outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) explains the agent routes and errors.
 
 ## Versioning Strategy
 

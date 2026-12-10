@@ -109,4 +109,4 @@ flowchart LR
 
 ## Key Architectural Decisions
 
-`docs/decisions-index.md` lists every ADR with its status. ADR-0003 fixes document ownership and ADR-0011 storage. ADR-0013 to ADR-0015 cover access, ADR-0016 to ADR-0018 offline editing, and ADR-0019 to ADR-0021 agents.
+`docs/decisions-index.md` lists every ADR with its status. ADR-0003 fixes document ownership. ADR-0011 fixes storage. ADR-0013 to ADR-0015 cover access, ADR-0016 to ADR-0018 offline editing, and ADR-0019 to ADR-0021 agents.

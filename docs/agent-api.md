@@ -1,6 +1,6 @@
 # Agent API
 
-This page explains how a program, such as an AI agent or a script, reads and edits a canvas. Each section uses short sentences and plain words. The OpenAPI file [`src/sync-server/docs/openapi.yaml`](../src/sync-server/docs/openapi.yaml) holds the exact schemas.
+This page explains how a program, such as an AI agent or a script, reads and edits a canvas. The OpenAPI file [`src/sync-server/docs/openapi.yaml`](../src/sync-server/docs/openapi.yaml) holds the exact schemas.
 
 ## Overview
 
@@ -134,9 +134,10 @@ A sticky holds these fields:
 Body rules:
 
 - Send `Content-Type: application/json`.
-- A sticky body holds at most 4,096 bytes. It holds no field outside the list above.
+- A sticky body holds at most 4,096 bytes. It holds only `text`, `kind`, `x`, and `y`. The server sets `id` and `createdAt`.
 - A `PATCH` body holds at least one field.
-- The server writes each change in one Yjs transaction. Each connected browser sees it within milliseconds.
+
+The server writes each change in one Yjs transaction. Each connected browser sees it within milliseconds.
 
 ```sh
 # Add a sticky.
@@ -202,7 +203,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 |--------|------|---------|
 | 400 | `invalid-body` | A malformed canvas id, sticky id, or token id. On the token routes, also a bad create body. |
 | 400 | `invalid-sticky` | The sticky body is not JSON, lacks the JSON content type, or breaks a sticky rule |
-| 400 | `invalid-canvas-file` | The import file breaks the canvas file format, or adds a sticky that breaks a rule |
+| 400 | `invalid-canvas-file` | The import body lacks the JSON content type, breaks the canvas file format, or adds a sticky that breaks a rule |
 | 400 | `body-too-large` | The body exceeds 4,096 bytes, or 5 MiB for an import. The server closes the connection. |
 | 400 | `invalid-path` | A token route path segment holds bad percent-encoding |
 | 401 | `invalid-token` | A missing, unknown, expired, or revoked token, or a token for another canvas |
@@ -226,7 +227,7 @@ A refused write leaves the canvas as it stood.
 The event stream is a WebSocket that sends JSON text messages. Open it at `GET /api/v1/canvases/{canvasId}/events` with a WebSocket upgrade.
 
 - Send the token in the `Authorization: Bearer` header, or in `?token=` when the client cannot set headers.
-- Viewers and editors may open a stream. The stream only sends. It never writes to the canvas.
+- Any member or agent token of the canvas may open a stream. The stream only sends. It never writes to the canvas.
 - A refused upgrade gets an HTTP answer with a JSON `error` code and no WebSocket. The codes are 400 `invalid-body`, 401 `invalid-token`, 403 `origin` or `forbidden`, 404 `canvas-not-found`, and 500 `server-error`.
 
 ```js
@@ -247,7 +248,7 @@ The first message is a snapshot of every sticky, in `listStickies` order:
 { "type": "snapshot", "stickies": [] }
 ```
 
-After the snapshot, the server sends one message for each sticky that a write touches. Each change message holds `stickyId` and `actor`. The actor `kind` reads `human` or `agent`. The actor `id` is the person's OpenID Connect subject or the agent token id.
+After the snapshot, the server sends one message for each sticky that a write touches. Each change message holds `stickyId` and `actor`. The actor `kind` reads `human` or `agent`. The actor `id` is the person's OpenID Connect subject or the agent token id. If the server cannot tell the writer, the actor reads `{"kind": "human", "id": "unknown"}`.
 
 ```json
 { "type": "sticky.added", "stickyId": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b",
@@ -343,7 +344,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Event stream client message | 1 MiB |
 | Yjs message | 1 MiB |
 | Sticky text | 500 characters |
-| Concurrent collaborators per canvas | 20, people and agents together |
+| Concurrent collaborators per canvas | No cap. The tests cover 20, people and agents together. |
 
 The server sets no rate limit per token.
 
