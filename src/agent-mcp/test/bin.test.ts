@@ -70,7 +70,7 @@ describe("event-storming-mcp bin", () => {
     await client.connect(transport);
 
     try {
-      expect(client.getServerVersion()).toMatchObject({ name: "event-storming", version: "0.8.0" });
+      expect(client.getServerVersion()).toMatchObject({ name: "event-storming", version: "0.9.0" });
 
       const { tools } = await client.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOL_NAMES);

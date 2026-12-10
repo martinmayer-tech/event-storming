@@ -147,3 +147,38 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 707 passed, 0 failed, 1 skipped in a clean clone after the P3 fix (2026-12-10T13:00:47Z)
 - Accepted: 15 criteria verified, 1 clause not-verifiable, and no critical or high finding (2026-12-10T13:00:47Z)
 - Complete: P3 (2026-12-10T13:00:47Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T13:00:53Z` |
+| End | `2026-12-10T13:01:38Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `45` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 3, the P3 security rework, two manifest fixes, and one P0 close line (2026-12-10T13:01:38Z)
+- Complete: P4 (2026-12-10T13:01:38Z)
+- Version: 0.9.0 in product.yml, docs/about.md, and the agent-mcp package, manifest, and server version test (2026-12-10T13:02:10Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `458` |
+| Total wall clock (s) | `27494` |
+| Total agents spawned | `13` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `3` |
+| Primary tier agent calls | `13` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |

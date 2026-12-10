@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.8.0"
+version: "0.9.0"
 ---
 # Test Coverage - Agent MCP Server
 
