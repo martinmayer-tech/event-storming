@@ -61,9 +61,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T04:03:51Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T04:11:09Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `438` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -75,3 +75,39 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-10T04:08:12Z)
 - Tests run: REQ-001: offline.spec.ts, 100 passed over 20 repeats at 8 workers, 0 failed (2026-12-10T04:08:12Z)
 - Done: U1 (code, inline, low, 2026-12-10T04:08:22Z)
+- Tests run: full suite: 576 passed, 0 failed, 1 skipped (2026-12-10T04:11:09Z)
+- Complete: P2 (2026-12-10T04:11:09Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T04:11:10Z` |
+| End | `2026-12-10T04:11:26Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `16` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Verified: the offline file passed 100 of 100 over 20 repeats at 8 workers. It failed 5 of 16 before the fix (2026-12-10T04:11:26Z)
+- Security: browser test only, no application code. No finding (2026-12-10T04:11:26Z)
+- Skipped: docs edit pass (no user-facing doc changed) (2026-12-10T04:11:26Z)
+- Complete: P3 (2026-12-10T04:11:26Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T04:11:26Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
