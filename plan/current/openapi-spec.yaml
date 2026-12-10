@@ -1,0 +1,965 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: sync-server
+  version: 0.7.0
+  description: |
+    HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
+    The sharing API lives under `/api/v1` and runs inside the Hocuspocus `onRequest` hook (ADR-0015).
+    The sticky, export, and import routes write through a Hocuspocus direct connection (ADR-0021).
+    The event stream WebSocket at `/api/v1/canvases/{canvasId}/events` sends sticky changes as JSON (ADR-0021).
+
+    Authentication: every `/api/v1` call needs an OpenID Connect access token from Keycloak in an
+    `Authorization: Bearer` header. The server checks the signature, issuer, audience `sync-server`,
+    and expiry (ADR-0013). A missing or invalid token returns 401.
+    The sticky, export, import, and event stream routes also accept an agent token (ADR-0019).
+    An agent token binds to one canvas and one role, `editor` or `viewer`. The agent token routes
+    accept an OIDC access token only. An agent token there returns 403 `human-only`.
+
+    Validation: every write, from any writer, passes the canvas schema check (ADR-0020).
+
+    Roles: a canvas has one owner and any number of editors and viewers (ADR-0014). Any member reads
+    the member list. Only the owner changes it.
+
+    Request bodies: JSON only, at most 4096 bytes. A larger body returns 400. The import route
+    takes at most 5 MiB.
+
+    A known path called with another method returns 404 `not-found`. A store failure
+    returns 500 `{"error":"server-error"}` on any route.
+
+    CORS and origins: `ALLOWED_ORIGINS` holds a comma-separated list of web origins.
+    A request whose `Origin` header lists no allowed origin returns 403 before any token check.
+    A request from an allowed origin gets `Access-Control-Allow-Origin` set to that origin and
+    `Vary: Origin`. A preflight `OPTIONS` request from an allowed origin returns 204 with
+    `Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE`, `Access-Control-Allow-Headers: Authorization, Content-Type`,
+    and `Access-Control-Max-Age: 600`. A request with no `Origin` header passes the origin check,
+    so Node clients and tests work, but it still needs a token. The same list guards the WebSocket upgrade.
+servers:
+  - url: http://localhost:1234
+    description: Local sync server from Docker Compose or `pnpm dev`
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness of the sync server
+      security: []
+      responses:
+        "200":
+          description: The server is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status:
+                    type: string
+                    const: ok
+  /api/v1/canvases/{canvasId}/members:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listCanvasMembers
+      summary: List the members and pending invites of a canvas
+      description: Any member calls this. The response names the caller's own role and shows pending invites to every member.
+      responses:
+        "200":
+          description: The members and pending invites of the canvas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/canvases/{canvasId}/invites/{email}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/Email"
+    put:
+      operationId: putCanvasInvite
+      summary: Share a canvas by email, or change a member's role
+      description: |
+        Owner only. The server compares the email with the verified email of each current member, case-insensitively.
+        On a match it changes that member's role and closes the member's open connections, which then reconnect
+        with the new role. Otherwise it creates the invite or updates its role. An invite turns into membership
+        when a user with that verified email opens the canvas. The owner's own email returns 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteRequest"
+      responses:
+        "200":
+          description: The member with the new role, or the created or updated invite.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteCanvasInvite
+      summary: Withdraw a pending invite
+      description: Owner only.
+      responses:
+        "204":
+          description: The server removed the invite.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/canvases/{canvasId}/members/{subject}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - name: subject
+        in: path
+        required: true
+        description: The OIDC `sub` claim of the member.
+        schema:
+          $ref: "#/components/schemas/Subject"
+    delete:
+      operationId: deleteCanvasMember
+      summary: Remove a member from a canvas
+      description: Owner only. The server closes the member's open connections within 1 s.
+      responses:
+        "204":
+          description: The server removed the member.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/canvases/{canvasId}/agent-tokens:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listAgentTokens
+      summary: List the agent tokens of a canvas
+      description: |
+        Owner only, with an OIDC access token. The list holds active tokens only.
+        It never holds a token secret or hash (ADR-0019).
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The agent tokens of the canvas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentTokenList"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/OwnerOnly"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+    post:
+      operationId: issueAgentToken
+      summary: Issue an agent token for a canvas
+      description: |
+        Owner only, with an OIDC access token. The response holds the secret `token` once.
+        The server stores only its SHA-256 hash. A canvas holds at most 20 active tokens.
+        Expired and revoked tokens do not count. The body holds at most 4096 bytes.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentTokenRequest"
+      responses:
+        "201":
+          description: The new token, with its secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuedAgentToken"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/OwnerOnly"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "409":
+          description: The canvas already holds 20 active agent tokens. The error reads `token-limit`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - name: tokenId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: revokeAgentToken
+      summary: Revoke an agent token
+      description: |
+        Owner only, with an OIDC access token. The server marks the token revoked and closes its
+        open sync and event stream connections within 1 s. The next request with the token gets 401 `invalid-token`.
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: The server revoked the token.
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/OwnerOnly"
+        "404":
+          description: The canvas has no owner yet (`canvas-not-found`), or the canvas holds no active token with that id (`token-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/v1/canvases/{canvasId}/stickies:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listStickies
+      summary: List the stickies of a canvas
+      description: Any member or agent token for the canvas.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: Every sticky on the canvas, in `listStickies` order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StickyList"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+    post:
+      operationId: addSticky
+      summary: Add a sticky
+      description: |
+        Owner, editor, or editor agent token. The server sets `id` and `createdAt` and writes the whole
+        sticky in one transaction. The server checks the sticky against the canvas schema (ADR-0020).
+        The body holds at most 4096 bytes. A sticky with no `kind` reads as `domain-event`.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StickyInput"
+      responses:
+        "201":
+          description: The new sticky.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sticky"
+        "400":
+          $ref: "#/components/responses/InvalidSticky"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+  /api/v1/canvases/{canvasId}/stickies/{stickyId}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/StickyId"
+    get:
+      operationId: getSticky
+      summary: Read one sticky
+      description: Any member or agent token for the canvas.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: The sticky.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sticky"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/StickyNotFound"
+    patch:
+      operationId: updateSticky
+      summary: Edit, move, or change the kind of a sticky
+      description: |
+        Owner, editor, or editor agent token. The body holds at least one of `text`, `kind`, `x`, or `y`.
+        The server checks the result against the canvas schema (ADR-0020).
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StickyPatch"
+      responses:
+        "200":
+          description: The sticky after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sticky"
+        "400":
+          $ref: "#/components/responses/InvalidSticky"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/StickyNotFound"
+    delete:
+      operationId: deleteSticky
+      summary: Delete a sticky
+      description: Owner, editor, or editor agent token.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "204":
+          description: The server deleted the sticky.
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/StickyNotFound"
+  /api/v1/canvases/{canvasId}/export:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: exportCanvas
+      summary: Export the canvas in the version 1 canvas file format
+      description: Any member or agent token for the canvas. The format follows ADR-0012.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: The canvas file.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CanvasFile"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+  /api/v1/canvases/{canvasId}/import:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    post:
+      operationId: importCanvas
+      summary: Merge a version 1 canvas file into the canvas
+      description: |
+        Owner, editor, or editor agent token. The body is a canvas file of at most 5 MiB.
+        The server merges it as ADR-0012 states. It skips a sticky whose id the canvas already holds.
+        A larger body returns 400 `body-too-large`.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CanvasFile"
+      responses:
+        "200":
+          description: The counts of imported and skipped stickies.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        "400":
+          description: The body is not valid JSON, exceeds 5 MiB, or breaks the canvas file format. The error reads `invalid-canvas-file` or `body-too-large`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+  /api/v1/canvases/{canvasId}/events:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: openEventStream
+      summary: Open the JSON event stream WebSocket for a canvas
+      description: |
+        A WebSocket upgrade (ADR-0021). Any member or agent token for the canvas. The token comes from the
+        `Authorization: Bearer` header or the `token` query parameter. The origin check runs first.
+        After the upgrade the server sends one `Snapshot`, then one message per sticky change:
+        `StickyAdded`, `StickyUpdated`, or `StickyDeleted`. Each message is a JSON text frame.
+        Changes from every writer reach the stream: browsers, REST routes, and Yjs agents.
+        The server answers a WebSocket ping and ignores every other client message.
+        An inbound message over 1 MiB closes the socket with code 1009.
+        The server closes the stream with code 4401 when the token expires or is revoked,
+        or when the caller loses the member role.
+        A refused upgrade gets an HTTP status with an `Error` body and no upgrade:
+        401 `invalid-token` for a missing or bad token, and 403 `forbidden` for a subject with no role.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      parameters:
+        - name: token
+          in: query
+          required: false
+          description: An OIDC access token or agent token, for clients that cannot set headers. Prefer the header, since a query string can reach proxy logs.
+          schema:
+            type: string
+        - name: Upgrade
+          in: header
+          required: true
+          schema:
+            type: string
+            const: websocket
+      responses:
+        "101":
+          description: The server switched to the WebSocket protocol. Each frame holds one `EventMessage`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventMessage"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Keycloak access token with audience `sync-server`.
+    agentToken:
+      type: http
+      scheme: bearer
+      bearerFormat: esa_
+      description: |
+        Agent token from `POST /api/v1/canvases/{canvasId}/agent-tokens`: `esa_` plus 43 base64url
+        characters. It binds to one canvas and one role, `editor` or `viewer` (ADR-0019).
+  parameters:
+    CanvasId:
+      name: canvasId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/CanvasId"
+    Email:
+      name: email
+      in: path
+      required: true
+      description: Email address of the invitee or member, percent-encoded. The server compares it in lower case.
+      schema:
+        $ref: "#/components/schemas/Email"
+    StickyId:
+      name: stickyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CanvasId:
+      type: string
+      pattern: "^[a-z0-9-]{1,64}$"
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+    Subject:
+      type: string
+      minLength: 1
+      maxLength: 255
+    Role:
+      type: string
+      enum: [owner, editor, viewer]
+    SharedRole:
+      type: string
+      enum: [editor, viewer]
+    Member:
+      type: object
+      required: [subject, email, role]
+      additionalProperties: false
+      properties:
+        subject:
+          $ref: "#/components/schemas/Subject"
+        email:
+          description: Null when the member's token carried no verified email.
+          oneOf:
+            - $ref: "#/components/schemas/Email"
+            - type: "null"
+        role:
+          $ref: "#/components/schemas/Role"
+    Invite:
+      type: object
+      required: [email, role, invitedAt]
+      additionalProperties: false
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        role:
+          $ref: "#/components/schemas/SharedRole"
+        invitedAt:
+          type: string
+          format: date-time
+    MemberList:
+      type: object
+      required: [canvasId, role, members, invites]
+      additionalProperties: false
+      properties:
+        canvasId:
+          $ref: "#/components/schemas/CanvasId"
+        role:
+          description: The caller's own role on the canvas.
+          $ref: "#/components/schemas/Role"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+        invites:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invite"
+    InviteRequest:
+      type: object
+      required: [role]
+      additionalProperties: false
+      properties:
+        role:
+          $ref: "#/components/schemas/SharedRole"
+    MemberResult:
+      type: object
+      required: [kind, subject, email, role]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          const: member
+        subject:
+          $ref: "#/components/schemas/Subject"
+        email:
+          $ref: "#/components/schemas/Email"
+        role:
+          $ref: "#/components/schemas/SharedRole"
+    InviteResult:
+      type: object
+      required: [kind, email, role, invitedAt]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          const: invite
+        email:
+          $ref: "#/components/schemas/Email"
+        role:
+          $ref: "#/components/schemas/SharedRole"
+        invitedAt:
+          type: string
+          format: date-time
+    ShareResult:
+      oneOf:
+        - $ref: "#/components/schemas/MemberResult"
+        - $ref: "#/components/schemas/InviteResult"
+      discriminator:
+        propertyName: kind
+        mapping:
+          member: "#/components/schemas/MemberResult"
+          invite: "#/components/schemas/InviteResult"
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+          description: A short machine-readable reason, such as `invalid-token` or `not-owner`.
+    AgentTokenName:
+      description: 1 to 64 printable Unicode characters, with no control characters.
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: "^\\P{Cc}{1,64}$"
+    AgentToken:
+      type: object
+      required: [id, name, role, createdBy, createdAt, expiresAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          $ref: "#/components/schemas/AgentTokenName"
+        role:
+          $ref: "#/components/schemas/SharedRole"
+        createdBy:
+          description: The OIDC `sub` claim of the owner who issued the token.
+          $ref: "#/components/schemas/Subject"
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+    AgentTokenList:
+      description: The active tokens of the canvas. Expired and revoked tokens do not appear.
+      type: array
+      maxItems: 20
+      items:
+        $ref: "#/components/schemas/AgentToken"
+    AgentTokenRequest:
+      type: object
+      required: [name, role]
+      additionalProperties: false
+      properties:
+        name:
+          $ref: "#/components/schemas/AgentTokenName"
+        role:
+          $ref: "#/components/schemas/SharedRole"
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+          default: 90
+    IssuedAgentToken:
+      type: object
+      required: [id, name, role, createdBy, createdAt, expiresAt, token]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          $ref: "#/components/schemas/AgentTokenName"
+        role:
+          $ref: "#/components/schemas/SharedRole"
+        createdBy:
+          $ref: "#/components/schemas/Subject"
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        token:
+          description: The secret. The server shows it in this response only.
+          type: string
+          pattern: "^esa_[A-Za-z0-9_-]{43}$"
+    StickyKind:
+      type: string
+      enum: [domain-event, command, actor, policy, read-model, external-system, aggregate, hotspot]
+    StickyText:
+      type: string
+      maxLength: 500
+    Sticky:
+      type: object
+      required: [id, kind, text, x, y, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/StickyKind"
+        text:
+          $ref: "#/components/schemas/StickyText"
+        x:
+          type: number
+        y:
+          type: number
+        createdAt:
+          description: Milliseconds since the Unix epoch.
+          type: number
+    StickyList:
+      description: Every sticky on the canvas, in `listStickies` order.
+      type: array
+      items:
+        $ref: "#/components/schemas/Sticky"
+    StickyInput:
+      type: object
+      required: [text, x, y]
+      additionalProperties: false
+      properties:
+        kind:
+          description: Defaults to `domain-event` (ADR-0007).
+          $ref: "#/components/schemas/StickyKind"
+        text:
+          $ref: "#/components/schemas/StickyText"
+        x:
+          type: number
+        y:
+          type: number
+    StickyPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: "#/components/schemas/StickyKind"
+        text:
+          $ref: "#/components/schemas/StickyText"
+        x:
+          type: number
+        y:
+          type: number
+    CanvasFile:
+      description: The version 1 canvas file format (ADR-0012).
+      type: object
+      required: [format, version, canvasId, exportedAt, stickies]
+      properties:
+        format:
+          type: string
+          const: eventstorming-canvas
+        version:
+          type: integer
+          const: 1
+        canvasId:
+          $ref: "#/components/schemas/CanvasId"
+        exportedAt:
+          type: string
+          format: date-time
+        stickies:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: "#/components/schemas/Sticky"
+    ImportResult:
+      type: object
+      required: [imported, skipped]
+      additionalProperties: false
+      properties:
+        imported:
+          type: integer
+          minimum: 0
+        skipped:
+          type: integer
+          minimum: 0
+    Actor:
+      description: The writer of a change. The id is the OIDC `sub` claim for a human, or the token id for an agent.
+      type: object
+      required: [kind, id]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [human, agent]
+        id:
+          type: string
+          minLength: 1
+    Snapshot:
+      type: object
+      description: The first message on a new stream. It holds every sticky in `listStickies` order.
+      required: [type, stickies]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          const: snapshot
+        stickies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sticky"
+    StickyAdded:
+      type: object
+      required: [type, stickyId, sticky, actor]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          const: sticky.added
+        stickyId:
+          type: string
+          format: uuid
+        sticky:
+          $ref: "#/components/schemas/Sticky"
+        actor:
+          $ref: "#/components/schemas/Actor"
+    StickyUpdated:
+      type: object
+      required: [type, stickyId, changes, actor]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          const: sticky.updated
+        stickyId:
+          type: string
+          format: uuid
+        changes:
+          description: The changed fields only, with their new values.
+          $ref: "#/components/schemas/StickyPatch"
+        actor:
+          $ref: "#/components/schemas/Actor"
+    StickyDeleted:
+      type: object
+      required: [type, stickyId, actor]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          const: sticky.deleted
+        stickyId:
+          type: string
+          format: uuid
+        actor:
+          $ref: "#/components/schemas/Actor"
+    EventMessage:
+      oneOf:
+        - $ref: "#/components/schemas/Snapshot"
+        - $ref: "#/components/schemas/StickyAdded"
+        - $ref: "#/components/schemas/StickyUpdated"
+        - $ref: "#/components/schemas/StickyDeleted"
+      discriminator:
+        propertyName: type
+        mapping:
+          snapshot: "#/components/schemas/Snapshot"
+          sticky.added: "#/components/schemas/StickyAdded"
+          sticky.updated: "#/components/schemas/StickyUpdated"
+          sticky.deleted: "#/components/schemas/StickyDeleted"
+  responses:
+    BadRequest:
+      description: A malformed canvas id, email, or subject, a body that is not valid JSON, a body over 4096 bytes, or an unknown role.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: A missing, malformed, forged, or expired access token, or a token with the wrong issuer or audience.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: The request came from an origin outside `ALLOWED_ORIGINS`, the caller is not a member, or the caller is not the owner.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: The canvas has no owner yet, or the invite or member does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: The target is the canvas owner. The owner cannot leave the canvas or change their own role.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidBody:
+      description: A malformed canvas, sticky, or token id, a body that is not valid JSON, a body over 4096 bytes, or a field outside its limits. The error reads `invalid-body` or `body-too-large`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidToken:
+      description: A missing, malformed, forged, expired, or revoked token, or an agent token for another canvas. The error reads `invalid-token`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    OwnerOnly:
+      description: The origin is outside `ALLOWED_ORIGINS` (`origin`), the caller is not the owner (`not-owner`), or the caller used an agent token (`human-only`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    CanvasForbidden:
+      description: The origin is outside `ALLOWED_ORIGINS` (`origin`), or the caller is not a member (`forbidden`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    WriteForbidden:
+      description: The origin is outside `ALLOWED_ORIGINS` (`origin`), the caller is not a member (`forbidden`), or the caller holds the viewer role (`read-only`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidSticky:
+      description: A body that is not valid JSON, exceeds 4096 bytes, or breaks the sticky schema (ADR-0003, ADR-0020). The error reads `invalid-sticky` or `body-too-large`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    CanvasNotFound:
+      description: The canvas has no owner yet. The error reads `canvas-not-found`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    StickyNotFound:
+      description: The canvas has no owner yet (`canvas-not-found`), or the canvas holds no sticky with that id (`sticky-not-found`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
