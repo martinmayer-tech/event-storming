@@ -20,6 +20,7 @@ vi.mock("../src/StickyScene", () => ({
     useEffect(() => {
       let view = DEFAULT_VIEWPORT;
       onViewReady?.({
+        panBy() {},
         zoomBy(factor) {
           view = zoomAt(view, { x: 0, y: 0 }, factor);
           onScaleChange?.(view.scale);

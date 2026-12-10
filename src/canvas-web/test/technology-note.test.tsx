@@ -18,7 +18,7 @@ import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
 import { NOTE_MARKER_LABEL, noteMarkerRect } from "../src/StickyScene";
-import { STICKY_STYLES } from "../src/stickyStyles";
+import { STICKY_STYLES, outlinePoints } from "../src/stickyStyles";
 
 // jsdom has no WebGL, so the page gets an empty stub. The geometry helper stays real.
 vi.mock("../src/StickyScene", async (importOriginal) => {
@@ -165,6 +165,59 @@ describe("0000010 req-003 note marker geometry", () => {
         const localY = dx * Math.sin(-radians) + dy * Math.cos(-radians);
         expect(Math.abs(localX)).toBeLessThanOrEqual(style.width / 2);
         expect(Math.abs(localY)).toBeLessThanOrEqual(style.height / 2);
+      }
+    }
+  });
+});
+
+/** Tells whether a point lies inside or on the edge of a polygon of flat points. */
+function insidePolygon(points: number[], x: number, y: number): boolean {
+  const count = points.length / 2;
+  let sign = 0;
+  for (let index = 0; index < count; index += 1) {
+    const ax = points[index * 2]!;
+    const ay = points[index * 2 + 1]!;
+    const bx = points[((index + 1) % count) * 2]!;
+    const by = points[((index + 1) % count) * 2 + 1]!;
+    const cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+    if (Math.abs(cross) < 1e-9) {
+      continue;
+    }
+    const side = Math.sign(cross);
+    if (sign !== 0 && side !== sign) {
+      return false;
+    }
+    sign = side;
+  }
+  return true;
+}
+
+describe("0000011 REQ-004 note marker inside each outline", () => {
+  it("AC-1: every marker corner lies inside the outline of its kind", () => {
+    for (const kind of STICKY_KINDS) {
+      const style = STICKY_STYLES[kind];
+      const polygon = outlinePoints(style);
+      const rect = noteMarkerRect(style);
+      const radians = (style.rotation * Math.PI) / 180;
+      const boxWidth =
+        style.width * Math.abs(Math.cos(radians)) + style.height * Math.abs(Math.sin(radians));
+      const boxHeight =
+        style.width * Math.abs(Math.sin(radians)) + style.height * Math.abs(Math.cos(radians));
+      const corners = [
+        { x: rect.x, y: rect.y },
+        { x: rect.x + rect.width, y: rect.y },
+        { x: rect.x, y: rect.y + rect.height },
+        { x: rect.x + rect.width, y: rect.y + rect.height },
+      ];
+      for (const corner of corners) {
+        // Turn each corner back into the shape's own pixels before the turn.
+        const dx = corner.x - boxWidth / 2;
+        const dy = corner.y - boxHeight / 2;
+        const localX = dx * Math.cos(-radians) - dy * Math.sin(-radians) + style.width / 2;
+        const localY = dx * Math.sin(-radians) + dy * Math.cos(-radians) + style.height / 2;
+        expect(insidePolygon(polygon, localX, localY), `${kind} at ${localX}, ${localY}`).toBe(
+          true,
+        );
       }
     }
   });

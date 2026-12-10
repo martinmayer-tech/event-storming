@@ -74,6 +74,17 @@ This section serves REQ-004.
 - No two kinds share an outline and a size.
 - The scene draws each outline as one Graphics path at every zoom. Culling stays as it is. Labels still hide below 50%.
 - The legend draws the same outline as a small SVG swatch beside each name. The swatch holds no text.
+- The sticky layer becomes a Pixi render group (`isRenderGroup: true`). The GPU then applies the pan and zoom transform, and the CPU skips a per-sticky transform update on each frame.
+  - P2 measured the outlines alone at a frame-time ratio of 1.188 against the ADR-0009 baseline. The gate allows 1.10.
+  - With the render group, the same run measured 0.3100 ms, a ratio of 0.345.
+
+Render group options:
+
+| Alternative | Pros | Cons | Why Rejected |
+|-------------|------|------|-------------|
+| Render group for the sticky layer (chosen) | Pan and zoom move to the GPU. One flag, no new code path. | Pixi 8 feature, so a Pixi downgrade would lose it | Brings the outlines well inside the gate |
+| Keep rectangles for five kinds | No frame-time cost | Colour stays the only cue below 50% zoom | Fails the north-star accessibility bar |
+| Raise the frame-time baseline | No code change | Hides a real regression, against ADR-0009 | Weakens the gate |
 
 ### Automated checks
 
@@ -145,7 +156,7 @@ Licence:
 - The e2e suite grows by two specs and takes longer.
 
 **Risks:**
-- The outline paths could raise the CI frame time. P3 compares it with the stored baseline of ADR-0009 and allows 10%.
+- The outline paths raised the CI frame time by about 13% on their own. The render group offsets it. P3 compares the result with the ADR-0009 baseline.
 - A later axe-core release could add rules. The version stays pinned at 4.14.1.
 
 ## Related ADRs

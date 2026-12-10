@@ -13,6 +13,7 @@ import {
   zoomAt,
   type Viewport,
 } from "../src/viewport";
+import { VIEW_PAN_STEP, VIEW_PAN_STEP_LARGE, viewKeyPan } from "../src/StickyScene";
 
 describe("REQ-001 viewport model", () => {
   it("AC-1: zoom keeps the point under the pointer", () => {
@@ -119,5 +120,31 @@ describe("0000010 REQ-002 centreOn", () => {
     expect(() => centreOn(DEFAULT_VIEWPORT, { x: NaN, y: 0 }, 800, 600)).toThrow(RangeError);
     expect(() => centreOn(DEFAULT_VIEWPORT, { x: 0, y: 0 }, Infinity, 600)).toThrow(RangeError);
     expect(() => centreOn({ x: 0, y: 0, scale: NaN }, { x: 0, y: 0 }, 800, 600)).toThrow(RangeError);
+  });
+});
+
+describe("0000011 REQ-001 keyboard pan steps", () => {
+  it("AC-1: an arrow pans 50 screen px and Shift with an arrow pans 200", () => {
+    expect(VIEW_PAN_STEP).toBe(50);
+    expect(VIEW_PAN_STEP_LARGE).toBe(200);
+    const cases: Array<[string, boolean, Viewport]> = [
+      ["ArrowRight", false, { x: -50, y: 0, scale: 1 }],
+      ["ArrowLeft", false, { x: 50, y: 0, scale: 1 }],
+      ["ArrowDown", false, { x: 0, y: -50, scale: 1 }],
+      ["ArrowUp", false, { x: 0, y: 50, scale: 1 }],
+      ["ArrowRight", true, { x: -200, y: 0, scale: 1 }],
+      ["ArrowDown", true, { x: 0, y: -200, scale: 1 }],
+    ];
+    for (const [key, shift, expected] of cases) {
+      const step = viewKeyPan(key, shift);
+      expect(step).not.toBeNull();
+      expect(panBy(DEFAULT_VIEWPORT, step!.dx, step!.dy)).toEqual(expected);
+    }
+  });
+
+  it("AC-3: any other key gives no pan", () => {
+    for (const key of ["a", "Enter", " ", "Tab", "+"]) {
+      expect(viewKeyPan(key, false)).toBeNull();
+    }
   });
 });

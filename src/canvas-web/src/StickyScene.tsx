@@ -6,11 +6,18 @@ import {
   Text,
   type FederatedPointerEvent,
 } from "pixi.js";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { createDragHandler, type DragHandler, type Point } from "./dragHandler";
 import { isVisible, labelsVisible } from "./sceneCulling";
 import {
+  OUTLINE_INSET,
   STICKY_TEXT_COLOUR,
+  outlinePoints,
   styleForKind,
   type StickyStyle,
 } from "./stickyStyles";
@@ -69,6 +76,8 @@ type StickySceneProps = {
 
 /** The view controls that the scene gives to the page. */
 export type SceneControls = {
+  /** Moves the view by screen pixels, as a drag of empty canvas does. */
+  panBy: (dx: number, dy: number) => void;
   /** Zooms by `factor` about the centre of the canvas area. */
   zoomBy: (factor: number) => void;
   /** Sets the view to DEFAULT_VIEWPORT. */
@@ -80,6 +89,70 @@ export type SceneNavigation = SceneControls & {
   /** Centres the view on the centre of a drawn sticky at the current zoom. */
   centreOnSticky: (id: string) => void;
 };
+
+/**
+ * The factor of the "+" key, equal to the "Zoom in" button step in CanvasPage.
+ * Nine test files mock this module, so the page keeps its own copy.
+ */
+const ZOOM_KEY_STEP = 1.25;
+
+/** The screen pixels that one arrow key pans the Canvas view. */
+export const VIEW_PAN_STEP = 50;
+
+/** The screen pixels that Shift with an arrow key pans the Canvas view. */
+export const VIEW_PAN_STEP_LARGE = 200;
+
+/**
+ * Gives the pan of an arrow key on the Canvas view, or null for any other key.
+ * ArrowRight shows the area to the right, so the view offset falls.
+ */
+export function viewKeyPan(
+  key: string,
+  shift: boolean,
+): { dx: number; dy: number } | null {
+  const step = shift ? VIEW_PAN_STEP_LARGE : VIEW_PAN_STEP;
+  switch (key) {
+    case "ArrowRight":
+      return { dx: -step, dy: 0 };
+    case "ArrowLeft":
+      return { dx: step, dy: 0 };
+    case "ArrowDown":
+      return { dx: 0, dy: -step };
+    case "ArrowUp":
+      return { dx: 0, dy: step };
+    default:
+      return null;
+  }
+}
+
+/**
+ * Applies a key on the Canvas view to the controls.
+ * Returns true when it handled the key, so the caller stops the page scroll.
+ */
+function applyViewKey(controls: SceneControls, event: ReactKeyboardEvent): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    return false;
+  }
+  const pan = viewKeyPan(event.key, event.shiftKey);
+  if (pan) {
+    controls.panBy(pan.dx, pan.dy);
+    return true;
+  }
+  switch (event.key) {
+    case "+":
+    case "=":
+      controls.zoomBy(ZOOM_KEY_STEP);
+      return true;
+    case "-":
+      controls.zoomBy(1 / ZOOM_KEY_STEP);
+      return true;
+    case "0":
+      controls.reset();
+      return true;
+    default:
+      return false;
+  }
+}
 
 /** The wheel zoom rate for each unit of deltaY. */
 const WHEEL_ZOOM_RATE = 0.01;
@@ -149,9 +222,22 @@ function labelArea(style: StickyStyle): { x: number; y: number; width: number } 
   };
 }
 
+/** The width that an outline cuts from the top-right corner of its box. */
+function topRightCut(style: StickyStyle): number {
+  switch (style.outline) {
+    case "arrow":
+    case "cut-top":
+    case "hexagon":
+      return OUTLINE_INSET;
+    case "rectangle":
+    case "rounded":
+      return 0;
+  }
+}
+
 /**
  * The rectangle of the note marker in the node's own pixels.
- * It sits in the top-right corner of the upright label area, inside the shape.
+ * It sits in the top-right corner of the upright label area, inside the outline.
  */
 export function noteMarkerRect(style: StickyStyle): {
   x: number;
@@ -161,7 +247,7 @@ export function noteMarkerRect(style: StickyStyle): {
 } {
   const area = labelArea(style);
   return {
-    x: area.x + area.width - NOTE_MARKER_SIZE,
+    x: area.x + area.width - NOTE_MARKER_SIZE - topRightCut(style),
     y: area.y,
     width: NOTE_MARKER_SIZE,
     height: NOTE_MARKER_SIZE,
@@ -182,14 +268,17 @@ function createNoteMarker(): Container {
   return marker;
 }
 
-/** Fills the shape inside its bounding box and places the labels upright. */
+/**
+ * Draws the kind outline as one path inside its bounding box and places the labels upright.
+ * It runs when a sticky first draws or changes kind, never once per frame.
+ */
 function applyStyle(entry: StickyNode, style: StickyStyle): void {
   const { shape, kindLabel, label } = entry;
   const box = boundingBox(style);
   entry.box = box;
   shape
     .clear()
-    .rect(0, 0, style.width, style.height)
+    .poly(outlinePoints(style))
     .fill(style.fill)
     .stroke(STICKY_OUTLINE);
   shape.pivot.set(style.width / 2, style.height / 2);
@@ -333,6 +422,9 @@ function setView(scene: Scene, next: Viewport): void {
 /** The view controls for the page buttons. */
 function createControls(scene: Scene): SceneNavigation {
   return {
+    panBy(dx, dy) {
+      setView(scene, panBy(scene.view, dx, dy));
+    },
     zoomBy(factor) {
       const centre = { x: scene.app.screen.width / 2, y: scene.app.screen.height / 2 };
       setView(scene, zoomAt(scene.view, centre, factor));
@@ -464,6 +556,7 @@ export function StickyScene({
 }: StickySceneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
+  const [controls, setControls] = useState<SceneNavigation | null>(null);
   const onMoveRef = useRef(onMove);
   const onViewReadyRef = useRef(onViewReady);
   const onScaleChangeRef = useRef(onScaleChange);
@@ -494,7 +587,9 @@ export function StickyScene({
           return;
         }
         container.appendChild(pixi.canvas);
-        const layer = new Container();
+        // A render group applies the pan and zoom on the GPU.
+        // Each frame of a pan then moves no sticky vertex on the CPU.
+        const layer = new Container({ isRenderGroup: true });
         pixi.stage.addChild(layer);
         const drag = createDragHandler((id, position) =>
           onMoveRef.current?.(id, position),
@@ -515,9 +610,11 @@ export function StickyScene({
         if (perf) {
           measureRenders(pixi);
         }
+        const startedControls = createControls(started);
         setScene(started);
+        setControls(startedControls);
         onScaleChangeRef.current?.(DEFAULT_VIEWPORT.scale);
-        onViewReadyRef.current?.(createControls(started));
+        onViewReadyRef.current?.(startedControls);
       })
       .catch((error: unknown) => {
         console.warn("PixiJS could not start; the sticky list remains.", error);
@@ -527,6 +624,7 @@ export function StickyScene({
       disposed = true;
       stopPan?.();
       setScene(null);
+      setControls(null);
       onViewReadyRef.current?.(null);
       if (initialised) {
         // Destroys the stage, the layer and every sticky node with it.
@@ -541,7 +639,23 @@ export function StickyScene({
     }
   }, [scene, stickies]);
 
-  return <div ref={containerRef} className="sticky-scene" aria-hidden="true" />;
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>): void {
+    if (controls && applyViewKey(controls, event)) {
+      event.preventDefault();
+    }
+  }
+
+  // The region takes focus and keys. The canvas inside stays hidden from assistive tech.
+  return (
+    <div
+      role="region"
+      aria-label="Canvas view"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+    >
+      <div ref={containerRef} className="sticky-scene" aria-hidden="true" />
+    </div>
+  );
 }
 
 export default StickyScene;
