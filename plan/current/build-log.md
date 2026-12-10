@@ -36,3 +36,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: clean-clone run started, output at /tmp/claude-0/s/254905690561/scratchpad/baseline-0010.log (2026-12-10T18:06:19Z)
+- Baseline: clean clone passed 708 and skipped 1, with no failed suite (2026-12-10T18:10:10Z)
