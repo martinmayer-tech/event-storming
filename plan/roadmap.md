@@ -25,7 +25,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 11 | 0000009-presence-history | Presence and history | A presence list and an edit history show each actor, and mark agent-authored actions. | shipped | [#11](https://github.com/martinmayer-tech/event-storming/pull/11) |
 | 12 | 0000010-pain-points-tech-notes | Hotspots, phases, and tech notes | Hotspots record pain points. Technology notes attach to elements. Canvases follow EventStorming phases. | shipped | [#12](https://github.com/martinmayer-tech/event-storming/pull/12) |
 | 13 | 0000011-accessibility | Accessibility | Keyboard covers every canvas action. axe-core reports zero serious or critical WCAG 2.2 AA issues. | shipped | [#13](https://github.com/martinmayer-tech/event-storming/pull/13) |
-| 14 | 0000015-same-runner-frame-time-gate | Same-runner frame-time gate | The Performance gate builds `origin/main` and the PR head on one runner and gates on their frame-time ratio, so a slow runner does not fail a good build. | planned | |
+| 14 | 0000015-same-runner-frame-time-gate | Same-runner frame-time gate | The Performance gate builds `origin/main` and the PR head on one runner and gates on their frame-time ratio, so a slow runner does not fail a good build. | active | |
 | 15 | 0000018-bounded-history-writes | Bounded history writes | The history recorder coalesces drag merges, caps its queue per canvas, and batches the cap delete, so memory stays bounded when PostgreSQL lags. | planned | |
 | 16 | 0000019-sticky-body-cap | Sticky body cap for escaped JSON | A sticky with full text and a full note posted as escaped JSON fits the sticky route body cap. | planned | |
 
@@ -63,3 +63,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-10T19:15:17Z: 0000011-accessibility set to active (first planned row).
 - 2026-12-10T20:15:07Z: 0000011-accessibility set to shipped (PR 13 squashed into main).
 - 2026-12-10T21:43:49Z: 0000015, 0000018, and 0000019 added as planned at orders 14 to 16 (the human extended the north star to the open backlog).
+- 2026-12-10T21:43:52Z: 0000015-same-runner-frame-time-gate set to active (first planned row).
