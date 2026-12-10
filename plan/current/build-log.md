@@ -108,3 +108,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-004, REQ-003: src/sync-server/test/presence-history-api.test.ts, src/sync-server/test/history-wiring.test.ts (2026-12-10T05:45:15Z)
 - Deviation: REQ-004 now names the 403 code forbidden, as openapi.yaml and GET /stickies do (2026-12-10T05:45:15Z)
 - Dispatch: batch 3 runs U6 browser test and U7 living docs in parallel (2026-12-10T05:45:42Z)
+- RED: U6 (2026-12-10T05:46:42Z)
+- GREEN: U6 (2026-12-10T05:46:57Z)
+- Done: U6 (code, primary, medium, 2026-12-10T05:48:15Z)
+- Tests run: REQ-002: src/e2e/tests/presence-history.spec.ts, 5 of 5 repeat runs passed (2026-12-10T05:48:15Z)
