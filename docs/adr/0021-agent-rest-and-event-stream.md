@@ -113,3 +113,7 @@ Writes:
 - ADR-0015 - depends-on
 - ADR-0019 - depends-on
 - ADR-0020 - depends-on
+
+## Revision
+
+- 2026-12-10, feature 0000019-sticky-body-cap: ADR-0029 amends the body cap. The two sticky write routes accept bodies up to 8,192 bytes. Other routes keep 4,096 bytes.
