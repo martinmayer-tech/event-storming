@@ -144,3 +144,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Checks: lint exit 0, typecheck exit 0, build exit 0, archetype gates none installed (2026-12-10T03:27:18Z)
 - P3 dispatched: verification, security review, and the docs edit pass in parallel. The clean clone runs in the background (2026-12-10T03:27:18Z)
 - Docs edit pass: 38 changed docs, 15 edits in 5 files, 7 wrong facts fixed, 2 cycles, prose-check exit 0 (2026-12-10T03:28:55Z)
+- Clean clone: 576 passed, 0 failed, 1 skipped on 6ae262f. Baseline: no new failing suite (2026-12-10T03:29:59Z)
