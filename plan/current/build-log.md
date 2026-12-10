@@ -125,14 +125,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T05:57:54Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T13:00:47Z` |
+| Wall clock | `422` |
+| Wall clock (s) | `25373` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Checks: no new library, lint clean, typecheck clean in 5 packages, archetype gates none installed (2026-12-10T05:58:43Z)
 - Baseline check: no new failing suite against the P2 full run (2026-12-10T05:58:44Z)
@@ -146,3 +146,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-004 (P3-security): a before value over the bigint maximum gave 500, not 400 (S-004) (2026-12-10T12:48:04Z)
 - Tests run: full suite: 707 passed, 0 failed, 1 skipped in a clean clone after the P3 fix (2026-12-10T13:00:47Z)
 - Accepted: 15 criteria verified, 1 clause not-verifiable, and no critical or high finding (2026-12-10T13:00:47Z)
+- Complete: P3 (2026-12-10T13:00:47Z)
