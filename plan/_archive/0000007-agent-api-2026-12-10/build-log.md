@@ -159,9 +159,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T03:50:36Z` |
-| End | `2026-12-10T03:50:51Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `15` |
+| End | `2026-12-10T03:56:58Z` |
+| Wall clock | `6` |
+| Wall clock (s) | `382` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -172,6 +172,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Complete: P4 (2026-12-10T03:50:51Z)
 - Deviation: canvas-api.test.ts read plan/current/openapi-spec.yaml, which the archive moves. The test now reads the shipped openapi.yaml (2026-12-10T03:51:25Z)
 
+- P4 closed: 2026-12-10T03:56:58Z
 ---
 
 ## Summary
@@ -179,8 +180,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `96` |
-| Total wall clock (s) | `5796` |
+| Total wall clock | `102` |
+| Total wall clock (s) | `6163` |
 | Total agents spawned | `18` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `4` |
@@ -188,3 +189,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `3` |
 | Phases skipped | `none` |
+- CI duration: 14s (run 48467622301, 2026-12-10T04:02:07Z)
+- Merged: PR #8 (2026-12-10T03:56:58Z)
