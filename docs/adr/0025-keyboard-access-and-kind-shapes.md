@@ -1,7 +1,7 @@
 ---
 title: "ADR 0025: Keyboard access and kind shapes"
 summary: "A focusable Canvas view region takes pan and zoom keys, and a Move mode in the Stickies list nudges a sticky by keyboard. Panels take focus on open and close on Escape. Each sticky kind gains its own outline shape. axe-core checks run in Playwright through @axe-core/playwright, a test-only dependency."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.11.0"
 ---
