@@ -77,3 +77,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: long-poll-deadline (2026-12-10T23:02:06Z)
 - Done: long-poll-deadline (code, inline, none, 2026-12-10T23:03:02Z)
 - Tests run: REQ-001: src/agent-mcp/test/change-feed.test.ts, src/agent-mcp/test/changes-tool.test.ts (6 runs, all pass) (2026-12-10T23:03:02Z)
+- RED: long-poll-docs (2026-12-10T23:03:21Z)
+- GREEN: long-poll-docs (2026-12-10T23:03:38Z)
+- Done: long-poll-docs (content, inline, none, 2026-12-10T23:03:38Z)
