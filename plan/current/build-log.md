@@ -112,3 +112,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U6 (2026-12-10T05:46:57Z)
 - Done: U6 (code, primary, medium, 2026-12-10T05:48:15Z)
 - Tests run: REQ-002: src/e2e/tests/presence-history.spec.ts, 5 of 5 repeat runs passed (2026-12-10T05:48:15Z)
+- RED: U7 (2026-12-10T05:53:28Z)
+- GREEN: U7 (2026-12-10T05:53:35Z)
+- Done: U7 (content, primary, medium, 2026-12-10T05:53:35Z)
+- Deviation: U7 also updated decisions-index.md and dependency-graph.md, which the ship check required (2026-12-10T05:53:35Z)
+- Deviation: the agent fixed stale table lists in sync-server purpose.md and dependencies.md (2026-12-10T05:53:35Z)
