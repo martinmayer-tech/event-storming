@@ -26,12 +26,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T23:00:55Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T23:01:21Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `26` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Track: light. The row changes one timer in agent-mcp, with no schema change (2026-12-10T23:01:20Z)
+- Backlog pickup: 0000020 pulled in (this row). No other open entry (2026-12-10T23:01:20Z)
+- Baseline: clean-clone test with PostgreSQL and --no-bail started, output in the scratchpad baseline-0000020.txt (2026-12-10T23:01:20Z)
+- Run speed: standard (2026-12-10T23:01:20Z)
+- Design confirmed: agent. Version 0.13.1 (2026-12-10T23:01:21Z)
+- Complete: P0 (2026-12-10T23:01:21Z)
