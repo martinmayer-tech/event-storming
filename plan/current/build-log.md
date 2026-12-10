@@ -70,14 +70,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T18:17:31Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T18:48:25Z` |
+| Wall clock | `30` |
+| Wall clock (s) | `1854` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `6` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - Dispatch: batch 1 runs U1 board-model alone, because every other unit builds on it (2026-12-10T18:17:42Z)
 - RED: U1 (2026-12-10T18:20:33Z)
@@ -114,3 +114,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5 (code, primary, medium, 2026-12-10T18:44:38Z)
 - Tests run: REQ-002: e2e phases-notes, pan-zoom, shared-changes, and json-exchange specs, whole e2e suite 29 passed (2026-12-10T18:44:38Z)
 - Deviation: U5 checks the note through the list line, because the T marker draws only inside the PixiJS canvas (2026-12-10T18:44:38Z)
+- Tests run: full suite: 792 passed, 0 failed, 1 skipped, in a clean clone (2026-12-10T18:48:25Z)
+- Complete: P2 (2026-12-10T18:48:25Z)
