@@ -102,3 +102,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: U3 adds a SceneNavigation type for centreOnSticky, so SceneControls and its tests stay unchanged (2026-12-10T18:32:46Z)
 - Done: U2 (code, primary, medium, 2026-12-10T18:34:25Z)
 - Tests run: REQ-001, REQ-003, REQ-004: sync-server phase-notes-api, update-check, and canvas-api tests, 265 passed (2026-12-10T18:34:25Z)
+- Dispatch: batch 3 runs U5 e2e and U6 living docs in parallel (2026-12-10T18:34:52Z)
