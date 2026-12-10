@@ -72,11 +72,11 @@ flowchart LR
 
 ## Accessibility
 
-- A focusable "Canvas view" region pans with the arrow keys and zooms with "+", "-", and "0" (ADR-0025).
+- The focusable "Canvas view" region takes arrow keys to pan, "+" and "-" to zoom, and "0" to reset (ADR-0025).
 - A **Move** button nudges a sticky by keyboard, and a polite live region reads its position.
 - Each panel takes focus on open and closes on Escape.
-- Each sticky kind has its own outline shape, so colour is never the only cue.
-- Playwright runs axe-core over each app page state and drives each canvas action by keyboard.
+- No two kinds share outline and size, so colour is never the only cue.
+- Playwright runs axe-core over each page state and drives each canvas action by keyboard.
 
 ## Performance Suites
 

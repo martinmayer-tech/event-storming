@@ -57,7 +57,7 @@ An invite turns into membership when a user with that verified email opens the c
 
 ## Sticky kinds
 
-The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name above its text. Each kind also has its own outline at every zoom, so colour is never the only cue (ADR-0025). The legend shows the same outline beside each name.
+The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name above its text. Each kind also has an outline at every zoom. No two kinds share both outline and size, so colour is never the only cue (ADR-0025). The legend shows the same outline beside each name.
 
 | Kind | Colour | Size (px) | Outline |
 |------|--------|-----------|---------|

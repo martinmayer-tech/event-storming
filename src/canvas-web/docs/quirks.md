@@ -46,7 +46,7 @@ version: "0.7.0"
 | Q-32 | The phase guides the palette and legend only. A sticky of a kind outside the phase still renders and keeps its kind on save. | No write path refuses a kind, so agents and old canvases keep working (ADR-0024) | `src/KindSelect.tsx`, `src/StickyEditForm.tsx` |
 | Q-33 | The Canvas view keys act only while the region holds focus. The canvas inside keeps `aria-hidden`. | Arrow keys keep their meaning in fields and lists. The Stickies list stays the accessible view of the map (ADR-0025). | `src/StickyScene.tsx`, `viewKeyPan` |
 | Q-34 | The Move live region carries `aria-live="polite"` and no `status` role | The connection line stays the only status, which many tests expect | `src/CanvasPage.tsx` |
-| Q-35 | `StickyScene` and `CanvasPage` each hold the 1.25 zoom step | Nine test files mock `StickyScene` without its real exports | `src/StickyScene.tsx`, `src/CanvasPage.tsx` |
+| Q-35 | `StickyScene` and `CanvasPage` each hold the 1.25 zoom step | Ten test files mock `StickyScene` without its real exports | `src/StickyScene.tsx`, `src/CanvasPage.tsx` |
 | Q-36 | A blur ends Move mode | A click or Tab elsewhere stops the nudges, so no stray arrow key moves a sticky | `src/CanvasPage.tsx` |
 
 ## Effect on change
