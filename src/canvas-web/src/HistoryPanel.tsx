@@ -1,0 +1,172 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { HISTORY_PAGE_SIZE, type HistoryAction, type HistoryApi, type HistoryEntry } from "./historyApi";
+import { AgentBadge } from "./PresenceList";
+
+type HistoryPanelProps = {
+  api: HistoryApi;
+  /** Subscribes to the history push of the session. Absent when the session has no stateless channel. */
+  onHistory?: (listener: (entry: HistoryEntry) => void) => () => void;
+  /** The clock of the relative times. Tests pass a fixed one. */
+  now?: () => number;
+};
+
+type LoadState = "loading" | "ready" | "failed";
+
+const ACTION_WORDS: Record<HistoryAction, string> = {
+  add: "added",
+  update: "edited",
+  delete: "deleted",
+};
+
+/** The relative times refresh this often while the panel is open. */
+const CLOCK_TICK_MS = 30_000;
+
+/** Words the age of an ISO time, such as "2 min ago". */
+export function relativeTime(iso: string, now: number): string {
+  const seconds = Math.max(0, Math.floor((now - Date.parse(iso)) / 1000));
+  if (seconds < 60) {
+    return "just now";
+  }
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) {
+    return `${minutes} min ago`;
+  }
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) {
+    return `${hours} h ago`;
+  }
+  return `${Math.floor(hours / 24)} d ago`;
+}
+
+/** Puts a new entry at the top. An entry with a known id replaces its row in place. */
+function upsert(entries: HistoryEntry[], entry: HistoryEntry): HistoryEntry[] {
+  const index = entries.findIndex((known) => known.id === entry.id);
+  if (index === -1) {
+    return [entry, ...entries];
+  }
+  return entries.map((known, position) => (position === index ? entry : known));
+}
+
+/** Appends an older page. A row already shown came from a push, so it wins. */
+function appendPage(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry[] {
+  const known = new Set(entries.map((entry) => entry.id));
+  return [...entries, ...page.filter((entry) => !known.has(entry.id))];
+}
+
+/** The History button and the panel it opens (REQ-002). Excerpts render as text, never as HTML. */
+export function HistoryPanel({ api, onHistory, now = Date.now }: HistoryPanelProps) {
+  const panelId = useId();
+  const headingId = useId();
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<LoadState>("loading");
+  const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderFailed, setOlderFailed] = useState(false);
+  const [clock, setClock] = useState(now);
+  // A ref keeps the clock out of the effect dependencies, so a new clock function triggers no new read.
+  const clockSource = useRef(now);
+  clockSource.current = now;
+  const list = useRef<HTMLUListElement>(null);
+  // Each opening gets a new generation, so a late answer for a closed panel changes nothing.
+  const generation = useRef(0);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const current = ++generation.current;
+    setState("loading");
+    setEntries([]);
+    setNext(null);
+    setOlderFailed(false);
+    setClock(clockSource.current());
+    api.listHistory({ limit: HISTORY_PAGE_SIZE }).then(
+      (page) => {
+        if (generation.current !== current) return;
+        setEntries((shown) => appendPage(shown, page.entries));
+        setNext(page.next);
+        setState("ready");
+      },
+      () => {
+        if (generation.current !== current) return;
+        setState("failed");
+      },
+    );
+    const unsubscribe = onHistory?.((entry) => setEntries((shown) => upsert(shown, entry)));
+    const tick = setInterval(() => setClock(clockSource.current()), CLOCK_TICK_MS);
+    return () => {
+      generation.current += 1;
+      unsubscribe?.();
+      clearInterval(tick);
+    };
+  }, [open, api, onHistory]);
+
+  function loadOlder(): void {
+    if (next === null || loadingOlder) {
+      return;
+    }
+    const current = generation.current;
+    setLoadingOlder(true);
+    setOlderFailed(false);
+    api.listHistory({ before: next, limit: HISTORY_PAGE_SIZE }).then(
+      (page) => {
+        if (generation.current !== current) return;
+        setEntries((shown) => appendPage(shown, page.entries));
+        setNext(page.next);
+        setLoadingOlder(false);
+        setClock(clockSource.current());
+        if (page.next === null) {
+          // The button goes away, so focus moves to the list rather than the page body.
+          list.current?.focus();
+        }
+      },
+      () => {
+        if (generation.current !== current) return;
+        setLoadingOlder(false);
+        setOlderFailed(true);
+      },
+    );
+  }
+
+  return (
+    <div className="history">
+      <button
+        type="button"
+        className="history-toggle"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((shown) => !shown)}
+      >
+        History
+      </button>
+      {open && (
+        <section id={panelId} className="history-panel" aria-labelledby={headingId}>
+          <h2 id={headingId}>History</h2>
+          {state === "loading" && <p role="status">Loading history</p>}
+          {state === "failed" && <p role="alert">History is unavailable</p>}
+          {state === "ready" && entries.length === 0 && <p>No changes yet</p>}
+          <ul ref={list} tabIndex={-1} aria-label="History entries" className="history-list">
+            {entries.map((entry) => (
+              <li key={entry.id} data-entry-id={entry.id} className="history-row">
+                <span className="history-actor">{entry.actor.name}</span>
+                {entry.actor.kind === "agent" && <AgentBadge />}
+                <span className="history-action">{ACTION_WORDS[entry.action]}</span>
+                <span className="history-excerpt">{entry.excerpt}</span>
+                <time className="history-time" dateTime={entry.at} title={entry.at}>
+                  {relativeTime(entry.at, clock)}
+                </time>
+              </li>
+            ))}
+          </ul>
+          {olderFailed && <p role="alert">History is unavailable</p>}
+          {state === "ready" && next !== null && (
+            <button type="button" onClick={loadOlder} disabled={loadingOlder}>
+              Load older
+            </button>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

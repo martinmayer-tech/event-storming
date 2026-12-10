@@ -93,7 +93,7 @@ flowchart LR
 | Public interface change: event stream actor | none. The stream actor keeps `{ kind, id }`. `src/sync-server/test/events.test.ts:281-334`, `src/agent-mcp/test/changes-tool.test.ts:60`, and `src/e2e/tests/agent-mcp.spec.ts:22` stay green. | none |
 | Public interface change: routes `/presence` and `/history` | `src/sync-server/test/canvas-api.test.ts:643` (AC-3) checks that every OpenAPI route appears in `docs/agent-api.md`. P1 added both routes to `openapi.yaml`, so this test fails until U3 adds both to `docs/agent-api.md`. `canvas-api.test.ts:610` probes every spec path, so U3 must add both routes to `CANVAS_API_ROUTES`. | U3 |
 | Output change: stateless pushes to browsers | none found for `stateless` in `src/*/test` or `src/e2e/tests` | U2, U3 |
-| Output change: toolbar gains a presence list and a **History** button | `src/canvas-web/test/canvas-page.test.tsx:86` and `src/canvas-web/test/palette-legend.test.tsx:81` query list items inside the lists named "Stickies" and "Legend". The presence list takes its own name, "Present", so both stay green. | U4 |
+| Output change: toolbar gains a presence list and a **History** button | `src/canvas-web/test/canvas-page.test.tsx:86` and `src/canvas-web/test/palette-legend.test.tsx:81` query list items inside the lists named "Stickies" and "Legend". The presence list takes its own name, "People on this canvas", so both stay green. | U4 |
 | Output change: `session.ts` handles stateless messages | `src/canvas-web/test/sync-link.test.ts`, `session-access.test.ts`, and `link-state.test.ts` import the session. The handler adds a listener and changes no existing return value. | U4 |
 | Output change: agent-mcp lists 10 tools, not 8 | `src/agent-mcp/test/bin.test.ts:46` and `:106` and `src/agent-mcp/test/docs.test.ts:35` name 8 tools. Each moves to 10. | U5 |
 | Output change: version 0.9.0 | `src/agent-mcp/test/bin.test.ts:71` expects 0.8.0. P4 ship moves it with the version fields. | P4 ship |
@@ -215,7 +215,7 @@ Each test goes RED before its code goes GREEN. A test that pins behaviour the co
 ### U4 - Presence list and history panel (canvas-web, REQ-001 browser, REQ-002 AC-1 and AC-2)
 
 - `session.ts` handles the stateless `presence` and `history` messages and exposes them to the page.
-- `PresenceList.tsx` renders a list named "Present" in the toolbar. Each agent carries a text "Agent" badge.
+- `PresenceList.tsx` renders a list named "People on this canvas" in the toolbar. Each agent carries a text "Agent" badge.
 - `historyApi.ts` calls `GET /history` with the OIDC token, as `shareApi.ts` does. It codes against `openapi.yaml`.
 - `HistoryPanel.tsx` opens from a **History** button.
   - It shows 50 rows per page, newest first, a **Load older** button, and "No changes yet" on an empty canvas.
