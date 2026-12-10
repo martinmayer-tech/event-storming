@@ -80,3 +80,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-10T22:40:23Z)
 - GREEN: U2 (2026-12-10T22:40:56Z)
 - Done: U2 (content, inline, none, 2026-12-10T22:40:56Z)
+- Baseline: clean clone with PostgreSQL passed 838, skipped 1, no failed suite (2026-12-10T22:41:53Z)
