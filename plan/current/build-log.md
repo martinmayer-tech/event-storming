@@ -83,3 +83,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2 (content, inline, none, 2026-12-10T22:20:41Z)
 - Tests run: full suite: 841 passed, 1 failed (agent-mcp changes-tool long poll at 299.87 ms against 300), 1 skipped. Reruns of agent-mcp: 2 of 3 passed. e2e Vitest: 44 passed. Not caused by this run. Filed backlog 0000020 and roadmap row 17 (2026-12-10T22:25:05Z)
 - Complete: P2 (2026-12-10T22:25:06Z)
+- Correction: the full suite run passed 793, failed 1, skipped 1, and stopped before e2e. The 841 count above is wrong (2026-12-10T22:25:11Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T22:25:19Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
