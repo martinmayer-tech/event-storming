@@ -95,3 +95,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2 (code, primary, low, 2026-12-10T04:39:41Z)
 - Tests run: REQ-002: canvas-file-tools.test.ts, 5 passed (2026-12-10T04:39:41Z)
 - Self-correction: U2 returned a free-text error for an oversized file. The agent changed it to 0 file-too-large, the form of other client errors (2026-12-10T04:39:41Z)
+- RED: U3 (2026-12-10T04:41:40Z)
+- GREEN: U3 (2026-12-10T04:42:29Z)
+- Done: U3 (code, primary, medium, 2026-12-10T04:43:41Z)
+- Tests run: REQ-003: change-feed.test.ts, changes-tool.test.ts, agent-mcp suite 48 passed (2026-12-10T04:43:41Z)
