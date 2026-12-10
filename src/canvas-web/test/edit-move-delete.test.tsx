@@ -254,4 +254,25 @@ describe("req-003-edit-move-delete", () => {
       screen.getByRole("textbox", { name: "Sticky text" }),
     );
   });
+
+  it("0000011 REQ-003: Escape in the Kind field acts as Cancel", () => {
+    const { session } = renderWith({ text: "Order placed", x: 40, y: 40 });
+    const editButton = screen.getByRole("button", {
+      name: "Edit Domain event: Order placed",
+    });
+    let updates = 0;
+    session.doc.on("update", () => {
+      updates += 1;
+    });
+
+    fireEvent.click(editButton);
+    fireEvent.change(field("Text"), { target: { value: "Order shipped" } });
+    const kind = within(editForm()).getByLabelText("Kind");
+    fireEvent.keyDown(kind, { key: "Escape" });
+
+    expect(updates).toBe(0);
+    expect(stickyLabels()).toEqual(["Domain event: Order placed"]);
+    expect(screen.queryByRole("form", { name: "Edit sticky" })).toBeNull();
+    expect(document.activeElement).toBe(editButton);
+  });
 });

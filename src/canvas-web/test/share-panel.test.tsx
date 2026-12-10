@@ -297,4 +297,21 @@ describe("req-001 Agents section of the Share panel", () => {
     expect(screen.queryByText("Summariser")).toBeNull();
     expect(api.listAgentTokens).not.toHaveBeenCalled();
   });
+
+  it("0000011 REQ-003: Escape on a form field closes the panel and focuses Share", async () => {
+    const api = fakeApi(OWNER_VIEW);
+    render(<SharePanel api={api} />);
+    const share = screen.getByRole("button", { name: "Share" });
+    fireEvent.click(share);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Sharing" }));
+    await screen.findByText("bob@example.test");
+    const email = screen.getByLabelText("Email");
+    email.focus();
+
+    fireEvent.keyDown(email, { key: "Escape" });
+
+    expect(screen.queryByLabelText("Email")).toBeNull();
+    expect(share.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(share);
+  });
 });

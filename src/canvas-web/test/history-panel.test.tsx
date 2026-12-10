@@ -241,4 +241,23 @@ describe("req-002-history-panel panel", () => {
 
     await waitFor(() => expect(rows()).toHaveLength(2));
   });
+
+  it("0000011 REQ-003: opening focuses the heading and Escape returns focus to the toggle", async () => {
+    const { api } = fakeRoute(1);
+    render(<HistoryPanel api={api} now={() => NOW} />);
+    const toggle = screen.getByRole("button", { name: "History" });
+    openPanel();
+    const heading = screen.getByRole("heading", { level: 2, name: "History" });
+    expect(heading.tabIndex).toBe(-1);
+    expect(document.activeElement).toBe(heading);
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    const list = screen.getByRole("list", { name: "History entries" });
+    list.focus();
+
+    fireEvent.keyDown(list, { key: "Escape" });
+
+    expect(screen.queryByRole("region", { name: "History" })).toBeNull();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle);
+  });
 });

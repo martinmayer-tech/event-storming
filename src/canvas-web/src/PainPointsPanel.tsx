@@ -1,5 +1,6 @@
 import type { Sticky } from "@event-storming/board-model";
 import { useId, useState } from "react";
+import { usePanelFocus } from "./usePanelFocus";
 
 /** The label of a hotspot whose text holds only white space. */
 const UNTITLED_HOTSPOT = "Untitled hotspot";
@@ -27,12 +28,15 @@ type PainPointsPanelProps = {
 /** A toolbar button that opens a list of every hotspot on the canvas. */
 export function PainPointsPanel({ stickies, onSelect }: PainPointsPanelProps) {
   const panelId = useId();
+  const headingId = useId();
   const [open, setOpen] = useState(false);
+  const focus = usePanelFocus(open, () => setOpen(false));
   const hotspots = open ? sortHotspots(stickies) : [];
 
   return (
     <div className="pain-points">
       <button
+        ref={focus.toggle}
         type="button"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -41,7 +45,15 @@ export function PainPointsPanel({ stickies, onSelect }: PainPointsPanelProps) {
         Pain points
       </button>
       {open && (
-        <section id={panelId} aria-label="Pain points panel" className="pain-points-panel">
+        <section
+          id={panelId}
+          aria-labelledby={headingId}
+          className="pain-points-panel"
+          onKeyDown={focus.handleKeyDown}
+        >
+          <h2 id={headingId} ref={focus.heading} tabIndex={-1}>
+            Pain points
+          </h2>
           {hotspots.length === 0 && <p>No hotspots yet</p>}
           <ul aria-label="Pain points">
             {hotspots.map((hotspot) => (

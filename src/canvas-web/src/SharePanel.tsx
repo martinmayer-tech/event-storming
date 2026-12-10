@@ -7,6 +7,7 @@ import {
   type IssuedAgentToken,
   type ShareApi,
 } from "./shareApi";
+import { usePanelFocus } from "./usePanelFocus";
 
 export interface SharePanelProps {
   api: ShareApi;
@@ -180,6 +181,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
 /** Lists who can open the canvas. The owner also invites, withdraws, and removes. */
 export function SharePanel({ api }: SharePanelProps) {
   const [open, setOpen] = useState(false);
+  const focus = usePanelFocus(open, () => setOpen(false));
   const [access, setAccess] = useState<CanvasAccessList | null>(null);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<InviteRole>("editor");
@@ -225,11 +227,14 @@ export function SharePanel({ api }: SharePanelProps) {
 
   return (
     <section className="share-panel" aria-label="Sharing">
-      <button type="button" aria-expanded={open} onClick={toggle}>
+      <button ref={focus.toggle} type="button" aria-expanded={open} onClick={toggle}>
         Share
       </button>
       {open && (
-        <div className="share-body">
+        <div className="share-body" onKeyDown={focus.handleKeyDown}>
+          <h2 ref={focus.heading} tabIndex={-1}>
+            Sharing
+          </h2>
           {isOwner && (
             <form className="share-invite" onSubmit={handleInvite}>
               <label htmlFor="share-email">Email</label>

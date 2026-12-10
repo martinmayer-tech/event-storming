@@ -82,3 +82,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Dispatch: batch 1 runs U2 panel focus and U3 kind outlines in parallel (2026-12-10T19:25:40Z)
+- RED: U3 (2026-12-10T19:26:42Z)
+- RED: U2 (2026-12-10T19:26:47Z)
+- GREEN: U3 (2026-12-10T19:27:05Z)
+- GREEN: U2 (2026-12-10T19:27:22Z)
+- Done: U2 (code, primary, medium, 2026-12-10T19:27:47Z)
+- Tests run: REQ-003: canvas-web panel-focus, share-panel, history-panel, pain-points-panel, and edit-move-delete tests (2026-12-10T19:27:47Z)
