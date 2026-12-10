@@ -99,3 +99,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Verification: AC-1 and AC-2 verified with a timing script on real timers (2026-12-10T23:08:28Z)
+- Docs edit pass: subagent, 1 cycle, 12 edits across 8 docs, prose-check exit 0. Agent reworded component.yml and architecture-overview to match (2026-12-10T23:10:11Z)
