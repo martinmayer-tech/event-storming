@@ -56,3 +56,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Light track: the design and ADR-0028 carry the plan. US-001 holds three acceptance criteria (2026-12-10T22:16:09Z)
