@@ -98,3 +98,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Verification: AC-1 and AC-2 verified with a timing script on real timers (2026-12-10T23:08:28Z)
