@@ -80,3 +80,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: long-poll-docs (2026-12-10T23:03:21Z)
 - GREEN: long-poll-docs (2026-12-10T23:03:38Z)
 - Done: long-poll-docs (content, inline, none, 2026-12-10T23:03:38Z)
+- Baseline: 841 passed, 0 failed, 1 skipped (2026-12-10T23:04:25Z)
