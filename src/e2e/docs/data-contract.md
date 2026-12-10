@@ -50,7 +50,7 @@ In CI, the suite also runs the base commit on the same runner (ADR-0027). Frame 
 - The head median exceeds 110% of `frameTimeMs` in this file.
 - The head median exceeds 110% of the base median from the same runner.
 
-Sync latency keeps the stored check alone. With no base build, or when a base run throws, the stored check stands alone and the report names the reason.
+Sync latency keeps the stored check only. If no base build exists or a base run throws, frame time uses the stored check only. The report names the reason.
 
 Feature 0000006 adds 50 ms of injected delay per hop. After that change, the `syncLatencyMs` floor drops to 0 ms.
 
@@ -66,7 +66,7 @@ Feature 0000006 adds 50 ms of injected delay per hop. After that change, the `sy
 |-------|--------|
 | `PERF_UPDATE_BASELINE=1 pnpm perf:ci`, or `--update-baseline` | Writes the file with all five fields and skips the comparison |
 | `pnpm perf:ci` (default) | Reads the file and compares the two metrics through `compareToBaseline` |
-| `PERF_BASE_DIR=.perf-base pnpm perf:ci` | Reads the file, and adds the same-runner frame-time check through `applyPairedFrameGate` |
+| `PERF_BASE_DIR=.perf-base pnpm perf:ci` | Reads the file and adds the same-runner frame-time check through `applyPairedFrameGate` |
 | `pnpm perf:gpu` | Does not read or write the file |
 
 ## Change rules

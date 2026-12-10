@@ -19,11 +19,11 @@ ADR-0009 gates frame time against a value stored from one runner. Runner speed v
 ## Decision
 
 - CI checks out the PR base commit, or the previous main commit on a push, to `.perf-base`. It installs that tree on its own.
-- The CI config serves the base sync server on port 1241 and the base app on port 5181. It does so only when the environment holds `PERF_BASE_DIR`.
+- If the environment holds `PERF_BASE_DIR`, the CI config serves the base sync server on port 1241 and the base app on port 5181.
 - The suite interleaves head and base runs in the order head, base, base, head. It repeats that pattern to reach 9 runs of each.
 - The paired ratio is the head median divided by the base median.
 - Frame time fails only when the paired ratio exceeds 1.10 and the stored ratio also exceeds 1.10. The stored baseline stays a gate condition, so the north-star rule still holds.
-- If the base run throws, the gate falls back to the stored baseline alone. The report names the reason.
+- If no base build exists or the base run throws, the gate uses the stored baseline only. The report names the reason.
 - Sync latency keeps the stored-baseline gate from ADR-0009 and ADR-0010.
 
 ## Alternatives Considered

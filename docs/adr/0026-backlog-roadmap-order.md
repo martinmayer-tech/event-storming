@@ -27,7 +27,7 @@ The human extended the north star on 2026-12-10. The new goal clears the open ba
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | One feature for all three entries | One PR | Mixes CI, performance, and API changes in one review | Breaks the thin-slice rule from ADR-0001 |
-| Order by id only | No judgement needed | Same order as chosen | Gives no reason; the chosen order states one |
+| Order by id only | No judgement needed | Same order as chosen | Gives no reason. The chosen order states one. |
 | 0000018 first | Product risk first | A flaky gate can block its merge | CI stability helps every later merge |
 
 ## Consequences
