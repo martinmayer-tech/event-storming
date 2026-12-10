@@ -82,7 +82,7 @@
 ## Dependencies
 - Upstream: rows 0000001 to 0000006 and 0000014
 - Downstream: row 0000008 builds the MCP server on this API. Row 0000009 reads the actor kind and id.
-- Approved dependencies: `ws` 8.23.2 and `@types/ws`, for the event stream. Hocuspocus's socket layer serves only its own path.
+- Approved dependencies: `ws` 8.23.2 and `@types/ws` 8.18.2, for the event stream. Hocuspocus's socket layer serves only its own path.
 
 ## Active Skills
 None

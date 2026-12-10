@@ -55,12 +55,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T02:24:45Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T02:29:36Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `291` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `4` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
+- Version: ws 8.23.2 latest at registry.npmjs.org (released 2026-12-09T20:45Z, MIT) (2026-12-10T02:29:36Z)
+- Version: @types/ws 8.18.2 latest at registry.npmjs.org (2026-12-10T02:29:36Z)
+- Consistency check: clean after 1 fix (U9 dependency list) (2026-12-10T02:29:36Z)
+- Complete: P1 (2026-12-10T02:29:36Z)
