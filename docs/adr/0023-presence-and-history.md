@@ -1,7 +1,7 @@
 ---
 title: "ADR 0023: Presence and history"
 summary: "The sync server keeps a presence registry in memory and records each sticky change in a new canvas_history table. Names come from verified tokens only. Browsers get stateless pushes, and agents read two new REST routes and two MCP tools."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.9.0"
 ---
