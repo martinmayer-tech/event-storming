@@ -31,6 +31,7 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
     "list_stickies",
     {
       description: `List every sticky on the canvas, sorted by creation time. Returns { stickies }. ${UNTRUSTED}`,
+      annotations: { readOnlyHint: true, openWorldHint: false },
       inputSchema: {},
     },
     () =>
@@ -43,6 +44,7 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
     "get_sticky",
     {
       description: `Read one sticky by its id. ${UNTRUSTED}`,
+      annotations: { readOnlyHint: true, openWorldHint: false },
       inputSchema: { id: stickyIdSchema },
     },
     ({ id }) =>
@@ -53,7 +55,8 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
     "add_sticky",
     {
       description:
-        "Add a sticky at canvas position x, y. The kind defaults to domain-event. Returns the new sticky with its id.",
+        `Add a sticky at canvas position x, y. The kind defaults to domain-event. Returns the new sticky with its id. ${UNTRUSTED}`,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       inputSchema: {
         text: stickyTextSchema,
         kind: stickyKindSchema.optional(),
@@ -69,7 +72,8 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
     "update_sticky",
     {
       description:
-        "Edit, move, or re-kind one sticky. Give its id and at least one of text, kind, x, or y. Returns the sticky after the edit.",
+        `Edit, move, or re-kind one sticky. Give its id and at least one of text, kind, x, or y. Returns the sticky after the edit. ${UNTRUSTED}`,
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
       inputSchema: updateInput,
     },
     ({ id, ...patch }) =>
@@ -84,6 +88,7 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
     "delete_sticky",
     {
       description: "Delete one sticky by its id. Returns { deleted: true, id }.",
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
       inputSchema: { id: stickyIdSchema },
     },
     ({ id }) =>

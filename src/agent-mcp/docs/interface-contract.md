@@ -25,9 +25,9 @@ version: "0.8.0"
 
 | Variable | Default | Rule |
 |----------|---------|------|
-| `EVENT_STORMING_URL` | `http://localhost:1234` | An `http` or `https` URL. `parseConfig` drops trailing slashes. |
+| `EVENT_STORMING_URL` | `http://localhost:1234` | An `https` URL, or an `http` URL to `localhost`, `127.0.0.1`, or `[::1]`. `parseConfig` drops trailing slashes. |
 | `EVENT_STORMING_CANVAS` | none, required | Matches `^[a-z0-9-]{1,64}$`. An empty value counts as missing. |
-| `EVENT_STORMING_TOKEN` | none, required | 1 to 8,192 characters. An empty value counts as missing. |
+| `EVENT_STORMING_TOKEN` | none, required | 1 to 8,192 visible ASCII characters, with no space. An empty value counts as missing. |
 
 A failure message reads `{variable} is missing` or `{variable} is invalid`. It never holds the value.
 

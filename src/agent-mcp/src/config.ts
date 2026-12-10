@@ -25,9 +25,20 @@ export class ConfigError extends Error {
   }
 }
 
-const urlSchema = z.url({ protocol: /^https?$/ });
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"]);
+/** The token travels in a header, so it must be visible ASCII with no space (security finding S-004). */
+const TOKEN_PATTERN = /^[\x21-\x7e]+$/;
+
+// Plain http sends the token in clear text, so it is allowed only to a loopback host (security finding S-002).
+const urlSchema = z
+  .url({ protocol: /^https?$/ })
+  .refine((value) => {
+    if (!URL.canParse(value)) return false;
+    const url = new URL(value);
+    return url.protocol === "https:" || LOOPBACK_HOSTS.has(url.hostname);
+  });
 const canvasSchema = z.string().regex(CANVAS_PATTERN);
-const tokenSchema = z.string().min(1).max(MAX_TOKEN_LENGTH);
+const tokenSchema = z.string().min(1).max(MAX_TOKEN_LENGTH).regex(TOKEN_PATTERN);
 
 type Env = Record<string, string | undefined>;
 

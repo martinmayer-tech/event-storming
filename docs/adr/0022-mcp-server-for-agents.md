@@ -36,9 +36,9 @@ The P0 spike found these facts:
 
 ### Configuration
 
-- `EVENT_STORMING_URL` names the sync server, with the default `http://localhost:1234`.
+- `EVENT_STORMING_URL` names the sync server, with the default `http://localhost:1234`. Plain `http` works only to a loopback host, so the token never crosses a network in clear text.
 - `EVENT_STORMING_CANVAS` names one canvas and must match `^[a-z0-9-]{1,64}$`.
-- `EVENT_STORMING_TOKEN` holds the agent or OIDC token.
+- `EVENT_STORMING_TOKEN` holds the agent or OIDC token. It must be visible ASCII with no space, because it travels in a header.
 - A missing or bad value stops the process with exit code 1. The stderr line names the variable, never the value.
 - One process serves one canvas.
 
@@ -125,7 +125,7 @@ Canvas binding:
 - An agent must poll `get_changes`, as no push reaches the host.
 
 **Risks:**
-- Prompt-injected sticky text can steer an agent. Tool descriptions mark sticky text as untrusted data.
+- Prompt-injected sticky text can steer an agent. Tool descriptions mark sticky text as untrusted data. MCP hints mark the read-only and destructive tools, so a host can ask before a destructive call.
 - A stray write to stdout breaks the protocol. A test checks every stdout line.
 - The tool schemas can drift from `openapi.yaml`. Integration tests run every tool against a real sync server.
 

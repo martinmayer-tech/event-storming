@@ -130,4 +130,26 @@ describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
     expect(add.properties.kind?.enum).toHaveLength(8);
     expect([...add.required].sort()).toEqual(["text", "x", "y"]);
   });
+
+  it("security finding S-001: every tool carries hints, and each tool that returns canvas text warns of it", async () => {
+    const mcp = await h.link({ canvas: h.fresh("hints"), token: "unused" });
+    const { tools } = await mcp.client.listTools();
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    const readOnly = ["list_stickies", "get_sticky", "export_canvas", "get_changes"];
+    const destructive = ["delete_sticky", "update_sticky", "import_canvas"];
+    const writes = ["add_sticky"];
+    expect(byName.size).toBe(8);
+    for (const name of readOnly) {
+      expect(byName.get(name)?.annotations, name).toMatchObject({ readOnlyHint: true, openWorldHint: false });
+    }
+    for (const name of destructive) {
+      expect(byName.get(name)?.annotations, name).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    }
+    for (const name of writes) {
+      expect(byName.get(name)?.annotations, name).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+    }
+    for (const name of [...readOnly, "add_sticky", "update_sticky"]) {
+      expect(byName.get(name)?.description, name).toMatch(/untrusted/i);
+    }
+  });
 });

@@ -17,6 +17,7 @@ export function registerGetChanges(server: McpServer, ctx: ToolContext, feed: Ch
         "Pass the returned cursor as `after` in the next call. With no change and a `waitMs`, the call waits " +
         "for the next change. When gap reads true, some changes were missed, so call list_stickies to resync. " +
         UNTRUSTED,
+      annotations: { readOnlyHint: true, openWorldHint: false },
       inputSchema: {
         after: z.number().int().min(0).optional().describe("Return events with a sequence above this. Defaults to 0."),
         waitMs: z

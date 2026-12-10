@@ -57,6 +57,12 @@ function runMain(env: Record<string, string>): Promise<Exit> {
 }
 
 describe("req-001-mcp-sticky-tools: config", () => {
+  it("security finding S-002: allows http only for a loopback host", () => {
+    for (const url of ["http://localhost:1234", "http://127.0.0.1:1234", "http://[::1]:1234"]) {
+      expect(parseConfig({ EVENT_STORMING_URL: url, EVENT_STORMING_CANVAS: "a", EVENT_STORMING_TOKEN: TOKEN }).url).toBe(url);
+    }
+  });
+
   it("reads the three variables and defaults the URL to http://localhost:1234", () => {
     expect(parseConfig({ EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: TOKEN })).toEqual({
       url: "http://localhost:1234",
@@ -90,6 +96,12 @@ describe("req-001-mcp-sticky-tools: config", () => {
       { EVENT_STORMING_URL: "not a url", EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: TOKEN },
       "EVENT_STORMING_URL is invalid",
     ],
+    [
+      { EVENT_STORMING_URL: "http://es.example.com", EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: TOKEN },
+      "EVENT_STORMING_URL is invalid",
+    ],
+    [{ EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: "esa_bad\nvalue" }, "EVENT_STORMING_TOKEN is invalid"],
+    [{ EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: "esa_bad value" }, "EVENT_STORMING_TOKEN is invalid"],
   ])("refuses %j with a message that names the variable only", (env, message) => {
     const error = configError(env);
     expect(error.message).toBe(message);

@@ -132,3 +132,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P3 dispatched: verification, the security review, and the docs edit pass in parallel. The clean clone runs in the background (2026-12-10T04:56:07Z)
 - Docs edit pass: 19 changed docs, 6 edits in 4 files, 2 wrong facts fixed, 1 cycle, prose-check exit 0 (2026-12-10T04:58:04Z)
 - Clean clone: 633 passed, 1 skipped, 0 failed on 738700e (2026-12-10T04:59:04Z)
+- RED: U1 (2026-12-10T05:06:21Z)
+- GREEN: U1 (2026-12-10T05:06:58Z)
+- Done: U1 (code, primary, low, 2026-12-10T05:07:55Z)
+- Rework: REQ-001 (U1): the config refuses remote http and malformed tokens, and every tool carries MCP hints (security findings S-001, S-002, S-004) (2026-12-10T05:07:55Z)
+- Tests run: REQ-001: agent-mcp suite 62 passed, agent-mcp.spec.ts passed (2026-12-10T05:07:55Z)

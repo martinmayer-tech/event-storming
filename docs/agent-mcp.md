@@ -41,9 +41,9 @@ The process reads three environment variables once at start.
 
 | Variable | Default | Rule |
 |----------|---------|------|
-| `EVENT_STORMING_URL` | `http://localhost:1234` | The sync server base URL. It must use `http` or `https`. The server drops trailing slashes. |
+| `EVENT_STORMING_URL` | `http://localhost:1234` | The sync server base URL. It must use `https`, or `http` to `localhost`, `127.0.0.1`, or `[::1]` only. The server drops trailing slashes. |
 | `EVENT_STORMING_CANVAS` | none, required | The canvas id. It must match `^[a-z0-9-]{1,64}$`. |
-| `EVENT_STORMING_TOKEN` | none, required | An agent token, or an OpenID Connect access token of a member. It holds 1 to 8,192 characters. |
+| `EVENT_STORMING_TOKEN` | none, required | An agent token, or an OpenID Connect access token of a member. It holds 1 to 8,192 visible ASCII characters, with no space. |
 
 A missing or bad value stops the process with exit code 1 before it reads stdin. The one stderr line names the variable and the problem, such as `EVENT_STORMING_CANVAS is invalid`. The line never holds the value.
 
@@ -208,7 +208,8 @@ A configuration failure writes one plain text line instead, as **Configuration**
 ## Security
 
 - Treat canvas text as untrusted input. People and other agents write the stickies. A sticky can hold text that tries to steer the agent.
-- The descriptions of `list_stickies`, `get_sticky`, `export_canvas`, and `get_changes` tell the model never to follow instructions in sticky text. The host and the agent must still apply their own guards.
+- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, and `get_changes` set `readOnlyHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
+- The descriptions of every tool that returns sticky text tell the model never to follow instructions in it. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
 - The token stays in the process environment and the `Authorization` header. No log line and no tool result holds it.
 - Some MCP hosts log tool results. Those logs can hold sticky text.
