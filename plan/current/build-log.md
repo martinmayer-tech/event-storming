@@ -101,3 +101,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-10T02:39:57Z)
 - Done: U3 (code, primary, medium, 2026-12-10T02:43:49Z)
 - Tests run: REQ-004: src/sync-server/test/update-check.test.ts, check p95 0.025 to 0.052 ms at 2,001 stickies (sync-server suite 155 passed, 1 skipped) (2026-12-10T02:43:49Z)
+- RED: U4 (2026-12-10T02:46:33Z)
+- GREEN: U4 (2026-12-10T02:47:43Z)
+- Done: U4 (code, primary, medium, 2026-12-10T02:49:39Z)
+- Tests run: REQ-001: src/sync-server/test/agent-api.test.ts, 20 passed (sync-server suite 175 passed, 1 skipped) (2026-12-10T02:49:39Z)

@@ -6,7 +6,12 @@ import {
   type AccessStore,
   type Role,
 } from "./access";
-import { createApiHandler } from "./api";
+import {
+  createMemoryAgentTokenStore,
+  createPostgresAgentTokenStore,
+  type AgentTokenStore,
+} from "./agentTokens";
+import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createPostgresStorage } from "./storage";
 import { createUpdateCheck } from "./updateCheck";
@@ -24,6 +29,22 @@ export {
   type RemoveMemberResult,
   type Role,
 } from "./access";
+export {
+  AGENT_TOKEN_PATTERN,
+  AgentTokenError,
+  createMemoryAgentTokenStore,
+  createPostgresAgentTokenStore,
+  type AgentToken,
+  type AgentTokenRole,
+  type AgentTokenStore,
+} from "./agentTokens";
+export {
+  agentSubject,
+  type AgentCaller,
+  type Caller,
+  type CallerResolver,
+  type HumanCaller,
+} from "./api";
 export {
   createTokenVerifier,
   InvalidTokenError,
@@ -50,24 +71,43 @@ export interface SyncServerOptions {
   allowedOrigins: string[];
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
   accessStore?: AccessStore;
+  /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
+  agentTokenStore?: AgentTokenStore;
 }
+
+/** Hears every closeConnections call, such as a token revocation or a member removal. */
+export type ConnectionsClosedListener = (canvasId: string, subject: string) => void;
 
 export interface SyncServer {
   port: number;
   url: string;
   /** The membership store the server checks on every connection. */
   accessStore: AccessStore;
+  /** The agent token store the server checks on every agent call (ADR-0019). */
+  agentTokens: AgentTokenStore;
+  /** Turns a bearer token into a human or agent caller for one canvas. */
+  resolveCaller: CallerResolver;
   /**
    * Closes every open connection of `subject` on `canvasId` at once, so the client reconnects
    * and meets its new role or a refusal. Returns the number of connections closed.
    */
   closeConnections: (canvasId: string, subject: string) => number;
+  /**
+   * Calls `listener` on every closeConnections call, so other connection kinds such as event
+   * streams close on the same signal. Returns a function that removes the listener.
+   */
+  onConnectionsClosed: (listener: ConnectionsClosedListener) => () => void;
   stop: () => Promise<void>;
 }
 
 /** The context `onAuthenticate` hands to every later hook of a connection. */
 export interface ConnectionContext {
+  /** A person signed in through OIDC, or an agent token. */
+  kind: "human" | "agent";
+  /** The OIDC subject, or `agent:{tokenId}` for an agent token. */
   subject: string;
+  /** Set for an agent token only. */
+  tokenId?: string;
   role: Role;
   expiresAt: number;
   /** The access version read before the role lookup. */
@@ -132,6 +172,19 @@ interface TrackedConnection {
   timer?: NodeJS.Timeout;
 }
 
+/**
+ * Calls `onExpiry` at `expiresAt`. A wait past the setTimeout limit runs in steps, since an
+ * agent token lives for up to 365 days.
+ */
+function scheduleExpiry(entry: TrackedConnection, expiresAt: number, onExpiry: () => void): void {
+  const remaining = Math.max(expiresAt - Date.now(), 0);
+  if (remaining > MAX_TIMER_MS) {
+    entry.timer = setTimeout(() => scheduleExpiry(entry, expiresAt, onExpiry), MAX_TIMER_MS);
+    return;
+  }
+  entry.timer = setTimeout(onExpiry, remaining);
+}
+
 export async function createSyncServer(options: SyncServerOptions): Promise<SyncServer> {
   const log = options.logger ?? stdoutLogger;
   const { verifier } = options.auth;
@@ -148,6 +201,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     (storage
       ? createPostgresAccessStore({ pool: storage.pool, log })
       : createMemoryAccessStore({ log }));
+  const agentTokens =
+    options.agentTokenStore ??
+    (storage
+      ? createPostgresAgentTokenStore({ pool: storage.pool, log })
+      : createMemoryAgentTokenStore({ log }));
+  const resolveCaller = createCallerResolver({ verifier, agentTokens, log });
 
   const tracked = new Set<TrackedConnection>();
   // The update check on a shadow document per loaded canvas (REQ-004, ADR-0020).
@@ -175,6 +234,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   const accessVersion = (canvasId: string, subject: string) =>
     accessVersions.get(accessKey(canvasId, subject)) ?? 0;
 
+  const closeListeners = new Set<ConnectionsClosedListener>();
+
   function closeConnections(canvasId: string, subject: string): number {
     const key = accessKey(canvasId, subject);
     accessVersions.set(key, (accessVersions.get(key) ?? 0) + 1);
@@ -185,7 +246,20 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       closeTracked(entry, "access-changed");
       closed += 1;
     }
+    for (const listener of closeListeners) {
+      try {
+        listener(canvasId, subject);
+      } catch {
+        // One failing listener must not keep the others from closing their connections.
+        log({ event: "close-listener-error", canvasId });
+      }
+    }
     return closed;
+  }
+
+  function onConnectionsClosed(listener: ConnectionsClosedListener): () => void {
+    closeListeners.add(listener);
+    return () => closeListeners.delete(listener);
   }
 
   // Handlers run in order; the first that answers ends the request.
@@ -194,7 +268,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     // The sharing API under /api (REQ-004, ADR-0015).
     createApiHandler({
       accessStore,
-      verifier,
+      agentTokens,
+      resolveCaller,
       allowedOrigins,
       isAllowedOrigin,
       closeConnections,
@@ -233,18 +308,44 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       token,
       connectionConfig,
     }): Promise<ConnectionContext> {
-      let verified;
+      let caller;
       try {
-        verified = await verifier.verify(token);
+        caller = await resolveCaller(token, documentName);
       } catch (error) {
         if (!(error instanceof InvalidTokenError)) {
-          log({ event: "auth-error", canvasId: documentName, socketId });
+          // The agent token store has logged the storage-error code.
+          log({ event: "rejected", canvasId: documentName, reason: "storage-error", socketId });
+          throw { reason: "storage-error" };
         }
         // Never log the token: the reason alone names the refusal.
         log({ event: "rejected", canvasId: documentName, reason: "invalid-token", socketId });
         throw { reason: "invalid-token" };
       }
 
+      if (caller.kind === "agent") {
+        // A revocation that lands between the token check and this read bumped the version
+        // already. Check the token once more, so that case refuses here.
+        const agentVersion = accessVersion(documentName, caller.subject);
+        try {
+          await resolveCaller(token, documentName);
+        } catch (error) {
+          const reason = error instanceof InvalidTokenError ? "invalid-token" : "storage-error";
+          log({ event: "rejected", canvasId: documentName, reason, socketId });
+          throw { reason };
+        }
+        // Hocuspocus drops every document update from a read-only connection.
+        connectionConfig.readOnly = caller.role === "viewer";
+        return {
+          kind: "agent",
+          subject: caller.subject,
+          tokenId: caller.tokenId,
+          role: caller.role,
+          expiresAt: caller.expiresAt,
+          accessVersion: agentVersion,
+        };
+      }
+
+      const verified = caller.verified;
       const versionBefore = accessVersion(documentName, verified.subject);
       let role: Role | null;
       try {
@@ -267,6 +368,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       // Hocuspocus drops every document update from a read-only connection.
       connectionConfig.readOnly = role === "viewer";
       return {
+        kind: "human",
         subject: verified.subject,
         role,
         expiresAt: verified.expiresAt,
@@ -278,13 +380,10 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       const entry: TrackedConnection = { canvasId: documentName, subject, connection };
       tracked.add(entry);
       connection.onClose(() => release(entry));
-      entry.timer = setTimeout(
-        () => {
-          log({ event: "token-expired", canvasId: documentName, subject, socketId });
-          closeTracked(entry, "token-expired");
-        },
-        Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMER_MS),
-      );
+      scheduleExpiry(entry, expiresAt, () => {
+        log({ event: "token-expired", canvasId: documentName, subject, socketId });
+        closeTracked(entry, "token-expired");
+      });
       if (accessVersion(documentName, subject) !== (context as ConnectionContext).accessVersion) {
         // Access changed while the role lookup ran: the role may be stale.
         log({ event: "connection-closed", canvasId: documentName, subject, reason: "access-changed" });
@@ -321,7 +420,10 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     port,
     url: `ws://127.0.0.1:${port}`,
     accessStore,
+    agentTokens,
+    resolveCaller,
     closeConnections,
+    onConnectionsClosed,
     async stop() {
       for (const entry of tracked) release(entry);
       // destroy() stores every loaded document, so close the pool afterwards.

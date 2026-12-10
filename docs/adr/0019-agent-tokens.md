@@ -79,6 +79,13 @@ The spike showed that `onAuthenticate` can tell an `esa_` token from a JWT by it
 - An owner pastes a secret into a shared place. The 90-day default expiry and revocation limit the harm.
 - A caller guesses tokens. 256 random bits make a guess impractical, and each guess costs a request.
 
+## Implementation notes
+
+- `onAuthenticate` checks an agent token again after it reads the access version. A revocation during the first check then still closes the connection.
+- The expiry timer runs in steps of the `setTimeout` maximum. A single capped timer would close a 90-day connection after about 24.8 days.
+- An agent token on the `/members` and `/invites` routes gets 403 `not-member`. Agents never manage sharing.
+- The new routes answer a malformed canvas id, token id, or body with 400 `invalid-body`. The sharing routes keep their earlier codes.
+
 ## Related ADRs
 
 - ADR-0013 - depends-on
