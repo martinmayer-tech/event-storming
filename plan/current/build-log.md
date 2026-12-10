@@ -102,3 +102,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001, REQ-002, REQ-004: canvas-web canvas-view-keys, keyboard-move, viewport, technology-note, and zoom-controls tests, 207 passed (2026-12-10T19:44:13Z)
 - Deviation: U1 makes the sticky layer a Pixi render group, because the outlines alone raised the frame-time ratio to 1.188. ADR-0025 records it. (2026-12-10T19:44:13Z)
 - Deviation: U1 keeps a copy of ZOOM_STEP in StickyScene, because nine test files mock StickyScene (2026-12-10T19:44:13Z)
+- Dispatch: batch 3 runs U4 e2e checks and U5 living docs in parallel (2026-12-10T19:44:14Z)
