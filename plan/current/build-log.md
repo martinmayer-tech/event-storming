@@ -35,3 +35,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean-clone pnpm test started on abe69fd, output in the scratchpad baseline-0011.log (2026-12-10T19:15:27Z)
