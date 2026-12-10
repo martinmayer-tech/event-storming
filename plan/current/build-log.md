@@ -26,13 +26,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T19:15:17Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T19:19:16Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `239` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: clean-clone pnpm test started on abe69fd, output in the scratchpad baseline-0011.log (2026-12-10T19:15:27Z)
+- Backlog: left 0000015, 0000018, and 0000019 open, because none serves keyboard, axe-core, or kind cues (2026-12-10T19:19:10Z)
+- P0 exchange (pan): Q: how does a keyboard user pan? / A: arrow keys on a focusable Canvas view region, with plus, minus, and zero for zoom. [source: agent] (2026-12-10T19:19:10Z)
+- P0 exchange (move): Q: how does a keyboard user move a sticky? / A: a Move button per sticky in the Stickies list, then arrow keys, with a live region. [source: agent] (2026-12-10T19:19:10Z)
+- P0 exchange (colour): Q: what cue beyond colour tells kinds apart when labels hide? / A: one outline shape per kind, at every zoom and in the legend. [source: agent] (2026-12-10T19:19:10Z)
+- P0 exchange (library): Q: which axe-core binding? / A: @axe-core/playwright 4.14.1, MPL-2.0, as a test-only dependency of e2e. [source: agent] (2026-12-10T19:19:10Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.11.0, with additive browser behaviour and no API change. [source: p0-start-version-bump] (2026-12-10T19:19:10Z)
+- Scope Lock (happy path): a keyboard user pans to a sticky, nudges it 3 steps right, and another browser sees the move. [source: agent] (2026-12-10T19:19:10Z)
+- Scope Lock (first-run path): an empty canvas passes axe-core, and Tab reaches the Canvas view and the sticky form. [source: agent] (2026-12-10T19:19:10Z)
+- Scope Lock (error path): a viewer gets no Move control, and arrow keys on the view still pan. [source: agent] (2026-12-10T19:19:10Z)
+- Scope Lock (cross-session continuity): a keyboard move persists like a drag, and shapes need no stored data. [source: agent] (2026-12-10T19:19:10Z)
+- Baseline: clean clone passed 792 and skipped 1, with no failed suite (2026-12-10T19:19:16Z)
+- Complete: P0 (2026-12-10T19:19:16Z)
