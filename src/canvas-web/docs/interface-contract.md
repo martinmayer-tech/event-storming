@@ -77,7 +77,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Edit button | button, accessible name "Edit {kind name}: {text}" | Opens the edit form in its item. One form opens at a time. Carries `aria-expanded`. |
 | Delete button | button, accessible name "Delete {kind name}: {text}" | Calls `deleteSticky`. Focus moves to the "Edit" button of the next item, or to the "Sticky text" box when no item follows. |
 | Edit form | role `form`, label "Edit sticky" | Fields "Text" (up to 500 characters), "Kind" (the kinds of the current phase plus the kind of the sticky), "Technology note" (a textarea of up to 500 characters), "X", and "Y" (number inputs), then "Save" and "Cancel". The fields start with the values of the sticky, and "Text" takes focus. |
-| Save | button in the edit form | Disabled while "X" or "Y" holds no finite number. Calls `updateSticky` with the fields changed since the form opened. An emptied note goes over as "", which clears it. Save then closes the form, and returns focus to the "Edit" button. |
+| Save | button in the edit form | Disabled while "X" or "Y" holds no finite number. Calls `updateSticky` with the fields changed since the form opened. Save sends an emptied note as "", which clears it. Save then closes the form, and returns focus to the "Edit" button. |
 | Cancel | button in the edit form | Closes the form, writes nothing, and returns focus to the "Edit" button |
 | Canvas file group | role `group`, label "Canvas file" | The two buttons, the hidden file input, and the message line |
 | Export JSON | button "Export JSON" | Downloads `{canvasId}.json` with the canvas as JSON. Writes nothing to the document. |
@@ -191,7 +191,7 @@ The owner also sees an **Agents** section (ADR-0019). A member who is not the ow
 The phase, the pain points panel, and the technology note follow ADR-0024.
 
 - `usePhase(doc)` reads `phaseOf` and follows each document update. It never creates the `canvas` root.
-- `PHASE_KINDS` of the phase sets the palette, the legend, and the edit form kinds. The phase guides only. A sticky of another kind still renders, lists, and stays editable, and keeps its kind on save.
+- `PHASE_KINDS` of the phase sets the palette, the legend, and the edit form kinds. The phase blocks no kind. A sticky of another kind still renders, lists, and stays editable, and keeps its kind on save.
 - The "Pain points" button opens a section labelled "Pain points panel". Its list "Pain points" holds a button per hotspot, sorted by `y`, then `x`, then `id`.
 - A hotspot with blank text reads "Untitled hotspot". With no hotspot, the panel reads "No hotspots yet".
 - A hotspot button calls `SceneNavigation.centreOnSticky(id)`. The view centres on the sticky at the current zoom.

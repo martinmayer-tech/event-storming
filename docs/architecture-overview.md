@@ -4,7 +4,7 @@
 
 ## System Summary
 
-Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators sign in and edit stickies of eight kinds on a shared canvas. Every browser sees each change at once. Each canvas shows who is present and keeps a history. Agents use a token-based API.
+Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators sign in and edit stickies of eight kinds on a shared canvas. Every browser sees each change. Each canvas shows who is present and keeps a history. Agents use a token-based API.
 
 ## Components
 
@@ -116,10 +116,10 @@ flowchart LR
 
 ## Runtime
 
-- Docker Compose runs `postgres`, `keycloak` on port 8080, `sync-server` on port 1234, and `canvas-web` on port 5173, bound to `127.0.0.1` only.
+- Docker Compose runs `postgres`, `keycloak` on port 8080, `sync-server` on port 1234, and `canvas-web` on port 5173, bound to `127.0.0.1`.
 - Health checks order the start-up.
 - CI runs lint, type checks, Vitest, `pnpm audit`, Playwright, and a Compose restart check.
 
 ## Key Architectural Decisions
 
-`docs/decisions-index.md` lists every ADR with its status. ADR-0003 fixes document ownership. ADR-0011 fixes storage. ADR-0013 to ADR-0015 cover access, ADR-0016 to ADR-0018 offline editing, ADR-0019 to ADR-0022 agents, ADR-0023 presence and history, and ADR-0024 phases and notes.
+`docs/decisions-index.md` lists every ADR with its status. ADR-0003 fixes document ownership. ADR-0011 fixes storage. ADR-0013 to ADR-0015 cover access. ADR-0016 to ADR-0018 cover offline editing. ADR-0019 to ADR-0022 cover agents. ADR-0023 covers presence and history. ADR-0024 covers phases and notes.
