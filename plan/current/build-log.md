@@ -122,14 +122,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T18:48:35Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T19:02:55Z` |
+| Wall clock | `14` |
+| Wall clock (s) | `860` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Checks: no new library, lint clean, typecheck clean in 5 packages, build clean, archetype gates none installed (2026-12-10T18:48:58Z)
 - Baseline check: no new failing suite against the P2 full run (2026-12-10T18:48:58Z)
@@ -141,3 +141,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-005 (P3-security): get_changes warned about sticky text only, so notes reached the model unmarked (S-001) (2026-12-10T18:54:13Z)
 - Rework: REQ-004 (P3-security): a cleared note left the stream as empty changes, so agents kept the old note (S-002) (2026-12-10T18:54:13Z)
 - Deferred: S-003 body cap for escaped JSON goes to backlog 0000019 (2026-12-10T18:54:13Z)
+- Tests run: full suite: 792 passed, 0 failed, 1 skipped in a clean clone after the P3 fix (2026-12-10T19:02:54Z)
+- Accepted: 15 criteria verified, 1 clause not-verifiable, and no critical or high finding (2026-12-10T19:02:55Z)
+- Complete: P3 (2026-12-10T19:02:55Z)
