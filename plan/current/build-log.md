@@ -90,3 +90,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, primary, medium, 2026-12-10T05:39:18Z)
 - Tests run: REQ-003: src/sync-server/test/history.test.ts, src/sync-server/test/history-store.test.ts, src/sync-server/test/storage.test.ts (2026-12-10T05:39:18Z)
 - Deviation: U1 adds an agent name fallback, a history-push-failed log, and a re-append on a lost merge. ADR-0023 build notes record them (2026-12-10T05:39:18Z)
+- Dispatch: batch 2 runs U3 routes, U4 browser panels, and U5 MCP tools in parallel (2026-12-10T05:39:46Z)
