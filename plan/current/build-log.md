@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T22:38:27Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T22:39:03Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `36` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -40,3 +40,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: clean-clone test with PostgreSQL and --no-bail started, output in the scratchpad baseline-0000019.txt (2026-12-10T22:39:02Z)
 - Run speed: standard (2026-12-10T22:39:02Z)
 - Design confirmed: agent. Version 0.13.0 (2026-12-10T22:39:02Z)
+- Complete: P0 (2026-12-10T22:39:03Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T22:39:03Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
