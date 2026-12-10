@@ -43,7 +43,7 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
 
 const EVENTS_PATH = /^\/api\/v1\/canvases\/([^/]*)\/events$/;
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
-const PATCH_FIELDS = ["text", "kind", "x", "y"] as const;
+const PATCH_FIELDS = ["text", "kind", "note", "x", "y"] as const;
 
 const STATUS_TEXT: Record<number, string> = {
   400: "Bad Request",

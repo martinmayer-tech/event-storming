@@ -335,6 +335,29 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
       });
     });
 
+    it("REQ-004: a note-only edit sends sticky.updated with the note (ADR-0024)", async () => {
+      const canvasId = fresh("note-edit");
+      await claim(canvasId);
+      const reader = await issue(canvasId, "viewer");
+      const stream = await openStream(canvasId, { token: reader.token, via: "header" });
+      await stream.next((m) => m.type === "snapshot");
+
+      const ownerToken = await keys.sign(owner);
+      const created = (await (
+        await call("POST", `/api/v1/canvases/${canvasId}/stickies`, ownerToken, { text: "a", x: 0, y: 0 })
+      ).json()) as Sticky;
+      await stream.next((m) => m.type === "sticky.added");
+
+      await call("PATCH", `/api/v1/canvases/${canvasId}/stickies/${created.id}`, ownerToken, { note: "Runs on Kafka" });
+      const noted = await stream.next((m) => m.type === "sticky.updated");
+      expect(noted.message).toEqual({
+        type: "sticky.updated",
+        stickyId: created.id,
+        changes: { note: "Runs on Kafka" },
+        actor: { kind: "human", id: owner.sub },
+      });
+    });
+
     it("AC-2: a change reaches the stream with p95 below 200 ms over 100 writes from a browser and a REST agent", async () => {
       const canvasId = fresh("latency");
       await claim(canvasId);
