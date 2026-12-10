@@ -26,7 +26,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 12 | 0000010-pain-points-tech-notes | Hotspots, phases, and tech notes | Hotspots record pain points. Technology notes attach to elements. Canvases follow EventStorming phases. | shipped | [#12](https://github.com/martinmayer-tech/event-storming/pull/12) |
 | 13 | 0000011-accessibility | Accessibility | Keyboard covers every canvas action. axe-core reports zero serious or critical WCAG 2.2 AA issues. | shipped | [#13](https://github.com/martinmayer-tech/event-storming/pull/13) |
 | 14 | 0000015-same-runner-frame-time-gate | Same-runner frame-time gate | The Performance gate builds `origin/main` and the PR head on one runner and gates on their frame-time ratio, so a slow runner does not fail a good build. | shipped | [#15](https://github.com/martinmayer-tech/event-storming/pull/15) |
-| 15 | 0000018-bounded-history-writes | Bounded history writes | The history recorder coalesces drag merges, caps its queue per canvas, and batches the cap delete, so memory stays bounded when PostgreSQL lags. | active | - |
+| 15 | 0000018-bounded-history-writes | Bounded history writes | The history recorder coalesces drag merges, caps its queue per canvas, and batches the cap delete, so memory stays bounded when PostgreSQL lags. | shipped | [#16](https://github.com/martinmayer-tech/event-storming/pull/16) |
 | 16 | 0000019-sticky-body-cap | Sticky body cap for escaped JSON | A sticky with full text and a full note posted as escaped JSON fits the sticky route body cap. | planned | - |
 | 17 | 0000020-long-poll-early-wake | Long poll waits the full waitMs | The `get_changes` long poll never returns before `waitMs`, so its test passes on every run. | planned | - |
 
@@ -68,3 +68,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-10T22:14:25Z: 0000015-same-runner-frame-time-gate set to shipped (PR 15 squashed into main).
 - 2026-12-10T22:14:30Z: 0000018-bounded-history-writes set to active (first planned row).
 - 2026-12-10T22:25:05Z: 0000020-long-poll-early-wake added as planned at order 17 (backlog entry filed in 0000018 P2. The goal clears the full open backlog).
+- 2026-12-10T22:38:09Z: 0000018-bounded-history-writes set to shipped (PR 16 squashed into main).

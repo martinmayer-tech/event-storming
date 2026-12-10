@@ -2,7 +2,7 @@
 
 **Feature:** Bounded history writes
 **Version:** 0.12.0
-**PR:** pending
+**PR:** [#16](https://github.com/martinmayer-tech/event-storming/pull/16)
 
 ## What changed
 
