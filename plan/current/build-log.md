@@ -81,3 +81,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: clean clone passed 762, skipped 62 (sync-server PostgreSQL tests with no database), no failed suite (2026-12-10T21:47:53Z)
 - GREEN: U2 (2026-12-10T21:49:38Z)
 - Tests run: REQ-002: perf/report.test.ts and the e2e Vitest set, 44 passed (2026-12-10T21:49:40Z)
+- Rework: REQ-002 (U2): a string replace put two URIs in one realm redirect entry, and Keycloak refused to start (2026-12-10T21:51:57Z)
