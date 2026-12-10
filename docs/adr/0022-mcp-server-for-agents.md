@@ -1,7 +1,7 @@
 ---
 title: "ADR 0022: MCP server for agents"
 summary: "A new agent-mcp component serves 8 MCP tools over stdio with the official SDK 1.32.2. It wraps the 0.7.0 agent REST API and event stream for one canvas per process, and a get_changes tool reads a bounded change buffer."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.8.0"
 ---

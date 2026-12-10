@@ -140,3 +140,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 638 passed, 0 failed, 1 skipped (2026-12-10T05:11:42Z)
 - Acceptance: the agent accepts 0000008, with 12 of 12 criteria verified and no open critical or high finding (2026-12-10T05:11:43Z)
 - Complete: P3 (2026-12-10T05:11:43Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T05:11:48Z` |
+| End | `2026-12-10T05:12:00Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `12` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 2. U2 used a free-text error, and P3 reworked the config and tool hints for S-001, S-002, and S-004 (2026-12-10T05:12:00Z)
+- Complete: P4 (2026-12-10T05:12:00Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `50` |
+| Total wall clock (s) | `3004` |
+| Total agents spawned | `11` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `3` |
+| Primary tier agent calls | `11` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |
