@@ -27,7 +27,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 13 | 0000011-accessibility | Accessibility | Keyboard covers every canvas action. axe-core reports zero serious or critical WCAG 2.2 AA issues. | shipped | [#13](https://github.com/martinmayer-tech/event-storming/pull/13) |
 | 14 | 0000015-same-runner-frame-time-gate | Same-runner frame-time gate | The Performance gate builds `origin/main` and the PR head on one runner and gates on their frame-time ratio, so a slow runner does not fail a good build. | shipped | [#15](https://github.com/martinmayer-tech/event-storming/pull/15) |
 | 15 | 0000018-bounded-history-writes | Bounded history writes | The history recorder coalesces drag merges, caps its queue per canvas, and batches the cap delete, so memory stays bounded when PostgreSQL lags. | shipped | [#16](https://github.com/martinmayer-tech/event-storming/pull/16) |
-| 16 | 0000019-sticky-body-cap | Sticky body cap for escaped JSON | A sticky with full text and a full note posted as escaped JSON fits the sticky route body cap. | active | - |
+| 16 | 0000019-sticky-body-cap | Sticky body cap for escaped JSON | A sticky with full text and a full note posted as escaped JSON fits the sticky route body cap. | shipped | [#17](https://github.com/martinmayer-tech/event-storming/pull/17) |
 | 17 | 0000020-long-poll-early-wake | Long poll waits the full waitMs | The `get_changes` long poll never returns before `waitMs`, so its test passes on every run. | planned | - |
 
 ## Change log
@@ -70,3 +70,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-10T22:25:05Z: 0000020-long-poll-early-wake added as planned at order 17 (backlog entry filed in 0000018 P2. The goal clears the full open backlog).
 - 2026-12-10T22:38:09Z: 0000018-bounded-history-writes set to shipped (PR 16 squashed into main).
 - 2026-12-10T22:38:27Z: 0000019-sticky-body-cap set to active (first planned row).
+- 2026-12-10T23:00:51Z: 0000019-sticky-body-cap set to shipped (PR 17 squashed into main).
