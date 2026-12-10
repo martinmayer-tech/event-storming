@@ -108,3 +108,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: subagent, 1 cycle, 8 fixes in 6 docs, prose-check exit 0 (2026-12-10T22:03:22Z)
 - Verified: AC-1 to AC-3 by a paired and an unpaired perf:ci run. Clean clone passed 772, skipped 62. Security: overall low, no open finding (2026-12-10T22:05:44Z)
 - Complete: P3 (2026-12-10T22:05:44Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T22:05:48Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
