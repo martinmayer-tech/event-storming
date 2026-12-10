@@ -66,3 +66,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Version: @axe-core/playwright 4.14.1 latest at registry.npmjs.org, licence MPL-2.0, depends on axe-core ~4.14.1 (2026-12-10T19:19:31Z)
 - Dispatch: 2 P1 writers in one batch, for requirements and scope, and the ADR and execution plan (2026-12-10T19:20:05Z)
 - Complete: P1 (2026-12-10T19:25:31Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T19:25:40Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Dispatch: batch 1 runs U2 panel focus and U3 kind outlines in parallel (2026-12-10T19:25:40Z)
