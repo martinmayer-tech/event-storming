@@ -1,6 +1,6 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000007-agent-api"
+feature: "0000009-presence-history"
 version: "0.7.0"
 status: "active"
 type: "component-pack"
@@ -23,6 +23,7 @@ responsibilities:
   - "Gate the p95 sync latency of 20 clients behind a 50 ms per hop delay proxy below 200 ms"
   - "Run the offline browser spec for a cut link, link states, the local copy, and its clearing"
   - "Run the agents browser spec for token issue and revocation, an agent edit over REST, and the invalid-update reload prompt"
+  - "Run the presence and history browser spec: a REST agent shows in the presence list and in the History panel with its Agent badge"
 
 exceptions:
   - "Shipping code to any runtime image"
@@ -109,6 +110,7 @@ scope:
     - "The delay proxy and the 20-client latency gate (ADR-0018)"
     - "Browser tests for a cut link and the local copy (ADR-0016, ADR-0017)"
     - "Browser tests for agent tokens, an agent edit, and a refused update (ADR-0019, ADR-0020, ADR-0021)"
+    - "Browser tests for presence and history (ADR-0023)"
   outOfScope:
     - "Unit tests of canvas-web and board-model (in those packages)"
     - "Token, membership, and API tests with local keys (in sync-server)"
@@ -133,7 +135,7 @@ quality:
   testCoverage:
     unit: 34
     integration: 0
-    e2e: 27
+    e2e: 28
   techDebt: []
   quirks:
     - "Q-1: headless frame intervals stop at the 16.7 ms display cap, so the CI gate uses render time"
@@ -157,7 +159,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T03:35:16Z"
-  updatedAt: "2026-12-10T03:20:00Z"
+  updatedAt: "2026-12-10T05:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

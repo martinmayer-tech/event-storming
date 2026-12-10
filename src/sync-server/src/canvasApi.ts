@@ -26,13 +26,18 @@ import {
   type CallerResolver,
 } from "./api";
 import { InvalidTokenError } from "./auth";
+import type { HistoryStore } from "./history";
 import type { Logger, RequestHandler } from "./index";
+import { callerName, type PresenceEntry } from "./presence";
 import type { UpdateCheck } from "./updateCheck";
 
 /**
  * The sticky, export, and import routes under `/api/v1` (REQ-002, ADR-0021). Each route reads or
  * writes the live canvas through a Hocuspocus direct connection. Each write runs the update
  * check (ADR-0020) on its change before the live document applies it.
+ *
+ * The presence and history routes (REQ-004, ADR-0023) read the presence registry and the
+ * history store. They never open the canvas document.
  */
 
 /** An import body holds at most 5 MiB (ADR-0021). */
@@ -43,6 +48,17 @@ const STICKIES = "/api/v1/canvases/{canvasId}/stickies";
 const STICKY = "/api/v1/canvases/{canvasId}/stickies/{stickyId}";
 const EXPORT = "/api/v1/canvases/{canvasId}/export";
 const IMPORT = "/api/v1/canvases/{canvasId}/import";
+const PRESENCE = "/api/v1/canvases/{canvasId}/presence";
+const HISTORY = "/api/v1/canvases/{canvasId}/history";
+
+/** A history page holds this many entries when the query names no limit. */
+export const DEFAULT_HISTORY_LIMIT = 50;
+/** A history page holds at most this many entries. */
+export const MAX_HISTORY_LIMIT = 100;
+const BEFORE_PATTERN = /^[0-9]{1,19}$/;
+/** The largest PostgreSQL bigint. A larger cursor names no entry. */
+const MAX_ENTRY_ID = 9223372036854775807n;
+const LIMIT_PATTERN = /^[0-9]{1,3}$/;
 
 /** The route table of this handler. The OpenAPI file lists each method and path. */
 export const CANVAS_API_ROUTES = [
@@ -53,6 +69,8 @@ export const CANVAS_API_ROUTES = [
   { method: "DELETE", path: STICKY, operation: "deleteSticky", write: true },
   { method: "GET", path: EXPORT, operation: "exportCanvas", write: false },
   { method: "POST", path: IMPORT, operation: "importCanvas", write: true },
+  { method: "GET", path: PRESENCE, operation: "listPresence", write: false },
+  { method: "GET", path: HISTORY, operation: "listHistory", write: false },
 ] as const;
 
 type CanvasRoute = (typeof CANVAS_API_ROUTES)[number];
@@ -74,6 +92,8 @@ export interface RestContext {
   kind: "human" | "agent";
   /** The OIDC subject, or `agent:{tokenId}`. */
   subject: string;
+  /** The display name, from verified data only (ADR-0023). Never an email. */
+  name: string;
   role: Role;
   actor: RestActor;
 }
@@ -97,6 +117,12 @@ export interface CanvasApiHandlerOptions {
   isAllowedOrigin: (origin: string | undefined, allowed: readonly string[]) => boolean;
   updateCheck: Pick<UpdateCheck, "checkUpdate">;
   openDirectConnection: OpenDirectConnection;
+  /** Hears each authorised call, so the presence registry keeps its caller for 60 s. */
+  onCall?: (canvasId: string, caller: Caller) => void;
+  /** Lists the present actors of a canvas for `GET /presence`. */
+  listPresence?: (canvasId: string) => PresenceEntry[];
+  /** Serves `GET /history`. */
+  historyStore?: Pick<HistoryStore, "page">;
   log: Logger;
 }
 
@@ -119,10 +145,36 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   if (collection === "stickies") template = rawStickyId === undefined ? STICKIES : STICKY;
   else if (collection === "export" && rawStickyId === undefined) template = EXPORT;
   else if (collection === "import" && rawStickyId === undefined) template = IMPORT;
+  else if (collection === "presence" && rawStickyId === undefined) template = PRESENCE;
+  else if (collection === "history" && rawStickyId === undefined) template = HISTORY;
   else return null;
   const route = CANVAS_API_ROUTES.find((r) => r.method === method && r.path === template);
   if (!route) return null;
   return { route, rawCanvasId: rawCanvasId ?? "", ...(rawStickyId !== undefined ? { rawStickyId } : {}) };
+}
+
+/** The checked query of `GET /history`. */
+interface HistoryQuery {
+  before: string | undefined;
+  limit: number;
+}
+
+/** Reads `before` and `limit`. A bad or repeated value gets 400 `invalid-query`. */
+function parseHistoryQuery(url: string): HistoryQuery {
+  const query = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
+  const params = new URLSearchParams(query);
+  const befores = params.getAll("before");
+  const limits = params.getAll("limit");
+  if (befores.length > 1 || limits.length > 1) throw new ApiError(400, "invalid-query");
+  const [before] = befores;
+  const [rawLimit] = limits;
+  if (before !== undefined && (!BEFORE_PATTERN.test(before) || BigInt(before) > MAX_ENTRY_ID)) {
+    throw new ApiError(400, "invalid-query");
+  }
+  if (rawLimit === undefined) return { before, limit: DEFAULT_HISTORY_LIMIT };
+  const limit = LIMIT_PATTERN.test(rawLimit) ? Number(rawLimit) : NaN;
+  if (!(limit >= 1 && limit <= MAX_HISTORY_LIMIT)) throw new ApiError(400, "invalid-query");
+  return { before, limit };
 }
 
 function decode(segment: string): string {
@@ -261,9 +313,19 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     canvasId: string,
     stickyId: string | undefined,
     context: RestContext,
+    historyQuery: HistoryQuery | undefined,
   ): Promise<Reply> {
     const id = stickyId ?? "";
     switch (operation) {
+      case "listPresence": {
+        if (!options.listPresence) throw new Error("presence registry missing");
+        return { status: 200, body: { actors: options.listPresence(canvasId) } };
+      }
+      case "listHistory": {
+        if (!options.historyStore || !historyQuery) throw new Error("history store missing");
+        const { before, limit } = historyQuery;
+        return { status: 200, body: await options.historyStore.page(canvasId, before, limit) };
+      }
       case "listStickies":
         return { status: 200, body: await read(canvasId, context, listStickies) };
       case "getSticky": {
@@ -354,18 +416,23 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         if (!UUID_PATTERN.test(stickyId)) throw new ApiError(400, "invalid-body");
         stickyId = stickyId.toLowerCase();
       }
+      // A bad query gets its answer before any store read.
+      const historyQuery =
+        route.operation === "listHistory" ? parseHistoryQuery(request.url ?? "") : undefined;
 
       const caller = await authenticate(request, canvasId);
       const role = await roleOf(caller, canvasId);
+      options.onCall?.(canvasId, caller);
       if (route.write && role === "viewer") throw new ApiError(403, "read-only");
       const context: RestContext = {
         source: "rest",
         kind: caller.kind,
         subject: caller.subject,
+        name: callerName(caller),
         role,
         actor: { kind: caller.kind, id: caller.kind === "agent" ? caller.tokenId : caller.subject },
       };
-      send(response, await run(request, route.operation, canvasId, stickyId, context), cors);
+      send(response, await run(request, route.operation, canvasId, stickyId, context, historyQuery), cors);
     } catch (error) {
       if (error instanceof ApiError) {
         if (!(error instanceof RefusedWrite)) {

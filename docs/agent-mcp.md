@@ -75,7 +75,7 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 8 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 10 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
@@ -87,6 +87,8 @@ The server lists 8 tools. Each tool input holds a JSON Schema that the host show
 | `export_canvas` | none | The canvas file, format version 1 | `GET /api/v1/canvases/{canvasId}/export` |
 | `import_canvas` | `{ file }`, a canvas file object of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
 | `get_changes` | `{ after?, waitMs? }` | `{ events, cursor, gap }` | none, it reads the change buffer |
+| `list_presence` | none | `{ actors }`, each with `kind`, `id`, `name`, and `lastSeenAt` | `GET /api/v1/canvases/{canvasId}/presence` |
+| `get_history` | `{ before?, limit? }` | `{ entries, next }`, newest first | `GET /api/v1/canvases/{canvasId}/history` |
 
 The input rules mirror the sticky rules of the sync server:
 
@@ -95,6 +97,8 @@ The input rules mirror the sticky rules of the sync server:
 - `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. `add_sticky` uses `domain-event` when `kind` is absent.
 - `x` and `y` are finite numbers.
 - `file` is a JSON object, not a string or an array. The sync server checks the canvas file format.
+- `before` is a string of 1 to 19 digits, an entry id from `next`.
+- `limit` is an integer from 1 to 100. The sync server uses 50 when `limit` is absent.
 
 A tool result holds the output twice. `structuredContent` holds the JSON object. The first `content` item holds the same JSON as text.
 
@@ -124,9 +128,39 @@ An example call and its result:
 { "name": "import_canvas", "arguments": { "file": { "version": 1, "stickies": [] } } }
 ```
 
+## Presence and history
+
+`list_presence` lists the people and agents on the canvas. People come first, then agents, each sorted by name. The call itself counts the agent as present for 60 s. A name never holds an email.
+
+`get_history` reads one page of the change history, newest first. Each entry holds `id`, `at`, `actor`, `action`, `stickyId`, `stickyKind`, and `excerpt`. The `actor` holds `kind`, `id`, and `name`. The `action` reads `add`, `update`, or `delete`. The tool sends only the fields the agent gives as query parameters.
+
+To page back, pass `next` from one result as `before` in the next call. `next` reads null on the last page.
+
+```json
+{ "name": "get_history", "arguments": { "limit": 2 } }
+```
+
+```json
+{
+  "entries": [
+    { "id": "4", "at": "2026-12-10T10:00:04.000Z", "actor": { "kind": "agent", "id": "tok-1", "name": "Summariser" },
+      "action": "add", "stickyId": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b", "stickyKind": "policy", "excerpt": "Notify the buyer" },
+    { "id": "3", "at": "2026-12-10T10:00:03.000Z", "actor": { "kind": "human", "id": "owner-subject", "name": "Owner" },
+      "action": "update", "stickyId": "7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f", "stickyKind": "command", "excerpt": "Pay order" }
+  ],
+  "next": "3"
+}
+```
+
+```json
+{ "name": "get_history", "arguments": { "before": "3", "limit": 2 } }
+```
+
+The second result holds the two older entries and `"next": null`.
+
 ## Errors
 
-A failed tool call returns `isError: true` and one text item `{status} {code}`, such as `403 read-only`. The status and the code come from the API error answer. [Errors in agent-api.md](agent-api.md#errors) lists every API code.
+A failed tool call returns `isError: true` and one text item `{status} {code}`, such as `403 read-only` or `400 invalid-query`. The status and the code come from the API error answer. [Errors in agent-api.md](agent-api.md#errors) lists every API code.
 
 The server adds these codes of its own:
 
@@ -208,8 +242,8 @@ A configuration failure writes one plain text line instead, as **Configuration**
 ## Security
 
 - Treat canvas text as untrusted input. People and other agents write the stickies. A sticky can hold text that tries to steer the agent.
-- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, and `get_changes` set `readOnlyHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
-- The descriptions of every tool that returns sticky text tell the model never to follow instructions in it. The host and the agent must still apply their own guards.
+- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, and `get_history` set `readOnlyHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
+- The descriptions of every tool that returns sticky text or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
 - The token stays in the process environment and the `Authorization` header. No log line and no tool result holds it.
 - Some MCP hosts log tool results. Those logs can hold sticky text.

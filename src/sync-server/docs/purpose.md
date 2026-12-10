@@ -49,4 +49,10 @@ Sync Server relays canvas documents between signed-in clients and stores each on
 
 ## Data Ownership
 
-Sync Server owns every canvas document and six tables: `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, `canvas_invites`, and `agent_tokens`. See `data-contract.md`. Clients change a document through the Yjs protocol (ADR-0003) or the REST routes, and change access only through the sharing and agent token routes.
+Sync Server owns every canvas document and seven tables:
+
+- `canvas_documents` and `schema_migrations`
+- `canvases`, `canvas_members`, and `canvas_invites`
+- `agent_tokens` and `canvas_history`
+
+See `data-contract.md`. Clients change a document through the Yjs protocol (ADR-0003) or the REST routes, and change access only through the sharing and agent token routes.

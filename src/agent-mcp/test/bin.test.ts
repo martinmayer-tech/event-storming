@@ -12,8 +12,10 @@ const TOOL_NAMES = [
   "delete_sticky",
   "export_canvas",
   "get_changes",
+  "get_history",
   "get_sticky",
   "import_canvas",
+  "list_presence",
   "list_stickies",
   "update_sticky",
 ];
@@ -43,7 +45,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 8 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 10 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");
@@ -68,7 +70,7 @@ describe("event-storming-mcp bin", () => {
     await client.connect(transport);
 
     try {
-      expect(client.getServerVersion()).toMatchObject({ name: "event-storming", version: "0.8.0" });
+      expect(client.getServerVersion()).toMatchObject({ name: "event-storming", version: "0.9.0" });
 
       const { tools } = await client.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOL_NAMES);
@@ -80,6 +82,8 @@ describe("event-storming-mcp bin", () => {
       expect(byName.get("get_sticky")?.properties?.id?.pattern).toBeDefined();
       expect(byName.get("get_changes")?.properties?.waitMs?.maximum).toBeGreaterThan(0);
       expect(byName.get("get_changes")?.properties?.after?.minimum).toBe(0);
+      expect(byName.get("get_history")?.properties?.before?.pattern).toBe("^[0-9]{1,19}$");
+      expect(byName.get("get_history")?.properties?.limit?.maximum).toBe(100);
 
       const listed = (await client.callTool({ name: "list_stickies", arguments: {} })) as CallToolResult;
       expect(listed.isError).toBeFalsy();
@@ -103,7 +107,7 @@ describe("event-storming-mcp bin", () => {
     expect(occurrences(stderr, token)).toBe(0);
   });
 
-  it("REQ-004 AC-1: stdout holds only JSON-RPC lines and no token over all 8 tools", async () => {
+  it("REQ-004 AC-1: stdout holds only JSON-RPC lines and no token over all 10 tools", async () => {
     const canvas = h.fresh("bin-stdout");
     await h.claim(canvas);
     const sentinel = await h.issue(canvas, "editor");
@@ -131,7 +135,9 @@ describe("event-storming-mcp bin", () => {
       await call("get_changes", { after: 0, waitMs: 1000 });
       await call("delete_sticky", { id });
       await call("import_canvas", { file: exported.structuredContent as Record<string, unknown> });
-      expect(results.map((result) => result.isError ?? false)).toEqual(new Array(8).fill(false));
+      await call("list_presence");
+      await call("get_history", { limit: 2 });
+      expect(results.map((result) => result.isError ?? false)).toEqual(new Array(10).fill(false));
     } finally {
       await client.close();
     }

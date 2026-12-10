@@ -41,6 +41,8 @@ export interface AgentCaller {
   /** `agent:{tokenId}`. Access versions and closeConnections use this subject. */
   subject: string;
   tokenId: string;
+  /** The token name that its owner chose, the agent's display name (ADR-0023). */
+  name: string;
   role: AgentTokenRole;
   /** Milliseconds since the epoch. */
   expiresAt: number;
@@ -81,6 +83,7 @@ export function createCallerResolver(options: CallerResolverOptions): CallerReso
         kind: "agent",
         subject: agentSubject(grant.tokenId),
         tokenId: grant.tokenId,
+        name: grant.name,
         role: grant.role,
         expiresAt: grant.expiresAt.getTime(),
       };

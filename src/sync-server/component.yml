@@ -1,11 +1,11 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000007-agent-api"
+feature: "0000009-presence-history"
 version: "0.7.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
-summary: "Relays canvas documents between signed-in members and agents, checks each update, stores each canvas in PostgreSQL, and controls access to it."
+summary: "Relays canvas documents between signed-in members and agents, checks each update, stores each canvas in PostgreSQL, controls access to it, and tracks its presence and history."
 systemContext: "The Hocuspocus hub between canvas-web clients and agents."
 
 responsibilities:
@@ -21,6 +21,9 @@ responsibilities:
   - "Issue, list, and revoke agent tokens, and check them on every path (ADR-0019)"
   - "Check every Yjs update and REST write against the canvas schema on a shadow document (ADR-0020)"
   - "Serve the sticky, export, and import routes and the JSON event stream under /api/v1 (ADR-0021)"
+  - "Track the persons and agents present on each canvas in memory, and push the list to browsers (ADR-0023)"
+  - "Record each sticky change in canvas_history, keep the newest 10,000 per canvas, and push each entry to browsers (ADR-0023)"
+  - "Serve GET /presence and GET /history under /api/v1 (ADR-0023)"
 
 exceptions:
   - "Rendering"
@@ -87,7 +90,22 @@ contract:
     - name: "GET /api/v1/canvases/{canvasId}/events"
       type: "http"
       description: "WebSocket upgrade served by ws in noServer mode. Token in the Authorization header or ?token=. Sends a snapshot, then sticky.added, sticky.updated, and sticky.deleted with the actor. Answers a JSON ping with pong. Closes with 4401 on revocation, expiry, or role loss, and 1009 on a message over 1 MiB."
+    - name: "GET /api/v1/canvases/{canvasId}/presence"
+      type: "http"
+      description: "Any member or agent token lists the present actors: kind, id, name, and lastSeenAt. Persons first, then agents, by name. The call counts the caller as present for 60 s. No entry holds an email."
+    - name: "GET /api/v1/canvases/{canvasId}/history"
+      type: "http"
+      description: "Any member or agent token reads one page of history entries, newest first, as {entries, next}. before takes 1 to 19 digits, and limit 1 to 100, 50 by default. A bad query answers 400 invalid-query."
   outputs:
+    - name: "Presence push"
+      type: "event"
+      description: "Stateless message {type: presence, actors} to each Hocuspocus connection of the canvas when its presence list changes, and to a new connection at once. It never changes the Yjs document."
+    - name: "History push"
+      type: "event"
+      description: "Stateless message {type: history, entry} to each Hocuspocus connection of the canvas when the recorder writes or merges an entry."
+    - name: "History log"
+      type: "event"
+      description: "JSON lines on stdout with event history-write-failed (canvasId, code) or history-push-failed (canvasId). Lines never hold a name or an excerpt."
     - name: "Canvas document updates"
       type: "event"
       description: "Relays each Yjs update to every other client on the same canvas."
@@ -115,6 +133,9 @@ contract:
     - name: "canvas_documents rows"
       type: "event"
       description: "One upsert of the full Yjs state per canvas. It runs 500 ms after the last change, when the last client leaves, and on shutdown. It runs at most 2,000 ms after the first unsaved change."
+    - name: "canvas_history rows"
+      type: "event"
+      description: "One row per sticky change with actor, action, sticky id, kind, and an 80-character excerpt. Updates by one actor to one sticky within 5 s merge. Each insert deletes rows past the newest 10,000 of the canvas."
   consumedBy: []
   consumes:
     - "board-model"
@@ -130,6 +151,7 @@ data:
     - "canvas_members"
     - "canvas_invites"
     - "agent_tokens"
+    - "canvas_history"
   schemaVersion: "0.7.0"
   migrationPath: "src/sync-server/docs/migrations/"
 
@@ -146,10 +168,10 @@ scope:
     - "Agent tokens bound to one canvas and one role (ADR-0019)"
     - "Server-side validation of every Yjs update and REST write (ADR-0020, backlog 0000013)"
     - "The agent REST routes and the JSON event stream (ADR-0021)"
+    - "Presence, the change history, and their routes and pushes (ADR-0023)"
   outOfScope:
     - "Rendering and client code"
     - "The MCP server (roadmap row 0000008)"
-    - "Presence and history marks (roadmap row 0000009)"
     - "Tokens that span canvases"
     - "Invitation emails and ownership transfer"
     - "User accounts and sign-in pages"
@@ -177,12 +199,15 @@ risk:
     - "SS-R16: a leaked agent token works until revocation or expiry, up to 365 days"
     - "SS-R17: a token in the ?token= query string can reach proxy logs"
     - "SS-R18: two more hooks depend on Hocuspocus internals: beforeSync and onUpgrade"
+    - "0000009 R-003: a client could pose as another actor, so names come from verified tokens only"
+    - "0000009 R-005: canvas_history holds display names, which count as personal data, and never an email"
+    - "0000009 R-009: history excerpts carry untrusted sticky text"
 
 quality:
   testCoverage:
-    unit: 29
-    integration: 181
-    e2e: 26
+    unit: 52
+    integration: 199
+    e2e: 27
   techDebt: []
   quirks:
     - "Q-1: onRequest answers /health, then throws null so Hocuspocus skips its default response"
@@ -211,6 +236,8 @@ quality:
     - "Q-24: the agent token, sticky, export, import, and event stream routes answer a malformed id with invalid-body"
     - "Q-25: an agent token gets not-member on the sharing routes and human-only on the token routes"
     - "Q-26: the event stream answers a JSON ping with pong, and ws answers protocol ping frames"
+    - "Q-27: a failed history write logs and drops the entry, and the canvas edit still stands"
+    - "Q-28: a restart clears the presence registry, because nothing stores it"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -219,7 +246,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-10T03:20:00Z"
+  updatedAt: "2026-12-10T05:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

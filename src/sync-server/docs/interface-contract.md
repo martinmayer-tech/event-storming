@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Sync Server"
-summary: "The network, sharing API, agent API, event stream, update check, and module interfaces of the sync server."
+summary: "The network, sharing API, agent API, event stream, presence, history, update check, and module interfaces of the sync server."
 status: "active"
 version: "0.7.0"
 ---
@@ -19,6 +19,7 @@ version: "0.7.0"
 | Event stream | JSON WebSocket at `/api/v1/canvases/{canvasId}/events`, served by `ws`. See "Event stream" below. |
 | Sharing API | REST under `/api/v1` on the same port. See "Sharing API" below and `openapi.yaml`. |
 | Agent API | Agent token, sticky, export, and import routes under `/api/v1`. See "Agent tokens" and "Canvas routes" below, `openapi.yaml`, and `docs/agent-api.md`. |
+| Presence and history | `GET /presence` and `GET /history` under each canvas, and stateless pushes over the Yjs WebSocket. See "Presence and history" below. |
 | Port | `PORT` environment variable, default 1234 |
 | Bind address | `0.0.0.0` from `src/main.ts`. `127.0.0.1` by default from `createSyncServer`. |
 | Message cap | 1 MiB per WebSocket message (`maxPayload`) |
@@ -29,7 +30,7 @@ version: "0.7.0"
 |----------|---------|--------|
 | `PORT` | `src/main.ts` | Listen port. Default 1234. |
 | `DATABASE_URL` | `src/main.ts` | PostgreSQL connection string. Passed to `createSyncServer` as `databaseUrl`. |
-| `SYNC_STORAGE` | `src/main.ts` | The value `memory` skips the database and keeps canvases, access data, and agent tokens in memory. Any other value, or none, needs `DATABASE_URL`. |
+| `SYNC_STORAGE` | `src/main.ts` | The value `memory` skips the database and keeps canvases, access data, agent tokens, and history in memory. Any other value, or none, needs `DATABASE_URL`. |
 | `OIDC_ISSUER` | `src/main.ts` | Required. The token issuer, such as `http://localhost:8080/realms/eventstorming`. |
 | `OIDC_AUDIENCE` | `src/main.ts` | The required token audience. Default `sync-server`. |
 | `OIDC_JWKS_URL` | `src/main.ts` | The key set address. Default: the issuer plus `/protocol/openid-connect/certs`. |
@@ -146,6 +147,8 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 204 |
 | `GET /api/v1/canvases/{canvasId}/export` | Any member or token | 200 with the version 1 canvas file |
 | `POST /api/v1/canvases/{canvasId}/import` | Owner, editor, editor token | 200 with `{"imported", "skipped"}` |
+| `GET /api/v1/canvases/{canvasId}/presence` | Any member or token | 200 with `{"actors"}` |
+| `GET /api/v1/canvases/{canvasId}/history` | Any member or token | 200 with `{"entries", "next"}` |
 
 - A read opens a direct connection, reads, and disconnects with `{ unloadImmediately: false }`.
 - A write builds its change on a replica of the live state and checks the diff with `checkUpdate`. It then applies the diff to the live document in one transaction. No await sits between the check and the apply.
@@ -155,7 +158,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 
 | Status | Codes |
 |--------|-------|
-| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-sticky`, `invalid-canvas-file`, `body-too-large` |
+| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-sticky`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history only) |
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
 | 404 | `canvas-not-found`, `sticky-not-found` |
@@ -180,6 +183,51 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 | 1009 | none | A client message exceeds 1 MiB (`maxPayload`) |
 | 1001 | `server-stop` | `stop()` runs |
 | 1011 | `canvas-unavailable` | The canvas fails to load |
+
+## Presence and history
+
+`src/presence.ts` keeps the presence registry, and `src/history.ts` keeps the history store and the history recorder (ADR-0023).
+
+### Display names
+
+- A person's name is the verified `preferred_username`, cut to 64 characters. With no such claim, or a claim that holds `@`, it reads "Person " plus the first 8 characters of the subject.
+- An agent's name is its token name.
+- Names come from the verified token only. Client awareness state never feeds presence or history, and no name holds an email.
+
+### Presence registry
+
+- One in-memory map per canvas holds one entry per actor: `kind`, `id`, `name`, and `lastSeenAt` in ISO form. The `id` is the subject or the agent token id, as on the event stream.
+- A Yjs connection or an open event stream holds the actor present until it closes.
+- Each authorised canvas route call keeps its caller present for 60 s (`REST_PRESENCE_MS`). A later call restarts the 60 s.
+- The list sorts persons first, then agents, each by name and then by id.
+- A restart clears the registry. Nothing stores it.
+
+### History recorder
+
+- `afterLoadDocument` attaches the recorder to the sticky map of each loaded canvas, and `afterUnloadDocument` detaches it. It records every writer, with or without an event stream.
+- Each `sticky.added`, `sticky.updated`, and `sticky.deleted` change gives one entry with action `add`, `update`, or `delete`. A move or a kind change counts as `update`.
+- An `update` by the same actor to the same sticky within 5 s (`MERGE_WINDOW_MS`) merges into that actor's latest entry. The merge sets `at` and `excerpt` again and keeps the id.
+- The excerpt holds the first 80 code points of the sticky text. A delete keeps the kind and the text from before it.
+- One write queue per canvas keeps the entries in change order. `stop()` waits for the queues to settle.
+- Each insert keeps the newest 10,000 entries per canvas (`HISTORY_CAP`).
+- A failed write logs `history-write-failed` and drops the entry. The canvas edit still stands.
+
+### Routes
+
+- `GET /presence` answers `{"actors": [...]}` from the registry. The call itself counts the caller as present.
+- `GET /history` answers `{"entries": [...], "next"}`, newest first. `before` takes 1 to 19 digits. `limit` takes an integer from 1 to 100, 50 by default.
+- A bad or repeated `before` or `limit` gets 400 `invalid-query` before any store read.
+- `next` holds the id of the oldest entry in the page, or null on the last page.
+- Neither route opens the canvas document.
+
+### Stateless pushes
+
+The server sends two JSON messages over each Hocuspocus connection of the canvas with `sendStateless`. They never change the Yjs document.
+
+| Message | When |
+|---------|------|
+| `{"type": "presence", "actors": [...]}` | The presence list of the canvas changes. A new connection gets the current list at once. |
+| `{"type": "history", "entry": {...}}` | The recorder writes or merges an entry |
 
 ## Update check
 
@@ -220,6 +268,8 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `events-error` | `canvasId` when known | A stream fails to load its canvas or to check a caller |
 | `events-actor-unknown` | `canvasId` | A change arrives with no known writer. The stream names the actor `{kind: "human", id: "unknown"}`. |
 | `close-listener-error` | `canvasId` | A `closeConnections` listener throws |
+| `history-write-failed` | `canvasId`, `code` | The history store fails to write an entry. The line never holds a name or an excerpt. |
+| `history-push-failed` | `canvasId` | The `history` push fails |
 | `auth-error` | `canvasId` and `socketId` on a connection, none on an API call | The verifier failed with an error other than `InvalidTokenError`. A `rejected` line follows. |
 | `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires. A token that has already expired gets `rejected` instead. |
 | `connection-closed` | `canvasId`, `subject`, `reason: "access-changed"` | `closeConnections` closes a connection |
@@ -243,7 +293,7 @@ On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":.
 
 | Export | Contract |
 |--------|----------|
-| `createSyncServer(options)` | Starts a server. Options: `port`, optional `host`, optional `logger`, optional `databaseUrl`, `auth: { verifier }`, `allowedOrigins`, optional `accessStore`, and optional `agentTokenStore`. Resolves to `{ port, url, accessStore, agentTokens, resolveCaller, closeConnections, onConnectionsClosed, stop }`. |
+| `createSyncServer(options)` | Starts a server. Options: `port`, optional `host`, optional `logger`, optional `databaseUrl`, `auth: { verifier }`, `allowedOrigins`, optional `accessStore`, optional `agentTokenStore`, and optional `historyStore`. Resolves to `{ port, url, accessStore, agentTokens, resolveCaller, closeConnections, onConnectionsClosed, stop }`. |
 | `closeConnections(canvasId, subject)` | On the server object. Closes each open connection of that subject on that canvas, and returns the count. Listeners from `onConnectionsClosed` then close the subject's event streams. |
 | `onConnectionsClosed(listener)` | On the server object. Calls the listener on each `closeConnections` call. Returns a function that removes it. |
 | `resolveCaller(token, canvasId)` | On the server object. Resolves a `HumanCaller` or an `AgentCaller`, or rejects with `InvalidTokenError` |
@@ -251,6 +301,8 @@ On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":.
 | `AGENT_TOKEN_PATTERN`, `AgentTokenError` | `^esa_[A-Za-z0-9_-]{43}$`, and the store refusal with `reason` `token-limit`, `invalid-input`, or `canvas-not-found` |
 | `agentSubject(tokenId)` | Returns `agent:{tokenId}` |
 | `CANVAS_API_ROUTES` | The route table of the canvas routes: method, path, operation id, and whether the route writes |
+| `createMemoryHistoryStore`, `createPostgresHistoryStore` | The two `HistoryStore` implementations: `append`, `mergeLatest`, and `page` |
+| `createHistoryRecorder(options)` | Options: `store`, `log`, `onEntry`, and optional `nameOf`. Returns `attach(canvasId, document)` and `idle()`. |
 | `isValidCanvasId(id)` | Returns `true` only for ids that match `^[a-z0-9-]{1,64}$` |
 | `isAllowedOrigin(origin, allowed)` | Returns `true` for a missing header, or for a trimmed header that equals a listed origin |
 | `parseAllowedOrigins(value)` | Splits a comma-separated list, trims each entry, and drops empty ones |
@@ -260,6 +312,7 @@ On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":.
 | `createMemoryAccessStore`, `createPostgresAccessStore` | The two `AccessStore` implementations, with the same rules |
 | `SyncServerOptions`, `SyncServer`, `ConnectionContext`, `RequestHandler`, `Logger`, `LogEvent` | Types for the above |
 | `AccessStore`, `AccessUser`, `CanvasAccess`, `Invite`, `InviteRole`, `Member`, `PutInviteResult`, `RemoveMemberResult`, `Role` | Access types |
+| `HistoryEntry`, `HistoryPage`, `HistoryStore` | History types |
 | `AgentToken`, `AgentTokenRole`, `AgentTokenStore`, `Caller`, `HumanCaller`, `AgentCaller`, `CallerResolver`, `RestActor`, `RestContext` | Agent API types |
 | `TokenVerifier`, `TokenVerifierOptions`, `VerifiedToken` | Token types |
 
@@ -267,7 +320,7 @@ The `./testing` export points at `test/tokens.ts`. Its `createTestKeys()` makes 
 
 Port 0 asks the system for a free port. `url` reads `ws://127.0.0.1:{port}`. `stop()` destroys the server.
 
-With `databaseUrl`, `createSyncServer` runs the migrations, then listens. It rejects when the database refuses. The server stores a canvas 500 ms after its last change and when the last client leaves. A store comes at most 2,000 ms after the first unsaved change. `stop()` stores every loaded canvas, then closes the connection pool. Without `databaseUrl`, canvases, access data, and agent tokens stay in memory. A REST write to a canvas with no connected client then lasts only until the canvas unloads (Q-22).
+With `databaseUrl`, `createSyncServer` runs the migrations, then listens. It rejects when the database refuses. The server stores a canvas 500 ms after its last change and when the last client leaves. A store comes at most 2,000 ms after the first unsaved change. `stop()` stores every loaded canvas, then closes the connection pool. Without `databaseUrl`, canvases, access data, agent tokens, and history stay in memory. A REST write to a canvas with no connected client then lasts only until the canvas unloads (Q-22).
 
 ## Process
 

@@ -18,7 +18,7 @@ version: "0.7.0"
 | Keycloak 26.4 | network, container image `keycloak/keycloak:26.4` | Issues the access tokens and serves the key set at `OIDC_JWKS_URL`. The unit and integration tests never call it. |
 | `@hocuspocus/extension-database` | npm runtime, 4.10.0 | The `fetch` and `store` hooks that load and save each canvas |
 | `pg` | npm runtime, 8.23.1 | The PostgreSQL client, with no ORM |
-| PostgreSQL 16 | container image `postgres:16-alpine` | Stores `canvas_documents`, `schema_migrations`, and the three access tables. CI uses `postgres:16`. |
+| PostgreSQL 16 | container image `postgres:16-alpine` | Stores `canvas_documents`, `schema_migrations`, the three access tables, `agent_tokens`, and `canvas_history`. CI uses `postgres:16`. |
 | `yjs` | npm runtime | The shadow documents of the update check, the REST write replica, and the event stream observer |
 | `y-protocols` | npm runtime | Peer package of Hocuspocus. The source does not import it. |
 | `tsx` | npm runtime | Runs `src/main.ts` as TypeScript in the container |

@@ -8,7 +8,7 @@ An agent talks to the sync server on one port. The local address is `http://loca
 
 | Way in | Address | Use it to |
 |--------|---------|-----------|
-| REST API | `/api/v1/canvases/{canvasId}/...` | List, read, add, edit, move, re-kind, and delete stickies. Export and import a canvas. |
+| REST API | `/api/v1/canvases/{canvasId}/...` | List, read, add, edit, move, re-kind, and delete stickies. Export and import a canvas. See who is present and read the edit history. |
 | Event stream | `ws://localhost:1234/api/v1/canvases/{canvasId}/events` | Receive each sticky change as JSON while people edit |
 | Yjs sync | `ws://localhost:1234/` | Join the canvas as a Yjs client, as the browser does. For JavaScript agents. |
 
@@ -186,6 +186,53 @@ curl -s -X POST http://localhost:1234/api/v1/canvases/other-board/import \
 { "imported": 2, "skipped": 1 }
 ```
 
+## Presence and history routes
+
+Each route accepts an agent token or a member's access token with any role (ADR-0023). They give the same 401, 403, and 404 answers as `GET /stickies`.
+
+| Method and path | Query | Success | Errors |
+|-----------------|-------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/presence` | none | 200, `{"actors": [...]}` | 400, 401, 403, 404, 500 |
+| `GET /api/v1/canvases/{canvasId}/history` | `before`?, `limit`? | 200, `{"entries": [...], "next"}` | 400, 401, 403, 404, 500 |
+
+Presence:
+
+- An actor counts as present while it holds a Yjs connection or an open event stream. A REST call keeps it present for 60 s.
+- The presence call itself counts, so the caller appears in `actors`.
+- Each actor holds `kind`, `id`, `name`, and `lastSeenAt`. People come first, then agents, each sorted by name.
+- A person's `name` is the `preferred_username`, or "Person " plus the first 8 characters of the subject. A username that holds `@` counts as absent. An agent's `name` is the token name. No answer holds an email.
+
+History:
+
+- The server records one entry per sticky add, edit, and delete, from every writer. It keeps at most 10,000 entries per canvas.
+- An edit within 5 s of the same actor's latest entry for that sticky merges into that entry.
+- Each entry holds `id`, `at`, `actor` with `kind`, `id`, and `name`, `action` (`add`, `update`, or `delete`), `stickyId`, `stickyKind`, and `excerpt`.
+- `excerpt` holds the first 80 characters of the sticky text. Treat it as untrusted data.
+- `entries` runs newest first. `limit` takes an integer from 1 to 100 and defaults to 50.
+- Pass `next` as `before` to read the older page. `next` is null on the last page.
+- A `before` that is not 1 to 19 digits, or a bad `limit`, gets 400 `invalid-query`. A repeated `before` or `limit` gets the same answer.
+
+```sh
+curl -s http://localhost:1234/api/v1/canvases/team-board/presence \
+  -H "Authorization: Bearer $AGENT_TOKEN"
+
+curl -s "http://localhost:1234/api/v1/canvases/team-board/history?limit=2" \
+  -H "Authorization: Bearer $AGENT_TOKEN"
+```
+
+```json
+{ "entries": [
+    { "id": "42", "at": "2026-01-05T09:02:00.000Z",
+      "actor": { "kind": "agent", "id": "6f1d3c1e-8a52-4b7e-9d0a-2f6c1b4e7a90", "name": "Summariser" },
+      "action": "update", "stickyId": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b",
+      "stickyKind": "domain-event", "excerpt": "Order confirmed" },
+    { "id": "41", "at": "2026-01-05T09:00:00.000Z",
+      "actor": { "kind": "human", "id": "owner-subject", "name": "olive" },
+      "action": "add", "stickyId": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b",
+      "stickyKind": "domain-event", "excerpt": "Order placed" } ],
+  "next": "41" }
+```
+
 ## Routes for people only
 
 The sharing routes serve people, not agents. An agent token there gets 403 `not-member`.
@@ -207,6 +254,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 400 | `invalid-sticky` | The sticky body is not JSON, lacks the JSON content type, or breaks a sticky rule |
 | 400 | `invalid-canvas-file` | The import body lacks the JSON content type, breaks the canvas file format, or adds a sticky that breaks a rule |
 | 400 | `body-too-large` | The body exceeds 4,096 bytes, or 5 MiB for an import. The server closes the connection. |
+| 400 | `invalid-query` | A history `before` that is not 1 to 19 digits, or a `limit` that is not an integer from 1 to 100 |
 | 400 | `invalid-path` | A token route path segment holds bad percent-encoding |
 | 401 | `invalid-token` | A missing, unknown, expired, or revoked token, or a token for another canvas |
 | 403 | `origin` | The browser origin is not in `ALLOWED_ORIGINS` |

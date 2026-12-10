@@ -16,6 +16,7 @@ import { bearerToken, type Caller, type CallerResolver } from "./api";
 import { InvalidTokenError } from "./auth";
 import type { ConnectionContext, ConnectionsClosedListener, Logger } from "./index";
 import type { RestActor, RestContext } from "./canvasApi";
+import { presenceActorOf, type PresenceRegistry } from "./presence";
 
 /**
  * The JSON event stream WebSocket at `/api/v1/canvases/{canvasId}/events` (REQ-003, ADR-0021).
@@ -100,6 +101,8 @@ export interface EventStreamOptions {
   /** Subscribes to every closeConnections call. */
   onConnectionsClosed: (listener: ConnectionsClosedListener) => () => void;
   openDirectConnection: (canvasId: string, context: StreamFeedContext) => Promise<FeedConnection>;
+  /** Keeps the caller of each open stream present on its canvas (ADR-0023). */
+  presence?: Pick<PresenceRegistry, "hold">;
   log: Logger;
 }
 
@@ -131,6 +134,8 @@ interface Stream {
   /** False until the snapshot leaves. Changes before it sit in the snapshot already. */
   ready: boolean;
   timer?: NodeJS.Timeout;
+  /** Ends the stream's presence hold. */
+  release?: () => void;
 }
 
 interface Feed {
@@ -432,6 +437,7 @@ export function createEventStreams(options: EventStreamOptions): EventStreams {
     socket.on("error", () => undefined);
     socket.on("close", (code: number) => {
       clearTimeout(stream.timer);
+      stream.release?.();
       streams.delete(stream);
       log({ event: "events-closed", canvasId, actorKind: caller.kind, code });
       const release = leave(stream)
@@ -446,6 +452,7 @@ export function createEventStreams(options: EventStreamOptions): EventStreams {
       closeStream(stream, STREAM_CLOSE_CODE, "access-changed");
       return;
     }
+    stream.release = options.presence?.hold(canvasId, presenceActorOf(caller));
     void join(stream).catch(() => closeStream(stream, INTERNAL_ERROR, "canvas-unavailable"));
   }
 

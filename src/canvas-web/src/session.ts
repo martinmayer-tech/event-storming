@@ -5,6 +5,7 @@ import {
 } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
+import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
 
 /** The link state the page shows (ADR-0016). */
@@ -56,6 +57,73 @@ function lastRoleFromScope(scope: string): LastKnownRole {
   return scope === "readonly" ? "viewer" : "editor";
 }
 
+/** One person or agent on the canvas, as the server's presence push gives it (ADR-0023). */
+export interface PresenceActor {
+  kind: ActorKind;
+  id: string;
+  name: string;
+  lastSeenAt: string;
+}
+
+/** A stateless message the sync server pushes to the browsers of a canvas. */
+export type StatelessMessage =
+  | { type: "presence"; actors: PresenceActor[] }
+  | { type: "history"; entry: HistoryEntry };
+
+function isPresenceActor(value: unknown): value is PresenceActor {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const { kind, id, name, lastSeenAt } = value as Record<string, unknown>;
+  return (
+    isActorKind(kind) &&
+    typeof id === "string" &&
+    id.length > 0 &&
+    typeof name === "string" &&
+    name.length > 0 &&
+    codePointLength(name) <= 64 &&
+    typeof lastSeenAt === "string"
+  );
+}
+
+/** The server writes `type` first, so a history push starts with this text. */
+const HISTORY_PUSH_PREFIX = '{"type":"history"';
+
+/**
+ * Reads a stateless push. A message of an unknown type or a bad shape gives null, so the page ignores it.
+ * The result keeps only the fields of the schema.
+ */
+export function parseStatelessMessage(payload: string): StatelessMessage | null {
+  let body: unknown;
+  try {
+    body = JSON.parse(payload);
+  } catch {
+    return null;
+  }
+  if (typeof body !== "object" || body === null) {
+    return null;
+  }
+  const message = body as Record<string, unknown>;
+  if (message.type === "presence") {
+    const { actors } = message;
+    if (!Array.isArray(actors) || !actors.every(isPresenceActor)) {
+      return null;
+    }
+    return {
+      type: "presence",
+      actors: actors.map(({ kind, id, name, lastSeenAt }) => ({ kind, id, name, lastSeenAt })),
+    };
+  }
+  if (message.type === "history" && isHistoryEntry(message.entry)) {
+    const { id, at, actor, action, stickyId, stickyKind, excerpt } = message.entry;
+    return {
+      type: "history",
+      entry: { id, at, actor: { kind: actor.kind, id: actor.id, name: actor.name }, action, stickyId, stickyKind, excerpt },
+    };
+  }
+  return null;
+}
+
 export type CanvasSession = {
   doc: Y.Doc;
   status: ConnectionStatus;
@@ -65,6 +133,12 @@ export type CanvasSession = {
   onStatus(listener: (status: ConnectionStatus) => void): () => void;
   onAccess(listener: (access: CanvasAccess) => void): () => void;
   onUnsyncedChanges(listener: (count: number) => void): () => void;
+  /** The actors of the last presence push. Absent on a session with no stateless channel. */
+  presence?: PresenceActor[];
+  /** Receives each presence push (REQ-001). */
+  onPresence?(listener: (actors: PresenceActor[]) => void): () => void;
+  /** Receives each new or merged history entry the server pushes (REQ-002). */
+  onHistory?(listener: (entry: HistoryEntry) => void): () => void;
   destroy(): void;
 };
 
@@ -90,6 +164,8 @@ export interface ProviderConfig {
    * so only the reason tells an update refusal apart.
    */
   onClose?: (data: { event: { code: number; reason: string } }) => void;
+  /** A stateless message from the server, such as a presence or history push (ADR-0023). */
+  onStateless?: (data: { payload: string }) => void;
 }
 
 /** The part of the provider the session drives. Tests pass a stub. */
@@ -169,6 +245,8 @@ export function connectCanvas(
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
   const accessListeners = new Set<(access: CanvasAccess) => void>();
   const countListeners = new Set<(count: number) => void>();
+  const presenceListeners = new Set<(actors: PresenceActor[]) => void>();
+  const historyListeners = new Set<(entry: HistoryEntry) => void>();
 
   let socket = WebSocketStatus.Disconnected;
   // A reconnect attempt failed since the link was last up.
@@ -189,6 +267,7 @@ export function connectCanvas(
     status: "reconnecting",
     access: accessFromLastRole(localCopy?.lastRole ?? null),
     unsyncedChanges: 0,
+    presence: [],
     onStatus(listener) {
       statusListeners.add(listener);
       return () => {
@@ -207,6 +286,18 @@ export function connectCanvas(
         countListeners.delete(listener);
       };
     },
+    onPresence(listener) {
+      presenceListeners.add(listener);
+      return () => {
+        presenceListeners.delete(listener);
+      };
+    },
+    onHistory(listener) {
+      historyListeners.add(listener);
+      return () => {
+        historyListeners.delete(listener);
+      };
+    },
     destroy() {
       destroyed = true;
       target?.removeEventListener("online", handleOnline);
@@ -215,6 +306,8 @@ export function connectCanvas(
       statusListeners.clear();
       accessListeners.clear();
       countListeners.clear();
+      presenceListeners.clear();
+      historyListeners.clear();
       provider.destroy();
       void local?.close();
       doc.destroy();
@@ -258,6 +351,24 @@ export function connectCanvas(
     session.unsyncedChanges = count;
     for (const listener of countListeners) {
       listener(count);
+    }
+  }
+
+  /** Passes a known stateless push to its listeners and drops any other message. */
+  function handleStateless(payload: string): void {
+    // A bulk import pushes one history entry per sticky. With no open panel, skip the parse,
+    // so thousands of pushes cost the page no parsing or garbage (CI Performance gate).
+    if (historyListeners.size === 0 && payload.startsWith(HISTORY_PUSH_PREFIX)) return;
+    const message = parseStatelessMessage(payload);
+    if (message?.type === "presence") {
+      session.presence = message.actors;
+      for (const listener of presenceListeners) {
+        listener(message.actors);
+      }
+    } else if (message?.type === "history") {
+      for (const listener of historyListeners) {
+        listener(message.entry);
+      }
     }
   }
 
@@ -398,6 +509,7 @@ export function connectCanvas(
         stop({ state: "denied", reason: "invalid-update" });
       }
     },
+    onStateless: ({ payload }) => handleStateless(payload),
     onSynced: ({ state }) => {
       if (state && local && !localCopy && !creatingCopy && !forbidden && !destroyed) {
         void createLocalCopy(local);

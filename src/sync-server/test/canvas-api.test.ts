@@ -676,6 +676,7 @@ describe("req-002-rest-canvas-actions: the write origin carries the actor (U5)",
         kind: "agent",
         subject: "agent:token-1",
         tokenId: "token-1",
+        name: "Summariser",
         role: "editor",
         expiresAt: Date.now() + 60_000,
       }),
@@ -714,7 +715,7 @@ describe("req-002-rest-canvas-actions: the write origin carries the actor (U5)",
     }
     const actor = { kind: "agent", id: "token-1" };
     expect(contexts).toEqual([
-      { source: "rest", kind: "agent", subject: "agent:token-1", role: "editor", actor },
+      { source: "rest", kind: "agent", subject: "agent:token-1", name: "Summariser", role: "editor", actor },
     ]);
     expect(checked).toHaveLength(1);
     expect(origins).toEqual([{ source: "local", context: expect.objectContaining({ actor }) }]);

@@ -15,6 +15,14 @@ import { createApiHandler, createCallerResolver, type CallerResolver } from "./a
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createCanvasApiHandler } from "./canvasApi";
 import { createEventStreams, scheduleExpiry } from "./events";
+import {
+  createHistoryRecorder,
+  createMemoryHistoryStore,
+  createPostgresHistoryStore,
+  type HistoryEntry,
+  type HistoryStore,
+} from "./history";
+import { createPresenceRegistry, personName, presenceActorOf, type PresenceEntry } from "./presence";
 import { createPostgresStorage } from "./storage";
 import { createUpdateCheck } from "./updateCheck";
 
@@ -53,6 +61,14 @@ export {
   type RestContext,
 } from "./canvasApi";
 export {
+  createHistoryRecorder,
+  createMemoryHistoryStore,
+  createPostgresHistoryStore,
+  type HistoryEntry,
+  type HistoryPage,
+  type HistoryStore,
+} from "./history";
+export {
   createTokenVerifier,
   InvalidTokenError,
   type TokenVerifier,
@@ -80,6 +96,8 @@ export interface SyncServerOptions {
   accessStore?: AccessStore;
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
   agentTokenStore?: AgentTokenStore;
+  /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
+  historyStore?: HistoryStore;
 }
 
 /** Hears every closeConnections call, such as a token revocation or a member removal. */
@@ -115,6 +133,8 @@ export interface ConnectionContext {
   subject: string;
   /** Set for an agent token only. */
   tokenId?: string;
+  /** The display name, from verified data only (ADR-0023). Never an email. */
+  name: string;
   role: Role;
   expiresAt: number;
   /** The access version read before the role lookup. */
@@ -175,6 +195,8 @@ interface TrackedConnection {
   subject: string;
   connection: Connection;
   timer?: NodeJS.Timeout;
+  /** Ends the connection's presence hold. */
+  leave?: () => void;
 }
 
 export async function createSyncServer(options: SyncServerOptions): Promise<SyncServer> {
@@ -198,15 +220,47 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     (storage
       ? createPostgresAgentTokenStore({ pool: storage.pool, log })
       : createMemoryAgentTokenStore({ log }));
+  const historyStore =
+    options.historyStore ??
+    (storage ? createPostgresHistoryStore({ pool: storage.pool }) : createMemoryHistoryStore());
   const resolveCaller = createCallerResolver({ verifier, agentTokens, log });
 
   const tracked = new Set<TrackedConnection>();
   // The update check on a shadow document per loaded canvas (REQ-004, ADR-0020).
   const updateCheck = createUpdateCheck({ log });
 
+  /** The stateless presence push (ADR-0023). It never changes the Yjs document. */
+  const presencePush = (actors: PresenceEntry[]) => JSON.stringify({ type: "presence", actors });
+  /** Counts presence pushes, so a new connection that a push reached gets no second copy. */
+  let presencePushes = 0;
+  const presence = createPresenceRegistry({
+    onChange(canvasId, actors) {
+      presencePushes += 1;
+      const payload = presencePush(actors);
+      for (const entry of tracked) {
+        if (entry.canvasId === canvasId) entry.connection.sendStateless(payload);
+      }
+    },
+  });
+
+  /** The stateless history push (ADR-0023). It goes to each connection of the canvas. */
+  const historyRecorder = createHistoryRecorder({
+    store: historyStore,
+    log,
+    onEntry(canvasId, entry: HistoryEntry) {
+      const payload = JSON.stringify({ type: "history", entry });
+      for (const target of tracked) {
+        if (target.canvasId === canvasId) target.connection.sendStateless(payload);
+      }
+    },
+  });
+  /** The detach function of each loaded document's history observer. */
+  const detachHistory = new Map<string, () => void>();
+
   function release(entry: TrackedConnection): void {
     clearTimeout(entry.timer);
     tracked.delete(entry);
+    entry.leave?.();
   }
 
   /**
@@ -267,6 +321,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       updateCheck,
       openDirectConnection: (canvasId, context) =>
         server.hocuspocus.openDirectConnection(canvasId, context),
+      onCall: (canvasId, caller) => presence.touch(canvasId, presenceActorOf(caller)),
+      listPresence: (canvasId) => presence.list(canvasId),
+      historyStore,
       log,
     }),
     // The sharing API under /api (REQ-004, ADR-0015).
@@ -291,6 +348,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     onConnectionsClosed,
     openDirectConnection: (canvasId, context) =>
       server.hocuspocus.openDirectConnection(canvasId, context),
+    presence,
     log,
   });
 
@@ -356,6 +414,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
           kind: "agent",
           subject: caller.subject,
           tokenId: caller.tokenId,
+          name: caller.name,
           role: caller.role,
           expiresAt: caller.expiresAt,
           accessVersion: agentVersion,
@@ -387,13 +446,14 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       return {
         kind: "human",
         subject: verified.subject,
+        name: personName(verified.subject, verified.username),
         role,
         expiresAt: verified.expiresAt,
         accessVersion: versionBefore,
       };
     },
     async connected({ documentName, socketId, connection, context }) {
-      const { subject, expiresAt } = context as ConnectionContext;
+      const { kind, subject, tokenId, name, expiresAt } = context as ConnectionContext;
       const entry: TrackedConnection = { canvasId: documentName, subject, connection };
       tracked.add(entry);
       connection.onClose(() => release(entry));
@@ -408,9 +468,24 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         return;
       }
       log({ event: "connected", canvasId: documentName, subject, role: context.role, socketId });
+      // Client awareness state never feeds presence. The name comes from the verified context.
+      const pushesBefore = presencePushes;
+      entry.leave = presence.hold(documentName, { kind, id: tokenId ?? subject, name });
+      if (presencePushes === pushesBefore) {
+        connection.sendStateless(presencePush(presence.list(documentName)));
+      }
     },
-    afterLoadDocument: (data) => updateCheck.afterLoadDocument(data),
-    afterUnloadDocument: (data) => updateCheck.afterUnloadDocument(data),
+    async afterLoadDocument(data) {
+      await updateCheck.afterLoadDocument(data);
+      // The recorder observes every loaded canvas, with or without an event stream (ADR-0023).
+      detachHistory.get(data.documentName)?.();
+      detachHistory.set(data.documentName, historyRecorder.attach(data.documentName, data.document));
+    },
+    async afterUnloadDocument(data) {
+      detachHistory.get(data.documentName)?.();
+      detachHistory.delete(data.documentName);
+      await updateCheck.afterUnloadDocument(data);
+    },
     beforeSync: (data) => updateCheck.beforeSync(data),
     async onDisconnect({ documentName, socketId }) {
       log({ event: "disconnected", canvasId: documentName, socketId });
@@ -451,8 +526,13 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       for (const entry of tracked) release(entry);
       // Close the streams and release their canvases before the server stores and unloads them.
       await eventStreams.stop();
+      presence.stop();
       // destroy() stores every loaded document, so close the pool afterwards.
       await server.destroy();
+      for (const detach of detachHistory.values()) detach();
+      detachHistory.clear();
+      // Let queued history writes settle before the pool closes.
+      await historyRecorder.idle();
       await storage?.stop();
     },
   };

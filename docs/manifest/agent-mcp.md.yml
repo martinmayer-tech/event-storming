@@ -13,6 +13,7 @@ sections:
   - "Configuration"
   - "MCP host config"
   - "Tools"
+  - "Presence and history"
   - "Errors"
   - "Change feed"
   - "Logs"

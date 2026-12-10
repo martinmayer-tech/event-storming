@@ -7,7 +7,7 @@
 | Component | Type | Status | Owns data | Purpose doc |
 |-----------|------|--------|-----------|-------------|
 | `board-model` | component-pack | active | yes, the canvas JSON format | [purpose](../src/board-model/docs/purpose.md) |
-| `sync-server` | microservice | active | yes, canvas documents, canvas access, and agent tokens in PostgreSQL | [purpose](../src/sync-server/docs/purpose.md) |
+| `sync-server` | microservice | active | yes. PostgreSQL holds canvas documents, canvas access, agent tokens, and canvas history. Memory holds presence. | [purpose](../src/sync-server/docs/purpose.md) |
 | `canvas-web` | microfrontend | active | yes, the local canvas copies in browser IndexedDB | [purpose](../src/canvas-web/docs/purpose.md) |
 | `e2e` | component-pack | active | yes, the performance baseline | [purpose](../src/e2e/docs/purpose.md) |
 | `agent-mcp` | component-pack | active | no | [purpose](../src/agent-mcp/docs/purpose.md) |
@@ -20,6 +20,6 @@ Each component keeps its manifest at `src/{component-id}/component.yml` and its 
 
 | Package | Kind | Covers |
 |---------|------|--------|
-| `src/e2e` | Playwright end-to-end suite | `sync-server` and `canvas-web` with signed-in browsers: sign-in, sharing, roles, edits, pan and zoom, JSON exchange, a cut link, the local copy, and agent tokens. One spec adds an MCP agent. |
+| `src/e2e` | Playwright end-to-end suite | `sync-server` and `canvas-web` in signed-in browsers: sign-in, sharing, roles, edits, pan and zoom, JSON exchange, cut links, local copies, agent tokens, presence, and history. One spec adds an MCP agent. |
 | `src/e2e` | Performance suites | `pnpm perf:gpu` on a MacBook GPU, and `pnpm perf:ci` against the stored baseline and the 200 ms gate for 20 clients |
-| `src/agent-mcp` | Vitest suite | `agent-mcp` config, tools, change feed, bin, and setup page, against a real `sync-server` |
+| `src/agent-mcp` | Vitest suite | `agent-mcp` config, tools, change feed, presence and history tools, bin, and setup page, against a real `sync-server` |

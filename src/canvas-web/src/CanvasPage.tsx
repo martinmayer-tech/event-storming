@@ -15,11 +15,15 @@ import type {
   CanvasSession,
   ConnectionStatus,
   DenialReason,
+  PresenceActor,
 } from "./session";
 import type { Point } from "./dragHandler";
 import { CanvasJsonControls } from "./CanvasJsonControls";
+import { HistoryPanel } from "./HistoryPanel";
+import type { HistoryApi } from "./historyApi";
 import { KindLegend } from "./KindLegend";
 import { KindSelect } from "./KindSelect";
+import { PresenceList } from "./PresenceList";
 import { SharePanel } from "./SharePanel";
 import type { ShareApi } from "./shareApi";
 import { StickyEditForm } from "./StickyEditForm";
@@ -35,6 +39,8 @@ type CanvasPageProps = {
   session: CanvasSession;
   /** The sharing API for this canvas. Absent in tests that do not need it. */
   shareApi?: ShareApi;
+  /** The history API for this canvas. Without it the page shows no History button. */
+  historyApi?: HistoryApi;
 };
 
 const DENIAL_MESSAGES: Record<DenialReason, string> = {
@@ -67,13 +73,14 @@ function nextPosition(count: number): { x: number; y: number } {
   };
 }
 
-export function CanvasPage({ canvasId, session, shareApi }: CanvasPageProps) {
+export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPageProps) {
   const [stickies, setStickies] = useState<Sticky[]>(() =>
     listStickies(session.doc),
   );
   const [status, setStatus] = useState<ConnectionStatus>(session.status);
   const [unsynced, setUnsynced] = useState(session.unsyncedChanges);
   const [access, setAccess] = useState<CanvasAccess>(session.access);
+  const [presence, setPresence] = useState<PresenceActor[]>(session.presence ?? []);
   const [text, setText] = useState("");
   const [kind, setKind] = useState<StickyKind>(DEFAULT_STICKY_KIND);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -103,6 +110,11 @@ export function CanvasPage({ canvasId, session, shareApi }: CanvasPageProps) {
   useEffect(() => {
     setAccess(session.access);
     return session.onAccess(setAccess);
+  }, [session]);
+
+  useEffect(() => {
+    setPresence(session.presence ?? []);
+    return session.onPresence?.(setPresence);
   }, [session]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -163,6 +175,10 @@ export function CanvasPage({ canvasId, session, shareApi }: CanvasPageProps) {
         </p>
         {access.state === "granted" && access.readOnly && (
           <p className="view-only-badge">View only</p>
+        )}
+        <PresenceList actors={presence} />
+        {historyApi && access.state === "granted" && (
+          <HistoryPanel api={historyApi} onHistory={session.onHistory} />
         )}
         {shareApi && access.state === "granted" && (
           <SharePanel api={shareApi} />

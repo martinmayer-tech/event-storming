@@ -1,11 +1,11 @@
 id: "agent-mcp"
 name: "Agent MCP Server"
-feature: "0000008-agent-mcp"
-version: "0.8.0"
+feature: "0000009-presence-history"
+version: "0.9.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
-summary: "Serves MCP tools over stdio that let an agent read, write, and follow one canvas through the agent API."
+summary: "Serves MCP tools over stdio that let an agent read, write, and follow one canvas, and read its presence and history, through the agent API."
 systemContext: "An MCP host starts it as a child process. It calls the sync-server /api/v1 routes and event stream with one token for one canvas."
 
 responsibilities:
@@ -16,6 +16,7 @@ responsibilities:
   - "Check every tool input with zod schemas that mirror the board-model limits"
   - "Return the API JSON as structured content, and each API error as {status} {error code}"
   - "Hold the event stream open, buffer at most 1,000 events, and serve them through get_changes (ADR-0022)"
+  - "Serve list_presence and get_history over the presence and history routes, as read-only tools with the untrusted note (ADR-0023)"
   - "Log to stderr only, with no token"
 
 exceptions:
@@ -30,7 +31,6 @@ purpose:
     - "Storage of canvases, tokens, or any other data, which sync-server owns"
     - "Schema enforcement, which board-model and the sync-server update check own (ADR-0020)"
     - "An MCP transport over HTTP, which stays out of scope"
-    - "Presence and history marks (roadmap row 0000009)"
 
 stack:
   language: "typescript"
@@ -52,7 +52,7 @@ contract:
   inputs:
     - name: "MCP tools over stdio"
       type: "event"
-      description: "JSON-RPC on stdin. Tools list_stickies, get_sticky, add_sticky, update_sticky, delete_sticky, export_canvas, import_canvas, and get_changes. Inputs hold text of 0 to 500 characters, finite x and y, and one of the 8 kinds."
+      description: "JSON-RPC on stdin. Tools list_stickies, get_sticky, add_sticky, update_sticky, delete_sticky, export_canvas, import_canvas, get_changes, list_presence, and get_history. Inputs hold text of 0 to 500 characters, finite x and y, and one of the 8 kinds. get_history takes before of 1 to 19 digits and limit of 1 to 100."
     - name: "Environment"
       type: "event"
       description: "EVENT_STORMING_URL (default http://localhost:1234), EVENT_STORMING_CANVAS (^[a-z0-9-]{1,64}$, required), and EVENT_STORMING_TOKEN (required)."
@@ -62,10 +62,10 @@ contract:
   outputs:
     - name: "MCP tool results"
       type: "event"
-      description: "JSON-RPC on stdout. Structured content with the API JSON plus a text copy. A failed call sets isError with the text {status} {error code}, such as 403 read-only. get_changes returns {events, cursor, gap}."
+      description: "JSON-RPC on stdout. Structured content with the API JSON plus a text copy. A failed call sets isError with the text {status} {error code}, such as 403 read-only. get_changes returns {events, cursor, gap}. list_presence returns {actors}, and get_history {entries, next}."
     - name: "Sync-server /api/v1 calls"
       type: "http"
-      description: "Calls the sticky, export, and import routes of src/sync-server/docs/openapi.yaml with the token in the Authorization header."
+      description: "Calls the sticky, export, import, presence, and history routes of src/sync-server/docs/openapi.yaml with the token in the Authorization header."
     - name: "Process log"
       type: "event"
       description: "Lines on stderr that name the canvas and the error code. Lines never hold the token or sticky text."
@@ -85,6 +85,7 @@ data:
 scope:
   inScope:
     - "A stdio MCP server with tools for every sticky action, canvas export and import, and a change feed"
+    - "Read-only presence and history tools (ADR-0023)"
     - "Configuration through three environment variables, one canvas per process"
     - "Tool errors that carry the API error code"
     - "The bin event-storming-mcp and the setup page docs/agent-mcp.md"
@@ -108,11 +109,12 @@ risk:
     - "R-008: zod 4 and the SDK disagree on schema conversion"
     - "R-009: a revoked token leaves the process running"
     - "R-010: an MCP host logs tool results"
+    - "0000009 R-009: history excerpts and actor names carry prompt-injected text"
 
 quality:
   testCoverage:
-    unit: 38
-    integration: 19
+    unit: 50
+    integration: 20
     e2e: 1
   techDebt: []
   quirks:
@@ -131,7 +133,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-10T04:30:00Z"
-  updatedAt: "2026-12-10T04:50:00Z"
+  updatedAt: "2026-12-10T05:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"
