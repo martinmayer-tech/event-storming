@@ -18,6 +18,7 @@ export const describeWithDatabase = testDatabaseUrl ? describe : describe.skip;
 export async function resetDatabase(url: string): Promise<void> {
   const pool = new pg.Pool({ connectionString: url });
   try {
+    await pool.query("drop table if exists agent_tokens");
     await pool.query("drop table if exists canvas_invites");
     await pool.query("drop table if exists canvas_members");
     await pool.query("drop table if exists canvases");

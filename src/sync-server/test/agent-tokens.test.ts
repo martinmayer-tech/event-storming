@@ -1,0 +1,390 @@
+import { createHash } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPostgresAccessStore } from "../src/access";
+import {
+  AgentTokenError,
+  createMemoryAgentTokenStore,
+  createPostgresAgentTokenStore,
+  type AgentTokenStore,
+} from "../src/agentTokens";
+import type { LogEvent } from "../src/index";
+import { createPostgresStorage, type PostgresStorage } from "../src/storage";
+import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
+
+const crypto = vi.hoisted(() => ({ timingSafeEqualCalls: 0 }));
+
+vi.mock("node:crypto", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:crypto")>();
+  return {
+    ...actual,
+    timingSafeEqual: (a: NodeJS.ArrayBufferView, b: NodeJS.ArrayBufferView) => {
+      crypto.timingSafeEqualCalls += 1;
+      return actual.timingSafeEqual(a, b);
+    },
+  };
+});
+
+const url = testDatabaseUrl ?? "";
+const SECRET_PATTERN = /^esa_[A-Za-z0-9_-]{43}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const OWNER = "alice-sub";
+const T0 = new Date("2026-12-10T00:00:00.000Z");
+
+interface Harness {
+  store: () => AgentTokenStore;
+  logs: LogEvent[];
+  /** Moves the store's clock. */
+  setNow: (now: Date) => void;
+  /** Ensures the canvas row exists, where the store needs one. */
+  canvas: (canvasId: string) => Promise<void>;
+  /** Builds a new store on the same database, as a server restart would. */
+  restart?: () => Promise<void>;
+}
+
+function sha256(secret: string): Buffer {
+  return createHash("sha256").update(secret).digest();
+}
+
+/** Changes the last character of a secret, so it keeps the format but misses the hash. */
+function nearMiss(secret: string): string {
+  const last = secret.at(-1) === "A" ? "B" : "A";
+  return secret.slice(0, -1) + last;
+}
+
+/** The rules every AgentTokenStore implementation must keep. */
+function agentTokenContract(harness: Harness): void {
+  describe("req-001-agent-tokens", () => {
+    it("AC-1: issue returns an esa_ secret once and a record with a 90-day expiry", async () => {
+      await harness.canvas("tokens");
+      const store = harness.store();
+      expect(await store.list("tokens")).toEqual([]);
+      const issued = await store.issue({
+        canvasId: "tokens",
+        name: "Summariser",
+        role: "editor",
+        createdBy: OWNER,
+      });
+      expect(issued.secret).toMatch(SECRET_PATTERN);
+      expect(issued.secret).toHaveLength(47);
+      expect(issued.token).toEqual({
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        name: "Summariser",
+        role: "editor",
+        createdBy: OWNER,
+        createdAt: T0,
+        expiresAt: new Date(T0.getTime() + 90 * DAY_MS),
+      });
+      expect(harness.logs).toContainEqual(
+        expect.objectContaining({ event: "agent-token-issued", canvasId: "tokens", tokenId: issued.token.id }),
+      );
+    });
+
+    it("AC-1: two issues give different secrets and ids", async () => {
+      await harness.canvas("unique");
+      const store = harness.store();
+      const a = await store.issue({ canvasId: "unique", name: "A", role: "editor", createdBy: OWNER });
+      const b = await store.issue({ canvasId: "unique", name: "B", role: "viewer", createdBy: OWNER });
+      expect(a.secret).not.toBe(b.secret);
+      expect(a.token.id).not.toBe(b.token.id);
+    });
+
+    it("AC-1: list returns active tokens only, with no secret or hash", async () => {
+      await harness.canvas("listed");
+      const store = harness.store();
+      const kept = await store.issue({ canvasId: "listed", name: "Kept", role: "viewer", createdBy: OWNER });
+      const revoked = await store.issue({ canvasId: "listed", name: "Gone", role: "editor", createdBy: OWNER });
+      await store.issue({ canvasId: "listed", name: "Short", role: "editor", createdBy: OWNER, expiresInDays: 1 });
+      expect(await store.revoke("listed", revoked.token.id)).toBe(true);
+      harness.setNow(new Date(T0.getTime() + DAY_MS));
+
+      const list = await store.list("listed");
+      expect(list).toEqual([kept.token]);
+      expect(Object.keys(list[0] ?? {}).sort()).toEqual(
+        ["createdAt", "createdBy", "expiresAt", "id", "name", "role"],
+      );
+      const text = JSON.stringify(list);
+      expect(text).not.toContain(kept.secret);
+      expect(text).not.toContain(sha256(kept.secret).toString("hex"));
+      expect(text).not.toContain(sha256(kept.secret).toString("base64"));
+    });
+
+    it("AC-1: verify finds a live token", async () => {
+      await harness.canvas("live");
+      const store = harness.store();
+      const issued = await store.issue({
+        canvasId: "live",
+        name: "Reader",
+        role: "viewer",
+        createdBy: OWNER,
+        expiresInDays: 7,
+      });
+      crypto.timingSafeEqualCalls = 0;
+      expect(await store.verify(issued.secret)).toEqual({
+        tokenId: issued.token.id,
+        canvasId: "live",
+        role: "viewer",
+        name: "Reader",
+        expiresAt: new Date(T0.getTime() + 7 * DAY_MS),
+      });
+      expect(crypto.timingSafeEqualCalls).toBe(1);
+    });
+
+    it("AC-1: verify refuses an expired, unknown, near-miss, or malformed secret", async () => {
+      await harness.canvas("refuse");
+      const store = harness.store();
+      const issued = await store.issue({
+        canvasId: "refuse",
+        name: "Brief",
+        role: "editor",
+        createdBy: OWNER,
+        expiresInDays: 1,
+      });
+      expect(await store.verify(nearMiss(issued.secret))).toBeNull();
+      expect(await store.verify(`esa_${"A".repeat(43)}`)).toBeNull();
+      expect(await store.verify(`${issued.secret}x`)).toBeNull();
+      expect(await store.verify(issued.secret.slice(4))).toBeNull();
+      expect(await store.verify("")).toBeNull();
+
+      harness.setNow(new Date(T0.getTime() + DAY_MS - 1));
+      expect(await store.verify(issued.secret)).not.toBeNull();
+      harness.setNow(new Date(T0.getTime() + DAY_MS));
+      expect(await store.verify(issued.secret)).toBeNull();
+    });
+
+    it("AC-1: verify binds the token to its own canvas", async () => {
+      await harness.canvas("home");
+      await harness.canvas("other");
+      const store = harness.store();
+      const issued = await store.issue({ canvasId: "home", name: "Bound", role: "editor", createdBy: OWNER });
+      expect((await store.verify(issued.secret))?.canvasId).toBe("home");
+      expect(await store.list("other")).toEqual([]);
+      expect(await store.revoke("other", issued.token.id)).toBe(false);
+      expect(await store.verify(issued.secret)).not.toBeNull();
+    });
+
+    it("AC-1: issue refuses a bad name, role, or expiry", async () => {
+      await harness.canvas("bad");
+      const store = harness.store();
+      const base = { canvasId: "bad", role: "editor" as const, createdBy: OWNER };
+      const refusals = [
+        { ...base, name: "" },
+        { ...base, name: "x".repeat(65) },
+        { ...base, name: "tab\there" },
+        { ...base, name: "line\nbreak" },
+        { ...base, name: "ok", role: "owner" as unknown as "editor" },
+        { ...base, name: "ok", expiresInDays: 0 },
+        { ...base, name: "ok", expiresInDays: 366 },
+        { ...base, name: "ok", expiresInDays: 1.5 },
+      ];
+      for (const input of refusals) {
+        await expect(store.issue(input)).rejects.toBeInstanceOf(AgentTokenError);
+      }
+      expect(await store.list("bad")).toEqual([]);
+      const wide = await store.issue({ ...base, name: "ä".repeat(64), expiresInDays: 365 });
+      expect(wide.token.name).toBe("ä".repeat(64));
+    });
+
+    it("AC-2: the 21st active token fails with token-limit, and inactive tokens do not count", async () => {
+      await harness.canvas("full");
+      await harness.canvas("spare");
+      const store = harness.store();
+      const issued = [];
+      for (let i = 0; i < 20; i += 1) {
+        issued.push(await store.issue({ canvasId: "full", name: `T${i}`, role: "viewer", createdBy: OWNER }));
+      }
+      const refusal = await store
+        .issue({ canvasId: "full", name: "T20", role: "viewer", createdBy: OWNER })
+        .catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(AgentTokenError);
+      expect((refusal as AgentTokenError).reason).toBe("token-limit");
+      expect(await store.list("full")).toHaveLength(20);
+
+      // Another canvas has its own limit.
+      await store.issue({ canvasId: "spare", name: "S", role: "viewer", createdBy: OWNER });
+
+      expect(await store.revoke("full", issued[0]!.token.id)).toBe(true);
+      await store.issue({ canvasId: "full", name: "After revoke", role: "viewer", createdBy: OWNER });
+      await expect(
+        store.issue({ canvasId: "full", name: "Over", role: "viewer", createdBy: OWNER }),
+      ).rejects.toMatchObject({ reason: "token-limit" });
+    });
+
+    it("AC-2: simultaneous issues never pass the limit", async () => {
+      await harness.canvas("burst");
+      const store = harness.store();
+      const results = await Promise.allSettled(
+        Array.from({ length: 25 }, (_, i) =>
+          store.issue({ canvasId: "burst", name: `B${i}`, role: "editor", createdBy: OWNER }),
+        ),
+      );
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(20);
+      expect(await store.list("burst")).toHaveLength(20);
+    });
+
+    it("AC-3: revoke ends an active token once and verify then refuses it", async () => {
+      await harness.canvas("revoke");
+      const store = harness.store();
+      const issued = await store.issue({ canvasId: "revoke", name: "Doomed", role: "editor", createdBy: OWNER });
+      expect(await store.revoke("revoke", issued.token.id)).toBe(true);
+      expect(await store.verify(issued.secret)).toBeNull();
+      expect(await store.revoke("revoke", issued.token.id)).toBe(false);
+      expect(await store.revoke("revoke", "00000000-0000-4000-8000-000000000000")).toBe(false);
+      expect(await store.revoke("revoke", "not-a-uuid")).toBe(false);
+      expect(harness.logs.filter((e) => e.event === "agent-token-revoked")).toEqual([
+        expect.objectContaining({ canvasId: "revoke", tokenId: issued.token.id }),
+      ]);
+    });
+
+    it("AC-3: revoke refuses an expired token", async () => {
+      await harness.canvas("stale");
+      const store = harness.store();
+      const issued = await store.issue({
+        canvasId: "stale",
+        name: "Old",
+        role: "editor",
+        createdBy: OWNER,
+        expiresInDays: 1,
+      });
+      harness.setNow(new Date(T0.getTime() + 2 * DAY_MS));
+      expect(await store.revoke("stale", issued.token.id)).toBe(false);
+    });
+
+    it("AC-1: no log line holds a secret or a hash", async () => {
+      await harness.canvas("quiet");
+      const store = harness.store();
+      const issued = await store.issue({ canvasId: "quiet", name: "Quiet", role: "editor", createdBy: OWNER });
+      await store.verify(issued.secret);
+      await store.list("quiet");
+      await store.revoke("quiet", issued.token.id);
+      const text = JSON.stringify(harness.logs);
+      const hash = sha256(issued.secret);
+      expect(text).not.toContain(issued.secret);
+      expect(text).not.toContain(issued.secret.slice(4));
+      expect(text).not.toContain(hash.toString("hex"));
+      expect(text).not.toContain(hash.toString("base64"));
+      expect(text).not.toContain(hash.toString("base64url"));
+    });
+
+    const restart = harness.restart;
+    // The memory store keeps nothing across a restart, as M-005 states.
+    it.runIf(restart !== undefined)(
+      "AC-3: a token and its revocation survive a new store on the same database",
+      async () => {
+        if (!restart) throw new Error("restart is required");
+        await harness.canvas("restart");
+        const kept = await harness
+          .store()
+          .issue({ canvasId: "restart", name: "Kept", role: "editor", createdBy: OWNER });
+        const revoked = await harness
+          .store()
+          .issue({ canvasId: "restart", name: "Gone", role: "viewer", createdBy: OWNER });
+        await harness.store().revoke("restart", revoked.token.id);
+        await restart();
+        expect(await harness.store().verify(revoked.secret)).toBeNull();
+        expect(await harness.store().verify(kept.secret)).toMatchObject({
+          tokenId: kept.token.id,
+          canvasId: "restart",
+          role: "editor",
+        });
+        expect(await harness.store().list("restart")).toEqual([kept.token]);
+      },
+    );
+  });
+}
+
+describe("U2 agent token store: memory", () => {
+  const logs: LogEvent[] = [];
+  let now = T0;
+  let store: AgentTokenStore;
+
+  beforeEach(() => {
+    logs.length = 0;
+    now = T0;
+    store = createMemoryAgentTokenStore({ log: (event) => logs.push(event), now: () => now });
+  });
+
+  agentTokenContract({
+    store: () => store,
+    logs,
+    setNow: (next) => {
+      now = next;
+    },
+    canvas: async () => {},
+  });
+});
+
+describeWithDatabase("U2 agent token store: postgres", () => {
+  const logs: LogEvent[] = [];
+  let now = T0;
+  let storage: PostgresStorage;
+  let store: AgentTokenStore;
+
+  async function open(): Promise<void> {
+    storage = createPostgresStorage({ databaseUrl: url, log: () => {} });
+    await storage.start();
+    store = createPostgresAgentTokenStore({
+      pool: storage.pool,
+      log: (event) => logs.push(event),
+      now: () => now,
+    });
+  }
+
+  beforeEach(async () => {
+    logs.length = 0;
+    now = T0;
+    await resetDatabase(url);
+    await open();
+  });
+
+  afterEach(async () => {
+    await storage.stop();
+  });
+
+  agentTokenContract({
+    store: () => store,
+    logs,
+    setNow: (next) => {
+      now = next;
+    },
+    canvas: async (canvasId) => {
+      const access = createPostgresAccessStore({ pool: storage.pool, log: () => {} });
+      await access.resolveRole(canvasId, { subject: OWNER, emailVerified: false });
+    },
+    restart: async () => {
+      await storage.stop();
+      await open();
+    },
+  });
+
+  it("AC-1: the agent_tokens row holds the 32-byte SHA-256 hash and never the secret", async () => {
+    const access = createPostgresAccessStore({ pool: storage.pool, log: () => {} });
+    await access.resolveRole("stored", { subject: OWNER, emailVerified: false });
+    const issued = await store.issue({ canvasId: "stored", name: "Stored", role: "editor", createdBy: OWNER });
+    const rows = await storage.pool.query<Record<string, unknown>>("select * from agent_tokens");
+    expect(rows.rows).toHaveLength(1);
+    const row = rows.rows[0]!;
+    expect(row.token_hash).toBeInstanceOf(Buffer);
+    expect((row.token_hash as Buffer).equals(sha256(issued.secret))).toBe(true);
+    expect((row.token_hash as Buffer).length).toBe(32);
+    expect(row.token_id).toBe(issued.token.id);
+    expect(row.created_by).toBe(OWNER);
+    expect(row.revoked_at).toBeNull();
+    const text = JSON.stringify(rows.rows);
+    expect(text).not.toContain(issued.secret);
+    expect(text).not.toContain(issued.secret.slice(4));
+  });
+
+  it("AC-1: deleting the canvas deletes its tokens", async () => {
+    const access = createPostgresAccessStore({ pool: storage.pool, log: () => {} });
+    await access.resolveRole("cascade", { subject: OWNER, emailVerified: false });
+    const issued = await store.issue({ canvasId: "cascade", name: "C", role: "editor", createdBy: OWNER });
+    await storage.pool.query("delete from canvases where canvas_id = $1", ["cascade"]);
+    expect(await store.verify(issued.secret)).toBeNull();
+  });
+
+  it("AC-1: issue on a canvas with no row fails with canvas-not-found", async () => {
+    await expect(
+      store.issue({ canvasId: "nowhere", name: "N", role: "editor", createdBy: OWNER }),
+    ).rejects.toMatchObject({ reason: "canvas-not-found" });
+  });
+});

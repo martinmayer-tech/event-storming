@@ -90,3 +90,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-10T02:32:29Z)
 - Done: U1 (code, primary, medium, 2026-12-10T02:33:00Z)
 - Tests run: REQ-004: src/board-model/test/schema.test.ts, 30 passed (board-model suite 197 passed) (2026-12-10T02:33:00Z)
+- RED: U7 (2026-12-10T02:33:22Z)
+- GREEN: U7 (2026-12-10T02:34:15Z)
+- Self-correction: the P1 impact scan missed storage.test.ts, which lists migrations by name. The agent added 003_agent_tokens and updated the plan. Avoidable. (2026-12-10T02:34:48Z)
+- Done: U2 (code, primary, medium, 2026-12-10T02:34:48Z)
+- Tests run: REQ-001: src/sync-server/test/agent-tokens.test.ts, storage.test.ts (sync-server suite 129 passed, 1 skipped) (2026-12-10T02:34:48Z)

@@ -83,7 +83,7 @@ flowchart LR
 | Public interface change: CORS allowed methods | U4 | `src/sync-server/test/api.test.ts:469` expects `GET, PUT, DELETE`. U4 updates it to the new list. |
 | Public interface change: new `/api/v1` routes | U4, U5, U6 | `src/sync-server/test/api.test.ts:246`, `:335` check 404 codes for unknown members and canvases. They keep their paths, so none changes. |
 | Public interface change: `onAuthenticate` accepts agent tokens | U4 | `src/sync-server/test/sync-server.test.ts:343`, `:364` call `closeConnections`. The subject form stays. |
-| Schema change: `agent_tokens` table | U2 | `src/sync-server/test/pg.ts:21-25` drops each table by name. U2 adds `agent_tokens` first. |
+| Schema change: `agent_tokens` table | U2 | `src/sync-server/test/pg.ts:21-25` drops each table by name. U2 adds `agent_tokens` first. `src/sync-server/test/storage.test.ts:107-125` lists the applied migrations by name. U2 adds `003_agent_tokens`. |
 | Output change: refused update closes the document | U3, U7 | none found for `invalid-update` in tests |
 | Output change: Share panel gains an Agents section | U7 | `src/canvas-web/test/share-panel.test.tsx`, `src/e2e/tests/access.spec.ts` |
 | Path move | none | none found |
@@ -204,7 +204,7 @@ Each test goes RED before its code goes GREEN. A test that pins behaviour the co
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | `src/board-model/src/schema.ts`, `src/board-model/src/index.ts`, `src/board-model/test/schema.test.ts` | 1 | none | none |
-| U2 | none | `src/sync-server/migrations/003_agent_tokens.sql`, `src/sync-server/src/agentTokens.ts`, `src/sync-server/test/agent-tokens.test.ts`, `src/sync-server/test/pg.ts` | 1 | none | port:54329 test database |
+| U2 | none | `src/sync-server/migrations/003_agent_tokens.sql`, `src/sync-server/src/agentTokens.ts`, `src/sync-server/test/agent-tokens.test.ts`, `src/sync-server/test/pg.ts`, `src/sync-server/test/storage.test.ts` | 1 | none | port:54329 test database |
 | U7 | none | `src/canvas-web/src/shareApi.ts`, `src/canvas-web/src/SharePanel.tsx`, `src/canvas-web/src/session.ts`, `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/test/*` | 1 | none | none |
 | U3 | U1 | `src/sync-server/src/updateCheck.ts`, `src/sync-server/src/index.ts`, `src/sync-server/test/update-check.test.ts` | 2 | Every sync-server unit edits `index.ts` and uses the test database | port:54329 test database |
 | U4 | U2, U3 | `src/sync-server/src/index.ts`, `src/sync-server/src/api.ts`, `src/sync-server/test/agent-api.test.ts`, `src/sync-server/test/api.test.ts` | 3 | Edits `index.ts` and `api.ts` after U3 | port:54329 test database |
