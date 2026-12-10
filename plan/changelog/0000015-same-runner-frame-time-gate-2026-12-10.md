@@ -2,7 +2,7 @@
 
 **Feature:** Same-runner frame-time gate
 **Version:** 0.11.0
-**PR:** pending
+**PR:** [#15](https://github.com/martinmayer-tech/event-storming/pull/15)
 
 ## What changed
 
