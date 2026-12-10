@@ -2,7 +2,7 @@
 title: "Interface Contract: Agent MCP Server"
 summary: "The process, environment, MCP tool, phase tool, error, change feed, and log interfaces of the agent MCP server."
 status: "active"
-version: "0.9.0"
+version: "0.10.0"
 ---
 # Interface Contract - Agent MCP Server
 
