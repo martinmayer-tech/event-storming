@@ -218,7 +218,10 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 - An `update` by the same actor to the same sticky within 5 s (`MERGE_WINDOW_MS`) merges into that actor's latest entry. The merge sets `at` and `excerpt` again and keeps the id.
 - The excerpt holds the first 80 code points of the sticky text. A delete keeps the kind and the text from before it.
 - One write queue per canvas keeps the entries in change order. `stop()` waits for the queues to settle.
-- Each insert keeps the newest 10,000 entries per canvas (`HISTORY_CAP`).
+- A queued `update` absorbs a later `update` by the same actor to the same sticky that comes within 5 s of it. It takes the later time, kind, and excerpt. The stored entries match the result with no folding (ADR-0028).
+- An `add` or `delete` ends folding for that actor and sticky.
+- Each canvas queue holds at most 1,000 writes (`HISTORY_QUEUE_CAP`). Past that, the recorder drops the entry and logs `history-dropped`.
+- A canvas never holds more than 10,000 entries (`HISTORY_CAP`). The Postgres store trims on its first insert per canvas, then on every 100th (`HISTORY_TRIM_EVERY`). A trim keeps the newest 9,901. The memory store keeps the newest 10,000 on each insert.
 - A failed write logs `history-write-failed` and drops the entry. The canvas edit still stands.
 
 ### Routes
@@ -279,6 +282,7 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `events-actor-unknown` | `canvasId` | A change arrives with no known writer. The stream names the actor `{kind: "human", id: "unknown"}`. |
 | `close-listener-error` | `canvasId` | A `closeConnections` listener throws |
 | `history-write-failed` | `canvasId`, `code` | The history store fails to write an entry. The line never holds a name or an excerpt. |
+| `history-dropped` | `canvasId`, `dropped` | A canvas queue is full, so the recorder drops an entry. The first drop logs `dropped: 1`. When the queue empties, a second line gives the total of that burst. |
 | `history-push-failed` | `canvasId` | The `history` push fails |
 | `auth-error` | `canvasId` and `socketId` on a connection, none on an API call | The verifier failed with an error other than `InvalidTokenError`. A `rejected` line follows. |
 | `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires. A token that has already expired gets `rejected` instead. |
