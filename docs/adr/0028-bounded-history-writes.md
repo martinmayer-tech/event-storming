@@ -1,6 +1,6 @@
 ---
 title: "ADR 0028: Bounded history writes"
-summary: "The history recorder coalesces queued updates and caps each canvas queue at 1,000 writes. The Postgres store trims once per 100 inserts."
+summary: "The history recorder coalesces queued updates and caps each canvas queue at 1,000 writes. The Postgres store trims on every 100th insert."
 status: "proposed"
 component: "sync-server"
 version: "0.12.0"

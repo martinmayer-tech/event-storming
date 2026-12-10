@@ -218,10 +218,10 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 - An `update` by the same actor to the same sticky within 5 s (`MERGE_WINDOW_MS`) merges into that actor's latest entry. The merge sets `at` and `excerpt` again and keeps the id.
 - The excerpt holds the first 80 code points of the sticky text. A delete keeps the kind and the text from before it.
 - One write queue per canvas keeps the entries in change order. `stop()` waits for the queues to settle.
-- A queued `update` absorbs a later `update` by the same actor to the same sticky that comes within 5 s of it. It takes the later time, kind, and excerpt. The stored entries match the result with no folding (ADR-0028).
-- An `add` or `delete` ends folding for that actor and sticky.
+- A queued `update` absorbs a later `update` by the same actor to the same sticky that comes within 5 s of it. It takes the later time, kind, and excerpt. The stored entries match the result with no coalescing (ADR-0028).
+- An `add` or `delete` ends coalescing for that actor and sticky.
 - Each canvas queue holds at most 1,000 writes (`HISTORY_QUEUE_CAP`). Past that, the recorder drops the entry and logs `history-dropped`.
-- A canvas never holds more than 10,000 entries (`HISTORY_CAP`). The Postgres store trims on its first insert per canvas, then on every 100th (`HISTORY_TRIM_EVERY`). A trim keeps the newest 9,901. The memory store keeps the newest 10,000 on each insert.
+- A canvas never holds more than 10,000 entries (`HISTORY_CAP`). The Postgres store trims on its first insert per canvas after start, then on every 100th (`HISTORY_TRIM_EVERY`). A trim keeps the newest 9,901. The memory store keeps the newest 10,000 on each insert.
 - A failed write logs `history-write-failed` and drops the entry. The canvas edit still stands.
 
 ### Routes
