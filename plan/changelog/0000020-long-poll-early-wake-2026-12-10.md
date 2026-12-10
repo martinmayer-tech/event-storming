@@ -2,7 +2,7 @@
 
 **Feature:** Long poll waits the full waitMs
 **Version:** 0.13.1
-**PR:** pending
+**PR:** [#18](https://github.com/martinmayer-tech/event-storming/pull/18)
 
 ## What changed
 

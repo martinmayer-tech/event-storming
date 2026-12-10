@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-10T20:15:37Z
+**Achieved:** 2026-12-10T23:18:14Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.11.0. People sign in through Keycloak, and agents use scoped tokens, a REST API, an event stream, and an MCP server. The canvas syncs through Yjs and works offline. It persists in PostgreSQL, follows the EventStorming phases, and passes axe-core and keyboard checks.
+The product is a real-time EventStorming canvas for people and agents, at version 0.13.1. People sign in through Keycloak, and agents use scoped tokens, a REST API, an event stream, and an MCP server. The canvas syncs through Yjs and works offline. It persists in PostgreSQL, follows the EventStorming phases, and passes axe-core and keyboard checks. The second goal cleared the open backlog. The frame-time gate compares runs on one runner, and history writes stay bounded. Escaped sticky bodies fit, and the long poll waits the full `waitMs`.
 
 ## Shipped features
 
@@ -28,6 +28,10 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 11 | 0000009-presence-history | Presence and history | [#11](https://github.com/martinmayer-tech/event-storming/pull/11) | 0.9.0 |
 | 12 | 0000010-pain-points-tech-notes | Hotspots, phases, and tech notes | [#12](https://github.com/martinmayer-tech/event-storming/pull/12) | 0.10.0 |
 | 13 | 0000011-accessibility | Accessibility | [#13](https://github.com/martinmayer-tech/event-storming/pull/13) | 0.11.0 |
+| 14 | 0000015-same-runner-frame-time-gate | Same-runner frame-time gate | [#15](https://github.com/martinmayer-tech/event-storming/pull/15) | 0.11.0 |
+| 15 | 0000018-bounded-history-writes | Bounded history writes | [#16](https://github.com/martinmayer-tech/event-storming/pull/16) | 0.12.0 |
+| 16 | 0000019-sticky-body-cap | Sticky body cap for escaped JSON | [#17](https://github.com/martinmayer-tech/event-storming/pull/17) | 0.13.0 |
+| 17 | 0000020-long-poll-early-wake | Long poll waits the full waitMs | [#18](https://github.com/martinmayer-tech/event-storming/pull/18) | 0.13.1 |
 
 ## Decisions
 
@@ -58,6 +62,11 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0023](../docs/adr/0023-presence-and-history.md) | Presence and history | agent |
 | [ADR-0024](../docs/adr/0024-phases-and-technology-notes.md) | Phases and technology notes | agent |
 | [ADR-0025](../docs/adr/0025-keyboard-access-and-kind-shapes.md) | Keyboard access and kind shapes | agent |
+| [ADR-0026](../docs/adr/0026-backlog-roadmap-order.md) | Backlog roadmap order | agent |
+| [ADR-0027](../docs/adr/0027-same-runner-frame-time-gate.md) | Same-runner frame-time gate | agent |
+| [ADR-0028](../docs/adr/0028-bounded-history-writes.md) | Bounded history writes | agent |
+| [ADR-0029](../docs/adr/0029-sticky-body-cap.md) | Sticky body cap | agent |
+| [ADR-0030](../docs/adr/0030-long-poll-deadline.md) | Long poll deadline | agent |
 
 ## Stops
 
@@ -65,6 +74,6 @@ None. No archived build log holds a `Blocked:` line.
 
 ## Open items
 
-- 0000015: the CI frame-time gate compares against a fixed baseline, so runner speed makes it noisy. It failed and passed on rerun for 0000010.
-- 0000018: the history write queue has no bound under drag load or a large import.
-- 0000019: a client that escapes non-ASCII JSON can push a full sticky past the 4096-byte body cap.
+None. `plan/backlog/` holds no open entry, and the roadmap dropped no row.
+
+- The Performance gate job took 7 min 5 s on PR #15, against 4 min 42 s before. It now builds and runs the base commit too.
