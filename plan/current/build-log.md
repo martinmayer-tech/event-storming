@@ -84,3 +84,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Batch 1 dispatched: U1, U2, U7 in parallel (2026-12-10T02:29:46Z)
+- RED: U1 (2026-12-10T02:31:24Z)
+- RED: U2 (2026-12-10T02:31:45Z)
+- GREEN: U1 (2026-12-10T02:31:47Z)
+- GREEN: U2 (2026-12-10T02:32:29Z)
+- Done: U1 (code, primary, medium, 2026-12-10T02:33:00Z)
+- Tests run: REQ-004: src/board-model/test/schema.test.ts, 30 passed (board-model suite 197 passed) (2026-12-10T02:33:00Z)

@@ -1,0 +1,298 @@
+import { describe, expect, it } from "vitest";
+import * as Y from "yjs";
+import {
+  MAX_STICKY_TEXT_LENGTH,
+  STICKY_KINDS,
+  StickyInputError,
+  addSticky,
+  checkChangedStickies,
+  checkRoots,
+  checkStickyValue,
+  parseStickyInput,
+  parseStickyPatch,
+} from "../src/index";
+
+const ID_A = "11111111-1111-4111-8111-111111111111";
+const ID_B = "22222222-2222-4222-8222-222222222222";
+
+/** Builds a sticky map inside a document, so the map reads like stored data. */
+function stickyMap(
+  fields: Record<string, unknown> = {},
+  omit: string[] = [],
+): Y.Map<unknown> {
+  const base: Record<string, unknown> = {
+    id: ID_A,
+    kind: "command",
+    text: "Place order",
+    x: 1,
+    y: 2,
+    createdAt: 100,
+    ...fields,
+  };
+  for (const field of omit) {
+    delete base[field];
+  }
+  const doc = new Y.Doc();
+  const map = new Y.Map<unknown>(Object.entries(base));
+  doc.getMap<Y.Map<unknown>>("stickies").set(String(base.id ?? ID_A), map);
+  return map;
+}
+
+function expectInputError(run: () => unknown, reason: RegExp): void {
+  let caught: unknown;
+  try {
+    run();
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught).toBeInstanceOf(StickyInputError);
+  expect((caught as StickyInputError).reason).toMatch(reason);
+}
+
+describe("req-004 schema check: checkStickyValue (U1)", () => {
+  it("accepts a valid sticky map", () => {
+    expect(checkStickyValue(ID_A, stickyMap())).toBeNull();
+  });
+
+  it("accepts each of the eight kinds", () => {
+    for (const kind of STICKY_KINDS) {
+      expect(checkStickyValue(ID_A, stickyMap({ kind }))).toBeNull();
+    }
+  });
+
+  it("accepts a map with no kind, which reads as domain-event (ADR-0007)", () => {
+    expect(checkStickyValue(ID_A, stickyMap({}, ["kind"]))).toBeNull();
+  });
+
+  it("accepts text of exactly 500 characters and a createdAt of 0", () => {
+    const value = stickyMap({
+      text: "a".repeat(MAX_STICKY_TEXT_LENGTH),
+      createdAt: 0,
+    });
+    expect(checkStickyValue(ID_A, value)).toBeNull();
+  });
+
+  it("accepts a map with an extra field, since ADR-0020 sets no rule on it", () => {
+    expect(checkStickyValue(ID_A, stickyMap({ colour: "red" }))).toBeNull();
+  });
+
+  it("refuses text over 500 characters", () => {
+    const value = stickyMap({ text: "a".repeat(MAX_STICKY_TEXT_LENGTH + 1) });
+    expect(checkStickyValue(ID_A, value)).toMatch(/text/);
+  });
+
+  it("refuses text that is not a string, or a deleted text field", () => {
+    expect(checkStickyValue(ID_A, stickyMap({ text: 42 }))).toMatch(/text/);
+    expect(checkStickyValue(ID_A, stickyMap({}, ["text"]))).toMatch(/text/);
+  });
+
+  it("refuses a non-finite x or y", () => {
+    for (const bad of [Infinity, -Infinity, Number.NaN, "1", null]) {
+      expect(checkStickyValue(ID_A, stickyMap({ x: bad }))).toMatch(/x/);
+      expect(checkStickyValue(ID_A, stickyMap({ y: bad }))).toMatch(/y/);
+    }
+    expect(checkStickyValue(ID_A, stickyMap({}, ["y"]))).toMatch(/y/);
+  });
+
+  it("refuses an unknown kind", () => {
+    expect(checkStickyValue(ID_A, stickyMap({ kind: "banana" }))).toMatch(
+      /kind/,
+    );
+    expect(checkStickyValue(ID_A, stickyMap({ kind: null }))).toMatch(/kind/);
+  });
+
+  it("refuses an id that differs from its key", () => {
+    expect(checkStickyValue(ID_B, stickyMap())).toMatch(/id/);
+    expect(checkStickyValue(ID_A, stickyMap({}, ["id"]))).toMatch(/id/);
+  });
+
+  it("refuses a key that is not a UUID", () => {
+    expect(
+      checkStickyValue("not-a-uuid", stickyMap({ id: "not-a-uuid" })),
+    ).toMatch(/UUID/);
+  });
+
+  it("refuses a negative or non-finite createdAt", () => {
+    for (const bad of [-1, Infinity, Number.NaN, "100"]) {
+      expect(checkStickyValue(ID_A, stickyMap({ createdAt: bad }))).toMatch(
+        /createdAt/,
+      );
+    }
+    expect(checkStickyValue(ID_A, stickyMap({}, ["createdAt"]))).toMatch(
+      /createdAt/,
+    );
+  });
+
+  it("refuses a value that is not a map", () => {
+    const plain = {
+      id: ID_A,
+      kind: "command",
+      text: "x",
+      x: 0,
+      y: 0,
+      createdAt: 0,
+    };
+    for (const value of [plain, "text", null, undefined, new Y.Array()]) {
+      expect(checkStickyValue(ID_A, value)).toMatch(/map/);
+    }
+  });
+});
+
+describe("req-004 schema check: checkChangedStickies and checkRoots (U1)", () => {
+  it("accepts a sticky written by addSticky", () => {
+    const doc = new Y.Doc();
+    const sticky = addSticky(doc, { text: "Order placed", x: 0, y: 0 });
+    expect(checkRoots(doc)).toBeNull();
+    expect(checkChangedStickies(doc, [sticky.id])).toBeNull();
+  });
+
+  it("reads only the given keys and leaves other bad data alone", () => {
+    const doc = new Y.Doc();
+    const stickies = doc.getMap<Y.Map<unknown>>("stickies");
+    const bad = stickyMap({ text: "a".repeat(600) });
+    stickies.set(ID_A, bad.clone());
+    const good = addSticky(doc, { text: "fine", x: 0, y: 0 });
+
+    expect(checkChangedStickies(doc, [good.id])).toBeNull();
+    expect(checkChangedStickies(doc, [ID_A])).toMatch(/text/);
+    expect(checkChangedStickies(doc, [good.id, ID_A])).toMatch(/text/);
+  });
+
+  it("passes a key that is now absent, since a deleted sticky passes", () => {
+    const doc = new Y.Doc();
+    expect(checkChangedStickies(doc, [ID_A])).toBeNull();
+  });
+
+  it("refuses a root other than stickies", () => {
+    const doc = new Y.Doc();
+    doc.getMap("stickies");
+    expect(checkRoots(doc)).toBeNull();
+    doc.getMap("extra").set("k", 1);
+    expect(checkRoots(doc)).toMatch(/extra/);
+    expect(checkChangedStickies(doc, [])).toMatch(/extra/);
+  });
+
+  it("refuses an extra root that arrives through applyUpdate", () => {
+    const forged = new Y.Doc();
+    forged.getMap("extra").set("k", 1);
+    const shadow = new Y.Doc();
+    shadow.getMap("stickies");
+    Y.applyUpdate(shadow, Y.encodeStateAsUpdate(forged));
+    expect(checkRoots(shadow)).toMatch(/extra/);
+  });
+
+  it("checks only the given root names when the caller passes them", () => {
+    const doc = new Y.Doc();
+    doc.getMap("extra").set("k", 1);
+    expect(checkChangedStickies(doc, [], ["stickies"])).toBeNull();
+    expect(checkChangedStickies(doc, [], ["stickies", "extra"])).toMatch(
+      /extra/,
+    );
+  });
+});
+
+describe("req-002 rest input: parseStickyInput (U1)", () => {
+  it("accepts a body with text, x, and y", () => {
+    expect(parseStickyInput({ text: "Order placed", x: 1, y: -2 })).toEqual({
+      text: "Order placed",
+      x: 1,
+      y: -2,
+    });
+  });
+
+  it("accepts a body with a kind", () => {
+    expect(
+      parseStickyInput({ text: "Place order", kind: "command", x: 0, y: 0 }),
+    ).toEqual({ text: "Place order", kind: "command", x: 0, y: 0 });
+  });
+
+  it("refuses a body that is not an object", () => {
+    for (const body of [null, "text", 5, [], undefined]) {
+      expectInputError(() => parseStickyInput(body), /object/);
+    }
+  });
+
+  it("refuses an extra key", () => {
+    expectInputError(
+      () => parseStickyInput({ text: "a", x: 0, y: 0, id: ID_A }),
+      /unknown field id/,
+    );
+    expectInputError(
+      () => parseStickyInput({ text: "a", x: 0, y: 0, createdAt: 1 }),
+      /unknown field createdAt/,
+    );
+  });
+
+  it("refuses a missing or bad text", () => {
+    expectInputError(() => parseStickyInput({ x: 0, y: 0 }), /text/);
+    expectInputError(() => parseStickyInput({ text: 1, x: 0, y: 0 }), /text/);
+    expectInputError(
+      () =>
+        parseStickyInput({
+          text: "a".repeat(MAX_STICKY_TEXT_LENGTH + 1),
+          x: 0,
+          y: 0,
+        }),
+      /text/,
+    );
+  });
+
+  it("refuses a missing or bad coordinate", () => {
+    expectInputError(() => parseStickyInput({ text: "a", y: 0 }), /x/);
+    expectInputError(() => parseStickyInput({ text: "a", x: 0, y: "1" }), /y/);
+    expectInputError(
+      () => parseStickyInput({ text: "a", x: Infinity, y: 0 }),
+      /x/,
+    );
+  });
+
+  it("refuses an unknown or null kind", () => {
+    expectInputError(
+      () => parseStickyInput({ text: "a", kind: "banana", x: 0, y: 0 }),
+      /kind/,
+    );
+    expectInputError(
+      () => parseStickyInput({ text: "a", kind: null, x: 0, y: 0 }),
+      /kind/,
+    );
+  });
+});
+
+describe("req-002 rest input: parseStickyPatch (U1)", () => {
+  it("accepts any non-empty subset of text, kind, x, and y", () => {
+    expect(parseStickyPatch({ x: 5 })).toEqual({ x: 5 });
+    expect(parseStickyPatch({ text: "b", kind: "hotspot" })).toEqual({
+      text: "b",
+      kind: "hotspot",
+    });
+    expect(parseStickyPatch({ text: "", kind: "actor", x: 1, y: 2 })).toEqual({
+      text: "",
+      kind: "actor",
+      x: 1,
+      y: 2,
+    });
+  });
+
+  it("refuses an empty body or one that is not an object", () => {
+    expectInputError(() => parseStickyPatch({}), /empty/);
+    expectInputError(() => parseStickyPatch(null), /object/);
+    expectInputError(() => parseStickyPatch([1]), /object/);
+  });
+
+  it("refuses an extra key", () => {
+    expectInputError(
+      () => parseStickyPatch({ x: 1, id: ID_A }),
+      /unknown field id/,
+    );
+  });
+
+  it("refuses a bad field", () => {
+    expectInputError(
+      () => parseStickyPatch({ text: "a".repeat(MAX_STICKY_TEXT_LENGTH + 1) }),
+      /text/,
+    );
+    expectInputError(() => parseStickyPatch({ kind: "banana" }), /kind/);
+    expectInputError(() => parseStickyPatch({ x: Number.NaN }), /x/);
+    expectInputError(() => parseStickyPatch({ y: null }), /y/);
+  });
+});
