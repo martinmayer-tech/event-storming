@@ -121,16 +121,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T19:55:15Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T20:08:20Z` |
+| Wall clock | `13` |
+| Wall clock (s) | `785` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Checks: library audit pass, lint clean, typecheck clean in 5 packages, build clean, pnpm audit clean, and no archetype gates (2026-12-10T19:55:39Z)
 - Baseline check: no new failing suite against the P2 full run (2026-12-10T19:55:39Z)
 - Dispatch: verification with a keyboard spec fault check, security review, and docs edit pass run in parallel (2026-12-10T19:55:39Z)
 - Docs edit pass: 5 fixes in 4 docs over 2 cycles, and prose-check exits 0 (2026-12-10T19:57:00Z)
+- Fault check: keyboard.spec.ts failed on each of 3 broken keyboard paths in a scratch clone (2026-12-10T20:08:20Z)
+- Accepted: 15 criteria verified, 1 clause not-verifiable, and no critical, high, or medium finding (2026-12-10T20:08:20Z)
+- Complete: P3 (2026-12-10T20:08:20Z)
