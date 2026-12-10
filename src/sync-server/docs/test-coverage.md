@@ -127,6 +127,7 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 | REQ-004 AC-3 (0000010) | integration | A `POST` note shows in the answer, a `PATCH` of "" clears it, and bad notes get `invalid-sticky` |
 | REQ-003 AC-3 (0000010) | integration | Export writes version 2 with the phase and notes, and import restores both |
 | REQ-004 events (0000010) | integration | A note-only `PATCH` sends `sticky.updated` with `changes: { note }` on the event stream. A cleared note sends `note: ""`. |
+| REQ-001 (0000019) | integration | A sticky with 500 text and 500 note characters, each escaped as `\uXXXX`, posts with 201 and patches with 200. A sticky body of 8,193 bytes gets `body-too-large`. A token body of 4,097 bytes also gets `body-too-large`. |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

@@ -12,6 +12,11 @@ import type { Logger, RequestHandler } from "./index";
 
 /** The sharing API reads at most this many body bytes (ADR-0015). */
 export const MAX_BODY_BYTES = 4096;
+/**
+ * The cap for the sticky write routes (ADR-0029). JSON can escape each UTF-16 code unit as 6 bytes,
+ * so 500 text and 500 note code units take 6,000 bytes before the keys.
+ */
+export const MAX_STICKY_BODY_BYTES = 8192;
 const MAX_EMAIL_LENGTH = 254;
 const MAX_SUBJECT_LENGTH = 255;
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
@@ -193,19 +198,19 @@ function matchRoute(method: string, path: string): Route | null {
   return { kind, canvasId, subject: target };
 }
 
-/** Reads a JSON body of at most MAX_BODY_BYTES. Stops reading at the first byte over the cap. */
-export async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+/** Reads a JSON body of at most `maxBytes`. Stops reading at the first byte over the cap. */
+export async function readJsonBody(request: IncomingMessage, maxBytes = MAX_BODY_BYTES): Promise<unknown> {
   const contentType = (request.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase();
   if (contentType !== "application/json") throw new ApiError(400, "invalid-content-type");
   const declared = Number(request.headers["content-length"]);
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+  if (Number.isFinite(declared) && declared > maxBytes) {
     throw new ApiError(400, "body-too-large");
   }
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw new ApiError(400, "body-too-large");
+    if (size > maxBytes) throw new ApiError(400, "body-too-large");
     chunks.push(chunk);
   }
   try {

@@ -16,7 +16,7 @@
 | POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues an agent token | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `sync-server` | Revokes an agent token | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Lists stickies, or one `kind` | any token, any role |
-| POST | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Adds a sticky | any token, editor |
+| POST | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Adds a sticky (ADR-0029) | any token, editor |
 | GET | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Reads one sticky | any token, any role |
 | PATCH | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Edits, moves, re-kinds, or notes a sticky | any token, editor |
 | DELETE | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Deletes a sticky | any token, editor |
@@ -34,7 +34,7 @@ Every route but `/health` needs a token. The server refuses a web origin outside
 
 ## Versioning Strategy
 
-The REST API carries the `/api/v1` prefix. A breaking change moves to `/api/v2`. The WebSocket follows the pinned Hocuspocus protocol.
+REST routes carry the `/api/v1` prefix. A breaking change moves to `/api/v2`. The WebSocket follows the pinned Hocuspocus protocol.
 
 ## Full Specifications
 

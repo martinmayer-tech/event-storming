@@ -108,9 +108,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T22:29:21Z` |
-| End | `2026-12-10T22:29:32Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `11` |
+| End | `2026-12-10T22:37:57Z` |
+| Wall clock | `8` |
+| Wall clock (s) | `516` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -120,6 +120,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-corrections: 1. A full suite tally line in P2 gave 841 passed. The run passed 793 and stopped before e2e. A correction line follows it (2026-12-10T22:29:32Z)
 - Complete: P4 (2026-12-10T22:29:32Z)
 
+- P4 closed: 2026-12-10T22:37:57Z
 ---
 
 ## Summary
@@ -127,8 +128,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `15` |
-| Total wall clock (s) | `902` |
+| Total wall clock | `23` |
+| Total wall clock (s) | `1407` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -136,3 +137,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `1` |
 | Phases skipped | `none` |
+- CI duration: 11s (run 48662971633, 2026-12-10T22:38:09Z)
+- Merged: PR #16 (2026-12-10T22:37:57Z)
