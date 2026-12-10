@@ -131,14 +131,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T03:26:10Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T03:50:30Z` |
+| Wall clock | `24` |
+| Wall clock (s) | `1460` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Library audit: pass. ws is not on the TypeScript avoid list, and the project installs no avoided library (2026-12-10T03:27:18Z)
 - Checks: lint exit 0, typecheck exit 0, build exit 0, archetype gates none installed (2026-12-10T03:27:18Z)
@@ -150,3 +150,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3 (code, primary, medium, 2026-12-10T03:47:08Z)
 - Rework: REQ-004 (U3): the update check now refuses updates that wait on missing changes and extra sticky fields (security findings S-001, S-002, S-005) (2026-12-10T03:47:12Z)
 - Tests run: REQ-004: board-model 197 passed, sync-server 209 passed and 1 skipped, canvas-web 136 passed, Playwright 15 passed (2026-12-10T03:47:12Z)
+- Tests run: full suite: 576 passed, 0 failed, 1 skipped (2026-12-10T03:50:30Z)
+- Acceptance: the agent accepts 0000007, with 12 of 12 criteria verified and no open critical or high finding (2026-12-10T03:50:30Z)
+- Complete: P3 (2026-12-10T03:50:30Z)
