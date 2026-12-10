@@ -26,7 +26,7 @@ version: "0.8.0"
 | Variable | Default | Rule |
 |----------|---------|------|
 | `EVENT_STORMING_URL` | `http://localhost:1234` | An `http` or `https` URL. `parseConfig` drops trailing slashes. |
-| `EVENT_STORMING_CANVAS` | none, required | Matches `^[a-z0-9-]{1,64}$` |
+| `EVENT_STORMING_CANVAS` | none, required | Matches `^[a-z0-9-]{1,64}$`. An empty value counts as missing. |
 | `EVENT_STORMING_TOKEN` | none, required | 1 to 8,192 characters. An empty value counts as missing. |
 
 A failure message reads `{variable} is missing` or `{variable} is invalid`. It never holds the value.
@@ -100,7 +100,7 @@ Each stderr line holds `time`, `event`, and `canvas`.
 | `stream-refused` | `status`, `code` |
 | `access-lost` | `code` |
 | `bad-message` | none |
-| `tool-error` | `tool`, `code`, and `status` apart from `file-too-large` |
+| `tool-error` | `tool`, `code`, and `status`. A `file-too-large` line holds no `status`. |
 
 ## Module interface
 

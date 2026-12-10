@@ -57,9 +57,9 @@ The P0 spike found these facts:
 - The process opens the event stream at start, with the token in the `Authorization` header.
 - Each event gets a sequence number. The buffer holds at most 1,000 events and drops the oldest first.
 - `get_changes` takes `{ after?, waitMs? }` and returns `{ events, cursor, gap }`. `waitMs` runs from 0 to 30,000 ms.
-- `gap` reads true when the buffer dropped events after `after`, or the stream reconnected.
+- `gap` reads true when the buffer dropped events after `after`, or the stream reconnected at a sequence at or above `after`.
 - A lost stream reconnects with backoff from 1 s, doubling to 30 s.
-- A 4401 close stops reconnects. The next `get_changes` returns `401 access-lost`. A refused upgrade with `invalid-token` gives the same error.
+- A 4401 close stops reconnects. The next `get_changes` returns `401 access-lost`. A refused upgrade with 401 `invalid-token` gives the same error.
 - The feed leaves out the snapshot message. Sequence numbers start at 1.
 - An omitted `after` reads as 0. An `after` above the highest sequence returns `gap: true`.
 - A stream message that fails to parse goes to stderr as `bad-message`.

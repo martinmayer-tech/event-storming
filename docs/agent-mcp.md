@@ -79,7 +79,7 @@ The server lists 8 tools. Each tool input holds a JSON Schema that the host show
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
-| `list_stickies` | none | `{ stickies }`, every sticky in `listStickies` order | `GET /api/v1/canvases/{canvasId}/stickies` |
+| `list_stickies` | none | `{ stickies }`, every sticky sorted by creation time, then by id | `GET /api/v1/canvases/{canvasId}/stickies` |
 | `get_sticky` | `{ id }` | One sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `add_sticky` | `{ text, kind?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
 | `update_sticky` | `{ id, text?, kind?, x?, y? }` with at least one field to change | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
