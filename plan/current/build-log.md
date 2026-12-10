@@ -137,3 +137,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Fault check: keyboard.spec.ts failed on each of 3 broken keyboard paths in a scratch clone (2026-12-10T20:08:20Z)
 - Accepted: 15 criteria verified, 1 clause not-verifiable, and no critical, high, or medium finding (2026-12-10T20:08:20Z)
 - Complete: P3 (2026-12-10T20:08:20Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T20:08:37Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
