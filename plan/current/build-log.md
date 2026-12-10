@@ -26,12 +26,52 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T04:03:09Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T04:03:43Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `34` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Track: light. The row fixes one flaky browser test and adds no component, schema change, or feature (2026-12-10T04:03:12Z)
+- Design confirmed by the agent: light track, one browser test helper (2026-12-10T04:03:43Z)
+- Complete: P0 (2026-12-10T04:03:43Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T04:03:43Z` |
+| End | `2026-12-10T04:03:51Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `8` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Light track: the design carries the plan. US-001 holds one acceptance check, and no ADR applies (2026-12-10T04:03:51Z)
+- Complete: P1 (2026-12-10T04:03:51Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T04:03:51Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-10T04:04:29Z)
+- RED evidence: the viewer spec failed 5 of 16 repeats at 8 workers, with both CI symptoms (2026-12-10T04:04:29Z)
+- GREEN: U1 (2026-12-10T04:08:12Z)
+- Tests run: REQ-001: offline.spec.ts, 100 passed over 20 repeats at 8 workers, 0 failed (2026-12-10T04:08:12Z)
+- Done: U1 (code, inline, low, 2026-12-10T04:08:22Z)

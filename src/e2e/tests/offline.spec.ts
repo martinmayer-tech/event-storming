@@ -136,6 +136,42 @@ async function localCopies(page: Page): Promise<string[]> {
   );
 }
 
+/**
+ * Reads the local copy of a canvas: the stored role and the number of stored document updates.
+ * The page creates the database first and writes the role and the state after it, so a test
+ * that cuts the link waits on this, not on the database alone.
+ */
+async function localCopyState(page: Page, canvasId: string): Promise<{ role: unknown; updates: number }> {
+  return page.evaluate(async (id) => {
+    const empty = { role: null, updates: 0 };
+    const name = (await indexedDB.databases())
+      .map((database) => database.name ?? "")
+      .find((candidate) => candidate.startsWith("es-canvas:") && candidate.endsWith(`:${id}`));
+    if (!name) return empty;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      if (!db.objectStoreNames.contains("custom") || !db.objectStoreNames.contains("updates")) return empty;
+      const tx = db.transaction(["custom", "updates"], "readonly");
+      const read = <T>(request: IDBRequest<T>) =>
+        new Promise<T>((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const [role, updates] = await Promise.all([
+        read(tx.objectStore("custom").get("role")),
+        read(tx.objectStore("updates").count()),
+      ]);
+      return { role: role ?? null, updates };
+    } finally {
+      db.close();
+    }
+  }, canvasId);
+}
+
 test.describe("0000006 sync resilience in the browser", () => {
   const contexts: BrowserContext[] = [];
 
@@ -243,6 +279,13 @@ test.describe("0000006 sync resilience in the browser", () => {
   test("REQ-002 AC-1: an unsynced sticky survives a reload while the link is cut", async ({ browser }) => {
     const { canvasId, alice, bob } = await aliceAndBob(browser);
     const a = alice.page;
+    // The session stores an owner as editor. Cut the link only once the copy holds that role.
+    await expect
+      .poll(async () => {
+        const state = await localCopyState(a, canvasId);
+        return state.role === "editor" && state.updates > 0;
+      })
+      .toBe(true);
     await alice.link.cutLink();
     await expect(a.getByRole("status")).toHaveText("Offline");
     await addSticky(a, "Kept locally");
@@ -271,7 +314,13 @@ test.describe("0000006 sync resilience in the browser", () => {
     const carol = await open(browser, "carol", canvasId);
     const c = carol.page;
     await expect(stickies(c)).toHaveText(["Domain event: Shared view"]);
-    await expect.poll(() => localCopies(c)).toHaveLength(1);
+    // Cut the link only once the copy holds the role and the sticky.
+    await expect
+      .poll(async () => {
+        const state = await localCopyState(c, canvasId);
+        return state.role === "viewer" && state.updates > 0;
+      })
+      .toBe(true);
 
     await carol.link.cutLink();
     await c.reload();

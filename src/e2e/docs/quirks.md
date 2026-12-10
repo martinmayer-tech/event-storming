@@ -26,6 +26,7 @@ version: "0.6.0"
 | Q-12 | The 200 ms latency gate is absolute and sits beside the 10% baseline gate. `scaleLatencyP95Ms` never enters the baseline file. | 10% of about 108 ms lies inside the run-to-run spread above the 100 ms floor, and the north star fixes 200 ms (ADR-0018) | `src/e2e/perf/ci.perf.ts`, `scaleGate` |
 | Q-13 | A hop is one direction of one client socket, so a change between two clients crosses two hops and takes at least 100 ms | The delay proxy holds each chunk for 50 ms in each direction | `src/e2e/perf/delayProxy.ts` |
 | Q-14 | `offline.spec.ts` cuts the sync link with `routeWebSocket` on the sync server address only | Keycloak and the page server stay reachable, so a page still reloads and signs in during the cut. During the cut each new socket closes before it opens, as a refused connect does. Each browser context holds its own route. `context.setOffline(true)` would stall the open socket until the 10 s dead-link timeout, and it would also block the Vite page server. | `src/e2e/tests/offline.spec.ts`, `SyncLink` |
+| Q-15 | `offline.spec.ts` waits on `localCopyState` before it cuts the link | The page creates the local copy first and writes the role and state later. A cut before those writes loses them on a slow runner (0000016). | `src/e2e/tests/offline.spec.ts` |
 
 ## Effect on change
 
@@ -35,3 +36,4 @@ version: "0.6.0"
 - Keep `OIDC_ISSUER` and `ALLOWED_ORIGINS` in each config that starts the sync server. Without them `src/main.ts` exits.
 - Keep brute-force protection off in the test realm only. Never copy that setting to a shared realm.
 - Keep the latency sample oracle on the map entry, and keep the `listStickies` check after each round.
+- Keep the `localCopyState` wait before each cut in `offline.spec.ts`. The database alone does not prove the copy holds its data.
