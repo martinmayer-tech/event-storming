@@ -24,7 +24,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 10 | 0000008-agent-mcp | MCP server for agents | Agents reach the canvas through an MCP server built on the agent API. | shipped | [#10](https://github.com/martinmayer-tech/event-storming/pull/10) |
 | 11 | 0000009-presence-history | Presence and history | A presence list and an edit history show each actor, and mark agent-authored actions. | shipped | [#11](https://github.com/martinmayer-tech/event-storming/pull/11) |
 | 12 | 0000010-pain-points-tech-notes | Hotspots, phases, and tech notes | Hotspots record pain points. Technology notes attach to elements. Canvases follow EventStorming phases. | shipped | [#12](https://github.com/martinmayer-tech/event-storming/pull/12) |
-| 13 | 0000011-accessibility | Accessibility | Keyboard covers every canvas action. axe-core reports zero serious or critical WCAG 2.2 AA issues. | planned | - |
+| 13 | 0000011-accessibility | Accessibility | Keyboard covers every canvas action. axe-core reports zero serious or critical WCAG 2.2 AA issues. | active | - |
 
 ## Change log
 
@@ -57,3 +57,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-10T18:05:40Z: 0000009-presence-history set to shipped (PR 11 squashed into main).
 - 2026-12-10T18:05:50Z: 0000010-pain-points-tech-notes set to active (first planned row).
 - 2026-12-10T19:14:49Z: 0000010-pain-points-tech-notes set to shipped (PR 12 squashed into main).
+- 2026-12-10T19:15:17Z: 0000011-accessibility set to active (first planned row).
