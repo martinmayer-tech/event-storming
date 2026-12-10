@@ -74,14 +74,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T02:29:46Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T03:26:10Z` |
+| Wall clock | `56` |
+| Wall clock (s) | `3384` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `9` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `6` |
 | Notes | `none` |
 - Batch 1 dispatched: U1, U2, U7 in parallel (2026-12-10T02:29:46Z)
 - RED: U1 (2026-12-10T02:31:24Z)
@@ -123,3 +123,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U9 (2026-12-10T03:22:46Z)
 - Done: U9 (docs, primary, medium, 2026-12-10T03:23:16Z)
 - Deviation: U9 added docs/manifest/agent-api.md.yml, because the write hook and docs-check need a manifest for the new page. The OpenAPI spec now lists the 500 response and the exact refusal codes the code returns. (2026-12-10T03:23:16Z)
+- Tests run: full suite: 576 passed, 0 failed, 1 skipped (board-model 197, sync-server 209, canvas-web 136, e2e 34) (2026-12-10T03:26:10Z)
+- Complete: P2 (2026-12-10T03:26:10Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T03:26:10Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
