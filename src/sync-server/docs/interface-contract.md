@@ -156,7 +156,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 - A write builds its change on a replica of the live state and checks the diff with `checkUpdate`. It then applies the diff to the live document in one transaction. No await sits between the check and the apply.
 - The transaction origin carries a `RestContext` with the actor, so the event stream names the writer.
 - REST writes share one Yjs client id per server.
-- A sticky body holds at most 4,096 bytes. An import body holds at most 5 MiB.
+- A sticky body holds at most 8,192 bytes (`MAX_STICKY_BODY_BYTES`, ADR-0029). An import body holds at most 5 MiB.
 - A sticky body may hold `note`, at most 500 characters. A patch `note` of "" clears it. A sticky answer holds `note` only when the sticky has one.
 - `kind` takes one of `STICKY_KINDS`. A bad or repeated `kind` gets 400 `invalid-query`.
 - `PUT /phase` takes `{"phase"}` with no other key, at most 4,096 bytes. An unknown phase, an extra key, or bad JSON gets 400 `invalid-body`.

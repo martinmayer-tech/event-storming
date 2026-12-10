@@ -23,8 +23,9 @@ info:
     Roles: a canvas has one owner and any number of editors and viewers (ADR-0014). Any member reads
     the member list. Only the owner changes it.
 
-    Request bodies: JSON only, at most 4096 bytes. A larger body returns 400. The import route
-    takes at most 5 MiB.
+    Request bodies: JSON only, at most 4096 bytes. A larger body returns 400. The sticky create and
+    update routes take at most 8192 bytes, so a full sticky sent as escaped JSON fits (ADR-0029).
+    The import route takes at most 5 MiB.
 
     A known path called with another method returns 404 `not-found`. A store failure
     returns 500 `{"error":"server-error"}` on any route.
@@ -310,7 +311,7 @@ paths:
       description: |
         Owner, editor, or editor agent token. The server sets `id` and `createdAt` and writes the whole
         sticky in one transaction. The server checks the sticky against the canvas schema (ADR-0020).
-        The body holds at most 4096 bytes. A sticky with no `kind` reads as `domain-event`.
+        The body holds at most 8192 bytes. A sticky with no `kind` reads as `domain-event`.
         A `note` over 500 characters returns 400 `invalid-sticky`. An empty `note` stores no note.
       security:
         - bearerAuth: []
@@ -1283,7 +1284,7 @@ components:
     InvalidSticky:
       description: |
         A body that is not JSON, has no `Content-Type: application/json`, or breaks the sticky schema (ADR-0003, ADR-0020)
-        (`invalid-sticky`). A body over 4096 bytes (`body-too-large`). A malformed canvas id or sticky id in the
+        (`invalid-sticky`). A body over 8192 bytes (`body-too-large`). A malformed canvas id or sticky id in the
         path (`invalid-body`).
       content:
         application/json:
