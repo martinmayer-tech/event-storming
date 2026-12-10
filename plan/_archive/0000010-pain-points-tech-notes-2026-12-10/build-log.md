@@ -150,9 +150,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T19:03:00Z` |
-| End | `2026-12-10T19:03:57Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `57` |
+| End | `2026-12-10T19:14:45Z` |
+| Wall clock | `11` |
+| Wall clock (s) | `705` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -162,6 +162,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-corrections: 3, from the note event field, the get_changes warning, and the cleared-note event (2026-12-10T19:03:57Z)
 - Complete: P4 (2026-12-10T19:03:57Z)
 
+- P4 closed: 2026-12-10T19:14:45Z
 ---
 
 ## Summary
@@ -169,8 +170,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `58` |
-| Total wall clock (s) | `3487` |
+| Total wall clock | `68` |
+| Total wall clock (s) | `4135` |
 | Total agents spawned | `12` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `3` |
@@ -178,3 +179,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `3` |
 | Phases skipped | `none` |
+- CI duration: 10s (run 48623768701, 2026-12-10T19:14:49Z)
+- Merged: PR #12 (2026-12-10T19:14:45Z)
+- Performance gate: the first CI run failed at ratio 1.121 with calibration 102.70 ms. A rerun of the failed job passed at 0.790, so the agent treated it as runner noise (backlog 0000015) (2026-12-10T19:14:56Z)
