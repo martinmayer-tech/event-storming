@@ -1,11 +1,12 @@
 import * as Y from "yjs";
-import { STICKIES_ROOT, checkChangedStickies } from "@event-storming/board-model";
+import { CANVAS_ROOT, STICKIES_ROOT, checkChangedStickies } from "@event-storming/board-model";
 import type { Logger } from "./index";
 
 /**
  * The update check (ADR-0020, REQ-004). Each loaded canvas keeps a shadow document that mirrors
  * the live one. A candidate update applies to the shadow first, and the check reads only the
  * stickies and roots that it changed. A refusal leaves the live document untouched.
+ * The check also reads the `canvas` root, which holds the phase (ADR-0024).
  */
 
 /** The document close reason a refused connection gets. */
@@ -54,6 +55,8 @@ interface ChangeSet {
   keys: Set<string>;
   /** A forged update can put list content in the stickies map, which holds no key. */
   listContent: boolean;
+  /** A forged update can put list content in the canvas map, which holds no key. */
+  canvasListContent: boolean;
 }
 
 function rootName(doc: Y.Doc, type: SharedType): string {
@@ -67,9 +70,20 @@ function rootName(doc: Y.Doc, type: SharedType): string {
  * Maps every type a transaction changed to a root name or a sticky key. An edit to an existing
  * sticky changes its nested map, so the walk climbs to the child of the stickies map.
  */
-function collectChanges(doc: Y.Doc, stickies: SharedType, tr: Y.Transaction): ChangeSet {
-  const changes: ChangeSet = { roots: new Set(), keys: new Set(), listContent: false };
+function collectChanges(
+  doc: Y.Doc,
+  stickies: SharedType,
+  canvas: SharedType,
+  tr: Y.Transaction,
+): ChangeSet {
+  const changes: ChangeSet = {
+    roots: new Set(),
+    keys: new Set(),
+    listContent: false,
+    canvasListContent: false,
+  };
   for (const [type, keys] of tr.changed) {
+    if (type === canvas && keys.has(null)) changes.canvasListContent = true;
     if (type === stickies) {
       changes.roots.add(STICKIES_ROOT);
       for (const key of keys) {
@@ -98,6 +112,7 @@ function collectChanges(doc: Y.Doc, stickies: SharedType, tr: Y.Transaction): Ch
 class Shadow {
   private doc!: Y.Doc;
   private stickies!: SharedType;
+  private canvas!: SharedType;
   private readonly mirror = (update: Uint8Array) => {
     Y.applyUpdate(this.doc, update);
   };
@@ -111,8 +126,9 @@ class Shadow {
   rebuild(): void {
     this.doc?.destroy();
     this.doc = new Y.Doc();
-    // Define the root type before any update applies (quirk Q1).
+    // Define the root types before any update applies (quirk Q1).
     this.stickies = this.doc.getMap(STICKIES_ROOT) as unknown as SharedType;
+    this.canvas = this.doc.getMap(CANVAS_ROOT) as unknown as SharedType;
     Y.applyUpdate(this.doc, Y.encodeStateAsUpdate(this.live));
   }
 
@@ -129,10 +145,10 @@ class Shadow {
           rule = "update waits on missing changes";
           return;
         }
-        const changes = collectChanges(this.doc, this.stickies, tr);
-        rule = changes.listContent
-          ? "stickies holds list content"
-          : checkChangedStickies(this.doc, changes.keys, changes.roots);
+        const changes = collectChanges(this.doc, this.stickies, this.canvas, tr);
+        if (changes.listContent) rule = "stickies holds list content";
+        else if (changes.canvasListContent) rule = "canvas holds list content";
+        else rule = checkChangedStickies(this.doc, changes.keys, changes.roots);
       });
     } catch {
       rule = "malformed update";

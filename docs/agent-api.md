@@ -8,7 +8,7 @@ An agent talks to the sync server on one port. The local address is `http://loca
 
 | Way in | Address | Use it to |
 |--------|---------|-----------|
-| REST API | `/api/v1/canvases/{canvasId}/...` | List, read, add, edit, move, re-kind, and delete stickies. Export and import a canvas. See who is present and read the edit history. |
+| REST API | `/api/v1/canvases/{canvasId}/...` | List, read, add, edit, move, re-kind, and delete stickies. Read and set the phase. Export and import a canvas. See who is present and read the edit history. |
 | Event stream | `ws://localhost:1234/api/v1/canvases/{canvasId}/events` | Receive each sticky change as JSON while people edit |
 | Yjs sync | `ws://localhost:1234/` | Join the canvas as a Yjs client, as the browser does. For JavaScript agents. |
 
@@ -113,15 +113,17 @@ Each route accepts an agent token or a member's access token. The token role or 
 
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|
-| `GET /api/v1/canvases/{canvasId}/stickies` | none | 200, every sticky in `listStickies` order | 400, 401, 403, 404, 500 |
-| `POST /api/v1/canvases/{canvasId}/stickies` | `{"text", "kind"?, "x", "y"}` | 201, the stored sticky | 400, 401, 403, 404, 500 |
+| `GET /api/v1/canvases/{canvasId}/stickies` | none. Optional query `kind`. | 200, every sticky, or every sticky of that kind, in `listStickies` order | 400, 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/stickies` | `{"text", "kind"?, "note"?, "x", "y"}` | 201, the stored sticky | 400, 401, 403, 404, 500 |
 | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 200, one sticky | 400, 401, 403, 404, 500 |
-| `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | any of `text`, `kind`, `x`, `y` | 200, the sticky after the edit | 400, 401, 403, 404, 500 |
+| `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | any of `text`, `kind`, `note`, `x`, `y` | 200, the sticky after the edit | 400, 401, 403, 404, 500 |
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 204 | 400, 401, 403, 404, 500 |
-| `GET /api/v1/canvases/{canvasId}/export` | none | 200, the canvas file, format version 1 | 400, 401, 403, 404, 500 |
+| `GET /api/v1/canvases/{canvasId}/export` | none | 200, the canvas file, format version 2 | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/import` | a canvas file | 200, `{"imported", "skipped"}` | 400, 401, 403, 404, 500 |
 
 `listStickies` order sorts by `createdAt`, then by `id`.
+
+Pass `?kind=hotspot` to list the hotspots only. Any kind from the table below works. An unknown kind, an empty kind, or a repeated `kind` gets 400 `invalid-query`.
 
 A sticky holds these fields:
 
@@ -130,14 +132,15 @@ A sticky holds these fields:
 | `id` | A UUID. The server sets it. |
 | `kind` | One of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`. A missing kind reads as `domain-event`. |
 | `text` | A string of at most 500 characters |
+| `note` | Optional. A technology note of at most 500 characters. An answer holds `note` only when the sticky has one. |
 | `x`, `y` | Finite numbers |
 | `createdAt` | Milliseconds after the Unix epoch. The server sets it. |
 
 Body rules:
 
 - Send `Content-Type: application/json`.
-- A sticky body holds at most 4,096 bytes. It holds only `text`, `kind`, `x`, and `y`. The server sets `id` and `createdAt`.
-- A `PATCH` body holds at least one field.
+- A sticky body holds at most 4,096 bytes. It holds only `text`, `kind`, `note`, `x`, and `y`. The server sets `id` and `createdAt`.
+- A `PATCH` body holds at least one field. A `note` of `""` clears the note.
 
 The server writes each change in one Yjs transaction. Each connected browser sees it within milliseconds.
 
@@ -170,7 +173,7 @@ curl -s -X DELETE http://localhost:1234/api/v1/canvases/team-board/stickies/STIC
 }
 ```
 
-Export and import use the canvas file format, version 1 (ADR-0012). An import body holds at most 5 MiB. Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds.
+Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds the canvas `phase` and each sticky's `note`. Import reads versions 1 and 2. An import body holds at most 5 MiB. Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `phase`, import sets the canvas phase.
 
 ```sh
 curl -s http://localhost:1234/api/v1/canvases/team-board/export \
@@ -184,6 +187,31 @@ curl -s -X POST http://localhost:1234/api/v1/canvases/other-board/import \
 
 ```json
 { "imported": 2, "skipped": 1 }
+```
+
+## Phase routes
+
+The phase names the EventStorming step of a canvas: `big-picture`, `process-modelling`, or `software-design` (ADR-0024). It guides the palette and legend in the browser. No route refuses a sticky kind because of the phase. The routes give the same 401, 403, and 404 answers as `GET /stickies`.
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/phase` | none | 200, `{"phase"}` | 400, 401, 403, 404, 500 |
+| `PUT /api/v1/canvases/{canvasId}/phase` | `{"phase"}` | 200, `{"phase"}` after the change | 400, 401, 403, 404, 500 |
+
+- Any role reads the phase. A canvas with no stored phase reads `big-picture`.
+- An owner, an editor, or an editor token sets it. A viewer gets 403 `read-only`.
+- The body holds `phase` only, at most 4,096 bytes. An unknown phase, a missing `phase`, an extra field, or bad JSON gets 400 `invalid-body`.
+- Every open browser sees the change through Yjs.
+
+```sh
+curl -s -X PUT http://localhost:1234/api/v1/canvases/team-board/phase \
+  -H "Authorization: Bearer $AGENT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"phase": "process-modelling"}'
+```
+
+```json
+{ "phase": "process-modelling" }
 ```
 
 ## Presence and history routes
@@ -250,11 +278,11 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 
 | Status | Code | Meaning |
 |--------|------|---------|
-| 400 | `invalid-body` | A malformed canvas id, sticky id, or token id. On the token routes, also a bad create body. |
+| 400 | `invalid-body` | A malformed canvas id, sticky id, or token id. On the token routes, also a bad create body. A bad `PUT /phase` body. |
 | 400 | `invalid-sticky` | The sticky body is not JSON, lacks the JSON content type, or breaks a sticky rule |
 | 400 | `invalid-canvas-file` | The import body lacks the JSON content type, breaks the canvas file format, or adds a sticky that breaks a rule |
 | 400 | `body-too-large` | The body exceeds 4,096 bytes, or 5 MiB for an import. The server closes the connection. |
-| 400 | `invalid-query` | A history `before` that is not 1 to 19 digits, or a `limit` that is not an integer from 1 to 100 |
+| 400 | `invalid-query` | A bad or repeated history `before` or `limit`, or a bad or repeated sticky `kind` |
 | 400 | `invalid-path` | A token route path segment holds bad percent-encoding |
 | 401 | `invalid-token` | A missing, unknown, expired, or revoked token, or a token for another canvas |
 | 403 | `origin` | The browser origin is not in `ALLOWED_ORIGINS` |
@@ -372,10 +400,12 @@ The server checks every write from every writer before the canvas changes (ADR-0
 
 The rules for each sticky that an update touches:
 
-- The document holds one root only, the `stickies` map.
+- The document holds two roots at most: the `stickies` map and the `canvas` map.
+- The `canvas` map holds only `phase`, one of the three phases.
 - Each sticky is a Yjs map. Its key is a UUID, and its `id` field equals the key.
 - `kind` is one of the eight kinds. A sticky with no `kind` passes and reads as `domain-event`.
 - `text` is a string of at most 500 characters.
+- `note`, when present, is a string of at most 500 characters.
 - `x` and `y` are finite numbers.
 - `createdAt` is a finite number of 0 or more.
 - The map holds no other field.
@@ -397,6 +427,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Event stream client message | 1 MiB |
 | Yjs message | 1 MiB |
 | Sticky text | 500 characters |
+| Technology note | 500 characters |
 | Concurrent collaborators per canvas | No cap. The tests cover 20, people and agents together. |
 
 The server sets no rate limit per token.

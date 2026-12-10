@@ -2,9 +2,13 @@ import pg from "pg";
 import * as Y from "yjs";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import {
+  CANVAS_ROOT,
+  MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
   addSticky,
   listStickies,
+  phaseOf,
+  setPhase,
   stickiesOf,
   updateSticky,
 } from "@event-storming/board-model";
@@ -234,6 +238,99 @@ describe("req-004 update check over WebSocket (U3)", () => {
       ).toBe(true);
     }
     expect(h.refusals(canvasId)).toHaveLength(1);
+  });
+});
+
+/** A forged write to the canvas root or a sticky note (0000010 REQ-001 AC-3, REQ-003 AC-2). */
+interface CanvasCase {
+  name: string;
+  forge: (doc: Y.Doc, existingId: string) => void;
+}
+
+const canvasCases: CanvasCase[] = [
+  { name: "phase storming", forge: (doc) => doc.getMap(CANVAS_ROOT).set("phase", "storming") },
+  { name: "colour key in the canvas root", forge: (doc) => doc.getMap(CANVAS_ROOT).set("colour", "red") },
+  { name: "new root notes", forge: (doc) => doc.getMap("notes").set("a", 1) },
+  {
+    name: "list content in the canvas root",
+    forge: (doc) => {
+      // A fresh document holds no canvas map, so the forger can define the root as an array.
+      const forged = new Y.Doc();
+      forged.getArray(CANVAS_ROOT).insert(0, ["big-picture"]);
+      Y.applyUpdate(doc, Y.encodeStateAsUpdate(forged));
+    },
+  },
+  {
+    name: "note of 501 characters",
+    forge: (doc, existingId) => stickiesOf(doc).get(existingId)?.set("note", "n".repeat(MAX_STICKY_NOTE_LENGTH + 1)),
+  },
+  { name: "note of type number", forge: (doc, existingId) => stickiesOf(doc).get(existingId)?.set("note", 7) },
+];
+
+describe("0000010 req-001 and req-003: the update check reads the canvas root and notes (U2)", () => {
+  const h = harness();
+
+  beforeAll(async () => {
+    await h.start();
+  });
+
+  afterEach(() => {
+    h.destroyProviders();
+  });
+
+  afterAll(async () => {
+    await h.stop();
+  });
+
+  /** An editor sets Process Modelling and adds a sticky with a note. A peer sees both. */
+  async function seededCanvas() {
+    const canvasId = h.freshCanvas("canvas-root");
+    const honest = h.connect(canvasId);
+    const peer = h.connect(canvasId);
+    await Promise.all([h.synced(honest.provider), h.synced(peer.provider)]);
+    setPhase(honest.doc, "process-modelling");
+    const existing = addSticky(honest.doc, { text: "Order placed", note: "Runs on Kafka", x: 1, y: 1 });
+    expect(
+      await waitFor(() => phaseOf(peer.doc) === "process-modelling" && listStickies(peer.doc).length === 1),
+    ).toBe(true);
+    return { canvasId, honest, peer, existing };
+  }
+
+  function view(doc: Y.Doc): string {
+    return JSON.stringify({ phase: phaseOf(doc), stickies: listStickies(doc), roots: [...doc.share.keys()].sort() });
+  }
+
+  it.each(canvasCases)("REQ-001 AC-3, REQ-003 AC-2: $name gets invalid-update and changes nothing", async (forged) => {
+    const { canvasId, peer, existing } = await seededCanvas();
+    const before = view(peer.doc);
+    const attacker = h.connect(canvasId);
+    await h.synced(attacker.provider);
+    forged.forge(attacker.doc, existing.id);
+
+    expect(await waitFor(() => attacker.closes.includes(INVALID_UPDATE_REASON))).toBe(true);
+    expect(h.refusals(canvasId)).toHaveLength(1);
+    await sleep(200);
+    expect(view(peer.doc)).toBe(before);
+    expect(phaseOf(peer.doc)).toBe("process-modelling");
+    expect(listStickies(peer.doc)[0]?.note).toBe("Runs on Kafka");
+    // The log line never carries the note.
+    expect(JSON.stringify(h.refusals(canvasId))).not.toContain("nnnnnnnnnn");
+  });
+
+  it("REQ-001 AC-3, REQ-003 AC-2: phase software-design and a 500-character note pass and reach the peer", async () => {
+    const { canvasId, honest, peer, existing } = await seededCanvas();
+    const longNote = "<b>x</b>".padEnd(MAX_STICKY_NOTE_LENGTH, "n");
+    setPhase(honest.doc, "software-design");
+    expect(updateSticky(honest.doc, existing.id, { note: longNote })).toBe(true);
+    expect(
+      await waitFor(
+        () => phaseOf(peer.doc) === "software-design" && listStickies(peer.doc)[0]?.note === longNote,
+      ),
+    ).toBe(true);
+    expect(updateSticky(honest.doc, existing.id, { note: "" })).toBe(true);
+    expect(await waitFor(() => stickiesOf(peer.doc).get(existing.id)?.has("note") === false)).toBe(true);
+    expect(h.refusals(canvasId)).toEqual([]);
+    expect(honest.closes).not.toContain(INVALID_UPDATE_REASON);
   });
 });
 

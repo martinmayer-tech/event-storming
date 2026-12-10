@@ -340,7 +340,7 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       await expectError(
         await call("POST", `/api/v1/canvases/${canvasId}/import`, {
           token: editorToken,
-          body: { format: "eventstorming-canvas", version: 2, stickies: [] },
+          body: { format: "eventstorming-canvas", version: 3, stickies: [] },
         }),
         400,
         "invalid-canvas-file",
@@ -564,13 +564,15 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       const file = (await exported.json()) as {
         format: string;
         version: number;
+        phase: string;
         canvasId: string;
         exportedAt: string;
         stickies: Sticky[];
       };
       expect(file).toEqual({
         format: "eventstorming-canvas",
-        version: 1,
+        version: 2,
+        phase: "big-picture",
         canvasId: source,
         exportedAt: expect.any(String),
         stickies: (await (await call("GET", stickiesPath(source), { token: sourceToken })).json()) as Sticky[],
