@@ -112,9 +112,10 @@ button {
   height: 24px;
 }
 
+/* The SVG stroke alone draws the kind outline. */
 .legend-swatch {
   display: block;
-  outline: 1px solid #1a1a1a33;
+  overflow: visible;
 }
 
 .sticky-list {

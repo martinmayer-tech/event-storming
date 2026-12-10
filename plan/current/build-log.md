@@ -88,3 +88,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-10T19:27:22Z)
 - Done: U2 (code, primary, medium, 2026-12-10T19:27:47Z)
 - Tests run: REQ-003: canvas-web panel-focus, share-panel, history-panel, pain-points-panel, and edit-move-delete tests (2026-12-10T19:27:47Z)
+- Done: U3 (code, primary, medium, 2026-12-10T19:27:54Z)
+- Tests run: REQ-004: canvas-web sticky-styles and palette-legend tests (2026-12-10T19:27:54Z)

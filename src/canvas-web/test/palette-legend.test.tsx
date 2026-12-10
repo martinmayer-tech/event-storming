@@ -1,4 +1,8 @@
-import { listStickies, setPhase } from "@event-storming/board-model";
+import {
+  STICKY_KINDS,
+  listStickies,
+  setPhase,
+} from "@event-storming/board-model";
 import {
   act,
   cleanup,
@@ -11,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
+import { STICKY_STYLES, outlinePoints } from "../src/stickyStyles";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
 vi.mock("../src/StickyScene", () => ({
@@ -87,13 +92,44 @@ describe("req-002-palette-legend", () => {
     expect(names).toEqual(LEGEND_NAMES);
   });
 
+  it("req-004 AC-2: each legend item draws its outline at one tenth size", () => {
+    render(<CanvasPage canvasId="shape-canvas" session={createSession()} />);
+
+    const legend = screen.getByRole("list", { name: "Legend" });
+    const items = within(legend).getAllByRole("listitem");
+    expect(items).toHaveLength(STICKY_KINDS.length);
+    items.forEach((item, index) => {
+      const kind = STICKY_KINDS[index]!;
+      const style = STICKY_STYLES[kind];
+      const swatches = item.querySelectorAll("svg");
+      expect(swatches, kind).toHaveLength(1);
+      const swatch = swatches[0]!;
+      // The swatch is decorative. The kind name stays as text.
+      expect(swatch.getAttribute("aria-hidden")).toBe("true");
+      expect(swatch.textContent).toBe("");
+      expect(item.textContent).toBe(style.name);
+
+      const polygon = swatch.querySelector("polygon");
+      expect(polygon?.getAttribute("fill")).toBe(style.fill);
+      const drawn = (polygon?.getAttribute("points") ?? "")
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+      const expected = outlinePoints(style).map((value) => value / 10);
+      expect(drawn).toHaveLength(expected.length);
+      drawn.forEach((value, at) => {
+        expect(value, `${kind} point ${at}`).toBeCloseTo(expected[at]!, 2);
+      });
+    });
+  });
+
   it("AC-2: the palette lists the kinds and starts on Domain event", () => {
     render(<CanvasPage canvasId="picker-canvas" session={createSession()} />);
 
     const picker = kindPicker();
-    expect(
-      Array.from(picker.options, (option) => option.textContent),
-    ).toEqual(LEGEND_NAMES);
+    expect(Array.from(picker.options, (option) => option.textContent)).toEqual(
+      LEGEND_NAMES,
+    );
     expect(picker.selectedOptions[0]?.textContent).toBe("Domain event");
   });
 
