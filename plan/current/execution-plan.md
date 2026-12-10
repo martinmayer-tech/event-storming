@@ -211,7 +211,7 @@ Each test goes RED before its code goes GREEN. A test that pins behaviour the co
 | U5 | U1, U3, U4 | `src/sync-server/src/canvasApi.ts`, `src/sync-server/src/index.ts`, `src/sync-server/test/canvas-api.test.ts` | 4 | Edits `index.ts` after U4 and reuses its token checks | port:54329 test database |
 | U6 | U4, U5 | `src/sync-server/src/events.ts`, `src/sync-server/src/index.ts`, `src/sync-server/package.json`, `pnpm-lock.yaml`, `src/sync-server/test/events.test.ts` | 5 | Edits `index.ts` after U5 and reads REST writes from it | port:54329 test database, pnpm-lock.yaml |
 | U8 | U5, U7 | `src/e2e/tests/agents.spec.ts` | 6 | none | port:8080 Keycloak, port:1234, port:5173 |
-| U9 | U1, U2, U3, U4, U5, U6, U7 | `docs/agent-api.md`, `docs/api-index.md`, `docs/architecture-overview.md`, `docs/component-registry.md`, `docs/dependency-graph.md`, `src/*/component.yml`, `src/*/docs/*`, `README.md` (living docs unit) | 6 | none | none |
+| U9 | U1, U2, U3, U4, U5, U6, U7 | `src/sync-server/test/canvas-api.test.ts` (the docs half of REQ-002 AC-3), `docs/agent-api.md`, `docs/api-index.md`, `docs/architecture-overview.md`, `docs/component-registry.md`, `docs/dependency-graph.md`, `src/*/component.yml`, `src/*/docs/*`, `README.md` (living docs unit) | 6 | none | none |
 
 The sync-server units run one at a time. Each edits `index.ts`, and the test database at port 54329 takes one user at a time. U1 and U7 run beside U2, because they touch other packages and no shared port.
 

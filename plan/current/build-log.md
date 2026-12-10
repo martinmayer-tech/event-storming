@@ -113,3 +113,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U6 (2026-12-10T03:03:06Z)
 - Done: U6 (code, primary, medium, 2026-12-10T03:06:17Z)
 - Tests run: REQ-003: src/sync-server/test/events.test.ts, 17 passed, change p95 2.12 ms (sync-server suite 208 passed, 1 skipped) (2026-12-10T03:06:17Z)
+- Batch 6 dispatched: U8, U9 in parallel. U9 also extends canvas-api.test.ts to check docs/agent-api.md and the shipped openapi.yaml. (2026-12-10T03:06:29Z)
