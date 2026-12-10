@@ -118,14 +118,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T04:55:34Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T05:11:43Z` |
+| Wall clock | `16` |
+| Wall clock (s) | `969` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Library audit: pass. zod is the preferred validation library, and the MCP SDK is the official one. The project uses no avoided library (2026-12-10T04:55:38Z)
 - pnpm audit: no known vulnerabilities (2026-12-10T04:55:38Z)
@@ -137,3 +137,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, primary, low, 2026-12-10T05:07:55Z)
 - Rework: REQ-001 (U1): the config refuses remote http and malformed tokens, and every tool carries MCP hints (security findings S-001, S-002, S-004) (2026-12-10T05:07:55Z)
 - Tests run: REQ-001: agent-mcp suite 62 passed, agent-mcp.spec.ts passed (2026-12-10T05:07:55Z)
+- Tests run: full suite: 638 passed, 0 failed, 1 skipped (2026-12-10T05:11:42Z)
+- Acceptance: the agent accepts 0000008, with 12 of 12 criteria verified and no open critical or high finding (2026-12-10T05:11:43Z)
+- Complete: P3 (2026-12-10T05:11:43Z)
