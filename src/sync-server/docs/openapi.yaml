@@ -1021,7 +1021,7 @@ components:
           type: string
           minLength: 1
         name:
-          description: The `preferred_username` of a person, or "Person " plus the first 8 characters of the subject. The token name of an agent. Never an email.
+          description: The `preferred_username` of a person, or "Person " plus the first 8 characters of the subject when the username is absent or holds `@`. The token name of an agent. Never an email.
           type: string
           minLength: 1
           maxLength: 64

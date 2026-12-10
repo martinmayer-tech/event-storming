@@ -190,7 +190,7 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 
 ### Display names
 
-- A person's name is the verified `preferred_username`, cut to 64 characters. With no such claim, it reads "Person " plus the first 8 characters of the subject.
+- A person's name is the verified `preferred_username`, cut to 64 characters. With no such claim, or a claim that holds `@`, it reads "Person " plus the first 8 characters of the subject.
 - An agent's name is its token name.
 - Names come from the verified token only. Client awareness state never feeds presence or history, and no name holds an email.
 

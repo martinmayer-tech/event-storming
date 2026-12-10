@@ -26,7 +26,7 @@ Browsers already hold a Hocuspocus connection per canvas. Hocuspocus 4.10 sends 
 
 This section serves REQ-001 and REQ-003.
 
-- A person's name is the verified `preferred_username`. The server cuts a name over 64 characters to 64, to fit the column check. With no such claim, the name reads "Person " plus the first 8 characters of the subject.
+- A person's name is the verified `preferred_username`. The server cuts a name over 64 characters to 64, to fit the column check. With no such claim, or a claim that holds `@`, the name reads "Person " plus the first 8 characters of the subject.
 - An agent's name is its token name.
 - The server never shows an email address. Client awareness state never sets a name.
 - `ConnectionContext` and `RestContext` gain a `name` field. The event stream actor keeps its 0.7.0 shape `{ kind, id }`, so the stream contract stays unchanged.
