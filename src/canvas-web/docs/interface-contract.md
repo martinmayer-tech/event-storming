@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Canvas Web"
-summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, view controls, and modules of the canvas page."
+summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, view controls, and modules of the canvas page."
 status: "active"
 version: "0.7.0"
 ---
@@ -59,6 +59,8 @@ The end-to-end suite and assistive technology rely on these elements.
 | Unsynced count | class `unsynced-count`, test id `unsynced-count` | "1 unsynced change" or "{n} unsynced changes". It shows in every link state. |
 | View-only badge | text "View only" | Shows only to a viewer |
 | Access message | role `alert`, class `access-message` | Replaces the whole canvas when the sync server refuses the connection. See "Access states". |
+| Presence list | role `list`, label "People on this canvas", class `presence-list` | One item per actor of the last presence push: the name as text, then an "Agent" badge for an agent. See "Presence and history". |
+| History | button "History" with `aria-expanded` | Opens the History panel. It shows once the server grants access. See "Presence and history". |
 | Sharing | `section`, label "Sharing" | A "Share" button with `aria-expanded`. It shows once the server grants access. See "Share panel". |
 | Palette | `select`, label "Sticky kind" | The eight kind names in legend order. It starts on "Domain event". |
 | Text box | label "Sticky text" | Up to 500 characters (`maxLength`) |
@@ -140,6 +142,26 @@ After `invalid-token`, the canvas stays mounted and editable. The session forces
 - Without IndexedDB, or without a readable `sub` claim, the page runs without a local copy.
 - Warnings never hold canvas content or the subject.
 
+## Presence and history
+
+The sync server pushes two stateless messages over the provider (ADR-0023). `parseStatelessMessage` checks each against the OpenAPI shapes and keeps only the schema fields. A message of an unknown type or a bad shape gives null, and the page ignores it.
+
+- A `presence` push replaces `session.presence` and reaches each `onPresence` listener. The "People on this canvas" list shows the actors in the server's order: persons first, then agents.
+- An agent shows an "Agent" text badge, so colour is not the only cue.
+- Names and excerpts render as text, never as HTML. No name comes from client awareness state.
+- A `history` push reaches each `onHistory` listener. It shows only while the History panel is open.
+
+The History panel:
+
+- "History" toggles a `section` labelled by its heading "History". Each opening reads the newest 50 entries through `GET /api/v1/canvases/{canvasId}/history?limit=50`.
+- While it loads, a role `status` line reads "Loading history". A failed read shows "History is unavailable" in a role `alert` line. An empty history shows "No changes yet".
+- The "History entries" list holds one row per entry, newest first. A row holds the actor name, an "Agent" badge for an agent, and the action word. It ends with the excerpt and a `time` element.
+- The action words are "added", "edited", and "deleted".
+- The `time` element reads the age, such as "2 min ago", "3 h ago", or "1 d ago". An age under 60 s reads `just now`. Its `dateTime` and `title` hold the ISO time. The ages refresh every 30 s.
+- A pushed entry with a new id goes to the top. One with a known id, from a merge, replaces its row in place.
+- "Load older" reads the next 50 entries with `before`. It shows while `next` is not null. A row a push already shows keeps its pushed form. When the last page arrives, focus moves to the list.
+- A late answer for a closed panel changes nothing.
+
 ## Share panel
 
 `SharePanel` calls the sharing API through `createShareApi` with the current access token as a bearer token.
@@ -217,13 +239,18 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 
 `connectCanvas` opens one Hocuspocus provider per page on an explicit `HocuspocusProviderWebsocket` that holds the reconnect settings. The document name is the canvas id. The provider calls the token function after each socket opens, so a renewal runs only when the sync server is reachable.
 
-The sharing and agent token routes run on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`.
+The sharing, agent token, and history routes run on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`. The presence and history pushes arrive over the provider as stateless messages.
 
 ## Modules
 
 | Export | File | Contract |
 |--------|------|----------|
-| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, and optional `shareApi`. Renders the page contract, the access states, and the view controls. |
+| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, and optional `historyApi`. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
+| `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Prop `actors` (`PresenceActor[]`). Renders the "People on this canvas" list. `AgentBadge` renders the "Agent" text badge. |
+| `HistoryPanel`, `relativeTime(iso, now)` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, and optional `now` clock. Renders the "History" button and panel. `relativeTime` words the age of an ISO time. |
+| `createHistoryApi(baseUrl, canvasId, getToken, doFetch?)` | `src/historyApi.ts` | Returns a `HistoryApi` with `listHistory({ before?, limit? })`. The limit defaults to `HISTORY_PAGE_SIZE` (50). Throws `HistoryApiError` with the status and code of a refusal, or status 0 and `bad-shape` for a body that fails the schema check. |
+| `isHistoryEntry(value)`, `isActorKind(value)` | `src/historyApi.ts` | Check an entry against the `HistoryEntry` schema, and an actor kind against `human` and `agent` |
+| `HistoryEntry`, `HistoryPage`, `HistoryActor`, `HistoryAction`, `HistoryQuery`, `ActorKind` | `src/historyApi.ts` | The history shapes of the OpenAPI file |
 | `UserMenu` | `src/UserMenu.tsx` | Prop `session` (`AuthSession`). Renders the "Account" menu. |
 | `SharePanel` | `src/SharePanel.tsx` | Prop `api` (`ShareApi`). Renders the "Sharing" section. |
 | `startAuth(client, location, replacePath, now?, isOnline?)` | `src/auth.ts` | Resolves an `AuthSession` (`username`, `getAccessToken(options?)`, `currentAccessToken()`, `signOut()`), or null when the page leaves for the identity provider. Throws `SignInError` when the callback fails. |
@@ -246,11 +273,13 @@ The sharing and agent token routes run on the sync server at `VITE_API_URL`, und
 | `STICKY_STYLES` | `src/stickyStyles.ts` | `Record<StickyKind, StickyStyle>` in legend order. `StickyStyle` holds `name`, `fill`, `width`, `height`, and `rotation` in degrees. |
 | `STICKY_TEXT_COLOUR` | `src/stickyStyles.ts` | `"#1a1a1a"` |
 | `styleForKind(kind)` | `src/stickyStyles.ts` | Returns the style of a kind id. Any other value returns the domain-event style. |
-| `connectCanvas(canvasId, url, getToken, options?)` | `src/session.ts` | Returns a `CanvasSession`: `doc`, `status`, `access`, `unsyncedChanges`, `onStatus(listener)`, `onAccess(listener)`, `onUnsyncedChanges(listener)`, and `destroy()`. `getToken` is a `TokenSource`. `options` (`ConnectOptions`) takes a provider factory, an event target, an online check, a document, and a local store with its loaded copy. Tests pass stubs. |
+| `connectCanvas(canvasId, url, getToken, options?)` | `src/session.ts` | Returns a `CanvasSession`: `doc`, `status`, `access`, `unsyncedChanges`, `presence`, `onStatus(listener)`, `onAccess(listener)`, `onUnsyncedChanges(listener)`, `onPresence(listener)`, `onHistory(listener)`, and `destroy()`. `getToken` is a `TokenSource`. `options` (`ConnectOptions`) takes a provider factory, an event target, an online check, a document, and a local store with its loaded copy. Tests pass stubs. |
 | `openCanvas(canvasId, url, getToken, store, options?)` | `src/session.ts` | Loads the local copy from `store` into a new document, then calls `connectCanvas`. Resolves the `CanvasSession`. |
 | `createLinkProvider(config)` | `src/session.ts` | Builds the socket with `maxDelay` and `messageReconnectTimeout`, attaches a `HocuspocusProvider` to it, and returns a `LinkProvider` with `provider`, `socket`, `connect`, `disconnect`, `authenticate`, `setAwarenessField`, and `destroy` |
 | `MAX_RECONNECT_DELAY_MS`, `DEAD_LINK_TIMEOUT_MS`, `HEARTBEAT_INTERVAL_MS` | `src/session.ts` | 5,000, 10,000, and 4,000 ms |
 | `INVALID_UPDATE_REASON`, `DenialReason` | `src/session.ts` | `"invalid-update"`, and the denial reasons `forbidden`, `invalid-token`, `invalid-update`, `origin`, and `unknown` |
+| `parseStatelessMessage(payload)`, `StatelessMessage`, `PresenceActor` | `src/session.ts` | Reads a `presence` or `history` push, or returns null. `PresenceActor` holds `kind`, `id`, `name`, and `lastSeenAt`. |
+| `ProviderConfig.onStateless` | `src/session.ts` | Optional. The provider calls it with `{ payload }` for each stateless message. |
 | `ProviderConfig.onClose` | `src/session.ts` | Optional. The provider calls it on each socket or document close with `{ event: { code, reason } }`. The session reads `invalid-update` from it. |
 | `createLocalStore(subject, canvasId, options?)` | `src/localStore.ts` | Returns a `LocalStore` (`databaseName`, `load(doc)`, `create(doc)`, `close()`, `clear()`), or null without IndexedDB. `load` and `create` resolve a `LocalCopy` (`lastRole`, `setRole(role)`, `close()`), or null when no copy exists or the store fails. |
 | `clearLocalCopies(fallback?, options?)` | `src/localStore.ts` | Deletes every database whose name starts with `es-canvas:`. Without `indexedDB.databases()` it deletes the names in `fallback` and logs a warning. |

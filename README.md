@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 
@@ -118,6 +118,18 @@ When two people change the canvas while apart, Yjs merges their changes:
 - A delete wins over a concurrent move or edit of the same sticky.
 - When both change the same field of one sticky, one value wins on every copy. Yjs picks it by client id, not by time, so the later edit can lose.
 
+## Presence and history
+
+The canvas page shows who works on the canvas and what changed (ADR-0023).
+
+- **People on this canvas:** the list names each person and agent on the canvas. Persons come first, then agents. An "Agent" badge marks each agent.
+- A person is present while a page holds the canvas open. An agent is present while it holds a connection or an event stream, and for 60 s after each REST call.
+- A person's name is the verified `preferred_username` from the sign-in token, cut to 64 characters. An agent's name is its token name. No name ever shows an email.
+- **History:** select "History" to open the panel. Each row names the actor, the action, an excerpt of the sticky text, and the age, such as "2 min ago". New changes arrive at the top while the panel is open. "Load older" reads the next 50 entries.
+- The server records each add, edit, move, and delete of a sticky, from every writer. A move or a kind change counts as an edit. Edits by one actor to one sticky within 5 s merge into one entry.
+- PostgreSQL keeps the newest 10,000 entries of each canvas. The presence list lives in server memory and resets on restart.
+- Agents read the same data through `GET /presence` and `GET /history`, or the MCP tools `list_presence` and `get_history`.
+
 ## Agent API
 
 Programs and AI agents can read and edit a canvas. [`docs/agent-api.md`](docs/agent-api.md) explains every route, with `curl` examples.
@@ -126,6 +138,7 @@ Programs and AI agents can read and edit a canvas. [`docs/agent-api.md`](docs/ag
 - The page shows the secret once. Copy it to a safe place. Revoke a token to close its connections within 1 s.
 - An agent calls the sticky, export, and import routes under `/api/v1`. It sends the token in the `Authorization: Bearer` header.
 - The event stream at `/api/v1/canvases/{canvasId}/events` sends each sticky change as JSON, with the person or agent that made it.
+- `GET /api/v1/canvases/{canvasId}/presence` lists who is on the canvas. `GET /api/v1/canvases/{canvasId}/history` reads the change history, newest first, one page at a time.
 - The server checks every update from every writer against the canvas schema. A page whose change the server refuses asks for a reload.
 
 ## MCP server
@@ -139,8 +152,8 @@ EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
 
 - The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
 - `EVENT_STORMING_URL` defaults to `http://localhost:1234`. One process serves one canvas with one token.
-- The 8 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`.
-- Treat sticky text as untrusted input for the agent.
+- The 10 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history.
+- Treat sticky text, actor names, and history excerpts as untrusted input for the agent.
 
 ## Develop
 
@@ -156,7 +169,7 @@ pnpm --filter @event-storming/canvas-web dev
 
 To run the sync server against a local PostgreSQL, set `DATABASE_URL` instead of `SYNC_STORAGE`. The server applies its SQL migrations at start-up.
 
-The storage tests need a PostgreSQL server. Point `TEST_DATABASE_URL` at a throwaway database, because the tests drop all five sync-server tables:
+The storage tests need a PostgreSQL server. Point `TEST_DATABASE_URL` at a throwaway database, because the tests drop all seven sync-server tables:
 
 ```sh
 TEST_DATABASE_URL=postgres://user:password@127.0.0.1:5432/eventstorming_test pnpm --filter @event-storming/sync-server test
@@ -169,7 +182,7 @@ Without `TEST_DATABASE_URL`, the storage tests skip with a warning. A missing va
 | `pnpm lint` | ESLint over the workspace |
 | `pnpm typecheck` | TypeScript checks in every package |
 | `pnpm test` | Vitest unit and integration tests |
-| `pnpm test:e2e` | Playwright end-to-end tests with two or three signed-in clients, including the offline tests in `offline.spec.ts`. Start Keycloak first. |
+| `pnpm test:e2e` | Playwright end-to-end tests with two or three signed-in clients, including the offline tests in `offline.spec.ts` and the presence and history tests in `presence-history.spec.ts`. Start Keycloak first. |
 
 ## Performance suites
 
@@ -208,5 +221,6 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 - Owners share by email inside the app. The app sends no invitation email.
 - A canvas has exactly one owner. Ownership never moves to another user.
 - Agent tokens work on one canvas each. The server sets no rate limit per token.
+- The history keeps the newest 10,000 entries per canvas and drops older ones. Changes made before this version have no entries.
 - Local copies stay unencrypted in the browser until sign-out. On a shared device, sign out between users.
 - No eviction runs on local copies. Copies of canvases a user no longer opens stay until sign-out.

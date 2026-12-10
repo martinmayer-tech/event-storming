@@ -25,11 +25,16 @@ version: "0.7.0"
 | `src/sync-server/test/update-check.test.ts` | 26 | 15 need nothing. 11 run on PostgreSQL. |
 | `src/sync-server/test/canvas-api.test.ts` | 17 | 16 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/events.test.ts` | 17 | Nothing. Each test opens streams with `ws`. |
-| Total | 210 | 57 need PostgreSQL |
+| `src/sync-server/test/presence.test.ts` | 15 | Nothing. 8 test the registry and the names with fake timers. 7 start a server. |
+| `src/sync-server/test/history.test.ts` | 15 | Nothing. The recorder runs on Yjs documents and the memory store. |
+| `src/sync-server/test/history-store.test.ts` | 4 | PostgreSQL |
+| `src/sync-server/test/history-wiring.test.ts` | 4 | 3 run on the memory store. 1 runs on PostgreSQL. |
+| `src/sync-server/test/presence-history-api.test.ts` | 3 | Nothing |
+| Total | 251 | 62 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
-`test/pg.ts` reads `TEST_DATABASE_URL`. Without it, the database suites skip and log a warning. When the `CI` variable exists and `TEST_DATABASE_URL` is missing, the suite throws, so CI cannot skip it. `resetDatabase` drops all six tables, so point the variable at a throwaway database.
+`test/pg.ts` reads `TEST_DATABASE_URL`. Without it, the database suites skip and log a warning. When the `CI` variable exists and `TEST_DATABASE_URL` is missing, the suite throws, so CI cannot skip it. `resetDatabase` drops all seven tables, so point the variable at a throwaway database.
 
 `vitest.config.ts` sets `fileParallelism: false`. Several files reset the one test database, so the files run one at a time.
 
@@ -37,11 +42,11 @@ version: "0.7.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 29 |
-| Integration | 181 |
-| End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. |
+| Unit | 52 |
+| Integration | 199 |
+| End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. |
 
-The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`.
+The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 8 name and registry cases and the 15 history recorder cases.
 
 ## Cases
 
@@ -102,6 +107,15 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 | REQ-003 refusals (0000007) | integration | A missing token, a token of another canvas, a non-member, an unknown canvas, and a foreign origin get their codes. No log line holds the token. |
 | REQ-004 AC-1 (0000007) | integration | Five forged updates and an offline SyncStep2 edit get `invalid-update`. The live document, the store, and a peer stay unchanged. |
 | REQ-004 AC-3 (0000007) | integration | A canvas with stored bad data loads, valid edits pass, and the check stays below 5 ms p95 at 2,000 stickies |
+| REQ-001 AC-1 (0000009) | unit and integration | A person reads the `preferred_username`, cut to 64 characters, or "Person " and 8 subject characters. A lone person sees only their own name, and no push or log holds the email. |
+| REQ-001 AC-2 (0000009) | unit and integration | Two holds of one actor give one entry. Persons sort first, then agents, by name and id. An agent stream joins and leaves within 500 ms, with p95 below 500 ms over 50 joins. |
+| REQ-001 AC-3 (0000009) | unit and integration | A REST caller stays present at 59 s and leaves at 61 s. A second call restarts the 60 s. An awareness state that claims a name changes no entry. |
+| REQ-003 AC-1 (0000009) | unit and integration | Each add, update, and delete gives one entry with its actor and excerpt. A load or an unknown actor gives none. A Yjs edit with no event stream open still records, with the verified name. |
+| REQ-003 AC-2 (0000009) | unit and integration | Updates within 5 s merge, and later ones split. A delete never merges. Both stores keep the newest 10,000 entries per canvas. The history push reaches another provider within 2 s at p95. |
+| REQ-003 AC-3 (0000009) | unit and integration | A failed write logs the canvas id and the code, and the edit still reaches every client. History on PostgreSQL survives a restart. Migration 004 adds the table, its checks, and its index. |
+| REQ-004 AC-1 (0000009) | integration | A new canvas returns an empty history and lists the lone caller as present |
+| REQ-004 AC-2 (0000009) | integration | Paging walks 120 entries in pages of 50, 50, and 20 with no repeat. A bad `before` or `limit` gets `invalid-query`. |
+| REQ-004 AC-3 (0000009) | integration | Both routes match the access checks of the sticky routes and never send an email |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps
@@ -113,3 +127,4 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 - No test covers a key set that stays out of reach. The unit tests use a local key set only.
 - No test covers `api-error` or `auth-error`.
 - No test covers a slow event stream reader or a store failure on the canvas routes.
+- No test covers `history-push-failed`, or a store failure on `GET /history`.

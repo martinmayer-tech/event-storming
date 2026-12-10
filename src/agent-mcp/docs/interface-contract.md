@@ -43,6 +43,8 @@ A failure message reads `{variable} is missing` or `{variable} is invalid`. It n
 | `export_canvas` | none | the canvas file | `GET /api/v1/canvases/{canvasId}/export` |
 | `import_canvas` | `{ file }`, a JSON object of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
 | `get_changes` | `{ after?, waitMs? }` | `{ events, cursor, gap }` | none, the change buffer |
+| `list_presence` | none | `{ actors }`, each with `kind`, `id`, `name`, and `lastSeenAt` | `GET /api/v1/canvases/{canvasId}/presence` |
+| `get_history` | `{ before?, limit? }` | `{ entries, next }`, newest first | `GET /api/v1/canvases/{canvasId}/history` |
 
 Input schemas in `src/schemas.ts`:
 
@@ -51,6 +53,13 @@ Input schemas in `src/schemas.ts`:
 - `kind` is one of `STICKY_KINDS` from `board-model`.
 - `x` and `y` are finite numbers.
 - `after` is an integer of 0 or more. `waitMs` is an integer from 0 to 30,000.
+
+Input schemas in `src/tools/activity.ts` (ADR-0023):
+
+- `before` matches `^[0-9]{1,19}$`. `limit` is an integer from 1 to `MAX_HISTORY_LIMIT` (100). The server defaults it to 50.
+- `get_history` sends only the fields the agent gave. Pass `next` as `before` to read the older page.
+- Both tools carry `readOnlyHint: true`. Their descriptions mark actor names and excerpts as untrusted data.
+- A `list_presence` call counts the agent as present on the canvas for 60 s.
 
 A success result holds `structuredContent` with the JSON object and one text item with the same JSON.
 
@@ -110,4 +119,5 @@ Each stderr line holds `time`, `event`, and `canvas`.
 | `createApiClient`, `ApiError` | `src/apiClient.ts` | Calls `/api/v1/canvases/{canvas}` routes with the bearer token |
 | `createStderrLogger` | `src/log.ts` | Writes JSON log lines to stderr |
 | `createChangeFeed`, `eventStreamUrl` | `src/changeFeed.ts` | The change buffer behind `get_changes` |
+| `registerActivityTools`, `MAX_HISTORY_LIMIT` | `src/tools/activity.ts` | Registers `list_presence` and `get_history`, and the history page cap of 100 |
 | `createMcpServer` | `src/server.ts` | Builds the server with every tool. `close()` runs each disposer, then closes the server. |

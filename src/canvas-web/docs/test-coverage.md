@@ -16,9 +16,11 @@ version: "0.7.0"
 | `src/canvas-web/test/canvas-page.test.tsx` | 14 |
 | `src/canvas-web/test/drag-handler.test.ts` | 5 |
 | `src/canvas-web/test/edit-move-delete.test.tsx` | 10 |
+| `src/canvas-web/test/history-panel.test.tsx` | 11 |
 | `src/canvas-web/test/link-state.test.ts` | 15 |
 | `src/canvas-web/test/local-store.test.ts` | 20 |
 | `src/canvas-web/test/palette-legend.test.tsx` | 4 |
+| `src/canvas-web/test/presence-list.test.tsx` | 7 |
 | `src/canvas-web/test/scene-culling.test.ts` | 4 |
 | `src/canvas-web/test/session-access.test.ts` | 4 |
 | `src/canvas-web/test/share-panel.test.tsx` | 20 |
@@ -26,9 +28,9 @@ version: "0.7.0"
 | `src/canvas-web/test/sync-link.test.ts` | 4 |
 | `src/canvas-web/test/viewport.test.ts` | 7 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
-| Total | 136 |
+| Total | 154 |
 
-No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`, and `share-panel.test.tsx` stubs `fetch`. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
+No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`, `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
 `sync-link.test.ts` runs in the Node environment against a real sync server from `@event-storming/sync-server`, on a free port with the memory store and locally signed tokens. It needs no database.
 
@@ -36,9 +38,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`, and `share-panel
 
 | Kind | Cases |
 |------|-------|
-| Unit | 132 |
+| Unit | 150 |
 | Integration | 4, in `sync-link.test.ts` |
-| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. |
+| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. |
 
 ## Cases
 
@@ -115,6 +117,14 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`, and `share-panel
 | REQ-004 AC-2 (0000007) session | unit | An `invalid-update` close stops the provider and asks for a reload, and the session never reconnects. An ordinary close keeps access. |
 | REQ-004 AC-2 (0000007) page | unit | An `invalid-update` close replaces the canvas with the reload prompt |
 | REQ-004 AC-2 (0000007) real server | integration | After an `invalid-update` close from a real sync server, the provider sends no further sync message |
+| REQ-001 AC-1 (0000009) | unit | A lone person sees only their own name with no "Agent" badge. A name renders as text, never as HTML. |
+| REQ-001 AC-2 (0000009) | unit | An agent item carries a text "Agent" badge after the person. The session passes each presence push to its listeners and keeps the last. The toolbar shows actors as they join and leave. |
+| REQ-001 pushes (0000009) | unit | `parseStatelessMessage` reads a presence push and a history push, and ignores an unknown type or a bad shape |
+| REQ-002 client (0000009) | unit | `createHistoryApi` sends the bearer token, the limit, and the cursor. It refuses a failed read and a page of a bad shape. |
+| REQ-002 AC-1 (0000009) | unit | An empty canvas reads "No changes yet" with no "Load older" button |
+| REQ-002 AC-2 (0000009) | unit | Pages of 50, 100, then 120 rows show newest first, then "Load older" hides. Each row shows the name, the badge, the action word, the excerpt, and the age with the ISO time. A pushed entry goes to the top, and a merged one replaces its row. |
+| REQ-002 panel (0000009) | unit | An excerpt renders as text. A failed read shows "History is unavailable". The toggle closes and stays in the tab order. `relativeTime` words seconds, minutes, hours, and days. The page offers "History" with a history client. |
+| E2E 0000009 | end-to-end | `src/e2e/tests/presence-history.spec.ts` shows an agent in the presence list and in the History panel of a signed-in person |
 | E2E 0000007 | end-to-end | `src/e2e/tests/agents.spec.ts` issues a token in the **Share** panel, edits through REST as a Node agent, revokes the token, and shows the reload prompt after a forged update |
 | E2E 0000006 | end-to-end | `src/e2e/tests/offline.spec.ts` cuts the link between two pages, drives the browser `offline` and `online` events, reloads with an unsynced sticky, loads a viewer's copy offline, and signs out |
 | E2E 0000005 | end-to-end | `src/e2e/tests/access.spec.ts` covers sign-in, sign-out, a refused non-member, an invited editor, removal, and a viewer through Keycloak |

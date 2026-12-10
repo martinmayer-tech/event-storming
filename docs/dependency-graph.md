@@ -31,11 +31,11 @@ flowchart LR
 | From | To | Kind | Detail |
 |------|----|------|--------|
 | `canvas-web` | `board-model` | import | Calls `addSticky`, `listStickies`, `updateSticky`, `deleteSticky`, `isStickyKind`, `exportCanvas`, `serialiseCanvas`, `parseCanvasJson`, and `importCanvas`. Reads `STICKY_KINDS`, `DEFAULT_STICKY_KIND`, `MAX_STICKY_TEXT_LENGTH`, and the `Sticky`, `StickyKind`, and `StickyPatch` types. |
-| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas id with a bearer token. Calls the sharing and agent token routes under `/api/v1`. |
+| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas id with a bearer token. Calls the sharing, agent token, and history routes under `/api/v1`, and reads the presence and history pushes. |
 | `canvas-web` | Keycloak | network | Signs the user in with the code flow and PKCE through `oidc-client-ts` |
 | `sync-server` | Keycloak | network | Fetches the key set that checks each token (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page, and takes Node test tokens from the `e2e-cli` client |
-| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies`. The REST routes call `parseStickyInput`, `parseStickyPatch`, the sticky operations, and the canvas JSON functions. The event stream calls `listStickies`. |
+| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies`. The REST routes call `parseStickyInput`, `parseStickyPatch`, the sticky operations, and the canvas JSON functions. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Loads and stores each canvas, and applies migrations at start-up (ADR-0011) |
 | `e2e` | `sync-server` | network | The seed script, both latency suites, and the restart check open a Hocuspocus provider. The 20-client suite connects through a delay proxy. Playwright starts the server for both suites. |
@@ -45,7 +45,7 @@ flowchart LR
 | `canvas-web` | IndexedDB | browser storage | Keeps the local copy of each canvas through `y-indexeddb` (ADR-0017) |
 | Agent | `sync-server` | network | Calls the REST routes, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
 | `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS` and `MAX_STICKY_TEXT_LENGTH`, and the change feed reads the `Sticky` and `StickyPatch` types |
-| `agent-mcp` | `sync-server` | network | Calls the sticky, export, and import routes, and holds the event stream open, with one token (ADR-0022) |
+| `agent-mcp` | `sync-server` | network | Calls the sticky, export, import, presence, and history routes, and holds the event stream open, with one token (ADR-0022) |
 | `agent-mcp` | `sync-server` | package, dev only | The tests start a real server with `createSyncServer` and sign tokens with `createTestKeys` |
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio through the MCP SDK client |

@@ -1,6 +1,6 @@
 ---
 title: "Data Contract: Sync Server"
-summary: "Defines the PostgreSQL tables, the access and agent token tables, and the canvas document schema that the sync server owns."
+summary: "Defines the PostgreSQL tables, the access, agent token, and history tables, and the canvas document schema that the sync server owns."
 status: "active"
 version: "0.7.0"
 ---
@@ -118,6 +118,41 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 - Revocation sets `revoked_at` and keeps the row. Expired and revoked rows stay until their canvas goes, and the cascade deletes them.
 - Data classification: internal. The hashes count as secret.
 
+### canvas_history
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| entry_id | `bigserial` | no | sequence | Primary key. The API sends it as a decimal string `id`, and `before` pages by it. |
+| canvas_id | `text` | no | none | References `canvases (canvas_id)` with `on delete cascade` |
+| at | `timestamptz` | no | `now()` | Time of the change. A merge sets it again. |
+| actor_kind | `text` | no | none | Check `actor_kind in ('human', 'agent')` |
+| actor_id | `text` | no | none | The `sub` claim of a person or the token id of an agent, as on the event stream |
+| actor_name | `text` | no | none | Check `char_length(actor_name) between 1 and 64`. The display name at write time. |
+| action | `text` | no | none | Check `action in ('add', 'update', 'delete')` |
+| sticky_id | `text` | no | none | The sticky UUID |
+| sticky_kind | `text` | no | none | The sticky kind. A delete keeps the kind before it. |
+| excerpt | `text` | no | none | Check `char_length(excerpt) <= 80`. The first 80 characters of the sticky text. A delete keeps the text before it. |
+
+**Indexes:**
+- The primary key on `entry_id`.
+- `canvas_history_canvas_entry_idx` on `(canvas_id, entry_id desc)`. The page read and the cap delete use it.
+
+**Relationships:**
+- Many rows per canvas, one per sticky change. An update by the same actor to the same sticky within 5 s merges into its latest row and sets `at` and `excerpt` again.
+
+**Ownership and retention:**
+- `sync-server` owns the table. Only `createPostgresHistoryStore` reads or writes it. The history recorder writes, and `GET /history` reads.
+- Each insert keeps the newest 10,000 rows per canvas. The same transaction deletes every older row of that canvas.
+- The cascade deletes the rows when their canvas goes.
+- Personal data: `actor_name` holds display names. A person's name is the verified `preferred_username`, or "Person " plus 8 subject characters. It never holds an email.
+- `excerpt` holds text that people and agents wrote. Readers treat it as untrusted data.
+- No log line holds a name or an excerpt. A failed write logs the canvas id and the error code only.
+- Data classification: internal, with personal data.
+
+### Presence registry
+
+The presence registry lives in sync-server memory only, one map per canvas with one entry per present actor. Each entry holds `kind`, `id`, `name`, and `lastSeenAt`. No table stores it, so a restart clears it. It holds the same display names as `canvas_history`.
+
 ### Canvas document
 
 | Column | Type | Nullable | Default | Constraints |
@@ -148,7 +183,9 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 - `board-model` rejects an unknown kind with a `RangeError` and writes nothing.
 - A delete wins over a concurrent field update of the same sticky.
 - A canvas id matches `^[a-z0-9-]{1,64}$`. The table check repeats the rule.
-- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, `canvas_invites`, and `agent_tokens`. No other component reads or writes them.
+- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, `canvas_invites`, `agent_tokens`, and `canvas_history`. No other component reads or writes them.
+- A display name comes from verified token data only, never from client awareness state or an email.
+- The history recorder records every writer, with or without an open event stream. It skips a transaction with no known actor.
 - The server checks every Yjs update and every REST write against the sticky rules before the live document changes (ADR-0020). It checks only the stickies that an update touches, so old stored data still loads.
 - A sticky map holds all its fields from its first update. A sticky written one field per transaction fails the check (Q-20).
 - An agent token binds to one canvas and one role, `editor` or `viewer`. It never holds `owner`.
@@ -170,6 +207,7 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 | M-003 | 0.4.0 | Create `canvas_documents` | applied | no |
 | M-004 | 0.5.0 | Create `canvases`, `canvas_members`, and `canvas_invites` | applied | no |
 | M-005 | 0.7.0 | Create `agent_tokens` | applied | no |
+| M-006 | 0.9.0 | Create `canvas_history` | applied | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -179,4 +217,6 @@ M-004 is additive (ADR-0014). The file `src/sync-server/migrations/002_canvas_ac
 
 M-005 is additive (ADR-0019). The file `src/sync-server/migrations/003_agent_tokens.sql` creates `agent_tokens` and its index, and changes no existing table. The proposal is `migrations/proposed-agent-tokens.md`.
 
-With `SYNC_STORAGE=memory`, `createMemoryAccessStore` and `createMemoryAgentTokenStore` keep the same data in memory under the same rules. A restart loses it.
+M-006 is additive (ADR-0023). The file `src/sync-server/migrations/004_canvas_history.sql` creates `canvas_history` and its index, and changes no existing table. The proposal is `migrations/proposed-canvas-history.md`.
+
+With `SYNC_STORAGE=memory`, `createMemoryAccessStore`, `createMemoryAgentTokenStore`, and `createMemoryHistoryStore` keep the same data in memory under the same rules. A restart loses it.

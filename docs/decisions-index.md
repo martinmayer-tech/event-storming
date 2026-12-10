@@ -28,6 +28,7 @@
 | [ADR-0020](adr/0020-server-side-update-validation.md) | Server-side update validation | accepted |
 | [ADR-0021](adr/0021-agent-rest-and-event-stream.md) | Agent REST API and event stream | accepted |
 | [ADR-0022](adr/0022-mcp-server-for-agents.md) | MCP server for agents | accepted |
+| [ADR-0023](adr/0023-presence-and-history.md) | Presence and history | proposed |
 
 ## Status key
 
