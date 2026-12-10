@@ -19,7 +19,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 5 | 0000004-persistence-export | Persistence and JSON exchange | Canvases persist in PostgreSQL, survive a server restart, and export to and import from JSON. | shipped | [#5](https://github.com/martinmayer-tech/event-storming/pull/5) |
 | 6 | 0000005-human-auth | Human sign-in and canvas access | Humans sign in through OpenID Connect against Keycloak. Each canvas enforces per-canvas access control. | shipped | [#6](https://github.com/martinmayer-tech/event-storming/pull/6) |
 | 7 | 0000006-sync-resilience | Offline, latency, and scale | Clients edit offline and merge on reconnect. Sync meets 200 ms p95 under 50 ms delay with 20 collaborators. | shipped | [#7](https://github.com/martinmayer-tech/event-storming/pull/7) |
-| 8 | 0000007-agent-api | Agent REST and WebSocket API | Agents use scoped, revocable tokens and a versioned, documented API to do every canvas action. | planned | - |
+| 8 | 0000007-agent-api | Agent REST and WebSocket API | Agents use scoped, revocable tokens and a versioned, documented API to do every canvas action. | active | - |
 | 9 | 0000008-agent-mcp | MCP server for agents | Agents reach the canvas through an MCP server built on the agent API. | planned | - |
 | 10 | 0000009-presence-history | Presence and history | A presence list and an edit history show each actor, and mark agent-authored actions. | planned | - |
 | 11 | 0000010-pain-points-tech-notes | Hotspots, phases, and tech notes | Hotspots record pain points. Technology notes attach to elements. Canvases follow EventStorming phases. | planned | - |
@@ -45,3 +45,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-09T21:31:00Z: 0000005-human-auth set to shipped (PR 6 squashed into main).
 - 2026-12-09T21:31:10Z: 0000006-sync-resilience set to active (first planned row).
 - 2026-12-09T23:07:03Z: 0000006-sync-resilience set to shipped (PR 7 squashed into main).
+- 2026-12-10T02:14:15Z: 0000007-agent-api set to active (first planned row).
