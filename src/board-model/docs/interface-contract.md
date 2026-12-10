@@ -2,7 +2,7 @@
 title: "Interface Contract: Board Model"
 summary: "The exports of the board model package."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Interface Contract - Board Model
 
@@ -36,6 +36,13 @@ version: "0.6.0"
 | `serialiseCanvas(data)` | function | Returns the JSON text with a 2-space indent and a trailing newline |
 | `parseCanvasJson(text)` | function | Validates a whole file and returns a fresh `CanvasJson`. Throws `CanvasJsonError`. |
 | `importCanvas(doc, data)` | function | Merges stickies into `doc`. Returns `{ added, skipped }`. |
+| `STICKIES_ROOT` | constant | `"stickies"`, the only root a canvas document holds |
+| `checkStickyValue(key, value)` | function | Checks one sticky map against its key. Returns null for a pass, or a short reason. |
+| `checkRoots(doc, roots?)` | function | Refuses any root name other than `stickies`. Reads every root of `doc` by default. |
+| `checkChangedStickies(doc, keys, roots?)` | function | Checks the roots, then only the given sticky keys. A key the map no longer holds passes. Returns the first reason, or null. |
+| `StickyInputError` | class | Extends `Error`. Its `reason` names the broken rule. The sync server maps it to 400 `invalid-sticky`. |
+| `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, and an optional `kind`, with no other key. Throws `StickyInputError`. |
+| `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `x`, and `y`, with no other key. Throws `StickyInputError`. |
 
 `STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. The display names, fills, and sizes live in `canvas-web` (ADR-0006).
 
@@ -47,6 +54,26 @@ version: "0.6.0"
 - A `text` over 500 characters throws `RangeError`.
 - An `x` or `y` that is not a finite number throws `RangeError`.
 - On error the function writes nothing.
+
+## Schema check
+
+`src/schema.ts` holds the shared check that `sync-server` runs on each Yjs update and each REST write (ADR-0020). Each check returns null for a pass, or a reason. A reason never quotes sticky text.
+
+`checkStickyValue` applies these rules in order:
+
+| Rule | Reason |
+|------|--------|
+| The value is a `Y.Map` | "sticky value is not a map" |
+| The key is a UUID | "sticky key is not a UUID" |
+| The `id` field equals the key | "sticky id differs from its key" |
+| A present `kind` is one of `STICKY_KINDS`. A missing kind passes (ADR-0007). | "kind is not one of STICKY_KINDS" |
+| `text` is a string of at most 500 characters | "text is not a string", "text exceeds 500 characters" |
+| `x` and `y` are finite numbers | "x is not a finite number", "y is not a finite number" |
+| `createdAt` is a finite number of 0 or more | "createdAt is not a finite number of 0 or more" |
+
+- The check refuses a field outside `id`, `kind`, `text`, `x`, `y`, and `createdAt` (security finding S-005).
+- `checkChangedStickies` reads only the keys it gets, so old stored data that breaks a rule still loads.
+- A sticky map needs every field in its first update. A writer that adds one field per transaction fails. `addSticky` writes the whole map in one transaction.
 
 ## addSticky
 

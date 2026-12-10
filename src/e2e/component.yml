@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000006-sync-resilience"
-version: "0.6.0"
+feature: "0000007-agent-api"
+version: "0.7.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -22,6 +22,7 @@ responsibilities:
   - "Check the test realm file and the Keycloak Compose service"
   - "Gate the p95 sync latency of 20 clients behind a 50 ms per hop delay proxy below 200 ms"
   - "Run the offline browser spec for a cut link, link states, the local copy, and its clearing"
+  - "Run the agents browser spec for token issue and revocation, an agent edit over REST, and the invalid-update reload prompt"
 
 exceptions:
   - "Shipping code to any runtime image"
@@ -103,6 +104,7 @@ scope:
     - "Checks of the test realm and the Keycloak Compose service"
     - "The delay proxy and the 20-client latency gate (ADR-0018)"
     - "Browser tests for a cut link and the local copy (ADR-0016, ADR-0017)"
+    - "Browser tests for agent tokens, an agent edit, and a refused update (ADR-0019, ADR-0020, ADR-0021)"
   outOfScope:
     - "Unit tests of canvas-web and board-model (in those packages)"
     - "Token, membership, and API tests with local keys (in sync-server)"
@@ -121,12 +123,13 @@ risk:
     - "E2E-R8: a slow runner pushes the 20-client p95 near 200 ms"
     - "E2E-R9: the latency test covers the sync path, not the render path"
     - "E2E-R10: the proxy timers add delay under load"
+    - "E2E-R11: agents.spec.ts forges an update from the page's own provider, so a provider change can break the forge"
 
 quality:
   testCoverage:
     unit: 34
     integration: 0
-    e2e: 22
+    e2e: 26
   techDebt: []
   quirks:
     - "Q-1: headless frame intervals stop at the 16.7 ms display cap, so the CI gate uses render time"
@@ -150,7 +153,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T03:35:16Z"
-  updatedAt: "2026-12-09T22:30:00Z"
+  updatedAt: "2026-12-10T03:20:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

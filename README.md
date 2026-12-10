@@ -118,6 +118,16 @@ When two people change the canvas while apart, Yjs merges their changes:
 - A delete wins over a concurrent move or edit of the same sticky.
 - When both change the same field of one sticky, one value wins on every copy. Yjs picks it by client id, not by time, so the later edit can lose.
 
+## Agent API
+
+Programs and AI agents can read and edit a canvas. [`docs/agent-api.md`](docs/agent-api.md) explains every route, with `curl` examples.
+
+- The canvas owner issues an agent token in the **Agents** section of the **Share** panel. Each token works on one canvas with the editor or viewer role.
+- The page shows the secret once. Copy it to a safe place. Revoke a token to close its connections within 1 s.
+- An agent calls the sticky, export, and import routes under `/api/v1`. It sends the token in the `Authorization: Bearer` header.
+- The event stream at `/api/v1/canvases/{canvasId}/events` sends each sticky change as JSON, with the person or agent that made it.
+- The server checks every update from every writer against the canvas schema. A page whose change the server refuses asks for a reload.
+
 ## Develop
 
 Use Node.js 22.12 or later and pnpm 10.
@@ -168,7 +178,7 @@ Both suites seed 2,000 stickies, then pan and zoom with real input. Each command
 | Path | Component |
 |------|-----------|
 | `src/board-model` | Canvas document schema and sticky operations |
-| `src/sync-server` | Hocuspocus sync server |
+| `src/sync-server` | Hocuspocus sync server, sharing API, and agent API |
 | `src/canvas-web` | React and PixiJS canvas page |
 | `src/e2e` | Playwright end-to-end tests and performance suites |
 
@@ -182,6 +192,6 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 - The test realm is the only identity provider set-up. A shared deployment needs its own realm, clients, and secrets.
 - Owners share by email inside the app. The app sends no invitation email.
 - A canvas has exactly one owner. Ownership never moves to another user.
-- Agents have no tokens yet. Roadmap row 0000007 adds them.
+- Agent tokens work on one canvas each. The server sets no rate limit per token.
 - Local copies stay unencrypted in the browser until sign-out. On a shared device, sign out between users.
 - No eviction runs on local copies. Copies of canvases a user no longer opens stay until sign-out.

@@ -1,14 +1,22 @@
 // @vitest-environment node
 import { addSticky, listStickies } from "@event-storming/board-model";
-import { HocuspocusProvider } from "@hocuspocus/provider";
+import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createSyncServer, type SyncServer } from "@event-storming/sync-server";
 import { createTestKeys, type TestKeys } from "@event-storming/sync-server/testing";
-import { connectCanvas, createLinkProvider, type CanvasSession } from "../src/session";
+import {
+  MAX_RECONNECT_DELAY_MS,
+  connectCanvas,
+  createLinkProvider,
+  type CanvasSession,
+  type LinkProvider,
+} from "../src/session";
 
 /** Message type of an awareness update in the Hocuspocus protocol. */
 const AWARENESS_MESSAGE = 1;
+/** Message type of a document close in the Hocuspocus protocol. */
+const CLOSE_MESSAGE = 7;
 const owner = { sub: "owner-sub", email: "owner@example.com", emailVerified: true };
 
 async function waitFor(condition: () => boolean, timeoutMs = 3000): Promise<boolean> {
@@ -115,4 +123,56 @@ describe("req-001 link to a real sync server", () => {
     providers.push(reader);
     expect(await waitFor(() => listStickies(reader.document).length === 1)).toBe(true);
   });
+
+  it("req-004 AC-2: after an invalid-update close the provider sends no further sync message", async () => {
+    let link: LinkProvider | undefined;
+    const session = connectCanvas("refused-canvas", server.url, () => keys.sign(owner), {
+      createProvider(config) {
+        link = createLinkProvider(config);
+        return link;
+      },
+    });
+    sessions.push(session);
+    expect(await waitFor(() => session.status === "connected" && session.access.state === "granted")).toBe(
+      true,
+    );
+    if (!link) throw new Error("expected a link provider");
+    expect(await waitFor(() => link?.provider.isSynced === true)).toBe(true);
+
+    const socket = link.socket.webSocket;
+    if (!socket) throw new Error("expected an open WebSocket");
+    const rawSend = socket.send.bind(socket);
+    let rawSent = 0;
+    socket.send = (data) => {
+      rawSent += 1;
+      rawSend(data);
+    };
+
+    // The server closes the document as the update check does (ADR-0020). The code arrives as 1000 (Q3).
+    link.socket.onMessage(new MessageEvent("message", { data: documentClose("refused-canvas", "invalid-update") }));
+
+    expect(session.access).toEqual({ state: "denied", reason: "invalid-update" });
+    addSticky(session.doc, { text: "After the refusal", x: 0, y: 0 });
+    await new Promise((resolve) => setTimeout(resolve, MAX_RECONNECT_DELAY_MS / 5));
+    expect(rawSent).toBe(0);
+    expect(link.socket.status).toBe(WebSocketStatus.Disconnected);
+
+    const reader = new HocuspocusProvider({
+      url: server.url,
+      name: "refused-canvas",
+      token: () => keys.sign(owner),
+    });
+    providers.push(reader);
+    expect(await waitFor(() => reader.isSynced)).toBe(true);
+    expect(listStickies(reader.document)).toEqual([]);
+  });
 });
+
+/** Encodes a Hocuspocus document close message, as the server sends it. Short strings only. */
+function documentClose(documentName: string, reason: string): ArrayBuffer {
+  const encoder = new TextEncoder();
+  const name = encoder.encode(documentName);
+  const text = encoder.encode(reason);
+  if (name.length > 127 || text.length > 127) throw new Error("expected names under 128 bytes");
+  return new Uint8Array([name.length, ...name, CLOSE_MESSAGE, text.length, ...text]).buffer;
+}

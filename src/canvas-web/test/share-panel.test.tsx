@@ -1,6 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createShareApi, ShareApiError, type CanvasAccessList, type ShareApi } from "../src/shareApi";
+import {
+  createShareApi,
+  ShareApiError,
+  type AgentToken,
+  type CanvasAccessList,
+  type IssuedAgentToken,
+  type ShareApi,
+} from "../src/shareApi";
 import { SharePanel } from "../src/SharePanel";
 
 afterEach(cleanup);
@@ -22,10 +29,40 @@ const OWNER_VIEW: CanvasAccessList = {
   invites: [{ email: "carol@example.test", role: "viewer", invitedAt: "2026-12-09T06:00:00Z" }],
 };
 
-function fakeApi(view: CanvasAccessList): ShareApi & { calls: string[] } {
+const SUMMARISER: AgentToken = {
+  id: "7d6f1c1e-2b3a-4c5d-8e9f-0a1b2c3d4e5f",
+  name: "Summariser",
+  role: "editor",
+  createdBy: "sub-alice",
+  createdAt: "2026-12-09T06:00:00Z",
+  expiresAt: "2027-03-09T06:00:00Z",
+};
+
+const SECRET = `esa_${"A".repeat(43)}`;
+
+function fakeApi(view: CanvasAccessList, tokens: AgentToken[] = []): ShareApi & { calls: string[] } {
   const calls: string[] = [];
+  let active = [...tokens];
   return {
     calls,
+    listAgentTokens: vi.fn(async () => [...active]),
+    issueAgentToken: vi.fn(async (request: { name: string; role: string; expiresInDays?: number }) => {
+      calls.push(`issue ${request.name} ${request.role}`);
+      const issued: IssuedAgentToken = {
+        ...SUMMARISER,
+        id: "0b5e8a7c-1d2e-4f3a-9b8c-7d6e5f4a3b2c",
+        name: request.name,
+        role: request.role === "viewer" ? "viewer" : "editor",
+        token: SECRET,
+      };
+      const { id, name, role, createdBy, createdAt, expiresAt } = issued;
+      active = [...active, { id, name, role, createdBy, createdAt, expiresAt }];
+      return issued;
+    }),
+    revokeAgentToken: vi.fn(async (tokenId: string) => {
+      calls.push(`revoke ${tokenId}`);
+      active = active.filter((token) => token.id !== tokenId);
+    }),
     listAccess: vi.fn(async () => view),
     putInvite: vi.fn(async (email: string, role: string) => {
       calls.push(`put ${email} ${role}`);
@@ -59,10 +96,57 @@ describe("req-004 share API client", () => {
     expect(JSON.parse(String(init.body))).toEqual({ role: "viewer" });
   });
 
-  it("raises ShareApiError with the status of a refused call", async () => {
+  it("raises ShareApiError with the status and code of a refused call", async () => {
     const fetchMock = vi.fn(async () => jsonResponse(403, { error: "forbidden" }));
     const api = createShareApi("http://127.0.0.1:1234", "c1", () => "t", fetchMock);
-    await expect(api.removeMember("sub-bob")).rejects.toEqual(new ShareApiError(403));
+    await expect(api.removeMember("sub-bob")).rejects.toEqual(new ShareApiError(403, "forbidden"));
+  });
+
+  it("REQ-001: lists the agent tokens of the canvas", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, [SUMMARISER]));
+    const api = createShareApi("http://127.0.0.1:1234", "c1", () => "token-a", fetchMock);
+    expect(await api.listAgentTokens()).toEqual([SUMMARISER]);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:1234/api/v1/canvases/c1/agent-tokens");
+    expect(init.method).toBe("GET");
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer token-a");
+  });
+
+  it("REQ-001: issues an agent token and returns its secret once", async () => {
+    const issued: IssuedAgentToken = { ...SUMMARISER, token: SECRET };
+    const fetchMock = vi.fn(async () => jsonResponse(201, issued));
+    const api = createShareApi("http://127.0.0.1:1234", "c1", () => "t", fetchMock);
+    expect(await api.issueAgentToken({ name: "Summariser", role: "editor", expiresInDays: 30 })).toEqual(issued);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:1234/api/v1/canvases/c1/agent-tokens");
+    expect(init.method).toBe("POST");
+    expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+    expect(JSON.parse(String(init.body))).toEqual({ name: "Summariser", role: "editor", expiresInDays: 30 });
+  });
+
+  it("REQ-001: leaves expiresInDays out of the body when the caller gives none", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(201, { ...SUMMARISER, token: SECRET }));
+    const api = createShareApi("http://127.0.0.1:1234", "c1", () => "t", fetchMock);
+    await api.issueAgentToken({ name: "Summariser", role: "viewer" });
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ name: "Summariser", role: "viewer" });
+  });
+
+  it("REQ-001: revokes an agent token by its id", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    const api = createShareApi("http://127.0.0.1:1234", "c1", () => "t", fetchMock);
+    await api.revokeAgentToken(SUMMARISER.id);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`http://127.0.0.1:1234/api/v1/canvases/c1/agent-tokens/${SUMMARISER.id}`);
+    expect(init.method).toBe("DELETE");
+  });
+
+  it("REQ-001 AC-2: carries the error code of a refused call, such as token-limit", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(409, { error: "token-limit" }));
+    const api = createShareApi("http://127.0.0.1:1234", "c1", () => "t", fetchMock);
+    const refusal = await api.issueAgentToken({ name: "One more", role: "editor" }).catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(ShareApiError);
+    expect(refusal).toMatchObject({ status: 409, code: "token-limit" });
   });
 });
 
@@ -118,5 +202,99 @@ describe("req-004 Share panel", () => {
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "dave@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Invite" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The server refused the change (400).");
+  });
+});
+
+describe("req-001 Agents section of the Share panel", () => {
+  async function openAgents(api: ShareApi): Promise<HTMLElement> {
+    render(<SharePanel api={api} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    return screen.findByRole("region", { name: "Agents" });
+  }
+
+  it("AC-2: the owner sees the active tokens with name, role, and expiry", async () => {
+    const api = fakeApi(OWNER_VIEW, [SUMMARISER]);
+    const agents = await openAgents(api);
+    const list = await within(agents).findByRole("list", { name: "Agent tokens" });
+    const row = within(list).getByText("Summariser").closest("li");
+    expect(row?.textContent).toContain("editor");
+    expect(row?.textContent).toContain("expires 2027-03-09");
+  });
+
+  it("AC-2: a canvas with no tokens shows the empty text", async () => {
+    const agents = await openAgents(fakeApi(OWNER_VIEW));
+    expect(await within(agents).findByText("No agent has a token for this canvas.")).toBeTruthy();
+  });
+
+  it("AC-2: the owner adds an agent and sees the secret once with a copy control", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const api = fakeApi(OWNER_VIEW);
+    const agents = await openAgents(api);
+    await within(agents).findByText("No agent has a token for this canvas.");
+
+    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "Summariser" } });
+    fireEvent.change(within(agents).getByLabelText("Agent permission"), { target: { value: "viewer" } });
+    fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
+    await waitFor(() => expect(api.calls).toContain("issue Summariser viewer"));
+
+    const secret = (await within(agents).findByLabelText("New agent token")) as HTMLInputElement;
+    expect(secret.value).toBe(SECRET);
+    expect(secret.readOnly).toBe(true);
+    expect(within(agents).getByText("Copy it now. The token will not show again.")).toBeTruthy();
+    expect(await within(agents).findByText("Summariser")).toBeTruthy();
+
+    fireEvent.click(within(agents).getByRole("button", { name: "Copy" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(SECRET));
+    expect(await within(agents).findByText("Copied.")).toBeTruthy();
+
+    fireEvent.click(within(agents).getByRole("button", { name: "Done" }));
+    expect(within(agents).queryByLabelText("New agent token")).toBeNull();
+    expect(document.body.innerHTML).not.toContain(SECRET);
+  });
+
+  it("AC-2: closing the panel drops the secret from the page", async () => {
+    const api = fakeApi(OWNER_VIEW);
+    const agents = await openAgents(api);
+    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "Summariser" } });
+    fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
+    await within(agents).findByLabelText("New agent token");
+
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await screen.findByRole("region", { name: "Agents" });
+    expect(screen.queryByLabelText("New agent token")).toBeNull();
+    expect(document.body.innerHTML).not.toContain(SECRET);
+  });
+
+  it("AC-2: the owner revokes a token", async () => {
+    const api = fakeApi(OWNER_VIEW, [SUMMARISER]);
+    const agents = await openAgents(api);
+    fireEvent.click(await within(agents).findByRole("button", { name: "Revoke Summariser" }));
+    await waitFor(() => expect(api.calls).toContain(`revoke ${SUMMARISER.id}`));
+    expect(await within(agents).findByText("No agent has a token for this canvas.")).toBeTruthy();
+  });
+
+  it("AC-2: shows the token-limit refusal as text", async () => {
+    const api = fakeApi(OWNER_VIEW);
+    api.issueAgentToken = vi.fn(async () => {
+      throw new ShareApiError(409, "token-limit");
+    });
+    const agents = await openAgents(api);
+    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "One more" } });
+    fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
+    expect((await within(agents).findByRole("alert")).textContent).toBe(
+      "This canvas already holds 20 agent tokens. Revoke one before you add another.",
+    );
+  });
+
+  it("AC-2: a member who is not the owner sees no Agents section", async () => {
+    const api = fakeApi({ ...OWNER_VIEW, role: "editor" }, [SUMMARISER]);
+    render(<SharePanel api={api} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await screen.findByText("bob@example.test");
+    expect(screen.queryByRole("region", { name: "Agents" })).toBeNull();
+    expect(screen.queryByText("Summariser")).toBeNull();
+    expect(api.listAgentTokens).not.toHaveBeenCalled();
   });
 });

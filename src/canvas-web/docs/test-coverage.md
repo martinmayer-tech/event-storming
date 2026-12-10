@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Test Coverage - Canvas Web
 
@@ -13,20 +13,20 @@ version: "0.6.0"
 |------|-------|
 | `src/canvas-web/test/auth.test.tsx` | 14 |
 | `src/canvas-web/test/canvas-json-controls.test.tsx` | 8 |
-| `src/canvas-web/test/canvas-page.test.tsx` | 13 |
+| `src/canvas-web/test/canvas-page.test.tsx` | 14 |
 | `src/canvas-web/test/drag-handler.test.ts` | 5 |
 | `src/canvas-web/test/edit-move-delete.test.tsx` | 10 |
-| `src/canvas-web/test/link-state.test.ts` | 12 |
-| `src/canvas-web/test/local-store.test.ts` | 19 |
+| `src/canvas-web/test/link-state.test.ts` | 15 |
+| `src/canvas-web/test/local-store.test.ts` | 20 |
 | `src/canvas-web/test/palette-legend.test.tsx` | 4 |
 | `src/canvas-web/test/scene-culling.test.ts` | 4 |
 | `src/canvas-web/test/session-access.test.ts` | 4 |
-| `src/canvas-web/test/share-panel.test.tsx` | 8 |
+| `src/canvas-web/test/share-panel.test.tsx` | 20 |
 | `src/canvas-web/test/sticky-styles.test.ts` | 3 |
-| `src/canvas-web/test/sync-link.test.ts` | 3 |
+| `src/canvas-web/test/sync-link.test.ts` | 4 |
 | `src/canvas-web/test/viewport.test.ts` | 7 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
-| Total | 118 |
+| Total | 136 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`, and `share-panel.test.tsx` stubs `fetch`. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -36,9 +36,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`, and `share-panel
 
 | Kind | Cases |
 |------|-------|
-| Unit | 115 |
-| Integration | 3, in `sync-link.test.ts` |
-| End-to-end | 22 in `src/e2e`, shared with `sync-server` |
+| Unit | 132 |
+| Integration | 4, in `sync-link.test.ts` |
+| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. |
 
 ## Cases
 
@@ -110,6 +110,12 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`, and `share-panel
 | REQ-002 AC-2 (0000006) | unit | A last known owner or editor may edit a local copy. A viewer, no role, or an unknown role sees it read-only. The server role replaces the last known one. |
 | REQ-002 AC-3 (0000006) | unit | Sign-out deletes every `es-canvas:` database and keeps others, or the known names without a database list. A `forbidden` refusal deletes that copy, even before the first sync. Other refusals keep it. |
 | REQ-002 failures (0000006) | unit | No IndexedDB, a failed open, an open that never ends, and a provider that throws each leave a page with no local copy. The warning holds no subject. |
+| REQ-001 AC-2 (0000007) share API | unit | `createShareApi` lists, issues, and revokes agent tokens, leaves out an absent `expiresInDays`, and carries the `error` code of a refusal |
+| REQ-001 AC-2 (0000007) section | unit | The owner sees the active tokens, the empty text, adds an agent, sees the secret once with "Copy", loses it on close, and revokes a token. `token-limit` shows as text. A non-owner sees no **Agents** section. |
+| REQ-004 AC-2 (0000007) session | unit | An `invalid-update` close stops the provider and asks for a reload, and the session never reconnects. An ordinary close keeps access. |
+| REQ-004 AC-2 (0000007) page | unit | An `invalid-update` close replaces the canvas with the reload prompt |
+| REQ-004 AC-2 (0000007) real server | integration | After an `invalid-update` close from a real sync server, the provider sends no further sync message |
+| E2E 0000007 | end-to-end | `src/e2e/tests/agents.spec.ts` issues a token in the **Share** panel, edits through REST as a Node agent, revokes the token, and shows the reload prompt after a forged update |
 | E2E 0000006 | end-to-end | `src/e2e/tests/offline.spec.ts` cuts the link between two pages, drives the browser `offline` and `online` events, reloads with an unsynced sticky, loads a viewer's copy offline, and signs out |
 | E2E 0000005 | end-to-end | `src/e2e/tests/access.spec.ts` covers sign-in, sign-out, a refused non-member, an invited editor, removal, and a viewer through Keycloak |
 | E2E REQ-003 and REQ-004 | end-to-end | `src/e2e/tests/json-exchange.spec.ts` exports from one canvas and imports into another, with two browsers |

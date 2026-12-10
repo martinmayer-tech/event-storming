@@ -1,15 +1,15 @@
 ---
 title: "Data Contract: Sync Server"
-summary: "Defines the PostgreSQL tables, the access tables, and the canvas document schema that the sync server owns."
+summary: "Defines the PostgreSQL tables, the access and agent token tables, and the canvas document schema that the sync server owns."
 status: "active"
-version: "0.5.0"
+version: "0.7.0"
 ---
 # Data Contract - Sync Server
 
 **Component:** sync-server
-**Feature:** 0000005-human-auth
+**Feature:** 0000007-agent-api
 **Owner:** sync-server
-**Schema Version:** 0.5.0
+**Schema Version:** 0.7.0
 
 ## Tables
 
@@ -89,6 +89,35 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 **Relationships:**
 - Many rows per canvas. The server deletes a row when the invitee joins or the owner withdraws it.
 
+### agent_tokens
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| token_id | `uuid` | no | none | Primary key. The server makes it with `crypto.randomUUID`. |
+| canvas_id | `text` | no | none | References `canvases (canvas_id)` with `on delete cascade` |
+| name | `text` | no | none | Check `char_length(name) between 1 and 64`. The server also refuses control characters. |
+| role | `text` | no | none | Check `role in ('editor', 'viewer')` |
+| token_hash | `bytea` | no | none | Unique. Check `octet_length(token_hash) = 32`. The SHA-256 hash of the whole secret. |
+| created_by | `text` | no | none | The `sub` claim of the owner who issued the token |
+| created_at | `timestamptz` | no | `now()` | Time of issue |
+| expires_at | `timestamptz` | no | none | 1 to 365 days after `created_at`, 90 by default |
+| revoked_at | `timestamptz` | yes | none | Null while the token is active |
+
+**Indexes:**
+- The primary key on `token_id`.
+- The unique constraint on `token_hash`. The token check finds a token by its hash.
+- `agent_tokens_canvas_id_idx` on `canvas_id`. The list and the active count use it.
+
+**Relationships:**
+- Many rows per canvas. A canvas holds at most 20 active rows. An active row has no `revoked_at` and an `expires_at` in the future.
+
+**Ownership and retention:**
+- `sync-server` owns the table. Only `createPostgresAgentTokenStore` reads or writes it.
+- The table never holds a token secret. The server shows the secret once, in the issue response.
+- No list, log line, or error holds the secret or the hash.
+- Revocation sets `revoked_at` and keeps the row. Expired and revoked rows stay until their canvas goes, and the cascade deletes them.
+- Data classification: internal. The hashes count as secret.
+
 ### Canvas document
 
 | Column | Type | Nullable | Default | Constraints |
@@ -119,7 +148,10 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 - `board-model` rejects an unknown kind with a `RangeError` and writes nothing.
 - A delete wins over a concurrent field update of the same sticky.
 - A canvas id matches `^[a-z0-9-]{1,64}$`. The table check repeats the rule.
-- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, and `canvas_invites`. No other component reads or writes them.
+- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, `canvas_invites`, and `agent_tokens`. No other component reads or writes them.
+- The server checks every Yjs update and every REST write against the sticky rules before the live document changes (ADR-0020). It checks only the stickies that an update touches, so old stored data still loads.
+- A sticky map holds all its fields from its first update. A sticky written one field per transaction fails the check (Q-20).
+- An agent token binds to one canvas and one role, `editor` or `viewer`. It never holds `owner`.
 - The first signed-in opener of an unclaimed canvas id becomes its owner. `insert ... on conflict do nothing` on `canvases` decides a race, and the owner row follows in the same transaction.
 - An invite turns into membership only for a token with `email_verified: true` and a matching lower-case email. The same transaction deletes the invite.
 - An owner row never changes role and never leaves `canvas_members`. The sharing API refuses both with 409.
@@ -137,6 +169,7 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 | M-002 | 0.2.0 | Add sticky kind | applied | no |
 | M-003 | 0.4.0 | Create `canvas_documents` | applied | no |
 | M-004 | 0.5.0 | Create `canvases`, `canvas_members`, and `canvas_invites` | applied | no |
+| M-005 | 0.7.0 | Create `agent_tokens` | applied | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -144,4 +177,6 @@ M-003 is additive (ADR-0011). The file `src/sync-server/migrations/001_canvas_do
 
 M-004 is additive (ADR-0014). The file `src/sync-server/migrations/002_canvas_access.sql` creates the three access tables and changes no existing table. The proposal is `migrations/proposed-canvas-access-tables.md`.
 
-With `SYNC_STORAGE=memory`, `createMemoryAccessStore` keeps the same data in memory under the same rules. A restart loses it.
+M-005 is additive (ADR-0019). The file `src/sync-server/migrations/003_agent_tokens.sql` creates `agent_tokens` and its index, and changes no existing table. The proposal is `migrations/proposed-agent-tokens.md`.
+
+With `SYNC_STORAGE=memory`, `createMemoryAccessStore` and `createMemoryAgentTokenStore` keep the same data in memory under the same rules. A restart loses it.

@@ -2,7 +2,7 @@
 title: "Risk: Sync Server"
 summary: "Risks that the sync server carries."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Risk - Sync Server
 
@@ -15,8 +15,8 @@ version: "0.6.0"
 |----|-------------|------------|--------|------------|
 | R-004 | Large or malformed messages exhaust server memory | low | medium | 1 MiB message cap and canvas id checks |
 | SS-R1 | A crash, not a graceful stop, loses up to 2 s of edits on the server | low | low | Clients keep their state and resend it on reconnect. A graceful stop stores every canvas (ADR-0011). |
-| SS-R2 | The server accepts any document content from an owner or an editor. A client that skips `board-model` can write any shape. | medium | medium | Server-side content checks belong to a later feature |
-| SS-R3 | The hook workarounds Q-1, Q-2, Q-7, and Q-8 in `quirks.md` depend on Hocuspocus internals | low | medium | The lockfile pins Hocuspocus. Integration tests cover each path. |
+| SS-R2 | Closed. The server checks every update against the canvas schema (ADR-0020). | none | none | The update check on a shadow document |
+| SS-R3 | The hook workarounds Q-1, Q-2, Q-7, Q-8, Q-17, and Q-23 in `quirks.md` depend on Hocuspocus internals | low | medium | The lockfile pins Hocuspocus. Integration tests cover each path. |
 | SS-R4 | PostgreSQL adds a start-up dependency and a new failure point in CI and in Compose | medium | low | Health checks in Compose and CI. The server exits with `storage-unavailable` instead of running without storage. |
 | SS-R5 | Each store writes the full Yjs state, so a large canvas writes more bytes than an update log | low | medium | Tests cover 2,000 stickies. Incremental updates would remove the cost if a canvas outgrows 1 MB. |
 | SS-R6 | The test realm holds fixed passwords in the repository. Someone could deploy it as a production realm. | low | high | The README marks the realm as test-only. Compose binds Keycloak to the loopback address. |
@@ -26,4 +26,10 @@ version: "0.6.0"
 | SS-R10 | A session revoked at Keycloak keeps its open connections until the token expires | medium | low | The server closes each connection at the token `exp`, and Keycloak issues short-lived access tokens. |
 | SS-R11 | The access tables hold email addresses, which count as personal data | high | medium | The server stores only verified emails in lower case. No log line holds an email address. |
 | SS-R12 | A server clock that runs ahead of the issuer refuses a token up to 30 s sooner than before, since `exp` has no clock tolerance | low | low | `canvas-web` renews a token with less than 30 s left before each connect, and renews again after an `invalid-token` refusal (ADR-0016) |
-| SS-R13 | A local copy in a browser replays edits on reconnect, and the server takes them without a content check | medium | medium | The server checks the role on each connection and drops a viewer's updates. Server-side content checks wait for backlog 0000013. |
+| SS-R13 | A local copy in a browser replays an edit that the server refuses on every reconnect | low | medium | The server checks each replayed update. `canvas-web` treats `invalid-update` as final, stops the provider, and asks for a reload. |
+| SS-R14 | A forged client fills the log, because Hocuspocus writes a `console.error` for every refused update (Q-19) | medium | low | The server writes one `update-refused` line per refusal. A refused connection syncs no more. |
+| SS-R15 | The shadow document doubles memory per loaded canvas | high | low | A canvas of 2,000 stickies adds about 500 KB. The shadow goes when the canvas unloads. |
+| SS-R16 | A leaked agent token works until the owner revokes it or it expires, up to 365 days | low | medium | 90-day default expiry. Revocation closes every connection within 1 s. The token binds to one canvas and one role. |
+| SS-R17 | A token in the `?token=` query string of the event stream can reach proxy logs | medium | medium | The docs tell agents to prefer the header. The server never logs the query string. |
+| SS-R18 | The `beforeSync` check and the `onUpgrade` hand-off depend on Hocuspocus internals (Q-17, Q-23) | low | medium | The lockfile pins Hocuspocus. Integration tests send forged updates and open the stream through the real server. |
+| SS-R19 | A slow event stream reader holds memory in the server send buffer | low | low | Each stream sends small JSON messages. A later feature can drop slow readers. |

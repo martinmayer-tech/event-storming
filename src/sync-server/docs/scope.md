@@ -2,7 +2,7 @@
 title: "Scope: Sync Server"
 summary: "What the sync server covers in this feature."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Scope - Sync Server
 
@@ -19,16 +19,19 @@ version: "0.6.0"
 - Refuse an expired token at once, with no clock tolerance on `exp` (ADR-0016).
 - Canvas ownership, membership, invites, and the read-only viewer role (ADR-0014).
 - The sharing API under `/api/v1` and the origin allowlist for WebSockets and the API (ADR-0015).
+- Agent tokens bound to one canvas and one role, with issue, list, and revoke routes for the owner (ADR-0019).
+- Server-side validation of every Yjs update and REST write (ADR-0020, backlog 0000013).
+- The sticky, export, and import routes and the JSON event stream under `/api/v1` (ADR-0021).
 
 ## Out of Scope
 
 - Rendering and client code.
-- Agent API and MCP (roadmap rows 7 and 8).
-- Edit history (roadmap row 9) and database backups.
+- The MCP server (roadmap row 0000008).
+- Tokens that span canvases.
+- Presence and edit history (roadmap row 0000009) and database backups.
 - Invitation emails and ownership transfer.
 - User accounts and sign-in pages. Keycloak owns them.
 
 ## Deferred
 
-- Server-side validation of each Yjs update (backlog 0000013).
-- Agent tokens (roadmap row 7).
+- Rate limits per agent token. Each message already has a 1 MiB cap.

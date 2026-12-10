@@ -1,6 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AccessStore, InviteRole, Role } from "./access";
-import { InvalidTokenError, type TokenVerifier } from "./auth";
+import {
+  AGENT_TOKEN_PATTERN,
+  AgentTokenError,
+  type AgentToken,
+  type AgentTokenRole,
+  type AgentTokenStore,
+} from "./agentTokens";
+import { InvalidTokenError, type TokenVerifier, type VerifiedToken } from "./auth";
 import type { Logger, RequestHandler } from "./index";
 
 /** The sharing API reads at most this many body bytes (ADR-0015). */
@@ -10,15 +17,90 @@ const MAX_SUBJECT_LENGTH = 255;
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 /** One `@`, a non-empty local part and domain, no spaces or control characters. */
 const EMAIL_PATTERN = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+$/u;
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const AGENT_TOKEN_FIELDS: readonly string[] = ["name", "role", "expiresInDays"];
 const PREFLIGHT_HEADERS = {
-  "Access-Control-Allow-Methods": "GET, PUT, DELETE",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
   "Access-Control-Max-Age": "600",
 };
 
+/** A person signed in through OIDC. */
+export interface HumanCaller {
+  kind: "human";
+  subject: string;
+  /** The verified claims, for the role lookup on the canvas. */
+  verified: VerifiedToken;
+  /** Milliseconds since the epoch. */
+  expiresAt: number;
+}
+
+/** An agent token bound to one canvas and one role (ADR-0019). */
+export interface AgentCaller {
+  kind: "agent";
+  /** `agent:{tokenId}`. Access versions and closeConnections use this subject. */
+  subject: string;
+  tokenId: string;
+  role: AgentTokenRole;
+  /** Milliseconds since the epoch. */
+  expiresAt: number;
+}
+
+export type Caller = HumanCaller | AgentCaller;
+
+/**
+ * Turns a bearer token into a caller for one canvas. Rejects with an InvalidTokenError for a
+ * bad token or an agent token of another canvas. Rejects with any other error when a store fails.
+ */
+export type CallerResolver = (token: string, canvasId: string) => Promise<Caller>;
+
+export interface CallerResolverOptions {
+  verifier: TokenVerifier;
+  agentTokens: AgentTokenStore;
+  log: Logger;
+}
+
+/** The subject of an agent token in access versions and connection logs. */
+export function agentSubject(tokenId: string): string {
+  return `agent:${tokenId}`;
+}
+
+/**
+ * Sends an `esa_` token to the agent token store and any other token to the OIDC verifier.
+ * The API routes and the Yjs `onAuthenticate` hook share it.
+ */
+export function createCallerResolver(options: CallerResolverOptions): CallerResolver {
+  const { verifier, agentTokens, log } = options;
+  return async (token, canvasId) => {
+    if (AGENT_TOKEN_PATTERN.test(token)) {
+      // A store failure rejects with its own error. The store has logged its code.
+      const grant = await agentTokens.verify(token);
+      if (!grant) throw new InvalidTokenError("unknown agent token");
+      if (grant.canvasId !== canvasId) throw new InvalidTokenError("agent token of another canvas");
+      return {
+        kind: "agent",
+        subject: agentSubject(grant.tokenId),
+        tokenId: grant.tokenId,
+        role: grant.role,
+        expiresAt: grant.expiresAt.getTime(),
+      };
+    }
+    try {
+      const verified = await verifier.verify(token);
+      return { kind: "human", subject: verified.subject, verified, expiresAt: verified.expiresAt };
+    } catch (error) {
+      if (error instanceof InvalidTokenError) throw error;
+      // The key set or the network failed. Never log the token.
+      log({ event: "auth-error", canvasId });
+      throw new InvalidTokenError("unverifiable");
+    }
+  };
+}
+
 export interface ApiHandlerOptions {
   accessStore: AccessStore;
-  verifier: TokenVerifier;
+  agentTokens: AgentTokenStore;
+  resolveCaller: CallerResolver;
   allowedOrigins: readonly string[];
   isAllowedOrigin: (origin: string | undefined, allowed: readonly string[]) => boolean;
   /** Closes a member's open connections after a role change or a removal. */
@@ -27,7 +109,7 @@ export interface ApiHandlerOptions {
 }
 
 /** A refusal that ends the request with a status and a JSON `{ error }` body. */
-class ApiError extends Error {
+export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
@@ -37,6 +119,8 @@ class ApiError extends Error {
 }
 
 type Route =
+  | { kind: "agent-tokens"; canvasId: string }
+  | { kind: "agent-token"; canvasId: string; tokenId: string }
   | { kind: "list-members"; canvasId: string }
   | { kind: "invite"; canvasId: string; email: string }
   | { kind: "member"; canvasId: string; subject: string };
@@ -49,7 +133,24 @@ function decode(segment: string): string {
   }
 }
 
-/** Matches the path against the four routes. Returns null for any other path. */
+/** Matches the agent token routes. A malformed id there reads `invalid-body`, as the spec says. */
+function matchAgentTokenRoute(
+  method: string,
+  rawCanvasId: string | undefined,
+  rawTokenId: string | undefined,
+): Route | null {
+  const list = rawTokenId === undefined && (method === "GET" || method === "POST");
+  const revoke = rawTokenId !== undefined && method === "DELETE";
+  if (!list && !revoke) return null;
+  const canvasId = decode(rawCanvasId ?? "");
+  if (!CANVAS_ID_PATTERN.test(canvasId)) throw new ApiError(400, "invalid-body");
+  if (list) return { kind: "agent-tokens", canvasId };
+  const tokenId = decode(rawTokenId ?? "");
+  if (!UUID_PATTERN.test(tokenId)) throw new ApiError(400, "invalid-body");
+  return { kind: "agent-token", canvasId, tokenId: tokenId.toLowerCase() };
+}
+
+/** Matches the path against the sharing and agent token routes. Returns null for any other path. */
 function matchRoute(method: string, path: string): Route | null {
   const parts = path.split("/").slice(1);
   if (parts.length < 5 || parts[0] !== "api" || parts[1] !== "v1" || parts[2] !== "canvases") {
@@ -57,6 +158,7 @@ function matchRoute(method: string, path: string): Route | null {
   }
   const [, , , rawCanvasId, collection, rawTarget, ...rest] = parts;
   if (rest.length > 0) return null;
+  if (collection === "agent-tokens") return matchAgentTokenRoute(method, rawCanvasId, rawTarget);
   let kind: Route["kind"];
   if (collection === "members" && rawTarget === undefined && method === "GET") {
     kind = "list-members";
@@ -89,7 +191,7 @@ function matchRoute(method: string, path: string): Route | null {
 }
 
 /** Reads a JSON body of at most MAX_BODY_BYTES. Stops reading at the first byte over the cap. */
-async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+export async function readJsonBody(request: IncomingMessage): Promise<unknown> {
   const contentType = (request.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase();
   if (contentType !== "application/json") throw new ApiError(400, "invalid-content-type");
   const declared = Number(request.headers["content-length"]);
@@ -122,14 +224,53 @@ function parseInviteRole(body: unknown): InviteRole {
   return role;
 }
 
-function bearerToken(request: IncomingMessage): string {
+interface AgentTokenRequest {
+  name: string;
+  role: AgentTokenRole;
+  expiresInDays?: number;
+}
+
+/** Checks the shape of a create body. The store checks the limits of each field. */
+function parseAgentTokenRequest(body: unknown): AgentTokenRequest {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new ApiError(400, "invalid-body");
+  }
+  const fields = body as Record<string, unknown>;
+  const { name, role, expiresInDays } = fields;
+  const valid =
+    Object.keys(fields).every((key) => AGENT_TOKEN_FIELDS.includes(key)) &&
+    typeof name === "string" &&
+    (role === "editor" || role === "viewer") &&
+    (!("expiresInDays" in fields) || typeof expiresInDays === "number");
+  if (!valid) throw new ApiError(400, "invalid-body");
+  return {
+    name,
+    role,
+    ...(typeof expiresInDays === "number" ? { expiresInDays } : {}),
+  };
+}
+
+/** The public form of a token record, with ISO times. */
+function agentTokenBody(token: AgentToken): Record<string, string> {
+  return {
+    id: token.id,
+    name: token.name,
+    role: token.role,
+    createdBy: token.createdBy,
+    createdAt: token.createdAt.toISOString(),
+    expiresAt: token.expiresAt.toISOString(),
+  };
+}
+
+export function bearerToken(request: IncomingMessage): string {
   const match = /^Bearer +(\S+)\s*$/i.exec(request.headers.authorization ?? "");
   return match?.[1] ?? "";
 }
 
-/** Serves the sharing API under `/api` (REQ-004, ADR-0015). */
+/** Serves the sharing and agent token API under `/api` (ADR-0015, ADR-0019). */
 export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
-  const { accessStore, verifier, allowedOrigins, closeConnections, log } = options;
+  const { accessStore, agentTokens, resolveCaller, allowedOrigins, closeConnections, log } =
+    options;
 
   function send(
     response: ServerResponse,
@@ -146,11 +287,12 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
     response.end(JSON.stringify(body));
   }
 
-  async function authenticate(request: IncomingMessage): Promise<string> {
+  async function authenticate(request: IncomingMessage, canvasId: string): Promise<Caller> {
     try {
-      return (await verifier.verify(bearerToken(request))).subject;
+      return await resolveCaller(bearerToken(request), canvasId);
     } catch (error) {
-      if (!(error instanceof InvalidTokenError)) log({ event: "auth-error" });
+      // A store failure ends as a 500 in the request handler.
+      if (!(error instanceof InvalidTokenError)) throw error;
       // Never log the token.
       log({ event: "rejected", reason: "invalid-token" });
       throw new ApiError(401, "invalid-token");
@@ -166,11 +308,72 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
     return role;
   }
 
+  /** The owner routes for agent tokens. OIDC owner only (ADR-0019). */
+  async function handleAgentTokens(
+    request: IncomingMessage,
+    route: Extract<Route, { kind: "agent-tokens" | "agent-token" }>,
+    caller: Caller,
+  ): Promise<{ status: number; body?: unknown }> {
+    if (caller.kind === "agent") throw new ApiError(403, "human-only");
+    const role = await callerRole(route.canvasId, caller.subject);
+    if (role !== "owner") throw new ApiError(403, "not-owner");
+    const { canvasId } = route;
+
+    if (route.kind === "agent-token") {
+      if (!(await agentTokens.revoke(canvasId, route.tokenId))) {
+        throw new ApiError(404, "token-not-found");
+      }
+      // The store has logged the revocation by token id.
+      closeConnections(canvasId, agentSubject(route.tokenId));
+      return { status: 204 };
+    }
+
+    if (request.method === "GET") {
+      return { status: 200, body: (await agentTokens.list(canvasId)).map(agentTokenBody) };
+    }
+
+    let body: unknown;
+    try {
+      body = await readJsonBody(request);
+    } catch (error) {
+      // The spec names only `invalid-body` and `body-too-large` for this route.
+      if (error instanceof ApiError && error.code !== "body-too-large") {
+        throw new ApiError(400, "invalid-body");
+      }
+      throw error;
+    }
+    const input = parseAgentTokenRequest(body);
+    try {
+      const { token, secret } = await agentTokens.issue({
+        canvasId,
+        ...input,
+        createdBy: caller.subject,
+      });
+      // The store has logged the issue by token id. The secret leaves only in this body.
+      return { status: 201, body: { ...agentTokenBody(token), token: secret } };
+    } catch (error) {
+      if (!(error instanceof AgentTokenError)) throw error;
+      switch (error.reason) {
+        case "token-limit":
+          throw new ApiError(409, "token-limit");
+        case "invalid-input":
+          throw new ApiError(400, "invalid-body");
+        case "canvas-not-found":
+          throw new ApiError(404, "canvas-not-found");
+      }
+    }
+  }
+
   async function handle(
     request: IncomingMessage,
     route: Route,
   ): Promise<{ status: number; body?: unknown }> {
-    const actor = await authenticate(request);
+    const caller = await authenticate(request, route.canvasId);
+    if (route.kind === "agent-tokens" || route.kind === "agent-token") {
+      return handleAgentTokens(request, route, caller);
+    }
+    // An agent subject holds no member row, so the sharing routes refuse it as `not-member`.
+    const actor = caller.subject;
     const role = await callerRole(route.canvasId, actor);
     const { canvasId } = route;
 

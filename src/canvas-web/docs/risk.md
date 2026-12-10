@@ -2,7 +2,7 @@
 title: "Risk: Canvas Web"
 summary: "Risks that the canvas page carries."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Risk - Canvas Web
 
@@ -25,3 +25,5 @@ version: "0.6.0"
 | CW-R10 | A user whose role dropped to viewer edits a local copy offline with a stale last known role | low | low | The server opens the user read-only on reconnect and drops the updates. The copy diverges until a `forbidden` refusal or sign-out clears it. |
 | CW-R11 | Copies of canvases the user no longer opens stay in IndexedDB until sign-out | medium | low | No eviction runs. Sign-out clears every copy. |
 | CW-R12 | A browser without `indexedDB.databases()` cannot list copies at sign-out | low | medium | Sign-out deletes the open canvas copy and logs a warning |
+| CW-R13 | The owner copies an agent token secret to an unsafe place | medium | medium | The page shows the secret once and drops it on "Done" or close. The owner revokes a leaked token. |
+| CW-R14 | A local copy that holds data the server refuses replays it on each reload, so the page stops at the reload prompt each time | low | medium | The server check spares untouched old data. Sign-out clears the copy. |

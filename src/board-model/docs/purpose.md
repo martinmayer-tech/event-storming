@@ -2,7 +2,7 @@
 title: "Purpose: Board Model"
 summary: "Why the board model exists and what it does."
 status: "active"
-version: "0.4.0"
+version: "0.7.0"
 ---
 # Purpose - Board Model
 
@@ -22,6 +22,7 @@ Board Model defines the shared canvas document and the sticky operations. Every 
 - Reject sticky text over 500 characters and coordinates that are not finite.
 - Own the canvas JSON format, version 1: `exportCanvas`, `serialiseCanvas`, `parseCanvasJson`, and `importCanvas` (ADR-0012).
 - Check every field of an imported file before any write.
+- Provide the schema check for a changed sticky and the REST body parsers, which `sync-server` runs on every write (ADR-0020).
 
 ## Not Responsible For
 

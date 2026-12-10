@@ -2,7 +2,7 @@
 title: "Risk: E2E and Performance Suites"
 summary: "Risks that the e2e package carries."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Risk - E2E and Performance Suites
 
@@ -23,3 +23,4 @@ version: "0.6.0"
 | E2E-R8 | A slow or shared runner pushes the 20-client p95 near 200 ms | low | medium | The P0 spike measured 108 ms in turn mode and 120 ms in burst mode. The report prints both p95 values, so a failure shows the margin. |
 | E2E-R9 | The latency test covers the sync path, not the browser render path | high | low | The frame-time gate covers rendering (ADR-0018) |
 | E2E-R10 | The proxy's own timers add delay under load | medium | low | The measure includes the proxy, so the gate errs on the safe side |
+| E2E-R11 | `agents.spec.ts` forges an update from the page's own provider, so a provider change can break the forge | low | low | The sync-server suite covers each forged case without a browser |

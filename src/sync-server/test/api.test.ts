@@ -466,7 +466,9 @@ describe("req-004-sharing: REST API", () => {
       );
       expect(response.status).toBe(204);
       expect(response.headers.get("access-control-allow-origin")).toBe(TEST_ORIGIN);
-      expect(response.headers.get("access-control-allow-methods")).toBe("GET, PUT, DELETE");
+      expect(response.headers.get("access-control-allow-methods")).toBe(
+        "GET, POST, PUT, PATCH, DELETE",
+      );
       expect(response.headers.get("access-control-allow-headers")).toBe(
         "Authorization, Content-Type",
       );

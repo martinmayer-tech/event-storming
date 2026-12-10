@@ -2,7 +2,7 @@
 title: "Quirks: Sync Server"
 summary: "Unusual behaviour in the sync server and the reasons for it."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Quirks - Sync Server
 
@@ -27,10 +27,22 @@ version: "0.6.0"
 | Q-13 | The verifier refuses a token at or past its `exp` with `invalid-token` at once. The 30 s clock tolerance applies to `nbf` and `iat` only. | With tolerance on `exp`, a recently expired token opened a connection, and the expiry timer closed it at once with `token-expired`. The provider reconnected with the same token in a loop (ADR-0016). | `src/auth.ts`, `createTokenVerifier` |
 | Q-14 | The verifier takes an injectable `now` clock | Tests check the `exp` boundary to the millisecond | `src/auth.ts`, `TokenVerifierOptions.now` |
 | Q-15 | The server sends each awareness update back to its sender too | Hocuspocus broadcasts awareness to every connection on the document. `canvas-web` relies on the echo: its 4 s heartbeat keeps an idle link under its 10 s dead-link timeout (ADR-0016). | `@hocuspocus/server`, `canvas-web/test/sync-link.test.ts` |
+| Q-16 | Each shadow document and each REST replica calls `getMap("stickies")` before it applies any update | A root that first appears through `applyUpdate` gets a generic type, and a later `getMap` on it fails (spike quirk Q1) | `src/updateCheck.ts`, `Shadow.rebuild`, `src/canvasApi.ts`, `write` |
+| Q-17 | `beforeSync` throws the object `{ reason: "invalid-update" }`, never `null` or a string | A hook that throws `null` or a string leaves the connection stuck (spike quirk Q2) | `src/updateCheck.ts`, `beforeSync` |
+| Q-18 | A refused client sees close code 1000 with the reason `invalid-update` | The provider rewrites a document close code to 1000. Only the reason string reaches the client (spike quirk Q3). | `@hocuspocus/provider`, `canvas-web/src/session.ts` |
+| Q-19 | Every refused update writes a Hocuspocus `console.error`, even with `quiet: true` | Hocuspocus logs each hook refusal itself. The server adds one `update-refused` line (spike quirk Q4). | `@hocuspocus/server` |
+| Q-20 | The check refuses a sticky that a client writes one field per transaction | The first update holds an empty map, which breaks the rules. `addSticky` writes the whole map in one transaction (spike quirk Q5). | `board-model`, `docs/agent-api.md` |
+| Q-21 | Each REST call logs a `disconnected` event with `socketId: "server"` | Each route opens and closes a Hocuspocus direct connection, and `onDisconnect` runs for it | `src/canvasApi.ts`, `src/index.ts`, `onDisconnect` |
+| Q-22 | With `SYNC_STORAGE=memory`, a REST write to a canvas with no connected client goes once the canvas unloads | No store keeps the document. A direct connection keeps the canvas loaded only for the storage debounce. | `src/canvasApi.ts`, `disconnect({ unloadImmediately: false })` |
+| Q-23 | `onUpgrade` throws `null` after `ws` takes the event stream socket | Hocuspocus skips its own upgrade when the hook rejects with a falsy value, as for `onRequest` (Q-1) | `src/index.ts`, `onUpgrade`, `src/events.ts` |
+| Q-24 | The agent token, sticky, export, import, and event stream routes answer a malformed id with 400 `invalid-body`. The sharing routes keep `invalid-canvas-id`. | The OpenAPI file names `invalid-body` for the routes of ADR-0019 and ADR-0021. The sharing routes keep their codes for existing clients. | `src/api.ts`, `src/canvasApi.ts`, `src/events.ts` |
+| Q-25 | An agent token gets 403 `not-member` on the sharing routes, and `human-only` on the token routes | An agent subject holds no member row. Agents never manage sharing (ADR-0019). | `src/api.ts` |
+| Q-26 | The event stream answers a JSON `{"type":"ping"}` with `{"type":"pong"}`. `ws` answers protocol ping frames itself. | The stream skips parsing a message over 256 bytes, and ignores every other message | `src/events.ts` |
 
 ## Effect on change
 
-- A Hocuspocus upgrade can change Q-1, Q-2, Q-7, Q-8, or Q-15. Run the integration suite after any upgrade.
+- A Hocuspocus upgrade can change Q-1, Q-2, Q-7, Q-8, Q-15, and Q-16 to Q-23. Run the integration suite after any upgrade.
+- A route added to `src/canvasApi.ts` needs an entry in `CANVAS_API_ROUTES`, the OpenAPI file, and `docs/agent-api.md`. The AC-3 test checks all three.
 - Code that embeds `createSyncServer` must stop the server itself.
 - A new migration file needs the next `NNN_` number. The runner sorts file names and applies each one once.
 - A route added to `src/api.ts` needs a no-token test, since `matchRoute` decides which paths reach the token check.

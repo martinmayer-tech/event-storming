@@ -1,0 +1,392 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import * as Y from "yjs";
+import {
+  CanvasJsonError,
+  STICKIES_ROOT,
+  StickyInputError,
+  addSticky,
+  deleteSticky,
+  exportCanvas,
+  importCanvas,
+  listStickies,
+  parseCanvasJson,
+  parseStickyInput,
+  parseStickyPatch,
+  serialiseCanvas,
+  updateSticky,
+  type Sticky,
+} from "@event-storming/board-model";
+import type { AccessStore, Role } from "./access";
+import {
+  ApiError,
+  UUID_PATTERN,
+  bearerToken,
+  readJsonBody,
+  type Caller,
+  type CallerResolver,
+} from "./api";
+import { InvalidTokenError } from "./auth";
+import type { Logger, RequestHandler } from "./index";
+import type { UpdateCheck } from "./updateCheck";
+
+/**
+ * The sticky, export, and import routes under `/api/v1` (REQ-002, ADR-0021). Each route reads or
+ * writes the live canvas through a Hocuspocus direct connection. Each write runs the update
+ * check (ADR-0020) on its change before the live document applies it.
+ */
+
+/** An import body holds at most 5 MiB (ADR-0021). */
+export const MAX_IMPORT_BODY_BYTES = 5 * 1024 * 1024;
+
+const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
+const STICKIES = "/api/v1/canvases/{canvasId}/stickies";
+const STICKY = "/api/v1/canvases/{canvasId}/stickies/{stickyId}";
+const EXPORT = "/api/v1/canvases/{canvasId}/export";
+const IMPORT = "/api/v1/canvases/{canvasId}/import";
+
+/** The route table of this handler. The OpenAPI file lists each method and path. */
+export const CANVAS_API_ROUTES = [
+  { method: "GET", path: STICKIES, operation: "listStickies", write: false },
+  { method: "POST", path: STICKIES, operation: "addSticky", write: true },
+  { method: "GET", path: STICKY, operation: "getSticky", write: false },
+  { method: "PATCH", path: STICKY, operation: "updateSticky", write: true },
+  { method: "DELETE", path: STICKY, operation: "deleteSticky", write: true },
+  { method: "GET", path: EXPORT, operation: "exportCanvas", write: false },
+  { method: "POST", path: IMPORT, operation: "importCanvas", write: true },
+] as const;
+
+type CanvasRoute = (typeof CANVAS_API_ROUTES)[number];
+type Operation = CanvasRoute["operation"];
+
+/** The writer of a change, as the event stream reports it (ADR-0021). */
+export interface RestActor {
+  kind: "human" | "agent";
+  /** The OIDC subject, or the agent token id. */
+  id: string;
+}
+
+/**
+ * The context of a REST direct connection. Hocuspocus sets the transaction origin of each write
+ * to `{ source: "local", context }`, so a document listener reads the actor from it.
+ */
+export interface RestContext {
+  source: "rest";
+  kind: "human" | "agent";
+  /** The OIDC subject, or `agent:{tokenId}`. */
+  subject: string;
+  role: Role;
+  actor: RestActor;
+}
+
+/** The part of a Hocuspocus direct connection that the routes use. */
+export interface CanvasConnection {
+  document: Y.Doc | null;
+  transact: (change: (document: Y.Doc) => void) => Promise<void>;
+  disconnect: (options?: { unloadImmediately?: boolean }) => Promise<void>;
+}
+
+export type OpenDirectConnection = (
+  canvasId: string,
+  context: RestContext,
+) => Promise<CanvasConnection>;
+
+export interface CanvasApiHandlerOptions {
+  accessStore: AccessStore;
+  resolveCaller: CallerResolver;
+  allowedOrigins: readonly string[];
+  isAllowedOrigin: (origin: string | undefined, allowed: readonly string[]) => boolean;
+  updateCheck: Pick<UpdateCheck, "checkUpdate">;
+  openDirectConnection: OpenDirectConnection;
+  log: Logger;
+}
+
+/** A write that the update check refused. The check has logged it already. */
+class RefusedWrite extends ApiError {}
+
+interface MatchedRoute {
+  route: CanvasRoute;
+  rawCanvasId: string;
+  rawStickyId?: string;
+}
+
+/** Matches a path and method against the route table. Returns null for any other request. */
+function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
+  const parts = path.split("/").slice(1);
+  if (parts.length < 5 || parts.length > 6) return null;
+  const [api, version, canvases, rawCanvasId, collection, rawStickyId] = parts;
+  if (api !== "api" || version !== "v1" || canvases !== "canvases") return null;
+  let template: string;
+  if (collection === "stickies") template = rawStickyId === undefined ? STICKIES : STICKY;
+  else if (collection === "export" && rawStickyId === undefined) template = EXPORT;
+  else if (collection === "import" && rawStickyId === undefined) template = IMPORT;
+  else return null;
+  const route = CANVAS_API_ROUTES.find((r) => r.method === method && r.path === template);
+  if (!route) return null;
+  return { route, rawCanvasId: rawCanvasId ?? "", ...(rawStickyId !== undefined ? { rawStickyId } : {}) };
+}
+
+function decode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    throw new ApiError(400, "invalid-body");
+  }
+}
+
+/** Reads a canvas file body of at most MAX_IMPORT_BODY_BYTES. */
+async function readCanvasFile(request: IncomingMessage): Promise<string> {
+  const contentType = (request.headers["content-type"] ?? "").split(";")[0]?.trim().toLowerCase();
+  if (contentType !== "application/json") throw new ApiError(400, "invalid-canvas-file");
+  const declared = Number(request.headers["content-length"]);
+  if (Number.isFinite(declared) && declared > MAX_IMPORT_BODY_BYTES) {
+    throw new ApiError(400, "body-too-large");
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > MAX_IMPORT_BODY_BYTES) throw new ApiError(400, "body-too-large");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/** Reads a sticky body. The spec names only `invalid-sticky` and `body-too-large` here. */
+async function readStickyBody(request: IncomingMessage): Promise<unknown> {
+  try {
+    return await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") {
+      throw new ApiError(400, "invalid-sticky");
+    }
+    throw error;
+  }
+}
+
+function parseSticky<T>(parse: (body: unknown) => T, body: unknown): T {
+  try {
+    return parse(body);
+  } catch (error) {
+    if (error instanceof StickyInputError) throw new ApiError(400, "invalid-sticky");
+    throw error;
+  }
+}
+
+function findSticky(doc: Y.Doc, id: string): Sticky | undefined {
+  return listStickies(doc).find((sticky) => sticky.id === id);
+}
+
+interface Reply {
+  status: number;
+  /** A JSON value, or a string sent as it stands. */
+  body?: unknown;
+}
+
+/** Serves the sticky, export, and import routes (REQ-002, ADR-0021). */
+export function createCanvasApiHandler(options: CanvasApiHandlerOptions): RequestHandler {
+  const { accessStore, resolveCaller, allowedOrigins, updateCheck, openDirectConnection, log } =
+    options;
+  // REST writes share one Yjs client id, so the state vector grows by one entry, not one per write.
+  const restClientId = new Y.Doc().clientID;
+
+  async function authenticate(request: IncomingMessage, canvasId: string): Promise<Caller> {
+    try {
+      return await resolveCaller(bearerToken(request), canvasId);
+    } catch (error) {
+      // A store failure ends as a 500 in the request handler.
+      if (!(error instanceof InvalidTokenError)) throw error;
+      throw new ApiError(401, "invalid-token");
+    }
+  }
+
+  /** The caller's role. The API only reads membership and never claims a canvas. */
+  async function roleOf(caller: Caller, canvasId: string): Promise<Role> {
+    if (!(await accessStore.canvasExists(canvasId))) throw new ApiError(404, "canvas-not-found");
+    if (caller.kind === "agent") return caller.role;
+    const access = await accessStore.listAccess(canvasId);
+    const role = access.members.find((member) => member.subject === caller.subject)?.role;
+    if (!role) throw new ApiError(403, "forbidden");
+    return role;
+  }
+
+  /** Reads the live canvas through a direct connection that keeps the storage debounce. */
+  async function read<T>(canvasId: string, context: RestContext, view: (doc: Y.Doc) => T): Promise<T> {
+    const connection = await openDirectConnection(canvasId, context);
+    try {
+      if (!connection.document) throw new Error("direct connection closed");
+      return view(connection.document);
+    } finally {
+      await connection.disconnect({ unloadImmediately: false });
+    }
+  }
+
+  /**
+   * Builds the change on a replica of the live state at this moment, checks the diff, and only
+   * then applies it to the live document in one transaction. No await sits between the check
+   * and the apply, so no other change can slip in.
+   */
+  async function write<T>(
+    canvasId: string,
+    context: RestContext,
+    refusal: string,
+    change: (replica: Y.Doc) => T,
+  ): Promise<T> {
+    const connection = await openDirectConnection(canvasId, context);
+    const replica = new Y.Doc();
+    try {
+      const live = connection.document;
+      if (!live) throw new Error("direct connection closed");
+      // Define the root type before any update applies (quirk Q1).
+      replica.getMap(STICKIES_ROOT);
+      Y.applyUpdate(replica, Y.encodeStateAsUpdate(live));
+      // Set the id after the load. A remote update that holds the doc's own id makes Yjs pick a new one.
+      replica.clientID = restClientId;
+      const result = change(replica);
+      const diff = Y.encodeStateAsUpdate(replica, Y.encodeStateVector(live));
+      if (updateCheck.checkUpdate(canvasId, diff, context.subject) !== null) {
+        throw new RefusedWrite(400, refusal);
+      }
+      // The nested applyUpdate joins the direct connection's transaction, whose origin holds the context.
+      await connection.transact((doc) => Y.applyUpdate(doc, diff));
+      return result;
+    } finally {
+      replica.destroy();
+      await connection.disconnect({ unloadImmediately: false });
+    }
+  }
+
+  async function run(
+    request: IncomingMessage,
+    operation: Operation,
+    canvasId: string,
+    stickyId: string | undefined,
+    context: RestContext,
+  ): Promise<Reply> {
+    const id = stickyId ?? "";
+    switch (operation) {
+      case "listStickies":
+        return { status: 200, body: await read(canvasId, context, listStickies) };
+      case "getSticky": {
+        const sticky = await read(canvasId, context, (doc) => findSticky(doc, id));
+        if (!sticky) throw new ApiError(404, "sticky-not-found");
+        return { status: 200, body: sticky };
+      }
+      case "addSticky": {
+        const input = parseSticky(parseStickyInput, await readStickyBody(request));
+        // addSticky writes the whole sticky map at once and sets the id and createdAt.
+        const sticky = await write(canvasId, context, "invalid-sticky", (doc) => addSticky(doc, input));
+        return { status: 201, body: sticky };
+      }
+      case "updateSticky": {
+        const patch = parseSticky(parseStickyPatch, await readStickyBody(request));
+        const sticky = await write(canvasId, context, "invalid-sticky", (doc) => {
+          if (!updateSticky(doc, id, patch)) throw new ApiError(404, "sticky-not-found");
+          return findSticky(doc, id);
+        });
+        return { status: 200, body: sticky };
+      }
+      case "deleteSticky":
+        await write(canvasId, context, "invalid-sticky", (doc) => {
+          if (!deleteSticky(doc, id)) throw new ApiError(404, "sticky-not-found");
+        });
+        return { status: 204 };
+      case "exportCanvas":
+        return {
+          status: 200,
+          body: await read(canvasId, context, (doc) => serialiseCanvas(exportCanvas(doc, canvasId))),
+        };
+      case "importCanvas": {
+        let file;
+        try {
+          file = parseCanvasJson(await readCanvasFile(request));
+        } catch (error) {
+          if (error instanceof CanvasJsonError) throw new ApiError(400, "invalid-canvas-file");
+          throw error;
+        }
+        const { added, skipped } = await write(canvasId, context, "invalid-canvas-file", (doc) =>
+          importCanvas(doc, file),
+        );
+        return { status: 200, body: { imported: added, skipped } };
+      }
+    }
+  }
+
+  function send(
+    response: ServerResponse,
+    reply: Reply,
+    headers: Record<string, string>,
+  ): void {
+    if (reply.body === undefined) {
+      response.writeHead(reply.status, headers);
+      response.end();
+      return;
+    }
+    const text = typeof reply.body === "string" ? reply.body : JSON.stringify(reply.body);
+    response.writeHead(reply.status, { ...headers, "Content-Type": "application/json" });
+    response.end(text);
+  }
+
+  return async (request, response) => {
+    const path = (request.url ?? "").split("?")[0] ?? "";
+    // A preflight or an unknown method passes on to the sharing API, which answers both.
+    const matched = matchCanvasRoute(request.method ?? "", path);
+    if (!matched) return false;
+    const { route } = matched;
+
+    const origin = request.headers.origin;
+    if (!options.isAllowedOrigin(origin, allowedOrigins)) {
+      // Never log the header value: a foreign page chose it.
+      log({ event: "rejected", route: route.operation, reason: "origin" });
+      send(response, { status: 403, body: { error: "origin" } }, {});
+      return true;
+    }
+    const cors: Record<string, string> =
+      origin === undefined ? {} : { "Access-Control-Allow-Origin": origin, Vary: "Origin" };
+
+    let canvasId: string | undefined;
+    try {
+      const rawCanvasId = decode(matched.rawCanvasId);
+      if (!CANVAS_ID_PATTERN.test(rawCanvasId)) throw new ApiError(400, "invalid-body");
+      canvasId = rawCanvasId;
+      let stickyId: string | undefined;
+      if (matched.rawStickyId !== undefined) {
+        stickyId = decode(matched.rawStickyId);
+        if (!UUID_PATTERN.test(stickyId)) throw new ApiError(400, "invalid-body");
+        stickyId = stickyId.toLowerCase();
+      }
+
+      const caller = await authenticate(request, canvasId);
+      const role = await roleOf(caller, canvasId);
+      if (route.write && role === "viewer") throw new ApiError(403, "read-only");
+      const context: RestContext = {
+        source: "rest",
+        kind: caller.kind,
+        subject: caller.subject,
+        role,
+        actor: { kind: caller.kind, id: caller.kind === "agent" ? caller.tokenId : caller.subject },
+      };
+      send(response, await run(request, route.operation, canvasId, stickyId, context), cors);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (!(error instanceof RefusedWrite)) {
+          // The route, the canvas, and the code only. Never the body or the token.
+          log({
+            event: "rejected",
+            route: route.operation,
+            ...(canvasId !== undefined ? { canvasId } : {}),
+            reason: error.code,
+          });
+        }
+        // A body over the cap stays unread: close the connection rather than drain it.
+        const close: Record<string, string> =
+          error.code === "body-too-large" ? { Connection: "close" } : {};
+        send(response, { status: error.status, body: { error: error.code } }, { ...cors, ...close });
+      } else {
+        // A store has logged its own storage-error code.
+        log({ event: "api-error", route: route.operation, ...(canvasId !== undefined ? { canvasId } : {}) });
+        send(response, { status: 500, body: { error: "server-error" } }, cors);
+      }
+    }
+    return true;
+  };
+}

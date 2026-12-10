@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000006-sync-resilience"
-version: "0.6.0"
+feature: "0000007-agent-api"
+version: "0.7.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -22,6 +22,8 @@ responsibilities:
   - "Pass a renewed access token to the Hocuspocus provider on each connect"
   - "Show the access message, the View only badge, and the read-only page for a viewer"
   - "Show the Share panel, with invite, withdraw, and remove for the owner"
+  - "Show the owner the Agents section, to issue, list, and revoke agent tokens (ADR-0019)"
+  - "Stop syncing and show a reload prompt after an invalid-update close (ADR-0020)"
 
 exceptions:
   - "Owning canonical canvas data"
@@ -60,7 +62,7 @@ contract:
       description: "OIDC redirect URI. Completes the code flow and returns to the requested path through safeReturnPath."
     - name: "Provider scope and refusal"
       type: "event"
-      description: "The scope readonly or read-write, or a refusal reason forbidden, invalid-token, or origin. Any other reason maps to unknown."
+      description: "The scope readonly or read-write, or a refusal reason forbidden, invalid-token, or origin. Any other reason maps to unknown. A document close with reason invalid-update, read through ProviderConfig.onClose, stops the session."
     - name: "Canvas document updates"
       type: "event"
       description: "Yjs updates from other clients through the Hocuspocus provider. The page re-renders on each."
@@ -82,7 +84,7 @@ contract:
       description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234, on an explicit HocuspocusProviderWebsocket with maxDelay 5,000 ms and messageReconnectTimeout 10,000 ms. Sends a token with at least 30 s left on each connect, and an awareness heartbeat every 4 s while connected. Sends sticky adds, edits, moves, and deletes made through board-model. A drag sends one write, on pointer up."
     - name: "Sharing API calls"
       type: "http"
-      description: "GET members, PUT and DELETE invites, and DELETE members under VITE_API_URL/api/v1, with a bearer token."
+      description: "GET members, PUT and DELETE invites, DELETE members, and GET, POST, and DELETE agent-tokens under VITE_API_URL/api/v1, with a bearer token."
     - name: "OIDC requests"
       type: "http"
       description: "Authorisation, token, silent renewal, and end-session requests to VITE_OIDC_AUTHORITY with client VITE_OIDC_CLIENT_ID. Silent renewal also runs before a connect when the token has less than 30 s left."
@@ -118,9 +120,12 @@ scope:
     - "Export and import the canvas as JSON (ADR-0012)"
     - "Sign-in, silent renewal, and sign-out (ADR-0013)"
     - "Access messages, the viewer interface, and the Share panel (ADR-0014, ADR-0015)"
+    - "The Agents section of the Share panel for the owner (ADR-0019)"
+    - "The final invalid-update refusal and its reload prompt (ADR-0020)"
   outOfScope:
     - "Shared or saved view, and a minimap (ADR-0008)"
-    - "Presence and history (roadmap row 9)"
+    - "Presence and history (roadmap row 0000009)"
+    - "The MCP server (roadmap row 0000008)"
     - "Invitation emails and ownership transfer"
     - "Sign-in while the identity provider is unreachable"
     - "A service worker, and encryption of local copies at rest"
@@ -144,12 +149,15 @@ risk:
     - "CW-R9: y-indexeddb 9.0.12 has had no release since 2023-11"
     - "CW-R10: a stale last known role lets a demoted user edit offline, and the server drops those edits"
     - "CW-R11: copies of canvases the user no longer opens stay until sign-out"
+    - "CW-R12: a browser without indexedDB.databases() cannot list copies at sign-out"
+    - "CW-R13: the owner copies an agent token secret to an unsafe place"
+    - "CW-R14: a local copy that holds refused data replays it, so the page stops at the reload prompt"
 
 quality:
   testCoverage:
-    unit: 115
-    integration: 3
-    e2e: 22
+    unit: 132
+    integration: 4
+    e2e: 26
   techDebt: []
   quirks:
     - "Q-1: the scene stays empty when PixiJS fails, the zoom buttons stay disabled, and the DOM list remains"
@@ -179,6 +187,9 @@ quality:
     - "Q-25: the unsynced change count shows in every link state, including 0 when connected"
     - "Q-26: the unsynced change count counts local Yjs transactions, and falls to 0 only on a server acknowledgement"
     - "Q-27: Connected shows once the socket opens, before authentication, so a new canvas cut off in that gap stays pending with no edits"
+    - "Q-28: the page reads invalid-update from onClose and ignores the close code, which the provider rewrites to 1000"
+    - "Q-29: after invalid-update the page keeps the socket and the local copy but sends no further sync message"
+    - "Q-30: only the owner sees the Agents section, and the panel unmounts it on close, which drops the secret"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -187,7 +198,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T22:30:00Z"
+  updatedAt: "2026-12-10T03:20:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

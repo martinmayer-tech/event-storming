@@ -1,0 +1,356 @@
+# Agent API
+
+This page explains how a program, such as an AI agent or a script, reads and edits a canvas. The OpenAPI file [`src/sync-server/docs/openapi.yaml`](../src/sync-server/docs/openapi.yaml) holds the exact schemas.
+
+## Overview
+
+An agent talks to the sync server on one port. The local address is `http://localhost:1234`. The agent has three ways in:
+
+| Way in | Address | Use it to |
+|--------|---------|-----------|
+| REST API | `/api/v1/canvases/{canvasId}/...` | List, read, add, edit, move, re-kind, and delete stickies. Export and import a canvas. |
+| Event stream | `ws://localhost:1234/api/v1/canvases/{canvasId}/events` | Receive each sticky change as JSON while people edit |
+| Yjs sync | `ws://localhost:1234/` | Join the canvas as a Yjs client, as the browser does. For JavaScript agents. |
+
+Each call needs a token. An agent uses an agent token. A person can use the same routes with an OpenID Connect access token from Keycloak.
+
+A canvas id matches `^[a-z0-9-]{1,64}$`. A sticky id and a token id are UUIDs.
+
+## Get a token
+
+Only the canvas owner can issue an agent token. The owner must sign in through OpenID Connect. An agent token can never issue, list, or revoke a token.
+
+The owner has two ways to issue a token:
+
+- **Share panel.** Open the canvas, then open **Share**. The **Agents** section lists each active token. Type a name, pick **Editor** or **Viewer**, and press **Add agent**. The page shows the secret once, with a **Copy** button. Press **Done** to remove the secret from the page. Press **Revoke** next to a token to revoke it.
+- **API.** Call the token routes below with the owner's access token.
+
+A token binds to one canvas and one role:
+
+- `editor` reads and writes stickies.
+- `viewer` reads only. A write gets 403 `read-only`.
+
+A token never holds the `owner` role. It cannot manage members or invites.
+
+## Token routes
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/agent-tokens` | none | 200, a list of active tokens | 400, 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/agent-tokens` | `{"name", "role", "expiresInDays"?}` | 201, the token with its secret in `token` | 400, 401, 403, 404, 409, 500 |
+| `DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | none | 204 | 400, 401, 403, 404, 500 |
+
+The create body:
+
+| Field | Rule |
+|-------|------|
+| `name` | 1 to 64 characters, with no control characters |
+| `role` | `editor` or `viewer` |
+| `expiresInDays` | Optional. An integer from 1 to 365. The default is 90. |
+
+The list never holds the secret or its hash. Each entry holds `id`, `name`, `role`, `createdBy`, `createdAt`, and `expiresAt`.
+
+```sh
+# The owner issues a token. OWNER_TOKEN holds the owner's OpenID Connect access token.
+curl -s -X POST http://localhost:1234/api/v1/canvases/team-board/agent-tokens \
+  -H "Authorization: Bearer $OWNER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Summariser", "role": "editor"}'
+```
+
+```json
+{
+  "id": "6f1d3c1e-8a52-4b7e-9d0a-2f6c1b4e7a90",
+  "name": "Summariser",
+  "role": "editor",
+  "createdBy": "owner-subject",
+  "createdAt": "2026-01-05T09:00:00.000Z",
+  "expiresAt": "2026-04-05T09:00:00.000Z",
+  "token": "esa_<43 base64url characters>"
+}
+```
+
+```sh
+# The owner revokes the token.
+curl -s -X DELETE http://localhost:1234/api/v1/canvases/team-board/agent-tokens/6f1d3c1e-8a52-4b7e-9d0a-2f6c1b4e7a90 \
+  -H "Authorization: Bearer $OWNER_TOKEN"
+```
+
+Revocation closes every open connection of the token within 1 s. That covers Yjs connections and event streams. The next request with the token gets 401 `invalid-token`.
+
+## Use the token
+
+An agent token reads `esa_` plus 43 base64url characters. It matches `^esa_[A-Za-z0-9_-]{43}$`. The server makes it from 32 random bytes.
+
+Handle the secret with care:
+
+- The server shows the secret once, in the create response. It keeps only a SHA-256 hash. Nobody can read the secret again.
+- Keep the secret in a secret store or an environment variable. Never commit it to a repository.
+- If you lose the secret, revoke the token and issue another one.
+- Send the token in the `Authorization: Bearer` header.
+- Use the `?token=` query parameter only when the client cannot set a header, such as a browser WebSocket. Proxies and servers often write query strings to their logs.
+
+```sh
+export AGENT_TOKEN='esa_...'
+curl -s http://localhost:1234/api/v1/canvases/team-board/stickies \
+  -H "Authorization: Bearer $AGENT_TOKEN"
+```
+
+The server refuses a token with 401 `invalid-token` in these cases:
+
+- The token has expired.
+- The owner revoked it.
+- The server does not know it.
+- It belongs to another canvas.
+
+A browser page must run on an origin in `ALLOWED_ORIGINS`. A program that sends no `Origin` header passes the origin check.
+
+## Sticky routes
+
+Each route accepts an agent token or a member's access token. The token role or the member role applies.
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/stickies` | none | 200, every sticky in `listStickies` order | 400, 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/stickies` | `{"text", "kind"?, "x", "y"}` | 201, the stored sticky | 400, 401, 403, 404, 500 |
+| `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 200, one sticky | 400, 401, 403, 404, 500 |
+| `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | any of `text`, `kind`, `x`, `y` | 200, the sticky after the edit | 400, 401, 403, 404, 500 |
+| `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 204 | 400, 401, 403, 404, 500 |
+| `GET /api/v1/canvases/{canvasId}/export` | none | 200, the canvas file, format version 1 | 400, 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/import` | a canvas file | 200, `{"imported", "skipped"}` | 400, 401, 403, 404, 500 |
+
+`listStickies` order sorts by `createdAt`, then by `id`.
+
+A sticky holds these fields:
+
+| Field | Rule |
+|-------|------|
+| `id` | A UUID. The server sets it. |
+| `kind` | One of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`. A missing kind reads as `domain-event`. |
+| `text` | A string of at most 500 characters |
+| `x`, `y` | Finite numbers |
+| `createdAt` | Milliseconds after the Unix epoch. The server sets it. |
+
+Body rules:
+
+- Send `Content-Type: application/json`.
+- A sticky body holds at most 4,096 bytes. It holds only `text`, `kind`, `x`, and `y`. The server sets `id` and `createdAt`.
+- A `PATCH` body holds at least one field.
+
+The server writes each change in one Yjs transaction. Each connected browser sees it within milliseconds.
+
+```sh
+# Add a sticky.
+curl -s -X POST http://localhost:1234/api/v1/canvases/team-board/stickies \
+  -H "Authorization: Bearer $AGENT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Order placed", "kind": "domain-event", "x": 120, "y": 80}'
+
+# Move it and change its kind.
+curl -s -X PATCH http://localhost:1234/api/v1/canvases/team-board/stickies/STICKY_ID \
+  -H "Authorization: Bearer $AGENT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"x": 300, "y": 80, "kind": "command"}'
+
+# Delete it.
+curl -s -X DELETE http://localhost:1234/api/v1/canvases/team-board/stickies/STICKY_ID \
+  -H "Authorization: Bearer $AGENT_TOKEN"
+```
+
+```json
+{
+  "id": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b",
+  "kind": "domain-event",
+  "text": "Order placed",
+  "x": 120,
+  "y": 80,
+  "createdAt": 1767603600000
+}
+```
+
+Export and import use the canvas file format, version 1 (ADR-0012). An import body holds at most 5 MiB. Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds.
+
+```sh
+curl -s http://localhost:1234/api/v1/canvases/team-board/export \
+  -H "Authorization: Bearer $AGENT_TOKEN" > team-board.json
+
+curl -s -X POST http://localhost:1234/api/v1/canvases/other-board/import \
+  -H "Authorization: Bearer $OTHER_AGENT_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data-binary @team-board.json
+```
+
+```json
+{ "imported": 2, "skipped": 1 }
+```
+
+## Routes for people only
+
+The sharing routes serve people, not agents. An agent token there gets 403 `not-member`.
+
+| Method and path | Purpose |
+|-----------------|---------|
+| `GET /api/v1/canvases/{canvasId}/members` | Lists members and invites |
+| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Invites an email, or sets a member's role |
+| `DELETE /api/v1/canvases/{canvasId}/invites/{email}` | Withdraws an invite |
+| `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Removes a member |
+
+## Errors
+
+Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read the `error` code, not the status text.
+
+| Status | Code | Meaning |
+|--------|------|---------|
+| 400 | `invalid-body` | A malformed canvas id, sticky id, or token id. On the token routes, also a bad create body. |
+| 400 | `invalid-sticky` | The sticky body is not JSON, lacks the JSON content type, or breaks a sticky rule |
+| 400 | `invalid-canvas-file` | The import body lacks the JSON content type, breaks the canvas file format, or adds a sticky that breaks a rule |
+| 400 | `body-too-large` | The body exceeds 4,096 bytes, or 5 MiB for an import. The server closes the connection. |
+| 400 | `invalid-path` | A token route path segment holds bad percent-encoding |
+| 401 | `invalid-token` | A missing, unknown, expired, or revoked token, or a token for another canvas |
+| 403 | `origin` | The browser origin is not in `ALLOWED_ORIGINS` |
+| 403 | `forbidden` | The signed-in person holds no role on the canvas |
+| 403 | `read-only` | A viewer token or a viewer tried to write |
+| 403 | `human-only` | An agent token called a token route |
+| 403 | `not-member` | An agent token called a sharing route, or a non-member called a token route |
+| 403 | `not-owner` | A member who is not the owner called a token route |
+| 404 | `canvas-not-found` | The canvas has no owner yet |
+| 404 | `sticky-not-found` | The canvas holds no sticky with that id |
+| 404 | `token-not-found` | The canvas holds no active token with that id |
+| 404 | `not-found` | The server has no route for this method and path |
+| 409 | `token-limit` | The canvas holds 20 active tokens |
+| 500 | `server-error` | A store failed. Try again later. |
+
+A refused write leaves the canvas as it stood.
+
+## Event stream
+
+The event stream is a WebSocket that sends JSON text messages. Open it at `GET /api/v1/canvases/{canvasId}/events` with a WebSocket upgrade.
+
+- Send the token in the `Authorization: Bearer` header, or in `?token=` when the client cannot set headers.
+- Any member or agent token of the canvas may open a stream. The stream only sends. It never writes to the canvas.
+- A refused upgrade gets an HTTP answer with a JSON `error` code and no WebSocket. The codes are 400 `invalid-body`, 401 `invalid-token`, 403 `origin` or `forbidden`, 404 `canvas-not-found`, and 500 `server-error`.
+
+```js
+import WebSocket from "ws";
+
+const socket = new WebSocket("ws://localhost:1234/api/v1/canvases/team-board/events", {
+  headers: { Authorization: `Bearer ${process.env.AGENT_TOKEN}` },
+});
+socket.on("message", (data) => {
+  const message = JSON.parse(String(data));
+  console.log(message.type, message.stickyId, message.actor);
+});
+```
+
+The first message is a snapshot of every sticky, in `listStickies` order:
+
+```json
+{ "type": "snapshot", "stickies": [] }
+```
+
+After the snapshot, the server sends one message for each sticky that a write touches. Each change message holds `stickyId` and `actor`. The actor `kind` reads `human` or `agent`. The actor `id` is the person's OpenID Connect subject or the agent token id. If the server cannot tell the writer, the actor reads `{"kind": "human", "id": "unknown"}`.
+
+```json
+{ "type": "sticky.added", "stickyId": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b",
+  "sticky": { "id": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b", "kind": "domain-event",
+              "text": "Order placed", "x": 120, "y": 80, "createdAt": 1767603600000 },
+  "actor": { "kind": "human", "id": "owner-subject" } }
+```
+
+```json
+{ "type": "sticky.updated", "stickyId": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b",
+  "changes": { "text": "Order confirmed" },
+  "actor": { "kind": "agent", "id": "6f1d3c1e-8a52-4b7e-9d0a-2f6c1b4e7a90" } }
+```
+
+```json
+{ "type": "sticky.deleted", "stickyId": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b",
+  "actor": { "kind": "agent", "id": "6f1d3c1e-8a52-4b7e-9d0a-2f6c1b4e7a90" } }
+```
+
+- `sticky.updated` holds only the edited fields, with their values, under `changes`.
+- Changes from every writer reach the stream: browsers, REST calls, and Yjs agents.
+- A change reaches the stream with p95 below 200 ms on a local run.
+
+To check that the stream is alive, send `{"type": "ping"}`. The server answers `{"type": "pong"}`. The server also answers WebSocket protocol ping frames with pong frames. It ignores every other client message.
+
+Close codes:
+
+| Code | Reason | Meaning |
+|------|--------|---------|
+| 4401 | `access-changed` | The owner revoked the token, or the person lost the member role |
+| 4401 | `token-expired` | The token expired |
+| 1009 | none | A client message exceeded 1 MiB |
+| 1001 | `server-stop` | The server stopped |
+| 1011 | `canvas-unavailable` | The server could not load the canvas |
+
+After 4401, do not reconnect with the same token. After 1001 or 1011, wait and reconnect. Each reconnect starts with a fresh snapshot.
+
+## Yjs agents
+
+A JavaScript agent can join the canvas as a Yjs client through `@hocuspocus/provider`. Connect to the root path `/` with the canvas id as the document name. Pass the agent token as the provider `token`.
+
+```js
+import { HocuspocusProvider } from "@hocuspocus/provider";
+import { addSticky } from "@event-storming/board-model";
+
+const provider = new HocuspocusProvider({
+  url: "ws://localhost:1234",
+  name: "team-board",
+  token: process.env.AGENT_TOKEN,
+  onAuthenticationFailed: ({ reason }) => console.error("refused:", reason),
+  onClose: ({ event }) => {
+    if (event.reason === "invalid-update") provider.destroy();
+  },
+});
+provider.on("synced", () => {
+  addSticky(provider.document, { text: "Order placed", x: 120, y: 80 });
+});
+```
+
+- A viewer token joins read-only. The server drops its updates without a reply.
+- Write each sticky as one complete map in one transaction. The `board-model` function `addSticky` does this.
+- A client that writes a sticky one field at a time gets refused. Its first update holds an empty map, and an empty map breaks the rules.
+- The server refuses an update that breaks a rule. It closes the document for that connection with the reason `invalid-update`. The socket stays open.
+- The provider reports close code 1000 for a document close, so read the reason.
+- Treat `invalid-update` as final. Stop the provider and start again from fresh state. A reconnect sends the refused state again.
+- Revocation and token expiry close the socket with code 4401.
+
+## Update rules
+
+The server checks every write from every writer before the canvas changes (ADR-0020). It checks Yjs updates, REST writes, and imports. A REST write that breaks a rule gets 400 `invalid-sticky`. An import gets 400 `invalid-canvas-file`. A Yjs update gets the `invalid-update` close.
+
+The rules for each sticky that an update touches:
+
+- The document holds one root only, the `stickies` map.
+- Each sticky is a Yjs map. Its key is a UUID, and its `id` field equals the key.
+- `kind` is one of the eight kinds. A sticky with no `kind` passes and reads as `domain-event`.
+- `text` is a string of at most 500 characters.
+- `x` and `y` are finite numbers.
+- `createdAt` is a finite number of 0 or more.
+- The map holds no other field.
+- A deleted sticky passes.
+
+A Yjs update must not depend on a change that the server has not received. The server refuses such an update with `invalid-update`. A client that stays connected never sends one.
+
+The server checks only the stickies that an update changes. A canvas with old data that breaks a rule still loads. An edit to such a sticky must also fix it. For example, a `PATCH` of `x` on a sticky with 600 characters of text gets `invalid-sticky`. Send valid `text` in the same `PATCH`.
+
+## Limits
+
+| Limit | Value |
+|-------|-------|
+| Active agent tokens per canvas | 20. Expired and revoked tokens do not count. |
+| Token expiry | 90 days by default, 365 days at most |
+| Token name | 1 to 64 characters |
+| Sticky and token request body | 4,096 bytes |
+| Import body | 5 MiB |
+| Event stream client message | 1 MiB |
+| Yjs message | 1 MiB |
+| Sticky text | 500 characters |
+| Concurrent collaborators per canvas | No cap. The tests cover 20, people and agents together. |
+
+The server sets no rate limit per token.
+
+## Versioning
+
+Every route sits under `/api/v1`. A change that breaks a client moves to `/api/v2`, and `/api/v1` keeps its behaviour. Additive changes, such as a field in a response, stay in `/api/v1`. Ignore response fields that you do not know.

@@ -2,18 +2,18 @@
 title: "Test Coverage: Board Model"
 summary: "The tests that cover the board model."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Test Coverage - Board Model
 
 **Component:** board-model
-**Suites:** `src/board-model/test/board-model.test.ts`, `src/board-model/test/sticky-kinds.test.ts`, `src/board-model/test/canvas-json.test.ts`, and `src/board-model/test/convergence.test.ts` (Vitest)
+**Suites:** `src/board-model/test/board-model.test.ts`, `src/board-model/test/sticky-kinds.test.ts`, `src/board-model/test/canvas-json.test.ts`, `src/board-model/test/convergence.test.ts`, and `src/board-model/test/schema.test.ts` (Vitest)
 
 ## Counts
 
 | Kind | Cases |
 |------|-------|
-| Unit | 167 |
+| Unit | 197 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -23,7 +23,18 @@ version: "0.6.0"
 | `src/board-model/test/sticky-kinds.test.ts` | 11 |
 | `src/board-model/test/canvas-json.test.ts` | 50 |
 | `src/board-model/test/convergence.test.ts` | 100, one per seed |
-| Total | 167 |
+| `src/board-model/test/schema.test.ts` | 30 |
+| Total | 197 |
+
+## Cases: schema.test.ts (0000007 REQ-004, REQ-002)
+
+| Case | Covers |
+|------|--------|
+| `checkStickyValue` passes | A valid map, each of the eight kinds, a map with no kind, text of 500 characters, and `createdAt` of 0. A map with an extra field fails. |
+| `checkStickyValue` refuses | Text over 500 characters or not a string, a non-finite `x` or `y`, an unknown kind, an id that differs from its key, a key that is not a UUID, a bad `createdAt`, and a value that is not a map |
+| `checkChangedStickies` | It reads only the given keys, passes a deleted key, and refuses an extra root, also one that arrives through `applyUpdate` |
+| `parseStickyInput` | It accepts text, x, y, and kind, and refuses a non-object, an extra key, and a bad field |
+| `parseStickyPatch` | It accepts any non-empty subset, and refuses an empty body, an extra key, and a bad field |
 
 ## Cases: board-model.test.ts
 

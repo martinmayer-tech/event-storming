@@ -24,6 +24,9 @@
 | [ADR-0016](adr/0016-reconnect-and-token-renewal.md) | Reconnect and token renewal | accepted |
 | [ADR-0017](adr/0017-local-canvas-copy-in-indexeddb.md) | Local canvas copy in IndexedDB | accepted |
 | [ADR-0018](adr/0018-latency-and-convergence-proofs.md) | Latency and convergence proofs | accepted |
+| [ADR-0019](adr/0019-agent-tokens.md) | Agent tokens | accepted |
+| [ADR-0020](adr/0020-server-side-update-validation.md) | Server-side update validation | accepted |
+| [ADR-0021](adr/0021-agent-rest-and-event-stream.md) | Agent REST API and event stream | accepted |
 
 ## Status key
 
