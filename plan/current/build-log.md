@@ -35,3 +35,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Track: light. The row changes one gate in the e2e suite and CI, with no new component or schema change (2026-12-10T21:45:28Z)
+- Backlog pickup: 0000015 pulled in (this row). 0000018 and 0000019 left for later rows (2026-12-10T21:45:28Z)
+- Baseline: clean-clone pnpm test with install started, output in the scratchpad baseline-0000015.txt. The first attempt ran with no install and failed with vitest not found (2026-12-10T21:45:28Z)
+- Run speed: standard (2026-12-10T21:45:28Z)
+- Design confirmed: agent (2026-12-10T21:45:28Z)
