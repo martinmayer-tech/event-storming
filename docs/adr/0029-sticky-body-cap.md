@@ -1,7 +1,7 @@
 ---
 title: "ADR 0029: Sticky body cap"
 summary: "The sticky write routes accept JSON bodies up to 8,192 bytes, so a full sticky sent as escaped JSON fits. Other routes keep 4,096 bytes."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.13.0"
 ---
