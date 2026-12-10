@@ -18,6 +18,8 @@ const TOOLS = [
   "get_changes",
   "list_presence",
   "get_history",
+  "get_phase",
+  "set_phase",
 ];
 const ENV_VARS = ["EVENT_STORMING_URL", "EVENT_STORMING_CANVAS", "EVENT_STORMING_TOKEN"];
 /** A Markdown link to the setup page, from the repository root or from `docs/`. */
@@ -34,7 +36,7 @@ function openapiRoutes(): Set<string> {
 describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   const page = read("docs/agent-mcp.md");
 
-  it("names all 10 tools and all 3 env vars", () => {
+  it("names all 12 tools and all 3 env vars", () => {
     for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
     for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
   });

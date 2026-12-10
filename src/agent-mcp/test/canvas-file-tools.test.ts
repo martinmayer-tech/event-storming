@@ -55,7 +55,7 @@ describe("req-002-mcp-canvas-file-tools: canvas file tools on a real sync server
     // Each export stamps its own time, so only exportedAt may differ.
     expect(file).toEqual({ ...body, exportedAt: expect.any(String) });
     expect(file.format).toBe("eventstorming-canvas");
-    expect(file.version).toBe(1);
+    expect(file.version).toBe(2);
     expect(file.stickies).toHaveLength(3);
 
     const target = await editorOn("import-target");
@@ -70,13 +70,13 @@ describe("req-002-mcp-canvas-file-tools: canvas file tools on a real sync server
     expect(await stickyCount(target.mcp)).toBe(3);
   });
 
-  it("AC-2: an empty canvas exports version 1 with no stickies and imports nothing", async () => {
+  it("AC-2: an empty canvas exports version 2 with no stickies and imports nothing", async () => {
     const { mcp } = await editorOn("empty");
 
     const exported = await mcp.call("export_canvas");
     expect(exported.isError).toBeFalsy();
     const file = exported.structuredContent as unknown as CanvasFile;
-    expect(file.version).toBe(1);
+    expect(file.version).toBe(2);
     expect(file.stickies).toHaveLength(0);
 
     const imported = await mcp.call("import_canvas", { file });
@@ -104,9 +104,9 @@ describe("req-002-mcp-canvas-file-tools: canvas file tools on a real sync server
     expect(readOnly.isError).toBe(true);
     expect(resultText(readOnly)).toBe("403 read-only");
 
-    const versionTwo = await editor.call("import_canvas", { file: { ...file, version: 2 } });
-    expect(versionTwo.isError).toBe(true);
-    expect(resultText(versionTwo)).toBe("400 invalid-canvas-file");
+    const versionThree = await editor.call("import_canvas", { file: { ...file, version: 3 } });
+    expect(versionThree.isError).toBe(true);
+    expect(resultText(versionThree)).toBe("400 invalid-canvas-file");
     expect(editor.logs).toContainEqual(
       expect.objectContaining({ canvas, tool: "import_canvas", code: "invalid-canvas-file" }),
     );

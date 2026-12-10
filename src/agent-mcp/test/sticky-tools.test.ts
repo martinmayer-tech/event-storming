@@ -135,10 +135,18 @@ describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
     const mcp = await h.link({ canvas: h.fresh("hints"), token: "unused" });
     const { tools } = await mcp.client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
-    const readOnly = ["list_stickies", "get_sticky", "export_canvas", "get_changes", "list_presence", "get_history"];
+    const readOnly = [
+      "list_stickies",
+      "get_sticky",
+      "export_canvas",
+      "get_changes",
+      "list_presence",
+      "get_history",
+      "get_phase",
+    ];
     const destructive = ["delete_sticky", "update_sticky", "import_canvas"];
-    const writes = ["add_sticky"];
-    expect(byName.size).toBe(10);
+    const writes = ["add_sticky", "set_phase"];
+    expect(byName.size).toBe(12);
     for (const name of readOnly) {
       expect(byName.get(name)?.annotations, name).toMatchObject({ readOnlyHint: true, openWorldHint: false });
     }
@@ -148,7 +156,9 @@ describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
     for (const name of writes) {
       expect(byName.get(name)?.annotations, name).toMatchObject({ readOnlyHint: false, destructiveHint: false });
     }
-    for (const name of [...readOnly, "add_sticky", "update_sticky"]) {
+    // The phase tools return only the phase, which holds no text that people wrote.
+    const carriesText = readOnly.filter((name) => name !== "get_phase");
+    for (const name of [...carriesText, "add_sticky", "update_sticky"]) {
       expect(byName.get(name)?.description, name).toMatch(/untrusted/i);
     }
   });

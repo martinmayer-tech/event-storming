@@ -1,4 +1,4 @@
-import { MAX_STICKY_TEXT_LENGTH, STICKY_KINDS } from "@event-storming/board-model";
+import { MAX_STICKY_NOTE_LENGTH, MAX_STICKY_TEXT_LENGTH, PHASES, STICKY_KINDS } from "@event-storming/board-model";
 import { z } from "zod";
 
 /** The sticky id pattern the sync server checks. */
@@ -12,3 +12,9 @@ export const stickyTextSchema = z
 export const stickyKindSchema = z.enum(STICKY_KINDS).describe("The sticky kind");
 /** zod 4 numbers refuse Infinity and NaN. */
 export const coordinateSchema = z.number().describe("A finite canvas coordinate");
+/** A note of "" clears the note (ADR-0024). The SDK refuses a longer note and never cuts it. */
+export const stickyNoteSchema = z
+  .string()
+  .max(MAX_STICKY_NOTE_LENGTH)
+  .describe(`The technology note, 0 to ${MAX_STICKY_NOTE_LENGTH} characters. An empty note clears it.`);
+export const phaseSchema = z.enum(PHASES).describe("The EventStorming phase of the canvas");
