@@ -35,3 +35,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean-clone run started, output at /tmp/claude-0/s/254905690561/scratchpad/baseline-0008.log (2026-12-10T04:22:07Z)
+- Backlog: discarded 0000013, because 0000007 shipped the server-side update check in ADR-0020 (2026-12-10T04:22:18Z)
+- Backlog: left 0000015 open, because it serves the CI gate and not the MCP server (2026-12-10T04:22:18Z)
