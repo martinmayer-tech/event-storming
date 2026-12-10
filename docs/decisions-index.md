@@ -35,6 +35,7 @@
 | [ADR-0027](adr/0027-same-runner-frame-time-gate.md) | Same-runner frame-time gate | accepted |
 | [ADR-0028](adr/0028-bounded-history-writes.md) | Bounded history writes | accepted |
 | [ADR-0029](adr/0029-sticky-body-cap.md) | Sticky body cap | accepted |
+| [ADR-0030](adr/0030-long-poll-deadline.md) | Long poll deadline | proposed |
 
 ## Status key
 

@@ -135,3 +135,10 @@ Canvas binding:
 - ADR-0019 - depends-on
 - ADR-0020 - depends-on
 - ADR-0021 - depends-on
+
+## Revision
+
+**Date:** 2026-12-10
+**Feature:** 0000020-long-poll-early-wake
+
+ADR-0030 sets a lower bound on the `get_changes` wait. A quiet wait never ends before `waitMs` by the `performance.now()` clock.

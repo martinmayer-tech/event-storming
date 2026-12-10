@@ -213,7 +213,7 @@ The process opens the event stream `/api/v1/canvases/{canvasId}/events` at start
 
 - It returns the buffered events with a `seq` above `after`, oldest first. An absent `after` reads as 0.
 - `cursor` is the `seq` of the last returned event. With no event, it is the highest `seq` so far. Pass `cursor` as `after` in the next call.
-- `waitMs` runs from 0 to 30,000 and defaults to 0. With no event above `after`, the call waits for the next event or the end of `waitMs`.
+- `waitMs` runs from 0 to 30,000 and defaults to 0. With no event above `after`, the call waits for the next event or the end of `waitMs`. A quiet call never returns before `waitMs`.
 - `gap` reads true when the feed may have missed changes after `after`. Call `list_stickies` to resync, then go on with the returned `cursor`.
 
 `gap` reads true in three cases:

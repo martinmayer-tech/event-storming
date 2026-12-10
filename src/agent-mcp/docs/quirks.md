@@ -2,7 +2,7 @@
 title: "Quirks: Agent MCP Server"
 summary: "Unusual behaviour in the agent MCP server and the reasons for it."
 status: "active"
-version: "0.8.0"
+version: "0.13.1"
 ---
 # Quirks - Agent MCP Server
 
@@ -19,3 +19,4 @@ version: "0.8.0"
 | Q-5 | A refused upgrade other than 401 `invalid-token`, such as 403 `forbidden` or 404 `canvas-not-found`, retries with backoff for as long as the process runs | Only a token refusal is final. A canvas can gain an owner later. | `src/changeFeed.ts`, `refused` |
 | Q-6 | `get_changes` with an `after` above the highest `seq` returns `gap: true` and a `cursor` that drops to the highest `seq` | A cursor from an earlier process does not fit the sequence of this one | `src/changeFeed.ts`, `page` |
 | Q-7 | The process keeps an OpenID Connect token as it is and never renews it | The server reads the token once at start. The sync server refuses it at expiry, and the feed then reports `401 access-lost`. | `src/config.ts` |
+| Q-8 | A long poll can arm its timer twice | A Node timer can fire a fraction of a millisecond early. `wait` then arms again for the rest (ADR-0030). | `src/changeFeed.ts`, `wait` |
