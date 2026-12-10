@@ -82,3 +82,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-10T21:49:38Z)
 - Tests run: REQ-002: perf/report.test.ts and the e2e Vitest set, 44 passed (2026-12-10T21:49:40Z)
 - Rework: REQ-002 (U2): a string replace put two URIs in one realm redirect entry, and Keycloak refused to start (2026-12-10T21:51:57Z)
+- RED: U3 (2026-12-10T21:52:18Z)
+- GREEN: U3 (2026-12-10T21:52:52Z)
+- Done: U3 (content, inline, none, 2026-12-10T21:52:52Z)
