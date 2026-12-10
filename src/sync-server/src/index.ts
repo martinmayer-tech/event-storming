@@ -9,6 +9,7 @@ import {
 import { createApiHandler } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createPostgresStorage } from "./storage";
+import { createUpdateCheck } from "./updateCheck";
 
 export {
   createMemoryAccessStore,
@@ -149,6 +150,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       : createMemoryAccessStore({ log }));
 
   const tracked = new Set<TrackedConnection>();
+  // The update check on a shadow document per loaded canvas (REQ-004, ADR-0020).
+  const updateCheck = createUpdateCheck({ log });
 
   function release(entry: TrackedConnection): void {
     clearTimeout(entry.timer);
@@ -290,6 +293,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       }
       log({ event: "connected", canvasId: documentName, subject, role: context.role, socketId });
     },
+    afterLoadDocument: (data) => updateCheck.afterLoadDocument(data),
+    afterUnloadDocument: (data) => updateCheck.afterUnloadDocument(data),
+    beforeSync: (data) => updateCheck.beforeSync(data),
     async onDisconnect({ documentName, socketId }) {
       log({ event: "disconnected", canvasId: documentName, socketId });
     },

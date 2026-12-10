@@ -97,3 +97,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001: src/sync-server/test/agent-tokens.test.ts, storage.test.ts (sync-server suite 129 passed, 1 skipped) (2026-12-10T02:34:48Z)
 - Done: U7 (code, primary, medium, 2026-12-10T02:35:21Z)
 - Tests run: REQ-001, REQ-004: src/canvas-web/test/share-panel.test.tsx, link-state.test.ts, canvas-page.test.tsx, sync-link.test.ts (canvas-web suite 136 passed) (2026-12-10T02:35:21Z)
+- RED: U3 (2026-12-10T02:37:57Z)
+- GREEN: U3 (2026-12-10T02:39:57Z)
+- Done: U3 (code, primary, medium, 2026-12-10T02:43:49Z)
+- Tests run: REQ-004: src/sync-server/test/update-check.test.ts, check p95 0.025 to 0.052 ms at 2,001 stickies (sync-server suite 155 passed, 1 skipped) (2026-12-10T02:43:49Z)
