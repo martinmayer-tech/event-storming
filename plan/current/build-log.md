@@ -47,3 +47,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): a viewer cannot change the phase, and an unknown phase gets 400 invalid-body. [source: agent] (2026-12-10T18:11:43Z)
 - Scope Lock (cross-session continuity): the phase and notes persist in the canvas document and its export. [source: agent] (2026-12-10T18:11:43Z)
 - Complete: P0 (2026-12-10T18:11:43Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T18:11:44Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Dispatch: 3 P1 writers in one batch, for requirements, ADR and plan, and migration and OpenAPI (2026-12-10T18:12:33Z)
