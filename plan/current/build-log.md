@@ -26,14 +26,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T02:14:15Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T02:24:45Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `630` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Baseline: clean clone on 488a1a7 started with the test database, output /tmp/claude-0/s/254905690561/scratchpad/baseline-0000007.txt (2026-12-10T02:14:27Z)
 - Backlog: 0000013 pull in (agents add untrusted writers), 0000015 leave (no repeat failure) (2026-12-10T02:14:44Z)
@@ -48,3 +48,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): bad sticky input gets 400 invalid-sticky, a forged Yjs update gets invalid-update, and a revoked token gets 401 invalid-token. [source: agent] (2026-12-10T02:24:31Z)
 - Scope Lock (cross-session continuity): tokens and revocations survive a server restart. [source: agent] (2026-12-10T02:24:31Z)
 - Design confirmed: agent (2026-12-10T02:24:34Z)
+- Complete: P0 (2026-12-10T02:24:45Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T02:24:45Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
