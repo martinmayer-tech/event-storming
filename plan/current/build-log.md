@@ -79,3 +79,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001: perf/pairedGate.test.ts, 8 passed (2026-12-10T21:46:42Z)
 - RED: U2 (2026-12-10T21:46:52Z)
 - Baseline: clean clone passed 762, skipped 62 (sync-server PostgreSQL tests with no database), no failed suite (2026-12-10T21:47:53Z)
+- GREEN: U2 (2026-12-10T21:49:38Z)
+- Tests run: REQ-002: perf/report.test.ts and the e2e Vitest set, 44 passed (2026-12-10T21:49:40Z)

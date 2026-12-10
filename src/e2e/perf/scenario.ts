@@ -5,6 +5,20 @@ import { signIn } from "../auth/signIn";
 import { createTokenSource } from "../auth/tokens";
 
 export const SYNC_URL = "ws://127.0.0.1:1240";
+
+/** The app and sync server one scenario run drives. */
+export type ScenarioTarget = {
+  /** App origin. Undefined keeps the Playwright config `baseURL`. */
+  baseURL?: string;
+  syncUrl: string;
+};
+
+export const HEAD_TARGET: ScenarioTarget = { syncUrl: SYNC_URL };
+/** The base commit's app and sync server in a same-runner run (ADR-0027). */
+export const BASE_TARGET: ScenarioTarget = {
+  baseURL: "http://127.0.0.1:5181",
+  syncUrl: "ws://127.0.0.1:1241",
+};
 export const STICKY_COUNT = 2000;
 export const COLUMNS = 50;
 
@@ -145,13 +159,20 @@ async function waitForStickies(page: Page, count: number): Promise<void> {
 }
 
 /** Seeds 2,000 stickies while the page holds the canvas, then drives the three phases. */
-export async function runScenario(browser: Browser, canvasId: string): Promise<ScenarioResult> {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+export async function runScenario(
+  browser: Browser,
+  canvasId: string,
+  target: ScenarioTarget = HEAD_TARGET,
+): Promise<ScenarioResult> {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    ...(target.baseURL ? { baseURL: target.baseURL } : {}),
+  });
   const page = await context.newPage();
   try {
     await openCanvas(page, canvasId);
     await seedCanvas({
-      url: SYNC_URL,
+      url: target.syncUrl,
       canvasId,
       count: STICKY_COUNT,
       columns: COLUMNS,

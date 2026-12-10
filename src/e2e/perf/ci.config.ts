@@ -1,7 +1,47 @@
 import path from "node:path";
-import { defineConfig } from "@playwright/test";
+import { defineConfig, type PlaywrightTestConfig } from "@playwright/test";
+
+type WebServer = Extract<NonNullable<PlaywrightTestConfig["webServer"]>, unknown[]>[number];
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
+const OIDC_ISSUER = "http://localhost:8080/realms/eventstorming";
+const OIDC_JWKS_URL = "http://127.0.0.1:8080/realms/eventstorming/protocol/openid-connect/certs";
+
+/**
+ * A checkout of the base commit, set by CI for a same-runner run (ADR-0027).
+ * Its sync server listens on port 1241 and its app on port 5181.
+ */
+const baseDir = process.env.PERF_BASE_DIR ? path.resolve(repoRoot, process.env.PERF_BASE_DIR) : null;
+
+function servers(dir: string, syncPort: number, webPort: number): WebServer[] {
+  return [
+    {
+      command: "pnpm --filter @event-storming/sync-server start",
+      cwd: dir,
+      env: {
+        SYNC_STORAGE: "memory",
+        PORT: String(syncPort),
+        OIDC_ISSUER,
+        OIDC_JWKS_URL,
+        ALLOWED_ORIGINS: `http://127.0.0.1:${webPort}`,
+      },
+      url: `http://127.0.0.1:${syncPort}/health`,
+      reuseExistingServer: false,
+      timeout: 60000,
+    },
+    {
+      command: `pnpm --filter @event-storming/canvas-web exec vite build && pnpm --filter @event-storming/canvas-web exec vite preview --port ${webPort} --strictPort --host 127.0.0.1`,
+      cwd: dir,
+      env: {
+        VITE_SYNC_URL: `ws://127.0.0.1:${syncPort}`,
+        VITE_OIDC_AUTHORITY: OIDC_ISSUER,
+      },
+      url: `http://127.0.0.1:${webPort}`,
+      reuseExistingServer: false,
+      timeout: 180000,
+    },
+  ];
+}
 
 export default defineConfig({
   testDir: ".",
@@ -19,32 +59,5 @@ export default defineConfig({
       args: [],
     },
   },
-  webServer: [
-    {
-      command: "pnpm --filter @event-storming/sync-server start",
-      cwd: repoRoot,
-      env: {
-        SYNC_STORAGE: "memory",
-        PORT: "1240",
-        OIDC_ISSUER: "http://localhost:8080/realms/eventstorming",
-        OIDC_JWKS_URL: "http://127.0.0.1:8080/realms/eventstorming/protocol/openid-connect/certs",
-        ALLOWED_ORIGINS: "http://127.0.0.1:5180",
-      },
-      url: "http://127.0.0.1:1240/health",
-      reuseExistingServer: false,
-      timeout: 60000,
-    },
-    {
-      command:
-        "pnpm --filter @event-storming/canvas-web exec vite build && pnpm --filter @event-storming/canvas-web exec vite preview --port 5180 --strictPort --host 127.0.0.1",
-      cwd: repoRoot,
-      env: {
-        VITE_SYNC_URL: "ws://127.0.0.1:1240",
-        VITE_OIDC_AUTHORITY: "http://localhost:8080/realms/eventstorming",
-      },
-      url: "http://127.0.0.1:5180",
-      reuseExistingServer: false,
-      timeout: 180000,
-    },
-  ],
+  webServer: [...servers(repoRoot, 1240, 5180), ...(baseDir ? servers(baseDir, 1241, 5181) : [])],
 });
