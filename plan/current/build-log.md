@@ -78,3 +78,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-10T22:18:19Z)
 - Done: U1 (code, inline, none, 2026-12-10T22:19:52Z)
 - Tests run: REQ-001: history-bounded, history-store, history, and history-wiring tests, 28 passed. sync-server with PostgreSQL: 271 passed, 1 skipped (2026-12-10T22:19:52Z)
+- RED: U2 (2026-12-10T22:20:08Z)
+- GREEN: U2 (2026-12-10T22:20:41Z)
+- Done: U2 (content, inline, none, 2026-12-10T22:20:41Z)
