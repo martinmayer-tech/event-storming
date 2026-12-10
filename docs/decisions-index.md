@@ -29,7 +29,7 @@
 | [ADR-0021](adr/0021-agent-rest-and-event-stream.md) | Agent REST API and event stream | accepted |
 | [ADR-0022](adr/0022-mcp-server-for-agents.md) | MCP server for agents | accepted |
 | [ADR-0023](adr/0023-presence-and-history.md) | Presence and history | accepted |
-| [ADR-0024](adr/0024-phases-and-technology-notes.md) | Phases and technology notes | proposed |
+| [ADR-0024](adr/0024-phases-and-technology-notes.md) | Phases and technology notes | accepted |
 
 ## Status key
 

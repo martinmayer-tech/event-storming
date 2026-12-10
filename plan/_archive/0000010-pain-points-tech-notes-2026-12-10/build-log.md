@@ -150,12 +150,31 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T19:03:00Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T19:03:57Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `57` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Self-corrections: 3, from the note event field, the get_changes warning, and the cleared-note event (2026-12-10T19:03:57Z)
+- Complete: P4 (2026-12-10T19:03:57Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `58` |
+| Total wall clock (s) | `3487` |
+| Total agents spawned | `12` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `3` |
+| Primary tier agent calls | `12` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |

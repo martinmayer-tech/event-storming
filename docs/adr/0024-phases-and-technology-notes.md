@@ -1,7 +1,7 @@
 ---
 title: "ADR 0024: Phases and technology notes"
 summary: "A new canvas Yjs root holds the EventStorming phase, which guides the palette and legend but never refuses a kind. Each sticky gains an optional note of at most 500 characters. The canvas file moves to version 2, and REST and MCP gain phase and note access."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.10.0"
 ---
