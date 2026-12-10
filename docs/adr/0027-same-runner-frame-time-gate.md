@@ -1,7 +1,7 @@
 ---
 title: "ADR 0027: Same-runner frame-time gate"
 summary: "The CI suite runs the base commit beside the PR head on one runner. Frame time fails only when both the paired and the stored comparison exceed 110%."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.11.0"
 ---
