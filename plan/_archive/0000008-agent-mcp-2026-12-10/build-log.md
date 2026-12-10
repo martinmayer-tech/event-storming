@@ -146,9 +146,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T05:11:48Z` |
-| End | `2026-12-10T05:12:00Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `12` |
+| End | `2026-12-10T05:17:39Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `351` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -158,6 +158,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-corrections: 2. U2 used a free-text error, and P3 reworked the config and tool hints for S-001, S-002, and S-004 (2026-12-10T05:12:00Z)
 - Complete: P4 (2026-12-10T05:12:00Z)
 
+- P4 closed: 2026-12-10T05:17:39Z
 ---
 
 ## Summary
@@ -165,8 +166,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `50` |
-| Total wall clock (s) | `3004` |
+| Total wall clock | `55` |
+| Total wall clock (s) | `3343` |
 | Total agents spawned | `11` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `3` |
@@ -174,3 +175,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `2` |
 | Phases skipped | `none` |
+- CI duration: 15s (run 48477772890, 2026-12-10T05:23:13Z)
+- Merged: PR #10 (2026-12-10T05:17:39Z)
