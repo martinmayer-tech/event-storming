@@ -106,3 +106,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5 (2026-12-10T04:48:14Z)
 - Done: U4 (code, primary, medium, 2026-12-10T04:48:17Z)
 - Tests run: REQ-004: bin.test.ts and agent-mcp.spec.ts pass. Agent to browser took 53 ms. The e2e Playwright suite passes 27 (2026-12-10T04:48:17Z)
+- Done: U5 (content, primary, medium, 2026-12-10T04:51:34Z)
+- Deviation: the agent wrote the e2e manifest and docs for agent-mcp.spec.ts, which U5 left to avoid U4's folder (2026-12-10T04:51:34Z)
+- Refactor: changeFeed.ts imports errorCode from apiClient.ts instead of a copy. Id 0000017 went unused (2026-12-10T04:51:34Z)

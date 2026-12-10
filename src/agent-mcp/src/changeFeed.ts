@@ -1,6 +1,6 @@
 import type { Sticky, StickyPatch } from "@event-storming/board-model";
 import WebSocket from "ws";
-import { ApiError } from "./apiClient";
+import { ApiError, errorCode } from "./apiClient";
 import type { Logger } from "./log";
 
 /**
@@ -90,18 +90,6 @@ export interface ChangeFeed {
 /** Turns the sync server base URL into the event stream URL of one canvas. */
 export function eventStreamUrl(url: string, canvas: string): string {
   return `${url.replace(/^http/, "ws")}/api/v1/canvases/${encodeURIComponent(canvas)}/events`;
-}
-
-function errorCode(text: string): string {
-  try {
-    const body: unknown = JSON.parse(text);
-    if (typeof body === "object" && body !== null && "error" in body && typeof body.error === "string") {
-      return body.error;
-    }
-  } catch {
-    // A body that is not JSON carries no error code.
-  }
-  return "unknown-error";
 }
 
 /** Opens the stream through `ws` with the token in the Authorization header, never in the URL. */

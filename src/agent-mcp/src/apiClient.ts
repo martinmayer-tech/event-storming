@@ -29,7 +29,8 @@ export interface ApiClientOptions extends Config {
   fetch?: typeof fetch;
 }
 
-function errorCode(text: string): string {
+/** Reads the API error code from an error body, or `unknown-error` when it holds none. */
+export function errorCode(text: string): string {
   try {
     const body: unknown = JSON.parse(text);
     if (typeof body === "object" && body !== null && "error" in body && typeof body.error === "string") {
