@@ -13,6 +13,22 @@
 | P4 Ship | 0 | primary | 0 | 15 | 0 |
 
 - The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
+
+# Build report - 0000007-agent-api
+
+**Run speed:** standard
+
+## Phases
+
+| Phase | Agents | Model tier | Wall clock (min) | Wall clock (s) | Parallel batches |
+|-------|--------|------------|------------------|----------------|------------------|
+| P0 Discovery | 2 | primary | 10 | 630 | 1 |
+| P1 Plan | 4 | primary | 4 | 291 | 2 |
+| P2 Implement | 9 | primary | 56 | 3384 | 6 |
+| P3 Validate and Accept | 3 | primary | 24 | 1460 | 1 |
+| P4 Ship | 0 | primary | 0 | 15 | 0 |
+
+- The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
 - CI duration: not measured.
 
 ## Agent assessment
@@ -35,3 +51,23 @@
   - REQ-004 (U3): the update check now refuses updates that wait on missing changes and extra sticky fields (S-001, S-002, S-005).
 - **Deviations at ship:** `canvas-api.test.ts` read `plan/current/openapi-spec.yaml`. It now reads the shipped `openapi.yaml`.
 - **Inherited failures:** none.
+
+## Workflow governance
+
+| Metric | Value | Threshold | Result |
+|--------|-------|-----------|--------|
+| Rework loops per requirement (highest) | 1 (REQ-004) | 2 | ok |
+| `Blocked:` stops | 0 | 1 | ok |
+| Mid-pipeline design changes | 0 | 1 | ok |
+| Human corrections at gates | 0 | 2 | ok |
+| Longest CI run (seconds) | not measured | 420 | ok |
+
+Breaches: 0. The gate reports and does not block. Counts come from marker lines only.
+
+## Dispatch by class and tier
+
+| Class | Tier | Units | Rework |
+|-------|------|-------|--------|
+| code | primary | 8 | 1 |
+| docs | primary | 1 | 0 |
+| test | primary | 1 | 0 |
