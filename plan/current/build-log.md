@@ -99,3 +99,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-10T04:42:29Z)
 - Done: U3 (code, primary, medium, 2026-12-10T04:43:41Z)
 - Tests run: REQ-003: change-feed.test.ts, changes-tool.test.ts, agent-mcp suite 48 passed (2026-12-10T04:43:41Z)
+- Batch 3 dispatched: U4 and U5 in parallel. U4 writes tests and U5 writes docs, with no shared write target (2026-12-10T04:44:02Z)
