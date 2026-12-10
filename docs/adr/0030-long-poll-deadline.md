@@ -1,7 +1,7 @@
 ---
 title: "ADR 0030: Long poll deadline"
 summary: "The get_changes long poll checks a performance.now() deadline when its timer fires, and arms the timer again if it fired early."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.13.1"
 ---
