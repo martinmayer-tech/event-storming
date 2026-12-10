@@ -39,6 +39,7 @@
 - deploy/keycloak/
 - docs/
 - .gitignore
+- eslint.config.js
 
 ## Scope
 - In:
