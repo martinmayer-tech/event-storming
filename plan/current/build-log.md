@@ -64,9 +64,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T22:39:15Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T22:49:30Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `615` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -82,3 +82,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2 (content, inline, none, 2026-12-10T22:40:56Z)
 - Baseline: clean clone with PostgreSQL passed 838, skipped 1, no failed suite (2026-12-10T22:41:53Z)
 - Tests run: full suite with PostgreSQL: 841 passed, 0 failed, 1 skipped (2026-12-10T22:47:14Z)
+- Complete: P2 (2026-12-10T22:49:30Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T22:49:30Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
