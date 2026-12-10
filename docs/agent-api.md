@@ -346,7 +346,7 @@ After the snapshot, the server sends one message for each sticky that a write to
   "actor": { "kind": "agent", "id": "6f1d3c1e-8a52-4b7e-9d0a-2f6c1b4e7a90" } }
 ```
 
-- `sticky.updated` holds only the edited fields, with their values, under `changes`.
+- `sticky.updated` holds only the edited fields, with their values, under `changes`. A cleared note reads as `""`.
 - Changes from every writer reach the stream: browsers, REST calls, and Yjs agents.
 - A change reaches the stream with p95 below 200 ms on a local run.
 

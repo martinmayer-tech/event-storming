@@ -356,6 +356,15 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
         changes: { note: "Runs on Kafka" },
         actor: { kind: "human", id: owner.sub },
       });
+
+      await call("PATCH", `/api/v1/canvases/${canvasId}/stickies/${created.id}`, ownerToken, { note: "" });
+      const cleared = await stream.next((m) => m.type === "sticky.updated", noted.index + 1);
+      expect(cleared.message).toEqual({
+        type: "sticky.updated",
+        stickyId: created.id,
+        changes: { note: "" },
+        actor: { kind: "human", id: owner.sub },
+      });
     });
 
     it("AC-2: a change reaches the stream with p95 below 200 ms over 100 writes from a browser and a REST agent", async () => {
