@@ -19,7 +19,11 @@ export const HEARTBEAT_INTERVAL_MS = 4000;
 /** Renewed tokens the server may refuse in a row before the page asks for a reload. */
 const MAX_TOKEN_RETRIES = 3;
 
-export type DenialReason = "forbidden" | "invalid-token" | "origin" | "unknown";
+/** `invalid-update` means the server refused an update from this page (ADR-0020). */
+export type DenialReason = "forbidden" | "invalid-token" | "invalid-update" | "origin" | "unknown";
+
+/** The document close reason of an update the server refused (REQ-004). */
+export const INVALID_UPDATE_REASON = "invalid-update";
 
 /** What the sync server allows this user to do on the canvas. */
 export type CanvasAccess =
@@ -81,6 +85,11 @@ export interface ProviderConfig {
   onUnsyncedChanges: (data: { number: number }) => void;
   /** The server acknowledged a sync of the whole document. */
   onSynced?: (data: { state: boolean }) => void;
+  /**
+   * The socket or the document closed. A document close always arrives with code 1000 (quirk Q3),
+   * so only the reason tells an update refusal apart.
+   */
+  onClose?: (data: { event: { code: number; reason: string } }) => void;
 }
 
 /** The part of the provider the session drives. Tests pass a stub. */
@@ -253,7 +262,7 @@ export function connectCanvas(
   }
 
   function startHeartbeat(): void {
-    if (heartbeat || destroyed) {
+    if (heartbeat || destroyed || stopped) {
       return;
     }
     // The server echoes the awareness update to its sender, so the link never goes quiet for 10 s.
@@ -270,6 +279,7 @@ export function connectCanvas(
   /** Keeps the refusal on screen and stops reconnecting until the page reloads. */
   function stop(access: CanvasAccess): void {
     stopped = true;
+    stopHeartbeat();
     setAccess(access);
     provider.disconnect();
     if (access.state === "denied" && access.reason === "forbidden" && local) {
@@ -380,6 +390,12 @@ export function connectCanvas(
     onUnsyncedChanges: ({ number }) => {
       if (number === 0) {
         setUnsynced(0);
+      }
+    },
+    onClose: ({ event }) => {
+      if (event.reason === INVALID_UPDATE_REASON && !stopped) {
+        // The server refused an update. Another sync would only send it again.
+        stop({ state: "denied", reason: "invalid-update" });
       }
     },
     onSynced: ({ state }) => {

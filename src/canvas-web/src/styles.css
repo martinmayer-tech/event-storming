@@ -224,3 +224,34 @@ button {
 .share-role {
   color: #444;
 }
+
+.share-agents {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #ccc;
+}
+
+.share-agents h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+/* The secret field takes the full width, so the owner sees the whole token before copying it. */
+.share-secret {
+  margin-bottom: 0.5rem;
+}
+
+.share-secret input {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: monospace;
+}
+
+.share-secret p {
+  margin: 0.25rem 0;
+}
+
+/* The live region stays rendered, so screen readers announce each new notice. */
+.share-notice {
+  margin: 0;
+}

@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ShareApiError,
+  type AgentToken,
   type CanvasAccessList,
   type InviteRole,
+  type IssuedAgentToken,
   type ShareApi,
 } from "./shareApi";
 
@@ -12,6 +14,167 @@ export interface SharePanelProps {
 
 function errorText(error: unknown): string {
   return error instanceof ShareApiError ? error.message : "The server could not be reached.";
+}
+
+/** Plain text for the agent token refusals the spec names. Other refusals keep the generic text. */
+const AGENT_ERRORS: Record<string, string> = {
+  "token-limit": "This canvas already holds 20 agent tokens. Revoke one before you add another.",
+  "invalid-body": "The server refused the agent name or permission.",
+  "token-not-found": "That agent token no longer exists.",
+};
+
+function agentErrorText(error: unknown): string {
+  const code = error instanceof ShareApiError ? error.code : undefined;
+  return (code && AGENT_ERRORS[code]) ?? errorText(error);
+}
+
+/** The longest agent name the server accepts (REQ-001). */
+const MAX_AGENT_NAME_LENGTH = 64;
+
+/**
+ * Lets the owner issue, list, and revoke agent tokens (ADR-0019).
+ * The panel unmounts this section when it closes, so the secret leaves the page with it.
+ */
+function AgentsSection({ api }: { api: ShareApi }) {
+  const [tokens, setTokens] = useState<AgentToken[] | null>(null);
+  const [name, setName] = useState("");
+  const [role, setRole] = useState<InviteRole>("editor");
+  const [issued, setIssued] = useState<IssuedAgentToken | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+
+  async function refresh(): Promise<void> {
+    try {
+      setTokens(await api.listAgentTokens());
+    } catch (caught) {
+      setError(agentErrorText(caught));
+    }
+  }
+
+  // The section loads the list each time the panel opens.
+  useEffect(() => {
+    let live = true;
+    api.listAgentTokens().then(
+      (list) => {
+        if (live) setTokens(list);
+      },
+      (caught: unknown) => {
+        if (live) setError(agentErrorText(caught));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api]);
+
+  async function change(action: () => Promise<void>): Promise<void> {
+    setError(null);
+    setNotice("");
+    try {
+      await action();
+      await refresh();
+    } catch (caught) {
+      setError(agentErrorText(caught));
+    }
+  }
+
+  function handleAdd(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const agentName = name.trim();
+    void change(async () => {
+      setIssued(await api.issueAgentToken({ name: agentName, role }));
+      setName("");
+    });
+  }
+
+  function handleRevoke(token: AgentToken): void {
+    void change(async () => {
+      await api.revokeAgentToken(token.id);
+      setNotice(`Revoked ${token.name}.`);
+    });
+  }
+
+  async function handleCopy(secret: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(secret);
+      setNotice("Copied.");
+    } catch {
+      setNotice("Copy failed. Select the token and copy it by hand.");
+    }
+  }
+
+  function handleDone(): void {
+    setIssued(null);
+    setNotice("");
+  }
+
+  return (
+    <section className="share-agents" aria-labelledby="share-agents-heading">
+      <h2 id="share-agents-heading">Agents</h2>
+      <form className="share-invite" onSubmit={handleAdd}>
+        <label htmlFor="share-agent-name">Agent name</label>
+        <input
+          id="share-agent-name"
+          type="text"
+          required
+          maxLength={MAX_AGENT_NAME_LENGTH}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <label htmlFor="share-agent-role">Agent permission</label>
+        <select
+          id="share-agent-role"
+          value={role}
+          onChange={(event) => setRole(event.target.value as InviteRole)}
+        >
+          <option value="editor">Editor</option>
+          <option value="viewer">Viewer</option>
+        </select>
+        <button type="submit">Add agent</button>
+      </form>
+      {issued && (
+        <div className="share-secret">
+          <label htmlFor="share-agent-secret">New agent token</label>
+          <input
+            id="share-agent-secret"
+            type="text"
+            readOnly
+            value={issued.token}
+            onFocus={(event) => event.target.select()}
+          />
+          <p>Copy it now. The token will not show again.</p>
+          <button type="button" onClick={() => void handleCopy(issued.token)}>
+            Copy
+          </button>{" "}
+          <button type="button" onClick={handleDone}>
+            Done
+          </button>
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <p className="share-notice" aria-live="polite">
+        {notice}
+      </p>
+      {tokens &&
+        (tokens.length === 0 ? (
+          <p>No agent has a token for this canvas.</p>
+        ) : (
+          <ul aria-label="Agent tokens" className="share-list">
+            {tokens.map((token) => (
+              <li key={token.id}>
+                <span>{token.name}</span>{" "}
+                <span className="share-role">
+                  {token.role}, expires {token.expiresAt.slice(0, 10)}
+                </span>
+                <button type="button" aria-label={`Revoke ${token.name}`} onClick={() => handleRevoke(token)}>
+                  Revoke
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </section>
+  );
 }
 
 /** Lists who can open the canvas. The owner also invites, withdraws, and removes. */
@@ -133,6 +296,7 @@ export function SharePanel({ api }: SharePanelProps) {
               )}
             </>
           )}
+          {isOwner && <AgentsSection api={api} />}
         </div>
       )}
     </section>

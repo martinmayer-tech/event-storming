@@ -42,6 +42,8 @@ const DENIAL_MESSAGES: Record<DenialReason, string> = {
     "You do not have access to this canvas. Ask its owner to share it with you.",
   "invalid-token":
     "Your sign-in has expired. Reload the page to sign in again.",
+  "invalid-update":
+    "The server refused a change from this page. Reload the page to continue.",
   origin: "The sync server does not accept this web address.",
   unknown: "The sync server refused the connection.",
 };

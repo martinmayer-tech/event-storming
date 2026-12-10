@@ -307,4 +307,19 @@ describe("req-001 token refusal on the canvas page", () => {
     );
     session.destroy();
   });
+
+  it("req-004 AC-2: an invalid-update close replaces the canvas with a reload prompt", () => {
+    const { session, config } = openCanvas(async () => "token-a");
+    render(<CanvasPage canvasId="refused-canvas" session={session} />);
+    act(() => config.onAuthenticated?.({ scope: "read-write" }));
+    expect(screen.getByRole("button", { name: "Add sticky" })).toBeTruthy();
+
+    act(() => config.onClose?.({ event: { code: 1000, reason: "invalid-update" } }));
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "The server refused a change from this page. Reload the page to continue.",
+    );
+    expect(screen.queryByRole("button", { name: "Add sticky" })).toBeNull();
+    session.destroy();
+  });
 });

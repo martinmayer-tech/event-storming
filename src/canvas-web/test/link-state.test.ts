@@ -274,3 +274,35 @@ describe("req-001 token refusal and renewal", () => {
     expect(harness.provider.connect).not.toHaveBeenCalled();
   });
 });
+
+describe("req-004 final refusal of an update", () => {
+  // Quirk Q3: the provider rewrites a document close code to 1000, so only the reason counts.
+  function refuseUpdate(provider: StubProvider): void {
+    provider.config.onClose?.({ event: { code: 1000, reason: "invalid-update" } });
+  }
+
+  it("AC-2: an invalid-update close stops the provider and asks for a reload", () => {
+    const { session, provider } = track(connected());
+    refuseUpdate(provider);
+    expect(session.access).toEqual({ state: "denied", reason: "invalid-update" });
+    expect(provider.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-2: the session never reconnects after an invalid-update close", () => {
+    vi.useFakeTimers();
+    const { provider, target } = track(connected());
+    refuseUpdate(provider);
+    target.dispatchEvent(new Event("online"));
+    vi.advanceTimersByTime(HEARTBEAT_INTERVAL_MS * 3);
+    expect(provider.connect).not.toHaveBeenCalled();
+    expect(provider.authenticate).not.toHaveBeenCalled();
+    expect(provider.setAwarenessField).not.toHaveBeenCalled();
+  });
+
+  it("AC-2: an ordinary close keeps access and lets the provider reconnect", () => {
+    const { session, provider } = track(connected());
+    provider.config.onClose?.({ event: { code: 1000, reason: "" } });
+    expect(session.access).toEqual({ state: "granted", readOnly: false });
+    expect(provider.disconnect).not.toHaveBeenCalled();
+  });
+});

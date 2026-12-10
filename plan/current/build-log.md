@@ -95,3 +95,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-correction: the P1 impact scan missed storage.test.ts, which lists migrations by name. The agent added 003_agent_tokens and updated the plan. Avoidable. (2026-12-10T02:34:48Z)
 - Done: U2 (code, primary, medium, 2026-12-10T02:34:48Z)
 - Tests run: REQ-001: src/sync-server/test/agent-tokens.test.ts, storage.test.ts (sync-server suite 129 passed, 1 skipped) (2026-12-10T02:34:48Z)
+- Done: U7 (code, primary, medium, 2026-12-10T02:35:21Z)
+- Tests run: REQ-001, REQ-004: src/canvas-web/test/share-panel.test.tsx, link-state.test.ts, canvas-page.test.tsx, sync-link.test.ts (canvas-web suite 136 passed) (2026-12-10T02:35:21Z)
