@@ -68,6 +68,7 @@ The P0 spike found these facts:
 
 - A network failure returns the tool error `0 unreachable`.
 - The server reports the name `event-storming` to the MCP host.
+- The bin `event-storming-mcp` loads `tsx` and runs `src/main.ts`, as the sync server does. `board-model` exports TypeScript source, so a plain `tsc` build would not run under Node.
 
 ## Alternatives Considered
 

@@ -16,11 +16,11 @@ As an agent developer, I start the server with one command and wire it into an M
 
 ## Functional Requirements
 - Components: agent-mcp for the bin and component docs, docs for the setup page, e2e for the browser test.
-- `@event-storming/agent-mcp` declares the bin `event-storming-mcp`. It builds to `dist/` with `tsc`.
+- `@event-storming/agent-mcp` declares the bin `event-storming-mcp`. The bin runs `src/main.ts` through the `tsx` loader, with no build step.
 - The bin starts the stdio server with the env config of REQ-001. It writes no byte to stdout outside the MCP protocol.
 - `src/agent-mcp/component.yml` and `src/agent-mcp/docs/` describe the component, its tools, and its env vars.
 - `docs/agent-mcp.md` holds:
-  - the build and start commands
+  - the install and start commands
   - the three env vars, their defaults, and their patterns
   - an MCP host config example with the command, args, and env
   - each of the 8 tools with its input, its output, and an example

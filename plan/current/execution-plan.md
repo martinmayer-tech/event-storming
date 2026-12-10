@@ -89,7 +89,7 @@ flowchart LR
 | Output change: `docs/decisions-index.md` row for ADR-0022 | none found in the test folders. `docs-check.mjs` in `.github/workflows/ravintio.yml:133` checks the docs against `docs/manifest`. | none, P1 wrote it |
 | Output change: `docs/agent-mcp.md`, `docs/api-index.md`, `docs/component-registry.md`, `docs/architecture-overview.md`, `docs/dependency-graph.md` | none found in the test folders. `docs-check.mjs` reads each `docs/manifest/*.yml`. U5 adds `docs/manifest/agent-mcp.md.yml`. | U5 |
 | Path move | none found. The run moves no file. | none |
-| Workflow job or step edit | none. The e2e spec builds the bin in `beforeAll`, so `ci.yml` stays as it is. | none |
+| Workflow job or step edit | none. The bin runs the TypeScript source through `tsx`, so `ci.yml` stays as it is. | none |
 | New test file: agent-mcp Vitest files | `src/agent-mcp/vitest.config.ts` includes `test/**/*.test.ts`. Root `pnpm test` runs it through the package `test` script. | U1 to U5 |
 | New test file: `src/e2e/tests/agent-mcp.spec.ts` | `src/e2e/playwright.config.ts` sets `testDir: "tests"`. `pnpm test:e2e` in `ci.yml:67` picks it up. | U4 |
 | Diff reader | none. No unit reads a git diff. | none |
@@ -103,7 +103,7 @@ Read from `origin/main` at `698348d`.
 |------|-------------|------|
 | `src/agent-mcp/package.json` | new | U1 |
 | `src/agent-mcp/tsconfig.json` | new | U1 |
-| `src/agent-mcp/tsconfig.build.json` | new | U1 |
+| `src/agent-mcp/bin/event-storming-mcp.mjs` | new | U1 |
 | `src/agent-mcp/vitest.config.ts` | new | U1 |
 | `src/agent-mcp/src/config.ts` | new | U1 |
 | `src/agent-mcp/src/log.ts` | new | U1 |
@@ -151,8 +151,8 @@ Each test goes RED before its code goes GREEN. A test that pins behaviour the co
 
 ### U1 - Scaffold, config, API client, and sticky tools (agent-mcp, REQ-001 AC-1 to AC-3)
 
-- Scaffold `@event-storming/agent-mcp` at 0.8.0 with the bin `event-storming-mcp` pointing at `dist/main.js`.
-  - Scripts: `build` (`tsc -p tsconfig.build.json`), `start`, `typecheck`, `test`.
+- Scaffold `@event-storming/agent-mcp` at 0.8.0 with the bin `event-storming-mcp` pointing at `bin/event-storming-mcp.mjs`. The bin registers the `tsx` loader and imports `src/main.ts`, as the sync server runs under `tsx` (ADR-0022).
+  - Scripts: `start`, `typecheck`, `test`. `tsx` is a runtime dependency.
   - Dependencies: `@modelcontextprotocol/sdk` 1.32.2, `zod` 4.6.7, `ws` 8.23.2, workspace `board-model`.
   - Dev dependencies: `@types/ws` 8.18.2, `tsx`, workspace `sync-server`, `@hocuspocus/provider`, `yjs`.
   - U1 adds every dependency, so U2 and U3 leave `package.json` and the lockfile alone.
@@ -188,11 +188,11 @@ Each test goes RED before its code goes GREEN. A test that pins behaviour the co
 
 ### U4 - Bin and browser test (agent-mcp, e2e, REQ-004 AC-1, AC-3)
 
-- `bin.test.ts`: `beforeAll` runs the package build. An SDK `StdioClientTransport` starts `dist/main.js`.
+- `bin.test.ts`: an SDK `StdioClientTransport` starts `bin/event-storming-mcp.mjs` with `node`.
   - AC-1: name `event-storming`, version 0.8.0, exactly 8 tools with input schemas, and each stdout line parses as JSON-RPC.
   - Each input schema carries its limits, such as `maxLength: 500` (R-008). A sentinel token scan covers all 8 tools.
 - `src/e2e/package.json` gains `@modelcontextprotocol/sdk` 1.32.2 and workspace `agent-mcp` as dev dependencies.
-- `agent-mcp.spec.ts`: e2e reaches agent-mcp through its built bin. `beforeAll` runs `pnpm --filter @event-storming/agent-mcp run build`.
+- `agent-mcp.spec.ts`: e2e starts agent-mcp through its bin with `node`, over stdio.
   - The Playwright `webServer` already starts the sync server on port 1234 with memory storage, and Vite on port 5173.
   - The owner signs in through Keycloak on port 8080 and issues an editor token in the **Agents** section of the **Share** panel.
   - The spec starts the bin through `StdioClientTransport` with `EVENT_STORMING_URL=http://127.0.0.1:1234`, the canvas, and the token.
@@ -213,13 +213,13 @@ Each test goes RED before its code goes GREEN. A test that pins behaviour the co
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 | none | `src/agent-mcp/package.json`, `src/agent-mcp/tsconfig.json`, `src/agent-mcp/tsconfig.build.json`, `src/agent-mcp/vitest.config.ts`, `src/agent-mcp/src/config.ts`, `src/agent-mcp/src/log.ts`, `src/agent-mcp/src/apiClient.ts`, `src/agent-mcp/src/result.ts`, `src/agent-mcp/src/schemas.ts`, `src/agent-mcp/src/server.ts`, `src/agent-mcp/src/main.ts`, `src/agent-mcp/src/tools/stickies.ts`, `src/agent-mcp/src/tools/canvasFile.ts`, `src/agent-mcp/src/tools/changes.ts`, `src/agent-mcp/test/harness.ts`, `src/agent-mcp/test/config.test.ts`, `src/agent-mcp/test/api-client.test.ts`, `src/agent-mcp/test/sticky-tools.test.ts`, `eslint.config.js`, `pnpm-lock.yaml` | 1 | U2 and U3 build on its package, client, harness, and register stubs | pnpm-lock.yaml, node_modules |
+| U1 | none | `src/agent-mcp/package.json`, `src/agent-mcp/tsconfig.json`, `src/agent-mcp/bin/event-storming-mcp.mjs`, `src/agent-mcp/vitest.config.ts`, `src/agent-mcp/src/config.ts`, `src/agent-mcp/src/log.ts`, `src/agent-mcp/src/apiClient.ts`, `src/agent-mcp/src/result.ts`, `src/agent-mcp/src/schemas.ts`, `src/agent-mcp/src/server.ts`, `src/agent-mcp/src/main.ts`, `src/agent-mcp/src/tools/stickies.ts`, `src/agent-mcp/src/tools/canvasFile.ts`, `src/agent-mcp/src/tools/changes.ts`, `src/agent-mcp/test/harness.ts`, `src/agent-mcp/test/config.test.ts`, `src/agent-mcp/test/api-client.test.ts`, `src/agent-mcp/test/sticky-tools.test.ts`, `eslint.config.js`, `pnpm-lock.yaml` | 1 | U2 and U3 build on its package, client, harness, and register stubs | pnpm-lock.yaml, node_modules |
 | U2 | U1 | `src/agent-mcp/src/tools/canvasFile.ts`, `src/agent-mcp/test/canvas-file-tools.test.ts` | 2 | none | none |
 | U3 | U1 | `src/agent-mcp/src/changeFeed.ts`, `src/agent-mcp/src/tools/changes.ts`, `src/agent-mcp/test/change-feed.test.ts`, `src/agent-mcp/test/changes-tool.test.ts` | 2 | none | none |
-| U4 | U1, U2, U3 | `src/agent-mcp/test/bin.test.ts`, `src/e2e/package.json`, `src/e2e/tests/agent-mcp.spec.ts`, `pnpm-lock.yaml` | 3 | none | pnpm-lock.yaml, node_modules, build:src/agent-mcp/dist, port:1234, port:5173, port:8080 |
+| U4 | U1, U2, U3 | `src/agent-mcp/test/bin.test.ts`, `src/e2e/package.json`, `src/e2e/tests/agent-mcp.spec.ts`, `pnpm-lock.yaml` | 3 | none | pnpm-lock.yaml, node_modules, port:1234, port:5173, port:8080 |
 | U5 | U1, U2, U3 | `docs/agent-mcp.md`, `docs/manifest/agent-mcp.md.yml`, `docs/api-index.md`, `docs/component-registry.md`, `docs/architecture-overview.md`, `docs/dependency-graph.md`, `README.md`, `product.yml`, `src/agent-mcp/component.yml`, `src/agent-mcp/docs/*`, `src/e2e/component.yml`, `src/e2e/docs/test-coverage.md`, `src/e2e/docs/dependencies.md`, `src/agent-mcp/test/docs.test.ts` (living docs unit) | 3 | none | none |
 
-U2 and U3 write separate files. Their tests start sync servers on port 0, so they share no port. U1 owns `server.ts` and the register signatures, so neither U2 nor U3 edits it. U4 owns the second lockfile change and every build of `dist/`. U5 writes only docs, manifests, and one docs test.
+U2 and U3 write separate files. Their tests start sync servers on port 0, so they share no port. U1 owns `server.ts` and the register signatures, so neither U2 nor U3 edits it. U4 owns the second lockfile change. U5 writes only docs, manifests, and one docs test.
 
 ## Assumptions
 
@@ -227,7 +227,6 @@ U2 and U3 write separate files. Their tests start sync servers on port 0, so the
 |----|-----------|----------------|
 | A-001 | MCP hosts start the server as a child process with environment variables | A later row adds an HTTP transport |
 | A-002 | One canvas per process meets agent needs, as one token binds one canvas | A later row adds a canvas argument per tool |
-| A-003 | The `tsc` build in `dist/` runs under plain Node, though `board-model` exports TypeScript source | U1 bundles `dist/main.js` with esbuild, and U5 updates REQ-004, the design, and the component docs to match |
 
 ## Open Questions
 
