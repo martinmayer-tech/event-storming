@@ -12,6 +12,8 @@ An agent talks to the sync server on one port. The local address is `http://loca
 | Event stream | `ws://localhost:1234/api/v1/canvases/{canvasId}/events` | Receive each sticky change as JSON while people edit |
 | Yjs sync | `ws://localhost:1234/` | Join the canvas as a Yjs client, as the browser does. For JavaScript agents. |
 
+An agent in an MCP host can call these routes through the MCP server. [`agent-mcp.md`](agent-mcp.md) explains how to start and configure it.
+
 Each call needs a token. An agent uses an agent token. A person can use the same routes with an OpenID Connect access token from Keycloak.
 
 A canvas id matches `^[a-z0-9-]{1,64}$`. A sticky id and a token id are UUIDs.

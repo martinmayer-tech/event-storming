@@ -128,6 +128,20 @@ Programs and AI agents can read and edit a canvas. [`docs/agent-api.md`](docs/ag
 - The event stream at `/api/v1/canvases/{canvasId}/events` sends each sticky change as JSON, with the person or agent that made it.
 - The server checks every update from every writer against the canvas schema. A page whose change the server refuses asks for a reload.
 
+## MCP server
+
+Agents in an MCP host can use the canvas through tools instead of HTTP. [`docs/agent-mcp.md`](docs/agent-mcp.md) explains the set-up and every tool.
+
+```sh
+EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
+  node src/agent-mcp/bin/event-storming-mcp.mjs
+```
+
+- The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
+- `EVENT_STORMING_URL` defaults to `http://localhost:1234`. One process serves one canvas with one token.
+- The 8 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`.
+- Treat sticky text as untrusted input for the agent.
+
 ## Develop
 
 Use Node.js 22.12 or later and pnpm 10.
@@ -181,6 +195,7 @@ Both suites seed 2,000 stickies, then pan and zoom with real input. Each command
 | `src/sync-server` | Hocuspocus sync server, sharing API, and agent API |
 | `src/canvas-web` | React and PixiJS canvas page |
 | `src/e2e` | Playwright end-to-end tests and performance suites |
+| `src/agent-mcp` | MCP server over stdio for agents |
 
 Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.md`.
 

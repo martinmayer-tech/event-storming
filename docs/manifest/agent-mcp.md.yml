@@ -1,0 +1,27 @@
+doc: docs/agent-mcp.md
+type: reference
+scope: "Explains to agent developers how to install, start, and configure the MCP server, wire it into an MCP host, and call each of its tools."
+out_of_scope:
+  - "Agent API routes, error codes, and the event stream protocol belong in docs/agent-api.md."
+  - "Full request and response schemas belong in src/sync-server/docs/openapi.yaml."
+  - "Decision rationale belongs in docs/adr/."
+  - "Server internals belong in src/agent-mcp/docs/."
+  - "History and plans belong in plan/."
+sections:
+  - "Overview"
+  - "Install and start"
+  - "Configuration"
+  - "MCP host config"
+  - "Tools"
+  - "Errors"
+  - "Change feed"
+  - "Logs"
+  - "Security"
+limits:
+  words: 2500
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/agent-mcp/src/**"
+  - "src/agent-mcp/bin/*"
+  - "src/agent-mcp/package.json"

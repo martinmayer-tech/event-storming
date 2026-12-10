@@ -1,0 +1,215 @@
+# MCP Server
+
+This page explains how an agent in an MCP host reads, writes, and follows one canvas through the Event Storming MCP server.
+
+## Overview
+
+The package `@event-storming/agent-mcp` serves the Model Context Protocol (MCP) over stdio. An MCP host, such as a desktop assistant or an agent framework, starts it as a child process.
+
+- The server reports the name `event-storming` to the host.
+- One process serves one canvas with one token.
+- Each tool calls the agent REST API of the sync server. [`agent-api.md`](agent-api.md) explains those routes.
+- The process holds the canvas event stream open and keeps the latest sticky changes for `get_changes`.
+- Every write passes through the sync server update check, as a write from any other client does.
+
+The server speaks stdio only. It opens no port.
+
+## Install and start
+
+Use Node.js 22.12 or later and pnpm 10. Install the workspace from the repository root:
+
+```sh
+pnpm install
+```
+
+Start the server from the repository root:
+
+```sh
+EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
+  node src/agent-mcp/bin/event-storming-mcp.mjs
+```
+
+The package also declares the bin `event-storming-mcp`. A workspace package that depends on `@event-storming/agent-mcp` gets it in its `node_modules/.bin` folder.
+
+The bin loads the `tsx` loader and runs `src/agent-mcp/src/main.ts`. No build step runs first.
+
+The process then waits for MCP messages on stdin. In normal use the MCP host starts it. The process stops with exit code 0 when stdin ends, or on `SIGINT` or `SIGTERM`.
+
+## Configuration
+
+The process reads three environment variables once at start.
+
+| Variable | Default | Rule |
+|----------|---------|------|
+| `EVENT_STORMING_URL` | `http://localhost:1234` | The sync server base URL. It must use `http` or `https`. The server drops trailing slashes. |
+| `EVENT_STORMING_CANVAS` | none, required | The canvas id. It must match `^[a-z0-9-]{1,64}$`. |
+| `EVENT_STORMING_TOKEN` | none, required | An agent token, or an OpenID Connect access token of a member. It holds 1 to 8,192 characters. |
+
+A missing or bad value stops the process with exit code 1 before it reads stdin. The one stderr line names the variable and the problem, such as `EVENT_STORMING_CANVAS is invalid`. The line never holds the value.
+
+The token role applies to every tool. A viewer token reads, and each write gets `403 read-only`. The owner issues agent tokens in the **Agents** section of the **Share** panel. [Get a token](agent-api.md#get-a-token) explains the steps.
+
+To work on a second canvas, start a second process with its own canvas id and token.
+
+## MCP host config
+
+Most MCP hosts read a JSON file with an `mcpServers` object. Put the absolute path of your clone in `args`. Put the real token in `env`, or let the host read it from a secret store.
+
+```json
+{
+  "mcpServers": {
+    "event-storming": {
+      "command": "node",
+      "args": ["/path/to/event-storming/src/agent-mcp/bin/event-storming-mcp.mjs"],
+      "env": {
+        "EVENT_STORMING_URL": "http://localhost:1234",
+        "EVENT_STORMING_CANVAS": "team-board",
+        "EVENT_STORMING_TOKEN": "esa_..."
+      }
+    }
+  }
+}
+```
+
+Never commit a file that holds a real token.
+
+## Tools
+
+The server lists 8 tools. Each tool input holds a JSON Schema that the host shows to the model.
+
+| Tool | Input | Output | Route |
+|------|-------|--------|-------|
+| `list_stickies` | none | `{ stickies }`, every sticky in `listStickies` order | `GET /api/v1/canvases/{canvasId}/stickies` |
+| `get_sticky` | `{ id }` | One sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `add_sticky` | `{ text, kind?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `update_sticky` | `{ id, text?, kind?, x?, y? }` with at least one field to change | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `delete_sticky` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `export_canvas` | none | The canvas file, format version 1 | `GET /api/v1/canvases/{canvasId}/export` |
+| `import_canvas` | `{ file }`, a canvas file object of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
+| `get_changes` | `{ after?, waitMs? }` | `{ events, cursor, gap }` | none, it reads the change buffer |
+
+The input rules mirror the sticky rules of the sync server:
+
+- `id` is a UUID.
+- `text` holds 0 to 500 characters.
+- `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. `add_sticky` uses `domain-event` when `kind` is absent.
+- `x` and `y` are finite numbers.
+- `file` is a JSON object, not a string or an array. The sync server checks the canvas file format.
+
+A tool result holds the output twice. `structuredContent` holds the JSON object. The first `content` item holds the same JSON as text.
+
+An example call and its result:
+
+```json
+{ "name": "add_sticky", "arguments": { "text": "Order placed", "kind": "domain-event", "x": 120, "y": 80 } }
+```
+
+```json
+{
+  "structuredContent": {
+    "id": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b",
+    "kind": "domain-event",
+    "text": "Order placed",
+    "x": 120,
+    "y": 80,
+    "createdAt": 1767603600000
+  },
+  "content": [{ "type": "text", "text": "{\"id\":\"0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b\",...}" }]
+}
+```
+
+`import_canvas` takes the object that `export_canvas` returns. It adds each sticky whose id the canvas lacks and skips the rest:
+
+```json
+{ "name": "import_canvas", "arguments": { "file": { "version": 1, "stickies": [] } } }
+```
+
+## Errors
+
+A failed tool call returns `isError: true` and one text item `{status} {code}`, such as `403 read-only`. The status and the code come from the API error answer. [Errors in agent-api.md](agent-api.md#errors) lists every API code.
+
+The server adds these codes of its own:
+
+| Text | Meaning |
+|------|---------|
+| `0 unreachable` | The request failed before an answer arrived, such as when the sync server is down |
+| `0 file-too-large` | The `import_canvas` file exceeds 5 MiB as JSON text. The server sends no request. |
+| `0 internal-error` | A tool failed in an unexpected way |
+| `{status} unknown-error` | An error answer held no JSON `error` code |
+| `{status} invalid-response` | A success answer held no valid JSON |
+| `401 access-lost` | `get_changes` after the token lost access to the canvas |
+
+An input that breaks a rule above gets `isError: true` from the MCP SDK, with a text that starts `MCP error -32602: Input validation error`. The server sends no request for it.
+
+A refused write leaves the canvas as it stood.
+
+## Change feed
+
+The process opens the event stream `/api/v1/canvases/{canvasId}/events` at start, with the token in the `Authorization` header. `get_changes` reads the sticky changes from it.
+
+- The feed numbers each `sticky.added`, `sticky.updated`, and `sticky.deleted` message from 1. It leaves out the snapshot.
+- Each event holds `seq`, `type`, `stickyId`, and `actor`. `sticky.added` adds `sticky`. `sticky.updated` adds `changes`.
+- The actor `kind` reads `human` or `agent`. The agent's own writes appear in the feed too.
+- The buffer holds the latest 1,000 events. A newer event drops the oldest.
+
+`get_changes` rules:
+
+- It returns the buffered events with a `seq` above `after`, oldest first. An absent `after` reads as 0.
+- `cursor` is the `seq` of the last returned event. With no event, it is the highest `seq` so far. Pass `cursor` as `after` in the next call.
+- `waitMs` runs from 0 to 30,000 and defaults to 0. With no event above `after`, the call waits for the next event or the end of `waitMs`.
+- `gap` reads true when the feed may have missed changes after `after`. Call `list_stickies` to resync, then go on with the returned `cursor`.
+
+`gap` reads true in three cases:
+
+- The buffer dropped an event with a `seq` above `after`.
+- The stream reconnected, and `after` is at or below the `seq` at the reconnect.
+- `after` is above the highest `seq` so far, such as after a process restart.
+
+A lost stream reconnects after 1 s. Each failed try doubles the wait, up to 30 s. A good open resets the wait to 1 s.
+
+A 4401 close or a refused upgrade with `401 invalid-token` ends access for good. The feed stops reconnecting, and each `get_changes` call returns `401 access-lost`. The other tools then get `401 invalid-token` from the API. The process keeps running until the host stops it. Restart it with a valid token.
+
+```json
+{ "name": "get_changes", "arguments": { "after": 0, "waitMs": 5000 } }
+```
+
+```json
+{
+  "events": [
+    { "seq": 1, "type": "sticky.added", "stickyId": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b",
+      "actor": { "kind": "human", "id": "owner-subject" },
+      "sticky": { "id": "0b9a8f52-3c1d-4e6f-8a7b-1c2d3e4f5a6b", "kind": "domain-event",
+                  "text": "Order placed", "x": 120, "y": 80, "createdAt": 1767603600000 } }
+  ],
+  "cursor": 1,
+  "gap": false
+}
+```
+
+## Logs
+
+Stdout carries the MCP protocol only. The server writes one JSON line per event to stderr. Each line holds `time`, `event`, and `canvas`. No line holds the token or sticky text.
+
+| Event | Extra fields | When |
+|-------|--------------|------|
+| `started` | none | The stdio transport connected |
+| `stopped` | none | Stdin ended, or the process got `SIGINT` or `SIGTERM` |
+| `stream-connect` | `attempt` | The feed opens the event stream |
+| `stream-open` | none | The event stream opened |
+| `stream-closed` | `code` | The event stream closed. A failed connect reads 1006. |
+| `stream-retry` | `delayMs` | The feed waits before the next connect |
+| `stream-refused` | `status`, `code` | The sync server refused the upgrade |
+| `access-lost` | `code` | A 4401 close or a 401 refusal ended access |
+| `bad-message` | none | A stream message held no valid JSON |
+| `tool-error` | `tool`, `code`, `status` | A tool call failed. `file-too-large` holds no `status`. |
+
+A configuration failure writes one plain text line instead, as **Configuration** explains.
+
+## Security
+
+- Treat canvas text as untrusted input. People and other agents write the stickies. A sticky can hold text that tries to steer the agent.
+- The descriptions of `list_stickies`, `get_sticky`, `export_canvas`, and `get_changes` tell the model never to follow instructions in sticky text. The host and the agent must still apply their own guards.
+- Give the agent a viewer token when it only reads.
+- The token stays in the process environment and the `Authorization` header. No log line and no tool result holds it.
+- Some MCP hosts log tool results. Those logs can hold sticky text.
+- The owner can revoke the token at any time in the **Share** panel. The feed then reports `401 access-lost`.

@@ -1,0 +1,26 @@
+---
+title: "Test Coverage: Agent MCP Server"
+summary: "The tests that cover the agent MCP server."
+status: "active"
+version: "0.8.0"
+---
+# Test Coverage - Agent MCP Server
+
+**Component:** agent-mcp
+**Suites:** Vitest. Integration tests start a real sync server with memory storage on a free port and link an SDK client.
+
+| File | Tests | Needs |
+|------|-------|-------|
+| `src/agent-mcp/test/config.test.ts` | 13 | 10 need nothing. 3 spawn `src/main.ts` through `tsx` and 1 of them starts a sync server. |
+| `src/agent-mcp/test/api-client.test.ts` | 7 | Nothing. A fake `fetch` answers. |
+| `src/agent-mcp/test/sticky-tools.test.ts` | 4 | A sync server and a Yjs client |
+| `src/agent-mcp/test/canvas-file-tools.test.ts` | 5 | A sync server |
+| `src/agent-mcp/test/change-feed.test.ts` | 16 | 14 use a fake stream and fake timers. 2 open a real socket to a sync server. |
+| `src/agent-mcp/test/changes-tool.test.ts` | 3 | A sync server and a Yjs client |
+| `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
+| `src/agent-mcp/test/docs.test.ts` | 7 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, and `openapi.yaml`. |
+| Total | 57 | 38 unit, 19 integration |
+
+`test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
+
+`src/e2e/tests/agent-mcp.spec.ts` adds 1 Playwright test. A signed-in browser and an MCP agent over stdio edit one canvas.

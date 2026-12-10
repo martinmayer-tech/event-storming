@@ -1,0 +1,113 @@
+---
+title: "Interface Contract: Agent MCP Server"
+summary: "The process, environment, MCP tool, error, change feed, and log interfaces of the agent MCP server."
+status: "active"
+version: "0.8.0"
+---
+# Interface Contract - Agent MCP Server
+
+**Component:** agent-mcp
+**Package:** `@event-storming/agent-mcp`
+**API spec:** none. The tools call routes of `src/sync-server/docs/openapi.yaml`.
+
+## Process
+
+| Interface | Detail |
+|-----------|--------|
+| Bin | `event-storming-mcp`, at `bin/event-storming-mcp.mjs`. It registers the `tsx` loader and imports `src/main.ts`. |
+| Package script | `start` runs `tsx src/main.ts` |
+| Stdin and stdout | MCP JSON-RPC through `StdioServerTransport`. Nothing else writes to stdout. |
+| Stderr | One JSON log line per event. A configuration failure writes one plain text line. |
+| Exit codes | 1 on a configuration failure. 0 after stdin ends, or on `SIGINT` or `SIGTERM`. |
+| Package export | `.` exports `src/server.ts`: `createMcpServer`, `SERVER_NAME`, `SERVER_VERSION`, and the `ToolContext` type |
+
+## Environment
+
+| Variable | Default | Rule |
+|----------|---------|------|
+| `EVENT_STORMING_URL` | `http://localhost:1234` | An `http` or `https` URL. `parseConfig` drops trailing slashes. |
+| `EVENT_STORMING_CANVAS` | none, required | Matches `^[a-z0-9-]{1,64}$` |
+| `EVENT_STORMING_TOKEN` | none, required | 1 to 8,192 characters. An empty value counts as missing. |
+
+A failure message reads `{variable} is missing` or `{variable} is invalid`. It never holds the value.
+
+## Tools
+
+| Tool | Input | Output | Route |
+|------|-------|--------|-------|
+| `list_stickies` | none | `{ stickies }` | `GET /api/v1/canvases/{canvasId}/stickies` |
+| `get_sticky` | `{ id }` | the sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `add_sticky` | `{ text, kind?, x, y }` | the stored sticky | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `update_sticky` | `{ id, text?, kind?, x?, y? }`, at least one of the four | the sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `delete_sticky` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `export_canvas` | none | the canvas file | `GET /api/v1/canvases/{canvasId}/export` |
+| `import_canvas` | `{ file }`, a JSON object of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
+| `get_changes` | `{ after?, waitMs? }` | `{ events, cursor, gap }` | none, the change buffer |
+
+Input schemas in `src/schemas.ts`:
+
+- `id` matches the UUID pattern, case-insensitive.
+- `text` holds 0 to `MAX_STICKY_TEXT_LENGTH` (500) characters.
+- `kind` is one of `STICKY_KINDS` from `board-model`.
+- `x` and `y` are finite numbers.
+- `after` is an integer of 0 or more. `waitMs` is an integer from 0 to 30,000.
+
+A success result holds `structuredContent` with the JSON object and one text item with the same JSON.
+
+## Errors
+
+`runTool` in `src/result.ts` turns a failure into `isError: true` with one text item `{status} {code}`.
+
+| Text | Source |
+|------|--------|
+| `{status} {code}` | The `error` field of an API error answer, such as `403 read-only` |
+| `{status} unknown-error` | An error answer with no JSON `error` string |
+| `{status} invalid-response` | A success answer that holds no valid JSON |
+| `0 unreachable` | `fetch` threw before an answer arrived |
+| `0 file-too-large` | `import_canvas` with a file over 5 MiB as JSON text. No request goes out. |
+| `0 internal-error` | Any other exception in a tool |
+| `401 access-lost` | `get_changes` after a 4401 close or a 401 `invalid-token` refusal |
+
+The MCP SDK checks each input against its schema before the tool runs. A bad input gets `isError: true` with the SDK text `MCP error -32602: Input validation error: ...`, and no request goes out.
+
+## Change feed
+
+`src/changeFeed.ts` opens `/api/v1/canvases/{canvasId}/events` through `ws`. It swaps `http` for `ws` in the URL and sends the token in the `Authorization` header.
+
+| Rule | Value |
+|------|-------|
+| Kept message types | `sticky.added`, `sticky.updated`, `sticky.deleted`. The feed drops the snapshot, `pong`, and unknown types. |
+| Sequence | From 1, across reconnects, for the life of the process |
+| Buffer | `MAX_BUFFERED_EVENTS` = 1,000. A newer event drops the oldest. |
+| Cursor | The `seq` of the last returned event, or the highest `seq` when none returns |
+| `gap` | True when the buffer dropped a `seq` above `after`, a reconnect happened at a `seq` at or above `after`, or `after` exceeds the highest `seq` |
+| Wait | Up to `waitMs`, capped at `MAX_WAIT_MS` = 30,000. The next event, access loss, or `close` ends the wait. |
+| Backoff | 1 s, doubling to 30 s. A good open resets it. |
+| Access loss | A 4401 close, or a refused upgrade with 401 `invalid-token`. The feed stops reconnecting. |
+
+## Logs
+
+Each stderr line holds `time`, `event`, and `canvas`.
+
+| Event | Extra fields |
+|-------|--------------|
+| `started` | none |
+| `stopped` | none |
+| `stream-connect` | `attempt` |
+| `stream-open` | none |
+| `stream-closed` | `code` |
+| `stream-retry` | `delayMs` |
+| `stream-refused` | `status`, `code` |
+| `access-lost` | `code` |
+| `bad-message` | none |
+| `tool-error` | `tool`, `code`, and `status` apart from `file-too-large` |
+
+## Module interface
+
+| Export | File | Use |
+|--------|------|-----|
+| `parseConfig`, `ConfigError`, `DEFAULT_URL` | `src/config.ts` | Reads the three variables |
+| `createApiClient`, `ApiError` | `src/apiClient.ts` | Calls `/api/v1/canvases/{canvas}` routes with the bearer token |
+| `createStderrLogger` | `src/log.ts` | Writes JSON log lines to stderr |
+| `createChangeFeed`, `eventStreamUrl` | `src/changeFeed.ts` | The change buffer behind `get_changes` |
+| `createMcpServer` | `src/server.ts` | Builds the server with every tool. `close()` runs each disposer, then closes the server. |
