@@ -1,0 +1,193 @@
+import { spawn } from "node:child_process";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ConfigError, parseConfig } from "../src/config";
+import {
+  childEnv,
+  MAIN_PATH,
+  PACKAGE_DIR,
+  RecordingStdioTransport,
+  resultText,
+  startHarness,
+  type Harness,
+} from "./harness";
+
+const TOKEN = "esa_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ";
+const UNKNOWN_STICKY = "00000000-0000-4000-8000-000000000000";
+
+function configError(env: Record<string, string | undefined>): ConfigError {
+  try {
+    parseConfig(env);
+  } catch (error) {
+    if (error instanceof ConfigError) return error;
+    throw error;
+  }
+  throw new Error("parseConfig accepted the env");
+}
+
+/** Counts how often `needle` occurs in `haystack`. */
+function occurrences(haystack: string, needle: string): number {
+  return haystack.split(needle).length - 1;
+}
+
+interface Exit {
+  code: number | null;
+  stderr: string;
+  stdout: string;
+  elapsedMs: number;
+}
+
+function runMain(env: Record<string, string>): Promise<Exit> {
+  const started = Date.now();
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["--import", "tsx", MAIN_PATH], {
+      cwd: PACKAGE_DIR,
+      env: childEnv(env),
+      stdio: "pipe",
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, stderr, stdout, elapsedMs: Date.now() - started }));
+    // The process must stop before it reads stdin, so stdin stays open here.
+  });
+}
+
+describe("req-001-mcp-sticky-tools: config", () => {
+  it("reads the three variables and defaults the URL to http://localhost:1234", () => {
+    expect(parseConfig({ EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: TOKEN })).toEqual({
+      url: "http://localhost:1234",
+      canvas: "team-board",
+      token: TOKEN,
+    });
+    expect(
+      parseConfig({
+        EVENT_STORMING_URL: "https://es.example.com/",
+        EVENT_STORMING_CANVAS: "a",
+        EVENT_STORMING_TOKEN: "t",
+      }).url,
+    ).toBe("https://es.example.com");
+  });
+
+  it.each([
+    [{ EVENT_STORMING_CANVAS: "team-board" }, "EVENT_STORMING_TOKEN is missing"],
+    [{ EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: "" }, "EVENT_STORMING_TOKEN is missing"],
+    [
+      { EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: "x".repeat(8193) },
+      "EVENT_STORMING_TOKEN is invalid",
+    ],
+    [{ EVENT_STORMING_TOKEN: TOKEN }, "EVENT_STORMING_CANVAS is missing"],
+    [{ EVENT_STORMING_CANVAS: "Bad_Id", EVENT_STORMING_TOKEN: TOKEN }, "EVENT_STORMING_CANVAS is invalid"],
+    [{ EVENT_STORMING_CANVAS: "a".repeat(65), EVENT_STORMING_TOKEN: TOKEN }, "EVENT_STORMING_CANVAS is invalid"],
+    [
+      { EVENT_STORMING_URL: "ftp://example.com", EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: TOKEN },
+      "EVENT_STORMING_URL is invalid",
+    ],
+    [
+      { EVENT_STORMING_URL: "not a url", EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: TOKEN },
+      "EVENT_STORMING_URL is invalid",
+    ],
+  ])("refuses %j with a message that names the variable only", (env, message) => {
+    const error = configError(env);
+    expect(error.message).toBe(message);
+    for (const value of Object.values(env)) {
+      if (value && value.length > 0) expect(error.message).not.toContain(value);
+    }
+  });
+
+  it("accepts a token of 8,192 characters", () => {
+    const token = "x".repeat(8192);
+    expect(parseConfig({ EVENT_STORMING_CANVAS: "a", EVENT_STORMING_TOKEN: token }).token).toBe(token);
+  });
+});
+
+describe("req-001-mcp-sticky-tools: AC-3 config errors stop the start and the token never leaks", () => {
+  let h: Harness;
+
+  beforeAll(async () => {
+    h = await startHarness();
+  });
+
+  afterAll(async () => {
+    await h?.stop();
+  });
+
+  it("AC-3: a missing token exits with code 1 within 2 s and stderr names the variable", async () => {
+    const exit = await runMain({ EVENT_STORMING_CANVAS: "team-board" });
+    expect(exit.code).toBe(1);
+    expect(exit.elapsedMs).toBeLessThan(2000);
+    expect(exit.stderr).toBe("EVENT_STORMING_TOKEN is missing\n");
+    expect(exit.stdout).toBe("");
+  });
+
+  it("AC-3: a bad canvas exits with code 1 within 2 s and stderr names the variable, not the value", async () => {
+    const exit = await runMain({ EVENT_STORMING_CANVAS: "Bad_Id", EVENT_STORMING_TOKEN: TOKEN });
+    expect(exit.code).toBe(1);
+    expect(exit.elapsedMs).toBeLessThan(2000);
+    expect(exit.stderr).toBe("EVENT_STORMING_CANVAS is invalid\n");
+    expect(exit.stderr).not.toContain("Bad_Id");
+    expect(exit.stderr).not.toContain(TOKEN);
+    expect(exit.stdout).toBe("");
+  });
+
+  it("AC-3: stdout, stderr, and every tool result hold the token 0 times over every sticky tool", async () => {
+    const canvas = h.fresh("sentinel");
+    await h.claim(canvas);
+    // The sentinel is a real editor token, so calls succeed as well as fail.
+    const sentinel = await h.issue(canvas, "editor");
+    const results: CallToolResult[] = [];
+    const transports: RecordingStdioTransport[] = [];
+
+    async function session(url: string, run: (call: (name: string, args?: object) => Promise<CallToolResult>) => Promise<void>) {
+      const transport = new RecordingStdioTransport(process.execPath, ["--import", "tsx", MAIN_PATH], childEnv({
+        EVENT_STORMING_URL: url,
+        EVENT_STORMING_CANVAS: canvas,
+        EVENT_STORMING_TOKEN: sentinel,
+      }));
+      transports.push(transport);
+      const client = new Client({ name: "sentinel-scan", version: "0.0.0" });
+      await client.connect(transport);
+      const call = async (name: string, args: object = {}) => {
+        const result = (await client.callTool({ name, arguments: { ...args } })) as CallToolResult;
+        results.push(result);
+        return result;
+      };
+      await run(call);
+      await client.close();
+    }
+
+    await session(h.baseUrl, async (call) => {
+      const added = await call("add_sticky", { text: "Order placed", x: 1, y: 2 });
+      expect(added.isError).toBeFalsy();
+      const id = (added.structuredContent as { id: string }).id;
+      expect((await call("list_stickies")).isError).toBeFalsy();
+      expect((await call("get_sticky", { id })).isError).toBeFalsy();
+      expect((await call("update_sticky", { id, x: 5 })).isError).toBeFalsy();
+      expect((await call("delete_sticky", { id })).isError).toBeFalsy();
+      expect(resultText(await call("get_sticky", { id }))).toBe("404 sticky-not-found");
+      expect(resultText(await call("delete_sticky", { id: UNKNOWN_STICKY }))).toBe("404 sticky-not-found");
+      expect((await call("update_sticky", { id })).isError).toBe(true);
+      expect((await call("add_sticky", { text: "x".repeat(501), x: 0, y: 0 })).isError).toBe(true);
+    });
+    // A closed port gives the network failure.
+    await session("http://127.0.0.1:1", async (call) => {
+      expect(resultText(await call("list_stickies"))).toBe("0 unreachable");
+      expect(resultText(await call("add_sticky", { text: "a", x: 0, y: 0 }))).toBe("0 unreachable");
+    });
+
+    expect(results).toHaveLength(11);
+    for (const transport of transports) {
+      expect(transport.badLines).toEqual([]);
+      expect(transport.stdout.length).toBeGreaterThan(0);
+      expect(occurrences(transport.stdout, sentinel)).toBe(0);
+      expect(occurrences(transport.stderr, sentinel)).toBe(0);
+    }
+    expect(occurrences(JSON.stringify(results), sentinel)).toBe(0);
+    // The failures reached the log, which names the canvas and the code.
+    expect(transports[0]?.stderr).toContain("sticky-not-found");
+    expect(transports[0]?.stderr).toContain(canvas);
+  });
+});

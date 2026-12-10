@@ -84,3 +84,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Batch 1 dispatched: U1 alone, because U2 and U3 build on its package and server (2026-12-10T04:32:34Z)
+- RED: U1 (2026-12-10T04:35:32Z)
+- GREEN: U1 (2026-12-10T04:36:50Z)
+- Done: U1 (code, primary, medium, 2026-12-10T04:37:52Z)
+- Tests run: REQ-001: config.test.ts, api-client.test.ts, sticky-tools.test.ts, 24 passed (2026-12-10T04:37:52Z)
+- Deviation: U1 adds the client error codes unknown-error, invalid-response, and internal-error. ADR-0022 records them (2026-12-10T04:37:52Z)

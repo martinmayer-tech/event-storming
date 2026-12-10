@@ -1,0 +1,30 @@
+{
+  "name": "@event-storming/agent-mcp",
+  "version": "0.8.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "event-storming-mcp": "./bin/event-storming-mcp.mjs"
+  },
+  "exports": {
+    ".": "./src/server.ts"
+  },
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@event-storming/board-model": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "tsx": "^4.23.15",
+    "ws": "8.23.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@event-storming/sync-server": "workspace:*",
+    "@hocuspocus/provider": "^4.10.0",
+    "@types/ws": "8.18.2",
+    "yjs": "^13.6.33"
+  }
+}

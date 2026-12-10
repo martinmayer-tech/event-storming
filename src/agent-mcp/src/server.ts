@@ -1,0 +1,46 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import packageJson from "../package.json" with { type: "json" };
+import type { ApiClient } from "./apiClient";
+import type { Config } from "./config";
+import type { Logger } from "./log";
+import { registerCanvasFileTools } from "./tools/canvasFile";
+import { registerChangeTools } from "./tools/changes";
+import { registerStickyTools } from "./tools/stickies";
+
+export const SERVER_NAME = "event-storming";
+export const SERVER_VERSION: string = packageJson.version;
+
+/** What every register function receives. */
+export interface ToolContext {
+  config: Config;
+  client: ApiClient;
+  log: Logger;
+}
+
+/** Releases what a register function holds, such as a socket or a timer. */
+export type Disposer = () => void | Promise<void>;
+
+export type RegisterTools = (server: McpServer, ctx: ToolContext) => Disposer;
+
+export interface AgentMcpServer {
+  server: McpServer;
+  /** Runs every disposer, then closes the MCP server. */
+  close: () => Promise<void>;
+}
+
+/** Builds the MCP server for one canvas with every tool registered. */
+export function createMcpServer(ctx: ToolContext): AgentMcpServer {
+  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
+  const disposers = [
+    registerStickyTools(server, ctx),
+    registerCanvasFileTools(server, ctx),
+    registerChangeTools(server, ctx),
+  ];
+  return {
+    server,
+    async close() {
+      for (const dispose of disposers) await dispose();
+      await server.close();
+    },
+  };
+}
