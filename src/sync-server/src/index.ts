@@ -15,6 +15,13 @@ import { createApiHandler, createCallerResolver, type CallerResolver } from "./a
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createCanvasApiHandler } from "./canvasApi";
 import { createEventStreams, scheduleExpiry } from "./events";
+import {
+  createHistoryRecorder,
+  createMemoryHistoryStore,
+  createPostgresHistoryStore,
+  type HistoryEntry,
+  type HistoryStore,
+} from "./history";
 import { createPresenceRegistry, personName, presenceActorOf, type PresenceEntry } from "./presence";
 import { createPostgresStorage } from "./storage";
 import { createUpdateCheck } from "./updateCheck";
@@ -54,6 +61,14 @@ export {
   type RestContext,
 } from "./canvasApi";
 export {
+  createHistoryRecorder,
+  createMemoryHistoryStore,
+  createPostgresHistoryStore,
+  type HistoryEntry,
+  type HistoryPage,
+  type HistoryStore,
+} from "./history";
+export {
   createTokenVerifier,
   InvalidTokenError,
   type TokenVerifier,
@@ -81,6 +96,8 @@ export interface SyncServerOptions {
   accessStore?: AccessStore;
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
   agentTokenStore?: AgentTokenStore;
+  /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
+  historyStore?: HistoryStore;
 }
 
 /** Hears every closeConnections call, such as a token revocation or a member removal. */
@@ -203,6 +220,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     (storage
       ? createPostgresAgentTokenStore({ pool: storage.pool, log })
       : createMemoryAgentTokenStore({ log }));
+  const historyStore =
+    options.historyStore ??
+    (storage ? createPostgresHistoryStore({ pool: storage.pool }) : createMemoryHistoryStore());
   const resolveCaller = createCallerResolver({ verifier, agentTokens, log });
 
   const tracked = new Set<TrackedConnection>();
@@ -222,6 +242,20 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       }
     },
   });
+
+  /** The stateless history push (ADR-0023). It goes to each connection of the canvas. */
+  const historyRecorder = createHistoryRecorder({
+    store: historyStore,
+    log,
+    onEntry(canvasId, entry: HistoryEntry) {
+      const payload = JSON.stringify({ type: "history", entry });
+      for (const target of tracked) {
+        if (target.canvasId === canvasId) target.connection.sendStateless(payload);
+      }
+    },
+  });
+  /** The detach function of each loaded document's history observer. */
+  const detachHistory = new Map<string, () => void>();
 
   function release(entry: TrackedConnection): void {
     clearTimeout(entry.timer);
@@ -288,6 +322,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       openDirectConnection: (canvasId, context) =>
         server.hocuspocus.openDirectConnection(canvasId, context),
       onCall: (canvasId, caller) => presence.touch(canvasId, presenceActorOf(caller)),
+      listPresence: (canvasId) => presence.list(canvasId),
+      historyStore,
       log,
     }),
     // The sharing API under /api (REQ-004, ADR-0015).
@@ -439,8 +475,17 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         connection.sendStateless(presencePush(presence.list(documentName)));
       }
     },
-    afterLoadDocument: (data) => updateCheck.afterLoadDocument(data),
-    afterUnloadDocument: (data) => updateCheck.afterUnloadDocument(data),
+    async afterLoadDocument(data) {
+      await updateCheck.afterLoadDocument(data);
+      // The recorder observes every loaded canvas, with or without an event stream (ADR-0023).
+      detachHistory.get(data.documentName)?.();
+      detachHistory.set(data.documentName, historyRecorder.attach(data.documentName, data.document));
+    },
+    async afterUnloadDocument(data) {
+      detachHistory.get(data.documentName)?.();
+      detachHistory.delete(data.documentName);
+      await updateCheck.afterUnloadDocument(data);
+    },
     beforeSync: (data) => updateCheck.beforeSync(data),
     async onDisconnect({ documentName, socketId }) {
       log({ event: "disconnected", canvasId: documentName, socketId });
@@ -484,6 +529,10 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       presence.stop();
       // destroy() stores every loaded document, so close the pool afterwards.
       await server.destroy();
+      for (const detach of detachHistory.values()) detach();
+      detachHistory.clear();
+      // Let queued history writes settle before the pool closes.
+      await historyRecorder.idle();
       await storage?.stop();
     },
   };

@@ -12,6 +12,7 @@ sections:
   - "Token routes"
   - "Use the token"
   - "Sticky routes"
+  - "Presence and history routes"
   - "Routes for people only"
   - "Errors"
   - "Event stream"

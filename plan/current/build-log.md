@@ -104,3 +104,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001, REQ-002: src/canvas-web/test/presence-list.test.tsx, src/canvas-web/test/history-panel.test.tsx (2026-12-10T05:44:26Z)
 - Deviation: the agent wired the history API in main.tsx, a file outside the U4 Writes list (2026-12-10T05:44:30Z)
 - Deviation: the presence list takes the REQ-001 name People on this canvas, and the plan now matches (2026-12-10T05:44:30Z)
+- Done: U3 (code, primary, medium, 2026-12-10T05:45:15Z)
+- Tests run: REQ-004, REQ-003: src/sync-server/test/presence-history-api.test.ts, src/sync-server/test/history-wiring.test.ts (2026-12-10T05:45:15Z)
+- Deviation: REQ-004 now names the 403 code forbidden, as openapi.yaml and GET /stickies do (2026-12-10T05:45:15Z)

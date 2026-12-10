@@ -47,7 +47,7 @@ As an agent, I read presence and history through the REST API, so that I know wh
 - [ ] AC-3: Access checks match the sticky routes
   - Given a canvas, a member, a non-member, and a revoked agent token
   - When each calls both routes, and one call names an unknown canvas
-  - Then a missing or revoked token gets 401 `invalid-token`, and a non-member gets 403 `not-member`
+  - Then a missing or revoked token gets 401 `invalid-token`, and a non-member gets 403 `forbidden`
   - And an unknown canvas gets 404 `canvas-not-found`, and no body of either route holds the email of any test account
 
 ## Dependencies
