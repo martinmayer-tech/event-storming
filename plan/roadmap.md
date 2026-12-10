@@ -49,4 +49,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-10T02:14:15Z: 0000007-agent-api set to active (first planned row).
 - 2026-12-10T04:02:07Z: 0000007-agent-api set to shipped (PR 8 squashed into main).
 - 2026-12-10T04:03:03Z: 0000016-offline-viewer-flake added as planned at order 9 (End-to-end tests fail on main after PR 8).
-- 2026-12-10T04:03:03Z: 0000016-offline-viewer-flake set to active (first planned row).
+- 2026-12-10T04:03:09Z: 0000016-offline-viewer-flake set to active (first planned row).
