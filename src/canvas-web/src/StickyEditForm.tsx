@@ -1,5 +1,7 @@
 import {
+  MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
+  STICKY_KINDS,
   type Sticky,
   type StickyKind,
   type StickyPatch,
@@ -9,6 +11,8 @@ import { KindSelect } from "./KindSelect";
 
 type StickyEditFormProps = {
   sticky: Sticky;
+  /** The kinds of the current phase. The form adds the sticky's own kind. */
+  phaseKinds: readonly StickyKind[];
   onSave(patch: StickyPatch): void;
   onCancel(): void;
 };
@@ -23,17 +27,23 @@ function parseCoordinate(value: string): number | null {
 }
 
 /**
- * Edits the text, kind, and position of one sticky. Save hands over only
- * the fields the collaborator changed since the form opened.
+ * Edits the text, kind, technology note, and position of one sticky.
+ * Save hands over only the fields the collaborator changed since the form opened.
+ * An emptied note goes over as "", which clears it.
  */
-export function StickyEditForm({ sticky, onSave, onCancel }: StickyEditFormProps) {
+export function StickyEditForm({ sticky, phaseKinds, onSave, onCancel }: StickyEditFormProps) {
   const id = useId();
   const [opened] = useState(sticky);
   const [text, setText] = useState(sticky.text);
   const [kind, setKind] = useState<StickyKind>(sticky.kind);
+  const [note, setNote] = useState(sticky.note ?? "");
   const [x, setX] = useState(String(sticky.x));
   const [y, setY] = useState(String(sticky.y));
 
+  // A sticky of a kind outside the phase keeps its kind on offer, so it stays editable.
+  const kinds = STICKY_KINDS.filter(
+    (option) => phaseKinds.includes(option) || option === opened.kind,
+  );
   const parsedX = parseCoordinate(x);
   const parsedY = parseCoordinate(y);
   const valid = parsedX !== null && parsedY !== null;
@@ -46,6 +56,7 @@ export function StickyEditForm({ sticky, onSave, onCancel }: StickyEditFormProps
     const patch: StickyPatch = {};
     if (text !== opened.text) patch.text = text;
     if (kind !== opened.kind) patch.kind = kind;
+    if (note !== (opened.note ?? "")) patch.note = note;
     if (parsedX !== opened.x) patch.x = parsedX;
     if (parsedY !== opened.y) patch.y = parsedY;
     onSave(patch);
@@ -63,7 +74,14 @@ export function StickyEditForm({ sticky, onSave, onCancel }: StickyEditFormProps
         onChange={(event) => setText(event.target.value)}
       />
       <label htmlFor={`${id}-kind`}>Kind</label>
-      <KindSelect id={`${id}-kind`} value={kind} onChange={setKind} />
+      <KindSelect id={`${id}-kind`} value={kind} kinds={kinds} onChange={setKind} />
+      <label htmlFor={`${id}-note`}>Technology note</label>
+      <textarea
+        id={`${id}-note`}
+        value={note}
+        maxLength={MAX_STICKY_NOTE_LENGTH}
+        onChange={(event) => setNote(event.target.value)}
+      />
       <label htmlFor={`${id}-x`}>X</label>
       <input
         id={`${id}-x`}

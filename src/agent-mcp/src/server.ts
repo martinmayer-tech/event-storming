@@ -6,6 +6,7 @@ import type { Logger } from "./log";
 import { registerActivityTools } from "./tools/activity";
 import { registerCanvasFileTools } from "./tools/canvasFile";
 import { registerChangeTools } from "./tools/changes";
+import { registerPhaseTools } from "./tools/phase";
 import { registerStickyTools } from "./tools/stickies";
 
 export const SERVER_NAME = "event-storming";
@@ -37,6 +38,7 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     registerCanvasFileTools(server, ctx),
     registerChangeTools(server, ctx),
     registerActivityTools(server, ctx),
+    registerPhaseTools(server, ctx),
   ];
   return {
     server,

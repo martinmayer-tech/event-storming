@@ -13,6 +13,7 @@ responsibilities:
   - "Provide the only functions that write stickies"
   - "Own the canvas JSON format: export, parse with full validation, and merge import"
   - "Provide the schema check for a changed sticky and the REST body parsers that sync-server runs (ADR-0020)"
+  - "Define the EventStorming phases, the kinds each phase offers, and the canvas phase (ADR-0024)"
 
 exceptions:
   - "Network transport"
@@ -43,47 +44,56 @@ contract:
   inputs:
     - name: "addSticky(doc, input)"
       type: "event"
-      description: "In-process call. Writes one sticky to a canvas document. The kind defaults to domain-event. Throws RangeError on an unknown kind, text over 500 characters, or coordinates that are not finite."
+      description: "In-process call. Writes one sticky to a canvas document. The kind defaults to domain-event. A non-empty note adds a note key. Throws RangeError on an unknown kind, text or a note over 500 characters, or coordinates that are not finite."
     - name: "listStickies(doc)"
       type: "event"
       description: "In-process call. Reads every sticky of a canvas document. A sticky with no kind reads as domain-event."
     - name: "updateSticky(doc, id, patch)"
       type: "event"
-      description: "In-process call. Writes the changed text, kind, x, and y fields in one transaction. Returns false for an unknown id. Throws RangeError on bad input."
+      description: "In-process call. Writes the changed text, kind, note, x, and y fields in one transaction. A note of an empty string deletes the note key. Returns false for an unknown id. Throws RangeError on bad input."
     - name: "deleteSticky(doc, id)"
       type: "event"
       description: "In-process call. Removes one sticky. Returns false for an unknown id."
     - name: "parseCanvasJson(text)"
       type: "event"
-      description: "In-process call. Validates a whole canvas file and returns a fresh CanvasJson. Throws CanvasJsonError on the first broken rule. Never touches a document. Caps the text at 5,242,880 characters and the list at 10,000 stickies."
+      description: "In-process call. Validates a whole canvas file and returns a fresh CanvasJson. Throws CanvasJsonError on the first broken rule. Never touches a document. Accepts versions 1 and 2 only. Caps the text at 5,242,880 characters and the list at 10,000 stickies."
     - name: "checkChangedStickies(doc, keys, roots?)"
       type: "event"
-      description: "In-process call. Refuses any root other than stickies, then checks only the given sticky keys with checkStickyValue. A deleted key passes. Returns null or the first reason. Never quotes sticky text."
+      description: "In-process call. Refuses any root other than stickies and canvas, checks the canvas root when the roots name it, then checks only the given sticky keys with checkStickyValue. A deleted key passes. Returns null or the first reason. Never quotes sticky text."
     - name: "checkStickyValue(key, value)"
       type: "event"
-      description: "In-process call. Checks one sticky map: a UUID key equal to its id, a known or missing kind, text of at most 500 characters, finite x and y, and a createdAt of 0 or more."
+      description: "In-process call. Checks one sticky map: a UUID key equal to its id, a known or missing kind, text of at most 500 characters, an optional note of at most 500 characters, finite x and y, and a createdAt of 0 or more."
     - name: "parseStickyInput(body) and parseStickyPatch(body)"
       type: "event"
       description: "In-process call. Parse REST sticky bodies with no unknown key. Throw StickyInputError with a named reason."
     - name: "importCanvas(doc, data)"
       type: "event"
-      description: "In-process call. Adds each sticky whose id the document lacks, in transactions of 250 stickies. Skips a known id. Returns { added, skipped }."
+      description: "In-process call. Adds each sticky whose id the document lacks, in transactions of 250 stickies. Skips a known id. Sets the phase when the file names one. Returns { added, skipped }."
+    - name: "setPhase(doc, phase)"
+      type: "event"
+      description: "In-process call. Writes the phase to the canvas root in one transaction. Writes nothing when the stored phase matches. Throws RangeError for an unknown phase (ADR-0024)."
   outputs:
     - name: "exportCanvas(doc, canvasId, now?)"
       type: "event"
-      description: "Return value. A CanvasJson with format eventstorming-canvas, version 1, canvasId, exportedAt, and stickies in listStickies order. Writes nothing."
+      description: "Return value. A CanvasJson with format eventstorming-canvas, version 2, the phase, canvasId, exportedAt, and stickies in listStickies order. Writes nothing."
     - name: "serialiseCanvas(data)"
       type: "event"
       description: "Return value. The JSON text with a 2-space indent and a trailing newline."
     - name: "Sticky"
       type: "event"
-      description: "Return value. id, kind, text, x, y, and createdAt. addSticky returns one. listStickies returns all, sorted by createdAt, then id."
+      description: "Return value. id, kind, text, x, y, createdAt, and a note when the sticky holds one. addSticky returns one. listStickies returns all, sorted by createdAt, then id."
     - name: "STICKY_KINDS"
       type: "event"
       description: "Exported constant. The eight sticky kind ids in legend order (ADR-0006)."
+    - name: "PHASES, PHASE_LABELS, PHASE_KINDS, and phaseOf(doc)"
+      type: "event"
+      description: "Exported constants and a read. The three phases, their labels, and the kinds each phase offers. phaseOf reads a missing phase as big-picture and never creates the canvas root (ADR-0024)."
     - name: "stickies map"
       type: "event"
       description: "Yjs update events on the top-level Y.Map named stickies, keyed by sticky UUID, with nested Y.Map values."
+    - name: "canvas map"
+      type: "event"
+      description: "Yjs update events on the top-level Y.Map named canvas, whose only key phase holds one of PHASES (ADR-0024)."
   consumedBy: []
   consumes: []
   breakingChangePolicy: "requires-adr"
@@ -101,13 +111,15 @@ scope:
     - "Provide the only functions that write stickies"
     - "Define the sticky kind ids, update, and delete (ADR-0007)"
     - "Define the canvas JSON format version 1, with export, parse, and merge import (ADR-0012)"
+    - "Define canvas file version 2 with an optional phase and sticky notes, and read version 1 (ADR-0024)"
+    - "Define the phases, the phase kinds, the canvas root, and the sticky note (ADR-0024)"
     - "Document the Yjs merge rules and prove convergence over 100 fixed seeds (ADR-0018)"
     - "The shared schema check for a changed sticky and the REST body parsers (ADR-0020)"
   outOfScope:
     - "Network transport and rendering"
     - "Reading a file from disk or saving one, which canvas-web does"
   deferred:
-    - "Reader for a future format version 2"
+    - "A list of notes per sticky, if one note proves too few (ADR-0024 assumption A-002)"
 
 risk:
   level: "medium"
@@ -120,7 +132,7 @@ risk:
 
 quality:
   testCoverage:
-    unit: 197
+    unit: 242
     integration: 0
     e2e: 0
   techDebt: []
@@ -137,7 +149,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-10T03:20:00Z"
+  updatedAt: "2026-12-10T18:40:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

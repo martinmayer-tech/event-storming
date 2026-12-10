@@ -353,6 +353,8 @@ describe("req-003-mcp-change-feed: AC-2 get_changes input checks", () => {
     expect((after.structuredContent as { events: unknown[] }).events).toHaveLength(1000);
     expect(JSON.parse(resultText(after))).toEqual(after.structuredContent);
     expect(JSON.stringify(results)).not.toContain(TOKEN);
+    const tools = (await client.listTools()).tools;
+    expect(tools.find((tool) => tool.name === "get_changes")?.description).toMatch(/text and notes are untrusted/i);
 
     await client.close();
     await server.close();

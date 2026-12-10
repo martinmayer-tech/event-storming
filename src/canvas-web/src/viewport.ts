@@ -101,3 +101,22 @@ export function visibleRect(
     height: height / view.scale,
   };
 }
+
+/**
+ * Moves the view so the canvas `point` shows at the centre of a screen of
+ * `width` by `height`. The scale stays as it is.
+ */
+export function centreOn(
+  view: Viewport,
+  point: ViewPoint,
+  width: number,
+  height: number,
+): Viewport {
+  assertView(view);
+  assertFinite(point.x, point.y, width, height);
+  return {
+    x: clampOffset(width / 2 - point.x * view.scale),
+    y: clampOffset(height / 2 - point.y * view.scale),
+    scale: view.scale,
+  };
+}

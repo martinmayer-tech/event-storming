@@ -75,26 +75,30 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 10 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 12 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
-| `list_stickies` | none | `{ stickies }`, every sticky sorted by creation time, then by id | `GET /api/v1/canvases/{canvasId}/stickies` |
+| `list_stickies` | `{ kind? }` | `{ stickies }`, every sticky of the kind, or every sticky, sorted by creation time, then by id | `GET /api/v1/canvases/{canvasId}/stickies` |
 | `get_sticky` | `{ id }` | One sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
-| `add_sticky` | `{ text, kind?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
-| `update_sticky` | `{ id, text?, kind?, x?, y? }` with at least one field to change | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `add_sticky` | `{ text, kind?, note?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `update_sticky` | `{ id, text?, kind?, note?, x?, y? }` with at least one field to change | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `delete_sticky` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
-| `export_canvas` | none | The canvas file, format version 1 | `GET /api/v1/canvases/{canvasId}/export` |
+| `export_canvas` | none | The canvas file, format version 2 | `GET /api/v1/canvases/{canvasId}/export` |
 | `import_canvas` | `{ file }`, a canvas file object of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
 | `get_changes` | `{ after?, waitMs? }` | `{ events, cursor, gap }` | none, it reads the change buffer |
 | `list_presence` | none | `{ actors }`, each with `kind`, `id`, `name`, and `lastSeenAt` | `GET /api/v1/canvases/{canvasId}/presence` |
 | `get_history` | `{ before?, limit? }` | `{ entries, next }`, newest first | `GET /api/v1/canvases/{canvasId}/history` |
+| `get_phase` | none | `{ phase }` | `GET /api/v1/canvases/{canvasId}/phase` |
+| `set_phase` | `{ phase }` | `{ phase }` after the change | `PUT /api/v1/canvases/{canvasId}/phase` |
 
 The input rules mirror the sticky rules of the sync server:
 
 - `id` is a UUID.
 - `text` holds 0 to 500 characters.
-- `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. `add_sticky` uses `domain-event` when `kind` is absent.
+- `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. `add_sticky` uses `domain-event` when `kind` is absent. `list_stickies` sends it as the `kind` query.
+- `note` holds 0 to 500 characters. An empty `note` stores no note, and on `update_sticky` it clears the note.
+- `phase` is one of `big-picture`, `process-modelling`, and `software-design`.
 - `x` and `y` are finite numbers.
 - `file` is a JSON object, not a string or an array. The sync server checks the canvas file format.
 - `before` is a string of 1 to 19 digits, an entry id from `next`.
@@ -125,7 +129,7 @@ An example call and its result:
 `import_canvas` takes the object that `export_canvas` returns. It adds each sticky whose id the canvas lacks and skips the rest:
 
 ```json
-{ "name": "import_canvas", "arguments": { "file": { "version": 1, "stickies": [] } } }
+{ "name": "import_canvas", "arguments": { "file": { "version": 2, "stickies": [] } } }
 ```
 
 ## Presence and history
@@ -157,6 +161,25 @@ To page back, pass `next` from one result as `before` in the next call. `next` r
 ```
 
 The second result holds the two older entries and `"next": null`.
+
+## Phases
+
+Each canvas holds one EventStorming phase: `big-picture`, `process-modelling`, or `software-design`. A canvas with no stored phase reads as `big-picture`.
+
+- `get_phase` reads the phase. Any token for the canvas may call it.
+- `set_phase` sets the phase. A viewer token gets `403 read-only`. Every open browser sees the change.
+- The phase guides the palette and legend only. No tool refuses a sticky kind because of the phase.
+- A sticky of any kind may hold a `note`, such as the technology behind it. A sticky with no note has no `note` field.
+
+```json
+{ "name": "set_phase", "arguments": { "phase": "software-design" } }
+```
+
+```json
+{ "phase": "software-design" }
+```
+
+To list the open problems, call `list_stickies` with `{ "kind": "hotspot" }`.
 
 ## Errors
 
@@ -222,7 +245,7 @@ A 4401 close or a refused upgrade with `401 invalid-token` ends access for good.
 
 ## Logs
 
-Stdout carries the MCP protocol only. The server writes one JSON line per event to stderr. Each line holds `time`, `event`, and `canvas`. No line holds the token or sticky text.
+Stdout carries the MCP protocol only. The server writes one JSON line per event to stderr. Each line holds `time`, `event`, and `canvas`. No line holds the token, sticky text, or a note.
 
 | Event | Extra fields | When |
 |-------|--------------|------|
@@ -241,9 +264,9 @@ A configuration failure writes one plain text line instead, as **Configuration**
 
 ## Security
 
-- Treat canvas text as untrusted input. People and other agents write the stickies. A sticky can hold text that tries to steer the agent.
-- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, and `get_history` set `readOnlyHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
-- The descriptions of every tool that returns sticky text or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
+- Treat canvas text and notes as untrusted input. People and other agents write the stickies. A sticky can hold text or a note that tries to steer the agent.
+- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, and `get_phase` set `readOnlyHint`. `set_phase` sets `idempotentHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
+- The descriptions of every tool that returns sticky text, notes, or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
 - The token stays in the process environment and the `Authorization` header. No log line and no tool result holds it.
 - Some MCP hosts log tool results. Those logs can hold sticky text.

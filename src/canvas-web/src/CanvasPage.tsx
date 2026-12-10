@@ -1,9 +1,11 @@
 import {
   DEFAULT_STICKY_KIND,
   MAX_STICKY_TEXT_LENGTH,
+  PHASE_KINDS,
   addSticky,
   deleteSticky,
   listStickies,
+  setPhase,
   updateSticky,
   type Sticky,
   type StickyKind,
@@ -23,11 +25,13 @@ import { HistoryPanel } from "./HistoryPanel";
 import type { HistoryApi } from "./historyApi";
 import { KindLegend } from "./KindLegend";
 import { KindSelect } from "./KindSelect";
+import { PainPointsPanel } from "./PainPointsPanel";
+import { PhaseSelect, usePhase } from "./PhaseSelect";
 import { PresenceList } from "./PresenceList";
 import { SharePanel } from "./SharePanel";
 import type { ShareApi } from "./shareApi";
 import { StickyEditForm } from "./StickyEditForm";
-import { StickyScene, type SceneControls } from "./StickyScene";
+import { StickyScene, type SceneNavigation } from "./StickyScene";
 import { styleForKind } from "./stickyStyles";
 import { ZoomControls } from "./ZoomControls";
 
@@ -84,8 +88,12 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
   const [text, setText] = useState("");
   const [kind, setKind] = useState<StickyKind>(DEFAULT_STICKY_KIND);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [controls, setControls] = useState<SceneControls | null>(null);
+  const [controls, setControls] = useState<SceneNavigation | null>(null);
   const [scale, setScale] = useState(1);
+  const phase = usePhase(session.doc);
+  const phaseKinds = PHASE_KINDS[phase];
+  // The phase can drop the chosen kind. The palette then offers its first kind.
+  const paletteKind = phaseKinds.includes(kind) ? kind : (phaseKinds[0] ?? DEFAULT_STICKY_KIND);
   const textInput = useRef<HTMLInputElement>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
 
@@ -119,7 +127,7 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    addSticky(session.doc, { text, kind, ...nextPosition(stickies.length) });
+    addSticky(session.doc, { text, kind: paletteKind, ...nextPosition(stickies.length) });
     setText("");
   }
 
@@ -177,6 +185,16 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
           <p className="view-only-badge">View only</p>
         )}
         <PresenceList actors={presence} />
+        <PhaseSelect
+          id="canvas-phase"
+          value={phase}
+          disabled={readOnly}
+          onChange={(next) => setPhase(session.doc, next)}
+        />
+        <PainPointsPanel
+          stickies={stickies}
+          onSelect={(id) => controls?.centreOnSticky(id)}
+        />
         {historyApi && access.state === "granted" && (
           <HistoryPanel api={historyApi} onHistory={session.onHistory} />
         )}
@@ -187,7 +205,12 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
       {!readOnly && (
         <form className="add-sticky" onSubmit={handleSubmit}>
           <label htmlFor="sticky-kind">Sticky kind</label>
-          <KindSelect id="sticky-kind" value={kind} onChange={setKind} />
+          <KindSelect
+            id="sticky-kind"
+            value={paletteKind}
+            kinds={phaseKinds}
+            onChange={setKind}
+          />
           <label htmlFor="sticky-text">Sticky text</label>
           <input
             id="sticky-text"
@@ -200,7 +223,7 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
           <button type="submit">Add sticky</button>
         </form>
       )}
-      <KindLegend />
+      <KindLegend kinds={phaseKinds} />
       <ZoomControls
         scale={scale}
         ready={controls !== null}
@@ -229,6 +252,9 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
               <span className="sticky-label">
                 <span className="sticky-kind">{style.name}:</span> {sticky.text}
               </span>
+              {sticky.note && (
+                <span className="sticky-note">Technology note: {sticky.note}</span>
+              )}
               {!readOnly && (
                 <>
                   <button
@@ -258,6 +284,7 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
               {isEditing && !readOnly && (
                 <StickyEditForm
                   sticky={sticky}
+                  phaseKinds={phaseKinds}
                   onSave={(patch) => handleSave(sticky.id, patch)}
                   onCancel={() => closeEditForm(sticky.id)}
                 />

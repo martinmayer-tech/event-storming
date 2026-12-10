@@ -75,6 +75,8 @@ async function openCanvas(
   }
   await signIn(page, "alice", `/c/${canvasId}`);
   await expect(page.getByRole("status")).toHaveText("Connected");
+  // Big Picture offers no Command or Policy, so each client moves to Software Design.
+  await page.getByLabel("Phase").selectOption({ label: "Software Design" });
   return { context, page };
 }
 

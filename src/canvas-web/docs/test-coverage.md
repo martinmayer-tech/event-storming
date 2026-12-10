@@ -19,16 +19,19 @@ version: "0.7.0"
 | `src/canvas-web/test/history-panel.test.tsx` | 11 |
 | `src/canvas-web/test/link-state.test.ts` | 15 |
 | `src/canvas-web/test/local-store.test.ts` | 20 |
+| `src/canvas-web/test/pain-points-panel.test.tsx` | 5 |
 | `src/canvas-web/test/palette-legend.test.tsx` | 4 |
-| `src/canvas-web/test/presence-list.test.tsx` | 7 |
+| `src/canvas-web/test/phase-select.test.tsx` | 7 |
+| `src/canvas-web/test/presence-list.test.tsx` | 9 |
 | `src/canvas-web/test/scene-culling.test.ts` | 4 |
 | `src/canvas-web/test/session-access.test.ts` | 4 |
 | `src/canvas-web/test/share-panel.test.tsx` | 20 |
 | `src/canvas-web/test/sticky-styles.test.ts` | 3 |
 | `src/canvas-web/test/sync-link.test.ts` | 4 |
-| `src/canvas-web/test/viewport.test.ts` | 7 |
+| `src/canvas-web/test/technology-note.test.tsx` | 5 |
+| `src/canvas-web/test/viewport.test.ts` | 10 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
-| Total | 154 |
+| Total | 176 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -38,9 +41,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 150 |
+| Unit | 172 |
 | Integration | 4, in `sync-link.test.ts` |
-| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. |
+| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. |
 
 ## Cases
 
@@ -51,8 +54,8 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-003 AC-3 (0000001) | unit | The status line follows the connection status |
 | Remote sticky | unit | A sticky from another collaborator appears in the list |
 | REQ-002 AC-1 | unit | The palette sets the kind of the added sticky |
-| REQ-002 AC-2 legend | unit | The legend names the eight kinds in legend order |
-| REQ-002 AC-2 palette | unit | The palette lists the eight names and starts on "Domain event" |
+| REQ-002 AC-2 legend | unit | At Software Design, the legend names the eight kinds in legend order |
+| REQ-002 AC-2 palette | unit | At Software Design, the palette lists the eight names and starts on "Domain event" |
 | REQ-002 unknown kind | unit | A stored kind outside the eight ids shows as a domain event |
 | REQ-002 AC-3 styles | unit | Each name, fill, size, and rotation matches ADR-0006 |
 | REQ-002 AC-3 contrast | unit | `#1a1a1a` reaches 4.5:1 or more on each fill, computed from the hex values |
@@ -80,7 +83,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-004 message reset | unit | A new attempt clears the previous message |
 | REQ-004 size cap | unit | A file over 5 MB fails without a read |
 | REQ-003 keyboard | unit | The buttons work from the keyboard |
-| Viewport, culling, and zoom | unit | The 15 cases in `viewport.test.ts`, `scene-culling.test.ts`, and `zoom-controls.test.tsx`, plus the disabled zoom buttons on the canvas page (row 3) |
+| Viewport, culling, and zoom | unit | The 18 cases in `viewport.test.ts`, `scene-culling.test.ts`, and `zoom-controls.test.tsx`, plus the disabled zoom buttons on the canvas page (row 3) |
 | REQ-001 AC-1 (0000005) | unit | A visitor with no session, or with an expired token, goes to the identity provider. The callback returns to the canvas. |
 | REQ-001 return path | unit | `safeReturnPath` refuses a path that leaves the site |
 | REQ-001 failed callback | unit | A failed callback throws `SignInError` |
@@ -124,6 +127,12 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-002 AC-1 (0000009) | unit | An empty canvas reads "No changes yet" with no "Load older" button |
 | REQ-002 AC-2 (0000009) | unit | The list grows to 50, 100, then 120 rows, newest first, and "Load older" hides after the last page. Each row shows the name, the badge, the action word, the excerpt, and the age with the ISO time. A pushed entry goes to the top, and a merged one replaces its row. |
 | REQ-002 panel (0000009) | unit | An excerpt renders as text. A failed read shows "History is unavailable". The toggle closes and stays in the tab order. `relativeTime` words seconds, minutes, hours, and days. The page offers "History" with a history client. |
+| REQ-001 AC-1 (0000010) | unit | A new canvas reads "Big Picture" and offers its four kinds. A 0.9.0 canvas opens at Big Picture and gains no `canvas` root. |
+| REQ-001 AC-2 (0000010) | unit | An editor sets the phase, and the palette and legend follow. A remote change reaches the select, the palette, and the form of an aggregate. The form offers the phase kinds plus the sticky's own kind. A viewer sees the select disabled, and it follows remote changes. The palette falls back to the first phase kind. |
+| REQ-002 AC-1 (0000010) | unit | A canvas with no hotspot reads "No hotspots yet" |
+| REQ-002 AC-2 (0000010) | unit | The panel lists hotspots by `y`, then `x`, then `id`, and follows live changes. A choice centres the view on the hotspot. Hotspot text renders as text, and a viewer sees the panel. `centreOn` puts a point at the screen centre at the current zoom and clamps the offset. |
+| REQ-003 AC-1 (0000010) | unit | An editor adds a note, and the item reads it after the text. An empty note removes the key. A save with no note change leaves it. A remote note reaches a viewer as text. The "T" marker sits in the top-right corner inside each shape. |
+| E2E 0000010 | end-to-end | `src/e2e/tests/phases-notes.spec.ts` drives the phase, the pain points panel, and a technology note in signed-in browsers |
 | E2E 0000009 | end-to-end | `src/e2e/tests/presence-history.spec.ts` shows an agent in the presence list and in the History panel of a signed-in person |
 | E2E 0000007 | end-to-end | `src/e2e/tests/agents.spec.ts` issues a token in the **Share** panel, edits through REST as a Node agent, revokes the token, and shows the reload prompt after a forged update |
 | E2E 0000006 | end-to-end | `src/e2e/tests/offline.spec.ts` cuts the link between two pages, drives the browser `offline` and `online` events, reloads with an unsynced sticky, loads a viewer's copy offline, and signs out |

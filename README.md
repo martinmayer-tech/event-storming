@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. A canvas follows the EventStorming phases, lists its hotspots as pain points, and holds technology notes on stickies. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 
@@ -71,18 +71,34 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 | Hotspot | neon pink `#ff3d9a` | 120 by 120, drawn as a diamond |
 
 - **Add:** pick a kind in the palette, type the text, and select "Add sticky".
-- **Edit:** select "Edit" next to a sticky in the list. Change the kind, the text, or the x and y position, then save.
+- **Edit:** select "Edit" next to a sticky in the list. Change the kind, the text, the technology note, or the x and y position, then save.
 - **Move:** drag the sticky on the canvas, or set x and y in the edit form.
 - **Delete:** select "Delete" next to a sticky in the list.
 
 Stickies from an older canvas with no kind show as domain events.
 
+## Phases, pain points, and notes
+
+The canvas follows the EventStorming phases of eventstorming.com (ADR-0024).
+
+| Phase | Kinds in the palette and legend |
+|-------|---------------------------------|
+| Big Picture | Domain event, actor, external system, hotspot |
+| Process Modelling | The Big Picture kinds plus command, policy, and read model |
+| Software Design | All eight kinds |
+
+- **Phase:** an owner or an editor picks the phase in the "Phase" select. Every browser on the canvas follows. A viewer sees it disabled. A new or older canvas starts at Big Picture.
+- The phase guides the palette and legend only. A sticky of another kind still shows, stays editable, and keeps its kind.
+- **Pain points:** select "Pain points" to list every hotspot, top to bottom, then left to right. Choose one to centre the view on it. A blank hotspot reads "Untitled hotspot".
+- **Technology note:** the edit form holds a "Technology note" of up to 500 characters. Clear the field to remove it.
+- A sticky with a note shows a small "T" tag in its top-right corner. The list adds "Technology note:" and the note after the text.
+
 ## Export and import JSON
 
 The "Canvas file" group on the canvas page moves a canvas in and out as a file.
 
-- **Export:** select "Export JSON". The browser downloads `{canvas-id}.json`. The file holds the format, its version, the canvas id, the export time, and every sticky.
-- **Import:** select "Import JSON" and choose a file. The page adds each sticky whose id the canvas lacks, and keeps the stickies it holds. The status line reads, for example, "Imported 2 stickies. Skipped 0."
+- **Export:** select "Export JSON". The browser downloads `{canvas-id}.json`. The file holds the format, version 2, the canvas id, the export time, the phase, and every sticky with its note.
+- **Import:** select "Import JSON" and choose a version 1 or 2 file. The page adds each sticky whose id the canvas lacks, and keeps the stickies it holds. A file that names a phase sets it. The status line reads, for example, "Imported 2 stickies. Skipped 0."
 - A repeat import adds nothing, because each id exists.
 - The page checks the whole file first. A file over 5 MB, one with more than 10,000 stickies, or one with a bad field shows "Import failed" and a reason. It changes nothing.
 
@@ -136,8 +152,9 @@ Programs and AI agents can read and edit a canvas. [`docs/agent-api.md`](docs/ag
 
 - The canvas owner issues an agent token in the **Agents** section of the **Share** panel. Each token works on one canvas with the editor or viewer role.
 - The page shows the secret once. Copy it to a safe place. Revoke a token to close its connections within 1 s.
-- An agent calls the sticky, export, and import routes under `/api/v1`. It sends the token in the `Authorization: Bearer` header.
+- An agent calls the sticky, phase, export, and import routes under `/api/v1`. It sends the token in the `Authorization: Bearer` header.
 - The event stream at `/api/v1/canvases/{canvasId}/events` sends each sticky change as JSON, with the person or agent that made it.
+- `GET /api/v1/canvases/{canvasId}/stickies?kind=hotspot` lists the pain points. `GET` and `PUT /api/v1/canvases/{canvasId}/phase` read and set the phase.
 - `GET /api/v1/canvases/{canvasId}/presence` lists who is on the canvas. `GET /api/v1/canvases/{canvasId}/history` reads the change history, newest first, one page at a time.
 - The server checks every update from every writer against the canvas schema. A page whose change the server refuses asks for a reload.
 
@@ -152,8 +169,9 @@ EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
 
 - The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
 - `EVENT_STORMING_URL` defaults to `http://localhost:1234`. One process serves one canvas with one token.
-- The 10 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history.
-- Treat sticky text, actor names, and history excerpts as untrusted input for the agent.
+- The 12 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase.
+- `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`.
+- Treat sticky text, notes, actor names, and history excerpts as untrusted input for the agent.
 
 ## Develop
 
@@ -182,7 +200,7 @@ Without `TEST_DATABASE_URL`, the storage tests skip with a warning. A missing va
 | `pnpm lint` | ESLint over the workspace |
 | `pnpm typecheck` | TypeScript checks in every package |
 | `pnpm test` | Vitest unit and integration tests |
-| `pnpm test:e2e` | Playwright end-to-end tests with two or three signed-in clients, including the offline tests in `offline.spec.ts` and the presence and history tests in `presence-history.spec.ts`. Start Keycloak first. |
+| `pnpm test:e2e` | Playwright end-to-end tests with two or three signed-in clients. The suite includes `offline.spec.ts`, `presence-history.spec.ts`, and `phases-notes.spec.ts`. Start Keycloak first. |
 
 ## Performance suites
 
@@ -224,3 +242,4 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 - The history keeps the newest 10,000 entries per canvas and drops older ones. Changes made before this version have no entries.
 - Local copies stay unencrypted in the browser until sign-out. On a shared device, sign out between users.
 - No eviction runs on local copies. Copies of canvases a user no longer opens stay until sign-out.
+- A sticky holds one technology note. The event stream sends no message for a phase change.

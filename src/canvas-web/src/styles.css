@@ -341,3 +341,49 @@ button {
   margin-left: auto;
   color: #444;
 }
+
+/* The phase select sits in the toolbar with its label on the same row (0000010 REQ-001). */
+.phase-select {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+/* The open pain points panel takes its own row, like the history panel (0000010 REQ-002). */
+.pain-points:has(.pain-points-panel) {
+  flex-basis: 100%;
+}
+
+.pain-points-panel {
+  box-sizing: border-box;
+  max-width: min(32rem, 100%);
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #888;
+  background: #fff;
+}
+
+.pain-points-panel p {
+  margin: 0;
+}
+
+.pain-points-panel ul {
+  max-height: 20rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pain-points-panel li button {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* The technology note reads on its own row under the sticky label (0000010 REQ-003). */
+.sticky-note {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}

@@ -43,7 +43,7 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
 
 const EVENTS_PATH = /^\/api\/v1\/canvases\/([^/]*)\/events$/;
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
-const PATCH_FIELDS = ["text", "kind", "x", "y"] as const;
+const PATCH_FIELDS = ["text", "kind", "note", "x", "y"] as const;
 
 const STATUS_TEXT: Record<number, string> = {
   400: "Bad Request",
@@ -164,6 +164,11 @@ function readChanges(entry: Y.Map<unknown>, fields: Iterable<string>): StickyPat
   for (const field of PATCH_FIELDS) {
     if (!changed.has(field)) continue;
     const value = entry.get(field);
+    if (field === "note" && value === undefined) {
+      // A cleared note removes the key, so the event names it as "" (S-002).
+      changes.note = "";
+      continue;
+    }
     changes[field] = field === "kind" && !isStickyKind(value) ? DEFAULT_STICKY_KIND : value;
   }
   return changes as StickyPatch;

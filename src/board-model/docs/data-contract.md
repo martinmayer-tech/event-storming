@@ -1,28 +1,29 @@
 ---
 title: "Data Contract: Board Model"
-summary: "Defines the canvas JSON format, version 1, that board-model owns."
+summary: "Defines the canvas JSON format, version 2 with a reader for version 1, that board-model owns."
 status: "active"
-version: "0.4.0"
+version: "0.10.0"
 ---
 # Data Contract - Board Model
 
 **Component:** board-model
-**Feature:** 0000004-persistence-export
+**Feature:** 0000010-pain-points-tech-notes
 **Owner:** board-model
-**Schema Version:** 0.4.0
+**Schema Version:** 0.10.0
 
 > The format below defines the canvas file. The canvas document schema stays in `src/sync-server/docs/data-contract.md`.
 
 ## Tables
 
-`board-model` holds no SQL tables. It owns one file format (ADR-0012).
+`board-model` holds no SQL tables. It owns one file format (ADR-0012, ADR-0024).
 
 ### Canvas file
 
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | format | string | no | none | Equals `eventstorming-canvas` |
-| version | number | no | none | Equals `1` |
+| version | number | no | none | Export writes `2`. The parser reads `1` and `2`. |
+| phase | string | yes | absent | Version 2 only. One of `big-picture`, `process-modelling`, `software-design`. Export always writes it. |
 | canvasId | string | no | none | Matches `^[a-z0-9-]{1,64}$` |
 | exportedAt | string | no | export time | ISO 8601 timestamp. Import checks only that it is a string. |
 | stickies | array of Sticky | no | `[]` | At most 10,000 entries. Ids are unique. |
@@ -37,6 +38,7 @@ version: "0.4.0"
 | x | number | no | none | Finite |
 | y | number | no | none | Finite |
 | createdAt | number | no | none | Finite and 0 or more, in milliseconds since the epoch |
+| note | string | yes | absent | Version 2 only. 0 to 500 characters. Export writes it only for a sticky that holds one. Parse reads "" as no note. |
 
 **Indexes:**
 - None. Export writes stickies in `listStickies` order.
@@ -48,13 +50,16 @@ version: "0.4.0"
 
 - The whole file must pass `parseCanvasJson` before any write. A failure writes nothing.
 - A file over 5,242,880 characters, or with more than 10,000 stickies, fails.
-- Parse drops keys it does not know, so a parsed sticky holds six keys.
+- Parse drops keys it does not know, so a parsed sticky holds six keys, plus `note` when a version 2 sticky has one.
+- Parse drops `phase` and `note` from a version 1 file, as version 1 defines neither.
+- Import sets the canvas phase when the file names one. A file with no phase leaves the canvas phase as it stands.
 - Import adds a sticky only when its id is absent. It keeps the id and `createdAt`. It never changes a sticky that exists.
 - Export never writes to the document.
-- A change to the format needs a new `version` and a reader for version 1.
+- A change to the format needs a new `version` and a reader for each older version.
 
 ## Migration History
 
 | ID | Version | Description | Status | Destructive |
 |----|---------|------------|--------|------------|
 | M-001 | 0.4.0 | Canvas JSON format version 1 | applied | no |
+| M-007 | 0.10.0 | Canvas JSON format version 2: optional `phase` and optional sticky `note` (ADR-0024) | applied | no |

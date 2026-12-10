@@ -86,7 +86,7 @@ describe("req-003 json export", () => {
   it("AC-2: carries the format header, canvas id and ISO timestamp", () => {
     const data = exportCanvas(new Y.Doc(), "workshop-1", NOW);
     expect(data.format).toBe("eventstorming-canvas");
-    expect(data.version).toBe(1);
+    expect(data.version).toBe(2);
     expect(data.canvasId).toBe("workshop-1");
     expect(data.exportedAt).toBe("2026-12-09T05:00:00.000Z");
   });
@@ -163,7 +163,7 @@ describe("req-004 json import: parse validation", () => {
 
   it("rejects a wrong version", () => {
     expectRejected(
-      JSON.stringify(file({ version: 2 })),
+      JSON.stringify(file({ version: 3 })),
       /unsupported format or version/,
     );
   });

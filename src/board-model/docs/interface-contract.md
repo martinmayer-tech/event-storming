@@ -2,7 +2,7 @@
 title: "Interface Contract: Board Model"
 summary: "The exports of the board model package."
 status: "active"
-version: "0.7.0"
+version: "0.10.0"
 ---
 # Interface Contract - Board Model
 
@@ -15,36 +15,57 @@ version: "0.7.0"
 | Export | Kind | Contract |
 |--------|------|----------|
 | `MAX_STICKY_TEXT_LENGTH` | constant | `500` |
+| `MAX_STICKY_NOTE_LENGTH` | constant | `500`, the longest technology note (ADR-0024) |
 | `STICKY_KINDS` | constant | The eight kind ids in legend order (ADR-0006) |
 | `DEFAULT_STICKY_KIND` | constant | `"domain-event"` |
 | `StickyKind` | type | One id from `STICKY_KINDS` |
-| `StickyInput` | type | `{ text: string; kind?: StickyKind; x: number; y: number }` |
-| `StickyPatch` | type | `{ text?: string; kind?: StickyKind; x?: number; y?: number }` |
-| `Sticky` | type | `{ id: string; kind: StickyKind; text: string; x: number; y: number; createdAt: number }` |
+| `StickyInput` | type | `{ text: string; kind?: StickyKind; note?: string; x: number; y: number }` |
+| `StickyPatch` | type | `{ text?: string; kind?: StickyKind; note?: string; x?: number; y?: number }` |
+| `Sticky` | type | `{ id: string; kind: StickyKind; text: string; x: number; y: number; createdAt: number; note?: string }` |
 | `isStickyKind(value)` | function | Returns `true` when `value` is one of `STICKY_KINDS` |
+| `PHASES` | constant | `["big-picture", "process-modelling", "software-design"]`, in method order (ADR-0024) |
+| `Phase` | type | One id from `PHASES` |
+| `PHASE_LABELS` | constant | Maps each phase to "Big Picture", "Process Modelling", or "Software Design" |
+| `PHASE_KINDS` | constant | Maps each phase to the kinds it offers, in `STICKY_KINDS` order |
+| `DEFAULT_PHASE` | constant | `"big-picture"` |
+| `CANVAS_ROOT` | constant | `"canvas"`, the Yjs root that holds the phase |
+| `isPhase(value)` | function | Returns `true` when `value` is one of `PHASES` |
+| `phaseOf(doc)` | function | Returns the canvas phase. A missing root, key, or bad value reads as `big-picture`. Never creates the root. |
+| `setPhase(doc, phase)` | function | Writes the phase in one transaction. Writes nothing when the stored phase matches. Throws `RangeError` for an unknown phase. |
 | `addSticky(doc, input)` | function | Writes one sticky to `doc` and returns it |
 | `updateSticky(doc, id, patch)` | function | Writes the changed fields of one sticky. Returns `false` for an unknown id. |
 | `deleteSticky(doc, id)` | function | Removes one sticky. Returns `false` for an unknown id. |
 | `listStickies(doc)` | function | Returns every sticky in `doc`, sorted |
 | `CANVAS_FORMAT` | constant | `"eventstorming-canvas"` |
-| `CANVAS_FORMAT_VERSION` | constant | `1` |
+| `CANVAS_FORMAT_VERSION` | constant | `2`, the version export writes |
 | `MAX_CANVAS_FILE_CHARS` | constant | `5242880` (5 MB) |
 | `MAX_IMPORT_STICKIES` | constant | `10000` |
-| `CanvasJson` | type | `{ format; version; canvasId: string; exportedAt: string; stickies: Sticky[] }` |
+| `CanvasJson` | type | `{ format; version: 1 \| 2; phase?: Phase; canvasId: string; exportedAt: string; stickies: Sticky[] }` |
 | `CanvasJsonError` | class | Extends `Error`. The name is `CanvasJsonError` and the message holds a short reason. |
 | `exportCanvas(doc, canvasId, now?)` | function | Returns a `CanvasJson` for `doc`. `now` defaults to the current time. |
 | `serialiseCanvas(data)` | function | Returns the JSON text with a 2-space indent and a trailing newline |
 | `parseCanvasJson(text)` | function | Validates a whole file and returns a fresh `CanvasJson`. Throws `CanvasJsonError`. |
-| `importCanvas(doc, data)` | function | Merges stickies into `doc`. Returns `{ added, skipped }`. |
-| `STICKIES_ROOT` | constant | `"stickies"`, the only root a canvas document holds |
+| `importCanvas(doc, data)` | function | Merges stickies into `doc` and sets the phase when `data` names one. Returns `{ added, skipped }`. |
+| `STICKIES_ROOT` | constant | `"stickies"`, the root that holds the stickies |
 | `checkStickyValue(key, value)` | function | Checks one sticky map against its key. Returns null for a pass, or a short reason. |
-| `checkRoots(doc, roots?)` | function | Refuses any root name other than `stickies`. Reads every root of `doc` by default. |
-| `checkChangedStickies(doc, keys, roots?)` | function | Checks the roots, then only the given sticky keys. A key the map no longer holds passes. Returns the first reason, or null. |
+| `checkRoots(doc, roots?)` | function | Refuses any root name other than `stickies` and `canvas`. Reads every root of `doc` by default. |
+| `checkCanvasRoot(doc)` | function | Refuses a `canvas` root that is not a map, holds a key other than `phase`, or holds a phase outside `PHASES`. A document with no `canvas` root passes. |
+| `checkChangedStickies(doc, keys, roots?)` | function | Checks the roots, then the `canvas` root when the roots name it, then only the given sticky keys. A key the map no longer holds passes. Returns the first reason, or null. |
 | `StickyInputError` | class | Extends `Error`. Its `reason` names the broken rule. The sync server maps it to 400 `invalid-sticky`. |
-| `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, and an optional `kind`, with no other key. Throws `StickyInputError`. |
-| `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `x`, and `y`, with no other key. Throws `StickyInputError`. |
+| `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, an optional `kind`, and an optional `note`, with no other key. Throws `StickyInputError`. |
+| `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, and `y`, with no other key. A `note` of "" clears the note. Throws `StickyInputError`. |
 
 `STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. The display names, fills, and sizes live in `canvas-web` (ADR-0006).
+
+`PHASE_KINDS` holds these kinds (ADR-0024):
+
+| Phase | Kinds |
+|-------|-------|
+| `big-picture` | `domain-event`, `actor`, `external-system`, `hotspot` |
+| `process-modelling` | `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `hotspot` |
+| `software-design` | all eight kinds |
+
+The phase guides the palette and legend only. No function refuses a kind because of the phase.
 
 ## Validation
 
@@ -52,6 +73,7 @@ version: "0.7.0"
 
 - A `kind` outside `STICKY_KINDS` throws `RangeError`.
 - A `text` over 500 characters throws `RangeError`.
+- A `note` over 500 characters throws `RangeError`.
 - An `x` or `y` that is not a finite number throws `RangeError`.
 - On error the function writes nothing.
 
@@ -68,10 +90,13 @@ version: "0.7.0"
 | The `id` field equals the key | "sticky id differs from its key" |
 | A present `kind` is one of `STICKY_KINDS`. A missing kind passes (ADR-0007). | "kind is not one of STICKY_KINDS" |
 | `text` is a string of at most 500 characters | "text is not a string", "text exceeds 500 characters" |
+| A present `note` is a string of at most 500 characters | "note is not a string", "note exceeds 500 characters" |
 | `x` and `y` are finite numbers | "x is not a finite number", "y is not a finite number" |
 | `createdAt` is a finite number of 0 or more | "createdAt is not a finite number of 0 or more" |
 
-- The check refuses a field outside `id`, `kind`, `text`, `x`, `y`, and `createdAt` (security finding S-005).
+- The check refuses a field outside `id`, `kind`, `text`, `x`, `y`, `createdAt`, and `note` (security finding S-005).
+- `checkRoots` refuses a root other than `stickies` and `canvas` with the reason `root {name} is not allowed`.
+- `checkCanvasRoot` refuses with `canvas root is not a map`, `canvas key {name} is not allowed`, or `phase is not one of PHASES`.
 - `checkChangedStickies` reads only the keys it gets, so old stored data that breaks a rule still loads.
 - A sticky map needs every field in its first update. A writer that adds one field per transaction fails. `addSticky` writes the whole map in one transaction.
 
@@ -79,13 +104,14 @@ version: "0.7.0"
 
 - Input: a `Y.Doc` and a `StickyInput`.
 - Output: the written `Sticky`. The id comes from `crypto.randomUUID()`. `createdAt` comes from `Date.now()`. With no `kind`, the sticky gets `domain-event`.
-- Effect: sets key `id` in the `stickies` map to a nested `Y.Map` with `id`, `kind`, `text`, `x`, `y`, and `createdAt`.
+- Effect: sets key `id` in the `stickies` map to a nested `Y.Map` with `id`, `kind`, `text`, `x`, `y`, and `createdAt`. A non-empty `note` adds the key `note`. An empty note stores no key.
 
 ## updateSticky
 
 - Input: a `Y.Doc`, a sticky id, and a `StickyPatch`.
 - Output: `true` for a known id. `false` for an unknown id, with no write.
 - Effect: sets only the patch fields whose value differs, in one transaction. A patch with no change writes nothing.
+- A `note` of "" deletes the `note` key. It writes nothing when the sticky holds no note.
 
 ## deleteSticky
 
@@ -98,12 +124,13 @@ version: "0.7.0"
 - Input: a `Y.Doc`.
 - Output: an array of plain `Sticky` objects. An empty document gives `[]`.
 - Default: a sticky with no valid `kind` field reads as `domain-event`. No code rewrites it.
+- Note: a sticky holds `note` only when its map holds a non-empty string under that key.
 - Order: ascending `createdAt`, then ascending `id` for ties. Two documents with the same state list the same order.
 
 ## exportCanvas
 
 - Input: a `Y.Doc`, a canvas id, and an optional `Date`.
-- Output: a `CanvasJson` with `format`, `version` 1, `canvasId`, `exportedAt` (ISO 8601), and the stickies in `listStickies` order. Each sticky holds exactly six keys. An empty canvas gives an empty list.
+- Output: a `CanvasJson` with `format`, `version` 2, `phase` from `phaseOf`, `canvasId`, `exportedAt` (ISO 8601), and the stickies in `listStickies` order. Each sticky holds six keys, plus `note` when it holds one. An empty canvas gives an empty list.
 - Effect: none. It reads the document and writes nothing.
 
 ## serialiseCanvas
@@ -114,7 +141,7 @@ version: "0.7.0"
 ## parseCanvasJson
 
 - Input: the text of a file.
-- Output: a new `CanvasJson`. It holds only the known keys.
+- Output: a new `CanvasJson`. It holds only the known keys. It keeps the file version. A version 1 file yields no `phase` and no `note`. A version 2 note of "" reads as no note.
 - Errors: it throws `CanvasJsonError` and touches no document.
 
 | Rule | Message |
@@ -122,7 +149,8 @@ version: "0.7.0"
 | Text is not a string, or is not JSON | "the file is not valid JSON" |
 | Text is over 5,242,880 characters | "the file is too large" |
 | The top level is not an object | "the top level is not an object" |
-| `format` is not `eventstorming-canvas`, or `version` is not 1 | "unsupported format or version" |
+| `format` is not `eventstorming-canvas`, or `version` is not 1 or 2 | "unsupported format or version" |
+| A version 2 `phase` is present and not one of `PHASES` | "phase is not one of PHASES" |
 | `canvasId` fails `^[a-z0-9-]{1,64}$` | "canvasId is not a valid canvas identifier" |
 | `exportedAt` is not a string | "exportedAt is not a string" |
 | `stickies` is not an array | "stickies is not a list" |
@@ -134,6 +162,7 @@ version: "0.7.0"
 | A sticky `text` is not a string of 500 characters or fewer | "sticky N has invalid text" |
 | A sticky `x` or `y` is not finite | "sticky N has invalid coordinates" |
 | A sticky `createdAt` is not finite, or is below 0 | "sticky N has an invalid createdAt" |
+| A version 2 sticky `note` is present and not a string of 500 characters or fewer | "sticky N has an invalid note" |
 
 N counts stickies from 1. The count check runs before the sticky checks.
 
@@ -142,6 +171,7 @@ N counts stickies from 1. The count check runs before the sticky checks.
 - Input: a `Y.Doc` and a parsed `CanvasJson`.
 - Output: `{ added, skipped }`.
 - Effect: one transaction per batch of `IMPORT_BATCH_SIZE` (250) stickies, so each sync message stays under the 1 MiB server cap. It adds each sticky whose id the `stickies` map lacks, with its own id and `createdAt`. It skips each id the map holds and leaves that sticky unchanged. A repeat import adds 0.
+- Phase: when `data` names a phase, the first transaction sets it through `setPhase`. A file with no stickies still sets it. A file with no phase leaves the canvas phase unchanged.
 
 ## Merge rules
 
@@ -162,5 +192,6 @@ No function shows a conflict to the user. A Yjs client id is a random number tha
 | Path | Type | Key |
 |------|------|-----|
 | `doc.getMap("stickies")` | `Y.Map<Y.Map<unknown>>` | sticky UUID |
+| `doc.getMap("canvas")` | `Y.Map<unknown>` | `phase` only. The root appears when a writer first sets the phase. |
 
 The full field table lives in `src/sync-server/docs/data-contract.md`.

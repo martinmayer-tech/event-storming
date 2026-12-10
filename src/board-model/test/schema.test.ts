@@ -182,6 +182,26 @@ describe("req-004 schema check: checkChangedStickies and checkRoots (U1)", () =>
     expect(checkRoots(shadow)).toMatch(/extra/);
   });
 
+  it("allows a canvas root beside stickies", () => {
+    const doc = new Y.Doc();
+    doc.getMap("stickies");
+    doc.getMap("canvas").set("phase", "software-design");
+    expect(checkRoots(doc)).toBeNull();
+    expect(checkRoots(doc, ["stickies", "canvas"])).toBeNull();
+    expect(checkChangedStickies(doc, [], ["canvas"])).toBeNull();
+    doc.getMap("extra").set("k", 1);
+    expect(checkRoots(doc)).toMatch(/extra/);
+  });
+
+  it("refuses a canvas root with a bad phase or another key", () => {
+    const bad = new Y.Doc();
+    bad.getMap("canvas").set("phase", "storming");
+    expect(checkChangedStickies(bad, [], ["canvas"])).toMatch(/phase/);
+    const extra = new Y.Doc();
+    extra.getMap("canvas").set("colour", "red");
+    expect(checkChangedStickies(extra, [])).toMatch(/colour/);
+  });
+
   it("checks only the given root names when the caller passes them", () => {
     const doc = new Y.Doc();
     doc.getMap("extra").set("k", 1);

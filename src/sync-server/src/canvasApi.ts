@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as Y from "yjs";
 import {
+  CANVAS_ROOT,
   CanvasJsonError,
   STICKIES_ROOT,
   StickyInputError,
@@ -8,13 +9,19 @@ import {
   deleteSticky,
   exportCanvas,
   importCanvas,
+  isPhase,
+  isStickyKind,
   listStickies,
   parseCanvasJson,
   parseStickyInput,
   parseStickyPatch,
+  phaseOf,
   serialiseCanvas,
+  setPhase,
   updateSticky,
+  type Phase,
   type Sticky,
+  type StickyKind,
 } from "@event-storming/board-model";
 import type { AccessStore, Role } from "./access";
 import {
@@ -36,6 +43,9 @@ import type { UpdateCheck } from "./updateCheck";
  * writes the live canvas through a Hocuspocus direct connection. Each write runs the update
  * check (ADR-0020) on its change before the live document applies it.
  *
+ * The phase routes read and write the `canvas` root (ADR-0024). `GET /stickies` takes an optional
+ * `kind` filter, and the sticky bodies carry the optional technology note.
+ *
  * The presence and history routes (REQ-004, ADR-0023) read the presence registry and the
  * history store. They never open the canvas document.
  */
@@ -50,6 +60,7 @@ const EXPORT = "/api/v1/canvases/{canvasId}/export";
 const IMPORT = "/api/v1/canvases/{canvasId}/import";
 const PRESENCE = "/api/v1/canvases/{canvasId}/presence";
 const HISTORY = "/api/v1/canvases/{canvasId}/history";
+const PHASE = "/api/v1/canvases/{canvasId}/phase";
 
 /** A history page holds this many entries when the query names no limit. */
 export const DEFAULT_HISTORY_LIMIT = 50;
@@ -71,6 +82,8 @@ export const CANVAS_API_ROUTES = [
   { method: "POST", path: IMPORT, operation: "importCanvas", write: true },
   { method: "GET", path: PRESENCE, operation: "listPresence", write: false },
   { method: "GET", path: HISTORY, operation: "listHistory", write: false },
+  { method: "GET", path: PHASE, operation: "getPhase", write: false },
+  { method: "PUT", path: PHASE, operation: "setPhase", write: true },
 ] as const;
 
 type CanvasRoute = (typeof CANVAS_API_ROUTES)[number];
@@ -147,6 +160,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "import" && rawStickyId === undefined) template = IMPORT;
   else if (collection === "presence" && rawStickyId === undefined) template = PRESENCE;
   else if (collection === "history" && rawStickyId === undefined) template = HISTORY;
+  else if (collection === "phase" && rawStickyId === undefined) template = PHASE;
   else return null;
   const route = CANVAS_API_ROUTES.find((r) => r.method === method && r.path === template);
   if (!route) return null;
@@ -175,6 +189,36 @@ function parseHistoryQuery(url: string): HistoryQuery {
   const limit = LIMIT_PATTERN.test(rawLimit) ? Number(rawLimit) : NaN;
   if (!(limit >= 1 && limit <= MAX_HISTORY_LIMIT)) throw new ApiError(400, "invalid-query");
   return { before, limit };
+}
+
+/** Reads the one optional `kind` of `GET /stickies`. A bad or repeated kind gets 400 `invalid-query`. */
+function parseKindQuery(url: string): StickyKind | undefined {
+  const query = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
+  const kinds = new URLSearchParams(query).getAll("kind");
+  if (kinds.length === 0) return undefined;
+  const [kind] = kinds;
+  if (kinds.length > 1 || !isStickyKind(kind)) throw new ApiError(400, "invalid-query");
+  return kind;
+}
+
+/** Reads a `PUT /phase` body: `{ phase }` and no other key. Any other body gets 400 `invalid-body`. */
+async function readPhaseBody(request: IncomingMessage): Promise<Phase> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") {
+      throw new ApiError(400, "invalid-body");
+    }
+    throw error;
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new ApiError(400, "invalid-body");
+  }
+  const keys = Object.keys(body);
+  const { phase } = body as { phase?: unknown };
+  if (keys.length !== 1 || !isPhase(phase)) throw new ApiError(400, "invalid-body");
+  return phase;
 }
 
 function decode(segment: string): string {
@@ -288,8 +332,9 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     try {
       const live = connection.document;
       if (!live) throw new Error("direct connection closed");
-      // Define the root type before any update applies (quirk Q1).
+      // Define the root types before any update applies (quirk Q1).
       replica.getMap(STICKIES_ROOT);
+      replica.getMap(CANVAS_ROOT);
       Y.applyUpdate(replica, Y.encodeStateAsUpdate(live));
       // Set the id after the load. A remote update that holds the doc's own id makes Yjs pick a new one.
       replica.clientID = restClientId;
@@ -314,6 +359,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     stickyId: string | undefined,
     context: RestContext,
     historyQuery: HistoryQuery | undefined,
+    kind: StickyKind | undefined,
   ): Promise<Reply> {
     const id = stickyId ?? "";
     switch (operation) {
@@ -326,8 +372,18 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         const { before, limit } = historyQuery;
         return { status: 200, body: await options.historyStore.page(canvasId, before, limit) };
       }
-      case "listStickies":
-        return { status: 200, body: await read(canvasId, context, listStickies) };
+      case "listStickies": {
+        const stickies = await read(canvasId, context, listStickies);
+        return { status: 200, body: kind === undefined ? stickies : stickies.filter((s) => s.kind === kind) };
+      }
+      case "getPhase":
+        return { status: 200, body: { phase: await read(canvasId, context, phaseOf) } };
+      case "setPhase": {
+        const phase = await readPhaseBody(request);
+        // setPhase writes nothing when the phase matches, so the diff is then empty and passes.
+        await write(canvasId, context, "invalid-body", (doc) => setPhase(doc, phase));
+        return { status: 200, body: { phase } };
+      }
       case "getSticky": {
         const sticky = await read(canvasId, context, (doc) => findSticky(doc, id));
         if (!sticky) throw new ApiError(404, "sticky-not-found");
@@ -419,6 +475,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       // A bad query gets its answer before any store read.
       const historyQuery =
         route.operation === "listHistory" ? parseHistoryQuery(request.url ?? "") : undefined;
+      const kind = route.operation === "listStickies" ? parseKindQuery(request.url ?? "") : undefined;
 
       const caller = await authenticate(request, canvasId);
       const role = await roleOf(caller, canvasId);
@@ -432,7 +489,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         role,
         actor: { kind: caller.kind, id: caller.kind === "agent" ? caller.tokenId : caller.subject },
       };
-      send(response, await run(request, route.operation, canvasId, stickyId, context, historyQuery), cors);
+      send(response, await run(request, route.operation, canvasId, stickyId, context, historyQuery, kind), cors);
     } catch (error) {
       if (error instanceof ApiError) {
         if (!(error instanceof RefusedWrite)) {

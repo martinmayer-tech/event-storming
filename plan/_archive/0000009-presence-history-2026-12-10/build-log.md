@@ -153,9 +153,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T13:00:53Z` |
-| End | `2026-12-10T13:01:38Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `45` |
+| End | `2026-12-10T18:01:05Z` |
+| Wall clock | `300` |
+| Wall clock (s) | `18012` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -166,6 +166,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Complete: P4 (2026-12-10T13:01:38Z)
 - Version: 0.9.0 in product.yml, docs/about.md, and the agent-mcp package, manifest, and server version test (2026-12-10T13:02:10Z)
 
+- P4 closed: 2026-12-10T18:01:05Z
 ---
 
 ## Summary
@@ -173,8 +174,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `458` |
-| Total wall clock (s) | `27494` |
+| Total wall clock | `757` |
+| Total wall clock (s) | `45461` |
 | Total agents spawned | `13` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `3` |
@@ -184,3 +185,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Phases skipped | `none` |
 - Rework: REQ-002 (P4-ci): the Performance gate failed twice. A closed panel still parsed each history push, and a bulk import sent 2,000 (2026-12-10T17:49:59Z)
 - Deviation: the agent wrote the P4 CI fix with Python after the archive, which passed the design guard. The human chose to keep it (2026-12-10T17:49:59Z)
+- CI duration: 12s (run 48608948124, 2026-12-10T18:05:40Z)
+- Merged: PR #11 (2026-12-10T18:01:05Z)

@@ -2,18 +2,18 @@
 title: "Test Coverage: Board Model"
 summary: "The tests that cover the board model."
 status: "active"
-version: "0.7.0"
+version: "0.10.0"
 ---
 # Test Coverage - Board Model
 
 **Component:** board-model
-**Suites:** `src/board-model/test/board-model.test.ts`, `src/board-model/test/sticky-kinds.test.ts`, `src/board-model/test/canvas-json.test.ts`, `src/board-model/test/convergence.test.ts`, and `src/board-model/test/schema.test.ts` (Vitest)
+**Suites:** `src/board-model/test/board-model.test.ts`, `src/board-model/test/sticky-kinds.test.ts`, `src/board-model/test/canvas-json.test.ts`, `src/board-model/test/convergence.test.ts`, `src/board-model/test/schema.test.ts`, `src/board-model/test/phases.test.ts`, and `src/board-model/test/sticky-note.test.ts` (Vitest)
 
 ## Counts
 
 | Kind | Cases |
 |------|-------|
-| Unit | 197 |
+| Unit | 242 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -23,8 +23,28 @@ version: "0.7.0"
 | `src/board-model/test/sticky-kinds.test.ts` | 11 |
 | `src/board-model/test/canvas-json.test.ts` | 50 |
 | `src/board-model/test/convergence.test.ts` | 100, one per seed |
-| `src/board-model/test/schema.test.ts` | 30 |
-| Total | 197 |
+| `src/board-model/test/schema.test.ts` | 32 |
+| `src/board-model/test/phases.test.ts` | 18 |
+| `src/board-model/test/sticky-note.test.ts` | 25 |
+| Total | 242 |
+
+## Cases: phases.test.ts (0000010 REQ-001)
+
+| Case | Covers |
+|------|--------|
+| Constants | `PHASES`, `PHASE_LABELS`, `DEFAULT_PHASE`, and `CANVAS_ROOT` hold their values. `PHASE_KINDS` lists 4, 7, and 8 kinds in `STICKY_KINDS` order. `isPhase` accepts only the three ids. |
+| AC-1 | A new canvas and a 0.9.0 canvas with 3 stickies read `big-picture`. Neither gains a `canvas` root, and the 0.9.0 state stays byte for byte. |
+| `setPhase` | It writes in one update, writes nothing for the stored phase, throws `RangeError` for "storming" with no write, and syncs to a second document |
+| AC-3 | `checkRoots` allows `stickies` and `canvas` and refuses `notes`. The check refuses "storming", a `colour` key, a forged phase through `applyUpdate`, and a `canvas` root of another type. It skips `canvas` when the roots omit it. |
+
+## Cases: sticky-note.test.ts (0000010 REQ-003)
+
+| Case | Covers |
+|------|--------|
+| Sticky operations | `addSticky` stores a non-empty note and no key for "". `updateSticky` sets a note, and "" deletes the key. Notes over 500 characters throw `RangeError`. `listStickies` drops a note that is not a non-empty string. |
+| AC-2 | `checkStickyValue` passes a 500-character note and refuses 501 characters and a number. A note `<b>x</b>` passes as plain data. |
+| REST parsers | `parseStickyInput` and `parseStickyPatch` accept a note and "" and refuse a long or non-string note |
+| AC-3 | Export writes version 2, the phase, and each note. Import into a new canvas restores both stickies, the note, and the phase. A version 1 file imports with no note and no `canvas` root. A version 3 file fails. A bad note or phase fails. The phase lands in the first import update. |
 
 ## Cases: schema.test.ts (0000007 REQ-004, REQ-002)
 
@@ -32,7 +52,7 @@ version: "0.7.0"
 |------|--------|
 | `checkStickyValue` passes | A valid map, each of the eight kinds, a map with no kind, text of 500 characters, and `createdAt` of 0. A map with an extra field fails. |
 | `checkStickyValue` refuses | Text over 500 characters or not a string, a non-finite `x` or `y`, an unknown kind, an id that differs from its key, a key that is not a UUID, a bad `createdAt`, and a value that is not a map |
-| `checkChangedStickies` | It reads only the given keys, passes a deleted key, and refuses an extra root, also one that arrives through `applyUpdate` |
+| `checkChangedStickies` | It reads only the given keys, passes a deleted key, and refuses an extra root, also one that arrives through `applyUpdate`. It allows a `canvas` root and refuses a bad phase or an extra `canvas` key. |
 | `parseStickyInput` | It accepts text, x, y, and kind, and refuses a non-object, an extra key, and a bad field |
 | `parseStickyPatch` | It accepts any non-empty subset, and refuses an empty body, an extra key, and a bad field |
 
@@ -68,12 +88,12 @@ version: "0.7.0"
 | Case | Covers |
 |------|--------|
 | REQ-003 AC-1 | Export lists stickies in `listStickies` order, with exactly six keys each |
-| REQ-003 AC-2 | The header holds the format, the canvas id, and an ISO timestamp |
+| REQ-003 AC-2 | The header holds the format, version 2, the canvas id, and an ISO timestamp |
 | REQ-003 AC-3 | An empty canvas exports an empty list |
 | Export purity | Export writes nothing, and the timestamp defaults to the current time |
 | Serialise | 2-space indent, a trailing newline, and a round trip through parse |
 | Parse limits | Text over 5 MB fails. More than 10,000 stickies fail, and exactly 10,000 pass. |
-| Parse header | Invalid JSON, a wrong format or version, a bad `exportedAt`, and a bad `stickies` value fail |
+| Parse header | Invalid JSON, a wrong format, version 3, a bad `exportedAt`, and a bad `stickies` value fail |
 | Parse sticky | A bad entry, id, duplicate id, kind, text, coordinate, or `createdAt` fails. An upper-case UUID passes. |
 | Parse output | Extra keys drop, the result is a fresh object, and no document changes |
 | REQ-004 AC-1 | Import adds absent stickies and keeps each id and `createdAt` |

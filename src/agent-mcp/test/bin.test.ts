@@ -13,10 +13,12 @@ const TOOL_NAMES = [
   "export_canvas",
   "get_changes",
   "get_history",
+  "get_phase",
   "get_sticky",
   "import_canvas",
   "list_presence",
   "list_stickies",
+  "set_phase",
   "update_sticky",
 ];
 
@@ -45,7 +47,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 10 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 12 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");
@@ -70,7 +72,7 @@ describe("event-storming-mcp bin", () => {
     await client.connect(transport);
 
     try {
-      expect(client.getServerVersion()).toMatchObject({ name: "event-storming", version: "0.9.0" });
+      expect(client.getServerVersion()).toMatchObject({ name: "event-storming", version: "0.10.0" });
 
       const { tools } = await client.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOL_NAMES);
@@ -79,6 +81,8 @@ describe("event-storming-mcp bin", () => {
       const byName = new Map(tools.map((tool) => [tool.name, tool.inputSchema as JsonSchema]));
       expect(byName.get("add_sticky")?.properties?.text?.maxLength).toBe(500);
       expect(byName.get("update_sticky")?.properties?.text?.maxLength).toBe(500);
+      expect(byName.get("add_sticky")?.properties?.note?.maxLength).toBe(500);
+      expect(byName.get("update_sticky")?.properties?.note?.maxLength).toBe(500);
       expect(byName.get("get_sticky")?.properties?.id?.pattern).toBeDefined();
       expect(byName.get("get_changes")?.properties?.waitMs?.maximum).toBeGreaterThan(0);
       expect(byName.get("get_changes")?.properties?.after?.minimum).toBe(0);
@@ -107,7 +111,7 @@ describe("event-storming-mcp bin", () => {
     expect(occurrences(stderr, token)).toBe(0);
   });
 
-  it("REQ-004 AC-1: stdout holds only JSON-RPC lines and no token over all 10 tools", async () => {
+  it("REQ-004 AC-1: stdout holds only JSON-RPC lines and no token over all 12 tools", async () => {
     const canvas = h.fresh("bin-stdout");
     await h.claim(canvas);
     const sentinel = await h.issue(canvas, "editor");
@@ -137,7 +141,9 @@ describe("event-storming-mcp bin", () => {
       await call("import_canvas", { file: exported.structuredContent as Record<string, unknown> });
       await call("list_presence");
       await call("get_history", { limit: 2 });
-      expect(results.map((result) => result.isError ?? false)).toEqual(new Array(10).fill(false));
+      await call("set_phase", { phase: "software-design" });
+      await call("get_phase");
+      expect(results.map((result) => result.isError ?? false)).toEqual(new Array(12).fill(false));
     } finally {
       await client.close();
     }

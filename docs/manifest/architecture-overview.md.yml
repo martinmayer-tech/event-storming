@@ -11,6 +11,7 @@ sections:
   - "Communication Patterns"
   - "Access Control"
   - "Offline and reconnect"
+  - "Phases and notes"
   - "View and Rendering"
   - "Performance Suites"
   - "Data Ownership"

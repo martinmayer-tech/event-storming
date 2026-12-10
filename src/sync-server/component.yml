@@ -24,6 +24,7 @@ responsibilities:
   - "Track the persons and agents present on each canvas in memory, and push the list to browsers (ADR-0023)"
   - "Record each sticky change in canvas_history, keep the newest 10,000 per canvas, and push each entry to browsers (ADR-0023)"
   - "Serve GET /presence and GET /history under /api/v1 (ADR-0023)"
+  - "Serve GET and PUT /phase, the kind filter on GET /stickies, and sticky notes under /api/v1 (ADR-0024)"
 
 exceptions:
   - "Rendering"
@@ -59,7 +60,7 @@ contract:
       description: "Answers 200 with {\"status\":\"ok\"}."
     - name: "Hocuspocus WebSocket"
       type: "http"
-      description: "WebSocket upgrade on port 1234. Yjs sync by document name. The name is the canvas id and must match ^[a-z0-9-]{1,64}$. Messages over 1 MiB close the socket. The Origin header must be absent or listed in ALLOWED_ORIGINS. The provider token must be a valid access token that has not reached its exp, with a role on the canvas, or an active agent token of that canvas. beforeSync refuses an update that breaks the schema and closes the document with reason invalid-update."
+      description: "WebSocket upgrade on port 1234. Yjs sync by document name. The name is the canvas id and must match ^[a-z0-9-]{1,64}$. Messages over 1 MiB close the socket. The Origin header must be absent or listed in ALLOWED_ORIGINS. The provider token must be a valid access token that has not reached its exp, with a role on the canvas, or an active agent token of that canvas. beforeSync refuses an update that breaks the schema, including a bad canvas root, phase, or note, and closes the document with reason invalid-update."
     - name: "GET /api/v1/canvases/{canvasId}/members"
       type: "http"
       description: "Any member reads the caller's role, the members, and the pending invites. Bearer token required."
@@ -80,13 +81,16 @@ contract:
       description: "The owner revokes a token. The server closes its Yjs connections and event streams with 4401 and answers 204."
     - name: "GET and POST /api/v1/canvases/{canvasId}/stickies"
       type: "http"
-      description: "Any member or agent token lists stickies. An editor or owner adds one. Body of at most 4096 bytes."
+      description: "Any member or agent token lists stickies. An optional kind keeps one kind, and a bad or repeated kind answers 400 invalid-query. An editor or owner adds one, with an optional note of at most 500 characters. Body of at most 4096 bytes."
     - name: "GET, PATCH, and DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}"
       type: "http"
-      description: "Reads, edits, moves, re-kinds, or deletes one sticky through a Hocuspocus direct connection. Each write runs the update check first."
+      description: "Reads, edits, moves, re-kinds, notes, or deletes one sticky through a Hocuspocus direct connection. A patch note of an empty string clears the note. Each write runs the update check first."
+    - name: "GET and PUT /api/v1/canvases/{canvasId}/phase"
+      type: "http"
+      description: "Any member or agent token reads {phase}. A canvas with no stored phase reads big-picture. An editor or owner sets it with {phase} and no other key. A viewer gets 403 read-only. A bad body gets 400 invalid-body (ADR-0024)."
     - name: "GET /api/v1/canvases/{canvasId}/export and POST /api/v1/canvases/{canvasId}/import"
       type: "http"
-      description: "Exports the version 1 canvas file. Imports one of at most 5 MiB and answers {imported, skipped}."
+      description: "Exports the version 2 canvas file with the phase and notes. Imports a version 1 or 2 file of at most 5 MiB, sets the phase when the file names one, and answers {imported, skipped}."
     - name: "GET /api/v1/canvases/{canvasId}/events"
       type: "http"
       description: "WebSocket upgrade served by ws in noServer mode. Token in the Authorization header or ?token=. Sends a snapshot, then sticky.added, sticky.updated, and sticky.deleted with the actor. Answers a JSON ping with pong. Closes with 4401 on revocation, expiry, or role loss, and 1009 on a message over 1 MiB."
@@ -169,6 +173,7 @@ scope:
     - "Server-side validation of every Yjs update and REST write (ADR-0020, backlog 0000013)"
     - "The agent REST routes and the JSON event stream (ADR-0021)"
     - "Presence, the change history, and their routes and pushes (ADR-0023)"
+    - "The phase routes, the kind filter, and sticky notes in the REST bodies (ADR-0024)"
   outOfScope:
     - "Rendering and client code"
     - "The MCP server (roadmap row 0000008)"
@@ -205,9 +210,9 @@ risk:
 
 quality:
   testCoverage:
-    unit: 52
-    integration: 199
-    e2e: 27
+    unit: 53
+    integration: 213
+    e2e: 28
   techDebt: []
   quirks:
     - "Q-1: onRequest answers /health, then throws null so Hocuspocus skips its default response"
@@ -246,7 +251,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-10T05:50:00Z"
+  updatedAt: "2026-12-10T18:40:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

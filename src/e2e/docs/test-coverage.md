@@ -40,7 +40,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/agents.spec.ts` | 4 | 0000007 REQ-001 AC-1 and REQ-002 AC-1: the owner issues an agent token in the **Share** panel, and a Node agent adds and moves a sticky over REST that the page shows. REQ-001 AC-3: the owner revokes the token, and the agent's next request gets 401. REQ-001 AC-2: a member who is not the owner sees no **Agents** section. REQ-004 AC-2: a forged update from the page's own provider shows the reload prompt. |
 | `src/e2e/tests/agent-mcp.spec.ts` | 1 | 0000008 REQ-004 AC-3: the owner issues an editor token, and an MCP agent over stdio adds and moves a sticky that the browser shows. The agent's `get_changes` sees the person's sticky. |
 | `src/e2e/tests/presence-history.spec.ts` | 1 | 0000009 REQ-001 and REQ-002 AC-1 and AC-3: the owner opens a new canvas and sees only their own name, with no "Agent" badge. The History panel reads "No changes yet". An editor agent adds a sticky over REST. Within 2 s the agent shows in "People on this canvas" with its "Agent" badge, after the person. The top history row names the agent with its badge, "added", and the excerpt. It holds an ISO time. A reopened panel reads the same row from the history route. |
-| Total | 28 | |
+| `src/e2e/tests/phases-notes.spec.ts` | 1 | 0000010 REQ-001, REQ-002, and REQ-003: an editor sets the phase, and a second browser sees the palette change. The editor adds two hotspots and a technology note. The pain points panel lists both hotspots, and a choice centres the view. The second browser shows the "T" marker and the "Technology note" line. |
+| Total | 29 | |
 
 ## Restart check (CI Compose job)
 
