@@ -21,6 +21,7 @@ Run each command from the repository root. Start Keycloak first with `docker com
 | `pnpm perf:ci` | `playwright test -c perf/ci.config.ts`: headless Chromium with SwiftShader, then the 20-client latency test | `src/e2e/perf-report/ci-report.json`, `ci-report.md`, `scale-report.json`, and `scale-report.md` |
 | `PERF_UPDATE_BASELINE=1 pnpm perf:ci` | The CI suite with the comparison skipped | Rewrites `src/e2e/perf/baseline/ci-baseline.json` |
 | `pnpm perf:ci --update-baseline` | Same as the environment variable | Same as above |
+| `PERF_BASE_DIR={dir} pnpm perf:ci` | The CI suite, plus 9 frame-time runs of the base commit checked out at `{dir}`, interleaved with the head runs (ADR-0027). Install `{dir}` with `pnpm install` first. | Adds the base median, the head median, and the paired ratio to `ci-report.json` and `ci-report.md` |
 
 Both performance commands exit non-zero on a fail. The GPU command also exits non-zero on a software renderer.
 
@@ -33,7 +34,7 @@ The three Playwright configs start the sync server with these settings: `playwri
 | `SYNC_STORAGE` | `memory`. Without it, `src/main.ts` exits when `DATABASE_URL` is missing. The browser suites need no database. |
 | `OIDC_ISSUER` | `http://localhost:8080/realms/eventstorming` |
 | `OIDC_JWKS_URL` | `http://127.0.0.1:8080/realms/eventstorming/protocol/openid-connect/certs` |
-| `ALLOWED_ORIGINS` | The page origin of that config: `http://127.0.0.1:5173`, or `http://127.0.0.1:5180` for the performance suites |
+| `ALLOWED_ORIGINS` | The page origin of that config: `http://127.0.0.1:5173`, or `http://127.0.0.1:5180` for the performance suites. The base commit server in a same-runner run uses `http://127.0.0.1:5181`. |
 
 Each config builds or serves `canvas-web` with `VITE_OIDC_AUTHORITY` set to the same issuer. The Playwright test timeout is 60 s, because each test signs in first.
 
@@ -75,6 +76,7 @@ The script exits 0 on success and 1 on a timeout (15 s), a missing sticky, or a 
 | 1234 and 5173 | `pnpm test:e2e` (sync server and dev page) |
 | 1240 | Performance suites: sync server, `SYNC_URL` in `scenario.ts` |
 | 5180 | Performance suites: `vite preview` of the production build |
+| 1241 and 5181 | CI suite with `PERF_BASE_DIR`: sync server and `vite preview` of the base commit, `BASE_TARGET` in `scenario.ts` |
 | 8080 | Keycloak from Docker Compose, for every Playwright command and the persist check |
 
 ## Seed API

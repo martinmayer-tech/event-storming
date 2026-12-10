@@ -28,6 +28,7 @@ version: "0.6.0"
 | Q-14 | `offline.spec.ts` cuts the sync link with `routeWebSocket` on the sync server address only | Keycloak and the page server stay reachable, so a page still reloads and signs in during the cut. During the cut each new socket closes before it opens, as a refused connect does. Each browser context holds its own route. `context.setOffline(true)` would stall the open socket until the 10 s dead-link timeout, and it would also block the Vite page server. | `src/e2e/tests/offline.spec.ts`, `SyncLink` |
 | Q-15 | `offline.spec.ts` waits on `localCopyState` before it cuts the link | The page creates the local copy first and writes the role and state later. A cut before those writes loses them on a slow runner (0000016). | `src/e2e/tests/offline.spec.ts` |
 | Q-16 | `a11y.spec.ts` never scans the Keycloak sign-in page | The identity provider serves that page, and this repo does not own it | `src/e2e/tests/a11y.spec.ts` |
+| Q-17 | The CI suite drives the base commit's app with the head commit's scenario code | Only the head holds the paired gate. A PR that changes the perf hooks breaks the base run, so the gate then falls back to the stored baseline and names the reason (ADR-0027). | `src/e2e/perf/ci.perf.ts`, `.github/workflows/ci.yml` |
 
 ## Effect on change
 
