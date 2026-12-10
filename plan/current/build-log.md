@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T21:43:52Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T21:45:42Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `110` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -40,3 +40,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: clean-clone pnpm test with install started, output in the scratchpad baseline-0000015.txt. The first attempt ran with no install and failed with vitest not found (2026-12-10T21:45:28Z)
 - Run speed: standard (2026-12-10T21:45:28Z)
 - Design confirmed: agent (2026-12-10T21:45:28Z)
+- Complete: P0 (2026-12-10T21:45:42Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T21:45:42Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
