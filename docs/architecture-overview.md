@@ -91,11 +91,11 @@ flowchart LR
 | Canvas access, in tables `canvases`, `canvas_members`, and `canvas_invites` | `sync-server` | `canvas-web` through the sharing API |
 | Agent tokens, in table `agent_tokens` | `sync-server` | `canvas-web` through the agent token routes |
 | Canvas history, in table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
-| Presence, in memory only | `sync-server` | `canvas-web` and `agent-mcp` |
+| Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, in browser IndexedDB | `canvas-web` | `canvas-web` |
-| Performance baseline file | `e2e` | `e2e` CI suite |
+| Performance baseline file | `e2e` | `e2e` CI suite (ADR-0027) |
 
 `board-model` and `agent-mcp` store nothing. Data contracts live in `src/{component-id}/docs/data-contract.md`.
 
