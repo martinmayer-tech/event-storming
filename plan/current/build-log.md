@@ -26,12 +26,24 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T05:23:24Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T05:27:18Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `234` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean-clone run started, output at /tmp/claude-0/s/254905690561/scratchpad/baseline-0009.log (2026-12-10T05:23:32Z)
+- Backlog: left 0000015 open, because it serves the CI gate and not presence or history (2026-12-10T05:24:11Z)
+- P0 exchange (presence source): Q: where does presence come from? / A: a server registry of Yjs links, event streams, and REST calls within 60 s. [source: agent] (2026-12-10T05:26:18Z)
+- P0 exchange (names): Q: how does the server name an actor? / A: preferred_username for a person and the token name for an agent, never client state. [source: agent] (2026-12-10T05:26:18Z)
+- P0 exchange (history store): Q: where does history live? / A: a new canvas_history table in an additive migration 004, capped at 10,000 rows per canvas. [source: agent] (2026-12-10T05:26:18Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.9.0. New routes and a new table, and no API breaks. [source: p0-start-version-bump] (2026-12-10T05:26:18Z)
+- Scope Lock (happy path): an agent adds a sticky, and the browser shows it in presence and history with an Agent badge. [source: agent] (2026-12-10T05:26:18Z)
+- Scope Lock (first-run path): on a new canvas presence lists only the person, and history reads No changes yet. [source: agent] (2026-12-10T05:26:18Z)
+- Scope Lock (error path): a request without a valid token gets 401, and a bad history cursor gets 400 invalid-query. [source: agent] (2026-12-10T05:26:18Z)
+- Scope Lock (cross-session continuity): history survives a restart in PostgreSQL. Presence rebuilds from live links. [source: agent] (2026-12-10T05:26:18Z)
+- Baseline: clean clone passed 638 and skipped 1, with no failed suite (2026-12-10T05:27:14Z)
+- Complete: P0 (2026-12-10T05:27:18Z)

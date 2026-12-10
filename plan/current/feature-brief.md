@@ -98,7 +98,7 @@ No new library. The row uses the 0.8.0 stack: Hocuspocus 4.10, `pg`, React 19, a
 
 **First-run path:** on a new canvas the presence list shows only the person, and the history panel reads "No changes yet".
 
-**Error / sad path:** a viewer reads presence and history but cannot edit. A request without a valid token gets `401`. A history read with a bad cursor gets `400 invalid-request`.
+**Error / sad path:** a viewer reads presence and history but cannot edit. A request without a valid token gets `401`. A history read with a bad cursor gets `400 invalid-query`.
 
 **Cross-session continuity:** history survives a server restart in PostgreSQL. Presence rebuilds from the live connections after a restart.
 
