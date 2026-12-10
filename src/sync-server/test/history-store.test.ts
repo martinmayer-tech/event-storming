@@ -1,6 +1,6 @@
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { HISTORY_CAP, createPostgresHistoryStore, type HistoryEntry, type NewHistoryEntry } from "../src/history";
+import { HISTORY_CAP, HISTORY_TRIM_EVERY, createPostgresHistoryStore, type HistoryEntry, type NewHistoryEntry } from "../src/history";
 import { createSyncServer } from "../src/index";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys } from "./tokens";
@@ -96,27 +96,50 @@ describeWithDatabase("history store: postgres", () => {
     });
   });
 
-  describe("req-003 AC-2 the cap bounds the table", () => {
-    it("keeps exactly the newest 10,000 rows after 10,005 inserts", { timeout: 180000 }, async () => {
+  describe("req-003 AC-2 the cap bounds the table (0000018 AC-3: one trim per 100 inserts)", () => {
+    it("never holds more than 10,000 rows, trims every 100th insert, and trims on the first insert after a restart", { timeout: 180000 }, async () => {
+      expect(HISTORY_TRIM_EVERY).toBe(100);
       await start();
       const pool = openPool();
       await addCanvas(pool, CANVAS);
       await addCanvas(pool, "history-other");
+      const counts = async () => {
+        const result = await pool.query<{ canvas_id: string; count: number }>(
+          "select canvas_id, count(*)::int as count from canvas_history group by canvas_id order by canvas_id",
+        );
+        return Object.fromEntries(result.rows.map((row) => [row.canvas_id, row.count]));
+      };
       const store = createPostgresHistoryStore({ pool });
       await store.append(newEntry(0, "history-other"));
-      const first = await store.append(newEntry(0));
-      for (let i = 1; i < HISTORY_CAP + 5; i++) await store.append(newEntry(i));
+      let index = 0;
+      const insert = async (target: ReturnType<typeof createPostgresHistoryStore>, n: number) => {
+        let last: HistoryEntry | undefined;
+        for (let i = 0; i < n; i++) last = await target.append(newEntry(index++));
+        return last as HistoryEntry;
+      };
 
-      const counts = await pool.query<{ canvas_id: string; count: number; oldest: string }>(
-        "select canvas_id, count(*)::int as count, min(entry_id)::text as oldest from canvas_history group by canvas_id order by canvas_id",
+      await insert(store, HISTORY_CAP);
+      expect(await counts()).toEqual({ "history-other": 1, [CANVAS]: 10000 });
+      const newest = await insert(store, 1);
+      expect(await counts()).toEqual({ "history-other": 1, [CANVAS]: 9901 });
+      const oldest = await pool.query<{ oldest: string }>(
+        "select min(entry_id)::text as oldest from canvas_history where canvas_id = $1",
+        [CANVAS],
       );
-      expect(counts.rows.map((row) => [row.canvas_id, row.count])).toEqual([
-        ["history-other", 1],
-        [CANVAS, 10000],
-      ]);
-      expect(BigInt(counts.rows[1]?.oldest ?? "0")).toBe(BigInt(first.id) + 5n);
-      const page = await store.page(CANVAS, undefined, 1);
-      expect(page.entries[0]?.excerpt).toBe(`note ${HISTORY_CAP + 4}`);
+      expect(BigInt(oldest.rows[0]?.oldest ?? "0")).toBe(BigInt(newest.id) - 9900n);
+      await insert(store, 99);
+      expect((await counts())[CANVAS]).toBe(10000);
+      await insert(store, 1);
+      expect((await counts())[CANVAS]).toBe(9901);
+      await insert(store, 99);
+      expect((await counts())[CANVAS]).toBe(10000);
+
+      // A new store, as after a restart, trims on its first insert.
+      const restarted = createPostgresHistoryStore({ pool });
+      await insert(restarted, 1);
+      expect(await counts()).toEqual({ "history-other": 1, [CANVAS]: 9901 });
+      const page = await restarted.page(CANVAS, undefined, 1);
+      expect(page.entries[0]?.excerpt).toBe(`note ${index - 1}`);
     });
   });
 
