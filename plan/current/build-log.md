@@ -85,3 +85,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U3 (2026-12-10T21:52:18Z)
 - GREEN: U3 (2026-12-10T21:52:52Z)
 - Done: U3 (content, inline, none, 2026-12-10T21:52:52Z)
+- Done: U2 (code, inline, none, 2026-12-10T21:58:16Z)
+- Tests run: REQ-002: PERF_BASE_DIR=.perf-base pnpm perf:ci, 2 passed. Paired ratio 1.000, base median 0.2278 ms, head median 0.2277 ms, frame test 5.2 min (2026-12-10T21:58:16Z)
