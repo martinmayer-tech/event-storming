@@ -255,6 +255,51 @@ describe("req-003-mcp-change-feed: buffer, gap, and backoff rules", () => {
     expect(page.cursor).toBe(1);
   });
 
+  it("0000020 AC-1: a timer that fires before the deadline arms again, so a quiet wait never ends early", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let clock = 1_000;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => clock);
+    try {
+      const changes = start();
+      current().handlers.open();
+
+      const quiet = changes.read(0, 300);
+      let settled = false;
+      void quiet.then(() => {
+        settled = true;
+      });
+      clock = 1_299.87;
+      await vi.advanceTimersByTimeAsync(300);
+      expect(settled).toBe(false);
+
+      clock = 1_300;
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toBe(true);
+      expect(await quiet).toEqual({ events: [], cursor: 0, gap: false });
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("0000020 AC-2: an event still ends a re-armed wait at once", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let clock = 1_000;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => clock);
+    try {
+      const changes = start();
+      current().handlers.open();
+
+      const pending = changes.read(0, 300);
+      clock = 1_299.5;
+      await vi.advanceTimersByTimeAsync(300);
+      current().handlers.message(added(1));
+      const page = await pending;
+      expect(page.events.map((event) => event.seq)).toEqual([1]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("AC-3: a 4401 close stops reconnects and every later read fails with 401 access-lost", async () => {
     vi.useFakeTimers();
     const changes = start();

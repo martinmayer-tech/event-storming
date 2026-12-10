@@ -58,3 +58,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Light track: the design and ADR-0030 carry the plan. US-001 holds two acceptance criteria (2026-12-10T23:01:31Z)
 - Complete: P1 (2026-12-10T23:01:35Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T23:01:36Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: long-poll-deadline (2026-12-10T23:01:49Z)
+- GREEN: long-poll-deadline (2026-12-10T23:02:06Z)
+- Done: long-poll-deadline (code, inline, none, 2026-12-10T23:03:02Z)
+- Tests run: REQ-001: src/agent-mcp/test/change-feed.test.ts, src/agent-mcp/test/changes-tool.test.ts (6 runs, all pass) (2026-12-10T23:03:02Z)
