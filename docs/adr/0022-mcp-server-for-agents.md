@@ -141,4 +141,4 @@ Canvas binding:
 **Date:** 2026-12-10
 **Feature:** 0000020-long-poll-early-wake
 
-ADR-0030 sets a lower bound on the `get_changes` wait. A quiet wait never ends before `waitMs` by the `performance.now()` clock.
+Under ADR-0030, a `get_changes` wait with no event lasts at least `waitMs` on the `performance.now()` clock.

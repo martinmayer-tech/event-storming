@@ -31,4 +31,4 @@ version: "0.13.1"
 
 `src/e2e/tests/agent-mcp.spec.ts` adds 1 Playwright test. A signed-in browser and an MCP agent over stdio edit one canvas.
 
-`change-feed.test.ts` covers 0000020. A timer that fires 0.13 ms before the deadline arms again, so a quiet 300 ms wait does not end early. An event still ends a re-armed wait at once.
+`change-feed.test.ts` covers 0000020. When the timer fires 0.13 ms before the deadline, `wait` arms it again. A 300 ms wait with no event does not end early. An event still ends a re-armed wait at once.

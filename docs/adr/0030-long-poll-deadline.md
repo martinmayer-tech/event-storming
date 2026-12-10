@@ -1,6 +1,6 @@
 ---
 title: "ADR 0030: Long poll deadline"
-summary: "The get_changes long poll checks a performance.now() deadline when its timer fires, and arms again if the timer fired early."
+summary: "The get_changes long poll checks a performance.now() deadline when its timer fires, and arms the timer again if it fired early."
 status: "proposed"
 component: "agent-mcp"
 version: "0.13.1"
@@ -14,12 +14,12 @@ version: "0.13.1"
 
 ## Context
 
-`get_changes` waits up to `waitMs` for the next event. The wait ends on one `setTimeout`. A Node timer can fire a fraction of a millisecond before `performance.now()` reaches the deadline. One CI run measured 299.87 ms for a 300 ms wait, and `src/agent-mcp/test/changes-tool.test.ts` failed about 1 run in 3.
+`get_changes` waits up to `waitMs` for the next event. The wait ends on one `setTimeout`. A Node timer can fire a fraction of a millisecond before `performance.now()` reaches the deadline. One CI run measured 299.87 ms for a 300 ms wait. `src/agent-mcp/test/changes-tool.test.ts` failed about 1 run in 3.
 
 ## Decision
 
 - `wait` stores a deadline from `performance.now()` when it starts.
-- When the timer fires, `wait` compares the clock with the deadline. If time remains, it arms the timer again for the rest, rounded up to a whole millisecond.
+- When the timer fires, `wait` compares the clock with the deadline. If time remains, it arms the timer again for the remaining time, rounded up to a whole millisecond.
 - An event, access loss, or `close` still ends the wait at once.
 - The test keeps its 300 ms lower bound.
 
@@ -33,10 +33,10 @@ version: "0.13.1"
 ## Consequences
 
 **Positive:**
-- A quiet long poll never returns before `waitMs` by the `performance.now()` clock.
+- A long poll with no event lasts at least `waitMs` on the `performance.now()` clock.
 
 **Negative:**
-- An early timer costs one more timer of at least 1 ms.
+- An early fire adds one more timer of at least 1 ms.
 
 ## Related ADRs
 

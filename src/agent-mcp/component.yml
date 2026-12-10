@@ -88,7 +88,7 @@ scope:
     - "A stdio MCP server with tools for every sticky action, canvas export and import, and a change feed"
     - "Read-only presence and history tools (ADR-0023)"
     - "Phase tools, the note input, and the kind filter (ADR-0024)"
-    - "A quiet long poll that never ends before waitMs (ADR-0030)"
+    - "A long poll with no event lasts at least waitMs (ADR-0030)"
     - "Configuration through three environment variables, one canvas per process"
     - "Tool errors that carry the API error code"
     - "The bin event-storming-mcp and the setup page docs/agent-mcp.md"
