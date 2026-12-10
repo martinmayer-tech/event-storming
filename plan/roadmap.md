@@ -22,7 +22,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 8 | 0000007-agent-api | Agent REST and WebSocket API | Agents use scoped, revocable tokens and a versioned, documented API to do every canvas action. | shipped | [#8](https://github.com/martinmayer-tech/event-storming/pull/8) |
 | 9 | 0000016-offline-viewer-flake | Offline viewer test wait | The offline viewer browser test waits until the local copy holds the role and the sticky, so main runs green. | shipped | [#9](https://github.com/martinmayer-tech/event-storming/pull/9) |
 | 10 | 0000008-agent-mcp | MCP server for agents | Agents reach the canvas through an MCP server built on the agent API. | shipped | [#10](https://github.com/martinmayer-tech/event-storming/pull/10) |
-| 11 | 0000009-presence-history | Presence and history | A presence list and an edit history show each actor, and mark agent-authored actions. | planned | - |
+| 11 | 0000009-presence-history | Presence and history | A presence list and an edit history show each actor, and mark agent-authored actions. | active | - |
 | 12 | 0000010-pain-points-tech-notes | Hotspots, phases, and tech notes | Hotspots record pain points. Technology notes attach to elements. Canvases follow EventStorming phases. | planned | - |
 | 13 | 0000011-accessibility | Accessibility | Keyboard covers every canvas action. axe-core reports zero serious or critical WCAG 2.2 AA issues. | planned | - |
 
@@ -53,3 +53,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-10T04:21:47Z: 0000016-offline-viewer-flake set to shipped (PR 9 squashed into main).
 - 2026-12-10T04:21:56Z: 0000008-agent-mcp set to active (first planned row).
 - 2026-12-10T05:23:13Z: 0000008-agent-mcp set to shipped (PR 10 squashed into main).
+- 2026-12-10T05:23:24Z: 0000009-presence-history set to active (first planned row).
