@@ -36,12 +36,8 @@ flowchart LR
     E -->|starts over stdio| C
 ```
 
-- Each browser holds a Yjs document named by the canvas id.
-- The browser writes through `board-model`, and Yjs sends the updates.
 - The sync server relays each update to the other clients.
-- The sync server caps each message at 1 MiB.
 - The sync server stores a canvas in PostgreSQL at most 2 s after a change (ADR-0011).
-- Export and import run in the browser through `board-model` (ADR-0012).
 - Agents call REST routes, read a JSON event stream, or join through Yjs (ADR-0021).
 - An MCP host runs `agent-mcp` per canvas. Its tools call the REST API (ADR-0022).
 - The sync server checks every update against the schema first (ADR-0020).
@@ -58,7 +54,6 @@ flowchart LR
 ## Offline and reconnect
 
 - `canvas-web` keeps editing through a lost link, and shows the link state and unsynced changes (ADR-0016).
-- `canvas-web` renews the token before each connect.
 - `canvas-web` keeps a local copy of each canvas in IndexedDB. Sign-out and a `forbidden` refusal clear it (ADR-0017).
 - Yjs merges the copies on reconnect. A delete wins over a concurrent edit.
 
@@ -68,12 +63,20 @@ flowchart LR
 - The phase guides the palette and legend only. No write path refuses a kind because of it.
 - Each sticky holds an optional technology note of at most 500 characters.
 - The pain points panel lists hotspots and centres the view on one.
-- REST, MCP, and canvas file version 2 carry the phase and notes.
 
 ## View and Rendering
 
 - Each browser keeps its own pan and zoom, from 10% to 400%, outside the Yjs document (ADR-0008).
 - The scene draws only stickies near the view, and hides labels below 50% zoom.
+- The sticky layer is a Pixi render group, so the GPU applies pan and zoom (ADR-0025).
+
+## Accessibility
+
+- A focusable "Canvas view" region pans with the arrow keys and zooms with "+", "-", and "0" (ADR-0025).
+- A **Move** button nudges a sticky by keyboard, and a polite live region reads its position.
+- Each panel takes focus on open and closes on Escape.
+- Each sticky kind has its own outline shape, so colour is never the only cue.
+- Playwright runs axe-core over each app page state and drives each canvas action by keyboard.
 
 ## Performance Suites
 
@@ -105,6 +108,7 @@ flowchart LR
 | React | npm | `canvas-web` |
 | PixiJS | npm | `canvas-web` |
 | Playwright | npm | `e2e` |
+| `@axe-core/playwright` | npm, development only | `e2e` |
 | nginx | container image | `canvas-web` |
 | PostgreSQL 16 and `pg` | container image and npm | `sync-server` |
 | Keycloak 26.4 | container image | `canvas-web`, `sync-server`, `e2e` |
@@ -117,9 +121,8 @@ flowchart LR
 ## Runtime
 
 - Docker Compose runs `postgres`, `keycloak` on port 8080, `sync-server` on port 1234, and `canvas-web` on port 5173, bound to `127.0.0.1`.
-- Health checks order the start-up.
 - CI runs lint, type checks, Vitest, `pnpm audit`, Playwright, and a Compose restart check.
 
 ## Key Architectural Decisions
 
-`docs/decisions-index.md` lists every ADR with its status. ADR-0003 fixes document ownership. ADR-0011 fixes storage. ADR-0013 to ADR-0015 cover access. ADR-0016 to ADR-0018 cover offline editing. ADR-0019 to ADR-0022 cover agents. ADR-0023 covers presence and history. ADR-0024 covers phases and notes.
+`docs/decisions-index.md` lists every ADR with its status and links each record.

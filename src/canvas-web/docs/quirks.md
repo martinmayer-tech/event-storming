@@ -42,6 +42,12 @@ version: "0.7.0"
 | Q-28 | The page reads `invalid-update` from `onClose`, not from `onAuthenticationFailed`, and ignores the close code | The server refuses an update with a document close, and the provider rewrites its code to 1000. Only the reason tells it apart. | `src/session.ts`, `onClose` |
 | Q-29 | After `invalid-update` the page keeps the socket and the local copy, but sends no further sync message | A reconnect would send the refused state again, so the session stops until a reload | `src/session.ts`, `stop` |
 | Q-30 | Only the owner sees the **Agents** section, and the panel unmounts it on close | The token routes answer only the owner. Unmounting drops the secret from the page. | `src/SharePanel.tsx`, `AgentsSection` |
+| Q-31 | The "T" note marker hides with the labels below 50% zoom | The marker belongs to the label layer, which culling hides for the frame-time budget (ADR-0008) | `src/StickyScene.tsx`, `noteMarker` |
+| Q-32 | The phase guides the palette and legend only. A sticky of a kind outside the phase still renders and keeps its kind on save. | No write path refuses a kind, so agents and old canvases keep working (ADR-0024) | `src/KindSelect.tsx`, `src/StickyEditForm.tsx` |
+| Q-33 | The Canvas view keys act only while the region holds focus. The canvas inside keeps `aria-hidden`. | Arrow keys keep their meaning in fields and lists. The Stickies list stays the accessible view of the map (ADR-0025). | `src/StickyScene.tsx`, `viewKeyPan` |
+| Q-34 | The Move live region carries `aria-live="polite"` and no `status` role | The connection line stays the only status, which many tests expect | `src/CanvasPage.tsx` |
+| Q-35 | `StickyScene` and `CanvasPage` each hold the 1.25 zoom step | Nine test files mock `StickyScene` without its real exports | `src/StickyScene.tsx`, `src/CanvasPage.tsx` |
+| Q-36 | A blur ends Move mode | A click or Tab elsewhere stops the nudges, so no stray arrow key moves a sticky | `src/CanvasPage.tsx` |
 
 ## Effect on change
 

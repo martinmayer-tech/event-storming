@@ -30,6 +30,7 @@
 | [ADR-0022](adr/0022-mcp-server-for-agents.md) | MCP server for agents | accepted |
 | [ADR-0023](adr/0023-presence-and-history.md) | Presence and history | accepted |
 | [ADR-0024](adr/0024-phases-and-technology-notes.md) | Phases and technology notes | accepted |
+| [ADR-0025](adr/0025-keyboard-access-and-kind-shapes.md) | Keyboard access and kind shapes | proposed |
 
 ## Status key
 

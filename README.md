@@ -57,22 +57,22 @@ An invite turns into membership when a user with that verified email opens the c
 
 ## Sticky kinds
 
-The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name above its text, so colour is never the only cue.
+The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name above its text. Each kind also has its own outline at every zoom, so colour is never the only cue (ADR-0025). The legend shows the same outline beside each name.
 
-| Kind | Colour | Size (px) |
-|------|--------|-----------|
-| Domain event | orange `#ff9f1c` | 160 by 100 |
-| Command | blue `#4fa3f7` | 160 by 100 |
-| Actor | yellow `#fff275` | 100 by 80 |
-| Policy | lilac `#c9a7eb` | 220 by 100 |
-| Read model | green `#8fd694` | 160 by 100 |
-| External system | pink `#f7a1c4` | 220 by 100 |
-| Aggregate | pale yellow `#fff5b1` | 220 by 160 |
-| Hotspot | neon pink `#ff3d9a` | 120 by 120, drawn as a diamond |
+| Kind | Colour | Size (px) | Outline |
+|------|--------|-----------|---------|
+| Domain event | orange `#ff9f1c` | 160 by 100 | rectangle |
+| Command | blue `#4fa3f7` | 160 by 100 | arrow, pointed on the right edge |
+| Actor | yellow `#fff275` | 100 by 80 | rectangle |
+| Policy | lilac `#c9a7eb` | 220 by 100 | rounded corners |
+| Read model | green `#8fd694` | 160 by 100 | both top corners cut |
+| External system | pink `#f7a1c4` | 220 by 100 | hexagon, both sides pointed |
+| Aggregate | pale yellow `#fff5b1` | 220 by 160 | rectangle |
+| Hotspot | neon pink `#ff3d9a` | 120 by 120 | square turned 45 degrees, a diamond |
 
 - **Add:** pick a kind in the palette, type the text, and select "Add sticky".
 - **Edit:** select "Edit" next to a sticky in the list. Change the kind, the text, the technology note, or the x and y position, then save.
-- **Move:** drag the sticky on the canvas, or set x and y in the edit form.
+- **Move:** drag the sticky on the canvas, or set x and y in the edit form. By keyboard, select "Move" in the list and press the arrow keys.
 - **Delete:** select "Delete" next to a sticky in the list.
 
 Stickies from an older canvas with no kind show as domain events.
@@ -107,8 +107,28 @@ The "Canvas file" group on the canvas page moves a canvas in and out as a file.
 - **Pan:** drag empty canvas with the primary button, or scroll with a mouse or trackpad.
 - **Zoom:** hold Ctrl (or Cmd on macOS) and scroll, or pinch on a trackpad. The zoom follows the pointer.
 - **Zoom buttons:** "Zoom out", "Zoom in", and "Reset view" zoom about the centre of the canvas. The "Zoom level" readout shows the scale.
-- The zoom runs from 10% to 400%. Below 50%, the text labels hide. Each shape keeps its colour and size.
+- The zoom runs from 10% to 400%. Below 50%, the text labels hide. Each shape keeps its colour, size, and outline.
 - Each browser keeps its own view. A reload resets it to 100%.
+
+## Keyboard
+
+Every canvas action works without a mouse (ADR-0025).
+
+| Where focus is | Key | Action |
+|----------------|-----|--------|
+| "Canvas view" region | Arrow keys | Pan the view by 50 px. Hold Shift for 200 px. |
+| "Canvas view" region | `+` or `=` | Zoom in, as "Zoom in" does |
+| "Canvas view" region | `-` | Zoom out, as "Zoom out" does |
+| "Canvas view" region | `0` | Reset the view, as "Reset view" does |
+| "Move" button, pressed | Arrow keys | Nudge the sticky by 10 canvas px. Hold Shift for 50 px. |
+| "Move" button, pressed | Enter or Escape | End move mode. Leaving the button ends it too. |
+| Share, History, or Pain points panel | Escape | Close the panel and return focus to its toggle |
+| Sticky edit form | Escape | Cancel the edit, as "Cancel" does |
+
+- Tab to the "Canvas view" region first. The keys act only while it holds focus.
+- Owners and editors see a "Move" button beside each sticky in the list. A viewer sees none.
+- After each nudge, a screen reader hears the kind, the text, and the new position. It never hears the technology note.
+- Opening a panel moves focus to its heading: "Sharing", "History", or "Pain points".
 
 ## Offline editing
 
