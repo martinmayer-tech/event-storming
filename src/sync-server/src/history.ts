@@ -18,6 +18,12 @@ export const MERGE_WINDOW_MS = 5000;
 export const EXCERPT_LENGTH = 80;
 /** A display name holds at most this many characters. */
 export const NAME_LENGTH = 64;
+/** Each canvas queue holds at most this many writes. The recorder drops entries past it (ADR-0028). */
+export const HISTORY_QUEUE_CAP = 1000;
+/** The Postgres store trims a canvas on its first insert, then on every this many inserts (ADR-0028). */
+export const HISTORY_TRIM_EVERY = 100;
+/** A trim keeps this many rows, so the table never holds more than HISTORY_CAP between trims. */
+const TRIM_KEEP = HISTORY_CAP - HISTORY_TRIM_EVERY + 1;
 
 export type HistoryAction = "add" | "update" | "delete";
 
@@ -59,7 +65,7 @@ export interface HistoryPage {
 }
 
 export interface HistoryStore {
-  /** Inserts an entry and drops the canvas's entries older than the newest HISTORY_CAP. */
+  /** Inserts an entry. A canvas never keeps more than HISTORY_CAP entries. */
   append: (entry: NewHistoryEntry) => Promise<HistoryEntry>;
   /** Sets the time and excerpt of an entry. Returns null when the entry is gone. */
   mergeLatest: (canvasId: string, id: string, at: Date, excerpt: string) => Promise<HistoryEntry | null>;
@@ -146,6 +152,8 @@ function entryOf(row: HistoryRow): HistoryEntry {
 /** Keeps history entries in the `canvas_history` table of migration 004. */
 export function createPostgresHistoryStore(options: { pool: pg.Pool }): HistoryStore {
   const { pool } = options;
+  /** Inserts per canvas since this store started. Zero means the next insert trims. */
+  const inserts = new Map<string, number>();
 
   return {
     async append(input) {
@@ -169,19 +177,24 @@ export function createPostgresHistoryStore(options: { pool: pg.Pool }): HistoryS
             input.excerpt,
           ],
         );
-        // The subquery finds the 10,000th newest row. Every older row of the canvas goes.
-        await client.query(
-          `delete from canvas_history
-           where canvas_id = $1
-             and entry_id < (
-               select entry_id from canvas_history
-               where canvas_id = $1
-               order by entry_id desc
-               offset $2 limit 1
-             )`,
-          [input.canvasId, HISTORY_CAP - 1],
-        );
+        const count = inserts.get(input.canvasId) ?? 0;
+        if (count % HISTORY_TRIM_EVERY === 0) {
+          // The subquery finds the 9,901st newest row. Every older row of the canvas goes.
+          // The next 99 inserts then bring the canvas back to at most 10,000 rows.
+          await client.query(
+            `delete from canvas_history
+             where canvas_id = $1
+               and entry_id < (
+                 select entry_id from canvas_history
+                 where canvas_id = $1
+                 order by entry_id desc
+                 offset $2 limit 1
+               )`,
+            [input.canvasId, TRIM_KEEP - 1],
+          );
+        }
         await client.query("commit");
+        inserts.set(input.canvasId, count + 1);
         return entryOf(inserted.rows[0] as HistoryRow);
       } catch (error) {
         await client.query("rollback").catch(() => undefined);
@@ -272,18 +285,47 @@ interface LatestEntry {
   at: number;
 }
 
+/** A queued update that later updates of the same actor and sticky fold into (ADR-0028). */
+interface PendingUpdate {
+  entry: NewHistoryEntry;
+  /** The time of the first folded update. The merge decision uses it, as the first write would. */
+  firstAt: Date;
+}
+
 export function createHistoryRecorder(options: HistoryRecorderOptions): HistoryRecorder {
   const { store, log, onEntry } = options;
   const readName = options.nameOf ?? nameOf;
   /** One write queue per canvas keeps each merge decision after the write it depends on. */
   const queues = new Map<string, Promise<void>>();
+  /** Writes queued per canvas and not yet settled. */
+  const depths = new Map<string, number>();
+  /** Entries dropped per canvas since its queue last emptied. */
+  const drops = new Map<string, number>();
 
-  function enqueue(canvasId: string, task: () => Promise<void>): void {
+  /** Queues a write. Returns false and logs when the canvas queue is full (ADR-0028). */
+  function enqueue(canvasId: string, task: () => Promise<void>): boolean {
+    const depth = depths.get(canvasId) ?? 0;
+    if (depth >= HISTORY_QUEUE_CAP) {
+      const dropped = (drops.get(canvasId) ?? 0) + 1;
+      drops.set(canvasId, dropped);
+      if (dropped === 1) log({ event: "history-dropped", canvasId, dropped });
+      return false;
+    }
+    depths.set(canvasId, depth + 1);
     const tail = (queues.get(canvasId) ?? Promise.resolve()).then(task);
     queues.set(canvasId, tail);
     void tail.then(() => {
+      const left = (depths.get(canvasId) ?? 1) - 1;
+      if (left > 0) depths.set(canvasId, left);
+      else depths.delete(canvasId);
       if (queues.get(canvasId) === tail) queues.delete(canvasId);
+      if (left <= 0) {
+        const dropped = drops.get(canvasId);
+        drops.delete(canvasId);
+        if (dropped) log({ event: "history-dropped", canvasId, dropped });
+      }
     });
+    return true;
   }
 
   function publish(canvasId: string, entry: HistoryEntry): void {
@@ -302,13 +344,17 @@ export function createHistoryRecorder(options: HistoryRecorderOptions): HistoryR
       if (known) facts.set(id, known);
     }
     const latest = new Map<string, LatestEntry>();
+    /** Queued updates not yet written, by actor and sticky. */
+    const pending = new Map<string, PendingUpdate>();
     let attached = true;
 
-    async function record(entry: NewHistoryEntry): Promise<void> {
-      const key = `${entry.actor.kind}\u0000${entry.actor.id}\u0000${entry.stickyId}`;
+    const keyOf = (entry: NewHistoryEntry) => `${entry.actor.kind}\u0000${entry.actor.id}\u0000${entry.stickyId}`;
+
+    async function record(entry: NewHistoryEntry, decideAt: Date = entry.at): Promise<void> {
+      const key = keyOf(entry);
       try {
         const previous = latest.get(key);
-        if (entry.action === "update" && previous && entry.at.getTime() - previous.at < MERGE_WINDOW_MS) {
+        if (entry.action === "update" && previous && decideAt.getTime() - previous.at < MERGE_WINDOW_MS) {
           const merged = await store.mergeLatest(entry.canvasId, previous.id, entry.at, entry.excerpt);
           if (merged) {
             latest.set(key, { id: merged.id, at: entry.at.getTime() });
@@ -323,6 +369,31 @@ export function createHistoryRecorder(options: HistoryRecorderOptions): HistoryR
         // The canvas id and code only. The message and the entry may hold text or a name.
         log({ event: "history-write-failed", canvasId: entry.canvasId, code: errorCode(error) });
       }
+    }
+
+    /**
+     * Folds an update into a queued update of the same actor and sticky when the gap is under
+     * the merge window. Each folded write would have merged, so the stored entries stay the same.
+     */
+    function queue(entry: NewHistoryEntry): void {
+      const key = keyOf(entry);
+      const waiting = pending.get(key);
+      if (entry.action !== "update") {
+        // An add or a delete ends folding, so a later update queues behind it.
+        pending.delete(key);
+        enqueue(canvasId, () => record(entry));
+        return;
+      }
+      if (waiting && entry.at.getTime() - waiting.entry.at.getTime() < MERGE_WINDOW_MS) {
+        waiting.entry = { ...entry };
+        return;
+      }
+      const holder: PendingUpdate = { entry, firstAt: entry.at };
+      const queued = enqueue(canvasId, () => {
+        if (pending.get(key) === holder) pending.delete(key);
+        return record(holder.entry, holder.firstAt);
+      });
+      if (queued) pending.set(key, holder);
     }
 
     const observer = (events: Y.YEvent<Y.AbstractType<unknown>>[], transaction: Y.Transaction) => {
@@ -359,7 +430,7 @@ export function createHistoryRecorder(options: HistoryRecorderOptions): HistoryR
           stickyKind: known.kind,
           excerpt: excerptOf(known.text),
         };
-        enqueue(canvasId, () => record(entry));
+        queue(entry);
       }
     };
 

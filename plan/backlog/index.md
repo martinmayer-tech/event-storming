@@ -12,8 +12,8 @@ summary: "2 backlog entries across 2 themes."
 |----|-------|----------|--------|-------|
 | 0000019 | Sticky body cap for escaped JSON | low | open | 2026-12-10 |
 
-## performance
+## ci
 
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
-| 0000018 | Bounded history writes | medium | open | 2026-12-10 |
+| 0000020 | Long poll wakes before waitMs | medium | open | 2026-12-10 |

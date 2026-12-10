@@ -38,6 +38,8 @@ version: "0.7.0"
 | Q-24 | The agent token, sticky, export, import, and event stream routes answer a malformed id with 400 `invalid-body`. The sharing routes keep `invalid-canvas-id`. | The OpenAPI file names `invalid-body` for the routes of ADR-0019 and ADR-0021. The sharing routes keep their codes for existing clients. | `src/api.ts`, `src/canvasApi.ts`, `src/events.ts` |
 | Q-25 | An agent token gets 403 `not-member` on the sharing routes, and `human-only` on the token routes | An agent subject holds no member row. Agents never manage sharing (ADR-0019). | `src/api.ts` |
 | Q-26 | The event stream answers a JSON `{"type":"ping"}` with `{"type":"pong"}`. `ws` answers protocol ping frames itself. | The stream skips parsing a message over 256 bytes, and ignores every other message | `src/events.ts` |
+| Q-27 | Right after a trim, a full canvas holds 9,901 history entries, not 10,000 | The Postgres store trims on every 100th insert and keeps 9,901, so the table never passes 10,000 between trims (ADR-0028) | `src/history.ts`, `createPostgresHistoryStore` |
+| Q-28 | The insert counter that times the trim lives in memory, so each start trims on the first insert per canvas | A restart loses the counter. Trimming at once keeps the 10,000 bound. Two processes on one canvas can each add 99 rows before a trim. | `src/history.ts`, `createPostgresHistoryStore` |
 
 ## Effect on change
 

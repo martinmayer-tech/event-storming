@@ -33,6 +33,7 @@
 | [ADR-0025](adr/0025-keyboard-access-and-kind-shapes.md) | Keyboard access and kind shapes | accepted |
 | [ADR-0026](adr/0026-backlog-roadmap-order.md) | Backlog roadmap order | accepted |
 | [ADR-0027](adr/0027-same-runner-frame-time-gate.md) | Same-runner frame-time gate | accepted |
+| [ADR-0028](adr/0028-bounded-history-writes.md) | Bounded history writes | accepted |
 
 ## Status key
 

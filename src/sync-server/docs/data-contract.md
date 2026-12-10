@@ -136,6 +136,7 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 **Indexes:**
 - The primary key on `entry_id`.
 - `canvas_history_canvas_entry_idx` on `(canvas_id, entry_id desc)`. The page read and the cap delete use it.
+- The cap delete runs on the first insert per canvas after start, then on every 100th insert. It keeps the newest 9,901 rows, so a canvas never holds more than 10,000 (ADR-0028).
 
 **Relationships:**
 - Many rows per canvas, one per sticky change. An update by the same actor to the same sticky within 5 s merges into its latest row and sets `at` and `excerpt` again.
