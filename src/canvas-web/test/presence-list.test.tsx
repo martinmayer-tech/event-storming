@@ -146,6 +146,29 @@ describe("req-001-presence-list browser list", () => {
     session.destroy();
   });
 
+  it("CI perf gate: a history push with no listener skips parsing, so a bulk import costs the page little", () => {
+    const { session, config } = openSession();
+    const parse = vi.spyOn(JSON, "parse");
+    const entry = {
+      id: "7",
+      at: "2026-12-10T05:00:00.000Z",
+      actor: { kind: "agent", id: SUMMARISER.id, name: "Summariser" },
+      action: "add",
+      stickyId: "s1",
+      stickyKind: "domain-event",
+      excerpt: "Order placed",
+    };
+    push(config, { type: "history", entry });
+    expect(parse).not.toHaveBeenCalled();
+    const seen: unknown[] = [];
+    const stop = session.onHistory?.((item) => seen.push(item));
+    push(config, { type: "history", entry });
+    expect(seen).toEqual([entry]);
+    stop?.();
+    parse.mockRestore();
+    session.destroy();
+  });
+
   it("AC-2: the canvas toolbar shows actors as they join and leave", () => {
     const { session, config } = openSession();
     render(<CanvasPage canvasId="presence-canvas" session={session} />);

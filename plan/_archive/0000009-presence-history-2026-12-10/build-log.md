@@ -182,3 +182,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `3` |
 | Phases skipped | `none` |
+- Rework: REQ-002 (P4-ci): the Performance gate failed twice. A closed panel still parsed each history push, and a bulk import sent 2,000 (2026-12-10T17:49:59Z)
+- Deviation: the agent wrote the P4 CI fix with Python after the archive, which passed the design guard. The human chose to keep it (2026-12-10T17:49:59Z)

@@ -57,7 +57,11 @@ function harness(getServer: () => SyncServer, getKeys: () => TestKeys) {
       token: () => getKeys().sign(user),
       onStateless: ({ payload }) => {
         const message = JSON.parse(payload) as { type: string; entry?: Entry };
-        if (message.type === "history" && message.entry) pushes.push({ entry: message.entry, at: performance.now() });
+        if (message.type === "history" && message.entry) {
+          // canvas-web skips a closed panel's pushes by this prefix, so `type` must come first.
+          expect(payload.startsWith('{"type":"history"')).toBe(true);
+          pushes.push({ entry: message.entry, at: performance.now() });
+        }
       },
     });
     providers.push(provider);

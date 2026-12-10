@@ -86,6 +86,9 @@ function isPresenceActor(value: unknown): value is PresenceActor {
   );
 }
 
+/** The server writes `type` first, so a history push starts with this text. */
+const HISTORY_PUSH_PREFIX = '{"type":"history"';
+
 /**
  * Reads a stateless push. A message of an unknown type or a bad shape gives null, so the page ignores it.
  * The result keeps only the fields of the schema.
@@ -353,6 +356,9 @@ export function connectCanvas(
 
   /** Passes a known stateless push to its listeners and drops any other message. */
   function handleStateless(payload: string): void {
+    // A bulk import pushes one history entry per sticky. With no open panel, skip the parse,
+    // so thousands of pushes cost the page no parsing or garbage (CI Performance gate).
+    if (historyListeners.size === 0 && payload.startsWith(HISTORY_PUSH_PREFIX)) return;
     const message = parseStatelessMessage(payload);
     if (message?.type === "presence") {
       session.presence = message.actors;
