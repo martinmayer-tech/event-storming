@@ -115,6 +115,12 @@ Delivery to browsers:
 | Stateless push (chosen) | Uses the open Hocuspocus link. Meets the 500 ms and 2 s targets. | The browser needs a message handler | Fastest path with no new socket |
 | Browser polling | Reuses the REST routes | Adds load and lag. Needs a REST token in the browser loop. | Misses the latency targets at a sane poll rate |
 
+## Build notes
+
+- An agent with no token name shows as "Agent " plus the first 8 characters of its token id. The person rule sets the pattern.
+- If the history push to browsers throws, the recorder logs `history-push-failed` with the canvas id. The edit and the stored entry stand.
+- If a merge finds that its entry no longer exists, the recorder appends a new entry.
+
 ## Affected Components
 
 | Component | Impact |
