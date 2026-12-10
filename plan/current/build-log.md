@@ -89,9 +89,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T22:49:30Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T22:52:53Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `203` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -99,3 +99,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: subagent, 1 cycle, 4 edits (ADR-0029, component-registry, test-coverage), prose-check exit 0 (2026-12-10T22:51:01Z)
+- Tests run: clean clone full suite: 841 passed, 0 failed, 1 skipped (2026-12-10T22:52:51Z)
+- Verification: AC-1, AC-2, AC-3 verified against a live server with a Python client (2026-12-10T22:52:51Z)
+- Complete: P3 (2026-12-10T22:52:53Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T22:52:55Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
