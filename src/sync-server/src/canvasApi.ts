@@ -28,6 +28,7 @@ import {
   ApiError,
   UUID_PATTERN,
   bearerToken,
+  MAX_STICKY_BODY_BYTES,
   readJsonBody,
   type Caller,
   type CallerResolver,
@@ -247,10 +248,13 @@ async function readCanvasFile(request: IncomingMessage): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** Reads a sticky body. The spec names only `invalid-sticky` and `body-too-large` here. */
+/**
+ * Reads a sticky body of at most MAX_STICKY_BODY_BYTES (ADR-0029).
+ * The spec names only `invalid-sticky` and `body-too-large` here.
+ */
 async function readStickyBody(request: IncomingMessage): Promise<unknown> {
   try {
-    return await readJsonBody(request);
+    return await readJsonBody(request, MAX_STICKY_BODY_BYTES);
   } catch (error) {
     if (error instanceof ApiError && error.code !== "body-too-large") {
       throw new ApiError(400, "invalid-sticky");

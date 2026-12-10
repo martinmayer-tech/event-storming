@@ -9,6 +9,7 @@ import pg from "pg";
 import * as Y from "yjs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { CANVAS_API_ROUTES, createCanvasApiHandler, type RestContext } from "../src/canvasApi";
+import { MAX_BODY_BYTES, MAX_STICKY_BODY_BYTES } from "../src/api";
 import { createMemoryAccessStore, createSyncServer } from "../src/index";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
@@ -431,7 +432,7 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       await expectError(
         await call("POST", stickiesPath(canvasId), {
           token,
-          body: { text: "a".repeat(400), x: 0, y: 0, pad: "p".repeat(4096) },
+          body: { text: "a".repeat(400), x: 0, y: 0, pad: "p".repeat(MAX_STICKY_BODY_BYTES) },
         }),
         400,
         "body-too-large",
@@ -495,6 +496,65 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       });
       expect(preflight.status).toBe(204);
       expect(preflight.headers.get("access-control-allow-methods")).toContain("PATCH");
+    });
+  });
+
+  describe("req-001-sticky-body-cap (0000019): escaped JSON fits the sticky routes", () => {
+    /** Escapes every UTF-16 code unit as \uXXXX, as Python json.dumps does for non-ASCII text. */
+    const escapeAll = (text: string) =>
+      text.split("").map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`).join("");
+    const fullText = "é".repeat(500);
+    const fullNote = "ü".repeat(500);
+    const escapedBody = (extra = "") =>
+      `{"text":"${escapeAll(fullText)}","note":"${escapeAll(fullNote)}","kind":"hotspot","x":12.5,"y":-40${extra}}`;
+
+    it("AC-1: a full sticky with every character escaped posts with 201 and patches with 200", async () => {
+      const canvasId = fresh("escaped");
+      await claim(canvasId);
+      const { token } = await issue(canvasId, "editor");
+      const body = escapedBody();
+      const bytes = Buffer.byteLength(body);
+      expect(bytes).toBeGreaterThan(MAX_BODY_BYTES);
+      expect(bytes).toBeLessThanOrEqual(MAX_STICKY_BODY_BYTES);
+
+      const created = await call("POST", stickiesPath(canvasId), { token, rawBody: body });
+      expect(created.status).toBe(201);
+      const sticky = (await created.json()) as Sticky;
+      expect(sticky).toMatchObject({ text: fullText, note: fullNote, kind: "hotspot", x: 12.5, y: -40 });
+
+      const patchBody = `{"text":"${escapeAll("ö".repeat(500))}","note":"${escapeAll(fullNote)}"}`;
+      expect(Buffer.byteLength(patchBody)).toBeGreaterThan(MAX_BODY_BYTES);
+      const patched = await call("PATCH", stickyPath(canvasId, sticky.id), { token, rawBody: patchBody });
+      expect(patched.status).toBe(200);
+      expect(await patched.json()).toMatchObject({ id: sticky.id, text: "ö".repeat(500), note: fullNote });
+    });
+
+    it("AC-2: a sticky body over 8,192 bytes gets body-too-large and stores nothing", async () => {
+      const canvasId = fresh("over-sticky");
+      await claim(canvasId);
+      const { token } = await issue(canvasId, "editor");
+      const base = escapedBody();
+      const pad = MAX_STICKY_BODY_BYTES + 1 - Buffer.byteLength(escapedBody(',"pad":""'));
+      const body = escapedBody(`,"pad":"${"p".repeat(pad)}"`);
+      expect(Buffer.byteLength(body)).toBe(MAX_STICKY_BODY_BYTES + 1);
+      expect(Buffer.byteLength(base)).toBeLessThan(MAX_STICKY_BODY_BYTES);
+      await expectError(await call("POST", stickiesPath(canvasId), { token, rawBody: body }), 400, "body-too-large");
+      expect(await (await call("GET", stickiesPath(canvasId), { token })).json()).toEqual([]);
+    });
+
+    it("AC-3: the token route keeps the 4,096-byte cap", async () => {
+      expect(MAX_BODY_BYTES).toBe(4096);
+      expect(MAX_STICKY_BODY_BYTES).toBe(8192);
+      const canvasId = fresh("token-cap");
+      await claim(canvasId);
+      const padding = MAX_BODY_BYTES + 1 - Buffer.byteLength(JSON.stringify({ name: "A", role: "editor", pad: "" }));
+      const rawBody = JSON.stringify({ name: "A", role: "editor", pad: "x".repeat(padding) });
+      expect(Buffer.byteLength(rawBody)).toBe(MAX_BODY_BYTES + 1);
+      await expectError(
+        await call("POST", `/api/v1/canvases/${canvasId}/agent-tokens`, { rawBody }),
+        400,
+        "body-too-large",
+      );
     });
   });
 

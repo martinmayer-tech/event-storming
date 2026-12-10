@@ -73,3 +73,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-10T22:39:49Z)
+- GREEN: U1 (2026-12-10T22:40:12Z)
+- Done: U1 (code, inline, none, 2026-12-10T22:40:12Z)
+- Tests run: REQ-001: canvas-api, agent-api, and api tests, 53 passed, 4 skipped (PostgreSQL). The bad-bodies test now pads past 8,192 bytes (2026-12-10T22:40:12Z)
