@@ -35,3 +35,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Track: light. The row changes the history recorder and store in one component, with no schema change (2026-12-10T22:15:51Z)
+- Backlog pickup: 0000018 pulled in (this row). 0000019 left for its row (2026-12-10T22:15:51Z)
+- Baseline: clean-clone pnpm test with install started, output in the scratchpad baseline-0000018.txt (2026-12-10T22:15:51Z)
+- Run speed: standard (2026-12-10T22:15:51Z)
+- Design confirmed: agent. Version 0.12.0 (2026-12-10T22:15:51Z)
