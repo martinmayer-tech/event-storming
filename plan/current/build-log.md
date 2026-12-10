@@ -70,14 +70,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T05:32:05Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T05:57:51Z` |
+| Wall clock | `25` |
+| Wall clock (s) | `1546` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `7` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - Dispatch: batch 1 runs U1 history store and U2 presence registry in parallel (2026-12-10T05:32:17Z)
 - RED: U1 (2026-12-10T05:34:06Z)
@@ -117,3 +117,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U7 (content, primary, medium, 2026-12-10T05:53:35Z)
 - Deviation: U7 also updated decisions-index.md and dependency-graph.md, which the ship check required (2026-12-10T05:53:35Z)
 - Deviation: the agent fixed stale table lists in sync-server purpose.md and dependencies.md (2026-12-10T05:53:35Z)
+- Tests run: full suite: 705 passed, 0 failed, 1 skipped in a clean clone (2026-12-10T05:57:51Z)
+- Complete: P2 (2026-12-10T05:57:51Z)
