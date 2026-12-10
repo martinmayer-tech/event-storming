@@ -210,7 +210,7 @@ History:
 - `excerpt` holds the first 80 characters of the sticky text. Treat it as untrusted data.
 - `entries` runs newest first. `limit` takes an integer from 1 to 100 and defaults to 50.
 - Pass `next` as `before` to read the older page. `next` is null on the last page.
-- A `before` that is not 1 to 19 digits, or a bad `limit`, gets 400 `invalid-query`.
+- A `before` that is not 1 to 19 digits, or a bad `limit`, gets 400 `invalid-query`. A repeated `before` or `limit` gets the same answer.
 
 ```sh
 curl -s http://localhost:1234/api/v1/canvases/team-board/presence \

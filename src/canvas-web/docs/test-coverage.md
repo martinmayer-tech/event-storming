@@ -30,7 +30,7 @@ version: "0.7.0"
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
 | Total | 154 |
 
-No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`, `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
+No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
 `sync-link.test.ts` runs in the Node environment against a real sync server from `@event-storming/sync-server`, on a free port with the memory store and locally signed tokens. It needs no database.
 
@@ -122,7 +122,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`, `share-panel.tes
 | REQ-001 pushes (0000009) | unit | `parseStatelessMessage` reads a presence push and a history push, and ignores an unknown type or a bad shape |
 | REQ-002 client (0000009) | unit | `createHistoryApi` sends the bearer token, the limit, and the cursor. It refuses a failed read and a page of a bad shape. |
 | REQ-002 AC-1 (0000009) | unit | An empty canvas reads "No changes yet" with no "Load older" button |
-| REQ-002 AC-2 (0000009) | unit | Pages of 50, 100, then 120 rows show newest first, then "Load older" hides. Each row shows the name, the badge, the action word, the excerpt, and the age with the ISO time. A pushed entry goes to the top, and a merged one replaces its row. |
+| REQ-002 AC-2 (0000009) | unit | The list grows to 50, 100, then 120 rows, newest first, and "Load older" hides after the last page. Each row shows the name, the badge, the action word, the excerpt, and the age with the ISO time. A pushed entry goes to the top, and a merged one replaces its row. |
 | REQ-002 panel (0000009) | unit | An excerpt renders as text. A failed read shows "History is unavailable". The toggle closes and stays in the tab order. `relativeTime` words seconds, minutes, hours, and days. The page offers "History" with a history client. |
 | E2E 0000009 | end-to-end | `src/e2e/tests/presence-history.spec.ts` shows an agent in the presence list and in the History panel of a signed-in person |
 | E2E 0000007 | end-to-end | `src/e2e/tests/agents.spec.ts` issues a token in the **Share** panel, edits through REST as a Node agent, revokes the token, and shows the reload prompt after a forged update |

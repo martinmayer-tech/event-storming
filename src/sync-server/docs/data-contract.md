@@ -151,7 +151,7 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 
 ### Presence registry
 
-The presence registry lives in sync-server memory only, one map per canvas with one entry per present actor. Each entry holds `kind`, `id`, `name`, and `lastSeenAt`. No table stores it, so a restart clears it. It holds the same display names as `canvas_history`.
+The presence registry lives in sync-server memory only. It keeps one map per canvas, with one entry per present actor. Each entry holds `kind`, `id`, `name`, and `lastSeenAt`. No table stores it, so a restart clears it. It holds the same display names as `canvas_history`.
 
 ### Canvas document
 

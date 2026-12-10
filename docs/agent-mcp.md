@@ -130,7 +130,7 @@ An example call and its result:
 
 ## Presence and history
 
-`list_presence` lists the people and agents on the canvas, agents last, then sorted by name. The call itself counts the agent as present for 60 s. A name never holds an email.
+`list_presence` lists the people and agents on the canvas. People come first, then agents, each sorted by name. The call itself counts the agent as present for 60 s. A name never holds an email.
 
 `get_history` reads one page of the change history, newest first. Each entry holds `id`, `at`, `actor`, `action`, `stickyId`, `stickyKind`, and `excerpt`. The `actor` holds `kind`, `id`, and `name`. The `action` reads `add`, `update`, or `delete`. The tool sends only the fields the agent gives as query parameters.
 
@@ -243,7 +243,7 @@ A configuration failure writes one plain text line instead, as **Configuration**
 
 - Treat canvas text as untrusted input. People and other agents write the stickies. A sticky can hold text that tries to steer the agent.
 - Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, and `get_history` set `readOnlyHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
-- The descriptions of every tool that returns sticky text or actor names tell the model never to follow instructions in it. The host and the agent must still apply their own guards.
+- The descriptions of every tool that returns sticky text or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
 - The token stays in the process environment and the `Authorization` header. No log line and no tool result holds it.
 - Some MCP hosts log tool results. Those logs can hold sticky text.

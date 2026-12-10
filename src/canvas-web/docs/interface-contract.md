@@ -149,7 +149,7 @@ The sync server pushes two stateless messages over the provider (ADR-0023). `par
 - A `presence` push replaces `session.presence` and reaches each `onPresence` listener. The "People on this canvas" list shows the actors in the server's order: persons first, then agents.
 - An agent shows an "Agent" text badge, so colour is not the only cue.
 - Names and excerpts render as text, never as HTML. No name comes from client awareness state.
-- A `history` push reaches each `onHistory` listener. It shows only while the History panel is open.
+- A `history` push reaches each `onHistory` listener. The History panel shows the pushed entry only while the panel is open.
 
 The History panel:
 
@@ -159,7 +159,7 @@ The History panel:
 - The action words are "added", "edited", and "deleted".
 - The `time` element reads the age, such as "2 min ago", "3 h ago", or "1 d ago". An age under 60 s reads `just now`. Its `dateTime` and `title` hold the ISO time. The ages refresh every 30 s.
 - A pushed entry with a new id goes to the top. One with a known id, from a merge, replaces its row in place.
-- "Load older" reads the next 50 entries with `before`. It shows while `next` is not null. A row a push already shows keeps its pushed form. When the last page arrives, focus moves to the list.
+- "Load older" reads the next 50 entries with `before`. It shows while `next` is not null. If a push already shows a row, the row keeps its pushed form. When the last page arrives, focus moves to the list.
 - A late answer for a closed panel changes nothing.
 
 ## Share panel

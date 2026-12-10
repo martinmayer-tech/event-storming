@@ -7,7 +7,7 @@
 | Component | Type | Status | Owns data | Purpose doc |
 |-----------|------|--------|-----------|-------------|
 | `board-model` | component-pack | active | yes, the canvas JSON format | [purpose](../src/board-model/docs/purpose.md) |
-| `sync-server` | microservice | active | yes, canvas documents, canvas access, agent tokens, and canvas history in PostgreSQL, and presence in memory | [purpose](../src/sync-server/docs/purpose.md) |
+| `sync-server` | microservice | active | yes. PostgreSQL holds canvas documents, canvas access, agent tokens, and canvas history. Memory holds presence. | [purpose](../src/sync-server/docs/purpose.md) |
 | `canvas-web` | microfrontend | active | yes, the local canvas copies in browser IndexedDB | [purpose](../src/canvas-web/docs/purpose.md) |
 | `e2e` | component-pack | active | yes, the performance baseline | [purpose](../src/e2e/docs/purpose.md) |
 | `agent-mcp` | component-pack | active | no | [purpose](../src/agent-mcp/docs/purpose.md) |
