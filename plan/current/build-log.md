@@ -144,3 +144,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-002 (P3-security): the browser counted UTF-16 units, so emoji names and excerpts failed the page (S-001) (2026-12-10T12:48:03Z)
 - Rework: REQ-001 (P3-security): an email-shaped preferred_username reached every member (S-002) (2026-12-10T12:48:03Z)
 - Rework: REQ-004 (P3-security): a before value over the bigint maximum gave 500, not 400 (S-004) (2026-12-10T12:48:04Z)
+- Tests run: full suite: 707 passed, 0 failed, 1 skipped in a clean clone after the P3 fix (2026-12-10T13:00:47Z)
+- Accepted: 15 criteria verified, 1 clause not-verifiable, and no critical or high finding (2026-12-10T13:00:47Z)
