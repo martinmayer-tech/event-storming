@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T18:05:50Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T18:11:43Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `353` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -37,3 +37,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: clean-clone run started, output at /tmp/claude-0/s/254905690561/scratchpad/baseline-0010.log (2026-12-10T18:06:19Z)
 - Baseline: clean clone passed 708 and skipped 1, with no failed suite (2026-12-10T18:10:10Z)
+- Backlog: left 0000015 and 0000018 open, because neither serves hotspots, notes, or phases (2026-12-10T18:10:57Z)
+- P0 exchange (phases): Q: which phases does a canvas follow? / A: Big Picture, Process Modelling, and Software Design, stored in a canvas Yjs root. [source: agent] (2026-12-10T18:11:43Z)
+- P0 exchange (phase rule): Q: does a phase refuse a kind? / A: no, it guides the palette and legend only, so no agent write breaks. [source: agent] (2026-12-10T18:11:43Z)
+- P0 exchange (notes): Q: how does a note attach to an element? / A: an optional note field of up to 500 characters on each sticky. [source: agent] (2026-12-10T18:11:43Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.10.0. An additive schema and new routes, and no API breaks. [source: p0-start-version-bump] (2026-12-10T18:11:43Z)
+- Scope Lock (happy path): a facilitator sets Process Modelling, and every palette adds commands, policies, and read models. [source: agent] (2026-12-10T18:11:43Z)
+- Scope Lock (first-run path): a new canvas reads as Big Picture, and the pain points panel reads No hotspots yet. [source: agent] (2026-12-10T18:11:43Z)
+- Scope Lock (error path): a viewer cannot change the phase, and an unknown phase gets 400 invalid-body. [source: agent] (2026-12-10T18:11:43Z)
+- Scope Lock (cross-session continuity): the phase and notes persist in the canvas document and its export. [source: agent] (2026-12-10T18:11:43Z)
+- Complete: P0 (2026-12-10T18:11:43Z)
