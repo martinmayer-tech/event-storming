@@ -47,3 +47,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): history survives a restart in PostgreSQL. Presence rebuilds from live links. [source: agent] (2026-12-10T05:26:18Z)
 - Baseline: clean clone passed 638 and skipped 1, with no failed suite (2026-12-10T05:27:14Z)
 - Complete: P0 (2026-12-10T05:27:18Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T05:27:18Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Dispatch: 3 P1 writers in one batch, for requirements, ADR and plan, and migration and OpenAPI (2026-12-10T05:27:48Z)
