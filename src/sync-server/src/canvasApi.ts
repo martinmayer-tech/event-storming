@@ -56,6 +56,8 @@ export const DEFAULT_HISTORY_LIMIT = 50;
 /** A history page holds at most this many entries. */
 export const MAX_HISTORY_LIMIT = 100;
 const BEFORE_PATTERN = /^[0-9]{1,19}$/;
+/** The largest PostgreSQL bigint. A larger cursor names no entry. */
+const MAX_ENTRY_ID = 9223372036854775807n;
 const LIMIT_PATTERN = /^[0-9]{1,3}$/;
 
 /** The route table of this handler. The OpenAPI file lists each method and path. */
@@ -166,7 +168,9 @@ function parseHistoryQuery(url: string): HistoryQuery {
   if (befores.length > 1 || limits.length > 1) throw new ApiError(400, "invalid-query");
   const [before] = befores;
   const [rawLimit] = limits;
-  if (before !== undefined && !BEFORE_PATTERN.test(before)) throw new ApiError(400, "invalid-query");
+  if (before !== undefined && (!BEFORE_PATTERN.test(before) || BigInt(before) > MAX_ENTRY_ID)) {
+    throw new ApiError(400, "invalid-query");
+  }
   if (rawLimit === undefined) return { before, limit: DEFAULT_HISTORY_LIMIT };
   const limit = LIMIT_PATTERN.test(rawLimit) ? Number(rawLimit) : NaN;
   if (!(limit >= 1 && limit <= MAX_HISTORY_LIMIT)) throw new ApiError(400, "invalid-query");

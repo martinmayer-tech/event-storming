@@ -61,8 +61,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Counts code points, as the server does, so a name of emoji fits its 64-character limit. */
+export function codePointLength(value: string): number {
+  return Array.from(value).length;
+}
+
 function isText(value: unknown, maxLength = Infinity): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= maxLength;
+  return typeof value === "string" && value.length > 0 && codePointLength(value) <= maxLength;
 }
 
 export function isActorKind(value: unknown): value is ActorKind {
@@ -87,7 +92,7 @@ export function isHistoryEntry(value: unknown): value is HistoryEntry {
     typeof stickyId === "string" &&
     isStickyKind(stickyKind) &&
     typeof excerpt === "string" &&
-    excerpt.length <= 80
+    codePointLength(excerpt) <= 80
   );
 }
 

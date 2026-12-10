@@ -5,7 +5,7 @@ import {
 } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
-import { isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
+import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
 
 /** The link state the page shows (ADR-0016). */
@@ -81,7 +81,7 @@ function isPresenceActor(value: unknown): value is PresenceActor {
     id.length > 0 &&
     typeof name === "string" &&
     name.length > 0 &&
-    name.length <= 64 &&
+    codePointLength(name) <= 64 &&
     typeof lastSeenAt === "string"
   );
 }

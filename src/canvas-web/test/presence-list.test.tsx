@@ -98,6 +98,26 @@ describe("req-001-presence-list browser list", () => {
     expect(parseStatelessMessage(JSON.stringify({ type: "history", entry }))).toEqual({ type: "history", entry });
   });
 
+  it("security finding S-001: counts name and excerpt limits in code points, as the server does", () => {
+    const wide = { ...ADA, name: "\u{1F600}".repeat(64) };
+    expect(parseStatelessMessage(JSON.stringify({ type: "presence", actors: [wide] }))).toEqual({
+      type: "presence",
+      actors: [wide],
+    });
+    const entry = {
+      id: "43",
+      at: "2026-12-10T05:00:00.000Z",
+      actor: { kind: "agent", id: SUMMARISER.id, name: "\u{1F916}".repeat(64) },
+      action: "add",
+      stickyId: "s1",
+      stickyKind: "domain-event",
+      excerpt: "\u{1F600}".repeat(80),
+    };
+    expect(parseStatelessMessage(JSON.stringify({ type: "history", entry }))).toEqual({ type: "history", entry });
+    const tooLong = { ...entry, excerpt: "\u{1F600}".repeat(81) };
+    expect(parseStatelessMessage(JSON.stringify({ type: "history", entry: tooLong }))).toBeNull();
+  });
+
   it("ignores a push of an unknown type or a bad shape", () => {
     expect(parseStatelessMessage("not json")).toBeNull();
     expect(parseStatelessMessage(JSON.stringify({ type: "cursor", x: 1 }))).toBeNull();

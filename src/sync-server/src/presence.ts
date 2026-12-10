@@ -52,10 +52,11 @@ export interface PresenceRegistry {
 
 /**
  * The display name of a person: the verified `preferred_username`, cut to 64 characters.
- * With no such claim, "Person " plus the first 8 characters of the subject. Never an email.
+ * With no such claim, or a claim that holds `@`, "Person " plus the first 8 characters of the subject. Never an email.
  */
 export function personName(subject: string, username: string | undefined): string {
-  if (username !== undefined && username.trim().length > 0) {
+  // S-002: a username shaped as an email would show the address to every member.
+  if (username !== undefined && username.trim().length > 0 && !username.includes("@")) {
     return Array.from(username).slice(0, MAX_DISPLAY_NAME_LENGTH).join("");
   }
   return `Person ${Array.from(subject).slice(0, SUBJECT_PREFIX_LENGTH).join("")}`;

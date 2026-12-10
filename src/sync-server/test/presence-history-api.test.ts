@@ -172,7 +172,7 @@ describe("req-004-presence-history-api: presence and history routes (U3)", () =>
     expect(defaulted.entries).toHaveLength(50);
     expect(defaulted.next).toBe(pages[0]?.next);
 
-    for (const query of ["?before=abc", "?before=-1", "?limit=0", "?limit=101", "?limit=2.5", "?before=", "?before=12345678901234567890"]) {
+    for (const query of ["?before=abc", "?before=-1", "?limit=0", "?limit=101", "?limit=2.5", "?before=", "?before=12345678901234567890", "?before=9223372036854775808"]) {
       await expectError(await call("GET", historyPath(canvasId, query), { token }), 400, "invalid-query");
     }
   });

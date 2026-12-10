@@ -32,6 +32,10 @@ describe("req-001-presence-list: display names (U2)", () => {
     expect(personName("0123456789ab", "   ")).toBe("Person 01234567");
   });
 
+  it("security finding S-002: a preferred_username shaped as an email never shows", () => {
+    expect(personName("0123456789ab", "ada@example.com")).toBe("Person 01234567");
+  });
+
   it("AC-1: the server cuts a preferred_username over 64 characters to 64", () => {
     expect(personName("long-sub", "a".repeat(100))).toBe("a".repeat(64));
   });
