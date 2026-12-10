@@ -47,10 +47,12 @@ The spike also found four quirks that shape the design:
   - `text` is a string of at most 500 characters.
   - `x` and `y` are finite numbers.
   - `createdAt` is a finite number of 0 or more.
+  - The map holds no field other than `id`, `kind`, `text`, `x`, `y`, and `createdAt`. P3 added this rule after security finding S-005.
   - A deleted sticky passes.
 - The sync server keeps a shadow Yjs document for each loaded canvas. It builds the shadow from the stored state when the canvas loads. It drops the shadow when the canvas unloads.
 - The shadow calls `getMap("stickies")` before it applies any update (Q1).
 - The `beforeSync` hook applies each candidate update to the shadow first. It then checks only the keys that the update changed.
+- An update that waits on a missing earlier change fails at once. The shadow cannot check it, and a well-behaved client never sends one. P3 added this rule after security findings S-001 and S-002.
 - The check reads only changed keys. Old stored data that the check would refuse stays readable until a writer changes it.
 - On a pass, Hocuspocus applies the update to the live document. The shadow now matches it.
 - On a refusal, the hook throws an object, never `null` or a string (Q2). The server closes the document for that connection with the reason `invalid-update`. It rebuilds the shadow from the live document, in about 25 ms.

@@ -145,3 +145,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P3 dispatched: verification, security review, and the docs edit pass in parallel. The clean clone runs in the background (2026-12-10T03:27:18Z)
 - Docs edit pass: 38 changed docs, 15 edits in 5 files, 7 wrong facts fixed, 2 cycles, prose-check exit 0 (2026-12-10T03:28:55Z)
 - Clean clone: 576 passed, 0 failed, 1 skipped on 6ae262f. Baseline: no new failing suite (2026-12-10T03:29:59Z)
+- RED: U3 (2026-12-10T03:42:38Z)
+- GREEN: U3 (2026-12-10T03:44:38Z)
+- Done: U3 (code, primary, medium, 2026-12-10T03:47:08Z)
+- Rework: REQ-004 (U3): the update check now refuses updates that wait on missing changes and extra sticky fields (security findings S-001, S-002, S-005) (2026-12-10T03:47:12Z)
+- Tests run: REQ-004: board-model 197 passed, sync-server 209 passed and 1 skipped, canvas-web 136 passed, Playwright 15 passed (2026-12-10T03:47:12Z)

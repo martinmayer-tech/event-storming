@@ -30,7 +30,7 @@ version: "0.7.0"
 
 | Case | Covers |
 |------|--------|
-| `checkStickyValue` passes | A valid map, each of the eight kinds, a map with no kind, text of 500 characters, `createdAt` of 0, and an extra field |
+| `checkStickyValue` passes | A valid map, each of the eight kinds, a map with no kind, text of 500 characters, and `createdAt` of 0. A map with an extra field fails. |
 | `checkStickyValue` refuses | Text over 500 characters or not a string, a non-finite `x` or `y`, an unknown kind, an id that differs from its key, a key that is not a UUID, a bad `createdAt`, and a value that is not a map |
 | `checkChangedStickies` | It reads only the given keys, passes a deleted key, and refuses an extra root, also one that arrives through `applyUpdate` |
 | `parseStickyInput` | It accepts text, x, y, and kind, and refuses a non-object, an extra key, and a bad field |

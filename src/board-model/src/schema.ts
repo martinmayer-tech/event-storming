@@ -44,10 +44,13 @@ function coordinateReason(name: "x" | "y", value: unknown): string | null {
   return isFiniteNumber(value) ? null : `${name} is not a finite number`;
 }
 
+/** The only fields a sticky map may hold (ADR-0003). */
+const STICKY_FIELDS: ReadonlySet<string> = new Set(["id", "kind", "text", "x", "y", "createdAt"]);
+
 /**
  * Checks one sticky value against its key. A sticky with no kind passes
- * and reads as domain-event (ADR-0007). ADR-0020 sets no rule on extra
- * fields, so the check lets them pass.
+ * and reads as domain-event (ADR-0007). A field outside ADR-0003 fails,
+ * so no writer can store unbounded extra data (security finding S-005).
  */
 export function checkStickyValue(key: string, value: unknown): string | null {
   if (!(value instanceof Y.Map)) {
@@ -58,6 +61,11 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   }
   if (value.get("id") !== key) {
     return "sticky id differs from its key";
+  }
+  for (const field of value.keys()) {
+    if (!STICKY_FIELDS.has(field)) {
+      return `field ${field.slice(0, 64)} is not part of a sticky`;
+    }
   }
   if (value.has("kind") && !isStickyKind(value.get("kind"))) {
     return "kind is not one of STICKY_KINDS";

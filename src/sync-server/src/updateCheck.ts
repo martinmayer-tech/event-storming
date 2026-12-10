@@ -123,6 +123,12 @@ class Shadow {
       this.doc.transact((tr) => {
         Y.applyUpdate(this.doc, update);
         // The nested applyUpdate joins this transaction, so tr.changed holds its changes.
+        // The shadow cannot check an update that waits on a missing change. A well-behaved client
+        // never sends one, because every change reaches the server in order (S-001, S-002).
+        if (this.doc.store.pendingStructs !== null || this.doc.store.pendingDs !== null) {
+          rule = "update waits on missing changes";
+          return;
+        }
         const changes = collectChanges(this.doc, this.stickies, tr);
         rule = changes.listContent
           ? "stickies holds list content"

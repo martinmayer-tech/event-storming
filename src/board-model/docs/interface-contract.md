@@ -71,7 +71,7 @@ version: "0.7.0"
 | `x` and `y` are finite numbers | "x is not a finite number", "y is not a finite number" |
 | `createdAt` is a finite number of 0 or more | "createdAt is not a finite number of 0 or more" |
 
-- The check lets extra fields pass, since ADR-0020 sets no rule on them.
+- The check refuses a field outside `id`, `kind`, `text`, `x`, `y`, and `createdAt` (security finding S-005).
 - `checkChangedStickies` reads only the keys it gets, so old stored data that breaks a rule still loads.
 - A sticky map needs every field in its first update. A writer that adds one field per transaction fails. `addSticky` writes the whole map in one transaction.
 

@@ -72,8 +72,9 @@ describe("req-004 schema check: checkStickyValue (U1)", () => {
     expect(checkStickyValue(ID_A, value)).toBeNull();
   });
 
-  it("accepts a map with an extra field, since ADR-0020 sets no rule on it", () => {
-    expect(checkStickyValue(ID_A, stickyMap({ colour: "red" }))).toBeNull();
+  it("refuses a map with a field outside the schema (security finding S-005)", () => {
+    expect(checkStickyValue(ID_A, stickyMap({ colour: "red" }))).toMatch(/field colour/);
+    expect(checkStickyValue(ID_A, stickyMap({ blob: "a".repeat(100_000) }))).toMatch(/field blob/);
   });
 
   it("refuses text over 500 characters", () => {

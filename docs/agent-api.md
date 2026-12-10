@@ -328,7 +328,10 @@ The rules for each sticky that an update touches:
 - `text` is a string of at most 500 characters.
 - `x` and `y` are finite numbers.
 - `createdAt` is a finite number of 0 or more.
+- The map holds no other field.
 - A deleted sticky passes.
+
+A Yjs update must not depend on a change that the server has not received. The server refuses such an update with `invalid-update`. A client that stays connected never sends one.
 
 The server checks only the stickies that an update changes. A canvas with old data that breaks a rule still loads. An edit to such a sticky must also fix it. For example, a `PATCH` of `x` on a sticky with 600 characters of text gets `invalid-sticky`. Send valid `text` in the same `PATCH`.
 

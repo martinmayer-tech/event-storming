@@ -258,7 +258,7 @@ describe("req-004 update check hooks (U3)", () => {
     logEvents.length = 0;
   });
 
-  it("AC-1: an update that waits on a missing change is checked once it integrates", async () => {
+  it("AC-1: an update that waits on a missing change is refused (security findings S-001, S-002)", async () => {
     const check = createUpdateCheck({ log: (event) => logEvents.push(event) });
     const live = new Y.Doc();
     await check.afterLoadDocument({ documentName: "pending", document: live });
@@ -266,16 +266,21 @@ describe("req-004 update check hooks (U3)", () => {
     const id = crypto.randomUUID();
     const first = captureUpdate(writer, () => rawSticky(writer, {}, id));
     const second = captureUpdate(writer, () => stickiesOf(writer).get(id)?.set("text", TOO_LONG));
+    const forbiddenRoot = captureUpdate(writer, () => writer.getText("evil").insert(0, "x".repeat(1000)));
 
     const sync = (payload: Uint8Array) =>
       check.beforeSync({ type: 2, payload, documentName: "pending", document: live, connection });
-    // The later change waits in the pending store, like it does on the live document.
-    await expect(sync(second)).resolves.toBeUndefined();
-    Y.applyUpdate(live, second);
-    await expect(sync(first)).rejects.toEqual({ reason: INVALID_UPDATE_REASON });
-    expect(stickiesOf(live).size).toBe(0);
+    // Each update waits on "first", which the server never received.
+    await expect(sync(second)).rejects.toEqual({ reason: INVALID_UPDATE_REASON });
+    await expect(sync(forbiddenRoot)).rejects.toEqual({ reason: INVALID_UPDATE_REASON });
+    // The valid gap filler alone still passes, and nothing pending reached the shadow.
+    await expect(sync(first)).resolves.toBeUndefined();
+    Y.applyUpdate(live, first);
+    expect(stickiesOf(live).get(id)?.get("text")).toBe("forged");
+    expect(live.store.pendingStructs).toBeNull();
     expect(logEvents).toEqual([
-      expect.objectContaining({ event: "update-refused", canvasId: "pending", reason: INVALID_UPDATE_REASON }),
+      expect.objectContaining({ event: "update-refused", canvasId: "pending", rule: "update waits on missing changes" }),
+      expect.objectContaining({ event: "update-refused", canvasId: "pending", rule: "update waits on missing changes" }),
     ]);
   });
 
