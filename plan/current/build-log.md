@@ -109,3 +109,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5 (content, primary, medium, 2026-12-10T19:48:59Z)
 - Deviation: the lead trimmed architecture-overview.md to its 800-word limit, in place of U5 raising the limit to 900 (2026-12-10T19:48:59Z)
 - Deviation: the lead added quirks Q-31 to Q-36 to canvas-web quirks.md and Q-16 to e2e quirks.md, outside the U5 Writes list (2026-12-10T19:48:59Z)
+- GREEN: U4 (2026-12-10T19:49:31Z)
+- Done: U4 (code, primary, high, 2026-12-10T19:51:18Z)
+- Tests run: REQ-005, REQ-002: e2e a11y and keyboard specs, whole e2e suite 32 passed, nudge p95 44.6 ms (2026-12-10T19:51:18Z)
+- Deviation: U4 marked RED on a missing axe package, because U1 to U3 had landed before the specs ran (2026-12-10T19:51:18Z)

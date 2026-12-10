@@ -16,6 +16,7 @@
     "yjs": "^13.6.33"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@event-storming/agent-mcp": "workspace:*",
     "@event-storming/sync-server": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
