@@ -48,3 +48,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): a keyboard move persists like a drag, and shapes need no stored data. [source: agent] (2026-12-10T19:19:10Z)
 - Baseline: clean clone passed 792 and skipped 1, with no failed suite (2026-12-10T19:19:16Z)
 - Complete: P0 (2026-12-10T19:19:16Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T19:19:31Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Version: @axe-core/playwright 4.14.1 latest at registry.npmjs.org, licence MPL-2.0, depends on axe-core ~4.14.1 (2026-12-10T19:19:31Z)
+- Dispatch: 2 P1 writers in one batch, for requirements and scope, and the ADR and execution plan (2026-12-10T19:20:05Z)
