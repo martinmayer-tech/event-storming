@@ -64,9 +64,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T21:46:05Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T22:01:32Z` |
+| Wall clock | `15` |
+| Wall clock (s) | `927` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -89,3 +89,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-002: PERF_BASE_DIR=.perf-base pnpm perf:ci, 2 passed. Paired ratio 1.000, base median 0.2278 ms, head median 0.2277 ms, frame test 5.2 min (2026-12-10T21:58:16Z)
 - Requirement change: cosmetic: design Component Paths gains eslint.config.js, so local lint skips the .perf-base checkout. Found in P2, no re-run (2026-12-10T22:01:15Z)
 - Tests run: full suite: 772 passed, 0 failed, 62 skipped. Lint and type checks pass with .perf-base ignored by ESLint (2026-12-10T22:01:32Z)
+- Complete: P2 (2026-12-10T22:01:32Z)
