@@ -153,3 +153,38 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 576 passed, 0 failed, 1 skipped (2026-12-10T03:50:30Z)
 - Acceptance: the agent accepts 0000007, with 12 of 12 criteria verified and no open critical or high finding (2026-12-10T03:50:30Z)
 - Complete: P3 (2026-12-10T03:50:30Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T03:50:36Z` |
+| End | `2026-12-10T03:50:51Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `15` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 3. The impact scan missed storage.test.ts, U8 marked RED with no observed failure, and P3 reworked the update check for S-001, S-002, and S-005 (2026-12-10T03:50:51Z)
+- Complete: P4 (2026-12-10T03:50:51Z)
+- Deviation: canvas-api.test.ts read plan/current/openapi-spec.yaml, which the archive moves. The test now reads the shipped openapi.yaml (2026-12-10T03:51:25Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `96` |
+| Total wall clock (s) | `5796` |
+| Total agents spawned | `18` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `4` |
+| Primary tier agent calls | `18` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |

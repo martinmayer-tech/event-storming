@@ -1,4 +1,4 @@
-/** Client for the sharing API (ADR-0015, plan/current/openapi-spec.yaml). */
+/** Client for the sharing API (ADR-0015, src/sync-server/docs/openapi.yaml). */
 export type MemberRole = "owner" | "editor" | "viewer";
 export type InviteRole = "editor" | "viewer";
 

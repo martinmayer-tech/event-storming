@@ -1,7 +1,7 @@
 ---
 title: "ADR 0021: Agent REST API and event stream"
 summary: "The sync server serves sticky, export, and import routes under /api/v1 through a Hocuspocus direct connection. A JSON event stream WebSocket at /api/v1/canvases/{id}/events, served by ws 8.23.2 through the onUpgrade hook, sends each sticky change with its actor."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.7.0"
 ---
@@ -30,7 +30,7 @@ The P0 spike found these facts:
 
 ### REST routes
 
-- New routes sit under `/api/v1/canvases/{canvasId}`, as `plan/current/openapi-spec.yaml` states:
+- New routes sit under `/api/v1/canvases/{canvasId}`, as `src/sync-server/docs/openapi.yaml` states:
   - `GET /stickies`, which returns an array in `listStickies` order, and `POST /stickies`
   - `GET`, `PATCH`, and `DELETE /stickies/{stickyId}`
   - `GET /export` and `POST /import`

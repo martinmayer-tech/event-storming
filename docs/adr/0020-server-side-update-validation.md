@@ -1,7 +1,7 @@
 ---
 title: "ADR 0020: Server-side update validation"
 summary: "The sync server checks every Yjs update against the ADR-0003 schema before it applies. A shadow document per loaded canvas takes each candidate update first. A refusal closes the document with invalid-update, and the REST path runs the same check."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.7.0"
 ---

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0019: Agent tokens"
 summary: "The sync server issues opaque esa_ agent tokens from 32 random bytes and stores only their SHA-256 hash. Each token binds to one canvas and one role. Only the owner, signed in through OIDC, issues, lists, and revokes them."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.7.0"
 ---
@@ -37,7 +37,7 @@ The spike showed that `onAuthenticate` can tell an `esa_` token from a JWT by it
 - The issue body keeps the 4,096-byte cap from ADR-0015. A bad body returns 400 `invalid-body`.
 - A token expires 90 days after issue by default. The owner may pick 1 to 365 days. The server refuses a longer expiry with `invalid-body`.
 - A canvas holds at most 20 active tokens. An active token has no revocation time and has not expired. Expired and revoked tokens do not count. A 21st issue returns 409 `token-limit`.
-- The routes sit under `/api/v1/canvases/{canvasId}/agent-tokens`. They list, issue, and revoke tokens, as `plan/current/openapi-spec.yaml` states.
+- The routes sit under `/api/v1/canvases/{canvasId}/agent-tokens`. They list, issue, and revoke tokens, as `src/sync-server/docs/openapi.yaml` states.
 - Only the owner calls these routes, and only with an OIDC access token. An agent token on these routes returns 403 `human-only`. A non-owner gets 403 `not-owner`.
 - Revocation sets `revoked_at`. It then bumps the access version for the subject `agent:{tokenId}` and closes that subject's open connections. The REST, sync, and event stream paths all check the token on each request or connection.
 - An agent token works on the REST API, the Yjs sync endpoint, and the event stream. The actor for an agent reads `{ "kind": "agent", "id": tokenId }`.

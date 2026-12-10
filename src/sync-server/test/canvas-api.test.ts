@@ -21,8 +21,8 @@ const editor: TestUser = { sub: "editor-sub", email: "editor@example.com", email
 const viewer: TestUser = { sub: "viewer-sub", email: "viewer@example.com", emailVerified: true };
 const stranger: TestUser = { sub: "stranger-sub", email: "stranger@example.com", emailVerified: true };
 
-const SPEC_PATH = fileURLToPath(new URL("../../../plan/current/openapi-spec.yaml", import.meta.url));
-const SERVED_SPEC_PATH = fileURLToPath(new URL("../docs/openapi.yaml", import.meta.url));
+// The shipped spec is the contract. The plan copy moves to the archive at ship.
+const SPEC_PATH = fileURLToPath(new URL("../docs/openapi.yaml", import.meta.url));
 const AGENT_API_DOC_PATH = fileURLToPath(new URL("../../../docs/agent-api.md", import.meta.url));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const UNKNOWN_STICKY = "00000000-0000-4000-8000-000000000000";
@@ -607,7 +607,7 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       );
     });
 
-    it("AC-3: every method and path the server routes under /api/v1 appears in openapi-spec.yaml", async () => {
+    it("AC-3: every method and path the server routes under /api/v1 appears in openapi.yaml", async () => {
       const spec = specRoutes();
       for (const route of CANVAS_API_ROUTES) {
         expect(spec.get(route.path), `${route.method} ${route.path}`).toContain(route.method);
@@ -641,11 +641,7 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
     });
 
     it("AC-3: every route in the route table and the spec appears in openapi.yaml and in docs/agent-api.md", () => {
-      const planned = readFileSync(SPEC_PATH, "utf8");
-      // The served spec is a copy of the plan spec, so the two never drift apart.
-      expect(readFileSync(SERVED_SPEC_PATH, "utf8")).toBe(planned);
-
-      const served = specRoutes(SERVED_SPEC_PATH);
+      const served = specRoutes(SPEC_PATH);
       const doc = readFileSync(AGENT_API_DOC_PATH, "utf8");
       const expected = new Set(CANVAS_API_ROUTES.map((route) => `${route.method} ${route.path}`));
       for (const [path, methods] of specRoutes()) {
