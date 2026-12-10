@@ -98,3 +98,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: subagent, 1 cycle, 4 edits (ADR-0029, component-registry, test-coverage), prose-check exit 0 (2026-12-10T22:51:01Z)

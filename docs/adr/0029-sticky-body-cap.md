@@ -14,7 +14,7 @@ version: "0.13.0"
 
 ## Context
 
-The REST API caps every JSON body at 4,096 bytes. A sticky holds up to 500 UTF-16 code units of text and 500 of note. Some clients, such as Python `json.dumps`, escape each non-ASCII code unit as `\uXXXX`, which takes 6 bytes. A full sticky then takes about 6,100 bytes, and the server answers 400 `body-too-large` to a valid write. The 0000010 security review filed this as finding S-003.
+The REST API caps every JSON body at 4,096 bytes. A sticky holds up to 500 UTF-16 code units of text and 500 of note. Some JSON encoders, such as Python `json.dumps`, escape each non-ASCII code unit as `\uXXXX`. Each escape takes 6 bytes. A full sticky then takes about 6,100 bytes, and the server answers 400 `body-too-large` to a valid write. The 0000010 security review filed this as finding S-003.
 
 ## Decision
 
@@ -37,7 +37,7 @@ The REST API caps every JSON body at 4,096 bytes. A sticky holds up to 500 UTF-1
 - Every valid sticky fits, however the client escapes it.
 
 **Negative:**
-- A sticky request can hold twice the bytes in server memory while the server reads it.
+- While the server reads a sticky request, it may hold up to 8,192 bytes in memory, twice the old cap.
 
 ## Related ADRs
 
