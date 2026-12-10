@@ -2,7 +2,7 @@
 
 **Feature:** Pain points and technology notes
 **Version:** 0.10.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#12](https://github.com/martinmayer-tech/event-storming/pull/12). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

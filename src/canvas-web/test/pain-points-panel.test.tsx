@@ -25,6 +25,7 @@ const controls = vi.hoisted(() => ({
   zoomBy: vi.fn(),
   reset: vi.fn(),
   centreOnSticky: vi.fn(),
+  panBy: vi.fn(),
 }));
 
 // jsdom has no WebGL. The stub hands the page fake view controls.
@@ -177,5 +178,22 @@ describe("0000010 req-002-pain-points-panel", () => {
     expect(painPoints()).toEqual(["<b>x</b>"]);
     const list = screen.getByRole("list", { name: "Pain points" });
     expect(list.querySelector("b")).toBeNull();
+  });
+
+  it("0000011 REQ-003: the heading labels the panel, and Escape closes it", () => {
+    const session = createSession();
+    addSticky(session.doc, { text: "Slow refunds", kind: "hotspot", x: 0, y: 0 });
+    render(<CanvasPage canvasId="escape-canvas" session={session} />);
+    fireEvent.click(panelButton());
+
+    const region = screen.getByRole("region", { name: "Pain points" });
+    const heading = within(region).getByRole("heading", { level: 2, name: "Pain points" });
+    expect(document.activeElement).toBe(heading);
+
+    fireEvent.keyDown(heading, { key: "Escape" });
+
+    expect(screen.queryByRole("region", { name: "Pain points" })).toBeNull();
+    expect(panelButton().getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(panelButton());
   });
 });

@@ -14,24 +14,27 @@ version: "0.7.0"
 | `src/canvas-web/test/auth.test.tsx` | 14 |
 | `src/canvas-web/test/canvas-json-controls.test.tsx` | 8 |
 | `src/canvas-web/test/canvas-page.test.tsx` | 14 |
+| `src/canvas-web/test/canvas-view-keys.test.tsx` | 5 |
 | `src/canvas-web/test/drag-handler.test.ts` | 5 |
-| `src/canvas-web/test/edit-move-delete.test.tsx` | 10 |
-| `src/canvas-web/test/history-panel.test.tsx` | 11 |
+| `src/canvas-web/test/edit-move-delete.test.tsx` | 11 |
+| `src/canvas-web/test/history-panel.test.tsx` | 12 |
+| `src/canvas-web/test/keyboard-move.test.tsx` | 8 |
 | `src/canvas-web/test/link-state.test.ts` | 15 |
 | `src/canvas-web/test/local-store.test.ts` | 20 |
-| `src/canvas-web/test/pain-points-panel.test.tsx` | 5 |
-| `src/canvas-web/test/palette-legend.test.tsx` | 4 |
+| `src/canvas-web/test/pain-points-panel.test.tsx` | 6 |
+| `src/canvas-web/test/palette-legend.test.tsx` | 5 |
+| `src/canvas-web/test/panel-focus.test.tsx` | 6 |
 | `src/canvas-web/test/phase-select.test.tsx` | 7 |
 | `src/canvas-web/test/presence-list.test.tsx` | 9 |
 | `src/canvas-web/test/scene-culling.test.ts` | 4 |
 | `src/canvas-web/test/session-access.test.ts` | 4 |
-| `src/canvas-web/test/share-panel.test.tsx` | 20 |
-| `src/canvas-web/test/sticky-styles.test.ts` | 3 |
+| `src/canvas-web/test/share-panel.test.tsx` | 21 |
+| `src/canvas-web/test/sticky-styles.test.ts` | 7 |
 | `src/canvas-web/test/sync-link.test.ts` | 4 |
-| `src/canvas-web/test/technology-note.test.tsx` | 5 |
-| `src/canvas-web/test/viewport.test.ts` | 10 |
+| `src/canvas-web/test/technology-note.test.tsx` | 6 |
+| `src/canvas-web/test/viewport.test.ts` | 12 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
-| Total | 176 |
+| Total | 207 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -41,9 +44,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 172 |
+| Unit | 203 |
 | Integration | 4, in `sync-link.test.ts` |
-| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. |
+| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. |
 
 ## Cases
 
@@ -83,7 +86,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-004 message reset | unit | A new attempt clears the previous message |
 | REQ-004 size cap | unit | A file over 5 MB fails without a read |
 | REQ-003 keyboard | unit | The buttons work from the keyboard |
-| Viewport, culling, and zoom | unit | The 18 cases in `viewport.test.ts`, `scene-culling.test.ts`, and `zoom-controls.test.tsx`, plus the disabled zoom buttons on the canvas page (row 3) |
+| Viewport, culling, and zoom | unit | The 20 cases in `viewport.test.ts`, `scene-culling.test.ts`, and `zoom-controls.test.tsx`, plus the disabled zoom buttons on the canvas page (row 3) |
 | REQ-001 AC-1 (0000005) | unit | A visitor with no session, or with an expired token, goes to the identity provider. The callback returns to the canvas. |
 | REQ-001 return path | unit | `safeReturnPath` refuses a path that leaves the site |
 | REQ-001 failed callback | unit | A failed callback throws `SignInError` |
@@ -132,6 +135,18 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-002 AC-1 (0000010) | unit | A canvas with no hotspot reads "No hotspots yet" |
 | REQ-002 AC-2 (0000010) | unit | The panel lists hotspots by `y`, then `x`, then `id`, and follows live changes. A choice centres the view on the hotspot. Hotspot text renders as text, and a viewer sees the panel. `centreOn` puts a point at the screen centre at the current zoom and clamps the offset. |
 | REQ-003 AC-1 (0000010) | unit | An editor adds a note, and the item reads it after the text. An empty note removes the key. A save with no note change leaves it. A remote note reaches a viewer as text. The "T" marker sits in the top-right corner inside each shape. |
+| REQ-001 AC-1 (0000011) | unit | Arrow keys on the focused "Canvas view" pan by 50 px, Shift by 200, and stop the page scroll. `viewKeyPan` gives no pan for any other key. |
+| REQ-001 AC-2 (0000011) | unit | "+", "=", "-", and "0" match the zoom buttons |
+| REQ-001 AC-3 (0000011) | unit | The region sits in the tab order and the canvas stays hidden. Keys with focus elsewhere change nothing, and the region leaves other keys to the page. |
+| REQ-002 AC-1 (0000011) | unit | In Move mode an arrow nudges the sticky by 10 px, Shift by 50. The live region reads kind, text, and whole-number position, never the note. Outside Move mode the sticky stays. One sticky at most holds Move mode. |
+| REQ-002 AC-2 (0000011) | unit | Enter, Escape, or a blur ends Move mode, and focus stays on "Move" |
+| REQ-002 AC-3 (0000011) | unit | A viewer gets no "Move" button |
+| REQ-003 AC-1 (0000011) | unit | Opening Share, History, or Pain points focuses its heading, and the heading labels the panel |
+| REQ-003 AC-2 (0000011) | unit | Escape inside each open panel closes it and focuses its toggle. Escape outside every panel changes none. |
+| REQ-003 AC-3 (0000011) | unit | Escape in the edit form cancels with no write and returns focus to "Edit" |
+| REQ-004 AC-1 (0000011) | unit | No two kinds share an outline and a size. `outlinePoints` gives fixed polygons, and `rounded` gives four arcs of one radius. The hotspot keeps its turn. Each "T" marker corner lies inside its outline. |
+| REQ-004 AC-2 (0000011) | unit | Each legend item draws its outline as an SVG swatch at one tenth size |
+| E2E 0000011 | end-to-end | `src/e2e/tests/a11y.spec.ts` runs axe-core over each page state, and `src/e2e/tests/keyboard.spec.ts` drives each canvas action by keyboard |
 | E2E 0000010 | end-to-end | `src/e2e/tests/phases-notes.spec.ts` drives the phase, the pain points panel, and a technology note in signed-in browsers |
 | E2E 0000009 | end-to-end | `src/e2e/tests/presence-history.spec.ts` shows an agent in the presence list and in the History panel of a signed-in person |
 | E2E 0000007 | end-to-end | `src/e2e/tests/agents.spec.ts` issues a token in the **Share** panel, edits through REST as a Node agent, revokes the token, and shows the reload prompt after a forged update |
@@ -143,9 +158,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 ## Gaps
 
 - jsdom has no WebGL, so the unit suite replaces `StickyScene` with a stub.
-- No test asserts what PixiJS draws. The end-to-end suite asserts through the DOM list. A screenshot checked the kind shapes once, at the end of REQ-002.
+- No test asserts what PixiJS draws. The end-to-end suite asserts through the DOM list. The unit tests check `outlinePoints`, which the scene draws. A screenshot checked the kind shapes once, at the end of REQ-002.
 - No automated test drives the PixiJS pointer events (R-002). The unit suite drives `dragHandler.ts`. A manual Playwright run at the end of REQ-003 dragged a sticky with the mouse. The client sent one WebSocket frame, on pointer up. The second client read (300, 200) in its edit form.
-- The list tests read each item's `.sticky-label`, since the whole item text also holds "Edit" and "Delete".
+- The list tests read each item's `.sticky-label`, since the whole item text also holds "Move", "Edit", and "Delete".
 - Only the end-to-end suite covers `createOidcClient`, the routes in `src/main.tsx`, and the real `y-indexeddb` store.
 - No automated test runs a real silent renewal in the browser. The unit tests stub `IdentityClient.renew`.
 - No test covers the unhandled rejection that `y-indexeddb` raises on a failed open (Q-23).

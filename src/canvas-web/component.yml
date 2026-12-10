@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
 feature: "0000009-presence-history"
-version: "0.7.0"
+version: "0.11.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -29,6 +29,10 @@ responsibilities:
   - "Show the Phase select, and offer the kinds of the phase in the palette, the legend, and the edit form (ADR-0024)"
   - "Show the Pain points panel of hotspots, and centre the view on the chosen one (ADR-0024)"
   - "Edit the technology note of a sticky, list it as text, and mark the sticky with a T tag (ADR-0024)"
+  - "Pan and zoom the view by keyboard in the focusable Canvas view region (ADR-0025)"
+  - "Nudge a sticky by keyboard in Move mode, and read its new position in a polite live region (ADR-0025)"
+  - "Move focus into the Share, History, and Pain points panels on open, and close each on Escape (ADR-0025)"
+  - "Draw each sticky kind with its own outline, in the scene and the legend (ADR-0025)"
 
 exceptions:
   - "Owning canonical canvas data"
@@ -83,7 +87,7 @@ contract:
   outputs:
     - name: "Canvas page"
       type: "http"
-      description: "HTML page on port 5173 with PixiJS scene, drag, pan and wheel zoom, a Zoom group with Zoom out, Zoom in, Reset view, and a Zoom level readout, a Phase select, a Pain points button and panel, Sticky kind palette and Legend for the current phase, Stickies list with Edit and Delete buttons and a Technology note line, Edit sticky form with a Technology note field, Sticky text box, Add sticky button, a Canvas file group with Export JSON and Import JSON buttons and a status or alert line, the link state Connected, Reconnecting, or Offline, an unsynced change count such as 1 unsynced change, a People on this canvas list, and a History button that opens the History panel."
+      description: "HTML page on port 5173 with a focusable Canvas view region around the PixiJS scene, arrow key pan and +, =, -, and 0 zoom keys, drag, pan and wheel zoom, a Zoom group with Zoom out, Zoom in, Reset view, and a Zoom level readout, a Phase select, a Pain points button and panel, Sticky kind palette and Legend for the current phase, Stickies list with Move, Edit, and Delete buttons and a Technology note line, a polite live region for Move mode, Edit sticky form with a Technology note field, Sticky text box, Add sticky button, a Canvas file group with Export JSON and Import JSON buttons and a status or alert line, the link state Connected, Reconnecting, or Offline, an unsynced change count such as 1 unsynced change, a People on this canvas list, and a History button that opens the History panel."
     - name: "{canvasId}.json download"
       type: "http"
       description: "Browser download of the canvas JSON file after a click on Export JSON. Built in the browser. The server gains no endpoint."
@@ -135,6 +139,7 @@ scope:
     - "The final invalid-update refusal and its reload prompt (ADR-0020)"
     - "The presence list and the History panel (ADR-0023)"
     - "The Phase select, the phase-guided palette and legend, the Pain points panel, and technology notes (ADR-0024)"
+    - "Keyboard pan and zoom, keyboard move, panel focus, and kind outlines (ADR-0025)"
   outOfScope:
     - "Shared or saved view, and a minimap (ADR-0008)"
     - "The MCP server (roadmap row 0000008)"
@@ -142,7 +147,6 @@ scope:
     - "Sign-in while the identity provider is unreachable"
     - "A service worker, and encryption of local copies at rest"
   deferred:
-    - "Keyboard pan and zoom on the canvas itself (roadmap row 11)"
     - "Eviction of stale local copies by age or size"
 
 risk:
@@ -165,10 +169,12 @@ risk:
     - "CW-R13: the owner copies an agent token secret to an unsafe place"
     - "CW-R14: a local copy that holds refused data replays it, so the page stops at the reload prompt"
     - "0000009 R-009: names and history excerpts from other people and agents render as text only"
+    - "0000011 R-002: a held arrow key in Move mode sends one write per key repeat"
+    - "0000011 R-005: the Move live region reads kind, text, and position, never the technology note"
 
 quality:
   testCoverage:
-    unit: 172
+    unit: 203
     integration: 4
     e2e: 28
   techDebt: []
@@ -202,9 +208,13 @@ quality:
     - "Q-27: Connected shows once the socket opens, before authentication, so a new canvas cut off in that gap stays pending with no edits"
     - "Q-28: the page reads invalid-update from onClose and ignores the close code, which the provider rewrites to 1000"
     - "Q-29: after invalid-update the page keeps the socket and the local copy but sends no further sync message"
-    - "Q-30: the phase guides the palette and legend only, so a sticky of a kind outside the phase still renders and keeps its kind on save"
+    - "Q-32: the phase guides the palette and legend only, so a sticky of a kind outside the phase still renders and keeps its kind on save"
     - "Q-31: the T note marker hides with the labels below 50% zoom"
     - "Q-30: only the owner sees the Agents section, and the panel unmounts it on close, which drops the secret"
+    - "Q-33: the Canvas view keys act only while the region holds focus. The canvas inside keeps aria-hidden."
+    - "Q-34: the Move live region carries aria-live polite and no status role, so the connection line stays the only status"
+    - "Q-35: StickyScene and CanvasPage each hold the 1.25 zoom step, because nine test files mock StickyScene"
+    - "Q-36: a blur ends Move mode, so a click elsewhere stops the nudges"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -213,7 +223,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-10T18:40:00Z"
+  updatedAt: "2026-12-10T19:50:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

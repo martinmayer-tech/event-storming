@@ -41,7 +41,9 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/agent-mcp.spec.ts` | 1 | 0000008 REQ-004 AC-3: the owner issues an editor token, and an MCP agent over stdio adds and moves a sticky that the browser shows. The agent's `get_changes` sees the person's sticky. |
 | `src/e2e/tests/presence-history.spec.ts` | 1 | 0000009 REQ-001 and REQ-002 AC-1 and AC-3: the owner opens a new canvas and sees only their own name, with no "Agent" badge. The History panel reads "No changes yet". An editor agent adds a sticky over REST. Within 2 s the agent shows in "People on this canvas" with its "Agent" badge, after the person. The top history row names the agent with its badge, "added", and the excerpt. It holds an ISO time. A reopened panel reads the same row from the history route. |
 | `src/e2e/tests/phases-notes.spec.ts` | 1 | 0000010 REQ-001, REQ-002, and REQ-003: an editor sets the phase, and a second browser sees the palette change. The editor adds two hotspots and a technology note. The pain points panel lists both hotspots, and a choice centres the view. The second browser shows the "T" marker and the "Technology note" line. |
-| Total | 29 | |
+| `src/e2e/tests/a11y.spec.ts` | 1 | 0000011 REQ-005 AC-1: `AxeBuilder` from `@axe-core/playwright` runs the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa` over 8 page states. It fails on any serious or critical violation and names each rule id. It never scans the Keycloak page. |
+| `src/e2e/tests/keyboard.spec.ts` | 2 | 0000011 REQ-005 and REQ-002 AC-3: an owner performs every canvas action by keyboard only. An invited viewer sees each change and gets no "Move" button. 50 nudges reach the viewer with a p95 below 200 ms. |
+| Total | 32 | |
 
 ## Restart check (CI Compose job)
 

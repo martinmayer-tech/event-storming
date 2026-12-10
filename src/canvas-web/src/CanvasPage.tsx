@@ -11,7 +11,13 @@ import {
   type StickyKind,
   type StickyPatch,
 } from "@event-storming/board-model";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import type {
   CanvasAccess,
   CanvasSession,
@@ -35,7 +41,7 @@ import { StickyScene, type SceneNavigation } from "./StickyScene";
 import { styleForKind } from "./stickyStyles";
 import { ZoomControls } from "./ZoomControls";
 
-/** The factor of one press of "Zoom in". */
+/** The factor of one press of "Zoom in". The "+" key in StickyScene matches it. */
 const ZOOM_STEP = 1.25;
 
 type CanvasPageProps = {
@@ -69,6 +75,35 @@ function unsyncedLabel(count: number): string {
   return count === 1 ? "1 unsynced change" : `${count} unsynced changes`;
 }
 
+/** The canvas pixels that one arrow key moves a sticky in move mode. */
+const MOVE_STEP = 10;
+
+/** The canvas pixels that Shift with an arrow key moves a sticky in move mode. */
+const MOVE_STEP_LARGE = 50;
+
+/** Gives the canvas offset of an arrow key in move mode, or null for any other key. */
+function moveKeyOffset(key: string, shift: boolean): Point | null {
+  const step = shift ? MOVE_STEP_LARGE : MOVE_STEP;
+  switch (key) {
+    case "ArrowRight":
+      return { x: step, y: 0 };
+    case "ArrowLeft":
+      return { x: -step, y: 0 };
+    case "ArrowDown":
+      return { x: 0, y: step };
+    case "ArrowUp":
+      return { x: 0, y: -step };
+    default:
+      return null;
+  }
+}
+
+/** The live region text after a nudge. It never reads the technology note. */
+function positionMessage(sticky: Sticky, position: Point): string {
+  const { name } = styleForKind(sticky.kind);
+  return `${name} ${sticky.text} at x ${Math.round(position.x)}, y ${Math.round(position.y)}`;
+}
+
 /** Spreads new stickies over a grid of 5 columns. A cell fits any kind. */
 function nextPosition(count: number): { x: number; y: number } {
   return {
@@ -88,6 +123,9 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
   const [text, setText] = useState("");
   const [kind, setKind] = useState<StickyKind>(DEFAULT_STICKY_KIND);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // One sticky at most holds move mode.
+  const [movingId, setMovingId] = useState<string | null>(null);
+  const [moveMessage, setMoveMessage] = useState("");
   const [controls, setControls] = useState<SceneNavigation | null>(null);
   const [scale, setScale] = useState(1);
   const phase = usePhase(session.doc);
@@ -151,6 +189,31 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
 
   function handleMove(id: string, position: Point): void {
     updateSticky(session.doc, id, position);
+  }
+
+  /** Nudges the sticky in move mode, or ends move mode on Enter or Escape. */
+  function handleMoveKey(sticky: Sticky, event: ReactKeyboardEvent<HTMLButtonElement>): void {
+    if (movingId !== sticky.id) {
+      return;
+    }
+    if (event.key === "Enter" || event.key === "Escape") {
+      // Without preventDefault, Enter also clicks the button and starts move mode again.
+      event.preventDefault();
+      setMovingId(null);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    const offset = moveKeyOffset(event.key, event.shiftKey);
+    if (!offset) {
+      return;
+    }
+    event.preventDefault();
+    const position = { x: sticky.x + offset.x, y: sticky.y + offset.y };
+    // The same board-model write as the end of a drag.
+    handleMove(sticky.id, position);
+    setMoveMessage(positionMessage(sticky, position));
   }
 
   // The form closes when its sticky goes, here or in another client.
@@ -259,6 +322,20 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
                 <>
                   <button
                     type="button"
+                    aria-label={`Move ${label}`}
+                    aria-pressed={movingId === sticky.id}
+                    onClick={() =>
+                      setMovingId((current) => (current === sticky.id ? null : sticky.id))
+                    }
+                    onKeyDown={(event) => handleMoveKey(sticky, event)}
+                    onBlur={() =>
+                      setMovingId((current) => (current === sticky.id ? null : current))
+                    }
+                  >
+                    Move
+                  </button>
+                  <button
+                    type="button"
                     aria-label={`Edit ${label}`}
                     aria-expanded={isEditing}
                     ref={(button) => {
@@ -293,6 +370,10 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
           );
         })}
       </ul>
+      {/* A polite live region with no status role, so the connection status stays the only one. */}
+      <div aria-live="polite" className="visually-hidden">
+        {moveMessage}
+      </div>
     </main>
   );
 }

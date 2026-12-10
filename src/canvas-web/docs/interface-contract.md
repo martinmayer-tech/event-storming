@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Canvas Web"
-summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, phases and notes, view controls, and modules of the canvas page."
+summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
 version: "0.7.0"
 ---
@@ -67,25 +67,28 @@ The end-to-end suite and assistive technology rely on these elements.
 | Palette | `select`, label "Sticky kind" | The kind names of the current phase, in legend order. It starts on "Domain event". When the phase drops the chosen kind, it offers the first kind of the phase. |
 | Text box | label "Sticky text" | Up to 500 characters (`maxLength`) |
 | Button | "Add sticky" | Adds a sticky of the selected kind with the text box value, then clears the box |
-| Legend | role `list`, label "Legend" | One item per kind of the current phase, in legend order: a hidden swatch of its fill and shape, then its name |
+| Legend | role `list`, label "Legend" | One item per kind of the current phase, in legend order: a hidden SVG swatch of its fill and outline, then its name. The swatch holds no text. |
 | Zoom group | role `group`, label "Zoom" | The three buttons below, then the zoom readout |
 | Zoom out | button "Zoom out" | Zooms by 1/1.25 about the centre of the scene. Disabled at 10% and until PixiJS starts. |
 | Zoom in | button "Zoom in" | Zooms by 1.25 about the centre of the scene. Disabled at 400% and until PixiJS starts. |
 | Reset view | button "Reset view" | Sets the view to x 0, y 0, scale 1. Disabled until PixiJS starts. |
 | Zoom level | `output`, role `note`, label "Zoom level" | The scale as a rounded percentage, such as "100%". The role keeps the readout out of the `status` role. |
-| List | role `list`, label "Stickies" | One item per sticky, in `listStickies` order. Each item holds a label that reads "{kind name}: {text}", such as "Command: Place order". A sticky with a note adds "Technology note: {note}". Then come an "Edit" and a "Delete" button. |
+| List | role `list`, label "Stickies" | One item per sticky, in `listStickies` order. Each item holds a label that reads "{kind name}: {text}", such as "Command: Place order". A sticky with a note adds "Technology note: {note}". Then come a "Move" button, an "Edit" button, and a "Delete" button. A viewer sees none of the three. |
+| Move button | button, accessible name "Move {kind name}: {text}", with `aria-pressed` | Starts and ends Move mode for its sticky. See "Keyboard access". |
+| Move live region | `aria-live="polite"`, no role, class `visually-hidden` | After each nudge: "{kind name} {text} at x {x}, y {y}". It never reads the note. |
 | Edit button | button, accessible name "Edit {kind name}: {text}" | Opens the edit form in its item. One form opens at a time. Carries `aria-expanded`. |
 | Delete button | button, accessible name "Delete {kind name}: {text}" | Calls `deleteSticky`. Focus moves to the "Edit" button of the next item, or to the "Sticky text" box when no item follows. |
 | Edit form | role `form`, label "Edit sticky" | Fields "Text" (up to 500 characters), "Kind" (the kinds of the current phase plus the kind of the sticky), "Technology note" (a textarea of up to 500 characters), "X", and "Y" (number inputs), then "Save" and "Cancel". The fields start with the values of the sticky, and "Text" takes focus. |
 | Save | button in the edit form | Disabled while "X" or "Y" holds no finite number. Calls `updateSticky` with the fields changed since the form opened. Save sends an emptied note as "", which clears it. Save then closes the form, and returns focus to the "Edit" button. |
-| Cancel | button in the edit form | Closes the form, writes nothing, and returns focus to the "Edit" button |
+| Cancel | button in the edit form | Closes the form, writes nothing, and returns focus to the "Edit" button. Escape anywhere in the form does the same. |
 | Canvas file group | role `group`, label "Canvas file" | The two buttons, the hidden file input, and the message line |
 | Export JSON | button "Export JSON" | Downloads `{canvasId}.json` with the canvas as JSON. Writes nothing to the document. |
 | Import JSON | button "Import JSON" | Opens the file picker through the hidden input |
 | File input | file input, label "Canvas JSON file" | Accepts `.json` and `application/json`. Hidden visually and out of the tab order. It resets after each file, so the same file can load again. |
 | Import status | role `status` | "Imported {n} sticky. Skipped {m}." or "Imported {n} stickies. Skipped {m}." The line stays hidden until an import succeeds. The page holds this and the connection line as `status` elements, so tests filter by text. |
 | Import alert | role `alert` | "Import failed: {reason}". The reason comes from `CanvasJsonError`, or reads "the file is too large" or "the file could not be read". |
-| Scene | `aria-hidden` | The PixiJS canvas. A primary-button drag on a sticky moves it. A primary-button drag on empty canvas pans the view. |
+| Canvas view | role `region`, label "Canvas view", `tabIndex` 0 | Wraps the scene and takes the view keys. See "Keyboard access". |
+| Scene | class `sticky-scene`, `aria-hidden` | The PixiJS canvas. A primary-button drag on a sticky moves it. A primary-button drag on empty canvas pans the view. |
 
 The edit form closes when its sticky goes, in this client or another.
 
@@ -155,7 +158,7 @@ The sync server pushes two stateless messages over the provider (ADR-0023). `par
 
 The History panel:
 
-- "History" toggles a `section` labelled by its heading "History". Each opening reads the newest 50 entries through `GET /api/v1/canvases/{canvasId}/history?limit=50`.
+- "History" toggles a `section` labelled by its heading "History". The heading takes focus on open. Each opening reads the newest 50 entries through `GET /api/v1/canvases/{canvasId}/history?limit=50`.
 - While it loads, a role `status` line reads "Loading history". A failed read shows "History is unavailable" in a role `alert` line. An empty history shows "No changes yet".
 - The "History entries" list holds one row per entry, newest first. A row holds the actor name, an "Agent" badge for an agent, and the action word. It ends with the excerpt and a `time` element.
 - The action words are "added", "edited", and "deleted".
@@ -168,7 +171,7 @@ The History panel:
 
 `SharePanel` calls the sharing API through `createShareApi` with the current access token as a bearer token.
 
-- "Share" opens the panel and loads the member list with `GET /api/v1/canvases/{canvasId}/members`.
+- "Share" opens the panel, moves focus to its heading "Sharing", and loads the member list with `GET /api/v1/canvases/{canvasId}/members`.
 - The "Members" list shows each member's email, or the subject when the email is null, and the role.
 - The "Pending invites" list shows each invite's email and "{role}, invited". It shows only when an invite exists.
 - The owner also sees a form with "Email" (at most 254 characters), "Role" ("Editor" or "Viewer"), and "Invite". The page trims and lower-cases the email.
@@ -192,7 +195,7 @@ The phase, the pain points panel, and the technology note follow ADR-0024.
 
 - `usePhase(doc)` reads `phaseOf` and follows each document update. It never creates the `canvas` root.
 - `PHASE_KINDS` of the phase sets the palette, the legend, and the edit form kinds. The phase blocks no kind. A sticky of another kind still renders, lists, and stays editable, and keeps its kind on save.
-- The "Pain points" button opens a section labelled "Pain points panel". Its list "Pain points" holds a button per hotspot, sorted by `y`, then `x`, then `id`.
+- The "Pain points" button opens a section labelled by its heading "Pain points". The heading takes focus on open. Its list "Pain points" holds a button per hotspot, sorted by `y`, then `x`, then `id`.
 - A hotspot with blank text reads "Untitled hotspot". With no hotspot, the panel reads "No hotspots yet".
 - A hotspot button calls `SceneNavigation.centreOnSticky(id)`. The view centres on the sticky at the current zoom.
 - A sticky with a note shows a 16 px "T" tag in the top-right corner of its label area. The tag hides with the labels below 50% zoom.
@@ -223,6 +226,34 @@ The view holds a pan and a zoom, as `{ x, y, scale }` from `src/viewport.ts`. Th
 
 Each sticky outside the view and a margin of 100 screen pixels draws with `visible = false`. The scene checks this after each view change and each document change. Below a scale of 0.5 the scene hides the kind name and the text of every sticky. The shape stays visible.
 
+## Keyboard access
+
+The keys follow ADR-0025.
+
+Canvas view keys act only while the "Canvas view" region holds focus. The region calls `preventDefault` on each key it handles, so the page does not scroll. A key with Ctrl, Meta, or Alt passes through.
+
+| Key | Action |
+|-----|--------|
+| Arrow key | `panBy` 50 screen pixels. ArrowRight shows the area to the right. |
+| Shift with an arrow key | `panBy` 200 screen pixels |
+| `+` or `=` | `zoomBy(1.25)` about the centre, as "Zoom in" |
+| `-` | `zoomBy(1 / 1.25)` about the centre, as "Zoom out" |
+| `0` | `reset()`, as "Reset view" |
+
+Move mode:
+
+- A press on "Move" sets `aria-pressed` to true. One sticky at most holds Move mode.
+- An arrow key nudges the sticky by 10 canvas pixels. Shift with an arrow nudges it by 50.
+- Each nudge writes `x` and `y` once through `updateSticky`, the same write as the end of a drag.
+- Enter, Escape, or a blur ends Move mode. Focus stays on "Move".
+- Each nudge updates the live region text.
+
+Panel focus:
+
+- Share, History, and Pain points each hold an `h2` with `tabIndex` -1. Opening a panel focuses it.
+- Escape inside an open panel closes it and returns focus to its toggle. `aria-expanded` turns false.
+- Each Escape handler stops the event, so one press closes one thing.
+
 ## Performance flag
 
 The URL flag `?perf=1` turns on frame timing. With it, the scene records each render as a `performance.measure` named `canvas-render`. Without it, the scene records no entry. The performance suites in `src/e2e` read these measures.
@@ -242,10 +273,14 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 
 `src/stickyStyles.ts` holds the style table of ADR-0006. The legend, the list, and the scene all read it.
 
-- Each kind maps to a display name, a fill, a width, a height, and a rotation.
+- Each kind maps to a display name, a fill, a width, a height, a rotation, and an outline.
 - All text uses `#1a1a1a`. Its lowest contrast ratio is 5.29:1, on the hotspot fill.
 - A kind outside the eight ids takes the domain-event style and name (R-003).
-- The scene draws the kind name in bold above the text, with a thin outline round each shape.
+- Domain event, actor, aggregate, and hotspot take `rectangle`. Command takes `arrow`, read model `cut-top`, policy `rounded`, and external system `hexagon`.
+- No two kinds share an outline and a size.
+- The scene draws each outline as one `Graphics.poly` path at every zoom, with a thin stroke. The kind name sits in bold above the text.
+- The "T" tag moves left by the 20 px corner cut on the `arrow`, `cut-top`, and `hexagon` outlines.
+- The sticky layer is a Pixi render group (`isRenderGroup: true`), so the GPU applies the pan and zoom transform.
 - The hotspot draws as a 120 px square turned 45 degrees. Its labels stay upright inside it.
 - Below 50% zoom the scene draws the shape only. The shape keeps its colour, size, and outline.
 
@@ -275,7 +310,8 @@ The sharing, agent token, and history routes run on the sync server at `VITE_API
 | `createShareApi(baseUrl, canvasId, getToken, doFetch?)` | `src/shareApi.ts` | Returns a `ShareApi` with `listAccess`, `putInvite`, `deleteInvite`, `removeMember`, `listAgentTokens`, `issueAgentToken`, and `revokeAgentToken`. Throws `ShareApiError` with the status and the `error` code of a refused call. |
 | `AgentToken`, `AgentTokenRequest`, `IssuedAgentToken` | `src/shareApi.ts` | The agent token shapes of the OpenAPI file. Only `IssuedAgentToken` holds the secret `token`. |
 | `apiBaseFromSyncUrl(syncUrl)` | `src/shareApi.ts` | Turns `ws:` into `http:` and `wss:` into `https:`, and keeps the origin |
-| `StickyScene` | `src/StickyScene.tsx` | Props `stickies`, optional `onMove(id, position)`, optional `onViewReady(controls)`, and optional `onScaleChange(scale)`. Draws each sticky in its kind style with PixiJS, applies the view, and culls. `onViewReady` gets `SceneNavigation` once the scene runs, and `null` when it stops. `SceneNavigation` holds the `SceneControls` (`zoomBy(factor)`, `reset()`) and `centreOnSticky(id)`. `onScaleChange` gets the scale at the start and after each change. A sticky with a note shows the "T" tag. |
+| `StickyScene` | `src/StickyScene.tsx` | Props `stickies`, optional `onMove(id, position)`, optional `onViewReady(controls)`, and optional `onScaleChange(scale)`. Draws each sticky in its kind style with PixiJS, applies the view, and culls. `onViewReady` gets `SceneNavigation` once the scene runs, and `null` when it stops. `SceneNavigation` holds the `SceneControls` (`panBy(dx, dy)` in screen pixels, `zoomBy(factor)`, `reset()`) and `centreOnSticky(id)`. Renders the "Canvas view" region and handles its keys. `onScaleChange` gets the scale at the start and after each change. A sticky with a note shows the "T" tag. |
+| `viewKeyPan(key, shift)`, `VIEW_PAN_STEP`, `VIEW_PAN_STEP_LARGE` | `src/StickyScene.tsx` | The `{ dx, dy }` pan of an arrow key, or null for any other key. 50 and 200 screen pixels. |
 | `NOTE_MARKER_LABEL`, `noteMarkerRect(style)` | `src/StickyScene.tsx` | `"T"`, and the 16 px square of the tag in the node's own pixels, in the top-right corner of the label area |
 | `CanvasJsonControls` | `src/CanvasJsonControls.tsx` | Props `doc`, `canvasId`, and optional `readOnly`. Renders the "Canvas file" group, runs export and import, and shows the status or alert. With `readOnly` it offers export only. |
 | `ZoomControls` | `src/ZoomControls.tsx` | Props `scale`, `ready`, `onZoomIn`, `onZoomOut`, and `onReset`. Renders the "Zoom" group and the "Zoom level" output. Buttons stay disabled while `ready` is false. |
@@ -284,10 +320,12 @@ The sharing, agent token, and history routes run on the sync server at `VITE_API
 | `StickyEditForm` | `src/StickyEditForm.tsx` | Props `sticky`, `phaseKinds`, `onSave(patch)`, and `onCancel()`. Renders the "Edit sticky" form. `patch` is a `StickyPatch` that holds only the changed fields. |
 | `KindSelect` | `src/KindSelect.tsx` | Props `id`, `value`, `kinds`, and `onChange(kind)`. A `select` of the given kind names in legend order. The palette and the edit form use it. |
 | `createDragHandler(commit)` | `src/dragHandler.ts` | Returns a `DragHandler` with no PixiJS dependency: `start(id, origin, pointer)`, `move(pointer)` returns `{ id, x, y }` or `null`, `end(pointer)` calls `commit(id, { x, y })` once, and `activeId()` |
-| `KindLegend` | `src/KindLegend.tsx` | Prop `kinds`. Renders the "Legend" list of those kinds from the style table. |
+| `KindLegend` | `src/KindLegend.tsx` | Prop `kinds`. Renders the "Legend" list of those kinds from the style table, with an SVG swatch from `outlinePoints` at one tenth of the sticky size. |
+| `usePanelFocus(open, close)` | `src/usePanelFocus.ts` | Returns `PanelFocus`: the `heading` and `toggle` refs and `handleKeyDown`. Focuses the heading on open. Escape calls `close` and focuses the toggle. |
 | `PhaseSelect`, `usePhase(doc)` | `src/PhaseSelect.tsx` | Props `id`, `value`, `disabled`, and `onChange(phase)`. A `select` of the phases in `PHASES` order. `usePhase` returns the canvas phase and follows each update. |
 | `PainPointsPanel`, `sortHotspots(stickies)` | `src/PainPointsPanel.tsx` | Props `stickies` and `onSelect(id)`. Renders the "Pain points" button and panel. `sortHotspots` keeps the hotspots, sorted by `y`, then `x`, then `id`. |
-| `STICKY_STYLES` | `src/stickyStyles.ts` | `Record<StickyKind, StickyStyle>` in legend order. `StickyStyle` holds `name`, `fill`, `width`, `height`, and `rotation` in degrees. |
+| `STICKY_STYLES` | `src/stickyStyles.ts` | `Record<StickyKind, StickyStyle>` in legend order. `StickyStyle` holds `name`, `fill`, `width`, `height`, `rotation` in degrees, and `outline`, a `StickyOutline`. |
+| `outlinePoints(style)`, `OUTLINE_INSET`, `OUTLINE_RADIUS` | `src/stickyStyles.ts` | The outline polygon as a flat `[x0, y0, x1, y1, ...]` list in sticky pixels, before the turn. PixiJS and SVG both read it. The inset is 20 px and the corner radius 16 px. |
 | `STICKY_TEXT_COLOUR` | `src/stickyStyles.ts` | `"#1a1a1a"` |
 | `styleForKind(kind)` | `src/stickyStyles.ts` | Returns the style of a kind id. Any other value returns the domain-event style. |
 | `connectCanvas(canvasId, url, getToken, options?)` | `src/session.ts` | Returns a `CanvasSession`: `doc`, `status`, `access`, `unsyncedChanges`, `presence`, `onStatus(listener)`, `onAccess(listener)`, `onUnsyncedChanges(listener)`, `onPresence(listener)`, `onHistory(listener)`, and `destroy()`. `getToken` is a `TokenSource`. `options` (`ConnectOptions`) takes a provider factory, an event target, an online check, a document, and a local store with its loaded copy. Tests pass stubs. |

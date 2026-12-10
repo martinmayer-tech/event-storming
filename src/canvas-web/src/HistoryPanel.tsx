@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { HISTORY_PAGE_SIZE, type HistoryAction, type HistoryApi, type HistoryEntry } from "./historyApi";
 import { AgentBadge } from "./PresenceList";
+import { usePanelFocus } from "./usePanelFocus";
 
 type HistoryPanelProps = {
   api: HistoryApi;
@@ -58,6 +59,7 @@ export function HistoryPanel({ api, onHistory, now = Date.now }: HistoryPanelPro
   const panelId = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
+  const focus = usePanelFocus(open, () => setOpen(false));
   const [state, setState] = useState<LoadState>("loading");
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [next, setNext] = useState<string | null>(null);
@@ -132,6 +134,7 @@ export function HistoryPanel({ api, onHistory, now = Date.now }: HistoryPanelPro
   return (
     <div className="history">
       <button
+        ref={focus.toggle}
         type="button"
         className="history-toggle"
         aria-expanded={open}
@@ -141,8 +144,15 @@ export function HistoryPanel({ api, onHistory, now = Date.now }: HistoryPanelPro
         History
       </button>
       {open && (
-        <section id={panelId} className="history-panel" aria-labelledby={headingId}>
-          <h2 id={headingId}>History</h2>
+        <section
+          id={panelId}
+          className="history-panel"
+          aria-labelledby={headingId}
+          onKeyDown={focus.handleKeyDown}
+        >
+          <h2 id={headingId} ref={focus.heading} tabIndex={-1}>
+            History
+          </h2>
           {state === "loading" && <p role="status">Loading history</p>}
           {state === "failed" && <p role="alert">History is unavailable</p>}
           {state === "ready" && entries.length === 0 && <p>No changes yet</p>}

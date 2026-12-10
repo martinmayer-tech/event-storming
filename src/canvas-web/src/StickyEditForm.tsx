@@ -6,7 +6,7 @@ import {
   type StickyKind,
   type StickyPatch,
 } from "@event-storming/board-model";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { KindSelect } from "./KindSelect";
 
 type StickyEditFormProps = {
@@ -62,8 +62,23 @@ export function StickyEditForm({ sticky, phaseKinds, onSave, onCancel }: StickyE
     onSave(patch);
   }
 
+  // Escape anywhere in the form acts as Cancel (REQ-003 of 0000011).
+  function handleKeyDown(event: KeyboardEvent<HTMLFormElement>): void {
+    if (event.key !== "Escape") {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    onCancel();
+  }
+
   return (
-    <form aria-label="Edit sticky" className="edit-sticky" onSubmit={handleSubmit}>
+    <form
+      aria-label="Edit sticky"
+      className="edit-sticky"
+      onSubmit={handleSubmit}
+      onKeyDown={handleKeyDown}
+    >
       <label htmlFor={`${id}-text`}>Text</label>
       <input
         id={`${id}-text`}

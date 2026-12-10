@@ -1,0 +1,329 @@
+import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { listStickies } from "@event-storming/board-model";
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+  type WebSocket,
+} from "@playwright/test";
+import * as Y from "yjs";
+import { signIn, type TestUser } from "../auth/signIn";
+
+/** The keyboard nudges that REQ-002 AC-3 times. */
+const NUDGES = 50;
+
+/** The p95 limit of a nudge from the owner's key press to the viewer's browser. */
+const NUDGE_P95_LIMIT_MS = 200;
+
+/** The most Tab presses a walk to one control may take. */
+const MAX_TABS = 80;
+
+function newCanvasId(): string {
+  return `keys-${randomBytes(5).toString("hex")}`;
+}
+
+function stickyLabels(page: Page): Locator {
+  return page.getByRole("list", { name: "Stickies" }).getByRole("listitem").locator(".sticky-label");
+}
+
+async function isFocused(target: Locator): Promise<boolean> {
+  return target.evaluate((element) => element === document.activeElement).catch(() => false);
+}
+
+/** Presses Tab, or Shift+Tab, until the target holds focus. */
+async function tabTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Tab"): Promise<void> {
+  await expect(target).toBeVisible();
+  for (let presses = 0; presses < MAX_TABS; presses += 1) {
+    if (await isFocused(target)) {
+      return;
+    }
+    await page.keyboard.press(key);
+  }
+  await expect(target).toBeFocused();
+}
+
+/** Presses ArrowDown on the focused select until it reads the wanted value. */
+async function arrowToOption(page: Page, select: Locator, value: string): Promise<void> {
+  await expect(select).toBeFocused();
+  for (let presses = 0; presses < 10 && (await select.inputValue()) !== value; presses += 1) {
+    await page.keyboard.press("ArrowDown");
+  }
+  await expect(select).toHaveValue(value);
+}
+
+/** The pixels of the Canvas view, which show pan and zoom. */
+async function canvasPixels(page: Page): Promise<string> {
+  const shot = await page.locator(".sticky-scene canvas").screenshot();
+  return shot.toString("base64");
+}
+
+/** Reads one unsigned LEB128 number, as lib0 encodes it. */
+function readVarUint(bytes: Uint8Array, at: { pos: number }): number {
+  let value = 0;
+  let shift = 0;
+  for (;;) {
+    const byte = bytes[at.pos++];
+    if (byte === undefined) throw new RangeError("Truncated message");
+    value += (byte & 0x7f) * 2 ** shift;
+    if (byte < 0x80) return value;
+    shift += 7;
+  }
+}
+
+/** The Hocuspocus message types that carry a Yjs sync message. */
+const SYNC_TYPES = new Set([0, 4]);
+
+/** The y-protocols sync steps that carry document content: step 2 and update. */
+const CONTENT_STEPS = new Set([1, 2]);
+
+/**
+ * Mirrors the canvas document from the frames the viewer's browser receives.
+ * Each frame names the document, then a message type, then a sync step and its update.
+ */
+function mirrorViewerSocket(page: Page): Y.Doc {
+  const doc = new Y.Doc();
+  page.on("websocket", (socket: WebSocket) => {
+    socket.on("framereceived", ({ payload }) => {
+      if (typeof payload === "string") return;
+      const bytes = new Uint8Array(payload);
+      const at = { pos: 0 };
+      const nameLength = readVarUint(bytes, at);
+      at.pos += nameLength;
+      if (!SYNC_TYPES.has(readVarUint(bytes, at))) return;
+      if (!CONTENT_STEPS.has(readVarUint(bytes, at))) return;
+      const length = readVarUint(bytes, at);
+      Y.applyUpdate(doc, bytes.subarray(at.pos, at.pos + length));
+    });
+  });
+  return doc;
+}
+
+/** Resolves with the time the mirrored document first holds the sticky at the position. */
+function whenAt(doc: Y.Doc, text: string, x: number, y: number): Promise<number> {
+  const arrived = () =>
+    listStickies(doc).some((sticky) => sticky.text === text && sticky.x === x && sticky.y === y);
+  return new Promise((resolve, reject) => {
+    if (arrived()) return resolve(performance.now());
+    const timer = setTimeout(() => {
+      doc.off("update", check);
+      reject(new Error(`The viewer did not receive ${text} at (${x}, ${y})`));
+    }, 5000);
+    function check(): void {
+      if (!arrived()) return;
+      clearTimeout(timer);
+      doc.off("update", check);
+      resolve(performance.now());
+    }
+    doc.on("update", check);
+  });
+}
+
+function p95(samples: number[]): number {
+  const sorted = [...samples].sort((a, b) => a - b);
+  return sorted[Math.ceil(sorted.length * 0.95) - 1] ?? Number.NaN;
+}
+
+test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
+  const contexts: BrowserContext[] = [];
+
+  async function open(browser: Browser, user: TestUser, canvasId: string, mirror = false) {
+    const context = await browser.newContext({ acceptDownloads: true });
+    contexts.push(context);
+    const page = await context.newPage();
+    const doc = mirror ? mirrorViewerSocket(page) : null;
+    // Sign-in on the Keycloak page is out of scope, so it keeps the shared helper.
+    await signIn(page, user, `/c/${canvasId}`);
+    await expect(page.getByRole("status")).toHaveText("Connected");
+    return { page, doc };
+  }
+
+  test.afterEach(async () => {
+    await Promise.all(contexts.splice(0).map((context) => context.close()));
+  });
+
+  test("REQ-005 AC-2: the spec source calls no pointer or fill method", async () => {
+    const source = await readFile(new URL(import.meta.url), "utf8");
+    // The patterns are built from parts, so this line does not match itself.
+    const banned = ["cli" + "ck(", "fi" + "ll(", "page." + "mouse", ".che" + "ck(", "select" + "Option("];
+    expect(banned.filter((pattern) => source.includes(pattern))).toEqual([]);
+  });
+
+  test("REQ-005 AC-2 and REQ-002 AC-3: an owner drives every canvas action by keyboard", async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    const canvasId = newCanvasId();
+    const { page: owner } = await open(browser, "alice", canvasId);
+    const keys = owner.keyboard;
+
+    await test.step("share invite and role: the owner invites a viewer", async () => {
+      const sharing = owner.getByRole("region", { name: "Sharing" });
+      await tabTo(owner, sharing.getByRole("button", { name: "Share" }));
+      await keys.press("Enter");
+      await expect(owner.getByRole("heading", { name: "Sharing" })).toBeFocused();
+      const email = sharing.getByLabel("Email");
+      await expect(email).toBeVisible();
+      await keys.press("Tab");
+      await expect(email).toBeFocused();
+      await keys.type("carol@example.test");
+      await keys.press("Tab");
+      await arrowToOption(owner, sharing.getByLabel("Role"), "viewer");
+      await keys.press("Tab");
+      await expect(sharing.getByRole("button", { name: "Invite" })).toBeFocused();
+      await keys.press("Enter");
+      const invites = sharing.getByRole("list", { name: "Pending invites" });
+      await expect(invites).toContainText("carol@example.test");
+      await expect(invites).toContainText("viewer");
+      await keys.press("Escape");
+      await expect(sharing.getByRole("button", { name: "Share" })).toBeFocused();
+    });
+
+    const { page: viewer, doc: seen } = await open(browser, "carol", canvasId, true);
+    await expect(viewer.getByText("View only")).toBeVisible();
+
+    await test.step("set phase: Software Design", async () => {
+      const phase = owner.getByLabel("Phase");
+      await tabTo(owner, phase);
+      await arrowToOption(owner, phase, "software-design");
+      await expect(viewer.getByLabel("Phase")).toHaveValue("software-design");
+    });
+
+    await test.step("choose kind and add: a Command and a Hotspot", async () => {
+      const kind = owner.getByLabel("Sticky kind");
+      await tabTo(owner, kind);
+      await arrowToOption(owner, kind, "command");
+      await keys.press("Tab");
+      await expect(owner.getByLabel("Sticky text")).toBeFocused();
+      await keys.type("Place order");
+      await keys.press("Enter");
+      await keys.press("Shift+Tab");
+      await arrowToOption(owner, kind, "hotspot");
+      await keys.press("Tab");
+      await keys.type("Slow payment");
+      await keys.press("Enter");
+      await expect(stickyLabels(viewer)).toHaveText(["Command: Place order", "Hotspot: Slow payment"]);
+    });
+
+    await test.step("edit text and note", async () => {
+      const edit = owner.getByRole("button", { name: "Edit Command: Place order", exact: true });
+      await tabTo(owner, edit);
+      await keys.press("Enter");
+      const form = owner.getByRole("form", { name: "Edit sticky" });
+      await expect(form.getByLabel("Text")).toBeFocused();
+      await keys.type(" now");
+      await tabTo(owner, form.getByLabel("Technology note"));
+      await keys.type("Runs on Kafka");
+      await tabTo(owner, form.getByRole("button", { name: "Save" }));
+      await keys.press("Enter");
+      await expect(form).toHaveCount(0);
+      await expect(
+        owner.getByRole("button", { name: "Edit Command: Place order now", exact: true }),
+      ).toBeFocused();
+      await expect(stickyLabels(viewer).first()).toHaveText("Command: Place order now");
+      await expect(viewer.getByText("Technology note: Runs on Kafka")).toBeVisible();
+    });
+
+    await test.step("move: 50 nudges reach the viewer with p95 below 200 ms", async () => {
+      await expect(viewer.getByRole("button", { name: /^Move / })).toHaveCount(0);
+      const move = owner.getByRole("button", { name: "Move Command: Place order now", exact: true });
+      await keys.press("Shift+Tab");
+      await expect(move).toBeFocused();
+      await keys.press("Enter");
+      await expect(move).toHaveAttribute("aria-pressed", "true");
+      let x = 40;
+      let y = 40;
+      const latencies: number[] = [];
+      for (let nudge = 0; nudge < NUDGES; nudge += 1) {
+        const right = nudge % 2 === 0;
+        if (right) x += 10;
+        else y += 10;
+        const arrival = whenAt(seen!, "Place order now", x, y);
+        const pressedAt = performance.now();
+        await keys.press(right ? "ArrowRight" : "ArrowDown");
+        latencies.push((await arrival) - pressedAt);
+      }
+      await expect(owner.locator("[aria-live=polite]").last()).toHaveText(
+        `Command Place order now at x ${x}, y ${y}`,
+      );
+      await keys.press("Escape");
+      await expect(move).toHaveAttribute("aria-pressed", "false");
+      await expect(move).toBeFocused();
+      const measured = p95(latencies);
+      test.info().annotations.push({ type: "nudge p95 ms", description: measured.toFixed(1) });
+      expect(measured).toBeLessThan(NUDGE_P95_LIMIT_MS);
+      await expect(viewer.getByRole("button", { name: /^Move / })).toHaveCount(0);
+    });
+
+    await test.step("pan, zoom in, zoom out, and reset", async () => {
+      const region = owner.getByRole("region", { name: "Canvas view" });
+      const level = owner.getByLabel("Zoom level");
+      await tabTo(owner, region, "Shift+Tab");
+      const start = await canvasPixels(owner);
+      await keys.press("ArrowRight");
+      await expect.poll(() => canvasPixels(owner)).not.toBe(start);
+      await tabTo(owner, owner.getByRole("button", { name: "Zoom in" }), "Shift+Tab");
+      await keys.press("Enter");
+      await expect(level).toHaveText("125%");
+      await tabTo(owner, owner.getByRole("button", { name: "Zoom out" }), "Shift+Tab");
+      await keys.press("Space");
+      await keys.press("Space");
+      await expect(level).toHaveText("80%");
+      await tabTo(owner, owner.getByRole("button", { name: "Reset view" }));
+      await keys.press("Enter");
+      await expect(level).toHaveText("100%");
+      await expect.poll(() => canvasPixels(owner)).toBe(start);
+    });
+
+    await test.step("pain points go-to: the view centres on the hotspot", async () => {
+      const before = await canvasPixels(owner);
+      await tabTo(owner, owner.getByRole("button", { name: "Pain points" }), "Shift+Tab");
+      await keys.press("Enter");
+      await expect(owner.getByRole("heading", { name: "Pain points" })).toBeFocused();
+      await keys.press("Tab");
+      await expect(owner.getByRole("button", { name: "Slow payment", exact: true })).toBeFocused();
+      await keys.press("Enter");
+      await expect.poll(() => canvasPixels(owner)).not.toBe(before);
+      await keys.press("Escape");
+      await expect(owner.getByRole("button", { name: "Pain points" })).toBeFocused();
+    });
+
+    await test.step("history: the panel lists the owner's changes", async () => {
+      await tabTo(owner, owner.getByRole("button", { name: "History" }));
+      await keys.press("Enter");
+      await expect(owner.getByRole("heading", { name: "History" })).toBeFocused();
+      const entries = owner.getByRole("list", { name: "History entries" });
+      // The server merges updates within 5 s into one row, so the row shows the edited text.
+      await expect(entries).toContainText("addedPlace order now");
+      await expect(entries).toContainText("addedSlow payment");
+      await keys.press("Escape");
+      await expect(owner.getByRole("button", { name: "History" })).toBeFocused();
+    });
+
+    await test.step("export JSON holds the moved sticky, and Import JSON takes focus", async () => {
+      await tabTo(owner, owner.getByRole("button", { name: "Export JSON" }));
+      const downloading = owner.waitForEvent("download");
+      await keys.press("Enter");
+      const exported = JSON.parse(await readFile(await (await downloading).path(), "utf8"));
+      const moved = exported.stickies.find((s: { text: string }) => s.text === "Place order now");
+      expect(moved).toMatchObject({ kind: "command", note: "Runs on Kafka", x: 290, y: 290 });
+      await keys.press("Tab");
+      await expect(owner.getByRole("button", { name: "Import JSON" })).toBeFocused();
+    });
+
+    await test.step("delete: the viewer loses the hotspot", async () => {
+      await tabTo(owner, owner.getByRole("button", { name: "Delete Hotspot: Slow payment", exact: true }));
+      await keys.press("Enter");
+      await expect(stickyLabels(viewer)).toHaveText(["Command: Place order now"]);
+    });
+
+    await test.step("sign out", async () => {
+      await tabTo(owner, owner.getByRole("button", { name: "Sign out" }), "Shift+Tab");
+      await keys.press("Enter");
+      await expect(owner.locator("#username")).toBeVisible({ timeout: 30_000 });
+    });
+  });
+});

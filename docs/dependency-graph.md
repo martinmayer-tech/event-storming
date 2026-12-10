@@ -59,5 +59,5 @@ No component depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`
 | `board-model` | `yjs` |
 | `sync-server` | `@hocuspocus/server`, `@hocuspocus/extension-database`, `pg`, `jose`, `ws`, `yjs`, `y-protocols`, `tsx` |
 | `canvas-web` | `react`, `react-dom`, `pixi.js`, `@hocuspocus/provider`, `oidc-client-ts`, `yjs`, `y-indexeddb` |
-| `e2e` | `@hocuspocus/provider`, `yjs`, `@playwright/test` (dev), `vitest` (dev), `@modelcontextprotocol/sdk` (dev) |
+| `e2e` | `@hocuspocus/provider`, `yjs`, `@playwright/test` (dev), `vitest` (dev), `@modelcontextprotocol/sdk` (dev), `@axe-core/playwright` (dev) |
 | `agent-mcp` | `@modelcontextprotocol/sdk`, `zod`, `ws`, `tsx` |
