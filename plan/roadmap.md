@@ -20,7 +20,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 6 | 0000005-human-auth | Human sign-in and canvas access | Humans sign in through OpenID Connect against Keycloak. Each canvas enforces per-canvas access control. | shipped | [#6](https://github.com/martinmayer-tech/event-storming/pull/6) |
 | 7 | 0000006-sync-resilience | Offline, latency, and scale | Clients edit offline and merge on reconnect. Sync meets 200 ms p95 under 50 ms delay with 20 collaborators. | shipped | [#7](https://github.com/martinmayer-tech/event-storming/pull/7) |
 | 8 | 0000007-agent-api | Agent REST and WebSocket API | Agents use scoped, revocable tokens and a versioned, documented API to do every canvas action. | shipped | [#8](https://github.com/martinmayer-tech/event-storming/pull/8) |
-| 9 | 0000016-offline-viewer-flake | Offline viewer test wait | The offline viewer browser test waits until the local copy holds the role and the sticky, so main runs green. | active | - |
+| 9 | 0000016-offline-viewer-flake | Offline viewer test wait | The offline viewer browser test waits until the local copy holds the role and the sticky, so main runs green. | shipped | [#9](https://github.com/martinmayer-tech/event-storming/pull/9) |
 | 10 | 0000008-agent-mcp | MCP server for agents | Agents reach the canvas through an MCP server built on the agent API. | planned | - |
 | 11 | 0000009-presence-history | Presence and history | A presence list and an edit history show each actor, and mark agent-authored actions. | planned | - |
 | 12 | 0000010-pain-points-tech-notes | Hotspots, phases, and tech notes | Hotspots record pain points. Technology notes attach to elements. Canvases follow EventStorming phases. | planned | - |
@@ -50,3 +50,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-10T04:02:07Z: 0000007-agent-api set to shipped (PR 8 squashed into main).
 - 2026-12-10T04:03:03Z: 0000016-offline-viewer-flake added as planned at order 9 (End-to-end tests fail on main after PR 8).
 - 2026-12-10T04:03:09Z: 0000016-offline-viewer-flake set to active (first planned row).
+- 2026-12-10T04:21:47Z: 0000016-offline-viewer-flake set to shipped (PR 9 squashed into main).
