@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T04:21:56Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T04:25:17Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `201` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -47,3 +47,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): a missing token stops the server at start. A viewer token gets a read-only tool error. [source: agent] (2026-12-10T04:24:15Z)
 - Scope Lock (cross-session continuity): the server keeps no state past its process. A restart starts a new feed from a snapshot. [source: agent] (2026-12-10T04:24:15Z)
 - Scope Lock (cross-session continuity): the server keeps no state after it exits. A restart begins a new feed from a snapshot. [source: agent] (2026-12-10T04:24:18Z)
+- Design confirmed: agent (2026-12-10T04:24:22Z)
+- Baseline: the first run failed on ECONNREFUSED, because a worker restart stopped PostgreSQL. The agent restarted the services and reran it (2026-12-10T04:25:10Z)
+- Complete: P0 (2026-12-10T04:25:17Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T04:25:17Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
