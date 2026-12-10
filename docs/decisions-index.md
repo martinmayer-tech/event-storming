@@ -31,6 +31,8 @@
 | [ADR-0023](adr/0023-presence-and-history.md) | Presence and history | accepted |
 | [ADR-0024](adr/0024-phases-and-technology-notes.md) | Phases and technology notes | accepted |
 | [ADR-0025](adr/0025-keyboard-access-and-kind-shapes.md) | Keyboard access and kind shapes | accepted |
+| [ADR-0026](adr/0026-backlog-roadmap-order.md) | Backlog roadmap order | accepted |
+| [ADR-0027](adr/0027-same-runner-frame-time-gate.md) | Same-runner frame-time gate | accepted |
 
 ## Status key
 

@@ -10,6 +10,7 @@ export default tseslint.config(
       "**/test-results/**",
       "ravintio-north-star/**",
       ".claude/**",
+      ".perf-base/**",
     ],
   },
   js.configs.recommended,

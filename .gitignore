@@ -20,3 +20,6 @@ perf-report/
 dist/
 playwright-report/
 test-results/
+
+# Base commit checkout for the same-runner frame-time gate (ADR-0027)
+.perf-base/

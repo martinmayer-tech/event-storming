@@ -92,10 +92,29 @@ jobs:
       - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium
       - name: Start Keycloak with the test realm
         run: docker compose up -d --wait keycloak
+      # ADR-0027: build the base commit beside the head, so the frame-time gate compares one runner.
+      - name: Check out the base commit for the same-runner comparison
+        id: base
+        continue-on-error: true
+        if: (github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000')
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          path: .perf-base
+      - name: Install and build the base commit
+        id: base-build
+        if: steps.base.outcome == 'success'
+        continue-on-error: true
+        working-directory: .perf-base
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @event-storming/canvas-web exec vite build
       - name: Run the baseline gate and the 20-client scale latency gate
         run: pnpm perf:ci
         env:
           CI: "true"
+          PERF_BASE_DIR: ${{ steps.base-build.outcome == 'success' && '.perf-base' || '' }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

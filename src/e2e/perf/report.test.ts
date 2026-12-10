@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  buildCiReport,
   buildGpuReport,
   escapeMarkdownCell,
   isSoftwareRenderer,
@@ -7,8 +8,11 @@ import {
   median,
   trimmedMean,
   p95,
+  renderCiMarkdown,
   renderGpuMarkdown,
 } from "./report";
+import { compareToBaseline } from "./gate";
+import { applyPairedFrameGate, comparePaired } from "./pairedGate";
 import type { ScenarioResult } from "./scenario";
 
 describe("REQ-004 report", () => {
@@ -66,5 +70,43 @@ describe("REQ-004 report", () => {
     const md = renderGpuMarkdown(buildGpuReport(result));
     expect(md).toContain("Renderer: GPU \\| 'x' # injected");
     expect(md).not.toContain("`x`");
+  });
+});
+
+describe("REQ-002 paired CI report", () => {
+  const metrics = { frameTimeMs: 1.158, syncLatencyMs: 3 };
+
+  test("AC-2: the report shows the head and base medians and the paired ratio", () => {
+    const gate = applyPairedFrameGate(
+      compareToBaseline(metrics, { frameTimeMs: 1, syncLatencyMs: 3 }),
+      comparePaired(1.158, 1.15),
+    );
+    const report = buildCiReport({ renderer: "r", runs: 9, calibrationMs: 1, metrics, gate });
+    expect(report.pass).toBe(true);
+    expect(report.paired).toMatchObject({ head: 1.158, base: 1.15 });
+    const md = renderCiMarkdown(report);
+    expect(md).toContain("Same-runner base median: 1.1500 ms");
+    expect(md).toContain("Same-runner head median: 1.1580 ms");
+    expect(md).toContain("Paired ratio: 1.007 (pass)");
+  });
+
+  test("AC-3: the report names the reason when no paired run took place", () => {
+    const gate = applyPairedFrameGate(
+      compareToBaseline(metrics, { frameTimeMs: 1, syncLatencyMs: 3 }),
+      null,
+    );
+    const report = buildCiReport({
+      renderer: "r",
+      runs: 9,
+      calibrationMs: 1,
+      metrics,
+      gate,
+      pairedNote: "no base build | `PERF_BASE_DIR` unset",
+    });
+    expect(report.pass).toBe(false);
+    expect(report.paired).toBeNull();
+    expect(renderCiMarkdown(report)).toContain(
+      "Same-runner comparison: none (no base build \\| 'PERF_BASE_DIR' unset)",
+    );
   });
 });

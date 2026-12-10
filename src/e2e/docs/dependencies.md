@@ -27,6 +27,6 @@ version: "0.7.0"
 
 ## Downstream
 
-No other component depends on the e2e package. The root `pnpm test:e2e`, `pnpm perf:gpu`, and `pnpm perf:ci` scripts call it. The CI workflow runs the "Performance gate" job with `pnpm perf:ci`.
+No other component depends on the e2e package. The root `pnpm test:e2e`, `pnpm perf:gpu`, and `pnpm perf:ci` scripts call it. The CI workflow runs the "Performance gate" job with `pnpm perf:ci`. That job checks out the base commit to `.perf-base`. If the base installs and builds, the job sets `PERF_BASE_DIR` (ADR-0027).
 
 See `docs/dependency-graph.md` for the full graph.

@@ -1,4 +1,5 @@
 import type { GateResult, PerfMetrics } from "./gate";
+import type { PairedComparison, PairedGateResult } from "./pairedGate";
 import type { PhaseSamples, ScenarioResult } from "./scenario";
 
 export const MIN_MEAN_FPS = 58;
@@ -127,6 +128,10 @@ export type CiReport = {
   updated: boolean;
   metrics: PerfMetrics;
   gate: GateResult | null;
+  /** Same-runner frame-time comparison (ADR-0027), or null when none ran. */
+  paired: PairedComparison | null;
+  /** Why no same-runner comparison ran, when none did. */
+  pairedNote: string | null;
   pass: boolean;
   verdict: string;
 };
@@ -136,16 +141,36 @@ export function buildCiReport(input: {
   runs: number;
   calibrationMs: number;
   metrics: PerfMetrics;
-  gate: GateResult | null;
+  gate: GateResult | PairedGateResult | null;
+  pairedNote?: string;
 }): CiReport {
   const updated = input.gate === null;
   const pass = input.gate === null || input.gate.pass;
+  const paired = input.gate && "paired" in input.gate ? input.gate.paired : null;
   return {
     ...input,
+    paired,
+    pairedNote: paired ? null : (input.pairedNote ?? null),
     updated,
     pass,
     verdict: updated ? "BASELINE UPDATED: comparison skipped" : pass ? "PASS" : "FAIL",
   };
+}
+
+function pairedLines(report: CiReport): string[] {
+  if (report.paired) {
+    const p = report.paired;
+    return [
+      `Same-runner base median: ${fixed(p.base, 4)} ms`,
+      `Same-runner head median: ${fixed(p.head, 4)} ms`,
+      `Paired ratio: ${fixed(p.ratio, 3)} (${p.pass ? "pass" : "fail"})`,
+      "Frame time fails only when the paired ratio and the stored ratio both fail (ADR-0027).",
+    ];
+  }
+  if (report.pairedNote) {
+    return [`Same-runner comparison: none (${escapeMarkdownCell(report.pairedNote)})`];
+  }
+  return [];
 }
 
 export function renderCiMarkdown(report: CiReport): string {
@@ -164,6 +189,7 @@ export function renderCiMarkdown(report: CiReport): string {
     `Renderer: ${escapeMarkdownCell(report.renderer)}`,
     `Runs: ${report.runs}`,
     `Calibration (information only): ${fixed(report.calibrationMs, 2)} ms`,
+    ...pairedLines(report),
     "",
     "| Metric | Current | Baseline | Ratio | Floor | Result |",
     "|--------|---------|----------|-------|-------|--------|",

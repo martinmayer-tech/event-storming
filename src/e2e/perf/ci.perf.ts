@@ -3,9 +3,10 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { compareToBaseline, type PerfMetrics } from "./gate";
+import { applyPairedFrameGate, comparePaired, interleaveOrder, type RunSide } from "./pairedGate";
 import { buildCiReport, median, renderCiMarkdown, trimmedMean } from "./report";
 import { measureScaleLatency, renderScaleMarkdown, scaleGate } from "./scaleLatency";
-import { newCanvasId, runScenario, SYNC_URL } from "./scenario";
+import { BASE_TARGET, newCanvasId, runScenario, SYNC_URL, type ScenarioResult } from "./scenario";
 import { measureSyncLatency } from "./syncLatency";
 import { createTokenSource } from "../auth/tokens";
 
@@ -16,6 +17,15 @@ const MAX_BASELINE_BYTES = 4096;
 /** Nine runs bring the run-to-run spread of the median under 3%. See ADR-0009. */
 const RUNS = 9;
 const SYNC_SAMPLES = 20;
+const MAX_NOTE_CHARS = 200;
+
+/** The 10% trimmed mean keeps sensitivity because measures round to 0.1 ms. */
+function frameTimeOf(result: ScenarioResult): number {
+  return trimmedMean(
+    result.phases.flatMap((phase) => phase.renderDurations),
+    0.1,
+  );
+}
 
 type Baseline = PerfMetrics & {
   recordedAt: string;
@@ -59,18 +69,38 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
   const update = process.env.PERF_UPDATE_BASELINE === "1" || process.argv.includes("--update-baseline");
   const baseline = update ? null : readBaseline();
 
+  // ADR-0027: CI sets PERF_BASE_DIR to run the base commit on the same runner.
+  const paired = !update && Boolean(process.env.PERF_BASE_DIR);
+  let pairedNote: string | undefined =
+    paired || update ? undefined : "no base build: PERF_BASE_DIR unset";
+  const order: RunSide[] = paired ? interleaveOrder(RUNS) : Array<RunSide>(RUNS).fill("head");
+
   const frameTimes: number[] = [];
+  const baseFrameTimes: number[] = [];
+  let baseFailed = false;
   const calibrations: number[] = [];
   const syncSamples: number[] = [];
   const syncRunMedians: number[] = [];
   let renderer = "";
-  for (let run = 0; run < RUNS; run++) {
+  for (const side of order) {
+    if (side === "base") {
+      if (baseFailed) continue;
+      try {
+        const result = await runScenario(browser, newCanvasId("perf-base"), BASE_TARGET);
+        baseFrameTimes.push(frameTimeOf(result));
+      } catch (error) {
+        // A PR that changes the perf hooks can break the base run. The stored gate then stands.
+        baseFailed = true;
+        const message = error instanceof Error ? error.message : String(error);
+        pairedNote = `base run failed: ${message.slice(0, MAX_NOTE_CHARS)}`;
+        console.log(`Same-runner comparison skipped. ${pairedNote}`);
+      }
+      continue;
+    }
     const result = await runScenario(browser, newCanvasId("perf-ci"));
     renderer = result.renderer;
-    const renders = result.phases.flatMap((phase) => phase.renderDurations);
-    // The 10% trimmed mean keeps sensitivity because measures round to 0.1 ms.
     // The frame time stays in milliseconds. Calibration only appears in the report.
-    frameTimes.push(trimmedMean(renders, 0.1));
+    frameTimes.push(frameTimeOf(result));
     calibrations.push(result.calibrationMs);
     const samples = await measureSyncLatency({
       url: SYNC_URL,
@@ -83,19 +113,25 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
   }
   // Per-run values let a maintainer judge the runner noise against the 10% gate.
   console.log(`Per-run frameTimeMs: ${frameTimes.map((v) => v.toFixed(4)).join(", ")}`);
+  if (baseFrameTimes.length > 0) {
+    console.log(`Per-run base frameTimeMs: ${baseFrameTimes.map((v) => v.toFixed(4)).join(", ")}`);
+  }
   console.log(`Per-run syncLatencyMs medians: ${syncRunMedians.map((v) => v.toFixed(2)).join(", ")}`);
 
   const metrics: PerfMetrics = {
     frameTimeMs: median(frameTimes),
     syncLatencyMs: median(syncSamples),
   };
-  const gate = baseline ? compareToBaseline(metrics, baseline) : null;
+  const pairedResult =
+    paired && !baseFailed ? comparePaired(metrics.frameTimeMs, median(baseFrameTimes)) : null;
+  const gate = baseline ? applyPairedFrameGate(compareToBaseline(metrics, baseline), pairedResult) : null;
   const report = buildCiReport({
     renderer,
     runs: RUNS,
     calibrationMs: median(calibrations),
     metrics,
     gate,
+    ...(pairedNote ? { pairedNote } : {}),
   });
 
   mkdirSync(REPORT_DIR, { recursive: true });

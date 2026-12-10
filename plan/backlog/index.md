@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "3 backlog entries across 3 themes."
+summary: "2 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -11,12 +11,6 @@ summary: "3 backlog entries across 3 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000019 | Sticky body cap for escaped JSON | low | open | 2026-12-10 |
-
-## ci
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000015 | Same-runner frame-time gate | medium | open | 2026-12-09 |
 
 ## performance
 
