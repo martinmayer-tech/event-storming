@@ -74,14 +74,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T04:32:18Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T04:55:27Z` |
+| Wall clock | `23` |
+| Wall clock (s) | `1389` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `5` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - Batch 1 dispatched: U1 alone, because U2 and U3 build on its package and server (2026-12-10T04:32:34Z)
 - RED: U1 (2026-12-10T04:35:32Z)
@@ -109,3 +109,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5 (content, primary, medium, 2026-12-10T04:51:34Z)
 - Deviation: the agent wrote the e2e manifest and docs for agent-mcp.spec.ts, which U5 left to avoid U4's folder (2026-12-10T04:51:34Z)
 - Refactor: changeFeed.ts imports errorCode from apiClient.ts instead of a copy. Id 0000017 went unused (2026-12-10T04:51:34Z)
+- Tests run: full suite: 633 passed, 0 failed, 1 skipped (board-model 197, sync-server 209, canvas-web 136, agent-mcp 57, e2e 34) (2026-12-10T04:55:27Z)
+- Docs check: one breach, docs/about.md, which the P4 version bump updates (2026-12-10T04:55:27Z)
+- Complete: P2 (2026-12-10T04:55:27Z)
