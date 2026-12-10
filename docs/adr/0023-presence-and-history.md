@@ -153,3 +153,7 @@ Delivery to browsers:
 - ADR-0020 - related-to
 - ADR-0021 - extends
 - ADR-0022 - extends
+
+## Revision
+
+- 2026-12-10, feature 0000018-bounded-history-writes: ADR-0028 amends the history recorder and the storage cap. Queued updates coalesce, each canvas queue holds at most 1,000 writes, and the Postgres store trims once per 100 inserts. A canvas still holds at most 10,000 entries.
