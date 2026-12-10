@@ -2,6 +2,9 @@ import * as Y from "yjs";
 
 export const MAX_STICKY_TEXT_LENGTH = 500;
 
+/** The longest technology note a sticky may hold (ADR-0024). */
+export const MAX_STICKY_NOTE_LENGTH = 500;
+
 /** The eight sticky kind ids, in legend order (ADR-0006). */
 export const STICKY_KINDS = [
   "domain-event",
@@ -19,9 +22,87 @@ export type StickyKind = (typeof STICKY_KINDS)[number];
 /** The kind a sticky reads as when it holds no kind field (ADR-0007). */
 export const DEFAULT_STICKY_KIND: StickyKind = "domain-event";
 
+/** The EventStorming phases, in method order (ADR-0024). */
+export const PHASES = [
+  "big-picture",
+  "process-modelling",
+  "software-design",
+] as const;
+
+export type Phase = (typeof PHASES)[number];
+
+export const PHASE_LABELS: Readonly<Record<Phase, string>> = {
+  "big-picture": "Big Picture",
+  "process-modelling": "Process Modelling",
+  "software-design": "Software Design",
+};
+
+/** The phase a canvas reads as when it holds no phase. */
+export const DEFAULT_PHASE: Phase = "big-picture";
+
+/** The Yjs root that holds the canvas settings. Its only key is phase. */
+export const CANVAS_ROOT = "canvas";
+
+/** The key of the canvas root that holds the phase. */
+const PHASE_KEY = "phase";
+
+function kindsOf(kinds: readonly StickyKind[]): readonly StickyKind[] {
+  return STICKY_KINDS.filter((kind) => kinds.includes(kind));
+}
+
+/**
+ * The kinds each phase offers in the palette and legend, in STICKY_KINDS order.
+ * The phase guides the palette only. No write path refuses a kind because of it.
+ */
+export const PHASE_KINDS: Readonly<Record<Phase, readonly StickyKind[]>> = {
+  "big-picture": kindsOf(["domain-event", "actor", "external-system", "hotspot"]),
+  "process-modelling": kindsOf([
+    "domain-event",
+    "command",
+    "actor",
+    "policy",
+    "read-model",
+    "external-system",
+    "hotspot",
+  ]),
+  "software-design": STICKY_KINDS,
+};
+
+export function isPhase(value: unknown): value is Phase {
+  return (PHASES as readonly unknown[]).includes(value);
+}
+
+/** Reads the canvas phase. A missing root or key reads as big-picture. Never creates the root. */
+export function phaseOf(doc: Y.Doc): Phase {
+  if (!doc.share.has(CANVAS_ROOT)) {
+    return DEFAULT_PHASE;
+  }
+  const phase: unknown = doc.getMap(CANVAS_ROOT).get(PHASE_KEY);
+  return isPhase(phase) ? phase : DEFAULT_PHASE;
+}
+
+/**
+ * Writes the phase in one transaction. Writes nothing when the stored phase matches.
+ * Throws a RangeError for an unknown phase and changes nothing.
+ */
+export function setPhase(doc: Y.Doc, phase: Phase): void {
+  if (!isPhase(phase)) {
+    throw new RangeError("Phase is not one of PHASES");
+  }
+  const canvas = doc.getMap<unknown>(CANVAS_ROOT);
+  if (canvas.get(PHASE_KEY) === phase) {
+    return;
+  }
+  doc.transact(() => {
+    canvas.set(PHASE_KEY, phase);
+  });
+}
+
 export type StickyInput = {
   text: string;
   kind?: StickyKind;
+  /** An empty note stores no key. */
+  note?: string;
   x: number;
   y: number;
 };
@@ -33,11 +114,15 @@ export type Sticky = {
   x: number;
   y: number;
   createdAt: number;
+  /** Present only when the sticky holds a non-empty note. */
+  note?: string;
 };
 
 export type StickyPatch = {
   text?: string;
   kind?: StickyKind;
+  /** An empty note deletes the key. */
+  note?: string;
   x?: number;
   y?: number;
 };
@@ -63,6 +148,11 @@ function assertValidFields(patch: StickyPatch): void {
       `Sticky text exceeds ${MAX_STICKY_TEXT_LENGTH} characters`,
     );
   }
+  if (patch.note !== undefined && patch.note.length > MAX_STICKY_NOTE_LENGTH) {
+    throw new RangeError(
+      `Sticky note exceeds ${MAX_STICKY_NOTE_LENGTH} characters`,
+    );
+  }
   for (const coordinate of [patch.x, patch.y]) {
     if (coordinate !== undefined && !Number.isFinite(coordinate)) {
       throw new RangeError("Sticky coordinates must be finite numbers");
@@ -81,6 +171,9 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
     y: input.y,
     createdAt: Date.now(),
   };
+  if (input.note !== undefined && input.note !== "") {
+    sticky.note = input.note;
+  }
 
   stickiesOf(doc).set(sticky.id, new Y.Map<unknown>(Object.entries(sticky)));
 
@@ -106,10 +199,21 @@ export function updateSticky(
   const changed = PATCH_FIELDS.filter(
     (field) => patch[field] !== undefined && sticky.get(field) !== patch[field],
   );
-  if (changed.length > 0) {
+  const note = patch.note;
+  const noteChanged =
+    note !== undefined &&
+    (note === "" ? sticky.has("note") : sticky.get("note") !== note);
+  if (changed.length > 0 || noteChanged) {
     doc.transact(() => {
       for (const field of changed) {
         sticky.set(field, patch[field]);
+      }
+      if (noteChanged) {
+        if (note === "") {
+          sticky.delete("note");
+        } else {
+          sticky.set("note", note);
+        }
       }
     });
   }
@@ -138,8 +242,12 @@ function compareStickies(a: Sticky, b: Sticky): number {
   return a.id < b.id ? -1 : 1;
 }
 
+/** Reads a sticky map. A note that is not a non-empty string reads as no note. */
 function readSticky(entry: Y.Map<unknown>): Sticky {
   const sticky = entry.toJSON() as Sticky;
+  if ("note" in sticky && (typeof sticky.note !== "string" || sticky.note === "")) {
+    delete sticky.note;
+  }
   return isStickyKind(sticky.kind)
     ? sticky
     : { ...sticky, kind: DEFAULT_STICKY_KIND };

@@ -1,14 +1,22 @@
 import * as Y from "yjs";
 import {
+  MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
+  isPhase,
   isStickyKind,
   listStickies,
+  phaseOf,
+  setPhase,
   stickiesOf,
+  type Phase,
   type Sticky,
 } from "./index";
 
 export const CANVAS_FORMAT = "eventstorming-canvas";
-export const CANVAS_FORMAT_VERSION = 1;
+/** The version export writes (ADR-0024). */
+export const CANVAS_FORMAT_VERSION = 2;
+/** The versions the parser reads. Version 1 holds no phase and no notes. */
+const SUPPORTED_VERSIONS: readonly unknown[] = [1, 2];
 export const MAX_CANVAS_FILE_CHARS = 5 * 1024 * 1024;
 export const MAX_IMPORT_STICKIES = 10000;
 
@@ -18,7 +26,9 @@ const UUID_PATTERN =
 
 export type CanvasJson = {
   format: typeof CANVAS_FORMAT;
-  version: typeof CANVAS_FORMAT_VERSION;
+  version: 1 | 2;
+  /** The canvas phase. Absent from version 1 files. Import sets it when present. */
+  phase?: Phase;
   canvasId: string;
   exportedAt: string;
   stickies: Sticky[];
@@ -41,16 +51,18 @@ export function exportCanvas(
   return {
     format: CANVAS_FORMAT,
     version: CANVAS_FORMAT_VERSION,
+    phase: phaseOf(doc),
     canvasId,
     exportedAt: now.toISOString(),
     stickies: listStickies(doc).map(
-      ({ id, kind, text, x, y, createdAt }): Sticky => ({
+      ({ id, kind, text, x, y, createdAt, note }): Sticky => ({
         id,
         kind,
         text,
         x,
         y,
         createdAt,
+        ...(note === undefined ? {} : { note }),
       }),
     ),
   };
@@ -72,6 +84,7 @@ function parseSticky(
   entry: unknown,
   position: number,
   seen: Set<string>,
+  readsNote: boolean,
 ): Sticky {
   const label = `sticky ${position}`;
   if (!isPlainObject(entry)) {
@@ -97,7 +110,17 @@ function parseSticky(
   if (!isFiniteNumber(createdAt) || createdAt < 0) {
     throw new CanvasJsonError(`${label} has an invalid createdAt`);
   }
-  return { id, kind, text, x, y, createdAt };
+  const sticky: Sticky = { id, kind, text, x, y, createdAt };
+  if (readsNote && "note" in entry) {
+    const { note } = entry;
+    if (typeof note !== "string" || note.length > MAX_STICKY_NOTE_LENGTH) {
+      throw new CanvasJsonError(`${label} has an invalid note`);
+    }
+    if (note !== "") {
+      sticky.note = note;
+    }
+  }
+  return sticky;
 }
 
 function parseJson(text: unknown): unknown {
@@ -114,14 +137,22 @@ function parseJson(text: unknown): unknown {
   }
 }
 
-/** Validates the whole file and returns a fresh object. Never touches a document. */
+/**
+ * Validates the whole file and returns a fresh object. Never touches a document.
+ * Reads versions 1 and 2. A version 1 file yields no phase and no notes.
+ */
 export function parseCanvasJson(text: string): CanvasJson {
   const raw = parseJson(text);
   if (!isPlainObject(raw)) {
     throw new CanvasJsonError("the top level is not an object");
   }
-  if (raw.format !== CANVAS_FORMAT || raw.version !== CANVAS_FORMAT_VERSION) {
+  if (raw.format !== CANVAS_FORMAT || !SUPPORTED_VERSIONS.includes(raw.version)) {
     throw new CanvasJsonError("unsupported format or version");
+  }
+  const version = raw.version as CanvasJson["version"];
+  const isVersion2 = version === 2;
+  if (isVersion2 && "phase" in raw && !isPhase(raw.phase)) {
+    throw new CanvasJsonError("phase is not one of PHASES");
   }
   const { canvasId, exportedAt, stickies } = raw;
   if (typeof canvasId !== "string" || !CANVAS_ID_PATTERN.test(canvasId)) {
@@ -137,18 +168,19 @@ export function parseCanvasJson(text: string): CanvasJson {
     throw new CanvasJsonError("more than 10,000 stickies");
   }
   const seen = new Set<string>();
+  const phase = isVersion2 && isPhase(raw.phase) ? { phase: raw.phase } : {};
   return {
     format: CANVAS_FORMAT,
-    version: CANVAS_FORMAT_VERSION,
+    version,
+    ...phase,
     canvasId,
     exportedAt,
     stickies: stickies.map((entry, index) =>
-      parseSticky(entry, index + 1, seen),
+      parseSticky(entry, index + 1, seen, isVersion2),
     ),
   };
 }
 
-/** Adds each absent sticky in one transaction and leaves present ids untouched. */
 /**
  * Stickies per import transaction. Each transaction becomes one sync message,
  * and the sync server refuses a message over 1 MiB. A batch of 250 stays far
@@ -156,6 +188,10 @@ export function parseCanvasJson(text: string): CanvasJson {
  */
 export const IMPORT_BATCH_SIZE = 250;
 
+/**
+ * Adds each absent sticky in batches and leaves present ids untouched.
+ * Sets the canvas phase in the first transaction when the file names one.
+ */
 export function importCanvas(
   doc: Y.Doc,
   data: CanvasJson,
@@ -163,9 +199,14 @@ export function importCanvas(
   let added = 0;
   let skipped = 0;
   const stickies = stickiesOf(doc);
-  for (let start = 0; start < data.stickies.length; start += IMPORT_BATCH_SIZE) {
+  const batches = Math.max(1, Math.ceil(data.stickies.length / IMPORT_BATCH_SIZE));
+  for (let index = 0; index < batches; index += 1) {
+    const start = index * IMPORT_BATCH_SIZE;
     const batch = data.stickies.slice(start, start + IMPORT_BATCH_SIZE);
     doc.transact(() => {
+      if (index === 0 && data.phase !== undefined) {
+        setPhase(doc, data.phase);
+      }
       for (const sticky of batch) {
         if (stickies.has(sticky.id)) {
           skipped += 1;

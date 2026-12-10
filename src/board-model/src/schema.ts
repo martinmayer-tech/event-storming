@@ -1,6 +1,9 @@
 import * as Y from "yjs";
 import {
+  CANVAS_ROOT,
+  MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
+  isPhase,
   isStickyKind,
   stickiesOf,
   type StickyInput,
@@ -14,13 +17,13 @@ import {
  * A reason never quotes sticky text.
  */
 
-/** The only root a canvas document holds (ADR-0003). */
+/** The root that holds the stickies (ADR-0003). */
 export const STICKIES_ROOT = "stickies";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const INPUT_FIELDS = ["text", "kind", "x", "y"] as const;
+const INPUT_FIELDS = ["text", "kind", "note", "x", "y"] as const;
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -40,12 +43,30 @@ function textReason(text: unknown): string | null {
   return null;
 }
 
+function noteReason(note: unknown): string | null {
+  if (typeof note !== "string") {
+    return "note is not a string";
+  }
+  if (note.length > MAX_STICKY_NOTE_LENGTH) {
+    return `note exceeds ${MAX_STICKY_NOTE_LENGTH} characters`;
+  }
+  return null;
+}
+
 function coordinateReason(name: "x" | "y", value: unknown): string | null {
   return isFiniteNumber(value) ? null : `${name} is not a finite number`;
 }
 
-/** The only fields a sticky map may hold (ADR-0003). */
-const STICKY_FIELDS: ReadonlySet<string> = new Set(["id", "kind", "text", "x", "y", "createdAt"]);
+/** The only fields a sticky map may hold (ADR-0003, ADR-0024). */
+const STICKY_FIELDS: ReadonlySet<string> = new Set([
+  "id",
+  "kind",
+  "text",
+  "x",
+  "y",
+  "createdAt",
+  "note",
+]);
 
 /**
  * Checks one sticky value against its key. A sticky with no kind passes
@@ -72,6 +93,7 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   }
   const reason =
     textReason(value.get("text")) ??
+    (value.has("note") ? noteReason(value.get("note")) : null) ??
     coordinateReason("x", value.get("x")) ??
     coordinateReason("y", value.get("y"));
   if (reason !== null) {
@@ -84,15 +106,41 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   return null;
 }
 
-/** Refuses any root name other than stickies. Reads every root of the document by default. */
+/** Refuses any root name other than stickies and canvas. Reads every root of the document by default. */
 export function checkRoots(
   doc: Y.Doc,
   roots: Iterable<string> = doc.share.keys(),
 ): string | null {
   for (const root of roots) {
-    if (root !== STICKIES_ROOT) {
-      return `root ${root} is not allowed`;
+    // Compares at call time: index.ts loads this module before it defines CANVAS_ROOT.
+    if (root !== STICKIES_ROOT && root !== CANVAS_ROOT) {
+      return `root ${root.slice(0, 64)} is not allowed`;
     }
+  }
+  return null;
+}
+
+/**
+ * Checks the canvas root: it may hold only a phase from PHASES (ADR-0024).
+ * A document with no canvas root passes. The check never creates the root.
+ */
+export function checkCanvasRoot(doc: Y.Doc): string | null {
+  if (!doc.share.has(CANVAS_ROOT)) {
+    return null;
+  }
+  let canvas: Y.Map<unknown>;
+  try {
+    canvas = doc.getMap<unknown>(CANVAS_ROOT);
+  } catch {
+    return "canvas root is not a map";
+  }
+  for (const key of canvas.keys()) {
+    if (key !== "phase") {
+      return `canvas key ${key.slice(0, 64)} is not allowed`;
+    }
+  }
+  if (canvas.has("phase") && !isPhase(canvas.get("phase"))) {
+    return "phase is not one of PHASES";
   }
   return null;
 }
@@ -107,9 +155,16 @@ export function checkChangedStickies(
   changedKeys: Iterable<string>,
   roots?: Iterable<string>,
 ): string | null {
-  const rootReason = checkRoots(doc, roots);
+  const rootNames = Array.from(roots ?? doc.share.keys());
+  const rootReason = checkRoots(doc, rootNames);
   if (rootReason !== null) {
     return rootReason;
+  }
+  if (rootNames.includes(CANVAS_ROOT)) {
+    const canvasReason = checkCanvasRoot(doc);
+    if (canvasReason !== null) {
+      return canvasReason;
+    }
   }
   const stickies = stickiesOf(doc);
   for (const key of changedKeys) {
@@ -157,7 +212,7 @@ function kindReason(kind: unknown): string | null {
   return isStickyKind(kind) ? null : "kind is not one of STICKY_KINDS";
 }
 
-/** Parses a create body: text, x, y, and an optional kind, with no other keys. */
+/** Parses a create body: text, x, y, an optional kind, and an optional note, with no other keys. */
 export function parseStickyInput(body: unknown): StickyInput {
   const fields = readBody(body);
   const { text, kind, x, y } = fields;
@@ -175,10 +230,14 @@ export function parseStickyInput(body: unknown): StickyInput {
   if ("kind" in fields) {
     input.kind = kind as StickyInput["kind"];
   }
+  if ("note" in fields) {
+    fail(noteReason(fields.note));
+    input.note = fields.note as string;
+  }
   return input;
 }
 
-/** Parses a patch body: any non-empty subset of text, kind, x, and y, with no other keys. */
+/** Parses a patch body: any non-empty subset of text, kind, note, x, and y, with no other keys. An empty note clears it. */
 export function parseStickyPatch(body: unknown): StickyPatch {
   const fields = readBody(body);
   if (Object.keys(fields).length === 0) {
@@ -192,6 +251,10 @@ export function parseStickyPatch(body: unknown): StickyPatch {
   if ("kind" in fields) {
     fail(kindReason(fields.kind));
     patch.kind = fields.kind as StickyPatch["kind"];
+  }
+  if ("note" in fields) {
+    fail(noteReason(fields.note));
+    patch.note = fields.note as string;
   }
   for (const name of ["x", "y"] as const) {
     if (name in fields) {

@@ -80,3 +80,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Dispatch: batch 1 runs U1 board-model alone, because every other unit builds on it (2026-12-10T18:17:42Z)
+- RED: U1 (2026-12-10T18:20:33Z)
+- GREEN: U1 (2026-12-10T18:23:31Z)
+- Done: U1 (code, primary, medium, 2026-12-10T18:27:22Z)
+- Tests run: REQ-001, REQ-003: src/board-model/test/phases.test.ts, sticky-note.test.ts, schema.test.ts, canvas-json.test.ts (2026-12-10T18:27:22Z)
+- Deviation: U1 adds checkCanvasRoot, skips a write when the phase matches, and keeps PHASE_KINDS in STICKY_KINDS order (2026-12-10T18:27:22Z)
