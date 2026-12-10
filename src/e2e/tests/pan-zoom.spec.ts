@@ -17,6 +17,8 @@ type Box = { x: number; y: number };
 async function openScene(page: Page, query = ""): Promise<Locator> {
   await signIn(page, "alice", `/c/${randomCanvasId()}${query}`);
   await expect(page.getByRole("status")).toHaveText("Connected");
+  // Big Picture offers no Command, so the test moves to Software Design first.
+  await page.getByLabel("Phase").selectOption({ label: "Software Design" });
   await page.getByLabel("Sticky kind").selectOption({ label: "Command" });
   await page.getByLabel("Sticky text").fill("Place order");
   await page.getByRole("button", { name: "Add sticky" }).click();

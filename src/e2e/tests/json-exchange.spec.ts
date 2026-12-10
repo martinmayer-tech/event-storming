@@ -84,7 +84,7 @@ test.describe("req-003 req-004 JSON exchange", () => {
       exportedPath = await download.path();
       const exported = JSON.parse(await readFile(exportedPath, "utf8"));
       expect(exported.format).toBe("eventstorming-canvas");
-      expect(exported.version).toBe(1);
+      expect(exported.version).toBe(2);
       const texts = exported.stickies.map((s: { text: string }) => s.text);
       expect(texts).toEqual(
         expect.arrayContaining(["Order placed", "Payment taken"]),

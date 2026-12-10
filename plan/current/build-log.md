@@ -111,3 +111,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-004: sync-server events.test.ts, 18 passed (2026-12-10T18:44:16Z)
 - Done: U6 (content, primary, medium, 2026-12-10T18:44:17Z)
 - Deviation: U6 cut existing prose in api-index.md and architecture-overview.md to fit their word limits (2026-12-10T18:44:17Z)
+- Done: U5 (code, primary, medium, 2026-12-10T18:44:38Z)
+- Tests run: REQ-002: e2e phases-notes, pan-zoom, shared-changes, and json-exchange specs, whole e2e suite 29 passed (2026-12-10T18:44:38Z)
+- Deviation: U5 checks the note through the list line, because the T marker draws only inside the PixiJS canvas (2026-12-10T18:44:38Z)
