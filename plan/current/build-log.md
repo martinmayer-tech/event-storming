@@ -90,3 +90,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001: config.test.ts, api-client.test.ts, sticky-tools.test.ts, 24 passed (2026-12-10T04:37:52Z)
 - Deviation: U1 adds the client error codes unknown-error, invalid-response, and internal-error. ADR-0022 records them (2026-12-10T04:37:52Z)
 - Batch 2 dispatched: U2 and U3 in parallel. They write separate files and use port 0 (2026-12-10T04:38:05Z)
+- RED: U2 (2026-12-10T04:38:47Z)
+- GREEN: U2 (2026-12-10T04:39:00Z)
+- Done: U2 (code, primary, low, 2026-12-10T04:39:41Z)
+- Tests run: REQ-002: canvas-file-tools.test.ts, 5 passed (2026-12-10T04:39:41Z)
+- Self-correction: U2 returned a free-text error for an oversized file. The agent changed it to 0 file-too-large, the form of other client errors (2026-12-10T04:39:41Z)

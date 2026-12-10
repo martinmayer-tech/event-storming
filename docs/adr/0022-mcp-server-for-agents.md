@@ -69,6 +69,7 @@ The P0 spike found these facts:
 - A network failure returns the tool error `0 unreachable`.
 - An error answer with no `error` field returns `{status} unknown-error`. A success answer that is not JSON returns `{status} invalid-response`.
 - An unexpected exception in a tool returns `0 internal-error`.
+- `import_canvas` refuses a file over 5 MiB as JSON text with `0 file-too-large`, before any request.
 - The server reports the name `event-storming` to the MCP host.
 - The bin `event-storming-mcp` loads `tsx` and runs `src/main.ts`, as the sync server does. `board-model` exports TypeScript source, so a plain `tsc` build would not run under Node.
 
