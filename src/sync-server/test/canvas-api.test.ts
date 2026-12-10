@@ -22,6 +22,8 @@ const viewer: TestUser = { sub: "viewer-sub", email: "viewer@example.com", email
 const stranger: TestUser = { sub: "stranger-sub", email: "stranger@example.com", emailVerified: true };
 
 const SPEC_PATH = fileURLToPath(new URL("../../../plan/current/openapi-spec.yaml", import.meta.url));
+const SERVED_SPEC_PATH = fileURLToPath(new URL("../docs/openapi.yaml", import.meta.url));
+const AGENT_API_DOC_PATH = fileURLToPath(new URL("../../../docs/agent-api.md", import.meta.url));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const UNKNOWN_STICKY = "00000000-0000-4000-8000-000000000000";
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
@@ -58,11 +60,11 @@ function percentile(samples: number[], p: number): number {
  * Reads the paths and their methods from the OpenAPI file with a small line parser.
  * No YAML parser sits in node_modules, and the file keeps the standard two-space layout.
  */
-function specRoutes(): Map<string, Set<string>> {
+function specRoutes(specPath = SPEC_PATH): Map<string, Set<string>> {
   const routes = new Map<string, Set<string>>();
   let inPaths = false;
   let current: Set<string> | undefined;
-  for (const line of readFileSync(SPEC_PATH, "utf8").split("\n")) {
+  for (const line of readFileSync(specPath, "utf8").split("\n")) {
     if (/^\S/.test(line)) {
       inPaths = line.startsWith("paths:");
       current = undefined;
@@ -635,6 +637,26 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       }
       for (const route of CANVAS_API_ROUTES) {
         expect(routed).toContain(`${route.method} ${route.path}`);
+      }
+    });
+
+    it("AC-3: every route in the route table and the spec appears in openapi.yaml and in docs/agent-api.md", () => {
+      const planned = readFileSync(SPEC_PATH, "utf8");
+      // The served spec is a copy of the plan spec, so the two never drift apart.
+      expect(readFileSync(SERVED_SPEC_PATH, "utf8")).toBe(planned);
+
+      const served = specRoutes(SERVED_SPEC_PATH);
+      const doc = readFileSync(AGENT_API_DOC_PATH, "utf8");
+      const expected = new Set(CANVAS_API_ROUTES.map((route) => `${route.method} ${route.path}`));
+      for (const [path, methods] of specRoutes()) {
+        if (!path.startsWith("/api/v1/")) continue;
+        for (const method of methods) expected.add(`${method} ${path}`);
+      }
+      expect(expected.size).toBeGreaterThan(CANVAS_API_ROUTES.length);
+      for (const route of expected) {
+        const [method = "", path = ""] = route.split(" ");
+        expect(served.get(path), `${route} in openapi.yaml`).toContain(method);
+        expect(doc, `${route} in docs/agent-api.md`).toContain(route);
       }
     });
   });

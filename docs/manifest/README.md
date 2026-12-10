@@ -7,6 +7,7 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 ## Docs
 
 - `docs/adr/`: architecture decision records. Manifest: `adr.yml`.
+- `docs/agent-api.md`: how agents get a token and call the agent API. Manifest: `agent-api.md.yml`.
 - `docs/api-index.md`: endpoints that components expose. Manifest: `api-index.md.yml`.
 - `docs/architecture-overview.md`: how the system fits together. Manifest: `architecture-overview.md.yml`.
 - `docs/component-registry.md`: components and their purpose docs. Manifest: `component-registry.md.yml`.

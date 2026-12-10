@@ -2,7 +2,7 @@
 title: "Scope: Canvas Web"
 summary: "What the canvas page covers in this feature."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Scope - Canvas Web
 
@@ -20,6 +20,8 @@ version: "0.6.0"
 - Export and import the canvas as JSON (row 4).
 - Sign-in, silent renewal, and sign-out through OpenID Connect (row 5).
 - Access messages, the viewer interface, and the **Share** panel (row 5).
+- The **Agents** section of the **Share** panel for the owner: list, issue, and revoke agent tokens (row 7).
+- The reload prompt after the server refuses an update with `invalid-update` (row 7).
 
 ## Out of Scope
 

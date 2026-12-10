@@ -1,12 +1,12 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000006-sync-resilience"
-version: "0.6.0"
+feature: "0000007-agent-api"
+version: "0.7.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
-summary: "Relays canvas documents between signed-in members, stores each one in PostgreSQL, and controls access to it."
-systemContext: "The Hocuspocus hub between canvas-web clients and, later, agents."
+summary: "Relays canvas documents between signed-in members and agents, checks each update, stores each canvas in PostgreSQL, and controls access to it."
+systemContext: "The Hocuspocus hub between canvas-web clients and agents."
 
 responsibilities:
   - "Relay canvas documents between clients by canvas id"
@@ -18,6 +18,9 @@ responsibilities:
   - "Check the Origin header against ALLOWED_ORIGINS"
   - "Own canvas ownership, membership, and invites, and open viewers read-only"
   - "Serve the sharing API under /api/v1"
+  - "Issue, list, and revoke agent tokens, and check them on every path (ADR-0019)"
+  - "Check every Yjs update and REST write against the canvas schema on a shadow document (ADR-0020)"
+  - "Serve the sticky, export, and import routes and the JSON event stream under /api/v1 (ADR-0021)"
 
 exceptions:
   - "Rendering"
@@ -53,7 +56,7 @@ contract:
       description: "Answers 200 with {\"status\":\"ok\"}."
     - name: "Hocuspocus WebSocket"
       type: "http"
-      description: "WebSocket upgrade on port 1234. Yjs sync by document name. The name is the canvas id and must match ^[a-z0-9-]{1,64}$. Messages over 1 MiB close the socket. The Origin header must be absent or listed in ALLOWED_ORIGINS. The provider token must be a valid access token that has not reached its exp, and the caller must hold a role on the canvas."
+      description: "WebSocket upgrade on port 1234. Yjs sync by document name. The name is the canvas id and must match ^[a-z0-9-]{1,64}$. Messages over 1 MiB close the socket. The Origin header must be absent or listed in ALLOWED_ORIGINS. The provider token must be a valid access token that has not reached its exp, with a role on the canvas, or an active agent token of that canvas. beforeSync refuses an update that breaks the schema and closes the document with reason invalid-update."
     - name: "GET /api/v1/canvases/{canvasId}/members"
       type: "http"
       description: "Any member reads the caller's role, the members, and the pending invites. Bearer token required."
@@ -66,6 +69,24 @@ contract:
     - name: "DELETE /api/v1/canvases/{canvasId}/members/{subject}"
       type: "http"
       description: "The owner removes a member. Removal of the owner answers 409."
+    - name: "GET and POST /api/v1/canvases/{canvasId}/agent-tokens"
+      type: "http"
+      description: "The owner, with an OIDC token, lists active agent tokens or issues one. The issue answers 201 with the secret once. 20 active tokens per canvas. An agent token answers 403 human-only."
+    - name: "DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}"
+      type: "http"
+      description: "The owner revokes a token. The server closes its Yjs connections and event streams with 4401 and answers 204."
+    - name: "GET and POST /api/v1/canvases/{canvasId}/stickies"
+      type: "http"
+      description: "Any member or agent token lists stickies. An editor or owner adds one. Body of at most 4096 bytes."
+    - name: "GET, PATCH, and DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}"
+      type: "http"
+      description: "Reads, edits, moves, re-kinds, or deletes one sticky through a Hocuspocus direct connection. Each write runs the update check first."
+    - name: "GET /api/v1/canvases/{canvasId}/export and POST /api/v1/canvases/{canvasId}/import"
+      type: "http"
+      description: "Exports the version 1 canvas file. Imports one of at most 5 MiB and answers {imported, skipped}."
+    - name: "GET /api/v1/canvases/{canvasId}/events"
+      type: "http"
+      description: "WebSocket upgrade served by ws in noServer mode. Token in the Authorization header or ?token=. Sends a snapshot, then sticky.added, sticky.updated, and sticky.deleted with the actor. Answers a JSON ping with pong. Closes with 4401 on revocation, expiry, or role loss, and 1009 on a message over 1 MiB."
   outputs:
     - name: "Canvas document updates"
       type: "event"
@@ -75,13 +96,19 @@ contract:
       description: "JSON lines on stdout with event connected, disconnected, rejected (reason invalid-canvas-id, origin, invalid-token, storage-error, or forbidden), auth-error, token-expired, or connection-closed. An expired token logs rejected with invalid-token, never token-expired. Lines carry no token and no email address."
     - name: "Access log"
       type: "event"
-      description: "JSON lines on stdout with event canvas-claimed, invite-accepted, invite-added, invite-removed, role-changed, member-removed, or api-error. Lines carry the canvas id and a subject, never an email address."
+      description: "JSON lines on stdout with event canvas-claimed, invite-accepted, invite-added, invite-removed, role-changed, member-removed, agent-token-issued, agent-token-revoked, or api-error. Lines carry the canvas id and a subject or token id, never an email address, a token secret, or a token hash."
     - name: "Sharing API answers"
       type: "http"
       description: "JSON bodies per src/sync-server/docs/openapi.yaml. Errors carry {\"error\": code} with status 400, 401, 403, 404, 409, or 500. CORS headers go to listed origins only."
     - name: "WebSocket close 4401"
       type: "event"
       description: "The server closes the whole WebSocket with code 4401 at token expiry (reason token-expired) and after a role change or removal (reason access-changed). The provider reconnects."
+    - name: "Update and stream log"
+      type: "event"
+      description: "JSON lines on stdout with event update-refused (canvasId, subject, reason, rule), rejected with a route, events-opened, events-closed, events-error, or events-actor-unknown. Lines never hold sticky text, a token, or the query string."
+    - name: "Event stream messages"
+      type: "event"
+      description: "JSON text frames: snapshot, sticky.added, sticky.updated with the changed fields, sticky.deleted, and pong. Each change carries actor {kind, id}."
     - name: "Storage log"
       type: "event"
       description: "JSON lines on stdout with event migrations-applied, canvas-loaded, canvas-stored, or storage-error. Lines carry no connection string and no sticky text."
@@ -102,7 +129,8 @@ data:
     - "canvases"
     - "canvas_members"
     - "canvas_invites"
-  schemaVersion: "0.5.0"
+    - "agent_tokens"
+  schemaVersion: "0.7.0"
   migrationPath: "src/sync-server/docs/migrations/"
 
 scope:
@@ -115,21 +143,24 @@ scope:
     - "Refuse an expired token at once, with no clock tolerance on exp (ADR-0016)"
     - "Canvas ownership, membership, invites, and read-only viewers (ADR-0014)"
     - "The sharing API and the origin allowlist (ADR-0015)"
+    - "Agent tokens bound to one canvas and one role (ADR-0019)"
+    - "Server-side validation of every Yjs update and REST write (ADR-0020, backlog 0000013)"
+    - "The agent REST routes and the JSON event stream (ADR-0021)"
   outOfScope:
     - "Rendering and client code"
-    - "Agent API and MCP (roadmap rows 7 and 8)"
+    - "The MCP server (roadmap row 0000008)"
+    - "Presence and history marks (roadmap row 0000009)"
+    - "Tokens that span canvases"
     - "Invitation emails and ownership transfer"
     - "User accounts and sign-in pages"
   deferred:
-    - "Server-side validation of each Yjs update (backlog 0000013)"
-    - "Agent tokens (roadmap row 7)"
+    - "Rate limits per agent token"
 
 risk:
   level: "medium"
   items:
     - "R-004: large messages, capped at 1 MiB"
     - "SS-R1: a crash can lose up to 2 s of edits, and clients resend them on reconnect"
-    - "SS-R2: the server does not check document content"
     - "SS-R3: two hook workarounds depend on Hocuspocus internals"
     - "SS-R4: PostgreSQL adds a start-up dependency and a failure point"
     - "SS-R5: each store writes the full Yjs state"
@@ -140,13 +171,18 @@ risk:
     - "SS-R10: a session revoked at Keycloak keeps its connections until the token expires"
     - "SS-R11: the access tables hold email addresses"
     - "SS-R12: a server clock ahead of the issuer refuses a token up to 30 s sooner"
-    - "SS-R13: a local copy replays edits that the server takes without a content check"
+    - "SS-R13: a local copy replays a refused edit, so the page stops and asks for a reload"
+    - "SS-R14: a forged client fills the log, because Hocuspocus writes a console.error per refusal"
+    - "SS-R15: the shadow document doubles memory per loaded canvas"
+    - "SS-R16: a leaked agent token works until revocation or expiry, up to 365 days"
+    - "SS-R17: a token in the ?token= query string can reach proxy logs"
+    - "SS-R18: two more hooks depend on Hocuspocus internals: beforeSync and onUpgrade"
 
 quality:
   testCoverage:
     unit: 29
-    integration: 72
-    e2e: 22
+    integration: 181
+    e2e: 26
   techDebt: []
   quirks:
     - "Q-1: onRequest answers /health, then throws null so Hocuspocus skips its default response"
@@ -164,6 +200,17 @@ quality:
     - "Q-13: a token at or past its exp gets invalid-token at once, and the 30 s tolerance covers nbf and iat only"
     - "Q-14: the token verifier takes an injectable now clock"
     - "Q-15: the server echoes each awareness update to its sender, which the canvas-web heartbeat needs"
+    - "Q-16: a root that first appears through applyUpdate gets a generic type, so each shadow calls getMap(stickies) first"
+    - "Q-17: a hook that throws null or a string leaves the connection stuck, so beforeSync throws an object"
+    - "Q-18: the provider rewrites a document close code to 1000, so only the invalid-update reason reaches the client"
+    - "Q-19: Hocuspocus writes a console.error for every refused update, even with quiet true"
+    - "Q-20: the check refuses a sticky written one field per transaction"
+    - "Q-21: each REST call logs a disconnected event with socketId server"
+    - "Q-22: in memory mode a REST write to a canvas with no client is lost once the canvas unloads"
+    - "Q-23: onUpgrade throws null after ws takes the socket, so Hocuspocus skips its own upgrade"
+    - "Q-24: the agent token, sticky, export, import, and event stream routes answer a malformed id with invalid-body"
+    - "Q-25: an agent token gets not-member on the sharing routes and human-only on the token routes"
+    - "Q-26: the event stream answers a JSON ping with pong, and ws answers protocol ping frames"
 
 pipeline:
   templateVersion: "1.0.0"
@@ -172,7 +219,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-09T22:30:00Z"
+  updatedAt: "2026-12-10T03:20:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

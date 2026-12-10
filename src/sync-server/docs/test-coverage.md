@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Test Coverage - Sync Server
 
@@ -20,11 +20,16 @@ version: "0.6.0"
 | `src/sync-server/test/api.test.ts` | 17 | 16 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/access-race.test.ts` | 1 | Nothing. It delays the role lookup and removes the member during it. |
 | `src/sync-server/test/offline.test.ts` | 3 | Nothing. A TCP relay in the test cuts and restores the link between providers and the server. |
-| Total | 101 | 26 need PostgreSQL |
+| `src/sync-server/test/agent-tokens.test.ts` | 29 | 12 run on the memory store or need nothing. 17 run on PostgreSQL, and 1 of them skips by design. |
+| `src/sync-server/test/agent-api.test.ts` | 20 | 18 run on the memory store. 2 run on PostgreSQL. |
+| `src/sync-server/test/update-check.test.ts` | 26 | 15 need nothing. 11 run on PostgreSQL. |
+| `src/sync-server/test/canvas-api.test.ts` | 17 | 16 run on the memory store. 1 runs on PostgreSQL. |
+| `src/sync-server/test/events.test.ts` | 17 | Nothing. Each test opens streams with `ws`. |
+| Total | 210 | 57 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
-`test/pg.ts` reads `TEST_DATABASE_URL`. Without it, the database suites skip and log a warning. When the `CI` variable exists and `TEST_DATABASE_URL` is missing, the suite throws, so CI cannot skip it. `resetDatabase` drops all five tables, so point the variable at a throwaway database.
+`test/pg.ts` reads `TEST_DATABASE_URL`. Without it, the database suites skip and log a warning. When the `CI` variable exists and `TEST_DATABASE_URL` is missing, the suite throws, so CI cannot skip it. `resetDatabase` drops all six tables, so point the variable at a throwaway database.
 
 `vitest.config.ts` sets `fileParallelism: false`. Several files reset the one test database, so the files run one at a time.
 
@@ -33,8 +38,8 @@ version: "0.6.0"
 | Kind | Cases |
 |------|-------|
 | Unit | 29 |
-| Integration | 72 |
-| End-to-end | 22 in `src/e2e`, shared with `canvas-web` |
+| Integration | 181 |
+| End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. |
 
 The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`.
 
@@ -84,13 +89,27 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 | REQ-006 helper | unit | `isAllowedOrigin` passes a missing header and compares exact strings only |
 | REQ-006 `main.ts` | integration | `main.ts` exits 1 with `origin-config-missing` when `ALLOWED_ORIGINS` is unset, empty, or holds only commas and spaces |
 | Large import | integration | 10,000 imported stickies reach a second client |
+| REQ-001 AC-1 (0000007) store | integration | Issue returns an `esa_` secret, and the table holds only its 32-byte SHA-256 hash. `verify` refuses an expired, revoked, other-canvas, or near-miss secret. Both stores. |
+| REQ-001 AC-1 (0000007) routes | integration | The owner lists none, issues one with a 90-day expiry, lists it with no secret, and revokes it. A bad body gets `invalid-body`, a large one `body-too-large`. |
+| REQ-001 AC-2 (0000007) | integration | The 21st active token gets `token-limit`. An editor gets `not-owner` and an agent token `human-only` on all three routes, and `not-member` on the sharing routes. |
+| REQ-001 AC-3 (0000007) | integration | An editor token joins Yjs read-write and a viewer token read-only. Revocation closes its connections within 1 s. A revoked token stays refused after a restart. |
+| REQ-002 AC-1 (0000007) | integration | An editor agent token lists, adds, reads, patches, and deletes. A Yjs client sees each write with p95 below 200 ms over 100 writes. |
+| REQ-002 AC-2 (0000007) | integration | A viewer token gets `read-only`. Bad bodies get `invalid-sticky` or `body-too-large`, and a bad file `invalid-canvas-file`. The canvas stays unchanged. |
+| REQ-002 AC-3 (0000007) | integration | Export, then import into a canvas that holds 1 of 3 ids, gives `{imported: 2, skipped: 1}`. Every routed method and path appears in both OpenAPI files and in `docs/agent-api.md`. |
+| REQ-003 AC-1 (0000007) | integration | A stream opens with `?token=` or the header and gets a snapshot in `listStickies` order |
+| REQ-003 AC-2 (0000007) | integration | A browser add, a REST agent edit, and a Yjs agent delete arrive in order with their actors, with p95 below 200 ms |
+| REQ-003 AC-3 (0000007) | integration | Revocation and member removal close streams with 4401 within 1 s. A message over 1 MiB closes with 1009. A ping gets a pong. |
+| REQ-003 refusals (0000007) | integration | A missing token, a token of another canvas, a non-member, an unknown canvas, and a foreign origin get their codes. No log line holds the token. |
+| REQ-004 AC-1 (0000007) | integration | Five forged updates and an offline SyncStep2 edit get `invalid-update`. The live document, the store, and a peer stay unchanged. |
+| REQ-004 AC-3 (0000007) | integration | A canvas with stored bad data loads, valid edits pass, and the check stays below 5 ms p95 at 2,000 stickies |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps
 
-- No test sends a message over the 1 MiB cap.
+- No test sends a Yjs message over the 1 MiB cap. The event stream test covers its own cap.
 - No test checks the `connected` and `disconnected` log lines.
 - No test covers a failed stop in `src/main.ts`.
 - No test covers a crash, so the loss of up to 2 s of edits stays unmeasured.
 - No test covers a key set that stays out of reach. The unit tests use a local key set only.
 - No test covers `api-error` or `auth-error`.
+- No test covers a slow event stream reader or a store failure on the canvas routes.

@@ -120,3 +120,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-correction: U8 marked RED and GREEN 1 s apart after a passing run. Three of its tests passed at once because U1 to U7 had landed, so the RED marks no observed failure for them. Avoidable. (2026-12-10T03:10:37Z)
 - Done: U8 (test, primary, medium, 2026-12-10T03:10:38Z)
 - Tests run: REQ-001, REQ-002, REQ-004: src/e2e/tests/agents.spec.ts, 12 passed over 3 repeats (Playwright suite 26 passed) (2026-12-10T03:10:38Z)
+- GREEN: U9 (2026-12-10T03:22:46Z)
+- Done: U9 (docs, primary, medium, 2026-12-10T03:23:16Z)
+- Deviation: U9 added docs/manifest/agent-api.md.yml, because the write hook and docs-check need a manifest for the new page. The OpenAPI spec now lists the 500 response and the exact refusal codes the code returns. (2026-12-10T03:23:16Z)

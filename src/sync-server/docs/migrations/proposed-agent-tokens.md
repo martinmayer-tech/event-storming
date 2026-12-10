@@ -1,7 +1,7 @@
 ---
 title: "Migration proposal: agent tokens table"
 summary: "Adds the agent_tokens table for canvas-bound agent tokens. Additive and non-destructive."
-status: "proposed"
+status: "applied"
 version: "0.7.0"
 ---
 # Migration proposal - agent tokens table

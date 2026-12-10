@@ -1,8 +1,8 @@
 ---
 title: "Interface Contract: Sync Server"
-summary: "The network, sharing API, and module interfaces of the sync server."
+summary: "The network, sharing API, agent API, event stream, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Interface Contract - Sync Server
 
@@ -15,8 +15,10 @@ version: "0.6.0"
 | Interface | Detail |
 |-----------|--------|
 | `GET /health` | 200 with `Content-Type: application/json` and body `{"status":"ok"}`. A query string does not change the match. It needs no token and no origin. |
-| WebSocket upgrade | Hocuspocus protocol. The document name is the canvas id. The provider sends the access token as its `token`. |
+| WebSocket upgrade | Hocuspocus protocol on `/`. The document name is the canvas id. The provider sends an access token or an agent token as its `token`. |
+| Event stream | JSON WebSocket at `/api/v1/canvases/{canvasId}/events`, served by `ws`. See "Event stream" below. |
 | Sharing API | REST under `/api/v1` on the same port. See "Sharing API" below and `openapi.yaml`. |
+| Agent API | Agent token, sticky, export, and import routes under `/api/v1`. See "Agent tokens" and "Canvas routes" below, `openapi.yaml`, and `docs/agent-api.md`. |
 | Port | `PORT` environment variable, default 1234 |
 | Bind address | `0.0.0.0` from `src/main.ts`. `127.0.0.1` by default from `createSyncServer`. |
 | Message cap | 1 MiB per WebSocket message (`maxPayload`) |
@@ -27,7 +29,7 @@ version: "0.6.0"
 |----------|---------|--------|
 | `PORT` | `src/main.ts` | Listen port. Default 1234. |
 | `DATABASE_URL` | `src/main.ts` | PostgreSQL connection string. Passed to `createSyncServer` as `databaseUrl`. |
-| `SYNC_STORAGE` | `src/main.ts` | The value `memory` skips the database and keeps canvases and access data in memory. Any other value, or none, needs `DATABASE_URL`. |
+| `SYNC_STORAGE` | `src/main.ts` | The value `memory` skips the database and keeps canvases, access data, and agent tokens in memory. Any other value, or none, needs `DATABASE_URL`. |
 | `OIDC_ISSUER` | `src/main.ts` | Required. The token issuer, such as `http://localhost:8080/realms/eventstorming`. |
 | `OIDC_AUDIENCE` | `src/main.ts` | The required token audience. Default `sync-server`. |
 | `OIDC_JWKS_URL` | `src/main.ts` | The key set address. Default: the issuer plus `/protocol/openid-connect/certs`. |
@@ -51,9 +53,10 @@ Each connection passes these checks in order. A refusal ends the document connec
 |-------|------|-------|----------------|
 | 1 | `onConnect` | The canvas id matches `^[a-z0-9-]{1,64}$` | `invalid-canvas-id` |
 | 2 | `onConnect` | `isAllowedOrigin` passes the `Origin` header | `origin` |
-| 3 | `onAuthenticate` | The token verifier accepts the token | `invalid-token` |
-| 4 | `onAuthenticate` | The access store answers without an error | `storage-error` |
-| 5 | `onAuthenticate` | `resolveRole` returns a role | `forbidden` |
+| 3 | `onAuthenticate` | The token verifier accepts the token, or the agent token store finds an active token of this canvas | `invalid-token` |
+| 4 | `onAuthenticate` | The access store or the agent token store answers without an error | `storage-error` |
+| 5 | `onAuthenticate` | `resolveRole` returns a role. An agent token takes its own role. | `forbidden` |
+| 6 | `beforeSync` | Each SyncStep2 and Update message passes the update check | `invalid-update` |
 
 - The token verifier refuses an empty token, one over 8,192 characters, and one that is not a compact JWS, before any parse.
 - `jose` then checks the signature with `RS256` or `ES256`, the issuer, the audience, and the expiry. It allows 30 s of clock skew on `nbf` and `iat`, and needs the `sub` and `exp` claims.
@@ -63,13 +66,17 @@ Each connection passes these checks in order. A refusal ends the document connec
 - An owner or an editor gets the scope `read-write`.
 - At the token `exp`, the server closes the whole WebSocket with code 4401 and reason `token-expired`. The provider reconnects and sends a fresh token.
 - `closeConnections` closes the WebSocket of each matching connection with code 4401 and reason `access-changed`.
+- An `esa_` token goes to the agent token store, and any other token to the OIDC verifier. An agent token never claims a canvas or accepts an invite.
+- An agent connection reads `agent:{tokenId}` as its subject. The server checks the token a second time after it reads the access version, so a revocation in between still refuses it.
+- A viewer agent token connects read-only, as a viewer does.
+- A refused update closes only the document of that connection, with reason `invalid-update`. The socket stays open, and the live document stays unchanged.
 
 ## Origin allowlist
 
 - A request with no `Origin` header passes the origin check. It still needs a token.
 - An `Origin` header that is empty or longer than 2,048 characters fails.
 - Any other header passes only when its trimmed value equals a listed origin. The server never matches a pattern or a prefix.
-- The same list guards the WebSocket upgrade and every path under `/api`.
+- The same list guards the WebSocket upgrade, the event stream upgrade, and every path under `/api`.
 
 ## Sharing API
 
@@ -101,10 +108,93 @@ Each error carries a JSON body `{"error":"{code}"}`.
 
 The server checks the origin first, then the path, then the token, then the membership, then the body.
 
+An agent token on a sharing route gets 403 `not-member`, because an agent subject holds no member row.
+
+## Agent tokens
+
+The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, with an OIDC access token.
+
+| Method and path | Success |
+|-----------------|---------|
+| `GET /api/v1/canvases/{canvasId}/agent-tokens` | 200 with the active tokens, oldest first. Each holds `id`, `name`, `role`, `createdBy`, `createdAt`, and `expiresAt`. |
+| `POST /api/v1/canvases/{canvasId}/agent-tokens` | 201 with the same fields and the secret `token`, once |
+| `DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | 204. The server closes the token's Yjs connections and event streams with 4401. |
+
+- The create body is `{"name", "role", "expiresInDays"?}` with no other key. `name` holds 1 to 64 characters with no control characters. `role` is `editor` or `viewer`. `expiresInDays` is an integer from 1 to 365, 90 by default.
+- A secret reads `esa_` plus 43 base64url characters from 32 random bytes. The store keeps its SHA-256 hash and compares it with `timingSafeEqual`.
+- A canvas holds at most 20 active tokens.
+
+| Status | Codes |
+|--------|-------|
+| 400 | `invalid-body`, `body-too-large`, `invalid-path` |
+| 401 | `invalid-token` |
+| 403 | `origin`, `human-only`, `not-member`, `not-owner` |
+| 404 | `canvas-not-found`, `token-not-found` |
+| 409 | `token-limit` |
+| 500 | `server-error` |
+
+## Canvas routes
+
+`src/canvasApi.ts` serves the routes in `CANVAS_API_ROUTES` (ADR-0021). Each route accepts an OIDC access token or an agent token of the canvas.
+
+| Method and path | Who | Success |
+|-----------------|-----|---------|
+| `GET /api/v1/canvases/{canvasId}/stickies` | Any member or token | 200 with every sticky in `listStickies` order |
+| `POST /api/v1/canvases/{canvasId}/stickies` | Owner, editor, editor token | 201 with the sticky |
+| `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Any member or token | 200 with the sticky |
+| `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 200 with the sticky after the edit |
+| `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 204 |
+| `GET /api/v1/canvases/{canvasId}/export` | Any member or token | 200 with the version 1 canvas file |
+| `POST /api/v1/canvases/{canvasId}/import` | Owner, editor, editor token | 200 with `{"imported", "skipped"}` |
+
+- A read opens a direct connection, reads, and disconnects with `{ unloadImmediately: false }`.
+- A write builds its change on a replica of the live state and checks the diff with `checkUpdate`. It then applies the diff to the live document in one transaction. No await sits between the check and the apply.
+- The transaction origin carries a `RestContext` with the actor, so the event stream names the writer.
+- REST writes share one Yjs client id per server.
+- A sticky body holds at most 4,096 bytes. An import body holds at most 5 MiB.
+
+| Status | Codes |
+|--------|-------|
+| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-sticky`, `invalid-canvas-file`, `body-too-large` |
+| 401 | `invalid-token` |
+| 403 | `origin`, `forbidden`, `read-only` |
+| 404 | `canvas-not-found`, `sticky-not-found` |
+| 500 | `server-error` |
+
+A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-file` for an import. The canvas stays unchanged.
+
+## Event stream
+
+`src/events.ts` serves `GET /api/v1/canvases/{canvasId}/events` with `ws` in `noServer` mode. The Hocuspocus `onUpgrade` hook hands it each matching upgrade (Q-23).
+
+- The token comes from the `Authorization: Bearer` header, or else from `?token=`. A token over 8,192 characters fails.
+- The server checks the origin, the canvas id, the token, the canvas, and then the role. A refusal answers a plain HTTP status with `{"error": code}`: 400 `invalid-body`, 401 `invalid-token`, 403 `origin` or `forbidden`, 404 `canvas-not-found`, or 500 `server-error`.
+- The first message is `{"type": "snapshot", "stickies": [...]}`. Later messages are `sticky.added`, `sticky.updated` with the edited fields under `changes`, and `sticky.deleted`. Each carries `stickyId` and `actor: {kind, id}`.
+- One direct connection per canvas keeps the canvas loaded for its streams. An `observeDeep` listener on the sticky map feeds every stream.
+- The stream answers `{"type": "ping"}` with `{"type": "pong"}` and ignores every other client message. `ws` answers protocol pings.
+
+| Close code | Reason | When |
+|------------|--------|------|
+| 4401 | `access-changed` | `closeConnections` runs for the subject: revocation, role change, or removal |
+| 4401 | `token-expired` | The token reaches its expiry |
+| 1009 | none | A client message exceeds 1 MiB (`maxPayload`) |
+| 1001 | `server-stop` | `stop()` runs |
+| 1011 | `canvas-unavailable` | The canvas fails to load |
+
+## Update check
+
+`src/updateCheck.ts` keeps a shadow Yjs document per loaded canvas (ADR-0020).
+
+- `afterLoadDocument` builds the shadow, and `afterUnloadDocument` drops it.
+- `beforeSync` applies each SyncStep2 and Update message from a writable connection to the shadow first. It then runs `checkChangedStickies` on the roots and sticky keys that the update touched.
+- A refusal throws `{ reason: "invalid-update" }` and rebuilds the shadow from the live document.
+- `checkUpdate(canvasId, update, subject)` runs the same check for a REST write. It returns null for a pass, or the failed rule.
+- Each refusal logs one `update-refused` line with the canvas id, the subject, the reason, and the rule, at most 200 characters.
+
 ## CORS
 
 - A listed origin gets `Access-Control-Allow-Origin` set to that origin and `Vary: Origin` on every API answer.
-- A preflight `OPTIONS` from a listed origin gets 204 with `Access-Control-Allow-Methods: GET, PUT, DELETE`, `Access-Control-Allow-Headers: Authorization, Content-Type`, and `Access-Control-Max-Age: 600`.
+- A preflight `OPTIONS` from a listed origin gets 204 with `Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE`, `Access-Control-Allow-Headers: Authorization, Content-Type`, and `Access-Control-Max-Age: 600`.
 - An unlisted origin gets 403 `{"error":"origin"}` with no CORS headers, before any token check.
 - A request with no `Origin` header gets no CORS headers.
 
@@ -116,11 +206,20 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 |---------|--------|------|
 | `listening` | `port`, `storage` (`postgres` or `memory`) | `src/main.ts` starts (no `time` field) |
 | `connected` | `canvasId`, `subject`, `role`, `socketId` | A client joins a canvas |
-| `disconnected` | `canvasId`, `socketId` | A client leaves a canvas |
+| `disconnected` | `canvasId`, `socketId` | A client leaves a canvas. A REST direct connection logs `socketId: "server"` (Q-21). |
 | `rejected` | `canvasId` (first 64 characters), `reason: "invalid-canvas-id"`, `socketId` | The server refuses a canvas id |
 | `rejected` | `canvasId`, `reason` (`origin`, `invalid-token`, or `storage-error`), `socketId` | The server refuses a WebSocket connection |
 | `rejected` | `canvasId`, `reason: "forbidden"`, `subject`, `socketId` | The server refuses a signed-in non-member |
 | `rejected` | `reason` (`origin` or `invalid-token`) | The sharing API refuses a call |
+| `rejected` | `route` (an operation id or `openEventStream`), `canvasId` when valid, `reason` (the error code) | A canvas route or the event stream refuses a call |
+| `agent-token-issued` | `canvasId`, `tokenId`, `role` | The owner issues a token |
+| `agent-token-revoked` | `canvasId`, `tokenId` | The owner revokes a token |
+| `update-refused` | `canvasId`, `subject` when known, `reason` (`invalid-update` or `invalid-sticky`), `rule` | The update check refuses an update |
+| `events-opened` | `canvasId`, `actorKind` | A stream opens |
+| `events-closed` | `canvasId`, `actorKind`, `code` | A stream closes |
+| `events-error` | `canvasId` when known | A stream fails to load its canvas or to check a caller |
+| `events-actor-unknown` | `canvasId` | A change arrives with no known writer. The stream names the actor `{kind: "human", id: "unknown"}`. |
+| `close-listener-error` | `canvasId` | A `closeConnections` listener throws |
 | `auth-error` | `canvasId` and `socketId` on a connection, none on an API call | The verifier failed with an error other than `InvalidTokenError`. A `rejected` line follows. |
 | `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires. A token that has already expired gets `rejected` instead. |
 | `connection-closed` | `canvasId`, `subject`, `reason: "access-changed"` | `closeConnections` closes a connection |
@@ -130,13 +229,13 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `invite-removed` | `canvasId`, `actor` | The owner withdraws an invite |
 | `role-changed` | `canvasId`, `actor` | The owner changes a member's role |
 | `member-removed` | `canvasId`, `actor` | The owner removes a member |
-| `api-error` | none | An API call fails with an error other than a refusal. The answer is 500. |
+| `api-error` | `route` and `canvasId` on a canvas route, none on the sharing API | An API call fails with an error other than a refusal. The answer is 500. |
 | `migrations-applied` | `versions` (list, empty when none ran) | Start-up finishes the migrations, with a database only |
 | `canvas-loaded` | `canvasId`, `bytes` (0 for a new canvas) | The server reads a canvas from PostgreSQL |
 | `canvas-stored` | `canvasId`, `bytes` | The server upserts a canvas into PostgreSQL |
 | `storage-error` | `canvasId` (absent on an idle pool error), `code` | A query or an idle connection fails. The line holds the error code only. |
 
-Storage log lines never hold the connection string or sticky text.
+Storage log lines never hold the connection string or sticky text. No line holds an agent token secret, its hash, or a `?token=` query string.
 
 On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":...}` to stderr.
 
@@ -144,8 +243,14 @@ On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":.
 
 | Export | Contract |
 |--------|----------|
-| `createSyncServer(options)` | Starts a server. Options: `port`, optional `host`, optional `logger`, optional `databaseUrl`, `auth: { verifier }`, `allowedOrigins`, and optional `accessStore`. Resolves to `{ port, url, accessStore, closeConnections, stop }`. |
-| `closeConnections(canvasId, subject)` | On the server object. Closes each open connection of that subject on that canvas, and returns the count. |
+| `createSyncServer(options)` | Starts a server. Options: `port`, optional `host`, optional `logger`, optional `databaseUrl`, `auth: { verifier }`, `allowedOrigins`, optional `accessStore`, and optional `agentTokenStore`. Resolves to `{ port, url, accessStore, agentTokens, resolveCaller, closeConnections, onConnectionsClosed, stop }`. |
+| `closeConnections(canvasId, subject)` | On the server object. Closes each open connection of that subject on that canvas, and returns the count. Listeners from `onConnectionsClosed` then close the subject's event streams. |
+| `onConnectionsClosed(listener)` | On the server object. Calls the listener on each `closeConnections` call. Returns a function that removes it. |
+| `resolveCaller(token, canvasId)` | On the server object. Resolves a `HumanCaller` or an `AgentCaller`, or rejects with `InvalidTokenError` |
+| `createMemoryAgentTokenStore`, `createPostgresAgentTokenStore` | The two `AgentTokenStore` implementations: `issue`, `list`, `revoke`, and `verify` |
+| `AGENT_TOKEN_PATTERN`, `AgentTokenError` | `^esa_[A-Za-z0-9_-]{43}$`, and the store refusal with `reason` `token-limit`, `invalid-input`, or `canvas-not-found` |
+| `agentSubject(tokenId)` | Returns `agent:{tokenId}` |
+| `CANVAS_API_ROUTES` | The route table of the canvas routes: method, path, operation id, and whether the route writes |
 | `isValidCanvasId(id)` | Returns `true` only for ids that match `^[a-z0-9-]{1,64}$` |
 | `isAllowedOrigin(origin, allowed)` | Returns `true` for a missing header, or for a trimmed header that equals a listed origin |
 | `parseAllowedOrigins(value)` | Splits a comma-separated list, trims each entry, and drops empty ones |
@@ -155,13 +260,14 @@ On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":.
 | `createMemoryAccessStore`, `createPostgresAccessStore` | The two `AccessStore` implementations, with the same rules |
 | `SyncServerOptions`, `SyncServer`, `ConnectionContext`, `RequestHandler`, `Logger`, `LogEvent` | Types for the above |
 | `AccessStore`, `AccessUser`, `CanvasAccess`, `Invite`, `InviteRole`, `Member`, `PutInviteResult`, `RemoveMemberResult`, `Role` | Access types |
+| `AgentToken`, `AgentTokenRole`, `AgentTokenStore`, `Caller`, `HumanCaller`, `AgentCaller`, `CallerResolver`, `RestActor`, `RestContext` | Agent API types |
 | `TokenVerifier`, `TokenVerifierOptions`, `VerifiedToken` | Token types |
 
 The `./testing` export points at `test/tokens.ts`. Its `createTestKeys()` makes a local RS256 key pair. It returns `sign`, `signForged`, a `verifier` that trusts only the local key, and `publicJwk`. It also exports `TEST_ISSUER`, `TEST_AUDIENCE`, and `TEST_ORIGIN`. Tests in other packages import it and never call Keycloak.
 
 Port 0 asks the system for a free port. `url` reads `ws://127.0.0.1:{port}`. `stop()` destroys the server.
 
-With `databaseUrl`, `createSyncServer` runs the migrations, then listens. It rejects when the database refuses. The server stores a canvas 500 ms after its last change and when the last client leaves. A store comes at most 2,000 ms after the first unsaved change. `stop()` stores every loaded canvas, then closes the connection pool. Without `databaseUrl`, canvases and access data stay in memory.
+With `databaseUrl`, `createSyncServer` runs the migrations, then listens. It rejects when the database refuses. The server stores a canvas 500 ms after its last change and when the last client leaves. A store comes at most 2,000 ms after the first unsaved change. `stop()` stores every loaded canvas, then closes the connection pool. Without `databaseUrl`, canvases, access data, and agent tokens stay in memory. A REST write to a canvas with no connected client then lasts only until the canvas unloads (Q-22).
 
 ## Process
 

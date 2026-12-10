@@ -2,7 +2,7 @@
 title: "Purpose: E2E and Performance Suites"
 summary: "Why the e2e package exists and what it checks."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Purpose - E2E and Performance Suites
 
@@ -27,6 +27,7 @@ The e2e package drives real browsers against `sync-server` and `canvas-web`, wit
 - Gate frame time and sync latency against the stored baseline (`pnpm perf:ci`).
 - Gate the p95 sync latency of 20 clients behind a delay proxy below 200 ms (`pnpm perf:ci`, ADR-0018).
 - Check editing through a cut link, the link states, a reload with unsynced edits, and the clearing of local copies (`src/e2e/tests/offline.spec.ts`).
+- Check agent token issue and revocation in the **Share** panel, an agent edit over REST, and the reload prompt after a refused update (`src/e2e/tests/agents.spec.ts`).
 
 ## Not Responsible For
 

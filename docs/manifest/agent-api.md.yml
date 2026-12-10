@@ -1,0 +1,31 @@
+doc: docs/agent-api.md
+type: reference
+scope: "Explains to agent developers how to get an agent token and call every agent route, the event stream, and the Yjs sync path."
+out_of_scope:
+  - "Full request and response schemas belong in src/sync-server/docs/openapi.yaml."
+  - "Decision rationale belongs in docs/adr/."
+  - "Server internals belong in src/sync-server/docs/."
+  - "History and plans belong in plan/."
+sections:
+  - "Overview"
+  - "Get a token"
+  - "Token routes"
+  - "Use the token"
+  - "Sticky routes"
+  - "Routes for people only"
+  - "Errors"
+  - "Event stream"
+  - "Yjs agents"
+  - "Update rules"
+  - "Limits"
+  - "Versioning"
+limits:
+  words: 3500
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/sync-server/src/api.ts"
+  - "src/sync-server/src/canvasApi.ts"
+  - "src/sync-server/src/events.ts"
+  - "src/sync-server/src/agentTokens.ts"
+  - "src/sync-server/docs/openapi.yaml"

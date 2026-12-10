@@ -4,16 +4,16 @@
 
 ## System Summary
 
-Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators sign in, open a canvas by URL, and add, edit, move, and delete stickies of eight EventStorming kinds. Every browser on the same canvas sees the same stickies at once.
+Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators sign in, open a canvas by URL, and add, edit, move, and delete stickies of eight EventStorming kinds. Every browser on the same canvas sees the same stickies at once. Agents use a token-based API.
 
 ## Components
 
 | Component | Type | Purpose | Status |
 |-----------|------|---------|--------|
-| `board-model` | component-pack | Defines the canvas document schema, the eight sticky kind ids, the sticky operations, and the canvas JSON format | active |
-| `sync-server` | microservice | Checks tokens and roles, relays canvas documents, stores them in PostgreSQL, and serves the sharing API | active |
+| `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds and operations, and the canvas JSON format | active |
+| `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, and serves the sharing and agent APIs | active |
 | `canvas-web` | microfrontend | Signs the user in and renders one canvas, with editing, pan, zoom, JSON exchange, and the Share panel | active |
-| `e2e` | component-pack | Runs the Playwright end-to-end tests and the performance suites, and owns the performance baseline | active |
+| `e2e` | component-pack | Runs the Playwright tests and the performance suites | active |
 
 ## Communication Patterns
 
@@ -29,6 +29,7 @@ flowchart LR
     E[e2e] -->|seeds through Hocuspocus| S
     E -->|drives in Playwright| B1
     O[Docker or CI probe] -->|GET /health| S
+    A[Agent] -->|REST, event stream, or Yjs, agent token| S
 ```
 
 - Each browser holds a Yjs document for one canvas. The document name is the canvas id.
@@ -37,6 +38,8 @@ flowchart LR
 - The sync server checks each canvas id and caps each message at 1 MiB.
 - The sync server loads a canvas from PostgreSQL on first use, and stores it at most 2 s after a change (ADR-0011).
 - Export and import run in the browser through `board-model` (ADR-0012).
+- Agents call REST routes, read a JSON event stream, or join through Yjs (ADR-0021, `docs/agent-api.md`).
+- The sync server checks every update against the schema before it applies it (ADR-0020).
 
 ## Access Control
 
@@ -45,14 +48,14 @@ flowchart LR
 - The first signed-in opener owns a canvas. The owner invites editors and viewers by email (ADR-0014).
 - A viewer connects read-only, so the server drops its updates.
 - The sync server refuses web origins outside `ALLOWED_ORIGINS` (ADR-0015).
+- The owner issues agent tokens, each bound to one canvas and one role (ADR-0019).
 
 ## Offline and reconnect
 
 - `canvas-web` keeps editing through a lost link. The page shows "Connected", "Reconnecting", or "Offline", and the unsynced change count (ADR-0016).
-- The provider retries at most 5 s apart, drops a link silent for 10 s, and reconnects on the browser `online` event.
 - `canvas-web` renews the token before each connect. The sync server refuses an expired token at once.
 - `canvas-web` keeps a local copy of each canvas in IndexedDB. Sign-out and a `forbidden` refusal clear it (ADR-0017).
-- Yjs merges the copies on reconnect. A delete wins over a concurrent edit. A same-field conflict resolves by Yjs client id, not by time.
+- Yjs merges the copies on reconnect. A delete wins over a concurrent edit.
 
 ## View and Rendering
 
@@ -72,6 +75,7 @@ flowchart LR
 |------------|-------|-----------|
 | Canvas documents, in PostgreSQL tables `canvas_documents` and `schema_migrations` | `sync-server` | `canvas-web` through the Yjs protocol |
 | Canvas access, in tables `canvases`, `canvas_members`, and `canvas_invites` | `sync-server` | `canvas-web` through the sharing API |
+| Agent tokens, in table `agent_tokens` | `sync-server` | `canvas-web` through the agent token routes |
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 1 | `board-model` | `canvas-web` |
 | Local canvas copies, in browser IndexedDB databases `es-canvas:{subject}:{canvasId}` | `canvas-web` | `canvas-web` |
@@ -92,6 +96,7 @@ flowchart LR
 | PostgreSQL 16 and `pg` | container image and npm | `sync-server` |
 | Keycloak 26.4 | container image, test identity provider | `canvas-web`, `sync-server`, `e2e` |
 | `jose` | npm | `sync-server` |
+| `ws` | npm | `sync-server`, for the event stream |
 | `oidc-client-ts` | npm | `canvas-web` |
 | `y-indexeddb` | npm | `canvas-web` |
 
@@ -99,11 +104,9 @@ flowchart LR
 
 - Docker Compose runs `postgres`, `keycloak` on port 8080, `sync-server` on port 1234, and `canvas-web` on port 5173. It binds every port to `127.0.0.1` only.
 - `sync-server` starts after the `postgres` health check, and `canvas-web` after the `sync-server` one.
-- nginx serves the built `canvas-web` page and sends every path to `index.html`.
 - CI on GitHub Actions runs lint, type checks, Vitest, `pnpm audit`, and Playwright.
-- A separate "Performance gate" job runs `pnpm perf:ci` on each pull request and uploads the report.
 - CI also starts the Compose stack and checks that a sticky survives a `sync-server` restart.
 
 ## Key Architectural Decisions
 
-`docs/decisions-index.md` lists every ADR with its status. ADR-0003 fixes document ownership, ADR-0011 storage, ADR-0013 to ADR-0015 sign-in and access, and ADR-0016 to ADR-0018 offline editing and the latency proof.
+`docs/decisions-index.md` lists every ADR with its status. ADR-0003 fixes document ownership and ADR-0011 storage. ADR-0013 to ADR-0015 cover access, ADR-0016 to ADR-0018 offline editing, and ADR-0019 to ADR-0021 agents.

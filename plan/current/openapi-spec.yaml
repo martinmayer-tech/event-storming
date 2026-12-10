@@ -26,6 +26,8 @@ info:
 
     A known path called with another method returns 404 `not-found`. A store failure
     returns 500 `{"error":"server-error"}` on any route.
+    The new agent token, sticky, export, import, and event stream routes answer a malformed canvas, sticky,
+    or token id with 400 `invalid-body`. The sharing routes keep their earlier codes, such as `invalid-canvas-id`.
 
     CORS and origins: `ALLOWED_ORIGINS` holds a comma-separated list of web origins.
     A request whose `Origin` header lists no allowed origin returns 403 before any token check.
@@ -80,6 +82,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/invites/{email}:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -115,6 +119,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
     delete:
       operationId: deleteCanvasInvite
       summary: Withdraw a pending invite
@@ -130,6 +136,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/members/{subject}:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -156,6 +164,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/agent-tokens:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -175,13 +185,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/AgentTokenList"
         "400":
-          $ref: "#/components/responses/InvalidBody"
+          $ref: "#/components/responses/TokenRouteBadRequest"
         "401":
           $ref: "#/components/responses/InvalidToken"
         "403":
           $ref: "#/components/responses/OwnerOnly"
         "404":
           $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
     post:
       operationId: issueAgentToken
       summary: Issue an agent token for a canvas
@@ -205,7 +217,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/IssuedAgentToken"
         "400":
-          $ref: "#/components/responses/InvalidBody"
+          $ref: "#/components/responses/TokenRouteBadRequest"
         "401":
           $ref: "#/components/responses/InvalidToken"
         "403":
@@ -218,6 +230,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -239,7 +253,7 @@ paths:
         "204":
           description: The server revoked the token.
         "400":
-          $ref: "#/components/responses/InvalidBody"
+          $ref: "#/components/responses/TokenRouteBadRequest"
         "401":
           $ref: "#/components/responses/InvalidToken"
         "403":
@@ -250,6 +264,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/stickies:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -275,6 +291,8 @@ paths:
           $ref: "#/components/responses/CanvasForbidden"
         "404":
           $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
     post:
       operationId: addSticky
       summary: Add a sticky
@@ -306,6 +324,8 @@ paths:
           $ref: "#/components/responses/WriteForbidden"
         "404":
           $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/stickies/{stickyId}:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -332,6 +352,8 @@ paths:
           $ref: "#/components/responses/CanvasForbidden"
         "404":
           $ref: "#/components/responses/StickyNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
     patch:
       operationId: updateSticky
       summary: Edit, move, or change the kind of a sticky
@@ -362,6 +384,8 @@ paths:
           $ref: "#/components/responses/WriteForbidden"
         "404":
           $ref: "#/components/responses/StickyNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
     delete:
       operationId: deleteSticky
       summary: Delete a sticky
@@ -380,6 +404,8 @@ paths:
           $ref: "#/components/responses/WriteForbidden"
         "404":
           $ref: "#/components/responses/StickyNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/export:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -405,6 +431,8 @@ paths:
           $ref: "#/components/responses/CanvasForbidden"
         "404":
           $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/import:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -432,7 +460,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ImportResult"
         "400":
-          description: The body is not valid JSON, exceeds 5 MiB, or breaks the canvas file format. The error reads `invalid-canvas-file` or `body-too-large`.
+          description: |
+            The body is not JSON, has no `Content-Type: application/json`, breaks the canvas file format, or adds a
+            sticky that the update check refuses (`invalid-canvas-file`). The body exceeds 5 MiB (`body-too-large`).
+            The canvas id in the path is malformed (`invalid-body`).
           content:
             application/json:
               schema:
@@ -443,6 +474,8 @@ paths:
           $ref: "#/components/responses/WriteForbidden"
         "404":
           $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/events:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -455,12 +488,18 @@ paths:
         After the upgrade the server sends one `Snapshot`, then one message per sticky change:
         `StickyAdded`, `StickyUpdated`, or `StickyDeleted`. Each message is a JSON text frame.
         Changes from every writer reach the stream: browsers, REST routes, and Yjs agents.
-        The server answers a WebSocket ping and ignores every other client message.
+        The server answers a JSON text message `{"type":"ping"}` with `{"type":"pong"}`.
+        The `ws` library answers each WebSocket protocol ping frame with a pong frame.
+        The server ignores every other client message.
         An inbound message over 1 MiB closes the socket with code 1009.
-        The server closes the stream with code 4401 when the token expires or is revoked,
-        or when the caller loses the member role.
+        The server closes the stream with code 4401 when the token expires (reason `token-expired`),
+        or when the token is revoked or the caller loses the member role (reason `access-changed`).
+        It closes the stream with code 1001 (reason `server-stop`) when the server stops,
+        and with code 1011 (reason `canvas-unavailable`) when the canvas cannot load.
         A refused upgrade gets an HTTP status with an `Error` body and no upgrade:
-        401 `invalid-token` for a missing or bad token, and 403 `forbidden` for a subject with no role.
+        400 `invalid-body` for a malformed canvas id, 401 `invalid-token` for a missing, bad, or over-long token
+        (more than 8192 characters), 403 `origin` or `forbidden`, 404 `canvas-not-found`, and 500 `server-error`
+        for a store failure.
       security:
         - bearerAuth: []
         - agentToken: []
@@ -479,7 +518,7 @@ paths:
             const: websocket
       responses:
         "101":
-          description: The server switched to the WebSocket protocol. Each frame holds one `EventMessage`.
+          description: The server switched to the WebSocket protocol. Each server text frame holds one `EventMessage`, or a `Pong` that answers a client `Ping`.
           content:
             application/json:
               schema:
@@ -492,6 +531,8 @@ paths:
           $ref: "#/components/responses/CanvasForbidden"
         "404":
           $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
 components:
   securitySchemes:
     bearerAuth:
@@ -524,6 +565,7 @@ components:
       name: stickyId
       in: path
       required: true
+      description: A UUID. The server reads it in lower case.
       schema:
         type: string
         format: uuid
@@ -871,6 +913,23 @@ components:
           format: uuid
         actor:
           $ref: "#/components/schemas/Actor"
+    Ping:
+      description: A client message that asks the stream for a `Pong`. The server ignores every other client message.
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          const: ping
+    Pong:
+      description: The server answer to a `Ping`.
+      type: object
+      required: [type]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          const: pong
     EventMessage:
       oneOf:
         - $ref: "#/components/schemas/Snapshot"
@@ -898,7 +957,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     Forbidden:
-      description: The request came from an origin outside `ALLOWED_ORIGINS`, the caller is not a member, or the caller is not the owner.
+      description: The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), the caller is not a member (`not-member`), or the caller is not the owner (`not-owner`). An agent token holds no member row, so these routes refuse it with `not-member`.
       content:
         application/json:
           schema:
@@ -921,6 +980,15 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    TokenRouteBadRequest:
+      description: |
+        A malformed canvas id or token id, a body that is not JSON, a field outside its limits, or an unknown field
+        (`invalid-body`). A body over 4096 bytes (`body-too-large`). A path segment that is not valid
+        percent-encoding (`invalid-path`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     InvalidToken:
       description: A missing, malformed, forged, expired, or revoked token, or an agent token for another canvas. The error reads `invalid-token`.
       content:
@@ -928,7 +996,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     OwnerOnly:
-      description: The origin is outside `ALLOWED_ORIGINS` (`origin`), the caller is not the owner (`not-owner`), or the caller used an agent token (`human-only`).
+      description: The origin is outside `ALLOWED_ORIGINS` (`origin`), the caller used an agent token (`human-only`), the signed-in caller holds no role on the canvas (`not-member`), or the caller is not the owner (`not-owner`).
       content:
         application/json:
           schema:
@@ -946,13 +1014,22 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     InvalidSticky:
-      description: A body that is not valid JSON, exceeds 4096 bytes, or breaks the sticky schema (ADR-0003, ADR-0020). The error reads `invalid-sticky` or `body-too-large`.
+      description: |
+        A body that is not JSON, has no `Content-Type: application/json`, or breaks the sticky schema (ADR-0003, ADR-0020)
+        (`invalid-sticky`). A body over 4096 bytes (`body-too-large`). A malformed canvas id or sticky id in the
+        path (`invalid-body`).
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
     CanvasNotFound:
       description: The canvas has no owner yet. The error reads `canvas-not-found`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ServerError:
+      description: A store failed. The error reads `server-error`. The server logs the error code, never the message.
       content:
         application/json:
           schema:

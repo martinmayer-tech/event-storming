@@ -2,7 +2,7 @@
 title: "Quirks: Canvas Web"
 summary: "Unusual behaviour in the canvas page and the reasons for it."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Quirks - Canvas Web
 
@@ -39,6 +39,9 @@ version: "0.6.0"
 | Q-25 | The unsynced change count shows in every link state, as "0 unsynced changes" while connected. The status line itself stays exactly "Connected". | The count sits in its own element, so browser tests that wait for the text "Connected" keep working | `src/CanvasPage.tsx` |
 | Q-26 | The unsynced change count counts local Yjs transactions, not stickies. It falls to 0 only when the server acknowledges a sync. | The provider reports only whether unacknowledged updates remain, not which ones | `src/session.ts`, `setUnsynced` |
 | Q-27 | The status line shows "Connected" as soon as the socket opens, before the server authenticates. If the link drops in that gap, a new canvas with no last known role stays pending, with no edit controls. | The link state follows the socket. Access follows the server's answer or a local copy's last known role, and a new canvas has neither. | `src/session.ts`, `linkStatus`, `accessFromLastRole` |
+| Q-28 | The page reads `invalid-update` from `onClose`, not from `onAuthenticationFailed`, and ignores the close code | The server refuses an update with a document close, and the provider rewrites its code to 1000. Only the reason tells it apart. | `src/session.ts`, `onClose` |
+| Q-29 | After `invalid-update` the page keeps the socket and the local copy, but sends no further sync message | A reconnect would send the refused state again, so the session stops until a reload | `src/session.ts`, `stop` |
+| Q-30 | Only the owner sees the **Agents** section, and the panel unmounts it on close | The token routes answer only the owner. Unmounting drops the secret from the page. | `src/SharePanel.tsx`, `AgentsSection` |
 
 ## Effect on change
 

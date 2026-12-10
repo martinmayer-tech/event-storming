@@ -19,6 +19,7 @@ flowchart LR
     E -->|starts and drives| W
     E -->|starts| S
     W -->|local copy| I[(IndexedDB)]
+    A[Agent] -->|REST, event stream, Yjs protocol| S
 ```
 
 ## Edges
@@ -26,11 +27,11 @@ flowchart LR
 | From | To | Kind | Detail |
 |------|----|------|--------|
 | `canvas-web` | `board-model` | import | Calls `addSticky`, `listStickies`, `updateSticky`, `deleteSticky`, `isStickyKind`, `exportCanvas`, `serialiseCanvas`, `parseCanvasJson`, and `importCanvas`. Reads `STICKY_KINDS`, `DEFAULT_STICKY_KIND`, `MAX_STICKY_TEXT_LENGTH`, and the `Sticky`, `StickyKind`, and `StickyPatch` types. |
-| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas id with a bearer token. Calls the sharing API under `/api/v1`. |
+| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas id with a bearer token. Calls the sharing and agent token routes under `/api/v1`. |
 | `canvas-web` | Keycloak | network | Signs the user in with the code flow and PKCE through `oidc-client-ts` |
 | `sync-server` | Keycloak | network | Fetches the key set that checks each token (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page, and takes Node test tokens from the `e2e-cli` client |
-| `sync-server` | `board-model` | package | Declares the package. Only the integration tests import it. |
+| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies`. The REST routes call `parseStickyInput`, `parseStickyPatch`, the sticky operations, and the canvas JSON functions. The event stream calls `listStickies`. |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Loads and stores each canvas, and applies migrations at start-up (ADR-0011) |
 | `e2e` | `sync-server` | network | The seed script, both latency suites, and the restart check open a Hocuspocus provider. The 20-client suite connects through a delay proxy. Playwright starts the server for both suites. |
@@ -38,6 +39,7 @@ flowchart LR
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts a real server with `createSyncServer` and signs tokens with `@event-storming/sync-server/testing` |
 | `e2e` | `sync-server` | package, dev only | The latency tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
 | `canvas-web` | IndexedDB | browser storage | Keeps the local copy of each canvas through `y-indexeddb` (ADR-0017) |
+| Agent | `sync-server` | network | Calls the REST routes, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
 
 No component depends on `canvas-web` or `e2e`. The graph holds no cycles. The dev-only package edges serve tests and never reach a runtime bundle.
 
@@ -46,6 +48,6 @@ No component depends on `canvas-web` or `e2e`. The graph holds no cycles. The de
 | Component | Runtime packages |
 |-----------|------------------|
 | `board-model` | `yjs` |
-| `sync-server` | `@hocuspocus/server`, `@hocuspocus/extension-database`, `pg`, `jose`, `yjs`, `y-protocols`, `tsx` |
+| `sync-server` | `@hocuspocus/server`, `@hocuspocus/extension-database`, `pg`, `jose`, `ws`, `yjs`, `y-protocols`, `tsx` |
 | `canvas-web` | `react`, `react-dom`, `pixi.js`, `@hocuspocus/provider`, `oidc-client-ts`, `yjs`, `y-indexeddb` |
 | `e2e` | `@hocuspocus/provider`, `yjs`, `@playwright/test` (dev), `vitest` (dev) |

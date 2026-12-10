@@ -2,7 +2,7 @@
 title: "Scope: E2E and Performance Suites"
 summary: "What the e2e package covers in this feature."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Scope - E2E and Performance Suites
 
@@ -21,13 +21,14 @@ version: "0.6.0"
 - Checks of the test realm and the Keycloak Compose service, `realm.test.ts`.
 - The delay proxy and the 20-client latency test with its absolute 200 ms gate, `delayProxy.ts` and `scaleLatency.ts` (row 6).
 - Browser tests for a cut link, link states, the local copy, and its clearing, `offline.spec.ts` (row 6).
+- Browser tests for agent tokens, an agent edit over REST, and the `invalid-update` reload prompt, `agents.spec.ts` (row 7).
 
 ## Out of Scope
 
 - Unit tests of `canvas-web` and `board-model`. Those packages hold them.
 - Deployment checks in the Compose stack. The CI job owns them and calls `persist-check.ts`.
 - Storage tests against PostgreSQL. `sync-server` holds them.
-- Token, membership, and API tests with locally signed tokens. `sync-server` holds them.
+- Token, membership, and API tests with locally signed tokens. `sync-server` holds them, including every agent route and error code.
 - A production identity provider. The suites use the test realm only.
 - A MacBook run. The agent runs the GPU suite with software rendering only. The MacBook result stays unverified in this feature.
 

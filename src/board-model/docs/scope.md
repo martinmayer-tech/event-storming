@@ -2,7 +2,7 @@
 title: "Scope: Board Model"
 summary: "What the board model covers in this feature."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Scope - Board Model
 
@@ -15,12 +15,14 @@ version: "0.6.0"
 - `listStickies` with a deterministic order.
 - The canvas JSON format, with export, parse, and merge import (ADR-0012).
 - The documented Yjs merge rules, and a seeded convergence test over 100 fixed seeds (ADR-0018).
+- The shared schema check for a changed sticky, and the REST body parsers (ADR-0020).
 
 ## Out of Scope
 
 - Sticky types, edit, move, and delete (roadmap row 2).
 - Network transport and rendering.
 - Reading or saving a file. `canvas-web` does both.
+- Running the schema check on the network. `sync-server` runs it in its hooks and routes.
 
 ## Deferred
 

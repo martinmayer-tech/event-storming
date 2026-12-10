@@ -7,15 +7,26 @@
 | Method | Path | Component | Description | Auth |
 |--------|------|-----------|-------------|------|
 | GET | `/health` | `sync-server` | Answers 200 with `{"status":"ok"}` while the server runs | none |
-| WebSocket | `/` | `sync-server` | Hocuspocus sync. The document name is the canvas id and must match `^[a-z0-9-]{1,64}$`. A viewer connects read-only. An expired token gets `invalid-token` at once. | bearer token and membership |
+| WebSocket | `/` | `sync-server` | Hocuspocus sync. The document name is the canvas id and must match `^[a-z0-9-]{1,64}$`. A viewer connects read-only. An expired token gets `invalid-token` at once. A refused update closes the document with `invalid-update`. | OIDC token and membership, or agent token |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members, pending invites, and the caller's role | bearer token, any member |
 | PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email as editor or viewer, or changes a member's role | bearer token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | bearer token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes a member and closes their connections | bearer token, owner |
+| GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active agent tokens | OIDC token, owner |
+| POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues an agent token | OIDC token, owner |
+| DELETE | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `sync-server` | Revokes an agent token | OIDC token, owner |
+| GET | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Lists stickies | any token, any role |
+| POST | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Adds a sticky | any token, editor |
+| GET | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Reads one sticky | any token, any role |
+| PATCH | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Edits, moves, or re-kinds a sticky | any token, editor |
+| DELETE | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Deletes a sticky | any token, editor |
+| GET | `/api/v1/canvases/{canvasId}/export` | `sync-server` | Exports the canvas file | any token, any role |
+| POST | `/api/v1/canvases/{canvasId}/import` | `sync-server` | Merges a canvas file | any token, editor |
+| WebSocket | `/api/v1/canvases/{canvasId}/events` | `sync-server` | JSON event stream of sticky changes | any token, any role |
 
-JSON export and import run in the browser and use no endpoint (ADR-0012). The sync server serves the WebSocket and the REST API on port 1234. Docker Compose binds that port to `127.0.0.1` only. Messages over 1 MiB close the WebSocket.
+The browser runs JSON export and import itself (ADR-0012). Agents use the export and import routes. The sync server serves the WebSocket and the REST API on port 1234. Docker Compose binds that port to `127.0.0.1` only. Messages over 1 MiB close the WebSocket.
 
-Every route apart from `/health` needs an access token from the identity provider (ADR-0013). The server refuses a web origin outside `ALLOWED_ORIGINS` (ADR-0015).
+Every route apart from `/health` needs an access token from the identity provider (ADR-0013). The server refuses a web origin outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) explains the agent routes and errors.
 
 ## Versioning Strategy
 
@@ -25,4 +36,4 @@ The REST API carries the `/api/v1` prefix. A breaking change moves to the next p
 
 | Component | OpenAPI Spec |
 |-----------|-------------|
-| `sync-server` | [`src/sync-server/docs/openapi.yaml`](../src/sync-server/docs/openapi.yaml) covers `GET /health` and the sharing API. The WebSocket has no OpenAPI form. |
+| `sync-server` | [`src/sync-server/docs/openapi.yaml`](../src/sync-server/docs/openapi.yaml) covers every HTTP route and the event stream upgrade. The Yjs WebSocket has no OpenAPI form. |

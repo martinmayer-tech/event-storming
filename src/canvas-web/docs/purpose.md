@@ -2,7 +2,7 @@
 title: "Purpose: Canvas Web"
 summary: "Why the canvas page exists and what it does."
 status: "active"
-version: "0.6.0"
+version: "0.7.0"
 ---
 # Purpose - Canvas Web
 
@@ -29,6 +29,8 @@ Canvas Web signs a person in, then renders and edits one canvas in the browser. 
 - Show an access message when the sync server refuses the connection.
 - Show a "View only" badge to a viewer, and offer a viewer no edit, import, or drag (ADR-0014).
 - Show the **Share** panel. The owner invites, withdraws invites, and removes members. Other members see the list (ADR-0015).
+- Show the owner the **Agents** section of the **Share** panel, to issue, list, and revoke agent tokens (ADR-0019).
+- Stop syncing and show a reload prompt when the sync server refuses an update with `invalid-update` (ADR-0020).
 
 ## Not Responsible For
 
