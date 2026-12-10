@@ -85,3 +85,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, primary, medium, 2026-12-10T18:27:22Z)
 - Tests run: REQ-001, REQ-003: src/board-model/test/phases.test.ts, sticky-note.test.ts, schema.test.ts, canvas-json.test.ts (2026-12-10T18:27:22Z)
 - Deviation: U1 adds checkCanvasRoot, skips a write when the phase matches, and keeps PHASE_KINDS in STICKY_KINDS order (2026-12-10T18:27:22Z)
+- Dispatch: batch 2 runs U2 sync-server, U3 canvas-web, and U4 agent-mcp in parallel (2026-12-10T18:27:44Z)
