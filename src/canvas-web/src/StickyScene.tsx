@@ -16,6 +16,7 @@ import {
 } from "./stickyStyles";
 import {
   DEFAULT_VIEWPORT,
+  centreOn,
   panBy,
   visibleRect,
   zoomAt,
@@ -34,6 +35,21 @@ const KIND_LABEL_STYLE = {
   fill: STICKY_TEXT_COLOUR,
 } as const;
 
+/** The text of the marker on a sticky with a technology note. */
+export const NOTE_MARKER_LABEL = "T";
+
+/** The side of the square note marker, in canvas pixels. */
+const NOTE_MARKER_SIZE = 16;
+
+const NOTE_MARKER_FILL = "#ffffff";
+
+const NOTE_MARKER_STYLE = {
+  fontFamily: "system-ui, sans-serif",
+  fontSize: 11,
+  fontWeight: "700",
+  fill: STICKY_TEXT_COLOUR,
+} as const;
+
 const STICKY_TEXT_STYLE = {
   fontFamily: "system-ui, sans-serif",
   fontSize: 14,
@@ -46,7 +62,7 @@ type StickySceneProps = {
   /** Writes the end position of a drag. */
   onMove?: (id: string, position: Point) => void;
   /** Gives the page the view controls once the scene runs, and null when it stops. */
-  onViewReady?: (controls: SceneControls | null) => void;
+  onViewReady?: (controls: SceneNavigation | null) => void;
   /** Reports the scale at the start and after each change. */
   onScaleChange?: (scale: number) => void;
 };
@@ -57,6 +73,12 @@ export type SceneControls = {
   zoomBy: (factor: number) => void;
   /** Sets the view to DEFAULT_VIEWPORT. */
   reset: () => void;
+};
+
+/** The zoom controls plus the move to one sticky, which the pain points panel uses. */
+export type SceneNavigation = SceneControls & {
+  /** Centres the view on the centre of a drawn sticky at the current zoom. */
+  centreOnSticky: (id: string) => void;
 };
 
 /** The wheel zoom rate for each unit of deltaY. */
@@ -78,6 +100,10 @@ type StickyNode = {
   shape: Graphics;
   kindLabel: Text;
   label: Text;
+  /** The "T" tag that marks a sticky with a technology note. */
+  noteMarker: Container;
+  /** Whether the sticky holds a note. The marker shows only with the labels. */
+  hasNote: boolean;
   style: StickyStyle;
   /** The width and height of the shape box, kept for culling. */
   box: { width: number; height: number };
@@ -123,6 +149,39 @@ function labelArea(style: StickyStyle): { x: number; y: number; width: number } 
   };
 }
 
+/**
+ * The rectangle of the note marker in the node's own pixels.
+ * It sits in the top-right corner of the upright label area, inside the shape.
+ */
+export function noteMarkerRect(style: StickyStyle): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
+  const area = labelArea(style);
+  return {
+    x: area.x + area.width - NOTE_MARKER_SIZE,
+    y: area.y,
+    width: NOTE_MARKER_SIZE,
+    height: NOTE_MARKER_SIZE,
+  };
+}
+
+/** Draws the "T" tag. Its text is fixed, so a note never reaches the scene. */
+function createNoteMarker(): Container {
+  const marker = new Container();
+  const tag = new Graphics()
+    .rect(0, 0, NOTE_MARKER_SIZE, NOTE_MARKER_SIZE)
+    .fill(NOTE_MARKER_FILL)
+    .stroke(STICKY_OUTLINE);
+  const letter = new Text({ text: NOTE_MARKER_LABEL, style: NOTE_MARKER_STYLE });
+  letter.anchor.set(0.5);
+  letter.position.set(NOTE_MARKER_SIZE / 2, NOTE_MARKER_SIZE / 2);
+  marker.addChild(tag, letter);
+  return marker;
+}
+
 /** Fills the shape inside its bounding box and places the labels upright. */
 function applyStyle(entry: StickyNode, style: StickyStyle): void {
   const { shape, kindLabel, label } = entry;
@@ -142,6 +201,8 @@ function applyStyle(entry: StickyNode, style: StickyStyle): void {
   kindLabel.position.set(area.x, area.y);
   label.position.set(area.x, area.y + KIND_LABEL_HEIGHT);
   label.style.wordWrapWidth = area.width;
+  const marker = noteMarkerRect(style);
+  entry.noteMarker.position.set(marker.x, marker.y);
   entry.style = style;
 }
 
@@ -157,13 +218,16 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
     shape: new Graphics(),
     kindLabel: new Text({ text: "", style: KIND_LABEL_STYLE }),
     label: new Text({ text: sticky.text, style: STICKY_TEXT_STYLE }),
+    noteMarker: createNoteMarker(),
+    hasNote: sticky.note !== undefined,
     style: styleForKind(sticky.kind),
     box: { width: 0, height: 0 },
   };
   applyStyle(entry, entry.style);
   entry.kindLabel.visible = scene.labelsOn;
   entry.label.visible = scene.labelsOn;
-  entry.node.addChild(entry.shape, entry.kindLabel, entry.label);
+  entry.noteMarker.visible = scene.labelsOn && entry.hasNote;
+  entry.node.addChild(entry.shape, entry.kindLabel, entry.label, entry.noteMarker);
   entry.node.on("pointerdown", (event: FederatedPointerEvent) => {
     if (event.button !== 0) {
       return;
@@ -182,7 +246,12 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
 }
 
 /** Updates a drawn sticky. A sticky under drag keeps its local position. */
-function updateSticky(entry: StickyNode, sticky: Sticky, dragged: boolean): void {
+function updateSticky(
+  entry: StickyNode,
+  sticky: Sticky,
+  dragged: boolean,
+  labelsOn: boolean,
+): void {
   if (!dragged) {
     entry.node.position.set(sticky.x, sticky.y);
   }
@@ -193,6 +262,8 @@ function updateSticky(entry: StickyNode, sticky: Sticky, dragged: boolean): void
   if (entry.label.text !== sticky.text) {
     entry.label.text = sticky.text;
   }
+  entry.hasNote = sticky.note !== undefined;
+  entry.noteMarker.visible = labelsOn && entry.hasNote;
 }
 
 /** Adds, updates and removes nodes so the layer matches the stickies. */
@@ -203,7 +274,7 @@ function syncScene(scene: Scene, stickies: Sticky[]): void {
     seen.add(sticky.id);
     let entry = nodes.get(sticky.id);
     if (entry) {
-      updateSticky(entry, sticky, drag.activeId() === sticky.id);
+      updateSticky(entry, sticky, drag.activeId() === sticky.id, scene.labelsOn);
     } else {
       entry = drawSticky(sticky, scene);
       nodes.set(sticky.id, entry);
@@ -239,9 +310,10 @@ function updateLabels(scene: Scene): void {
     return;
   }
   scene.labelsOn = on;
-  for (const { kindLabel, label } of scene.nodes.values()) {
+  for (const { kindLabel, label, noteMarker, hasNote } of scene.nodes.values()) {
     kindLabel.visible = on;
     label.visible = on;
+    noteMarker.visible = on && hasNote;
   }
 }
 
@@ -259,7 +331,7 @@ function setView(scene: Scene, next: Viewport): void {
 }
 
 /** The view controls for the page buttons. */
-function createControls(scene: Scene): SceneControls {
+function createControls(scene: Scene): SceneNavigation {
   return {
     zoomBy(factor) {
       const centre = { x: scene.app.screen.width / 2, y: scene.app.screen.height / 2 };
@@ -267,6 +339,18 @@ function createControls(scene: Scene): SceneControls {
     },
     reset() {
       setView(scene, DEFAULT_VIEWPORT);
+    },
+    centreOnSticky(id) {
+      const entry = scene.nodes.get(id);
+      if (!entry) {
+        return;
+      }
+      const centre = {
+        x: entry.node.x + entry.box.width / 2,
+        y: entry.node.y + entry.box.height / 2,
+      };
+      const { width, height } = scene.app.screen;
+      setView(scene, centreOn(scene.view, centre, width, height));
     },
   };
 }

@@ -1,14 +1,19 @@
-import { STICKY_KINDS } from "@event-storming/board-model";
+import type { StickyKind } from "@event-storming/board-model";
 import { STICKY_STYLES } from "./stickyStyles";
 
 /** Swatches draw at one tenth of the sticky size. */
 const SWATCH_SCALE = 0.1;
 
-/** Names each sticky kind with a swatch of its colour and shape. */
-export function KindLegend() {
+type KindLegendProps = {
+  /** The kinds of the current phase, in STICKY_KINDS order. */
+  kinds: readonly StickyKind[];
+};
+
+/** Names each offered sticky kind with a swatch of its colour and shape. */
+export function KindLegend({ kinds }: KindLegendProps) {
   return (
     <ul aria-label="Legend" className="kind-legend">
-      {STICKY_KINDS.map((kind) => {
+      {kinds.map((kind) => {
         const style = STICKY_STYLES[kind];
         return (
           <li key={kind}>

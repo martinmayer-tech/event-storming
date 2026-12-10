@@ -5,6 +5,7 @@ import {
   MAX_OFFSET,
   MAX_SCALE,
   MIN_SCALE,
+  centreOn,
   panBy,
   screenToWorld,
   visibleRect,
@@ -92,5 +93,31 @@ describe("REQ-001 viewport model", () => {
     expect(end).toEqual({ x: 200, y: 100 });
     drag.end(end);
     expect(commits).toEqual([{ id: "s1", position: { x: 200, y: 100 } }]);
+  });
+});
+
+describe("0000010 REQ-002 centreOn", () => {
+  it("AC-2: puts a canvas point at the centre of the screen at the current zoom", () => {
+    const view: Viewport = { x: 30, y: -40, scale: 2 };
+    const next = centreOn(view, { x: 500, y: 250 }, 800, 600);
+    expect(next.scale).toBe(2);
+    expect(worldToScreen(next, { x: 500, y: 250 })).toEqual({ x: 400, y: 300 });
+    expect(next).toEqual({ x: -600, y: -200, scale: 2 });
+    expect(view).toEqual({ x: 30, y: -40, scale: 2 });
+  });
+
+  it("AC-2: the centred point falls inside the visible rectangle", () => {
+    const next = centreOn(DEFAULT_VIEWPORT, { x: 5000, y: -3000 }, 800, 600);
+    const rect = visibleRect(next, 800, 600);
+    expect(rect).toEqual({ x: 4600, y: -3300, width: 800, height: 600 });
+  });
+
+  it("clamps the offset and throws a RangeError for non-finite input", () => {
+    const far = centreOn(DEFAULT_VIEWPORT, { x: 1e300, y: -1e300 }, 800, 600);
+    expect(far.x).toBe(-MAX_OFFSET);
+    expect(far.y).toBe(MAX_OFFSET);
+    expect(() => centreOn(DEFAULT_VIEWPORT, { x: NaN, y: 0 }, 800, 600)).toThrow(RangeError);
+    expect(() => centreOn(DEFAULT_VIEWPORT, { x: 0, y: 0 }, Infinity, 600)).toThrow(RangeError);
+    expect(() => centreOn({ x: 0, y: 0, scale: NaN }, { x: 0, y: 0 }, 800, 600)).toThrow(RangeError);
   });
 });

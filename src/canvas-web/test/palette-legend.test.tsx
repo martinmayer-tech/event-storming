@@ -1,4 +1,4 @@
-import { listStickies } from "@event-storming/board-model";
+import { listStickies, setPhase } from "@event-storming/board-model";
 import {
   act,
   cleanup,
@@ -31,6 +31,8 @@ const LEGEND_NAMES = [
 
 function createSession(): CanvasSession {
   const doc = new Y.Doc();
+  // Software Design offers all eight kinds (0000010 ADR-0024).
+  setPhase(doc, "software-design");
   return {
     doc,
     status: "connected",

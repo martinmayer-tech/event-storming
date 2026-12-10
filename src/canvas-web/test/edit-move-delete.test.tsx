@@ -3,6 +3,7 @@ import {
   addSticky,
   deleteSticky,
   listStickies,
+  setPhase,
   updateSticky,
   type Sticky,
 } from "@event-storming/board-model";
@@ -102,6 +103,10 @@ describe("req-003-edit-move-delete", () => {
 
   it("AC-1: Save writes text, kind, and position", () => {
     const { session } = renderWith({ text: "Order placed", x: 40, y: 40 });
+    // Software Design offers policy in the kind select (0000010 ADR-0024).
+    act(() => {
+      setPhase(session.doc, "software-design");
+    });
     const editButton = screen.getByRole("button", {
       name: "Edit Domain event: Order placed",
     });
