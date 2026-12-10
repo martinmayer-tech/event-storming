@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
 feature: "0000009-presence-history"
-version: "0.7.0"
+version: "0.11.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
