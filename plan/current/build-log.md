@@ -77,3 +77,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-10T22:40:12Z)
 - Done: U1 (code, inline, none, 2026-12-10T22:40:12Z)
 - Tests run: REQ-001: canvas-api, agent-api, and api tests, 53 passed, 4 skipped (PostgreSQL). The bad-bodies test now pads past 8,192 bytes (2026-12-10T22:40:12Z)
+- RED: U2 (2026-12-10T22:40:23Z)
+- GREEN: U2 (2026-12-10T22:40:56Z)
+- Done: U2 (content, inline, none, 2026-12-10T22:40:56Z)
