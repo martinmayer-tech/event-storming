@@ -72,14 +72,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T19:25:40Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T19:55:15Z` |
+| Wall clock | `29` |
+| Wall clock (s) | `1775` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `5` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - Dispatch: batch 1 runs U2 panel focus and U3 kind outlines in parallel (2026-12-10T19:25:40Z)
 - RED: U3 (2026-12-10T19:26:42Z)
@@ -113,3 +113,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U4 (code, primary, high, 2026-12-10T19:51:18Z)
 - Tests run: REQ-005, REQ-002: e2e a11y and keyboard specs, whole e2e suite 32 passed, nudge p95 44.6 ms (2026-12-10T19:51:18Z)
 - Deviation: U4 marked RED on a missing axe package, because U1 to U3 had landed before the specs ran (2026-12-10T19:51:18Z)
+- Tests run: full suite: 823 passed, 0 failed, 1 skipped, in a clean clone (2026-12-10T19:55:15Z)
+- Complete: P2 (2026-12-10T19:55:15Z)
