@@ -90,3 +90,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Requirement change: cosmetic: design Component Paths gains eslint.config.js, so local lint skips the .perf-base checkout. Found in P2, no re-run (2026-12-10T22:01:15Z)
 - Tests run: full suite: 772 passed, 0 failed, 62 skipped. Lint and type checks pass with .perf-base ignored by ESLint (2026-12-10T22:01:32Z)
 - Complete: P2 (2026-12-10T22:01:32Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T22:01:37Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
