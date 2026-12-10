@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Agent MCP Server"
-summary: "The process, environment, MCP tool, error, change feed, and log interfaces of the agent MCP server."
+summary: "The process, environment, MCP tool, phase tool, error, change feed, and log interfaces of the agent MCP server."
 status: "active"
 version: "0.9.0"
 ---
@@ -35,21 +35,27 @@ A failure message reads `{variable} is missing` or `{variable} is invalid`. It n
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
-| `list_stickies` | none | `{ stickies }` | `GET /api/v1/canvases/{canvasId}/stickies` |
+| `list_stickies` | `{ kind? }` | `{ stickies }`, of that kind only when `kind` is given | `GET /api/v1/canvases/{canvasId}/stickies`, with `?kind=` when given |
 | `get_sticky` | `{ id }` | the sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
-| `add_sticky` | `{ text, kind?, x, y }` | the stored sticky | `POST /api/v1/canvases/{canvasId}/stickies` |
-| `update_sticky` | `{ id, text?, kind?, x?, y? }`, at least one of the four | the sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `add_sticky` | `{ text, kind?, note?, x, y }` | the stored sticky | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `update_sticky` | `{ id, text?, kind?, note?, x?, y? }`, at least one of the five. A `note` of "" clears it. | the sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `delete_sticky` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
-| `export_canvas` | none | the canvas file | `GET /api/v1/canvases/{canvasId}/export` |
-| `import_canvas` | `{ file }`, a JSON object of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
+| `export_canvas` | none | the version 2 canvas file, with the phase and each note | `GET /api/v1/canvases/{canvasId}/export` |
+| `import_canvas` | `{ file }`, a version 1 or 2 file of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
 | `get_changes` | `{ after?, waitMs? }` | `{ events, cursor, gap }` | none, the change buffer |
 | `list_presence` | none | `{ actors }`, each with `kind`, `id`, `name`, and `lastSeenAt` | `GET /api/v1/canvases/{canvasId}/presence` |
 | `get_history` | `{ before?, limit? }` | `{ entries, next }`, newest first | `GET /api/v1/canvases/{canvasId}/history` |
+| `get_phase` | none | `{ phase }` | `GET /api/v1/canvases/{canvasId}/phase` |
+| `set_phase` | `{ phase }` | `{ phase }` after the change | `PUT /api/v1/canvases/{canvasId}/phase` |
+
+The server registers 12 tools.
 
 Input schemas in `src/schemas.ts`:
 
 - `id` matches the UUID pattern, case-insensitive.
 - `text` holds 0 to `MAX_STICKY_TEXT_LENGTH` (500) characters.
+- `note` holds 0 to `MAX_STICKY_NOTE_LENGTH` (500) characters. The SDK refuses a longer note and never cuts it.
+- `phase` is one of `PHASES` from `board-model`.
 - `kind` is one of `STICKY_KINDS` from `board-model`.
 - `x` and `y` are finite numbers.
 - `after` is an integer of 0 or more. `waitMs` is an integer from 0 to 30,000.
@@ -60,6 +66,13 @@ Input schemas in `src/tools/activity.ts` (ADR-0023):
 - `get_history` sends only the fields the agent gave. Pass `next` as `before` to read the older page.
 - Both tools carry `readOnlyHint: true`. Their descriptions mark actor names and excerpts as untrusted data.
 - A `list_presence` call counts the agent as present on the canvas for 60 s.
+
+Phase tools in `src/tools/phase.ts` (ADR-0024):
+
+- `get_phase` carries `readOnlyHint: true`. A canvas with no stored phase reads `big-picture`.
+- `set_phase` carries `destructiveHint: false` and `idempotentHint: true`. A viewer token gets `403 read-only`.
+- The phase guides the palette and legend only. No tool refuses a sticky kind because of it.
+- The sticky and canvas file tools mark sticky text and notes as untrusted data.
 
 A success result holds `structuredContent` with the JSON object and one text item with the same JSON.
 
@@ -116,8 +129,10 @@ Each stderr line holds `time`, `event`, and `canvas`.
 | Export | File | Use |
 |--------|------|-----|
 | `parseConfig`, `ConfigError`, `DEFAULT_URL` | `src/config.ts` | Reads the three variables |
-| `createApiClient`, `ApiError` | `src/apiClient.ts` | Calls `/api/v1/canvases/{canvas}` routes with the bearer token |
+| `createApiClient`, `ApiError`, `HttpMethod` | `src/apiClient.ts` | Calls `/api/v1/canvases/{canvas}` routes with the bearer token. `HttpMethod` holds `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`. |
 | `createStderrLogger` | `src/log.ts` | Writes JSON log lines to stderr |
 | `createChangeFeed`, `eventStreamUrl` | `src/changeFeed.ts` | The change buffer behind `get_changes` |
 | `registerActivityTools`, `MAX_HISTORY_LIMIT` | `src/tools/activity.ts` | Registers `list_presence` and `get_history`, and the history page cap of 100 |
+| `registerPhaseTools` | `src/tools/phase.ts` | Registers `get_phase` and `set_phase` |
+| `stickyNoteSchema`, `phaseSchema` | `src/schemas.ts` | The note and phase input schemas |
 | `createMcpServer` | `src/server.ts` | Builds the server with every tool. `close()` runs each disposer, then closes the server. |

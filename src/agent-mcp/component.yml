@@ -5,7 +5,7 @@ version: "0.9.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
-summary: "Serves MCP tools over stdio that let an agent read, write, and follow one canvas, and read its presence and history, through the agent API."
+summary: "Serves MCP tools over stdio that let an agent read, write, and follow one canvas, read and set its phase, and read its presence and history, through the agent API."
 systemContext: "An MCP host starts it as a child process. It calls the sync-server /api/v1 routes and event stream with one token for one canvas."
 
 responsibilities:
@@ -17,6 +17,7 @@ responsibilities:
   - "Return the API JSON as structured content, and each API error as {status} {error code}"
   - "Hold the event stream open, buffer at most 1,000 events, and serve them through get_changes (ADR-0022)"
   - "Serve list_presence and get_history over the presence and history routes, as read-only tools with the untrusted note (ADR-0023)"
+  - "Serve get_phase and set_phase over the phase route, and pass the note and kind inputs to the sticky routes (ADR-0024)"
   - "Log to stderr only, with no token"
 
 exceptions:
@@ -52,7 +53,7 @@ contract:
   inputs:
     - name: "MCP tools over stdio"
       type: "event"
-      description: "JSON-RPC on stdin. Tools list_stickies, get_sticky, add_sticky, update_sticky, delete_sticky, export_canvas, import_canvas, get_changes, list_presence, and get_history. Inputs hold text of 0 to 500 characters, finite x and y, and one of the 8 kinds. get_history takes before of 1 to 19 digits and limit of 1 to 100."
+      description: "JSON-RPC on stdin. Tools list_stickies, get_sticky, add_sticky, update_sticky, delete_sticky, export_canvas, import_canvas, get_changes, list_presence, get_history, get_phase, and set_phase. Inputs hold text of 0 to 500 characters, a note of 0 to 500 characters, finite x and y, and one of the 8 kinds. list_stickies takes an optional kind. set_phase takes one of the 3 phases. An update_sticky note of an empty string clears the note. get_history takes before of 1 to 19 digits and limit of 1 to 100."
     - name: "Environment"
       type: "event"
       description: "EVENT_STORMING_URL (default http://localhost:1234), EVENT_STORMING_CANVAS (^[a-z0-9-]{1,64}$, required), and EVENT_STORMING_TOKEN (required)."
@@ -62,10 +63,10 @@ contract:
   outputs:
     - name: "MCP tool results"
       type: "event"
-      description: "JSON-RPC on stdout. Structured content with the API JSON plus a text copy. A failed call sets isError with the text {status} {error code}, such as 403 read-only. get_changes returns {events, cursor, gap}. list_presence returns {actors}, and get_history {entries, next}."
+      description: "JSON-RPC on stdout. Structured content with the API JSON plus a text copy. A failed call sets isError with the text {status} {error code}, such as 403 read-only. get_changes returns {events, cursor, gap}. list_presence returns {actors}, get_history {entries, next}, and get_phase and set_phase {phase}."
     - name: "Sync-server /api/v1 calls"
       type: "http"
-      description: "Calls the sticky, export, import, presence, and history routes of src/sync-server/docs/openapi.yaml with the token in the Authorization header."
+      description: "Calls the sticky, phase, export, import, presence, and history routes of src/sync-server/docs/openapi.yaml with the token in the Authorization header."
     - name: "Process log"
       type: "event"
       description: "Lines on stderr that name the canvas and the error code. Lines never hold the token or sticky text."
@@ -86,6 +87,7 @@ scope:
   inScope:
     - "A stdio MCP server with tools for every sticky action, canvas export and import, and a change feed"
     - "Read-only presence and history tools (ADR-0023)"
+    - "Phase tools, the note input, and the kind filter (ADR-0024)"
     - "Configuration through three environment variables, one canvas per process"
     - "Tool errors that carry the API error code"
     - "The bin event-storming-mcp and the setup page docs/agent-mcp.md"
@@ -113,7 +115,7 @@ risk:
 
 quality:
   testCoverage:
-    unit: 50
+    unit: 54
     integration: 20
     e2e: 1
   techDebt: []
@@ -133,7 +135,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-10T04:30:00Z"
-  updatedAt: "2026-12-10T05:50:00Z"
+  updatedAt: "2026-12-10T18:40:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

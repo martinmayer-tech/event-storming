@@ -22,15 +22,16 @@ version: "0.7.0"
 | `src/sync-server/test/offline.test.ts` | 3 | Nothing. A TCP relay in the test cuts and restores the link between providers and the server. |
 | `src/sync-server/test/agent-tokens.test.ts` | 29 | 12 run on the memory store or need nothing. 17 run on PostgreSQL, and 1 of them skips by design. |
 | `src/sync-server/test/agent-api.test.ts` | 20 | 18 run on the memory store. 2 run on PostgreSQL. |
-| `src/sync-server/test/update-check.test.ts` | 26 | 15 need nothing. 11 run on PostgreSQL. |
+| `src/sync-server/test/update-check.test.ts` | 33 | 22 need nothing. 11 run on PostgreSQL. |
 | `src/sync-server/test/canvas-api.test.ts` | 17 | 16 run on the memory store. 1 runs on PostgreSQL. |
-| `src/sync-server/test/events.test.ts` | 17 | Nothing. Each test opens streams with `ws`. |
-| `src/sync-server/test/presence.test.ts` | 15 | Nothing. 8 test the registry and the names with fake timers. 7 start a server. |
+| `src/sync-server/test/events.test.ts` | 18 | Nothing. Each test opens streams with `ws`. |
+| `src/sync-server/test/presence.test.ts` | 16 | Nothing. 9 test the registry and the names with fake timers. 7 start a server. |
 | `src/sync-server/test/history.test.ts` | 15 | Nothing. The recorder runs on Yjs documents and the memory store. |
 | `src/sync-server/test/history-store.test.ts` | 4 | PostgreSQL |
 | `src/sync-server/test/history-wiring.test.ts` | 4 | 3 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/presence-history-api.test.ts` | 3 | Nothing |
-| Total | 251 | 62 need PostgreSQL |
+| `src/sync-server/test/phase-notes-api.test.ts` | 7 | Nothing. Each test runs on the memory store. |
+| Total | 266 | 62 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -42,11 +43,11 @@ version: "0.7.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 52 |
-| Integration | 199 |
-| End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. |
+| Unit | 53 |
+| Integration | 213 |
+| End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. |
 
-The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 8 name and registry cases and the 15 history recorder cases.
+The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases and the 15 history recorder cases.
 
 ## Cases
 
@@ -116,6 +117,13 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 | REQ-004 AC-1 (0000009) | integration | A new canvas returns an empty history and lists the lone caller as present |
 | REQ-004 AC-2 (0000009) | integration | Paging walks 120 entries in pages of 50, 50, and 20 with no repeat. A bad `before` or `limit` gets `invalid-query`. |
 | REQ-004 AC-3 (0000009) | integration | Both routes match the access checks of the sticky routes and never send an email |
+| REQ-001 AC-3, REQ-003 AC-2 (0000010) | integration | Over Yjs, the phase "storming", a `colour` key in the `canvas` root, a new root `notes`, list content in `canvas`, a 501-character note, and a number note get `invalid-update`. The peer stays unchanged. Phase `software-design` and a 500-character note pass. |
+| REQ-004 AC-1 (0000010) | integration | An editor agent reads `big-picture`, sets `process-modelling`, and a browser sees it. A viewer gets `read-only`. The phase routes give the 401, 403, and 404 answers of `GET /stickies`. Bad `PUT` bodies get `invalid-body`. |
+| REQ-001 AC-2 (0000010) | integration | A phase change reaches another browser with p95 below 200 ms over 50 changes |
+| REQ-004 AC-2 (0000010) | integration | `kind=hotspot` lists only hotspots. A bad or repeated `kind` gets `invalid-query`. |
+| REQ-004 AC-3 (0000010) | integration | A `POST` note shows in the answer, a `PATCH` of "" clears it, and bad notes get `invalid-sticky` |
+| REQ-003 AC-3 (0000010) | integration | Export writes version 2 with the phase and notes, and import restores both |
+| REQ-004 events (0000010) | integration | A note-only `PATCH` sends `sticky.updated` with `changes: { note }` on the event stream |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps
@@ -128,3 +136,4 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 - No test covers `api-error` or `auth-error`.
 - No test covers a slow event stream reader or a store failure on the canvas routes.
 - No test covers `history-push-failed`, or a store failure on `GET /history`.
+- No test covers a phase change on the event stream. The design defers phase events, so readers call `GET /phase`.

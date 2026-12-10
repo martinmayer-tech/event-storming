@@ -26,6 +26,9 @@ responsibilities:
   - "Stop syncing and show a reload prompt after an invalid-update close (ADR-0020)"
   - "Show the People on this canvas list from the presence push, with an Agent badge on each agent (ADR-0023)"
   - "Show the History panel from GET /history and the history push, with Load older paging (ADR-0023)"
+  - "Show the Phase select, and offer the kinds of the phase in the palette, the legend, and the edit form (ADR-0024)"
+  - "Show the Pain points panel of hotspots, and centre the view on the chosen one (ADR-0024)"
+  - "Edit the technology note of a sticky, list it as text, and mark the sticky with a T tag (ADR-0024)"
 
 exceptions:
   - "Owning canonical canvas data"
@@ -80,13 +83,13 @@ contract:
   outputs:
     - name: "Canvas page"
       type: "http"
-      description: "HTML page on port 5173 with PixiJS scene, drag, pan and wheel zoom, a Zoom group with Zoom out, Zoom in, Reset view, and a Zoom level readout, Sticky kind palette, Legend, Stickies list with Edit and Delete buttons, Edit sticky form, Sticky text box, Add sticky button, a Canvas file group with Export JSON and Import JSON buttons and a status or alert line, the link state Connected, Reconnecting, or Offline, an unsynced change count such as 1 unsynced change, a People on this canvas list, and a History button that opens the History panel."
+      description: "HTML page on port 5173 with PixiJS scene, drag, pan and wheel zoom, a Zoom group with Zoom out, Zoom in, Reset view, and a Zoom level readout, a Phase select, a Pain points button and panel, Sticky kind palette and Legend for the current phase, Stickies list with Edit and Delete buttons and a Technology note line, Edit sticky form with a Technology note field, Sticky text box, Add sticky button, a Canvas file group with Export JSON and Import JSON buttons and a status or alert line, the link state Connected, Reconnecting, or Offline, an unsynced change count such as 1 unsynced change, a People on this canvas list, and a History button that opens the History panel."
     - name: "{canvasId}.json download"
       type: "http"
       description: "Browser download of the canvas JSON file after a click on Export JSON. Built in the browser. The server gains no endpoint."
     - name: "Hocuspocus WebSocket"
       type: "http"
-      description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234, on an explicit HocuspocusProviderWebsocket with maxDelay 5,000 ms and messageReconnectTimeout 10,000 ms. Sends a token with at least 30 s left on each connect, and an awareness heartbeat every 4 s while connected. Sends sticky adds, edits, moves, and deletes made through board-model. A drag sends one write, on pointer up."
+      description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234, on an explicit HocuspocusProviderWebsocket with maxDelay 5,000 ms and messageReconnectTimeout 10,000 ms. Sends a token with at least 30 s left on each connect, and an awareness heartbeat every 4 s while connected. Sends sticky adds, edits, notes, moves, and deletes, and phase changes, made through board-model. A drag sends one write, on pointer up."
     - name: "Sharing API calls"
       type: "http"
       description: "GET members, PUT and DELETE invites, DELETE members, and GET, POST, and DELETE agent-tokens under VITE_API_URL/api/v1, with a bearer token."
@@ -131,6 +134,7 @@ scope:
     - "The Agents section of the Share panel for the owner (ADR-0019)"
     - "The final invalid-update refusal and its reload prompt (ADR-0020)"
     - "The presence list and the History panel (ADR-0023)"
+    - "The Phase select, the phase-guided palette and legend, the Pain points panel, and technology notes (ADR-0024)"
   outOfScope:
     - "Shared or saved view, and a minimap (ADR-0008)"
     - "The MCP server (roadmap row 0000008)"
@@ -164,9 +168,9 @@ risk:
 
 quality:
   testCoverage:
-    unit: 150
+    unit: 172
     integration: 4
-    e2e: 27
+    e2e: 28
   techDebt: []
   quirks:
     - "Q-1: the scene stays empty when PixiJS fails, the zoom buttons stay disabled, and the DOM list remains"
@@ -198,6 +202,8 @@ quality:
     - "Q-27: Connected shows once the socket opens, before authentication, so a new canvas cut off in that gap stays pending with no edits"
     - "Q-28: the page reads invalid-update from onClose and ignores the close code, which the provider rewrites to 1000"
     - "Q-29: after invalid-update the page keeps the socket and the local copy but sends no further sync message"
+    - "Q-30: the phase guides the palette and legend only, so a sticky of a kind outside the phase still renders and keeps its kind on save"
+    - "Q-31: the T note marker hides with the labels below 50% zoom"
     - "Q-30: only the owner sees the Agents section, and the panel unmounts it on close, which drops the secret"
 
 pipeline:
@@ -207,7 +213,7 @@ pipeline:
 
 metadata:
   createdAt: "2026-12-09T01:44:03Z"
-  updatedAt: "2026-12-10T05:50:00Z"
+  updatedAt: "2026-12-10T18:40:00Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-implement"

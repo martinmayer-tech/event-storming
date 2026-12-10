@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Sync Server"
-summary: "The network, sharing API, agent API, event stream, presence, history, update check, and module interfaces of the sync server."
+summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, update check, and module interfaces of the sync server."
 status: "active"
 version: "0.7.0"
 ---
@@ -18,7 +18,7 @@ version: "0.7.0"
 | WebSocket upgrade | Hocuspocus protocol on `/`. The document name is the canvas id. The provider sends an access token or an agent token as its `token`. |
 | Event stream | JSON WebSocket at `/api/v1/canvases/{canvasId}/events`, served by `ws`. See "Event stream" below. |
 | Sharing API | REST under `/api/v1` on the same port. See "Sharing API" below and `openapi.yaml`. |
-| Agent API | Agent token, sticky, export, and import routes under `/api/v1`. See "Agent tokens" and "Canvas routes" below, `openapi.yaml`, and `docs/agent-api.md`. |
+| Agent API | Agent token, sticky, phase, export, and import routes under `/api/v1`. See "Agent tokens" and "Canvas routes" below, `openapi.yaml`, and `docs/agent-api.md`. |
 | Presence and history | `GET /presence` and `GET /history` under each canvas, and stateless pushes over the Yjs WebSocket. See "Presence and history" below. |
 | Port | `PORT` environment variable, default 1234 |
 | Bind address | `0.0.0.0` from `src/main.ts`. `127.0.0.1` by default from `createSyncServer`. |
@@ -140,13 +140,15 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 
 | Method and path | Who | Success |
 |-----------------|-----|---------|
-| `GET /api/v1/canvases/{canvasId}/stickies` | Any member or token | 200 with every sticky in `listStickies` order |
+| `GET /api/v1/canvases/{canvasId}/stickies` | Any member or token | 200 with every sticky in `listStickies` order. An optional `kind` keeps the stickies of that kind only. |
 | `POST /api/v1/canvases/{canvasId}/stickies` | Owner, editor, editor token | 201 with the sticky |
 | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Any member or token | 200 with the sticky |
 | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 200 with the sticky after the edit |
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 204 |
-| `GET /api/v1/canvases/{canvasId}/export` | Any member or token | 200 with the version 1 canvas file |
+| `GET /api/v1/canvases/{canvasId}/export` | Any member or token | 200 with the version 2 canvas file |
 | `POST /api/v1/canvases/{canvasId}/import` | Owner, editor, editor token | 200 with `{"imported", "skipped"}` |
+| `GET /api/v1/canvases/{canvasId}/phase` | Any member or token | 200 with `{"phase"}` |
+| `PUT /api/v1/canvases/{canvasId}/phase` | Owner, editor, editor token | 200 with `{"phase"}` after the change |
 | `GET /api/v1/canvases/{canvasId}/presence` | Any member or token | 200 with `{"actors"}` |
 | `GET /api/v1/canvases/{canvasId}/history` | Any member or token | 200 with `{"entries", "next"}` |
 
@@ -155,10 +157,15 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 - The transaction origin carries a `RestContext` with the actor, so the event stream names the writer.
 - REST writes share one Yjs client id per server.
 - A sticky body holds at most 4,096 bytes. An import body holds at most 5 MiB.
+- A sticky body may hold `note`, at most 500 characters. A patch `note` of "" clears it. A sticky answer holds `note` only when the sticky has one.
+- `kind` takes one of `STICKY_KINDS`. A bad or repeated `kind` gets 400 `invalid-query`.
+- `PUT /phase` takes `{"phase"}` with no other key, at most 4,096 bytes. An unknown phase, an extra key, or bad JSON gets 400 `invalid-body`.
+- The phase routes write the `canvas` root through `setPhase` (ADR-0024). A matching phase writes nothing. No route refuses a sticky kind because of the phase.
+- An import of a file that names a `phase` sets the canvas phase.
 
 | Status | Codes |
 |--------|-------|
-| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-sticky`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history only) |
+| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-sticky`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history and the `kind` filter) |
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
 | 404 | `canvas-not-found`, `sticky-not-found` |
@@ -173,6 +180,8 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 - The token comes from the `Authorization: Bearer` header, or else from `?token=`. A token over 8,192 characters fails.
 - The server checks the origin, the canvas id, the token, the canvas, and then the role. A refusal answers a plain HTTP status with `{"error": code}`: 400 `invalid-body`, 401 `invalid-token`, 403 `origin` or `forbidden`, 404 `canvas-not-found`, or 500 `server-error`.
 - The first message is `{"type": "snapshot", "stickies": [...]}`. Later messages are `sticky.added`, `sticky.updated` with the edited fields under `changes`, and `sticky.deleted`. Each carries `stickyId` and `actor: {kind, id}`.
+- The snapshot and `sticky.added` carry a sticky `note` when it has one. `changes` names `text`, `kind`, `note`, `x`, and `y`. A phase change sends no message. The design defers it.
+- A phase change sends no message. A reader calls `GET /phase` instead.
 - One direct connection per canvas keeps the canvas loaded for its streams. An `observeDeep` listener on the sticky map feeds every stream.
 - The stream answers `{"type": "ping"}` with `{"type": "pong"}` and ignores every other client message. `ws` answers protocol pings.
 
@@ -235,6 +244,7 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 
 - `afterLoadDocument` builds the shadow, and `afterUnloadDocument` drops it.
 - `beforeSync` applies each SyncStep2 and Update message from a writable connection to the shadow first. It then runs `checkChangedStickies` on the roots and sticky keys that the update touched.
+- The shadow defines the `stickies` and `canvas` roots before any update applies. The check refuses list content in either root, a `canvas` key other than `phase`, and a phase outside `PHASES` (ADR-0024).
 - A refusal throws `{ reason: "invalid-update" }` and rebuilds the shadow from the live document.
 - `checkUpdate(canvasId, update, subject)` runs the same check for a REST write. It returns null for a pass, or the failed rule.
 - Each refusal logs one `update-refused` line with the canvas id, the subject, the reason, and the rule, at most 200 characters.

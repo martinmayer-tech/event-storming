@@ -109,3 +109,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5 (2026-12-10T18:43:15Z)
 - Rework: REQ-004 (U2): events.ts left note out of PATCH_FIELDS, so a note-only edit sent no sticky.updated message (2026-12-10T18:43:36Z)
 - Tests run: REQ-004: sync-server events.test.ts, 18 passed (2026-12-10T18:44:16Z)
+- Done: U6 (content, primary, medium, 2026-12-10T18:44:17Z)
+- Deviation: U6 cut existing prose in api-index.md and architecture-overview.md to fit their word limits (2026-12-10T18:44:17Z)

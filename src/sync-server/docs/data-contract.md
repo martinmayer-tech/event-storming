@@ -1,6 +1,6 @@
 ---
 title: "Data Contract: Sync Server"
-summary: "Defines the PostgreSQL tables, the access, agent token, and history tables, and the canvas document schema that the sync server owns."
+summary: "Defines the PostgreSQL tables, the access, agent token, and history tables, and the canvas document schema, with its phase and notes, that the sync server owns."
 status: "active"
 version: "0.7.0"
 ---
@@ -158,6 +158,13 @@ The presence registry lives in sync-server memory only. It keeps one map per can
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | stickies | `Y.Map<Y.Map>` | no | empty map | Key is the sticky UUID |
+| canvas | `Y.Map` | yes, absent until a writer first sets the phase | none | Holds the one key `phase` (ADR-0024) |
+
+### Canvas root
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| phase | string | yes | `big-picture` on read | One of `big-picture`, `process-modelling`, and `software-design` in `PHASES`. The map holds no other key. |
 
 ### Sticky
 
@@ -169,6 +176,7 @@ The presence registry lives in sync-server memory only. It keeps one map per can
 | x | number | no | none | Finite |
 | y | number | no | none | Finite |
 | createdAt | number | no | `Date.now()` | Milliseconds since the epoch |
+| note | string | yes | none, absent until set | 1 to 500 characters, the technology note (ADR-0024). An empty string in a write clears it. |
 
 **Indexes:**
 - None
@@ -178,7 +186,8 @@ The presence registry lives in sync-server memory only. It keeps one map per can
 
 ## Invariants
 
-- Only `board-model` functions write the `stickies` map.
+- Only `board-model` functions write the `stickies` map and the `canvas` root.
+- The phase guides the palette and legend only. No write path refuses a kind because of the phase.
 - Only `board-model` functions read the raw sticky maps, so every reader gets the `kind` default.
 - `board-model` rejects an unknown kind with a `RangeError` and writes nothing.
 - A delete wins over a concurrent field update of the same sticky.
@@ -208,6 +217,7 @@ The presence registry lives in sync-server memory only. It keeps one map per can
 | M-004 | 0.5.0 | Create `canvases`, `canvas_members`, and `canvas_invites` | applied | no |
 | M-005 | 0.7.0 | Create `agent_tokens` | applied | no |
 | M-006 | 0.9.0 | Create `canvas_history` | applied | no |
+| M-007 | 0.10.0 | Add canvas phase and sticky note | applied | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -218,5 +228,7 @@ M-004 is additive (ADR-0014). The file `src/sync-server/migrations/002_canvas_ac
 M-005 is additive (ADR-0019). The file `src/sync-server/migrations/003_agent_tokens.sql` creates `agent_tokens` and its index, and changes no existing table. The proposal is `migrations/proposed-agent-tokens.md`.
 
 M-006 is additive (ADR-0023). The file `src/sync-server/migrations/004_canvas_history.sql` creates `canvas_history` and its index, and changes no existing table. The proposal is `migrations/proposed-canvas-history.md`.
+
+M-007 is additive (ADR-0024). It changes no table. The `board-model` code adds the optional sticky `note` and the `canvas` root with its `phase`. It reads a missing phase as `big-picture` and a missing note as no note. No step rewrites stored data. The proposal is `migrations/proposed-phase-and-notes.md`.
 
 With `SYNC_STORAGE=memory`, `createMemoryAccessStore`, `createMemoryAgentTokenStore`, and `createMemoryHistoryStore` keep the same data in memory under the same rules. A restart loses it.

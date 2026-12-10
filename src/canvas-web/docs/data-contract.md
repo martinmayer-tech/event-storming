@@ -56,6 +56,7 @@ canvas-web keeps one IndexedDB database per subject and canvas (ADR-0017). `y-in
 - Only `src/localStore.ts` imports `y-indexeddb`.
 - One database holds one subject only. One subject never reads another subject's copy.
 - The copy never replaces the server check. The server checks each role again on reconnect.
+- The copy holds the whole canvas document, with the `canvas` root that holds the phase and each sticky `note` (ADR-0024). The stores and the database name stay unchanged, so no migration follows.
 - No eviction runs. A copy stays until sign-out or a `forbidden` refusal.
 - The store does not encrypt the copy.
 - Console warnings never hold canvas content or the subject.
