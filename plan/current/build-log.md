@@ -81,3 +81,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-10T22:20:08Z)
 - GREEN: U2 (2026-12-10T22:20:41Z)
 - Done: U2 (content, inline, none, 2026-12-10T22:20:41Z)
+- Tests run: full suite: 841 passed, 1 failed (agent-mcp changes-tool long poll at 299.87 ms against 300), 1 skipped. Reruns of agent-mcp: 2 of 3 passed. e2e Vitest: 44 passed. Not caused by this run. Filed backlog 0000020 and roadmap row 17 (2026-12-10T22:25:05Z)
