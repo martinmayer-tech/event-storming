@@ -73,3 +73,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean clone passed 772, skipped 62 (sync-server PostgreSQL tests with no database), no failed suite (2026-12-10T22:17:25Z)
