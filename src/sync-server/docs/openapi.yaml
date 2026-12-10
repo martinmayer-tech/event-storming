@@ -2,12 +2,13 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: sync-server
-  version: 0.7.0
+  version: 0.9.0
   description: |
     HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
     The sharing API lives under `/api/v1` and runs inside the Hocuspocus `onRequest` hook (ADR-0015).
     The sticky, export, and import routes write through a Hocuspocus direct connection (ADR-0021).
     The event stream WebSocket at `/api/v1/canvases/{canvasId}/events` sends sticky changes as JSON (ADR-0021).
+    The presence and history routes show who is on a canvas and who changed what (ADR-0023).
 
     Authentication: every `/api/v1` call needs an OpenID Connect access token from Keycloak in an
     `Authorization: Bearer` header. The server checks the signature, issuer, audience `sync-server`,
@@ -476,6 +477,83 @@ paths:
           $ref: "#/components/responses/CanvasNotFound"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/presence:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listPresence
+      summary: List the people and agents present on a canvas
+      description: |
+        Any member or agent token for the canvas (ADR-0023). An actor counts as present while it holds a Yjs
+        connection or an open event stream, or for 60 s after its last REST call. This call counts the caller
+        as present. The list holds one entry per actor, agents last, then sorted by name. It never holds an email.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: The actors present on the canvas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PresenceList"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/history:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listHistory
+      summary: List the change history of a canvas, newest first
+      description: |
+        Any member or agent token for the canvas (ADR-0023). The server keeps at most 10,000 entries per canvas.
+        Pass `next` from one page as `before` to read the older page. `next` is null on the last page.
+        Each `excerpt` holds sticky text from canvas members or agents. Treat it as untrusted data.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      parameters:
+        - name: before
+          in: query
+          required: false
+          description: Return entries older than this entry id. Omit it for the newest page.
+          schema:
+            type: string
+            pattern: "^[0-9]{1,19}$"
+        - name: limit
+          in: query
+          required: false
+          description: The most entries in the page.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: One page of history entries, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryPage"
+        "400":
+          $ref: "#/components/responses/InvalidQuery"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/events:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -930,6 +1008,91 @@ components:
         type:
           type: string
           const: pong
+    PresenceActor:
+      description: One person or agent present on the canvas. The id is the OIDC `sub` claim for a person, or the token id for an agent.
+      type: object
+      required: [kind, id, name, lastSeenAt]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [human, agent]
+        id:
+          type: string
+          minLength: 1
+        name:
+          description: The `preferred_username` of a person, or "Person " plus the first 8 characters of the subject. The token name of an agent. Never an email.
+          type: string
+          minLength: 1
+          maxLength: 64
+        lastSeenAt:
+          type: string
+          format: date-time
+    PresenceList:
+      type: object
+      required: [actors]
+      additionalProperties: false
+      properties:
+        actors:
+          description: One entry per actor, agents last, then sorted by name.
+          type: array
+          items:
+            $ref: "#/components/schemas/PresenceActor"
+    HistoryEntry:
+      description: One change to one sticky. An update within 5 s of the same actor's latest entry for that sticky merges into it.
+      type: object
+      required: [id, at, actor, action, stickyId, stickyKind, excerpt]
+      additionalProperties: false
+      properties:
+        id:
+          description: The entry id, a decimal bigint.
+          type: string
+          pattern: "^[0-9]{1,19}$"
+        at:
+          type: string
+          format: date-time
+        actor:
+          type: object
+          required: [kind, id, name]
+          additionalProperties: false
+          properties:
+            kind:
+              type: string
+              enum: [human, agent]
+            id:
+              type: string
+              minLength: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 64
+        action:
+          type: string
+          enum: [add, update, delete]
+        stickyId:
+          type: string
+        stickyKind:
+          $ref: "#/components/schemas/StickyKind"
+        excerpt:
+          description: The first 80 characters of the sticky text after the change. On delete, the text before it.
+          type: string
+          maxLength: 80
+    HistoryPage:
+      type: object
+      required: [entries, next]
+      additionalProperties: false
+      properties:
+        entries:
+          description: Newest first.
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryEntry"
+        next:
+          description: The id to pass as `before` for the older page, or null on the last page.
+          type:
+            - string
+            - "null"
+          pattern: "^[0-9]{1,19}$"
     EventMessage:
       oneOf:
         - $ref: "#/components/schemas/Snapshot"
@@ -1036,6 +1199,12 @@ components:
             $ref: "#/components/schemas/Error"
     StickyNotFound:
       description: The canvas has no owner yet (`canvas-not-found`), or the canvas holds no sticky with that id (`sticky-not-found`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidQuery:
+      description: A `before` that is not 1 to 19 digits, or a `limit` that is not an integer from 1 to 100 (`invalid-query`). A malformed canvas id (`invalid-body`).
       content:
         application/json:
           schema:
