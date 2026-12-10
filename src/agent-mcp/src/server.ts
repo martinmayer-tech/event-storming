@@ -3,6 +3,7 @@ import packageJson from "../package.json" with { type: "json" };
 import type { ApiClient } from "./apiClient";
 import type { Config } from "./config";
 import type { Logger } from "./log";
+import { registerActivityTools } from "./tools/activity";
 import { registerCanvasFileTools } from "./tools/canvasFile";
 import { registerChangeTools } from "./tools/changes";
 import { registerStickyTools } from "./tools/stickies";
@@ -35,6 +36,7 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     registerStickyTools(server, ctx),
     registerCanvasFileTools(server, ctx),
     registerChangeTools(server, ctx),
+    registerActivityTools(server, ctx),
   ];
   return {
     server,
