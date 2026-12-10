@@ -11,7 +11,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 | Component | Type | Purpose | Status |
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds, phases, and operations, and the canvas JSON format | active |
-| `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs | active |
+| `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029) | active |
 | `canvas-web` | microfrontend | Signs the user in and renders one canvas, with editing, phases, pain points, pan, zoom, JSON exchange, presence, history, and sharing | active |
 | `e2e` | component-pack | Runs the Playwright tests and the performance suites | active |
 | `agent-mcp` | component-pack | Serves MCP tools over stdio for one canvas through the agent API | active |
@@ -40,7 +40,7 @@ flowchart LR
 - The sync server stores a canvas in PostgreSQL at most 2 s after a change (ADR-0011).
 - Agents call REST routes, read a JSON event stream, or join through Yjs (ADR-0021).
 - An MCP host runs `agent-mcp` per canvas. Its tools call the REST API (ADR-0022).
-- The sync server checks every update against the schema first (ADR-0020).
+- The sync server checks every update against the schema (ADR-0020).
 - The sync server tracks presence in memory and records changes in `canvas_history` (ADR-0023, ADR-0028).
 
 ## Access Control

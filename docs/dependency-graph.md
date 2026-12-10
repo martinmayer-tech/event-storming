@@ -45,12 +45,12 @@ flowchart LR
 | `canvas-web` | IndexedDB | browser storage | Keeps the local copy of each canvas through `y-indexeddb` (ADR-0017) |
 | Agent | `sync-server` | network | Calls the REST routes, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
 | `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, and the text and note limits, and the change feed reads the `Sticky` and `StickyPatch` types |
-| `agent-mcp` | `sync-server` | network | Calls the sticky, phase, export, import, presence, and history routes, and holds the event stream open, with one token (ADR-0022) |
+| `agent-mcp` | `sync-server` | network | Calls the sticky, phase, export, import, presence, and history routes, and holds the event stream open, with one token (ADR-0022, ADR-0029) |
 | `agent-mcp` | `sync-server` | package, dev only | The tests start a real server with `createSyncServer` and sign tokens with `createTestKeys` |
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio through the MCP SDK client |
 
-No component depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`, in its tests. The graph holds no cycles. The dev-only package edges serve tests and never reach a runtime bundle.
+No component depends on `canvas-web` or `e2e`. Only `e2e` tests depend on `agent-mcp`. The graph holds no cycles. The dev-only package edges serve tests and never reach a runtime bundle.
 
 ## External packages
 

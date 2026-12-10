@@ -7,7 +7,7 @@
 | Component | Type | Status | Owns data | Purpose doc |
 |-----------|------|--------|-----------|-------------|
 | `board-model` | component-pack | active | yes, the canvas JSON format, version 2 | [purpose](../src/board-model/docs/purpose.md) |
-| `sync-server` | microservice | active | yes. PostgreSQL holds canvas documents, with the phase and notes, canvas access, agent tokens, and canvas history. History keeps at most 10,000 entries per canvas. Memory holds presence and a bounded history write queue. | [purpose](../src/sync-server/docs/purpose.md) |
+| `sync-server` | microservice | active | yes. PostgreSQL holds canvas documents, with the phase and notes, canvas access, agent tokens, and canvas history. History keeps at most 10,000 entries per canvas. Memory holds presence and a bounded history write queue. Sticky bodies take up to 8 KiB (ADR-0029). | [purpose](../src/sync-server/docs/purpose.md) |
 | `canvas-web` | microfrontend | active | yes, the local canvas copies in browser IndexedDB | [purpose](../src/canvas-web/docs/purpose.md) |
 | `e2e` | component-pack | active | yes, the performance baseline | [purpose](../src/e2e/docs/purpose.md) |
 | `agent-mcp` | component-pack | active | no | [purpose](../src/agent-mcp/docs/purpose.md) |
