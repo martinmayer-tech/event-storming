@@ -90,12 +90,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-10T22:25:19Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-10T22:29:21Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `242` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: subagent, 1 cycle, 6 fixes in 5 docs. The agent then aligned folding to coalescing in 2 docs. prose-check exit 0 (2026-12-10T22:27:25Z)
+- Verified: AC-1 to AC-3 against PostgreSQL with a held table lock. Clean clone with PostgreSQL passed 838, skipped 1. Security: overall low, no open finding (2026-12-10T22:29:21Z)
+- Complete: P3 (2026-12-10T22:29:21Z)
