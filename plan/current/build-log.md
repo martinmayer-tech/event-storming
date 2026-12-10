@@ -41,3 +41,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Run speed: standard (2026-12-10T23:01:20Z)
 - Design confirmed: agent. Version 0.13.1 (2026-12-10T23:01:21Z)
 - Complete: P0 (2026-12-10T23:01:21Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T23:01:31Z` |
+| End | `2026-12-10T23:01:35Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `4` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Light track: the design and ADR-0030 carry the plan. US-001 holds two acceptance criteria (2026-12-10T23:01:31Z)
+- Complete: P1 (2026-12-10T23:01:35Z)
