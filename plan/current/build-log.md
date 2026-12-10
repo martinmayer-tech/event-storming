@@ -64,3 +64,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Dispatch: 3 P1 writers in one batch, for requirements, ADR and plan, and migration and OpenAPI (2026-12-10T18:12:33Z)
 - Complete: P1 (2026-12-10T18:17:31Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-10T18:17:31Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Dispatch: batch 1 runs U1 board-model alone, because every other unit builds on it (2026-12-10T18:17:42Z)
