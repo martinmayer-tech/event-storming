@@ -35,3 +35,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Track: light. The row changes one body cap in sync-server, with no schema change (2026-12-10T22:39:02Z)
+- Backlog pickup: 0000019 pulled in (this row). 0000020 left for row 17 (2026-12-10T22:39:02Z)
+- Baseline: clean-clone test with PostgreSQL and --no-bail started, output in the scratchpad baseline-0000019.txt (2026-12-10T22:39:02Z)
+- Run speed: standard (2026-12-10T22:39:02Z)
+- Design confirmed: agent. Version 0.13.0 (2026-12-10T22:39:02Z)
