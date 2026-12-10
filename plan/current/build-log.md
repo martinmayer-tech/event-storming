@@ -80,3 +80,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Dispatch: batch 1 runs U1 history store and U2 presence registry in parallel (2026-12-10T05:32:17Z)
+- RED: U1 (2026-12-10T05:34:06Z)
+- RED: U2 (2026-12-10T05:34:06Z)
+- GREEN: U2 (2026-12-10T05:35:37Z)
+- RED: U1 (2026-12-10T05:35:47Z)
+- GREEN: U1 (2026-12-10T05:36:27Z)
+- Done: U2 (code, primary, medium, 2026-12-10T05:37:28Z)
+- Tests run: REQ-001: src/sync-server/test/presence.test.ts, src/sync-server/test/canvas-api.test.ts (2026-12-10T05:37:28Z)

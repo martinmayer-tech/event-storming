@@ -27,6 +27,7 @@ import {
 } from "./api";
 import { InvalidTokenError } from "./auth";
 import type { Logger, RequestHandler } from "./index";
+import { callerName } from "./presence";
 import type { UpdateCheck } from "./updateCheck";
 
 /**
@@ -74,6 +75,8 @@ export interface RestContext {
   kind: "human" | "agent";
   /** The OIDC subject, or `agent:{tokenId}`. */
   subject: string;
+  /** The display name, from verified data only (ADR-0023). Never an email. */
+  name: string;
   role: Role;
   actor: RestActor;
 }
@@ -97,6 +100,8 @@ export interface CanvasApiHandlerOptions {
   isAllowedOrigin: (origin: string | undefined, allowed: readonly string[]) => boolean;
   updateCheck: Pick<UpdateCheck, "checkUpdate">;
   openDirectConnection: OpenDirectConnection;
+  /** Hears each authorised call, so the presence registry keeps its caller for 60 s. */
+  onCall?: (canvasId: string, caller: Caller) => void;
   log: Logger;
 }
 
@@ -357,11 +362,13 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
 
       const caller = await authenticate(request, canvasId);
       const role = await roleOf(caller, canvasId);
+      options.onCall?.(canvasId, caller);
       if (route.write && role === "viewer") throw new ApiError(403, "read-only");
       const context: RestContext = {
         source: "rest",
         kind: caller.kind,
         subject: caller.subject,
+        name: callerName(caller),
         role,
         actor: { kind: caller.kind, id: caller.kind === "agent" ? caller.tokenId : caller.subject },
       };
