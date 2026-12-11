@@ -97,3 +97,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3 (code, inline, none, 2026-12-11T22:42:32Z)
 - Deviation: U3 also wrote the presence page test in tutorial-panel.test.tsx. The execution plan now lists it. (2026-12-11T22:42:32Z)
 - Tests run: REQ-002, REQ-003, REQ-004: share-panel, history-panel, and tutorial-panel tests, 47 passed (2026-12-11T22:42:32Z)
+- RED: U4 (2026-12-11T22:43:08Z)
+- U4 note: the new spec ran RED against a mutation that asked for three people, then GREEN after the revert (2026-12-11T22:43:27Z)
+- GREEN: U4 (2026-12-11T22:43:27Z)
+- Done: U4 (code, inline, none, 2026-12-11T22:43:27Z)
+- Tests run: REQ-002, REQ-003, REQ-004: src/e2e/tests/tutorial.spec.ts, 3 passed (2026-12-11T22:43:27Z)
