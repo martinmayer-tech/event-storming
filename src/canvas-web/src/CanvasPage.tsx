@@ -45,6 +45,8 @@ import type { ShareApi } from "./shareApi";
 import { StickyEditForm } from "./StickyEditForm";
 import { StickyScene, type SceneNavigation } from "./StickyScene";
 import { styleForKind } from "./stickyStyles";
+import { TutorialPanel } from "./TutorialPanel";
+import type { TutorialProgressStore } from "./tutorialProgress";
 import { ZoomControls } from "./ZoomControls";
 
 /** The factor of one press of "Zoom in". The "+" key in StickyScene matches it. */
@@ -61,6 +63,8 @@ type CanvasPageProps = {
   chatApi?: ChatApi;
   /** The ICE client for this canvas. Without it the page shows no Voice button (0000025). */
   voiceApi?: VoiceApi;
+  /** Saves tutorial progress between reloads. Without it, progress lives in memory only (0000026). */
+  tutorialProgress?: TutorialProgressStore;
 };
 
 const DENIAL_MESSAGES: Record<DenialReason, string> = {
@@ -122,7 +126,15 @@ function nextPosition(count: number): { x: number; y: number } {
   };
 }
 
-export function CanvasPage({ canvasId, session, shareApi, historyApi, chatApi, voiceApi }: CanvasPageProps) {
+export function CanvasPage({
+  canvasId,
+  session,
+  shareApi,
+  historyApi,
+  chatApi,
+  voiceApi,
+  tutorialProgress,
+}: CanvasPageProps) {
   const [stickies, setStickies] = useState<Sticky[]>(() =>
     listStickies(session.doc),
   );
@@ -291,6 +303,7 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi, chatApi, v
         {shareApi && access.state === "granted" && (
           <SharePanel api={shareApi} />
         )}
+        <TutorialPanel doc={session.doc} readOnly={readOnly} progress={tutorialProgress} />
       </header>
       {!readOnly && (
         <form className="add-sticky" onSubmit={handleSubmit}>

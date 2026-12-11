@@ -94,3 +94,7 @@ Scope Lock complete. All four scenario paths captured.
 - GREEN: U2 (2026-12-11T21:58:55Z)
 - Done: U2 (code, inline, none, 2026-12-11T21:58:55Z)
 - Tests run: REQ-004: src/canvas-web/test/tutorial-progress.test.ts (2026-12-11T21:58:55Z) (2026-12-11T21:58:55Z)
+- RED: U3 (2026-12-11T21:59:30Z)
+- GREEN: U3 (2026-12-11T22:00:32Z)
+- Done: U3 (code, inline, none, 2026-12-11T22:00:32Z)
+- Tests run: REQ-003: src/canvas-web/test (all 29 files, for the CanvasPage header change) (2026-12-11T22:00:32Z) (2026-12-11T22:00:32Z)
