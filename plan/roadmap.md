@@ -29,7 +29,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 15 | 0000018-bounded-history-writes | Bounded history writes | The history recorder coalesces drag merges, caps its queue per canvas, and batches the cap delete, so memory stays bounded when PostgreSQL lags. | shipped | [#16](https://github.com/martinmayer-tech/event-storming/pull/16) |
 | 16 | 0000019-sticky-body-cap | Sticky body cap for escaped JSON | A sticky with full text and a full note posted as escaped JSON fits the sticky route body cap. | shipped | [#17](https://github.com/martinmayer-tech/event-storming/pull/17) |
 | 17 | 0000020-long-poll-early-wake | Long poll waits the full waitMs | The `get_changes` long poll never returns before `waitMs`, so its test passes on every run. | shipped | [#18](https://github.com/martinmayer-tech/event-storming/pull/18) |
-| 18 | 0000021-branch-reset-push | Branch reset push after merge | `branch-reset.mjs` resets the push branch after every merge, whether or not the merge deleted the remote branch. | planned | - |
+| 18 | 0000021-branch-reset-push | Branch reset push after merge | `branch-reset.mjs` resets the push branch after every merge, whether or not the merge deleted the remote branch. | active | - |
 | 19 | 0000022-performance-gate-time | Faster Performance gate | The Performance gate keeps the same-runner comparison and takes less time per PR. | planned | - |
 | 20 | 0000023-mcp-token-renewal | MCP server token renewal | An MCP server signed in through OpenID Connect renews its token and keeps access past expiry. | planned | - |
 | 21 | 0000024-proximity-text-chat | Proximity text chat | Collaborators near each other on the canvas chat in text, and agents reach chat through the API. | planned | - |
@@ -79,3 +79,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-10T23:00:55Z: 0000020-long-poll-early-wake set to active (first planned row).
 - 2026-12-10T23:17:51Z: 0000020-long-poll-early-wake set to shipped (PR 18 squashed into main).
 - 2026-12-11T00:12:03Z: 0000021 to 0000025 added as planned at orders 18 to 22 (the human set the third goal, ADR-0031).
+- 2026-12-11T00:12:11Z: 0000021-branch-reset-push set to active (first planned row).
