@@ -97,3 +97,8 @@ Scope Lock complete. All four scenario paths captured.
 - GREEN: U3 (2026-12-11T22:21:47Z)
 - Done: U3 (code, inline, none, 2026-12-11T22:21:48Z)
 - Tests run: REQ-002: src/canvas-web/test, 29 files, 251 passed (2026-12-11T22:21:48Z)
+- RED: U4 (2026-12-11T22:22:14Z)
+- U4 note: the new spec ran RED against a mutation that asked for two hotspots, then GREEN after the revert (2026-12-11T22:22:28Z)
+- GREEN: U4 (2026-12-11T22:22:28Z)
+- Done: U4 (code, inline, none, 2026-12-11T22:22:28Z)
+- Tests run: REQ-001: src/e2e/tests/tutorial.spec.ts, 2 passed (2026-12-11T22:22:28Z)
