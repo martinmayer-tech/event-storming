@@ -14,7 +14,7 @@ docker compose up --build
 - Sync server health: <http://localhost:1234/health>
 - Keycloak, the test identity provider: <http://localhost:8080>
 
-Compose starts a PostgreSQL 16 service with the named volume `pgdata`. The sync server waits for its health check, then reads `DATABASE_URL`. Compose binds the two web ports to `127.0.0.1`, so other machines can't reach them. A canvas survives `docker compose restart sync-server`.
+Compose starts a PostgreSQL 16 service with the named volume `pgdata`. The sync server waits for its health check, then reads `DATABASE_URL`. Compose binds the two web ports to `127.0.0.1`, so other machines can't reach them. A canvas survives `docker compose restart sync-server`. Compose also runs coturn on port 3478 for voice, bound to `127.0.0.1`.
 
 Open the canvas page and sign in as a test user. The first user who opens a canvas becomes its owner. The owner selects **Share** and invites another user by email as editor or viewer. That user opens the same `/c/{canvas-id}` URL and joins the canvas.
 
@@ -54,6 +54,8 @@ An invite turns into membership when a user with that verified email opens the c
 | `VITE_OIDC_AUTHORITY` | canvas-web build | Identity provider address. Default `http://localhost:8080/realms/eventstorming`. |
 | `VITE_OIDC_CLIENT_ID` | canvas-web build | OpenID Connect client. Default `canvas-web`. |
 | `PORT` | Sync server | Listen port. Default 1234. |
+| `TURN_URLS` | Sync server | Comma-separated STUN and TURN URLs for voice. Compose sets the local coturn. Without it, voice links only on direct routes. |
+| `TURN_SECRET` | Sync server and coturn | Shared secret for TURN credentials, at least 16 characters. The default suits local use only. |
 
 ## Sticky kinds
 
@@ -122,7 +124,7 @@ Every canvas action works without a mouse (ADR-0025).
 | "Canvas view" region | `0` | Reset the view, as "Reset view" does |
 | "Move" button, pressed | Arrow keys | Nudge the sticky by 10 canvas px. Hold Shift for 50 px. |
 | "Move" button, pressed | Enter or Escape | End move mode. Leaving the button ends it too. |
-| Share, History, Chat, or Pain points panel | Escape | Close the panel and return focus to its toggle |
+| Share, History, Chat, Voice, or Pain points panel | Escape | Close the panel and return focus to its toggle |
 | Sticky edit form | Escape | Cancel the edit, as "Cancel" does |
 
 - Tab to the "Canvas view" region first. The keys act only while it holds focus.
@@ -176,6 +178,17 @@ People and agents near each other on the canvas chat in text (ADR-0035).
 - A message holds 1 to 500 characters. Each person or agent may send 10 messages per 10 s.
 - The server keeps the latest 200 messages of each canvas for 24 hours, in memory. A server restart clears chat.
 - Agents send and read chat through `POST` and `GET /api/v1/canvases/{canvasId}/chat`, or the MCP tools `send_chat` and `read_chat`.
+
+## Proximity voice
+
+People near each other on the canvas talk by voice (ADR-0036).
+
+- Select **Voice**, then **Join voice**. The browser asks for the microphone only then.
+- Your browser links directly to at most 6 people in voice within 1,000 canvas units of your view centre. A link drops past 1,200 units.
+- The "Talking with" list names each linked person. **Mute** stops your microphone, and **Leave voice** closes every link.
+- Audio flows between browsers over WebRTC. The sync server relays only the set-up messages, and nobody records voice.
+- When no direct route exists, coturn relays the audio. The sync server gives each person a TURN credential that lasts 1 hour.
+- A canvas holds at most 50 people in voice. Agents cannot join voice.
 
 ## Agent API
 
@@ -274,3 +287,5 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 - Local copies stay unencrypted in the browser until sign-out. On a shared device, sign out between users.
 - No eviction runs on local copies. Copies of canvases a user no longer opens stay until sign-out.
 - A sticky holds one technology note. The event stream sends no message for a phase change.
+- Voice links each pair of browsers directly, with no media server. A large group near one spot links at most 6 people each.
+- The Compose coturn suits one machine. A shared deployment needs a public coturn address, TLS, and its own `TURN_SECRET`.

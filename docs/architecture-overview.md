@@ -4,7 +4,7 @@
 
 ## System Summary
 
-Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators sign in and edit stickies of eight kinds on a shared canvas. Every browser sees each change. Each canvas shows who is present and keeps a history. Agents use a token-based API.
+Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators edit stickies of eight kinds on a shared canvas, chat, and talk by voice. Agents use a token-based API.
 
 ## Components
 
@@ -12,7 +12,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds, phases, and operations, and the canvas JSON format | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029) | active |
-| `canvas-web` | microfrontend | Signs the user in and renders one canvas, with editing, phases, pain points, pan, zoom, JSON exchange, presence, history, chat, and sharing | active |
+| `canvas-web` | microfrontend | Signs the user in and renders one canvas, with editing, phases, pain points, pan, zoom, JSON exchange, presence, history, chat, voice, and sharing | active |
 | `e2e` | component-pack | Runs Playwright tests and the performance suites | active |
 | `agent-mcp` | component-pack | Serves MCP tools over stdio for one canvas through the agent API | active |
 
@@ -29,11 +29,11 @@ flowchart LR
     B2 -->|imports| M
     E[e2e] -->|seeds through Hocuspocus| S
     E -->|drives in Playwright| B1
-    O[Docker or CI probe] -->|GET /health| S
     A[Agent] -->|REST, event stream, or Yjs, agent token| S
     H[MCP host] -->|MCP over stdio| C[agent-mcp]
     C -->|REST and event stream, token| S
     E -->|starts over stdio| C
+    B1 <-->|WebRTC audio| B2
 ```
 
 - The sync server relays each update to other clients.
@@ -42,6 +42,7 @@ flowchart LR
 - Per canvas, an MCP host runs `agent-mcp`, which calls REST routes and renews tokens (ADR-0022, ADR-0034).
 - The sync server checks updates against the schema (ADR-0020).
 - The sync server records changes in `canvas_history` (ADR-0023, ADR-0028).
+- Voice audio flows between browsers over WebRTC. The sync server relays only signals (ADR-0036).
 
 ## Access Control
 
@@ -55,14 +56,14 @@ flowchart LR
 
 - `canvas-web` keeps editing through a lost link, and shows the link state and unsynced changes (ADR-0016).
 - `canvas-web` keeps a local copy of each canvas in IndexedDB. Sign-out and a `forbidden` refusal clear it (ADR-0017).
-- Yjs merges the copies on reconnect. A delete wins over a concurrent edit.
+- Yjs merges copies on reconnect. A delete beats a concurrent edit.
 
 ## Phases and notes
 
 - A `canvas` Yjs root holds the phase: Big Picture, Process Modelling, or Software Design (ADR-0024).
-- The phase guides the palette and legend only. No write path refuses a kind because of it.
+- The phase guides only the palette and legend, and never refuses a write.
 - Each sticky holds an optional technology note of at most 500 characters.
-- The pain points panel lists hotspots and centres the view on one.
+- The pain points panel lists hotspots.
 
 ## View and Rendering
 
@@ -81,7 +82,7 @@ flowchart LR
 ## Performance Suites
 
 - `pnpm perf:gpu` gates frame rate on a MacBook GPU (ADR-0009).
-- `pnpm perf:ci` compares frame time and sync latency with a baseline. It fails when the p95 latency of 20 clients reaches 200 ms (ADR-0018).
+- `pnpm perf:ci` compares frame time and sync latency with a baseline (ADR-0018).
 
 ## Data Ownership
 
@@ -93,6 +94,7 @@ flowchart LR
 | Canvas history, in table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
 | Chat, in memory (ADR-0035) | `sync-server` | `canvas-web` and `agent-mcp` |
+| Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, in browser IndexedDB | `canvas-web` | `canvas-web` |
@@ -111,6 +113,7 @@ flowchart LR
 | Playwright | npm | `e2e` |
 | `@axe-core/playwright` | npm, development only | `e2e` |
 | nginx | container image | `canvas-web` |
+| coturn 4.6 | container image | `canvas-web` voice |
 | PostgreSQL 16 and `pg` | container image and npm | `sync-server` |
 | Keycloak 26.4 | container image | `canvas-web`, `sync-server`, `e2e` |
 | `jose` | npm | `sync-server` |
@@ -121,7 +124,7 @@ flowchart LR
 
 ## Runtime
 
-- Docker Compose runs `postgres`, `keycloak` on port 8080, `sync-server` on port 1234, and `canvas-web` on port 5173, bound to `127.0.0.1`.
+- Docker Compose runs `postgres`, `keycloak` on port 8080, `sync-server` on port 1234, `canvas-web` on port 5173, and `coturn` on port 3478, bound to `127.0.0.1`.
 - CI runs lint, type checks, Vitest, `pnpm audit`, Playwright, and a Compose restart check.
 
 ## Key Architectural Decisions

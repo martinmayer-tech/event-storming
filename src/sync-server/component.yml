@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000024-proximity-text-chat"
-version: "0.15.0"
+feature: "0000025-proximity-voice"
+version: "0.16.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -26,6 +26,7 @@ responsibilities:
   - "Serve GET /presence and GET /history under /api/v1 (ADR-0023)"
   - "Serve GET and PUT /phase, the kind filter on GET /stickies, and sticky notes under /api/v1 (ADR-0024)"
   - "Keep chat in memory, 200 messages and 24 hours per canvas, serve POST and GET /chat, and push each message (ADR-0035)"
+  - "Keep the voice roster in memory, relay voice signals between persons, and serve GET /voice/ice-servers with a 1-hour TURN credential (ADR-0036)"
 
 exceptions:
   - "Rendering"
@@ -107,6 +108,9 @@ contract:
     - name: "GET /api/v1/canvases/{canvasId}/chat"
       type: "http"
       description: "Any member or agent token reads messages after a seq cursor, oldest first, as {messages, cursor}. x and y together keep the messages within 1,000 canvas units. A bad query answers 400 invalid-query."
+    - name: "GET /api/v1/canvases/{canvasId}/voice/ice-servers"
+      type: "http"
+      description: "A person token with canvas access reads {iceServers, ttl}. With TURN_SECRET set, each entry holds a username and an HMAC-SHA1 credential for 3,600 s. An agent token answers 403 forbidden (ADR-0036)."
   outputs:
     - name: "Presence push"
       type: "event"
@@ -117,6 +121,9 @@ contract:
     - name: "Chat push"
       type: "event"
       description: "Stateless message {type: chat, message} to each Hocuspocus connection of the canvas when a member or agent sends a message. No log line holds chat text (ADR-0035)."
+    - name: "Voice signalling"
+      type: "event"
+      description: "Stateless messages voice-join, voice-move, voice-leave, and voice-signal in. voice-roster, voice-signal, and voice-error out. At most 50 people per canvas, 100 messages per 10 s per connection, and 16 KiB per signal. A refused message logs voice-dropped with a reason only (ADR-0036)."
     - name: "History log"
       type: "event"
       description: "JSON lines on stdout with event history-write-failed (canvasId, code), history-dropped (canvasId, dropped), or history-push-failed (canvasId). Lines never hold a name or an excerpt."
@@ -185,6 +192,7 @@ scope:
     - "Presence, the change history, and their routes and pushes (ADR-0023)"
     - "The phase routes, the kind filter, and sticky notes in the REST bodies (ADR-0024)"
     - "Proximity text chat in memory, its routes, and its push (ADR-0035)"
+    - "Proximity voice signalling, the ICE route, and coturn in Compose (ADR-0036)"
   outOfScope:
     - "Rendering and client code"
     - "The MCP server (roadmap row 0000008)"

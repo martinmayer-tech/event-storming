@@ -31,7 +31,7 @@ flowchart LR
 | From | To | Kind | Detail |
 |------|----|------|--------|
 | `canvas-web` | `board-model` | import | Calls the sticky operations, `isStickyKind`, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, the text and note limits, and the sticky and phase types. |
-| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas with a token. Calls the sharing, agent token, history, and chat routes under `/api/v1`, and reads the presence and history pushes. |
+| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas with a token. Calls the sharing, agent token, history, chat, and ICE routes under `/api/v1`, and reads the server pushes. |
 | `canvas-web` | Keycloak | network | Signs the user in with the code flow and PKCE through `oidc-client-ts` |
 | `sync-server` | Keycloak | network | Fetches the key set that checks each token (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page, and takes Node test tokens from the `e2e-cli` client |

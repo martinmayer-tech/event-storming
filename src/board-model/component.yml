@@ -1,7 +1,7 @@
 id: "board-model"
 name: "Board Model"
-feature: "0000024-proximity-text-chat"
-version: "0.15.0"
+feature: "0000025-proximity-voice"
+version: "0.16.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -15,6 +15,7 @@ responsibilities:
   - "Provide the schema check for a changed sticky and the REST body parsers that sync-server runs (ADR-0020)"
   - "Define the EventStorming phases, the kinds each phase offers, and the canvas phase (ADR-0024)"
   - "Define the chat text rules, the chat point, and the near radius (ADR-0035)"
+  - "Define the voice link rules: link within 1,000 units, drop past 1,200, at most 6 links, and the offerer (ADR-0036)"
 
 exceptions:
   - "Network transport"
@@ -98,6 +99,9 @@ contract:
     - name: "normaliseChatText, isChatPoint, isNearChat, and CHAT_RADIUS"
       type: "event"
       description: "Return values and constants. normaliseChatText trims text and returns null for 0 or over 500 code points or a control character other than a line feed or tab. isNearChat is true within 1,000 canvas units (ADR-0035)."
+    - name: "chooseVoiceLinks, isVoiceOfferer, VOICE_LINK_RADIUS, VOICE_DROP_RADIUS, and MAX_VOICE_LINKS"
+      type: "event"
+      description: "Return values and constants. chooseVoiceLinks returns the nearest 6 peer ids within 1,000 canvas units, or 1,200 for a linked peer. isVoiceOfferer is true when the own peer id sorts first (ADR-0036)."
   consumedBy: []
   consumes: []
   breakingChangePolicy: "requires-adr"
@@ -120,6 +124,7 @@ scope:
     - "Document the Yjs merge rules and prove convergence over 100 fixed seeds (ADR-0018)"
     - "The shared schema check for a changed sticky and the REST body parsers (ADR-0020)"
     - "The chat text rules and the near radius (ADR-0035)"
+    - "The voice link rules (ADR-0036)"
   outOfScope:
     - "Network transport and rendering"
     - "Reading a file from disk or saving one, which canvas-web does"

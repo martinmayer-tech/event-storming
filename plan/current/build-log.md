@@ -106,3 +106,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U6 (2026-12-11T04:58:49Z)
 - Done: U6 (code, inline, none, 2026-12-11T04:58:49Z)
 - Tests run: REQ-004: src/e2e/tests/voice.spec.ts and the Playwright suite (34 passed) (2026-12-11T04:58:49Z)
+- RED: U7 (2026-12-11T05:03:40Z)
