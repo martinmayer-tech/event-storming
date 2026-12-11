@@ -118,7 +118,7 @@ Read from `origin/main` at `70ea4c4`.
 | `src/canvas-web/src/ChatPanel.tsx` | new | U4 |
 | `src/canvas-web/src/StickyScene.tsx` | 678bc5e | U4 |
 | `src/canvas-web/src/CanvasPage.tsx` | 678bc5e | U4 |
-| `src/canvas-web/src/main.tsx` | 678bc5e | U4 |
+| `src/canvas-web/src/main.tsx` | 723a004 | U4 |
 | `src/canvas-web/src/styles.css` | 678bc5e | U4 |
 | `src/canvas-web/test/chat-panel.test.tsx` | new | U4 |
 | `src/canvas-web/test/pain-points-panel.test.tsx` | 678bc5e | U4 |
