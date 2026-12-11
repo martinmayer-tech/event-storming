@@ -108,14 +108,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T23:08:39Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T23:12:12Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `213` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: cycle 1 of 3 by one subagent on the README and ADR-0041, with prose-check exit 0 (2026-12-11T23:10:38Z)
 - Tests run: clean clone: 962 passed, 0 failed, 1 skipped, and the baseline check found no new failures (2026-12-11T23:12:11Z)
+- Complete: P3 (2026-12-11T23:12:12Z)
