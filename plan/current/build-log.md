@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T22:17:09Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T22:18:13Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `64` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -50,3 +50,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): a reload resumes at the saved step id with its start snapshot. [source: agent] (2026-12-11T22:17:45Z)
 Scope Lock complete. All four scenario paths captured.
 - Scope Lock (happy path): a learner arranges the events and adds people, systems, and hotspots. They add commands, policies, read models, an aggregate, and a note. [source: agent] (2026-12-11T22:17:49Z)
+- Run speed: standard (2026-12-11T22:18:13Z)
+- Design confirmed: agent (2026-12-11T22:18:13Z)
+- Complete: P0 (2026-12-11T22:18:13Z)
