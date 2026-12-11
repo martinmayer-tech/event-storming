@@ -128,3 +128,37 @@ Scope Lock complete. All four scenario paths captured.
 - Clean clone: 931 passed, 1 skipped, 0 failed. Baseline check: no new failing suite (2026-12-11T22:11:00Z)
 - Docs edit pass: 1 cycle by a fresh-context subagent, 7 edits, then 1 inline fix for the 500-word limit. prose-check exit 0 (2026-12-11T22:11:00Z)
 - Complete: P3 (2026-12-11T22:11:00Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T22:11:05Z` |
+| End | `2026-12-11T22:11:17Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `12` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 1 (2026-12-11T22:11:17Z)
+- Complete: P4 (2026-12-11T22:11:17Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `18` |
+| Total wall clock (s) | `1097` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
