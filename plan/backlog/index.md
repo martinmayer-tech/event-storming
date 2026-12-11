@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "4 backlog entries across 3 themes."
+summary: "3 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -11,12 +11,6 @@ summary: "4 backlog entries across 3 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000023 | MCP server token renewal | medium | open | 2026-12-11 |
-
-## ci
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000022 | Performance gate time | medium | open | 2026-12-11 |
 
 ## collaboration
 
