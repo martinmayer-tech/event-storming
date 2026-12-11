@@ -5,6 +5,7 @@ import {
 } from "@hocuspocus/provider";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
+import { cleanChatMessage, isChatMessage, type ChatMessage } from "./chatApi";
 import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
 
@@ -68,7 +69,8 @@ export interface PresenceActor {
 /** A stateless message the sync server pushes to the browsers of a canvas. */
 export type StatelessMessage =
   | { type: "presence"; actors: PresenceActor[] }
-  | { type: "history"; entry: HistoryEntry };
+  | { type: "history"; entry: HistoryEntry }
+  | { type: "chat"; message: ChatMessage };
 
 function isPresenceActor(value: unknown): value is PresenceActor {
   if (typeof value !== "object" || value === null) {
@@ -88,6 +90,8 @@ function isPresenceActor(value: unknown): value is PresenceActor {
 
 /** The server writes `type` first, so a history push starts with this text. */
 const HISTORY_PUSH_PREFIX = '{"type":"history"';
+/** The server writes `type` first, so a chat push starts with this text. */
+const CHAT_PUSH_PREFIX = '{"type":"chat"';
 
 /**
  * Reads a stateless push. A message of an unknown type or a bad shape gives null, so the page ignores it.
@@ -121,6 +125,9 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
       entry: { id, at, actor: { kind: actor.kind, id: actor.id, name: actor.name }, action, stickyId, stickyKind, excerpt },
     };
   }
+  if (message.type === "chat" && isChatMessage(message.message)) {
+    return { type: "chat", message: cleanChatMessage(message.message) };
+  }
   return null;
 }
 
@@ -139,6 +146,8 @@ export type CanvasSession = {
   onPresence?(listener: (actors: PresenceActor[]) => void): () => void;
   /** Receives each new or merged history entry the server pushes (REQ-002). */
   onHistory?(listener: (entry: HistoryEntry) => void): () => void;
+  /** Receives each chat message the server pushes (0000024 REQ-002). */
+  onChat?(listener: (message: ChatMessage) => void): () => void;
   destroy(): void;
 };
 
@@ -247,6 +256,7 @@ export function connectCanvas(
   const countListeners = new Set<(count: number) => void>();
   const presenceListeners = new Set<(actors: PresenceActor[]) => void>();
   const historyListeners = new Set<(entry: HistoryEntry) => void>();
+  const chatListeners = new Set<(message: ChatMessage) => void>();
 
   let socket = WebSocketStatus.Disconnected;
   // A reconnect attempt failed since the link was last up.
@@ -298,6 +308,12 @@ export function connectCanvas(
         historyListeners.delete(listener);
       };
     },
+    onChat(listener) {
+      chatListeners.add(listener);
+      return () => {
+        chatListeners.delete(listener);
+      };
+    },
     destroy() {
       destroyed = true;
       target?.removeEventListener("online", handleOnline);
@@ -308,6 +324,7 @@ export function connectCanvas(
       countListeners.clear();
       presenceListeners.clear();
       historyListeners.clear();
+      chatListeners.clear();
       provider.destroy();
       void local?.close();
       doc.destroy();
@@ -359,6 +376,7 @@ export function connectCanvas(
     // A bulk import pushes one history entry per sticky. With no open panel, skip the parse,
     // so thousands of pushes cost the page no parsing or garbage (CI Performance gate).
     if (historyListeners.size === 0 && payload.startsWith(HISTORY_PUSH_PREFIX)) return;
+    if (chatListeners.size === 0 && payload.startsWith(CHAT_PUSH_PREFIX)) return;
     const message = parseStatelessMessage(payload);
     if (message?.type === "presence") {
       session.presence = message.actors;
@@ -368,6 +386,10 @@ export function connectCanvas(
     } else if (message?.type === "history") {
       for (const listener of historyListeners) {
         listener(message.entry);
+      }
+    } else if (message?.type === "chat") {
+      for (const listener of chatListeners) {
+        listener(message.message);
       }
     }
   }

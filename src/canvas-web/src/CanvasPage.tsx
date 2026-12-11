@@ -29,6 +29,8 @@ import type { Point } from "./dragHandler";
 import { CanvasJsonControls } from "./CanvasJsonControls";
 import { HistoryPanel } from "./HistoryPanel";
 import type { HistoryApi } from "./historyApi";
+import type { ChatApi } from "./chatApi";
+import { ChatPanel } from "./ChatPanel";
 import { KindLegend } from "./KindLegend";
 import { KindSelect } from "./KindSelect";
 import { PainPointsPanel } from "./PainPointsPanel";
@@ -51,6 +53,8 @@ type CanvasPageProps = {
   shareApi?: ShareApi;
   /** The history API for this canvas. Without it the page shows no History button. */
   historyApi?: HistoryApi;
+  /** The chat API for this canvas. Without it the page shows no Chat button. */
+  chatApi?: ChatApi;
 };
 
 const DENIAL_MESSAGES: Record<DenialReason, string> = {
@@ -112,7 +116,7 @@ function nextPosition(count: number): { x: number; y: number } {
   };
 }
 
-export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPageProps) {
+export function CanvasPage({ canvasId, session, shareApi, historyApi, chatApi }: CanvasPageProps) {
   const [stickies, setStickies] = useState<Sticky[]>(() =>
     listStickies(session.doc),
   );
@@ -260,6 +264,9 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi }: CanvasPa
         />
         {historyApi && access.state === "granted" && (
           <HistoryPanel api={historyApi} onHistory={session.onHistory} />
+        )}
+        {chatApi && access.state === "granted" && (
+          <ChatPanel api={chatApi} onChat={session.onChat} viewCentre={() => controls?.viewCentre() ?? null} />
         )}
         {shareApi && access.state === "granted" && (
           <SharePanel api={shareApi} />

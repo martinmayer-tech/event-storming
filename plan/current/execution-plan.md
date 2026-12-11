@@ -118,6 +118,7 @@ Read from `origin/main` at `70ea4c4`.
 | `src/canvas-web/src/ChatPanel.tsx` | new | U4 |
 | `src/canvas-web/src/StickyScene.tsx` | 678bc5e | U4 |
 | `src/canvas-web/src/CanvasPage.tsx` | 678bc5e | U4 |
+| `src/canvas-web/src/main.tsx` | 678bc5e | U4 |
 | `src/canvas-web/src/styles.css` | 678bc5e | U4 |
 | `src/canvas-web/test/chat-panel.test.tsx` | new | U4 |
 | `src/canvas-web/test/pain-points-panel.test.tsx` | 678bc5e | U4 |
@@ -184,7 +185,7 @@ Each test goes RED before its code goes GREEN.
 - `StickyScene.tsx` adds `viewCentre()` to `SceneNavigation`. It returns the canvas point at the centre of the canvas area.
 - `session.ts` parses the `chat` push with the board-model checks and adds `onChat`.
 - `chatApi.ts` calls both routes with the OIDC token, as `historyApi.ts` does.
-- `ChatPanel.tsx` follows REQ-002. `CanvasPage.tsx` adds the **Chat** button and panel. `styles.css` styles the panel.
+- `ChatPanel.tsx` follows REQ-002. `CanvasPage.tsx` adds the **Chat** button and panel. `main.tsx` builds the chat client. `styles.css` styles the panel.
 - `pain-points-panel.test.tsx` adds `viewCentre` to its controls.
 - `chat-panel.test.tsx` covers each criterion with a fake session and a fake fetch.
 
@@ -214,7 +215,7 @@ Each test goes RED before its code goes GREEN.
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | `src/board-model/src/chat.ts`, `src/board-model/src/index.ts`, `src/board-model/test/chat.test.ts` | 1 | Every other unit imports its checks | none |
 | U2 | U1 | `src/sync-server/src/chat.ts`, `src/sync-server/test/chat-store.test.ts` | 2 | none | none |
-| U4 | U1 | `src/canvas-web/src/session.ts`, `src/canvas-web/src/chatApi.ts`, `src/canvas-web/src/ChatPanel.tsx`, `src/canvas-web/src/StickyScene.tsx`, `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/test/chat-panel.test.tsx`, `src/canvas-web/test/pain-points-panel.test.tsx` | 2 | none | none |
+| U4 | U1 | `src/canvas-web/src/session.ts`, `src/canvas-web/src/chatApi.ts`, `src/canvas-web/src/ChatPanel.tsx`, `src/canvas-web/src/StickyScene.tsx`, `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/main.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/test/chat-panel.test.tsx`, `src/canvas-web/test/pain-points-panel.test.tsx` | 2 | none | none |
 | U5 | U1 | `src/agent-mcp/src/tools/chat.ts`, `src/agent-mcp/src/server.ts`, `src/agent-mcp/test/chat-tools.test.ts`, `src/agent-mcp/test/bin.test.ts`, `src/agent-mcp/test/docs.test.ts`, `docs/agent-mcp.md` | 2 | none | none |
 | U3 | U2 | `src/sync-server/src/canvasApi.ts`, `src/sync-server/src/index.ts`, `docs/agent-api.md`, `src/sync-server/test/chat-api.test.ts` | 3 | Needs the U2 store | none |
 | U6 | U3, U4 | `src/e2e/tests/chat.spec.ts` | 4 | none | port:1234, port:5173, port:8080 |

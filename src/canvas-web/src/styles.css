@@ -343,6 +343,83 @@ button {
   color: #444;
 }
 
+/* Proximity chat (0000024 REQ-002). The open panel takes its own row, as the history panel does. */
+.chat {
+  flex: 0 1 auto;
+}
+
+.chat:has(.chat-panel) {
+  flex-basis: 100%;
+}
+
+.chat-panel {
+  box-sizing: border-box;
+  max-width: min(40rem, 100%);
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #888;
+  background: #fff;
+}
+
+.chat-panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.chat-note {
+  margin: 0 0 0.5rem;
+  color: #444;
+}
+
+.chat-list {
+  max-height: 20rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.chat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.375rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.chat-actor {
+  font-weight: 600;
+}
+
+.chat-time {
+  margin-left: auto;
+  color: #444;
+}
+
+.chat-text {
+  flex-basis: 100%;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.chat-form label {
+  flex-basis: 100%;
+}
+
+.chat-form textarea {
+  flex: 1 1 16rem;
+  font: inherit;
+}
+
 /* The phase select sits in the toolbar with its label on the same row (0000010 REQ-001). */
 .phase-select {
   display: flex;

@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { CanvasPage } from "./CanvasPage";
 import { createHistoryApi } from "./historyApi";
+import { createChatApi } from "./chatApi";
 import { SignInError, startAuth, type AuthSession } from "./auth";
 import { clearLocalCopies, createLocalStore, signOutInOrder, subjectFromToken } from "./localStore";
 import { createOidcClient } from "./oidcClient";
@@ -76,10 +77,21 @@ async function boot(): Promise<void> {
     canvasId,
     () => auth.currentAccessToken(),
   );
+  const chatApi = createChatApi(
+    import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl),
+    canvasId,
+    () => auth.currentAccessToken(),
+  );
   root.render(
     <StrictMode>
       <UserMenu session={account} />
-      <CanvasPage canvasId={canvasId} session={session} shareApi={shareApi} historyApi={historyApi} />
+      <CanvasPage
+        canvasId={canvasId}
+        session={session}
+        shareApi={shareApi}
+        historyApi={historyApi}
+        chatApi={chatApi}
+      />
     </StrictMode>,
   );
 }

@@ -1,0 +1,176 @@
+// 0000024 REQ-002: the chat panel, the chat client, and the chat push (ADR-0035).
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ChatPanel } from "../src/ChatPanel";
+import { ChatApiError, createChatApi, type ChatMessage, type ChatPage } from "../src/chatApi";
+import { parseStatelessMessage } from "../src/session";
+
+afterEach(cleanup);
+
+const AT = "2026-12-11T10:00:00.000Z";
+const ADA = { kind: "human" as const, id: "sub-ada", name: "ada" };
+const BOT = { kind: "agent" as const, id: "7d6f1c1e-2b3a-4c5d-8e9f-0a1b2c3d4e5f", name: "Helper" };
+
+function message(seq: number, overrides: Partial<ChatMessage> = {}): ChatMessage {
+  return { seq, at: AT, actor: ADA, text: `message ${seq}`, x: 0, y: 0, ...overrides };
+}
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+
+/** A fake chat route. `page` answers each GET. `post` answers each POST. */
+function fakeRoute(page: ChatPage, post: (body: { text: string; x: number; y: number }) => Response) {
+  const requests: { method: string; url: URL; auth: string | null; body?: unknown }[] = [];
+  const doFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input));
+    const method = init?.method ?? "GET";
+    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as { text: string; x: number; y: number }) : undefined;
+    requests.push({ method, url, auth: new Headers(init?.headers).get("Authorization"), body });
+    if (method === "POST" && body) return post(body);
+    return jsonResponse(200, page);
+  });
+  return { api: createChatApi("http://sync.test", "canvas-a", () => "token-a", doFetch), requests };
+}
+
+/** A fake push channel, as `session.onChat` gives it. */
+function fakePush() {
+  const listeners = new Set<(message: ChatMessage) => void>();
+  return {
+    onChat: (listener: (message: ChatMessage) => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    push: (value: ChatMessage) => {
+      for (const listener of listeners) listener(value);
+    },
+    size: () => listeners.size,
+  };
+}
+
+function openPanel(): HTMLElement {
+  fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+  return screen.getByRole("region", { name: "Chat" });
+}
+
+describe("0000024 REQ-002 chat push parsing", () => {
+  it("keeps a valid chat push and drops bad ones", () => {
+    const valid = message(3, { actor: BOT, x: 300, y: 400 });
+    expect(parseStatelessMessage(JSON.stringify({ type: "chat", message: valid }))).toEqual({ type: "chat", message: valid });
+    const bad = [
+      { ...valid, text: "" },
+      { ...valid, text: "a".repeat(501) },
+      { ...valid, text: "nul\u0000" },
+      { ...valid, x: 1e11 },
+      { ...valid, seq: 0 },
+      { ...valid, at: "not a time" },
+      { ...valid, actor: { kind: "robot", id: "x", name: "x" } },
+      { ...valid, actor: { ...ADA, name: "n".repeat(65) } },
+    ];
+    for (const value of bad) {
+      expect(parseStatelessMessage(JSON.stringify({ type: "chat", message: value })), JSON.stringify(value)).toBeNull();
+    }
+    // Extra fields drop out.
+    const extra = { ...valid, html: "<b>x</b>" };
+    expect(parseStatelessMessage(JSON.stringify({ type: "chat", message: extra }))).toEqual({ type: "chat", message: valid });
+  });
+});
+
+describe("0000024 REQ-002 chat panel (ADR-0035)", () => {
+  it("AC-1: an empty canvas shows the empty log and the note", async () => {
+    const { api, requests } = fakeRoute({ messages: [], cursor: 0 }, () => jsonResponse(500, {}));
+    render(<ChatPanel api={api} viewCentre={() => ({ x: 12.4, y: -7.6 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("No messages nearby")).toBeTruthy());
+    expect(within(panel).getByText("Everyone on this canvas can read chat. This panel shows messages sent near your view.")).toBeTruthy();
+    const log = within(panel).getByRole("log", { name: "Chat messages" });
+    expect(log.getAttribute("aria-live")).toBe("polite");
+    expect(requests[0]?.url.pathname).toBe("/api/v1/canvases/canvas-a/chat");
+    expect(requests[0]?.url.searchParams.get("x")).toBe("12.4");
+    expect(requests[0]?.url.searchParams.get("y")).toBe("-7.6");
+    expect(requests[0]?.auth).toBe("Bearer token-a");
+  });
+
+  it("AC-2: near pushes show, far and malformed ones do not, and agents carry a label", async () => {
+    const { api } = fakeRoute({ messages: [message(1, { text: "earlier" })], cursor: 1 }, () => jsonResponse(500, {}));
+    const channel = fakePush();
+    render(<ChatPanel api={api} onChat={channel.onChat} viewCentre={() => ({ x: 0, y: 0 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("earlier")).toBeTruthy());
+    expect(channel.size()).toBe(1);
+
+    act(() => {
+      channel.push(message(2, { actor: BOT, text: "near by", x: 300, y: 400 }));
+      channel.push(message(3, { text: "far off", x: 5000, y: 0 }));
+      // A repeat of a shown message keeps one row.
+      channel.push(message(2, { actor: BOT, text: "near by", x: 300, y: 400 }));
+    });
+    const rows = within(panel).getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining("earlier"),
+      expect.stringContaining("near by"),
+    ]);
+    expect(within(rows[1] as HTMLElement).getByText("Helper")).toBeTruthy();
+    expect(within(rows[1] as HTMLElement).getByText("Agent")).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).queryByText("Agent")).toBeNull();
+    expect(within(panel).queryByText("far off")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    expect(channel.size()).toBe(0);
+  });
+
+  it("AC-3: Enter sends from the view centre, Shift+Enter adds a line, and a 429 keeps the text", async () => {
+    let answer: (body: { text: string; x: number; y: number }) => Response = (body) =>
+      jsonResponse(201, message(1, { text: body.text, x: body.x, y: body.y }));
+    const { api, requests } = fakeRoute({ messages: [], cursor: 0 }, (body) => answer(body));
+    render(<ChatPanel api={api} viewCentre={() => ({ x: 120, y: -40 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("No messages nearby")).toBeTruthy());
+
+    const box = within(panel).getByLabelText("Message") as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "first line" } });
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(0);
+
+    fireEvent.change(box, { target: { value: "  hello there  " } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(within(panel).getByText("hello there")).toBeTruthy());
+    const post = requests.find((r) => r.method === "POST");
+    expect(post?.body).toEqual({ text: "hello there", x: 120, y: -40 });
+    expect(post?.auth).toBe("Bearer token-a");
+    expect(box.value).toBe("");
+
+    answer = () => jsonResponse(429, { error: "rate-limited" });
+    fireEvent.change(box, { target: { value: "too fast" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(within(panel).getByRole("alert").textContent).toBe("Too many messages. Wait a moment."));
+    expect(box.value).toBe("too fast");
+
+    answer = () => jsonResponse(400, { error: "invalid-body" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(within(panel).getByRole("alert").textContent).toBe("Message is empty or too long"));
+
+    answer = () => jsonResponse(503, {});
+    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(within(panel).getByRole("alert").textContent).toBe("Chat is unavailable"));
+  });
+
+  it("refuses an empty text without a request, and reads a failed load", async () => {
+    const failing = vi.fn(async () => jsonResponse(500, { error: "server-error" }));
+    const api = createChatApi("http://sync.test", "canvas-a", () => "token-a", failing);
+    render(<ChatPanel api={api} viewCentre={() => ({ x: 0, y: 0 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByRole("alert").textContent).toBe("Chat is unavailable"));
+    failing.mockClear();
+    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    expect(within(panel).getByRole("alert").textContent).toBe("Message is empty or too long");
+    expect(failing).not.toHaveBeenCalled();
+  });
+
+  it("the client checks the shapes it reads", async () => {
+    const bad = createChatApi("http://sync.test", "c", () => "t", async () => jsonResponse(200, { messages: [{ seq: "1" }], cursor: 0 }));
+    await expect(bad.listChat({})).rejects.toEqual(new ChatApiError(0, "bad-shape"));
+    const refused = createChatApi("http://sync.test", "c", () => "t", async () => jsonResponse(429, { error: "rate-limited" }));
+    await expect(refused.sendChat("hi", { x: 0, y: 0 })).rejects.toEqual(new ChatApiError(429, "rate-limited"));
+  });
+});
