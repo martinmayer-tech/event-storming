@@ -301,7 +301,7 @@ The **Voice** button opens the voice panel (ADR-0036).
 - The panel notes that voice links the browser directly to people near the view, and that nobody records it.
 - **Join voice** opens the microphone. Nothing asks for it before.
 - After join, the panel shows **Mute** with `aria-pressed`, **Leave voice**, and the "Talking with" list. An empty list reads "Nobody nearby in voice".
-- The page links over WebRTC to at most 6 people in voice within 1,000 canvas units of the view centre. It drops a link past 1,200 units.
+- The page links over WebRTC to at most 6 people in voice within 1,000 canvas units of the view centre. It drops a link past 1,200 units. It answers an offer only from a peer it would choose itself.
 - Every 500 ms the page sends `voice-move` when the view centre moved 50 units or more.
 - Each link plays through an `audio` element with no controls. Audio keeps playing with the panel closed.
 - A failure shows "Microphone blocked", "Voice is full", or "Voice is unavailable". Leaving the page leaves voice.

@@ -228,9 +228,10 @@ export function createVoiceManager(options: VoiceManagerOptions): VoiceManager {
     const description = readDescription(signal);
     let link = links.get(from);
     if (!link) {
-      // The other side chose this browser first. Answer when the peer is in the roster.
-      const known = roster.some((peer) => peer.peerId === from);
-      if (description?.type !== "offer" || !known || links.size >= MAX_VOICE_LINKS) return;
+      // The other side chose this browser first. Answer only a peer that this browser would choose too,
+      // so a far peer cannot open a link to this microphone.
+      const eligible = chooseVoiceLinks(centre(), roster, new Set([...links.keys(), from])).includes(from);
+      if (description?.type !== "offer" || !eligible || links.size >= MAX_VOICE_LINKS) return;
       link = openLink(from);
     }
     const target = link;

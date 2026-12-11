@@ -110,3 +110,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U7 (2026-12-11T05:03:44Z)
 - Done: U7 (content, inline, none, 2026-12-11T05:03:44Z)
 - Tests run: docs: docs-check.mjs ship --base origin/main ok, docs-check.mjs check ok, and prose-check.mjs over 16 changed docs ok (2026-12-11T05:03:44Z)
+- Tests run: full suite: 915 passed, 0 failed (2026-12-11T05:07:37Z)
+- Rework: REQ-004 (U5): the page answered an offer from any roster peer, so a far peer could open a link to the microphone. It now answers only a peer that chooseVoiceLinks picks. (2026-12-11T05:07:57Z)
+- Tests run: REQ-004: src/canvas-web suite (224 passed) and src/e2e/tests/voice.spec.ts (2026-12-11T05:07:57Z)

@@ -189,6 +189,19 @@ describe("voice manager (REQ-004)", () => {
     expect(h.manager.state()).toEqual({ phase: "idle" });
   });
 
+  it("ignores an offer from a far peer or a peer outside the roster", async () => {
+    const h = harness();
+    await h.manager.join();
+    h.push({ type: "voice-roster", self: "z", peers: [{ peerId: "far", name: "carol", x: 5000, y: 0 }] });
+    await flush();
+    h.push({ type: "voice-signal", from: "far", signal: { description: { type: "offer", sdp: "o" } } });
+    h.push({ type: "voice-signal", from: "ghost", signal: { description: { type: "offer", sdp: "o" } } });
+    await flush();
+    expect(h.peers).toHaveLength(0);
+    expect(h.sent.filter((message) => message.type === "voice-signal")).toEqual([]);
+    h.manager.leave();
+  });
+
   it("reports a blocked microphone and a full voice", async () => {
     const blocked = harness({ media: async () => Promise.reject(new DOMException("denied", "NotAllowedError")) });
     await blocked.manager.join();
