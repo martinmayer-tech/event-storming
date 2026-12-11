@@ -1,8 +1,8 @@
 # RAVINTIO Component Manifest
 id: "ravintio-north-star"
 name: "RAVINTIO North Star"
-feature: "0000012-deleted-branch-reset"
-version: "0.18.0"
+feature: "0000021-branch-reset-push"
+version: "0.18.1"
 status: "active"
 type: "component-pack"
 domain: "developer-tooling"
