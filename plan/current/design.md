@@ -10,9 +10,10 @@
 ## Product Layer
 - User stories:
   - US-001: As the agent, I reset the push branch after each merge with one script call, so that no merge needs a manual push.
-- Acceptance criteria confirmed: 2
+- Acceptance criteria confirmed: 3
   - AC-1: if the remote branch disappears after the check, the lease push fails, and the script pushes with `-u` and prints `branch-reset: upstream`.
   - AC-2: if the lease push fails while the remote branch still exists, the script exits 2 as before.
+  - AC-3: the pack suite passes in this project, and CI runs it on every PR.
 - Constraints: ADR-0004, ADR-0031
 - Integrations: the `cleanup-branch` job in `.github/workflows/ravintio.yml`
 
@@ -35,9 +36,12 @@
 ## Component Paths
 - ravintio-north-star/
 - docs/
+- .github/workflows/
+- plan/_archive/
 
 ## Scope
 - In: a fallback in `branch-reset.mjs`, a race test, and the pack docs
+- In, by the human's decision: 3 pack tests skip outside the pack's source repo. 2 archived logs gain their `Merged:` line. CI runs the pack suite on every PR again (ADR-0005 revision)
 - Out: the cleanup job, the merge step
 - Deferred: none
 

@@ -83,3 +83,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 843 passed, 0 failed, 1 skipped. Pack suite: 199 passed, 5 failed, the same 5 that fail on main 3ce56e4 (2026-12-11T00:21:26Z)
 - Blocked: north-star conflict. The PR changes ravintio-north-star/, so CI runs the pack suite, and 5 inherited pack tests fail. ADR-0005 (human) rejected editing pack tests for this project (2026-12-11T00:21:26Z)
 - Resolved: north-star conflict (human: fix the 5 pack tests here and revise ADR-0005. Also add WebRTC to the stack for row 22) (2026-12-11T02:59:06Z)
+- Requirement change: scope. The human chose to fix the 5 pack tests here. AC-3 added, and the design gains .github/workflows/ and plan/_archive/ (2026-12-11T03:00:18Z)
