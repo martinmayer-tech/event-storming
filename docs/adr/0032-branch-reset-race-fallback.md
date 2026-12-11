@@ -20,7 +20,7 @@ version: "0.18.1"
 
 - If the lease push fails, the script checks the remote branch again with `ls-remote`.
 - If the branch is gone, the script pushes with `-u` and prints `branch-reset: upstream`.
-- If the branch still exists, the script exits 2 as before. It never drops the lease.
+- If the branch still exists, the script exits 2 as before. It never pushes without the lease.
 
 ## Alternatives Considered
 
@@ -28,7 +28,7 @@ version: "0.18.1"
 |-------------|------|------|-------------|
 | Plain `--force` push | Never fails on a race | Can overwrite a branch that changed | Loses the lease protection |
 | Wait for the cleanup job before the reset | No script change | The job can finish after the close run ends | Leaves the race open |
-| Retry the lease push after a fetch | Covers both cases | A deleted branch fails the lease again | Needs the `-u` path anyway |
+| Retry the lease push after a fetch | Keeps the lease on every push | A deleted branch fails the lease again | Needs the `-u` path anyway |
 
 ## Consequences
 
