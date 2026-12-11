@@ -37,3 +37,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: started a clean-clone run of pnpm install and pnpm test with PostgreSQL, output in the session scratchpad as baseline-0000025.txt (2026-12-11T04:35:55Z)
 - Backlog: pulled in 0000025, the source of this row. No other entry is open (2026-12-11T04:36:45Z)
+- P0 exchange (topology): Q: how does audio travel? / A: peer to peer between browsers over WebRTC, through coturn when a direct path fails. Audio never passes the sync server. [source: north-star stack] (2026-12-11T04:37:13Z)
+- P0 exchange (proximity): Q: who hears whom? / A: a person in voice connects to other people in voice within 1,000 canvas units of their view centre, at most 6 nearest. A link drops past 1,200 units, so a small pan does not flap. [source: agent] (2026-12-11T04:37:13Z)
