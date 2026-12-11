@@ -2,6 +2,7 @@ import type { Sticky, StickyPatch } from "@event-storming/board-model";
 import WebSocket from "ws";
 import { ApiError, errorCode } from "./apiClient";
 import type { Logger } from "./log";
+import { staticTokenSource, type TokenSource } from "./tokenSource";
 
 /**
  * The change feed (REQ-003, ADR-0022). It reads the canvas event stream, numbers each sticky
@@ -63,6 +64,8 @@ export interface StreamConnection {
 export type OpenStream = (url: string, token: string, handlers: StreamHandlers) => StreamConnection;
 
 export interface ChangeFeedOptions {
+  /** Hands out the stream token. Defaults to the static `token` (ADR-0034). */
+  tokens?: TokenSource;
   /** The sync server base URL over HTTP or HTTPS. */
   url: string;
   canvas: string;
@@ -127,6 +130,7 @@ export function createChangeFeed(options: ChangeFeedOptions): ChangeFeed {
   const initialBackoff = options.initialBackoffMs ?? INITIAL_BACKOFF_MS;
   const maxBackoff = options.maxBackoffMs ?? MAX_BACKOFF_MS;
   const openStream = options.openStream ?? openWsStream;
+  const tokens = options.tokens ?? staticTokenSource(token);
   const url = eventStreamUrl(options.url, canvas);
 
   const buffer: ChangeEvent[] = [];
@@ -143,6 +147,8 @@ export function createChangeFeed(options: ChangeFeedOptions): ChangeFeed {
   let attempts = 0;
   let connection: StreamConnection | undefined;
   let retryTimer: NodeJS.Timeout | undefined;
+  /** True once a renewal ran since the last good open, so a second refusal ends access. */
+  let renewedSinceOpen = false;
   const waiters = new Set<() => void>();
 
   function wake(): void {
@@ -153,6 +159,20 @@ export function createChangeFeed(options: ChangeFeedOptions): ChangeFeed {
     accessLost = true;
     log({ event: "access-lost", canvas, code });
     wake();
+  }
+
+  /** A refused or expired token renews once, then reconnects. Otherwise access ends (ADR-0034). */
+  function renewOrLose(code: number): void {
+    if (!tokens.renewable || renewedSinceOpen) {
+      loseAccess(code);
+      return;
+    }
+    renewedSinceOpen = true;
+    void tokens.renew().then((ok) => {
+      if (stopped) return;
+      if (ok) connect();
+      else loseAccess(code);
+    });
   }
 
   function retry(): void {
@@ -190,6 +210,17 @@ export function createChangeFeed(options: ChangeFeedOptions): ChangeFeed {
 
   function connect(): void {
     if (stopped || accessLost) return;
+    // A static token opens at once. A renewable one may renew first.
+    if (!tokens.renewable) {
+      openWith(token);
+      return;
+    }
+    void tokens.current().then((current) => {
+      if (!stopped && !accessLost) openWith(current);
+    });
+  }
+
+  function openWith(streamToken: string): void {
     attempts += 1;
     log({ event: "stream-connect", canvas, attempt: attempts });
     let done = false;
@@ -199,11 +230,12 @@ export function createChangeFeed(options: ChangeFeedOptions): ChangeFeed {
       connection = undefined;
       return true;
     };
-    connection = openStream(url, token, {
+    connection = openStream(url, streamToken, {
       open: () => {
         // Changes between the lost stream and this open never reached the buffer.
         if (opened) reconnectSeq = lastSeq;
         opened = true;
+        renewedSinceOpen = false;
         backoff = initialBackoff;
         log({ event: "stream-open", canvas });
       },
@@ -213,7 +245,7 @@ export function createChangeFeed(options: ChangeFeedOptions): ChangeFeed {
       closed: (code) => {
         if (!finish()) return;
         if (code === ACCESS_CLOSE_CODE) {
-          loseAccess(code);
+          renewOrLose(code);
           return;
         }
         log({ event: "stream-closed", canvas, code });
@@ -223,7 +255,7 @@ export function createChangeFeed(options: ChangeFeedOptions): ChangeFeed {
         if (!finish()) return;
         log({ event: "stream-refused", canvas, status, code });
         if (status === 401 && code === "invalid-token") {
-          loseAccess(status);
+          renewOrLose(status);
           return;
         }
         retry();

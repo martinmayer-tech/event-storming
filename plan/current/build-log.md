@@ -77,3 +77,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: token-source (2026-12-11T03:45:09Z)
 - Done: token-source (code, inline, none, 2026-12-11T03:45:09Z)
 - Tests run: REQ-001: src/agent-mcp/test/token-source.test.ts, config.test.ts (23 pass) (2026-12-11T03:45:09Z)
+- RED: token-wiring (2026-12-11T03:45:35Z)
+- GREEN: token-wiring (2026-12-11T03:46:33Z)
+- Done: token-wiring (code, inline, none, 2026-12-11T03:46:37Z)
+- Tests run: REQ-001: src/agent-mcp full suite 89 pass, tsc and eslint clean (2026-12-11T03:46:37Z)

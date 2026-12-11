@@ -3,6 +3,7 @@ import { createApiClient } from "./apiClient";
 import { ConfigError, parseConfig, type Config } from "./config";
 import { createStderrLogger } from "./log";
 import { createMcpServer } from "./server";
+import { createRefreshingTokenSource, staticTokenSource } from "./tokenSource";
 
 let config: Config;
 try {
@@ -14,7 +15,11 @@ try {
 }
 
 const log = createStderrLogger();
-const mcp = createMcpServer({ config, client: createApiClient(config), log });
+// A refresh token in the config renews an OIDC access token before it expires (ADR-0034).
+const tokens = config.renewal
+  ? createRefreshingTokenSource({ token: config.token, ...config.renewal, canvas: config.canvas, log })
+  : staticTokenSource(config.token);
+const mcp = createMcpServer({ config, client: createApiClient({ ...config, tokens }), log, tokens });
 const transport = new StdioServerTransport();
 
 let stopping = false;

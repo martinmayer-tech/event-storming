@@ -1,3 +1,4 @@
+import type { TokenSource } from "./tokenSource";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import packageJson from "../package.json" with { type: "json" };
 import type { ApiClient } from "./apiClient";
@@ -17,6 +18,8 @@ export interface ToolContext {
   config: Config;
   client: ApiClient;
   log: Logger;
+  /** Hands out the token. Absent means the static config token (ADR-0034). */
+  tokens?: TokenSource;
 }
 
 /** Releases what a register function holds, such as a socket or a timer. */
