@@ -116,14 +116,15 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T22:06:50Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T22:11:00Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `250` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Clean clone: 931 passed, 1 skipped, 0 failed. Baseline check: no new failing suite (2026-12-11T22:11:00Z)
 - Docs edit pass: 1 cycle by a fresh-context subagent, 7 edits, then 1 inline fix for the 500-word limit. prose-check exit 0 (2026-12-11T22:11:00Z)
+- Complete: P3 (2026-12-11T22:11:00Z)
