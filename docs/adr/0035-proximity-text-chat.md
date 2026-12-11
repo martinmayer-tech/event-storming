@@ -33,7 +33,7 @@ The human asks for text chat between collaborators near each other on the canvas
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| A `canvas_chat` table in PostgreSQL | Chat survives a restart | Keeps free text from people on disk, and needs a retention job | Proximity chat is a live talk. Memory keeps the least data. |
+| A `canvas_chat` table in PostgreSQL | Chat survives a restart | Keeps free text from people on disk, and needs a retention job | Proximity chat is a live conversation. Memory keeps the least data. |
 | Server-side delivery to near readers only | Far members never receive a message | Needs every reader's live view centre on the server, and members may read the canvas anyway | Adds a position feed for no access gain |
 | Positions from each person's cursor | Matches pointer-based chat tools | The canvas shares no cursors, and keyboard users have no pointer | The view centre works for mouse and keyboard |
 
