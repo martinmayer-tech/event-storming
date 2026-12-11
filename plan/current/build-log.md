@@ -56,9 +56,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T04:38:02Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T04:41:56Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `234` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
@@ -66,4 +66,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: clean clone passed 888 and skipped 1, with no failure (2026-12-11T04:41:51Z)
-- Requirement change: scope. The design adds .github/workflows/ and deploy/ to Component Paths in case the coturn service needs a CI or config change (2026-12-11T04:41:51Z)
+- Complete: P1 (2026-12-11T04:41:56Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T04:41:56Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
