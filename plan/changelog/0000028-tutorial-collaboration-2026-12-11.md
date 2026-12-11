@@ -2,7 +2,7 @@
 
 **Feature:** Collaboration tutorial
 **Version:** 0.19.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#28](https://github.com/martinmayer-tech/event-storming/pull/28). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
