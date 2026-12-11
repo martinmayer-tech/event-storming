@@ -92,3 +92,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-11T22:41:28Z)
 - Done: U2 (code, inline, none, 2026-12-11T22:41:28Z)
 - Tests run: REQ-001: src/canvas-web/test/tutorial-panel.test.tsx and tutorial.test.ts, 27 passed (2026-12-11T22:41:28Z)
+- RED: U3 (2026-12-11T22:41:57Z)
+- GREEN: U3 (2026-12-11T22:42:32Z)
+- Done: U3 (code, inline, none, 2026-12-11T22:42:32Z)
+- Deviation: U3 also wrote the presence page test in tutorial-panel.test.tsx. The execution plan now lists it. (2026-12-11T22:42:32Z)
+- Tests run: REQ-002, REQ-003, REQ-004: share-panel, history-panel, and tutorial-panel tests, 47 passed (2026-12-11T22:42:32Z)

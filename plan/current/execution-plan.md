@@ -115,7 +115,7 @@ Each test goes RED before its code goes GREEN.
 
 - `src/SharePanel.tsx` calls `onInvite` after a successful invite. `src/HistoryPanel.tsx` calls `onOpen` on each opening.
 - `src/CanvasPage.tsx` keeps the event list, counts persons, and passes both to the panel.
-- `test/share-panel.test.tsx` and `test/history-panel.test.tsx` cover the callbacks.
+- `test/share-panel.test.tsx` and `test/history-panel.test.tsx` cover the callbacks. `test/tutorial-panel.test.tsx` covers the person count on the page.
 
 ### U4 - Browser test (e2e, REQ-003 AC-1, REQ-002 AC-1, REQ-004 AC-1)
 
@@ -132,7 +132,7 @@ Each test goes RED before its code goes GREEN.
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | `src/canvas-web/src/tutorial.ts`, `src/canvas-web/test/tutorial.test.ts` | 1 | U2 and U3 import its types | none |
 | U2 | U1 | `src/canvas-web/src/TutorialPanel.tsx`, `src/canvas-web/test/tutorial-panel.test.tsx` | 2 | Needs the U1 activity type | none |
-| U3 | U2 | `src/canvas-web/src/SharePanel.tsx`, `src/canvas-web/src/HistoryPanel.tsx`, `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/test/share-panel.test.tsx`, `src/canvas-web/test/history-panel.test.tsx` | 3 | Passes the U2 props | none |
+| U3 | U2 | `src/canvas-web/src/SharePanel.tsx`, `src/canvas-web/src/HistoryPanel.tsx`, `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/test/share-panel.test.tsx`, `src/canvas-web/test/history-panel.test.tsx`, `src/canvas-web/test/tutorial-panel.test.tsx` | 3 | Passes the U2 props | none |
 | U4 | U3 | `src/e2e/tests/tutorial.spec.ts` | 4 | none | port:1234, port:5173, port:8080 |
 | U5 | U3 | `README.md`, `docs/decisions-index.md`, `src/canvas-web/component.yml`, `src/canvas-web/docs/interface-contract.md`, `src/canvas-web/docs/test-coverage.md`, `src/e2e/component.yml`, `src/e2e/docs/test-coverage.md` (living docs unit) | 4 | none | none |
 

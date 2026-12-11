@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import { TutorialPanel } from "../src/TutorialPanel";
-import type { CanvasAccess, CanvasSession } from "../src/session";
+import type { CanvasAccess, CanvasSession, PresenceActor } from "../src/session";
 import type { TutorialProgress, TutorialProgressStore } from "../src/tutorialProgress";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
@@ -236,6 +236,36 @@ describe("0000028 req-001-collaboration-section: the panel activity", () => {
     expect(panelText()).toContain("Read the history");
     expect(panelText()).toContain("Not done yet");
     rerender(<TutorialPanel {...props} people={2} events={["invite-sent", "invite-sent", "history-opened"]} />);
+    expect(panelText()).toContain("Step complete");
+  });
+});
+
+describe("0000028 req-003-presence-step: the person count on the page", () => {
+  function presenceSession(actors: PresenceActor[]): CanvasSession & { push(next: PresenceActor[]): void } {
+    const listeners = new Set<(next: PresenceActor[]) => void>();
+    const session = createSession();
+    return {
+      ...session,
+      presence: actors,
+      onPresence: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      push: (next) => listeners.forEach((listener) => listener(next)),
+    };
+  }
+  const person = (id: string): PresenceActor => ({ kind: "human", id, name: id, lastSeenAt: "2026-12-11T00:00:00Z" });
+  const agent: PresenceActor = { kind: "agent", id: "a1", name: "Summariser", lastSeenAt: "2026-12-11T00:00:00Z" };
+
+  it("AC-1 and AC-2: a second person completes the step, and an agent does not", () => {
+    const session = presenceSession([person("alice"), agent]);
+    const progress = memoryProgress({ stepId: "presence", start: { phase: "big-picture", stickies: [] } });
+    render(<CanvasPage canvasId="c1" session={session} tutorialProgress={progress} />);
+    openTutorial();
+
+    expect(panelText()).toContain("See who is here");
+    expect(panelText()).toContain("Not done yet");
+    act(() => session.push([person("alice"), person("bob"), agent]));
     expect(panelText()).toContain("Step complete");
   });
 });

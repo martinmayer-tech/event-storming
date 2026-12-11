@@ -9,6 +9,8 @@ type HistoryPanelProps = {
   onHistory?: (listener: (entry: HistoryEntry) => void) => () => void;
   /** The clock of the relative times. Tests pass a fixed one. */
   now?: () => number;
+  /** Hears each opening of the panel (ADR-0040). */
+  onOpen?: () => void;
 };
 
 type LoadState = "loading" | "ready" | "failed";
@@ -55,7 +57,7 @@ function appendPage(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry
 }
 
 /** The History button and the panel it opens (REQ-002). Excerpts render as text, never as HTML. */
-export function HistoryPanel({ api, onHistory, now = Date.now }: HistoryPanelProps) {
+export function HistoryPanel({ api, onHistory, now = Date.now, onOpen }: HistoryPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
@@ -139,7 +141,10 @@ export function HistoryPanel({ api, onHistory, now = Date.now }: HistoryPanelPro
         className="history-toggle"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((shown) => !shown)}
+        onClick={() => {
+          setOpen(!open);
+          if (!open) onOpen?.();
+        }}
       >
         History
       </button>

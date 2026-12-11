@@ -12,6 +12,7 @@ import {
   type StickyPatch,
 } from "@event-storming/board-model";
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -46,6 +47,7 @@ import { StickyEditForm } from "./StickyEditForm";
 import { StickyScene, type SceneNavigation } from "./StickyScene";
 import { styleForKind } from "./stickyStyles";
 import { TutorialPanel } from "./TutorialPanel";
+import type { TutorialEvent } from "./tutorial";
 import type { TutorialProgressStore } from "./tutorialProgress";
 import { ZoomControls } from "./ZoomControls";
 
@@ -142,6 +144,14 @@ export function CanvasPage({
   const [unsynced, setUnsynced] = useState(session.unsyncedChanges);
   const [access, setAccess] = useState<CanvasAccess>(session.access);
   const [presence, setPresence] = useState<PresenceActor[]>(session.presence ?? []);
+  // Tutorial events stay in page memory and hold names only (ADR-0040).
+  const [tutorialEvents, setTutorialEvents] = useState<readonly TutorialEvent[]>([]);
+  const recordInvite = useCallback(() => setTutorialEvents((known) => [...known, "invite-sent"]), []);
+  const recordHistoryOpen = useCallback(
+    () => setTutorialEvents((known) => [...known, "history-opened"]),
+    [],
+  );
+  const people = presence.filter((actor) => actor.kind === "human").length;
   const [text, setText] = useState("");
   const [kind, setKind] = useState<StickyKind>(DEFAULT_STICKY_KIND);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -295,20 +305,22 @@ export function CanvasPage({
           onSelect={(id) => controls?.centreOnSticky(id)}
         />
         {historyApi && access.state === "granted" && (
-          <HistoryPanel api={historyApi} onHistory={session.onHistory} />
+          <HistoryPanel api={historyApi} onHistory={session.onHistory} onOpen={recordHistoryOpen} />
         )}
         {chatApi && access.state === "granted" && (
           <ChatPanel api={chatApi} onChat={session.onChat} viewCentre={() => controls?.viewCentre() ?? null} />
         )}
         {voice && access.state === "granted" && <VoicePanel manager={voice} />}
         {shareApi && access.state === "granted" && (
-          <SharePanel api={shareApi} />
+          <SharePanel api={shareApi} onInvite={recordInvite} />
         )}
         <TutorialPanel
           doc={session.doc}
           readOnly={readOnly}
           progress={tutorialProgress}
           announce={setLiveMessage}
+          people={people}
+          events={tutorialEvents}
         />
       </header>
       {!readOnly && (

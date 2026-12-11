@@ -5,6 +5,7 @@ import { CanvasPage } from "../src/CanvasPage";
 import { HistoryPanel, relativeTime } from "../src/HistoryPanel";
 import { createHistoryApi, HistoryApiError, type HistoryEntry, type HistoryPage } from "../src/historyApi";
 import type { CanvasSession } from "../src/session";
+import type { TutorialProgress } from "../src/tutorialProgress";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
 vi.mock("../src/StickyScene", () => ({
@@ -259,5 +260,51 @@ describe("req-002-history-panel panel", () => {
     expect(screen.queryByRole("region", { name: "History" })).toBeNull();
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(toggle);
+  });
+});
+
+describe("0000028 req-004-history-step: the open event", () => {
+  it("AC-1 and AC-2: each opening calls onOpen, and closing does not", async () => {
+    const { api } = fakeRoute(1);
+    const onOpen = vi.fn();
+    render(<HistoryPanel api={api} now={() => NOW} onOpen={onOpen} />);
+    openPanel();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    openPanel();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    openPanel();
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it("AC-1: opening History on the page completes the history step", async () => {
+    const { api } = fakeRoute(1);
+    const doc = new Y.Doc();
+    const session: CanvasSession = {
+      doc,
+      status: "connected",
+      access: { state: "granted", readOnly: false },
+      unsyncedChanges: 0,
+      onStatus: () => () => {},
+      onAccess: () => () => {},
+      onUnsyncedChanges: () => () => {},
+      destroy: () => {},
+    };
+    let saved: TutorialProgress | null = { stepId: "history", start: { phase: "big-picture", stickies: [] } };
+    const progress = {
+      load: () => saved,
+      save: (next: TutorialProgress) => {
+        saved = next;
+      },
+      clear: () => {
+        saved = null;
+      },
+    };
+    render(<CanvasPage canvasId="history-canvas" session={session} historyApi={api} tutorialProgress={progress} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tutorial" }));
+    const tutorial = screen.getByRole("region", { name: "Tutorial" });
+    expect(tutorial.textContent).toContain("Not done yet");
+    openPanel();
+    await waitFor(() => expect(tutorial.textContent).toContain("Step complete"));
   });
 });
