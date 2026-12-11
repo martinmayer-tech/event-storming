@@ -45,8 +45,11 @@ test("req-001-deleted-branch-reset: Step 5 waits for the close run, then resets 
   assert.ok(wait > 0 && reset > wait, "the wait on the close run comes before the reset");
 });
 
-test("req-001-deleted-branch-reset: ADR-0008 has a revision for the deleted branch", () => {
-  const t = readFileSync(join(PACK, "..", "docs/adr/0008-session-branches.md"), "utf8");
+// ADR-0008 lives in the pack's source repo. A project that installs the pack has its own ADRs (0000021).
+const ADR_0008 = join(PACK, "..", "docs/adr/0008-session-branches.md");
+
+test("req-001-deleted-branch-reset: ADR-0008 has a revision for the deleted branch", { skip: !existsSync(ADR_0008) }, () => {
+  const t = readFileSync(ADR_0008, "utf8");
   const rev = t.slice(t.indexOf("## Revision"));
   assert.ok(t.includes("## Revision"), "a revision section exists");
   assert.match(rev, /ADR-0016/);
