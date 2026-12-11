@@ -1,7 +1,7 @@
 ---
 title: "ADR 0039: Tutorial session steps and progress by step id"
 summary: "The tutorial gains ten session steps with sections, a note flag in the snapshot, and progress stored by step id."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.18.0"
 ---
