@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { compareToBaseline } from "./gate";
-import { applyPairedFrameGate, comparePaired, interleaveOrder } from "./pairedGate";
+import {
+  applyPairedFrameGate,
+  comparePaired,
+  headTopUp,
+  interleaveOrder,
+  PAIRED_RUNS,
+  runOrder,
+  STORED_RUNS,
+} from "./pairedGate";
 
 const stored = { frameTimeMs: 1.0, syncLatencyMs: 3.0 };
 
@@ -61,5 +69,27 @@ describe("REQ-001 paired frame-time gate", () => {
     const nine = interleaveOrder(9);
     expect(nine.filter((side) => side === "head")).toHaveLength(9);
     expect(nine.filter((side) => side === "base")).toHaveLength(9);
+  });
+});
+
+describe("0000022 shorter Performance gate (ADR-0033)", () => {
+  it("AC-1: with a base build the test runs 5 head and 5 base scenarios in ABBA order", () => {
+    expect(PAIRED_RUNS).toBe(5);
+    const order = runOrder(true);
+    expect(order).toEqual(interleaveOrder(PAIRED_RUNS));
+    expect(order.filter((side) => side === "head")).toHaveLength(5);
+    expect(order.filter((side) => side === "base")).toHaveLength(5);
+  });
+
+  it("AC-2: without a base build the test runs 9 head scenarios", () => {
+    expect(STORED_RUNS).toBe(9);
+    expect(runOrder(false)).toEqual(Array(9).fill("head"));
+  });
+
+  it("AC-2: a failed base tops the head side up to 9 runs, and a good one adds none", () => {
+    expect(headTopUp(5, true)).toBe(4);
+    expect(headTopUp(2, true)).toBe(7);
+    expect(headTopUp(5, false)).toBe(0);
+    expect(headTopUp(9, true)).toBe(0);
   });
 });

@@ -73,3 +73,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: paired-run-plan (2026-12-11T03:18:40Z)
+- GREEN: paired-run-plan (2026-12-11T03:18:45Z)
+- Done: paired-run-plan (code, inline, none, 2026-12-11T03:19:20Z)
+- Tests run: REQ-001: src/e2e/perf/pairedGate.test.ts (11 pass), tsc and eslint clean (2026-12-11T03:19:20Z)
