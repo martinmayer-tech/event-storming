@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Server, type Connection } from "@hocuspocus/server";
 import {
@@ -15,6 +16,8 @@ import { createApiHandler, createCallerResolver, type CallerResolver } from "./a
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createCanvasApiHandler } from "./canvasApi";
 import { createChatStore, type ChatMessage } from "./chat";
+import { createVoiceRoster, parseVoiceMessage, type VoiceDropReason, type VoicePush } from "./voice";
+import type { TurnConfig } from "./iceServers";
 import { createEventStreams, scheduleExpiry } from "./events";
 import {
   createHistoryRecorder,
@@ -99,6 +102,10 @@ export interface SyncServerOptions {
   agentTokenStore?: AgentTokenStore;
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
   historyStore?: HistoryStore;
+  /** The STUN and TURN settings for proximity voice (ADR-0036). Without them the ICE list is empty. */
+  turn?: TurnConfig;
+  /** The clock for TURN credentials. Defaults to `Date.now`. */
+  now?: () => number;
 }
 
 /** Hears every closeConnections call, such as a token revocation or a member removal. */
@@ -195,6 +202,11 @@ interface TrackedConnection {
   canvasId: string;
   subject: string;
   connection: Connection;
+  /** The key of the connection in the voice roster (ADR-0036). */
+  voiceKey: string;
+  kind: "human" | "agent";
+  /** The verified display name (ADR-0023). */
+  name: string;
   timer?: NodeJS.Timeout;
   /** Ends the connection's presence hold. */
   leave?: () => void;
@@ -266,10 +278,25 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   /** The detach function of each loaded document's history observer. */
   const detachHistory = new Map<string, () => void>();
 
+  /** Proximity voice signalling in memory (ADR-0036). Audio never passes the server. */
+  const voice = createVoiceRoster();
+  const byVoiceKey = new Map<string, TrackedConnection>();
+  /** Connections whose flood the log already holds, so one burst logs once. */
+  const voiceFloods = new Set<string>();
+  const sendVoice = (pushes: VoicePush[]) => {
+    for (const push of pushes) byVoiceKey.get(push.key)?.connection.sendStateless(JSON.stringify(push.payload));
+  };
+  // The line names the canvas and the reason only, never a signal body or a point.
+  const dropVoice = (canvasId: string, reason: VoiceDropReason) => log({ event: "voice-dropped", canvasId, reason });
+
   function release(entry: TrackedConnection): void {
     clearTimeout(entry.timer);
     tracked.delete(entry);
     entry.leave?.();
+    if (byVoiceKey.delete(entry.voiceKey)) {
+      voiceFloods.delete(entry.voiceKey);
+      sendVoice(voice.close(entry.voiceKey));
+    }
   }
 
   /**
@@ -335,6 +362,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       historyStore,
       chatStore,
       onChat: pushChat,
+      ...(options.turn ? { turn: options.turn } : {}),
+      ...(options.now ? { now: options.now } : {}),
       log,
     }),
     // The sharing API under /api (REQ-004, ADR-0015).
@@ -465,8 +494,16 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     },
     async connected({ documentName, socketId, connection, context }) {
       const { kind, subject, tokenId, name, expiresAt } = context as ConnectionContext;
-      const entry: TrackedConnection = { canvasId: documentName, subject, connection };
+      const entry: TrackedConnection = {
+        canvasId: documentName,
+        subject,
+        connection,
+        voiceKey: randomUUID(),
+        kind,
+        name,
+      };
       tracked.add(entry);
+      byVoiceKey.set(entry.voiceKey, entry);
       connection.onClose(() => release(entry));
       scheduleExpiry(entry, expiresAt, () => {
         log({ event: "token-expired", canvasId: documentName, subject, socketId });
@@ -498,6 +535,30 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       await updateCheck.afterUnloadDocument(data);
     },
     beforeSync: (data) => updateCheck.beforeSync(data),
+    async onStateless({ connection, documentName, payload }) {
+      const entry = [...byVoiceKey.values()].find((candidate) => candidate.connection === connection);
+      if (!entry || entry.canvasId !== documentName) return;
+      if (!voice.allow(entry.voiceKey)) {
+        if (!voiceFloods.has(entry.voiceKey)) dropVoice(documentName, "rate-limited");
+        voiceFloods.add(entry.voiceKey);
+        return;
+      }
+      voiceFloods.delete(entry.voiceKey);
+      const parsed = parseVoiceMessage(payload);
+      if (!parsed.ok) {
+        dropVoice(documentName, parsed.reason);
+        return;
+      }
+      if (entry.kind === "agent") {
+        // Agents hold no audio device. Text chat stays their channel (ADR-0036).
+        sendVoice([{ key: entry.voiceKey, payload: { type: "voice-error", error: "voice-refused" } }]);
+        dropVoice(documentName, "agent");
+        return;
+      }
+      const result = voice.handle({ key: entry.voiceKey, canvasId: documentName, name: entry.name }, parsed.message);
+      sendVoice(result.pushes);
+      if (result.drop) dropVoice(documentName, result.drop);
+    },
     async onDisconnect({ documentName, socketId }) {
       log({ event: "disconnected", canvasId: documentName, socketId });
     },

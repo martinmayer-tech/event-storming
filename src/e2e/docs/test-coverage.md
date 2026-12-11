@@ -18,10 +18,10 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/perf/gate.test.ts` | 3 | Passes at 1.10x, fails at 1.11x, passes at 0.8x, and rejects a bad baseline. The 1 ms sync floor absorbs a small rise. A floor of 0 gates on the ratio alone. |
 | `src/e2e/perf/syncLatency.test.ts` | 3 | Returns one finite latency per sample between two Node clients, and rejects a bad sample count or canvas id with a `RangeError` |
 | `src/e2e/perf/report.test.ts` | 6 | Median, trimmed mean, p95, mean fps, and a software renderer that fails the report |
-| `src/e2e/auth/realm.test.ts` | 8 | REQ-001: the `eventstorming` realm, `canvas-web` as a public client with the code flow and PKCE only, the password grant on `e2e-cli` only, three users with verified emails, Keycloak 26.4 from Docker Hub with the realm import, a loopback-only port, the sync server's issuer, key set, and origins in Compose, and brute-force protection off |
+| `src/e2e/auth/realm.test.ts` | 9 | REQ-001: the `eventstorming` realm, `canvas-web` as a public client with the code flow and PKCE only, the password grant on `e2e-cli` only, three users with verified emails, Keycloak 26.4 from Docker Hub with the realm import, a loopback-only port, the sync server's issuer, key set, and origins in Compose, brute-force protection off, and coturn on loopback ports with the shared secret |
 | `src/e2e/auth/tokens.test.ts` | 3 | REQ-002: the token source asks `e2e-cli` for a password grant, reuses a token until 30 s before expiry, and reports a refusal with its status |
 | `src/e2e/perf/scaleLatency.test.ts` | 9 | REQ-003 of 0000006: the proxy adds 50 ms per hop in each direction, keeps chunk order, and closes cleanly. A sample ends only when all other clients hold the sticky, the round check confirms each sticky through `listStickies`, and a sample times out when one client never sees it. The gate fails at 200 ms in either mode, and the report names the mode, p95, and sample count. 20 clients through the proxy stay below 200 ms in both modes. |
-| Total | 34 | |
+| Total | 35 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 
@@ -44,7 +44,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/a11y.spec.ts` | 1 | 0000011 REQ-005 AC-1: `AxeBuilder` from `@axe-core/playwright` runs the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa` over 8 page states. It fails on any serious or critical violation and names each rule id. It never scans the Keycloak page. |
 | `src/e2e/tests/keyboard.spec.ts` | 2 | 0000011 REQ-005 and REQ-002 AC-3: an owner performs every canvas action by keyboard only. An invited viewer sees each change and gets no "Move" button. 50 nudges reach the viewer with a p95 below 200 ms. |
 | `src/e2e/tests/chat.spec.ts` | 1 | 0000024 REQ-002 and REQ-004: a message from one member reaches a near member and not a far one. An agent message over REST shows near its point. axe-core finds no serious or critical violation with the panel open. |
-| Total | 33 | |
+| `src/e2e/tests/voice.spec.ts` | 1 | 0000025 REQ-004: Chromium runs with fake media. Two near members join voice and list each other within 10 s. A far member reads "Nobody nearby in voice". axe-core finds no serious or critical violation with the panel open. Mute sets `aria-pressed`, and leave returns the panel to **Join voice**. |
+| Total | 34 | |
 
 ## Restart check (CI Compose job)
 

@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Sync Server"
-summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, update check, and module interfaces of the sync server."
+summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, update check, and module interfaces of the sync server."
 status: "active"
 version: "0.7.0"
 ---
@@ -21,6 +21,7 @@ version: "0.7.0"
 | Agent API | Agent token, sticky, phase, export, and import routes under `/api/v1`. See "Agent tokens" and "Canvas routes" below, `openapi.yaml`, and `docs/agent-api.md`. |
 | Presence and history | `GET /presence` and `GET /history` under each canvas, and stateless pushes over the Yjs WebSocket. See "Presence and history" below. |
 | Chat | `POST /chat` and `GET /chat` under each canvas, and a stateless push over the Yjs WebSocket. See "Chat" below. |
+| Voice | `GET /voice/ice-servers` under each canvas, and stateless voice messages over the Yjs WebSocket. See "Voice" below. |
 | Port | `PORT` environment variable, default 1234 |
 | Bind address | `0.0.0.0` from `src/main.ts`. `127.0.0.1` by default from `createSyncServer`. |
 | Message cap | 1 MiB per WebSocket message (`maxPayload`) |
@@ -36,6 +37,8 @@ version: "0.7.0"
 | `OIDC_AUDIENCE` | `src/main.ts` | The required token audience. Default `sync-server`. |
 | `OIDC_JWKS_URL` | `src/main.ts` | The key set address. Default: the issuer plus `/protocol/openid-connect/certs`. |
 | `ALLOWED_ORIGINS` | `src/main.ts` | Required. A comma-separated list of exact web origins. `parseAllowedOrigins` trims each entry and drops empty ones. |
+| `TURN_URLS` | `src/main.ts` | Optional. At most 10 comma-separated `stun:`, `turn:`, or `turns:` URLs for the ICE route. |
+| `TURN_SECRET` | `src/main.ts` | Optional. The coturn shared secret, at least 16 characters. It needs `TURN_URLS`. |
 
 `src/main.ts` checks its settings in this order and exits 1 on the first failure. Each failure writes one JSON line to stderr.
 
@@ -44,6 +47,7 @@ version: "0.7.0"
 | `OIDC_ISSUER` empty or unset | `{"event":"auth-config-missing","reason":"OIDC_ISSUER is not set"}` |
 | `ALLOWED_ORIGINS` with no entry | `{"event":"origin-config-missing","reason":"ALLOWED_ORIGINS is not set"}` |
 | `DATABASE_URL` unset, without `SYNC_STORAGE=memory` | `{"event":"storage-unavailable","reason":"DATABASE_URL is not set"}` |
+| A bad `TURN_URLS` entry, a short `TURN_SECRET`, or a secret without URLs | `{"event":"turn-config-invalid","reason":...}`. The reason never holds the secret. |
 
 It writes `storage-unavailable` with the error `code` when the database refuses. It never prints the connection string.
 
@@ -154,6 +158,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | `GET /api/v1/canvases/{canvasId}/history` | Any member or token | 200 with `{"entries", "next"}` |
 | `POST /api/v1/canvases/{canvasId}/chat` | Any member or token | 201 with the message |
 | `GET /api/v1/canvases/{canvasId}/chat` | Any member or token | 200 with `{"messages", "cursor"}` |
+| `GET /api/v1/canvases/{canvasId}/voice/ice-servers` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 200 with `{"iceServers", "ttl"}` |
 
 - A read opens a direct connection, reads, and disconnects with `{ unloadImmediately: false }`.
 - A write builds its change on a replica of the live state and checks the diff with `checkUpdate`. It then applies the diff to the live document in one transaction. No await sits between the check and the apply.
@@ -245,6 +250,7 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 | `{"type": "presence", "actors": [...]}` | The presence list of the canvas changes. A new connection gets the current list at once. |
 | `{"type": "history", "entry": {...}}` | The recorder writes or merges an entry |
 | `{"type": "chat", "message": {...}}` | A member or agent sends a chat message |
+| `{"type": "voice-roster", ...}`, `voice-signal`, or `voice-error` | See "Voice" below. Each goes only to connections in voice. |
 
 ## Chat
 
@@ -258,6 +264,18 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 - `x` and `y` come together. With them, the route keeps the messages within `CHAT_RADIUS` (1,000 canvas units). One alone gets 400 `invalid-query`.
 - The store keeps at most 200 messages and 24 hours per canvas. A restart clears it.
 - Chat never enters the canvas document, the history, the event stream, or a log line.
+
+## Voice
+
+`src/voice.ts` keeps the voice roster in memory and relays signals between browsers (ADR-0036). Audio never passes the server.
+
+- A browser sends stateless JSON: `voice-join` and `voice-move` with `x` and `y`, `voice-leave`, and `voice-signal` with `to` and a `signal` object.
+- Each member in voice gets `{"type": "voice-roster", "self", "peers"}` after each join, move, or leave. Each peer holds `peerId`, `name`, `x`, and `y`. The peer id is a random UUID per join, never a subject.
+- A signal reaches its peer as `{"type": "voice-signal", "from", "signal"}`. The server never reads or changes the signal.
+- A canvas holds at most 50 people in voice. The 51st gets `voice-error` with `voice-full`. An agent connection gets `voice-refused`.
+- Each connection may send 100 voice messages per 10 s. A signal holds at most 16 KiB.
+- A refused message logs `voice-dropped` with `canvasId` and `reason` only. A closed connection leaves voice.
+- `GET /voice/ice-servers` answers `{"iceServers", "ttl"}` from `TURN_URLS`. With `TURN_SECRET`, each entry holds `username` `{expiry}:{subject}` and `credential`, the base64 HMAC-SHA1 of the username. The credential lasts 3,600 s.
 
 ## Update check
 
@@ -302,6 +320,7 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `history-write-failed` | `canvasId`, `code` | The history store fails to write an entry. The line never holds a name or an excerpt. |
 | `history-dropped` | `canvasId`, `dropped` | A canvas queue is full, so the recorder drops an entry. The first drop logs `dropped: 1`. When the queue empties, a second line gives the total of that burst. |
 | `history-push-failed` | `canvasId` | The `history` push fails |
+| `voice-dropped` | `canvasId`, `reason` | The server refuses a voice message: `bad-message`, `too-large`, `rate-limited`, `not-in-voice`, `unknown-peer`, `voice-full`, or `agent`. A flood logs once. |
 | `auth-error` | `canvasId` and `socketId` on a connection, none on an API call | The verifier failed with an error other than `InvalidTokenError`. A `rejected` line follows. |
 | `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires. A token that has already expired gets `rejected` instead. |
 | `connection-closed` | `canvasId`, `subject`, `reason: "access-changed"` | `closeConnections` closes a connection |

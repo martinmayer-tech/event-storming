@@ -2,7 +2,7 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: sync-server
-  version: 0.15.0
+  version: 0.16.0
   description: |
     HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
     The sharing API lives under `/api/v1` and runs inside the Hocuspocus `onRequest` hook (ADR-0015).
@@ -11,6 +11,7 @@ info:
     The presence and history routes show who is on a canvas and who changed what (ADR-0023).
     The phase routes read and set the EventStorming phase of a canvas (ADR-0024).
     The chat routes send and read proximity text chat, kept in memory only (ADR-0035).
+    The ICE servers route gives browsers the STUN and TURN servers for proximity voice (ADR-0036).
 
     Authentication: every `/api/v1` call needs an OpenID Connect access token from Keycloak in an
     `Authorization: Bearer` header. The server checks the signature, issuer, audience `sync-server`,
@@ -722,6 +723,36 @@ paths:
           $ref: "#/components/responses/CanvasNotFound"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/voice/ice-servers:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: getIceServers
+      summary: Get the ICE servers for proximity voice
+      description: |
+        Persons only, with an OpenID Connect access token and canvas access, viewers included (ADR-0036).
+        An agent token gets 403 `forbidden`, because agents do not join voice.
+        The list comes from `TURN_URLS`. With `TURN_SECRET` set, each entry holds a TURN `username` of
+        `{expiry}:{subject}` and a `credential`, the base64 HMAC-SHA1 of the username with the secret.
+        The credential lasts `ttl` seconds. With no `TURN_URLS`, the list is empty.
+        Signalling runs as stateless messages on the Hocuspocus connection, not on this route.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The ICE servers and the credential lifetime.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IceServerList"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/events:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -1348,6 +1379,40 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+    IceServer:
+      type: object
+      required: [urls]
+      additionalProperties: false
+      properties:
+        urls:
+          description: STUN or TURN URLs, each starting with `stun:`, `turn:`, or `turns:`.
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 256
+            pattern: "^(stun|turn|turns):"
+        username:
+          description: The TURN username, `{expiry}:{subject}`. Present only with `TURN_SECRET` set.
+          type: string
+        credential:
+          description: The TURN credential, the base64 HMAC-SHA1 of `username`. Present only with `TURN_SECRET` set.
+          type: string
+    IceServerList:
+      type: object
+      required: [iceServers, ttl]
+      additionalProperties: false
+      properties:
+        iceServers:
+          type: array
+          maxItems: 1
+          items:
+            $ref: "#/components/schemas/IceServer"
+        ttl:
+          description: The credential lifetime in seconds.
+          type: integer
+          const: 3600
     ChatPage:
       type: object
       required: [messages, cursor]

@@ -471,3 +471,48 @@ button {
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
+
+/* Proximity voice (0000025 REQ-004). The open panel takes its own row, as the chat panel does. */
+.voice {
+  flex: 0 1 auto;
+}
+
+.voice:has(.voice-panel) {
+  flex-basis: 100%;
+}
+
+.voice-panel {
+  box-sizing: border-box;
+  max-width: min(40rem, 100%);
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #888;
+  background: #fff;
+}
+
+.voice-panel h2,
+.voice-panel h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.voice-note {
+  margin: 0 0 0.5rem;
+  color: #444;
+}
+
+.voice-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.voice-actions button[aria-pressed="true"] {
+  font-weight: 600;
+  outline: 2px solid #1a4d8f;
+}
+
+.voice-list {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}

@@ -37,6 +37,7 @@ import {
 } from "./api";
 import { InvalidTokenError } from "./auth";
 import type { ChatInput, ChatMessage, ChatStore } from "./chat";
+import { iceServersFor, type TurnConfig } from "./iceServers";
 import type { HistoryStore } from "./history";
 import type { Logger, RequestHandler } from "./index";
 import { callerName, type PresenceEntry } from "./presence";
@@ -66,6 +67,7 @@ const PRESENCE = "/api/v1/canvases/{canvasId}/presence";
 const HISTORY = "/api/v1/canvases/{canvasId}/history";
 const PHASE = "/api/v1/canvases/{canvasId}/phase";
 const CHAT = "/api/v1/canvases/{canvasId}/chat";
+const ICE_SERVERS = "/api/v1/canvases/{canvasId}/voice/ice-servers";
 
 /** A history page holds this many entries when the query names no limit. */
 export const DEFAULT_HISTORY_LIMIT = 50;
@@ -98,6 +100,7 @@ export const CANVAS_API_ROUTES = [
   // Chat does not change the canvas, so viewers may send (ADR-0035).
   { method: "POST", path: CHAT, operation: "sendChat", write: false },
   { method: "GET", path: CHAT, operation: "listChat", write: false },
+  { method: "GET", path: ICE_SERVERS, operation: "getIceServers", write: false },
 ] as const;
 
 type CanvasRoute = (typeof CANVAS_API_ROUTES)[number];
@@ -154,6 +157,10 @@ export interface CanvasApiHandlerOptions {
   chatStore?: ChatStore;
   /** Hears each stored chat message, so the server pushes it to the browsers of the canvas. */
   onChat?: (canvasId: string, message: ChatMessage) => void;
+  /** The STUN and TURN settings for `GET /voice/ice-servers` (ADR-0036). */
+  turn?: TurnConfig;
+  /** The clock for TURN credentials. Defaults to `Date.now`. */
+  now?: () => number;
   log: Logger;
 }
 
@@ -180,10 +187,12 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "history" && rawStickyId === undefined) template = HISTORY;
   else if (collection === "phase" && rawStickyId === undefined) template = PHASE;
   else if (collection === "chat" && rawStickyId === undefined) template = CHAT;
+  else if (collection === "voice" && rawStickyId === "ice-servers") template = ICE_SERVERS;
   else return null;
   const route = CANVAS_API_ROUTES.find((r) => r.method === method && r.path === template);
   if (!route) return null;
-  return { route, rawCanvasId: rawCanvasId ?? "", ...(rawStickyId !== undefined ? { rawStickyId } : {}) };
+  const stickyPart = template === STICKY ? rawStickyId : undefined;
+  return { route, rawCanvasId: rawCanvasId ?? "", ...(stickyPart !== undefined ? { rawStickyId: stickyPart } : {}) };
 }
 
 /** The checked query of `GET /history`. */
@@ -455,6 +464,11 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         }
         options.onChat?.(canvasId, result.message);
         return { status: 201, body: result.message };
+      }
+      case "getIceServers": {
+        // Agents hold no audio device and never join voice (ADR-0036).
+        if (context.kind !== "human") throw new ApiError(403, "forbidden");
+        return { status: 200, body: iceServersFor(context.subject, options.turn, (options.now ?? Date.now)()) };
       }
       case "listChat": {
         if (!options.chatStore || !chatQuery) throw new Error("chat store missing");

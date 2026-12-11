@@ -27,7 +27,8 @@ version: "0.10.0"
 | `src/board-model/test/phases.test.ts` | 18 |
 | `src/board-model/test/sticky-note.test.ts` | 25 |
 | `src/board-model/test/chat.test.ts` | 4 |
-| Total | 246 |
+| `src/board-model/test/voice.test.ts` | 4 |
+| Total | 250 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 

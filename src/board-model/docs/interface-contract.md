@@ -186,6 +186,19 @@ N counts stickies from 1. The count check runs before the sticky checks.
 | `isChatPoint(x, y)` | True for finite numbers within 1e10 of zero |
 | `isNearChat(a, b, radius?)` | True when the distance is at most the radius, `CHAT_RADIUS` by default |
 
+## Voice
+
+`src/voice.ts` holds the voice link rules that `canvas-web` applies (ADR-0036).
+
+| Export | Contract |
+|--------|----------|
+| `VOICE_LINK_RADIUS` | 1,000 canvas units, equal to `CHAT_RADIUS` |
+| `VOICE_DROP_RADIUS` | 1,200 canvas units |
+| `MAX_VOICE_LINKS` | 6 |
+| `VoicePeerPoint` | `{ peerId, x, y }` |
+| `chooseVoiceLinks(self, peers, linked)` | Returns the nearest 6 peer ids, by distance and then peer id. A linked peer counts up to 1,200 units, any other up to 1,000. A bad point or an empty id never counts. |
+| `isVoiceOfferer(selfId, peerId)` | True when `selfId` sorts first. That side sends the offer. |
+
 ## Merge rules
 
 Yjs merges concurrent changes from any number of documents. Every copy that has received the same updates lists the same stickies. Delivery order does not matter. A state-vector exchange repairs dropped updates, and Yjs ignores duplicates (ADR-0018).

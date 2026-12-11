@@ -13,6 +13,7 @@ import {
 } from "@event-storming/board-model";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -31,6 +32,9 @@ import { HistoryPanel } from "./HistoryPanel";
 import type { HistoryApi } from "./historyApi";
 import type { ChatApi } from "./chatApi";
 import { ChatPanel } from "./ChatPanel";
+import { createVoiceManager } from "./voice";
+import type { VoiceApi } from "./voiceApi";
+import { VoicePanel } from "./VoicePanel";
 import { KindLegend } from "./KindLegend";
 import { KindSelect } from "./KindSelect";
 import { PainPointsPanel } from "./PainPointsPanel";
@@ -55,6 +59,8 @@ type CanvasPageProps = {
   historyApi?: HistoryApi;
   /** The chat API for this canvas. Without it the page shows no Chat button. */
   chatApi?: ChatApi;
+  /** The ICE client for this canvas. Without it the page shows no Voice button (0000025). */
+  voiceApi?: VoiceApi;
 };
 
 const DENIAL_MESSAGES: Record<DenialReason, string> = {
@@ -116,7 +122,7 @@ function nextPosition(count: number): { x: number; y: number } {
   };
 }
 
-export function CanvasPage({ canvasId, session, shareApi, historyApi, chatApi }: CanvasPageProps) {
+export function CanvasPage({ canvasId, session, shareApi, historyApi, chatApi, voiceApi }: CanvasPageProps) {
   const [stickies, setStickies] = useState<Sticky[]>(() =>
     listStickies(session.doc),
   );
@@ -131,6 +137,8 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi, chatApi }:
   const [movingId, setMovingId] = useState<string | null>(null);
   const [moveMessage, setMoveMessage] = useState("");
   const [controls, setControls] = useState<SceneNavigation | null>(null);
+  const controlsRef = useRef(controls);
+  controlsRef.current = controls;
   const [scale, setScale] = useState(1);
   const phase = usePhase(session.doc);
   const phaseKinds = PHASE_KINDS[phase];
@@ -161,6 +169,17 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi, chatApi }:
     setAccess(session.access);
     return session.onAccess(setAccess);
   }, [session]);
+
+  // The voice manager opens no microphone until the person presses Join voice.
+  const voice = useMemo(() => {
+    const { onVoice, sendVoice } = session;
+    if (!voiceApi || !onVoice || !sendVoice) return null;
+    return createVoiceManager({
+      transport: { onVoice, sendVoice },
+      iceServers: () => voiceApi.iceServers(),
+      viewCentre: () => controlsRef.current?.viewCentre() ?? null,
+    });
+  }, [session, voiceApi]);
 
   useEffect(() => {
     setPresence(session.presence ?? []);
@@ -268,6 +287,7 @@ export function CanvasPage({ canvasId, session, shareApi, historyApi, chatApi }:
         {chatApi && access.state === "granted" && (
           <ChatPanel api={chatApi} onChat={session.onChat} viewCentre={() => controls?.viewCentre() ?? null} />
         )}
+        {voice && access.state === "granted" && <VoicePanel manager={voice} />}
         {shareApi && access.state === "granted" && (
           <SharePanel api={shareApi} />
         )}

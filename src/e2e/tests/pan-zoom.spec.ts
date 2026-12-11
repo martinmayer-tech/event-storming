@@ -44,6 +44,9 @@ async function cornerOf(canvas: Locator): Promise<Box> {
 }
 
 async function drag(page: Page, canvas: Locator, from: Box, by: Box): Promise<void> {
+  // The mouse never scrolls the page. A header that wraps onto more rows can push the canvas
+  // bottom past the viewport, so the whole canvas comes into view first.
+  await canvas.evaluate((element) => element.scrollIntoView({ block: "end" }));
   const origin = await cornerOf(canvas);
   await page.mouse.move(origin.x + from.x, origin.y + from.y);
   await page.mouse.down();

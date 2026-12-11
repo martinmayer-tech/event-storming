@@ -1,4 +1,5 @@
 import { createTokenVerifier } from "./auth";
+import { parseTurnConfig, TurnConfigError, type TurnConfig } from "./iceServers";
 import { createSyncServer, parseAllowedOrigins } from "./index";
 
 const port = Number(process.env.PORT ?? 1234);
@@ -23,6 +24,15 @@ if (allowedOrigins.length === 0) {
   fail({ event: "origin-config-missing", reason: "ALLOWED_ORIGINS is not set" });
 }
 
+let turn: TurnConfig | undefined;
+try {
+  turn = parseTurnConfig(process.env);
+} catch (error) {
+  // The message names the variable and never holds the secret (ADR-0036).
+  if (error instanceof TurnConfigError) fail({ event: "turn-config-invalid", reason: error.message });
+  throw error;
+}
+
 if (!databaseUrl && !memoryOnly) {
   fail({ event: "storage-unavailable", reason: "DATABASE_URL is not set" });
 }
@@ -33,6 +43,7 @@ const server = await createSyncServer({
   databaseUrl: memoryOnly ? undefined : databaseUrl,
   auth: { verifier: createTokenVerifier({ issuer, audience, jwksUrl }) },
   allowedOrigins,
+  ...(turn ? { turn } : {}),
 }).catch((error: unknown) => {
   // Report the code only: the error message can hold the connection string.
   const code = (error as { code?: unknown } | null)?.code;

@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Canvas Web"
-summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, phases and notes, view controls, keyboard access, and modules of the canvas page."
+summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
 version: "0.7.0"
 ---
@@ -294,20 +294,35 @@ The **Chat** button opens the chat panel (ADR-0035).
 - A refusal shows "Message is empty or too long", "Too many messages. Wait a moment.", or "Chat is unavailable".
 - The panel renders text as text, never as HTML.
 
+## Voice
+
+The **Voice** button opens the voice panel (ADR-0036).
+
+- The panel notes that voice links the browser directly to people near the view, and that nobody records it.
+- **Join voice** opens the microphone. Nothing asks for it before.
+- After join, the panel shows **Mute** with `aria-pressed`, **Leave voice**, and the "Talking with" list. An empty list reads "Nobody nearby in voice".
+- The page links over WebRTC to at most 6 people in voice within 1,000 canvas units of the view centre. It drops a link past 1,200 units. It answers an offer only from a peer it would choose itself.
+- Every 500 ms the page sends `voice-move` when the view centre moved 50 units or more.
+- Each link plays through an `audio` element with no controls. Audio keeps playing with the panel closed.
+- A failure shows "Microphone blocked", "Voice is full", or "Voice is unavailable". Leaving the page leaves voice.
+
 ## Network
 
 `connectCanvas` opens one Hocuspocus provider per page on an explicit `HocuspocusProviderWebsocket` that holds the reconnect settings. The document name is the canvas id. The provider calls the token function after each socket opens, so a renewal runs only when the sync server is reachable.
 
-The sharing, agent token, history, and chat routes run on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`. The presence, history, and chat pushes arrive over the provider as stateless messages.
+The sharing, agent token, history, chat, and ICE routes run on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`. The presence, history, chat, and voice pushes arrive over the provider as stateless messages. The page sends voice messages with `sendStateless`.
 
 ## Modules
 
 | Export | File | Contract |
 |--------|------|----------|
-| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, and optional `chatApi`. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
+| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, optional `chatApi`, and optional `voiceApi`. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
 | `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Prop `actors` (`PresenceActor[]`). Renders the "People on this canvas" list. `AgentBadge` renders the "Agent" text badge. |
 | `HistoryPanel`, `relativeTime(iso, now)` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, and optional `now` clock. Renders the "History" button and panel. `relativeTime` words the age of an ISO time. |
 | `ChatPanel` | `src/ChatPanel.tsx` | Props `api` (`ChatApi`), `onChat(listener)`, `viewCentre()`, and optional `now` clock. Renders the "Chat" button and panel. |
+| `VoicePanel` | `src/VoicePanel.tsx` | Prop `manager` (`VoiceManager`). Renders the "Voice" button and panel, and the remote `audio` elements. |
+| `createVoiceManager(options)` | `src/voice.ts` | Takes `transport`, `iceServers()`, `viewCentre()`, and optional `getUserMedia` and `createPeer` factories. Returns `join()`, `setMuted(muted)`, `leave()`, `state()`, and `subscribe(listener)`. |
+| `createVoiceApi(baseUrl, canvasId, getToken, doFetch?)` | `src/voiceApi.ts` | Returns a `VoiceApi` with `iceServers()`. Throws `VoiceApiError` with the status of a refusal, or status 0 for a body of a bad shape. |
 | `createChatApi(baseUrl, canvasId, getToken, doFetch?)` | `src/chatApi.ts` | Returns a `ChatApi` with `sendChat(text, point)` and `listChat({ after?, near? })`. Throws `ChatApiError` with the status and code of a refusal. `isChatMessage` checks a push. |
 | `createHistoryApi(baseUrl, canvasId, getToken, doFetch?)` | `src/historyApi.ts` | Returns a `HistoryApi` with `listHistory({ before?, limit? })`. The limit defaults to `HISTORY_PAGE_SIZE` (50). Throws `HistoryApiError` with the status and code of a refusal, or status 0 and `bad-shape` for a body that fails the schema check. |
 | `isHistoryEntry(value)`, `isActorKind(value)` | `src/historyApi.ts` | Check an entry against the `HistoryEntry` schema, and an actor kind against `human` and `agent` |

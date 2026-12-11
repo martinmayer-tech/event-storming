@@ -41,6 +41,7 @@
 | [ADR-0033](adr/0033-shorter-performance-gate.md) | Shorter Performance gate | accepted |
 | [ADR-0034](adr/0034-mcp-token-renewal.md) | MCP token renewal | accepted |
 | [ADR-0035](adr/0035-proximity-text-chat.md) | Proximity text chat | accepted |
+| [ADR-0036](adr/0036-proximity-voice.md) | Proximity voice | accepted |
 
 ## Status key
 

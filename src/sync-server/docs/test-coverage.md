@@ -14,7 +14,7 @@ version: "0.7.0"
 | `src/sync-server/test/auth.test.ts` | 13 | Nothing |
 | `src/sync-server/test/access.test.ts` | 30 | 14 run on the memory store. 16 run on PostgreSQL. |
 | `src/sync-server/test/sync-server.test.ts` | 21 | Nothing |
-| `src/sync-server/test/main.test.ts` | 6 | Nothing. It starts `src/main.ts` as a process. |
+| `src/sync-server/test/main.test.ts` | 7 | Nothing. It starts `src/main.ts` as a process. |
 | `src/sync-server/test/storage.test.ts` | 9 | PostgreSQL |
 | `src/sync-server/test/import-sync.test.ts` | 1 | Nothing. It imports 10,000 stickies on one client and checks that a second client receives them all. |
 | `src/sync-server/test/api.test.ts` | 17 | 16 run on the memory store. 1 runs on PostgreSQL. |
@@ -23,7 +23,7 @@ version: "0.7.0"
 | `src/sync-server/test/agent-tokens.test.ts` | 29 | 12 run on the memory store or need nothing. 17 run on PostgreSQL, and 1 of them skips by design. |
 | `src/sync-server/test/agent-api.test.ts` | 20 | 18 run on the memory store. 2 run on PostgreSQL. |
 | `src/sync-server/test/update-check.test.ts` | 33 | 22 need nothing. 11 run on PostgreSQL. |
-| `src/sync-server/test/canvas-api.test.ts` | 17 | 16 run on the memory store. 1 runs on PostgreSQL. |
+| `src/sync-server/test/canvas-api.test.ts` | 20 | 19 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/events.test.ts` | 18 | Nothing. Each test opens streams with `ws`. |
 | `src/sync-server/test/presence.test.ts` | 16 | Nothing. 9 test the registry and the names with fake timers. 7 start a server. |
 | `src/sync-server/test/history.test.ts` | 15 | Nothing. The recorder runs on Yjs documents and the memory store. |
@@ -33,7 +33,11 @@ version: "0.7.0"
 | `src/sync-server/test/phase-notes-api.test.ts` | 7 | Nothing. Each test runs on the memory store. |
 | `src/sync-server/test/chat-store.test.ts` | 5 | Nothing. A fake clock drives the store. |
 | `src/sync-server/test/chat-api.test.ts` | 4 | Nothing. Each test runs on the memory store. |
-| Total | 275 | 62 need PostgreSQL |
+| `src/sync-server/test/history-bounded.test.ts` | 5 | Nothing. A gated memory store holds each write. |
+| `src/sync-server/test/voice-roster.test.ts` | 5 | Nothing. A fake clock drives the roster. |
+| `src/sync-server/test/voice-signalling.test.ts` | 3 | Nothing. Each test starts a server on the memory store. |
+| `src/sync-server/test/ice-servers.test.ts` | 3 | Nothing. Each test starts a server on the memory store with a fixed clock. |
+| Total | 296 | 62 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -45,11 +49,11 @@ version: "0.7.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 58 |
-| Integration | 217 |
-| End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. |
+| Unit | 63 |
+| Integration | 233 |
+| End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases and the 15 history recorder cases and the 5 chat store cases.
+The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases and the 15 history recorder cases and the 5 chat store cases. The 5 voice roster cases count as unit cases too.
 
 ## Cases
 

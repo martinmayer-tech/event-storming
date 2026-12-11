@@ -51,6 +51,9 @@ services:
       OIDC_AUDIENCE: sync-server
       OIDC_JWKS_URL: http://keycloak:8080/realms/eventstorming/protocol/openid-connect/certs
       ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      # Proximity voice (ADR-0036). Browsers reach coturn on the host, so the URLs name localhost.
+      TURN_URLS: stun:localhost:3478,turn:localhost:3478?transport=udp,turn:localhost:3478?transport=tcp
+      TURN_SECRET: ${TURN_SECRET:-eventstorming-turn-secret}
     ports:
       - "127.0.0.1:1234:1234"
     depends_on:
@@ -58,6 +61,31 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+    restart: unless-stopped
+
+  coturn:
+    # STUN and TURN relay for proximity voice (ADR-0036). Local development default secret.
+    # A real deployment supplies its own TURN_SECRET and its external address.
+    image: coturn/coturn:4.6
+    command:
+      - -n
+      - --log-file=stdout
+      - --listening-port=3478
+      - --listening-ip=0.0.0.0
+      - --min-port=49160
+      - --max-port=49200
+      - --fingerprint
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:-eventstorming-turn-secret}
+      - --realm=eventstorming.local
+      - --no-tls
+      - --no-dtls
+      - --no-cli
+      - --no-multicast-peers
+    ports:
+      - "127.0.0.1:3478:3478/udp"
+      - "127.0.0.1:3478:3478/tcp"
+      - "127.0.0.1:49160-49200:49160-49200/udp"
     restart: unless-stopped
 
   canvas-web:

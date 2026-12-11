@@ -32,8 +32,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 18 | 0000021-branch-reset-push | Branch reset push after merge | `branch-reset.mjs` resets the push branch after every merge, whether or not the merge deleted the remote branch. | shipped | [#20](https://github.com/martinmayer-tech/event-storming/pull/20) |
 | 19 | 0000022-performance-gate-time | Faster Performance gate | The Performance gate keeps the same-runner comparison and takes less time per PR. | shipped | [#21](https://github.com/martinmayer-tech/event-storming/pull/21) |
 | 20 | 0000023-mcp-token-renewal | MCP server token renewal | An MCP server signed in through OpenID Connect renews its token and keeps access past expiry. | shipped | [#22](https://github.com/martinmayer-tech/event-storming/pull/22) |
-| 21 | 0000024-proximity-text-chat | Proximity text chat | Collaborators near each other on the canvas chat in text, and agents reach chat through the API. | active | - |
-| 22 | 0000025-proximity-voice | Proximity voice | Collaborators near each other on the canvas talk by voice over WebRTC. | planned | - |
+| 21 | 0000024-proximity-text-chat | Proximity text chat | Collaborators near each other on the canvas chat in text, and agents reach chat through the API. | shipped | [#23](https://github.com/martinmayer-tech/event-storming/pull/23) |
+| 22 | 0000025-proximity-voice | Proximity voice | Collaborators near each other on the canvas talk by voice over WebRTC. | active | - |
 
 ## Change log
 
@@ -86,3 +86,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-11T03:43:02Z: 0000023-mcp-token-renewal set to active (first planned row).
 - 2026-12-11T04:00:52Z: 0000023-mcp-token-renewal set to shipped (PR 22 squashed into main).
 - 2026-12-11T04:00:59Z: 0000024-proximity-text-chat set to active (first planned row).
+- 2026-12-11T04:35:30Z: 0000024-proximity-text-chat set to shipped (PR 23 squashed into main).
+- 2026-12-11T04:35:40Z: 0000025-proximity-voice set to active (first planned row).

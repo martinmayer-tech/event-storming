@@ -7,7 +7,7 @@
 | Method | Path | Component | Description | Auth |
 |--------|------|-----------|-------------|------|
 | GET | `/health` | `sync-server` | Answers 200 `{"status":"ok"}` | none |
-| WebSocket | `/` | `sync-server` | Hocuspocus sync. The document is the canvas id, `^[a-z0-9-]{1,64}$`. A viewer connects read-only. A refused update closes the document with `invalid-update`. The server pushes presence, history, and chat (ADR-0023, ADR-0035). | OIDC token and membership, or agent token |
+| WebSocket | `/` | `sync-server` | Hocuspocus sync of the canvas document. A viewer connects read-only. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members and invites | OIDC token, any member |
 | PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email, or changes a member's role | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | OIDC token, owner |
@@ -29,10 +29,11 @@
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads a page of history (ADR-0028) | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat | any token, any role |
+| GET | `/api/v1/canvases/{canvasId}/voice/ice-servers` | `sync-server` | Gets voice ICE servers | OIDC token, any role |
 
 The browser exports and imports JSON itself (ADR-0012). The sync server listens on port 1234, which Compose binds to `127.0.0.1`. Messages over 1 MiB close the WebSocket.
 
-Every route but `/health` needs a token. The server refuses a web origin outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) explains the agent routes. [`agent-mcp.md`](agent-mcp.md) lists the tools that call them.
+Every route but `/health` needs a token. The server refuses a web origin outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) and [`agent-mcp.md`](agent-mcp.md) explain agent use.
 
 ## Versioning Strategy
 
