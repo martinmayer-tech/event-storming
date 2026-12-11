@@ -37,3 +37,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: clean-clone run started, output at /tmp/claude-0/s/254905690561/scratchpad/baseline-0000024.txt (2026-12-11T04:02:24Z)
 - Backlog: pulled in 0000024, the source of this row. Left 0000025 open for row 22 (2026-12-11T04:02:24Z)
+- P0 exchange (proximity): Q: what makes two collaborators near? / A: each message carries a canvas point, the view centre for a person or a chosen point for an agent. A reader sees messages within 1,000 canvas units of their view centre. [source: agent] (2026-12-11T04:02:54Z)
+- P0 exchange (privacy): Q: does proximity hide chat from far members? / A: no. Every canvas member may read chat through the API. The panel filters by distance and says so. [source: agent] (2026-12-11T04:02:54Z)
+- P0 exchange (chat store): Q: where does chat live? / A: in sync-server memory, at most 200 messages per canvas for 24 hours, gone at restart. No migration. [source: agent] (2026-12-11T04:02:54Z)
+- P0 exchange (roles): Q: who may send? / A: every member, viewers included, because chat does not change the canvas. 10 messages per 10 s per actor. [source: agent] (2026-12-11T04:02:54Z)
+- P0 exchange (size): Q: does the row fit one release? / A: yes. sync-server L 4, canvas-web L 4, agent-mcp M 2, e2e S 1. 11 of 14 points. [source: agent] (2026-12-11T04:02:54Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.15.0. New routes and a new panel, and no API breaks. [source: p0-start-version-bump] (2026-12-11T04:02:54Z)
+- Scope Lock (happy path): two people with views near each other exchange messages, and an agent message near them shows with an Agent label. [source: agent] (2026-12-11T04:02:54Z)
+- Scope Lock (first-run path): a new canvas shows an empty chat panel that reads No messages nearby. [source: agent] (2026-12-11T04:02:54Z)
+- Scope Lock (error path): an empty or long message gets 400 invalid-body. An 11th message within 10 s gets 429 rate-limited. No token gets 401. [source: agent] (2026-12-11T04:02:57Z)
+- Scope Lock (cross-session continuity): chat survives a browser reload while the server runs. It ends at a server restart by design. [source: agent] (2026-12-11T04:02:57Z)
