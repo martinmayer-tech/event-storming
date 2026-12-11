@@ -20,6 +20,6 @@ Each component keeps its manifest at `src/{component-id}/component.yml` and its 
 
 | Package | Kind | Covers |
 |---------|------|--------|
-| `src/e2e` | Playwright end-to-end suite | `sync-server` and `canvas-web` in signed-in browsers: sign-in, sharing, roles, edits, pan, zoom, JSON exchange, cut links, local copies, agent tokens, presence, history, chat, and voice. A tutorial spec follows every step. Another spec covers phases, pain points, and notes. Two specs check keyboard access and run axe-core through `@axe-core/playwright`. One spec adds an MCP agent. |
+| `src/e2e` | Playwright end-to-end suite | `sync-server` and `canvas-web` in signed-in browsers: sign-in, sharing, roles, edits, pan, zoom, JSON exchange, cut links, local copies, agent tokens, presence, history, chat, and voice. Two tutorial specs follow the steps, one with a peer. Another spec covers phases, pain points, and notes. Two specs check keyboard access and run axe-core through `@axe-core/playwright`. One spec adds an MCP agent. |
 | `src/e2e` | Performance suites | `pnpm perf:gpu` on a MacBook GPU. `pnpm perf:ci` checks the stored baseline and the 20-client 200 ms gate. In CI it also compares frame time with the base commit on the same runner (ADR-0027, ADR-0033). |
 | `src/agent-mcp` | Vitest suite | `agent-mcp` config, bin, setup page, change feed (ADR-0030), token renewal (ADR-0034), and tools, with presence, history, phase, and chat tools, against `sync-server` or a stub |
