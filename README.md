@@ -287,5 +287,5 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 - Local copies stay unencrypted in the browser until sign-out. On a shared device, sign out between users.
 - No eviction runs on local copies. Copies of canvases a user no longer opens stay until sign-out.
 - A sticky holds one technology note. The event stream sends no message for a phase change.
-- Voice links each pair of browsers directly, with no media server. A large group near one spot links at most 6 people each.
-- The Compose coturn suits one machine. A shared deployment needs a public coturn address, TLS, denied private peer ranges, and its own `TURN_SECRET`.
+- Voice links each pair of browsers directly, with no media server. In a large group near one spot, each browser links to at most 6 people.
+- The Compose coturn suits one machine. A shared deployment needs a public coturn address, TLS, a blocklist of private peer ranges, and its own `TURN_SECRET`.

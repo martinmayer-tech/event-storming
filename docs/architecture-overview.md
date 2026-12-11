@@ -42,7 +42,7 @@ flowchart LR
 - Per canvas, an MCP host runs `agent-mcp`, which calls REST routes and renews tokens (ADR-0022, ADR-0034).
 - The sync server checks updates against the schema (ADR-0020).
 - The sync server records changes in `canvas_history` (ADR-0023, ADR-0028).
-- Voice audio flows between browsers over WebRTC. The sync server relays only signals (ADR-0036).
+- Voice audio flows between browsers over WebRTC. The sync server relays only signalling (ADR-0036).
 
 ## Access Control
 

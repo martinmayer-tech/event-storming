@@ -7,7 +7,7 @@
 | Method | Path | Component | Description | Auth |
 |--------|------|-----------|-------------|------|
 | GET | `/health` | `sync-server` | Answers 200 `{"status":"ok"}` | none |
-| WebSocket | `/` | `sync-server` | Hocuspocus sync of the canvas document. A viewer connects read-only. A refused update closes it with `invalid-update`. It pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
+| WebSocket | `/` | `sync-server` | Hocuspocus sync of the canvas document. A viewer connects read-only. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members and invites | OIDC token, any member |
 | PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email, or changes a member's role | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | OIDC token, owner |
