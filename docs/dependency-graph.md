@@ -39,18 +39,19 @@ flowchart LR
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Loads and stores each canvas, and applies migrations at start-up (ADR-0011) |
 | `e2e` | `sync-server` | network | The seed script, both latency suites, and the restart check open a Hocuspocus provider. The 20-client suite connects through a delay proxy. Playwright starts the server for both suites. |
-| `e2e` | `canvas-web` | process | Playwright starts the built page and drives browsers against it. In CI it starts the base commit page on port 5181 (ADR-0027, ADR-0033). |
+| `e2e` | `canvas-web` | process | Playwright starts and drives the built page. In CI it starts the base commit page on port 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts a real server with `createSyncServer` and signs tokens with `@event-storming/sync-server/testing` |
 | `e2e` | `sync-server` | package, dev only | The latency tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
 | `canvas-web` | IndexedDB | browser storage | Keeps the local copy of each canvas through `y-indexeddb` (ADR-0017) |
 | Agent | `sync-server` | network | Calls the REST routes, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
 | `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, and the text and note limits, and the change feed reads the `Sticky` and `StickyPatch` types |
 | `agent-mcp` | `sync-server` | network | Calls the sticky, phase, export, import, presence, and history routes, and holds the event stream open, with one token (ADR-0022, ADR-0029, ADR-0030) |
-| `agent-mcp` | `sync-server` | package, dev only | The tests start a real server with `createSyncServer` and sign tokens with `createTestKeys` |
+| `agent-mcp` | `sync-server` | package, dev only | Tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
+| `agent-mcp` | Keycloak | network | Renews the token with a refresh token (ADR-0034) |
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio |
-| `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio through the MCP SDK client |
+| `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio with the MCP SDK client |
 
-No component depends on `canvas-web` or `e2e`. Only `e2e` tests depend on `agent-mcp`. The graph holds no cycles. The dev-only package edges serve tests and never reach a runtime bundle.
+No component depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph holds no cycles. Dev-only edges never reach a runtime bundle.
 
 ## External packages
 

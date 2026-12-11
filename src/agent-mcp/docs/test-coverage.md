@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.13.1"
+version: "0.14.0"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -32,3 +32,5 @@ version: "0.13.1"
 `src/e2e/tests/agent-mcp.spec.ts` adds 1 Playwright test. A signed-in browser and an MCP agent over stdio edit one canvas.
 
 `change-feed.test.ts` covers 0000020. When the timer fires 0.13 ms before the deadline, `wait` arms it again. A 300 ms wait with no event does not end early. An event still ends a re-armed wait at once.
+
+`token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. After a 401, the process renews once and retries. After a 4401 close or a 401 refusal, the feed renews once and reconnects. A failed renewal keeps the access-lost behaviour. No log line holds a token.

@@ -8,6 +8,16 @@ export interface Config {
   canvas: string;
   /** The agent or OIDC token. Never log it or return it. */
   token: string;
+  /** Present when the three renewal variables are set (ADR-0034). */
+  renewal?: Renewal;
+}
+
+/** What the process needs to renew an OpenID Connect access token. Never log the refresh token. */
+export interface Renewal {
+  /** The provider issuer URL, with no trailing slash. */
+  issuer: string;
+  clientId: string;
+  refreshToken: string;
 }
 
 export const DEFAULT_URL = "http://localhost:1234";
@@ -39,6 +49,13 @@ const urlSchema = z
   });
 const canvasSchema = z.string().regex(CANVAS_PATTERN);
 const tokenSchema = z.string().min(1).max(MAX_TOKEN_LENGTH).regex(TOKEN_PATTERN);
+const clientIdSchema = z.string().regex(/^[\w.-]{1,128}$/);
+
+const RENEWAL_VARIABLES = [
+  "EVENT_STORMING_OIDC_ISSUER",
+  "EVENT_STORMING_OIDC_CLIENT_ID",
+  "EVENT_STORMING_REFRESH_TOKEN",
+] as const;
 
 type Env = Record<string, string | undefined>;
 
@@ -54,10 +71,20 @@ function read<T>(env: Env, variable: string, schema: z.ZodType<T>, required: boo
   return parsed.data;
 }
 
-/** Parses the three EVENT_STORMING_ variables. Throws a ConfigError on the first bad one. */
+/** The three renewal variables, all or none (ADR-0034). Throws on the first missing or bad one. */
+function parseRenewal(env: Env): Renewal | undefined {
+  if (RENEWAL_VARIABLES.every((variable) => env[variable] === undefined)) return undefined;
+  const issuer = read(env, "EVENT_STORMING_OIDC_ISSUER", urlSchema, true) as string;
+  const clientId = read(env, "EVENT_STORMING_OIDC_CLIENT_ID", clientIdSchema, true) as string;
+  const refreshToken = read(env, "EVENT_STORMING_REFRESH_TOKEN", tokenSchema, true) as string;
+  return { issuer: issuer.replace(/\/+$/, ""), clientId, refreshToken };
+}
+
+/** Parses the EVENT_STORMING_ variables. Throws a ConfigError on the first bad one. */
 export function parseConfig(env: Env): Config {
   const url = read(env, "EVENT_STORMING_URL", urlSchema, false) ?? DEFAULT_URL;
   const canvas = read(env, "EVENT_STORMING_CANVAS", canvasSchema, true) as string;
   const token = read(env, "EVENT_STORMING_TOKEN", tokenSchema, true) as string;
-  return { url: url.replace(/\/+$/, ""), canvas, token };
+  const renewal = parseRenewal(env);
+  return { url: url.replace(/\/+$/, ""), canvas, token, ...(renewal ? { renewal } : {}) };
 }

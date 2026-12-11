@@ -2,7 +2,7 @@
 
 **Feature:** Faster Performance gate
 **Version:** 0.13.1
-**PR:** pending
+**PR:** [#21](https://github.com/martinmayer-tech/event-storming/pull/21)
 
 ## What changed
 

@@ -37,7 +37,7 @@ export function registerGetChanges(server: McpServer, ctx: ToolContext, feed: Ch
 
 /** Starts the change feed and registers `get_changes` (REQ-003). The disposer closes the feed. */
 export const registerChangeTools: RegisterTools = (server, ctx) => {
-  const feed = createChangeFeed({ ...ctx.config, log: ctx.log });
+  const feed = createChangeFeed({ ...ctx.config, log: ctx.log, ...(ctx.tokens ? { tokens: ctx.tokens } : {}) });
   registerGetChanges(server, ctx, feed);
   feed.start();
   return () => feed.close();

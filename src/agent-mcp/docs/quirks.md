@@ -2,7 +2,7 @@
 title: "Quirks: Agent MCP Server"
 summary: "Unusual behaviour in the agent MCP server and the reasons for it."
 status: "active"
-version: "0.13.1"
+version: "0.14.0"
 ---
 # Quirks - Agent MCP Server
 
@@ -18,5 +18,5 @@ version: "0.13.1"
 | Q-4 | After a reconnect, `gap` reads true for each `after` at or below the `seq` at the reconnect, until a later event moves the cursor past it | Changes between the lost stream and the reopen never reached the buffer. The feed cannot tell which. | `src/changeFeed.ts`, `page` |
 | Q-5 | A refused upgrade other than 401 `invalid-token`, such as 403 `forbidden` or 404 `canvas-not-found`, retries with backoff for as long as the process runs | Only a token refusal is final. A canvas can gain an owner later. | `src/changeFeed.ts`, `refused` |
 | Q-6 | `get_changes` with an `after` above the highest `seq` returns `gap: true` and a `cursor` that drops to the highest `seq` | A cursor from an earlier process does not fit the sequence of this one | `src/changeFeed.ts`, `page` |
-| Q-7 | The process keeps an OpenID Connect token as it is and never renews it | The server reads the token once at start. The sync server refuses it at expiry, and the feed then reports `401 access-lost`. | `src/config.ts` |
+| Q-7 | Without the renewal variables, the process keeps an OpenID Connect token as it is | The sync server refuses it at expiry, and the feed reports `401 access-lost`. The renewal variables fix this (ADR-0034). | `src/config.ts`, `src/tokenSource.ts` |
 | Q-8 | A long poll can arm its timer more than once | A Node timer can fire a fraction of a millisecond early. `wait` then arms it again for the remaining time (ADR-0030). | `src/changeFeed.ts`, `wait` |

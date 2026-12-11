@@ -30,8 +30,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 16 | 0000019-sticky-body-cap | Sticky body cap for escaped JSON | A sticky with full text and a full note posted as escaped JSON fits the sticky route body cap. | shipped | [#17](https://github.com/martinmayer-tech/event-storming/pull/17) |
 | 17 | 0000020-long-poll-early-wake | Long poll waits the full waitMs | The `get_changes` long poll never returns before `waitMs`, so its test passes on every run. | shipped | [#18](https://github.com/martinmayer-tech/event-storming/pull/18) |
 | 18 | 0000021-branch-reset-push | Branch reset push after merge | `branch-reset.mjs` resets the push branch after every merge, whether or not the merge deleted the remote branch. | shipped | [#20](https://github.com/martinmayer-tech/event-storming/pull/20) |
-| 19 | 0000022-performance-gate-time | Faster Performance gate | The Performance gate keeps the same-runner comparison and takes less time per PR. | active | - |
-| 20 | 0000023-mcp-token-renewal | MCP server token renewal | An MCP server signed in through OpenID Connect renews its token and keeps access past expiry. | planned | - |
+| 19 | 0000022-performance-gate-time | Faster Performance gate | The Performance gate keeps the same-runner comparison and takes less time per PR. | shipped | [#21](https://github.com/martinmayer-tech/event-storming/pull/21) |
+| 20 | 0000023-mcp-token-renewal | MCP server token renewal | An MCP server signed in through OpenID Connect renews its token and keeps access past expiry. | active | - |
 | 21 | 0000024-proximity-text-chat | Proximity text chat | Collaborators near each other on the canvas chat in text, and agents reach chat through the API. | planned | - |
 | 22 | 0000025-proximity-voice | Proximity voice | Collaborators near each other on the canvas talk by voice over WebRTC. | planned | - |
 
@@ -82,3 +82,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-11T00:12:11Z: 0000021-branch-reset-push set to active (first planned row).
 - 2026-12-11T03:17:07Z: 0000021-branch-reset-push set to shipped (PR 20 squashed into main).
 - 2026-12-11T03:17:10Z: 0000022-performance-gate-time set to active (first planned row).
+- 2026-12-11T03:42:59Z: 0000022-performance-gate-time set to shipped (PR 21 squashed into main).
+- 2026-12-11T03:43:02Z: 0000023-mcp-token-renewal set to active (first planned row).
