@@ -33,7 +33,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 19 | 0000022-performance-gate-time | Faster Performance gate | The Performance gate keeps the same-runner comparison and takes less time per PR. | shipped | [#21](https://github.com/martinmayer-tech/event-storming/pull/21) |
 | 20 | 0000023-mcp-token-renewal | MCP server token renewal | An MCP server signed in through OpenID Connect renews its token and keeps access past expiry. | shipped | [#22](https://github.com/martinmayer-tech/event-storming/pull/22) |
 | 21 | 0000024-proximity-text-chat | Proximity text chat | Collaborators near each other on the canvas chat in text, and agents reach chat through the API. | shipped | [#23](https://github.com/martinmayer-tech/event-storming/pull/23) |
-| 22 | 0000025-proximity-voice | Proximity voice | Collaborators near each other on the canvas talk by voice over WebRTC. | active | - |
+| 22 | 0000025-proximity-voice | Proximity voice | Collaborators near each other on the canvas talk by voice over WebRTC. | shipped | [#24](https://github.com/martinmayer-tech/event-storming/pull/24) |
 
 ## Change log
 
@@ -88,3 +88,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-11T04:00:59Z: 0000024-proximity-text-chat set to active (first planned row).
 - 2026-12-11T04:35:30Z: 0000024-proximity-text-chat set to shipped (PR 23 squashed into main).
 - 2026-12-11T04:35:40Z: 0000025-proximity-voice set to active (first planned row).
+- 2026-12-11T05:58:32Z: 0000025-proximity-voice set to shipped (PR 24 squashed into main).
