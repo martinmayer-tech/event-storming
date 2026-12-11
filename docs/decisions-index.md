@@ -43,7 +43,7 @@
 | [ADR-0035](adr/0035-proximity-text-chat.md) | Proximity text chat | accepted |
 | [ADR-0036](adr/0036-proximity-voice.md) | Proximity voice | accepted |
 | [ADR-0037](adr/0037-fourth-goal-tutorial-split.md) | Fourth goal tutorial split | accepted |
-| [ADR-0038](adr/0038-tutorial-engine.md) | Tutorial engine with local progress | proposed |
+| [ADR-0038](adr/0038-tutorial-engine.md) | Tutorial engine with local progress | accepted |
 
 ## Status key
 

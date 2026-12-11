@@ -1,7 +1,7 @@
 ---
 title: "ADR 0038: Tutorial engine with local progress"
 summary: "The tutorial checks each step against a canvas snapshot and keeps progress in browser localStorage, outside the Yjs document."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.17.0"
 ---
