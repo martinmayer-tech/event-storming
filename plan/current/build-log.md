@@ -73,9 +73,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T04:41:56Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T05:08:10Z` |
+| Wall clock | `26` |
+| Wall clock (s) | `1574` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -113,3 +113,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 915 passed, 0 failed (2026-12-11T05:07:37Z)
 - Rework: REQ-004 (U5): the page answered an offer from any roster peer, so a far peer could open a link to the microphone. It now answers only a peer that chooseVoiceLinks picks. (2026-12-11T05:07:57Z)
 - Tests run: REQ-004: src/canvas-web suite (224 passed) and src/e2e/tests/voice.spec.ts (2026-12-11T05:07:57Z)
+- Complete: P2 (2026-12-11T05:08:10Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T05:08:10Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
