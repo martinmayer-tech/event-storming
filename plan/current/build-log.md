@@ -102,3 +102,6 @@ Scope Lock complete. All four scenario paths captured.
 - GREEN: U4 (2026-12-11T22:22:28Z)
 - Done: U4 (code, inline, none, 2026-12-11T22:22:28Z)
 - Tests run: REQ-001: src/e2e/tests/tutorial.spec.ts, 2 passed (2026-12-11T22:22:28Z)
+- RED: U5 (2026-12-11T22:22:47Z)
+- GREEN: U5 (2026-12-11T22:23:07Z)
+- Done: U5 (content, inline, none, 2026-12-11T22:23:07Z)
