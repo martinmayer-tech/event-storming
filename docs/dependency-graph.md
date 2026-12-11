@@ -31,7 +31,7 @@ flowchart LR
 | From | To | Kind | Detail |
 |------|----|------|--------|
 | `canvas-web` | `board-model` | import | Calls the sticky operations, `isStickyKind`, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, the text and note limits, and the sticky and phase types. |
-| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas id with a bearer token. Calls the sharing, agent token, and history routes under `/api/v1`, and reads the presence and history pushes. |
+| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas with a token. Calls the sharing, agent token, history, and chat routes under `/api/v1`, and reads the presence and history pushes. |
 | `canvas-web` | Keycloak | network | Signs the user in with the code flow and PKCE through `oidc-client-ts` |
 | `sync-server` | Keycloak | network | Fetches the key set that checks each token (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page, and takes Node test tokens from the `e2e-cli` client |
@@ -45,7 +45,7 @@ flowchart LR
 | `canvas-web` | IndexedDB | browser storage | Keeps the local copy of each canvas through `y-indexeddb` (ADR-0017) |
 | Agent | `sync-server` | network | Calls the REST routes, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
 | `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, and the text and note limits, and the change feed reads the `Sticky` and `StickyPatch` types |
-| `agent-mcp` | `sync-server` | network | Calls the sticky, phase, export, import, presence, and history routes, and holds the event stream open, with one token (ADR-0022, ADR-0029, ADR-0030) |
+| `agent-mcp` | `sync-server` | network | Calls the sticky, phase, export, import, presence, history, and chat routes, and holds the event stream open, with one token (ADR-0022, ADR-0029, ADR-0030) |
 | `agent-mcp` | `sync-server` | package, dev only | Tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
 | `agent-mcp` | Keycloak | network | Renews the token with a refresh token (ADR-0034) |
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio |

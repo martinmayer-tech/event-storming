@@ -111,3 +111,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U6 (code, inline, none, 2026-12-11T04:17:52Z)
 - Tests run: REQ-002: src/e2e/tests/chat.spec.ts and src/canvas-web/test/chat-panel.test.tsx (2026-12-11T04:17:52Z)
 - Rework: REQ-002 (U6): tsc refused a plain string as a test user. The test now types it as TestUser (2026-12-11T04:18:03Z)
+- RED: U7 (2026-12-11T04:18:03Z)

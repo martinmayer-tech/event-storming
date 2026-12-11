@@ -12,7 +12,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds, phases, and operations, and the canvas JSON format | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029) | active |
-| `canvas-web` | microfrontend | Signs the user in and renders one canvas, with editing, phases, pain points, pan, zoom, JSON exchange, presence, history, and sharing | active |
+| `canvas-web` | microfrontend | Signs the user in and renders one canvas, with editing, phases, pain points, pan, zoom, JSON exchange, presence, history, chat, and sharing | active |
 | `e2e` | component-pack | Runs Playwright tests and the performance suites | active |
 | `agent-mcp` | component-pack | Serves MCP tools over stdio for one canvas through the agent API | active |
 
@@ -41,13 +41,13 @@ flowchart LR
 - Agents call REST routes, read a JSON event stream, or join through Yjs (ADR-0021).
 - Per canvas, an MCP host runs `agent-mcp`, which calls REST routes and renews tokens (ADR-0022, ADR-0034).
 - The sync server checks updates against the schema (ADR-0020).
-- The sync server tracks presence in memory and records changes in `canvas_history` (ADR-0023, ADR-0028).
+- The sync server records changes in `canvas_history` (ADR-0023, ADR-0028).
 
 ## Access Control
 
 - canvas-web signs the user in through OpenID Connect with PKCE (ADR-0013).
 - The sync server checks each token and closes connections at expiry.
-- The first signed-in opener owns a canvas. The owner invites editors and read-only viewers by email (ADR-0014).
+- The first signed-in opener owns a canvas and invites editors and viewers by email (ADR-0014).
 - The sync server refuses web origins outside `ALLOWED_ORIGINS` (ADR-0015).
 - The owner issues agent tokens, each bound to one canvas and one role (ADR-0019).
 
@@ -92,10 +92,11 @@ flowchart LR
 | Agent tokens, in table `agent_tokens` | `sync-server` | `canvas-web` through the agent token routes |
 | Canvas history, in table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
+| Chat, in memory (ADR-0035) | `sync-server` | `canvas-web` and `agent-mcp` |
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, in browser IndexedDB | `canvas-web` | `canvas-web` |
-| Performance baseline file | `e2e` | `e2e` CI suite (ADR-0027, ADR-0033) |
+| Performance baseline file | `e2e` | `e2e` (ADR-0027, ADR-0033) |
 
 `board-model` and `agent-mcp` store nothing. Data contracts live in `src/{component-id}/docs/data-contract.md`.
 
