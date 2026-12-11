@@ -140,9 +140,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T05:15:28Z` |
-| End | `2026-12-11T05:15:41Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `13` |
+| End | `2026-12-11T05:58:22Z` |
+| Wall clock | `42` |
+| Wall clock (s) | `2574` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -152,6 +152,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-corrections: 1 (the voice offer check in U5) (2026-12-11T05:15:41Z)
 - Complete: P4 (2026-12-11T05:15:41Z)
 
+- P4 closed: 2026-12-11T05:58:22Z
 ---
 
 ## Summary
@@ -159,8 +160,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `40` |
-| Total wall clock (s) | `2401` |
+| Total wall clock | `82` |
+| Total wall clock (s) | `4962` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -172,3 +173,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: the agent restored the archived design and plan/.orchestrator-active for the CI fix, so the design guard checked the edit, then removed both (2026-12-11T05:24:05Z)
 - Rework: REQ-004 (P4-ci): End-to-end tests failed in keyboard.spec.ts. The Command add and its edit fell outside the 5 s history merge window on CI. The Hotspot add now follows the edit, and canvasPixels scrolls to the top before each shot (2026-12-11T05:38:08Z)
 - Deviation: the agent again restored the archived design and plan/.orchestrator-active for this CI fix, then removed both (2026-12-11T05:38:08Z)
+- CI duration: 19s (run 48722158180, 2026-12-11T05:58:32Z)
+- Merged: PR #24 (2026-12-11T05:58:22Z)
