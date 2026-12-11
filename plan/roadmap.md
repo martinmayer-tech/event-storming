@@ -34,6 +34,10 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 20 | 0000023-mcp-token-renewal | MCP server token renewal | An MCP server signed in through OpenID Connect renews its token and keeps access past expiry. | shipped | [#22](https://github.com/martinmayer-tech/event-storming/pull/22) |
 | 21 | 0000024-proximity-text-chat | Proximity text chat | Collaborators near each other on the canvas chat in text, and agents reach chat through the API. | shipped | [#23](https://github.com/martinmayer-tech/event-storming/pull/23) |
 | 22 | 0000025-proximity-voice | Proximity voice | Collaborators near each other on the canvas talk by voice over WebRTC. | shipped | [#24](https://github.com/martinmayer-tech/event-storming/pull/24) |
+| 23 | 0000026-tutorial-engine | Tutorial engine and first steps | A tutorial panel opens on a real canvas, checks each step against the canvas state, and teaches the chaotic exploration of domain events. | planned | |
+| 24 | 0000027-tutorial-eventstorming | EventStorming session tutorial | The tutorial walks through the rest of an eventstorming.com session: timeline, hotspots, actors and systems, commands and policies, read models, aggregates, and tech notes. | planned | |
+| 25 | 0000028-tutorial-collaboration | Collaboration tutorial | The tutorial teaches sharing a canvas, the presence list, and the edit history by doing each step. | planned | |
+| 26 | 0000029-tutorial-proximity | Proximity chat and voice tutorial | The tutorial teaches proximity text chat and proximity voice by doing each step. | planned | |
 
 ## Change log
 
@@ -89,3 +93,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-11T04:35:30Z: 0000024-proximity-text-chat set to shipped (PR 23 squashed into main).
 - 2026-12-11T04:35:40Z: 0000025-proximity-voice set to active (first planned row).
 - 2026-12-11T05:58:32Z: 0000025-proximity-voice set to shipped (PR 24 squashed into main).
+- 2026-12-11T21:52:52Z: 0000026 to 0000029 added as planned at orders 23 to 26 (the human set the fourth goal, ADR-0037).
