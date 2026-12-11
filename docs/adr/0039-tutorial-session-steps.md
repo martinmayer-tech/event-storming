@@ -18,9 +18,9 @@ ADR-0038 stores the step index. Steps added before `finish` would move a saved i
 ## Decision
 
 - Ten steps join between `timeline` and `finish`, in eventstorming.com order. Each phase step comes before the kinds that phase offers.
-- Each step names its section: Big Picture, Process Modelling, Software Design, or Technology. The panel shows it.
+- Each step names its section. The four session sections run from Big Picture to Technology, and the finish step sits in Wrap-up. The panel shows the section above the step count.
 - A snapshot sticky gains `note`, true when the sticky holds a technology note. It never holds the note text.
-- The arrange step needs two more domain events moved at least 50 canvas units.
+- The arrange step needs two domain events moved at least 50 canvas units since the step began.
 - Progress version 2 stores `stepId`. Version 1 maps its index through the six step ids of 0000026. An unknown id loads as no progress.
 
 ## Alternatives Considered
@@ -28,9 +28,9 @@ ADR-0038 stores the step index. Steps added before `finish` would move a saved i
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Keep the index and append steps after `finish` | No format change | The finish step would sit mid-way | The finish step must stay last |
-| Drop version 1 progress | Simpler code | Learners from 0000026 restart | A six-entry map is cheap |
+| Drop version 1 progress | Simpler code | Learners from 0000026 restart | A six-entry map costs little code |
 | Store the note text length | Shows an empty note | Still a text-derived value | A flag is enough, since board-model drops empty notes |
-| Check the timeline by x order | Matches a timeline | The grid order passes at once | A move shows the learner acted |
+| Check the timeline by x order | Matches a timeline | The grid placement can pass the check with no move | A move shows the learner acted |
 
 ## Consequences
 
