@@ -288,4 +288,4 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 - No eviction runs on local copies. Copies of canvases a user no longer opens stay until sign-out.
 - A sticky holds one technology note. The event stream sends no message for a phase change.
 - Voice links each pair of browsers directly, with no media server. A large group near one spot links at most 6 people each.
-- The Compose coturn suits one machine. A shared deployment needs a public coturn address, TLS, and its own `TURN_SECRET`.
+- The Compose coturn suits one machine. A shared deployment needs a public coturn address, TLS, denied private peer ranges, and its own `TURN_SECRET`.
