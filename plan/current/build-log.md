@@ -35,3 +35,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+Baseline started: 2026-12-11T21:53:14Z, output /tmp/claude-0/s/332378928740/scratchpad/baseline.txt (clean clone, `pnpm test`).
+- Baseline: the first clean-clone run failed with `vitest: not found`, because the clone had no install. A rerun with `pnpm install` and a test PostgreSQL started (2026-12-11T21:54:40Z)
+- Backlog: empty, nothing to pick up (2026-12-11T21:54:40Z)
+- P0 exchange (problem): Q: who learns what? / A: a person new to EventStorming or to this app learns to run a Big Picture session by doing each step on a real canvas. This row ships the engine and the chaotic exploration steps. Rows 24 to 26 add steps. [source: north star, ADR-0037] (2026-12-11T21:54:40Z)
+- P0 exchange (step checks): Q: how does a step detect completion? / A: each step is data with a check over a canvas snapshot of stickies and phase. A step compares the canvas with its own start snapshot, so a canvas with earlier stickies still teaches. [source: agent] (2026-12-11T21:54:40Z)
+- P0 exchange (progress store): Q: where does progress live? / A: in browser localStorage per signed-in subject and canvas. It holds the step index and the start snapshot of ids and positions, never text. The Yjs document stays unchanged, so ADR-0024 holds and no migration runs. Sign-out clears it. [source: agent, ADR-0017, ADR-0024] (2026-12-11T21:54:40Z)
+- P0 exchange (collaborators): Q: does work by another collaborator count? / A: yes. The checks read the shared canvas, so a group session advances together, agents included. [source: north star quality bar] (2026-12-11T21:54:40Z)
+- P0 exchange (viewer): Q: what does a viewer see? / A: the panel reads the steps but says the viewer cannot edit this canvas, and links to a new canvas. [source: ADR-0014] (2026-12-11T21:54:40Z)
+- P0 exchange (advance): Q: auto-advance or Next? / A: a done step shows "Step complete" as text and enables Next. The person keeps control, and a live region announces it. [source: WCAG 2.2 AA, ADR-0025] (2026-12-11T21:54:40Z)
+- P0 exchange (size): Q: does the row fit one release? / A: yes. canvas-web L 4, e2e S 1. 5 of 14 points. [source: agent] (2026-12-11T21:54:40Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.17.0. A new panel, and no API change. [source: p0-start-version-bump] (2026-12-11T21:54:40Z)
+- Scope Lock (happy path): a person opens Tutorial on a new canvas and adds five domain events. They move one and reach the finish step. [source: agent] (2026-12-11T21:54:40Z)
+- Scope Lock (first-run path): on a canvas with no progress, the panel opens at the welcome step with step 1 of 6. [source: agent] (2026-12-11T21:54:40Z)
+- Scope Lock (error path): a viewer opens the tutorial and the panel explains that the steps need edit rights and links to a new canvas. A browser with no localStorage runs the tutorial without saved progress. [source: agent] (2026-12-11T21:54:40Z)
+- Scope Lock (cross-session continuity): a reload resumes at the saved step with its start snapshot. Sign-out clears the progress. [source: agent] (2026-12-11T21:54:40Z)
+Scope Lock complete. All four scenario paths captured.

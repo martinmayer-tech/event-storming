@@ -29,6 +29,6 @@ summary: "Raw findings before the self-check for the tutorial engine."
 - Panels share focus handling in `usePanelFocus.ts`.
 - `main.tsx` opens `/c/{canvasId}` or makes a new canvas id for `/`.
 - Tests: Vitest with jsdom and Testing Library in `src/canvas-web/test`. Playwright specs in `src/e2e/tests`, with axe checks in `a11y.spec.ts`.
-- Constraining ADRs: ADR-0006 (sticky kinds), ADR-0024 (phases and canvas root), ADR-0029 (keyboard), and ADR-0037 (tutorial split).
+- Constraining ADRs: ADR-0006 (sticky kinds), ADR-0024 (phases and canvas root), ADR-0025 (keyboard), and ADR-0037 (tutorial split).
 - Backlog: empty.
 - Repo instructions: none.
