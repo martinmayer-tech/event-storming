@@ -24,6 +24,7 @@ Third goal, set by the human on 2026-12-11: clear the full open backlog again. T
   - **Canvas:** PixiJS (WebGL) or Konva. Record the choice in an ADR.
   - **Sync:** Yjs as the CRDT.
   - **Sync server:** Hocuspocus on Node.js.
+  - **Voice:** WebRTC between browsers, with signalling through the sync server and a STUN/TURN server (coturn) in Docker Compose. Added by the human on 2026-12-11 for proximity voice.
   - **Storage:** PostgreSQL.
   - **Auth:** OpenID Connect for humans. Scoped, revocable tokens for agents.
   - **Agent API:** REST and WebSocket, plus an MCP server for agents.
