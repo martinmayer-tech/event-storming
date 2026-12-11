@@ -1,7 +1,7 @@
 ---
 title: "ADR 0041: Tutorial proximity steps from chat and voice events"
 summary: "The tutorial teaches proximity chat and voice with two new events, completed by the learner's own action."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.20.0"
 ---
