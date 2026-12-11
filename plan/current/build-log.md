@@ -98,3 +98,5 @@ Scope Lock complete. All four scenario paths captured.
 - GREEN: U3 (2026-12-11T22:00:32Z)
 - Done: U3 (code, inline, none, 2026-12-11T22:00:32Z)
 - Tests run: REQ-003: src/canvas-web/test (all 29 files, for the CanvasPage header change) (2026-12-11T22:00:32Z) (2026-12-11T22:00:32Z)
+- Rework: REQ-003 (U3): a second polite live region broke keyboard-move.test.tsx, so the panel now writes to the page live region (2026-12-11T22:01:03Z) (2026-12-11T22:01:03Z)
+- Tests run: REQ-003: src/canvas-web/test, 29 files, 239 passed (2026-12-11T22:01:03Z) (2026-12-11T22:01:03Z)

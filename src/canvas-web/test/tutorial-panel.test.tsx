@@ -53,7 +53,8 @@ function panelText(): string {
 }
 
 function liveText(): string {
-  return screen.getByTestId("tutorial-live").textContent ?? "";
+  // The page owns one polite live region, shared with keyboard moves.
+  return document.querySelector('[aria-live="polite"].visually-hidden')?.textContent ?? "";
 }
 
 afterEach(() => {

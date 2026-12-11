@@ -147,7 +147,8 @@ export function CanvasPage({
   const [editingId, setEditingId] = useState<string | null>(null);
   // One sticky at most holds move mode.
   const [movingId, setMovingId] = useState<string | null>(null);
-  const [moveMessage, setMoveMessage] = useState("");
+  // The one polite live region of the page: keyboard moves and tutorial steps write to it.
+  const [liveMessage, setLiveMessage] = useState("");
   const [controls, setControls] = useState<SceneNavigation | null>(null);
   const controlsRef = useRef(controls);
   controlsRef.current = controls;
@@ -248,7 +249,7 @@ export function CanvasPage({
     const position = { x: sticky.x + offset.x, y: sticky.y + offset.y };
     // The same board-model write as the end of a drag.
     handleMove(sticky.id, position);
-    setMoveMessage(positionMessage(sticky, position));
+    setLiveMessage(positionMessage(sticky, position));
   }
 
   // The form closes when its sticky goes, here or in another client.
@@ -303,7 +304,12 @@ export function CanvasPage({
         {shareApi && access.state === "granted" && (
           <SharePanel api={shareApi} />
         )}
-        <TutorialPanel doc={session.doc} readOnly={readOnly} progress={tutorialProgress} />
+        <TutorialPanel
+          doc={session.doc}
+          readOnly={readOnly}
+          progress={tutorialProgress}
+          announce={setLiveMessage}
+        />
       </header>
       {!readOnly && (
         <form className="add-sticky" onSubmit={handleSubmit}>
@@ -412,7 +418,7 @@ export function CanvasPage({
       </ul>
       {/* A polite live region with no status role, so the connection status stays the only one. */}
       <div aria-live="polite" className="visually-hidden">
-        {moveMessage}
+        {liveMessage}
       </div>
     </main>
   );

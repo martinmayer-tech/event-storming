@@ -15,12 +15,14 @@ type TutorialPanelProps = {
   readOnly: boolean;
   /** Saves progress between reloads. Without it, progress lives in memory only. */
   progress?: TutorialProgressStore;
+  /** Reads a message in the page's polite live region, which the page owns. */
+  announce(message: string): void;
 };
 
 const LAST_STEP = TUTORIAL_STEPS.length - 1;
 
 /** The Tutorial button and the panel it opens (REQ-003, ADR-0038). */
-export function TutorialPanel({ doc, readOnly, progress }: TutorialPanelProps) {
+export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
@@ -29,7 +31,6 @@ export function TutorialPanel({ doc, readOnly, progress }: TutorialPanelProps) {
     () => progress?.load() ?? { step: 0, start: snapshotCanvas(doc) },
   );
   const [current, setCurrent] = useState<CanvasSnapshot>(() => snapshotCanvas(doc));
-  const [announcement, setAnnouncement] = useState("");
   const announcedStep = useRef<number | null>(null);
   const stepTitle = useRef<HTMLHeadingElement>(null);
   const focusTitle = useRef(false);
@@ -52,9 +53,9 @@ export function TutorialPanel({ doc, readOnly, progress }: TutorialPanelProps) {
   useEffect(() => {
     if (complete && announcedStep.current !== state.step) {
       announcedStep.current = state.step;
-      setAnnouncement(`Step complete: ${step.title}`);
+      announce(`Step complete: ${step.title}`);
     }
-  }, [complete, state.step, step.title]);
+  }, [complete, state.step, step.title, announce]);
 
   useEffect(() => {
     if (focusTitle.current) {
@@ -66,7 +67,6 @@ export function TutorialPanel({ doc, readOnly, progress }: TutorialPanelProps) {
   function goTo(index: number): void {
     const next = { step: Math.min(Math.max(index, 0), LAST_STEP), start: snapshotCanvas(doc) };
     announcedStep.current = null;
-    setAnnouncement("");
     focusTitle.current = true;
     setState(next);
     setCurrent(next.start);
@@ -156,10 +156,6 @@ export function TutorialPanel({ doc, readOnly, progress }: TutorialPanelProps) {
           </div>
         </section>
       )}
-      {/* A polite live region with no status role, so the connection status stays the only one. */}
-      <div aria-live="polite" className="visually-hidden" data-testid="tutorial-live">
-        {announcement}
-      </div>
     </div>
   );
 }
