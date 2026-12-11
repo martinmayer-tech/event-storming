@@ -102,3 +102,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4 (2026-12-11T22:43:27Z)
 - Done: U4 (code, inline, none, 2026-12-11T22:43:27Z)
 - Tests run: REQ-002, REQ-003, REQ-004: src/e2e/tests/tutorial.spec.ts, 3 passed (2026-12-11T22:43:27Z)
+- RED: U5 (2026-12-11T22:43:51Z)
+- GREEN: U5 (2026-12-11T22:44:15Z)
+- Done: U5 (content, inline, none, 2026-12-11T22:44:16Z)
