@@ -1,7 +1,7 @@
 ---
 title: "ADR 0033: Shorter Performance gate"
 summary: "With a base build, the frame-time gate runs 5 scenarios per side instead of 9. Sync latency keeps 9 rounds, and Keycloak starts earlier in CI."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.13.1"
 ---
