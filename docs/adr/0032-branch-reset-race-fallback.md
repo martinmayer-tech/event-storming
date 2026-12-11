@@ -1,7 +1,7 @@
 ---
 title: "ADR 0032: Branch reset race fallback"
 summary: "When the lease push fails because the remote branch is gone, branch-reset.mjs pushes with -u instead."
-status: "proposed"
+status: "accepted"
 component: "ravintio-north-star"
 version: "0.18.1"
 ---
