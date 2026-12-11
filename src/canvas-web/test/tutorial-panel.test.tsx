@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
+import { TutorialPanel } from "../src/TutorialPanel";
 import type { CanvasAccess, CanvasSession } from "../src/session";
 import type { TutorialProgress, TutorialProgressStore } from "../src/tutorialProgress";
 
@@ -70,7 +71,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     openTutorial();
 
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(panelText()).toContain("Step 1 of 16");
+    expect(panelText()).toContain("Step 1 of 20");
     expect(panelText()).toContain("Welcome to EventStorming");
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Tutorial" }));
     expect(screen.getByRole("link", { name: /eventstorming\.com/ }).getAttribute("href")).toBe(
@@ -91,7 +92,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     openTutorial();
 
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
-    expect(panelText()).toContain("Step 2 of 16");
+    expect(panelText()).toContain("Step 2 of 20");
     expect(panelText()).toContain("Not done yet");
     const next = screen.getByRole<HTMLButtonElement>("button", { name: "Next" });
     expect(next.disabled).toBe(true);
@@ -102,7 +103,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     expect(liveText()).toBe("Step complete: Choose the Big Picture phase");
 
     fireEvent.click(next);
-    expect(panelText()).toContain("Step 3 of 16");
+    expect(panelText()).toContain("Step 3 of 20");
     expect(panelText()).toContain("Not done yet");
     expect(progress.saved?.stepId).toBe("first-event");
     expect(progress.saved?.start.stickies).toHaveLength(1);
@@ -127,11 +128,11 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip step" }));
-    expect(panelText()).toContain("Step 3 of 16");
+    expect(panelText()).toContain("Step 3 of 20");
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(panelText()).toContain("Step 2 of 16");
+    expect(panelText()).toContain("Step 2 of 20");
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
-    expect(panelText()).toContain("Step 1 of 16");
+    expect(panelText()).toContain("Step 1 of 20");
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
 
     for (let index = 0; index < 4; index += 1) {
@@ -143,18 +144,18 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip step" }));
-    expect(panelText()).toContain("Step 5 of 16");
+    expect(panelText()).toContain("Step 5 of 20");
     act(() => {
       updateSticky(session.doc, eventId, { x: 200, y: 0 });
     });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(panelText()).toContain("Step 6 of 16");
+    expect(panelText()).toContain("Step 6 of 20");
     // A new canvas starts in Big Picture, so each later step stays open until skipped.
-    for (let step = 6; step < 16; step += 1) {
+    for (let step = 6; step < 20; step += 1) {
       const skip = screen.queryByRole("button", { name: "Skip step" });
       fireEvent.click(skip ?? screen.getByRole("button", { name: "Next" }));
     }
-    expect(panelText()).toContain("Step 16 of 16");
+    expect(panelText()).toContain("Step 20 of 20");
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(screen.queryByRole("region", { name: "Tutorial" })).toBeNull();
   });
@@ -166,7 +167,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     render(<CanvasPage canvasId="c1" session={session} tutorialProgress={progress} />);
     openTutorial();
 
-    expect(panelText()).toContain("Step 4 of 16");
+    expect(panelText()).toContain("Step 4 of 20");
     expect(panelText()).toContain("Not done yet");
   });
 
@@ -193,8 +194,48 @@ describe("0000027 req-002-process-design-steps: the section line", () => {
     openTutorial();
 
     expect(screen.getByTestId("tutorial-section").textContent).toBe("Process Modelling");
-    expect(panelText()).toContain("Step 10 of 16");
+    expect(panelText()).toContain("Step 10 of 20");
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(screen.getByTestId("tutorial-section").textContent).toBe("Big Picture");
+  });
+});
+
+describe("0000028 req-001-collaboration-section: the panel activity", () => {
+  it("AC-2: saved progress at the finish opens at step 20 of 20", () => {
+    const progress = memoryProgress({ stepId: "finish", start: { phase: "big-picture", stickies: [] } });
+    render(<CanvasPage canvasId="c1" session={createSession()} tutorialProgress={progress} />);
+    openTutorial();
+
+    expect(panelText()).toContain("Step 20 of 20");
+    expect(panelText()).toContain("Session complete");
+  });
+
+  it("AC-3: events from before the step began do not count", () => {
+    const doc = new Y.Doc();
+    const start = { phase: "big-picture" as const, stickies: [] };
+    const progress = memoryProgress({ stepId: "share-canvas", start });
+    const announce = vi.fn();
+    const props = { doc, readOnly: false, progress, announce };
+    const { rerender } = render(<TutorialPanel {...props} people={1} events={["invite-sent"]} />);
+    openTutorial();
+
+    expect(panelText()).toContain("Step 17 of 20");
+    expect(screen.getByTestId("tutorial-section").textContent).toBe("Collaboration");
+    expect(panelText()).toContain("Not done yet");
+    rerender(<TutorialPanel {...props} people={1} events={["invite-sent", "invite-sent"]} />);
+    expect(panelText()).toContain("Step complete");
+    expect(announce).toHaveBeenCalledWith("Step complete: Share the canvas");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(panelText()).toContain("See who is here");
+    expect(panelText()).toContain("Not done yet");
+    rerender(<TutorialPanel {...props} people={2} events={["invite-sent", "invite-sent"]} />);
+    expect(panelText()).toContain("Step complete");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(panelText()).toContain("Read the history");
+    expect(panelText()).toContain("Not done yet");
+    rerender(<TutorialPanel {...props} people={2} events={["invite-sent", "invite-sent", "history-opened"]} />);
+    expect(panelText()).toContain("Step complete");
   });
 });

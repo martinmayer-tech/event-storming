@@ -87,3 +87,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-11T22:40:45Z)
 - Done: U1 (code, inline, none, 2026-12-11T22:40:45Z)
 - Tests run: REQ-001: src/canvas-web/test/tutorial.test.ts, 19 passed (2026-12-11T22:40:45Z)
+- RED: U2 (2026-12-11T22:41:03Z)
+- U2 note: the first AC-3 run expected step 18, but share-canvas is step 17. The test number was wrong, not the panel. (2026-12-11T22:41:28Z)
+- GREEN: U2 (2026-12-11T22:41:28Z)
+- Done: U2 (code, inline, none, 2026-12-11T22:41:28Z)
+- Tests run: REQ-001: src/canvas-web/test/tutorial-panel.test.tsx and tutorial.test.ts, 27 passed (2026-12-11T22:41:28Z)

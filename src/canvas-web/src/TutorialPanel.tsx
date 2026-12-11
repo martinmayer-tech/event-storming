@@ -5,6 +5,7 @@ import {
   isStepComplete,
   snapshotCanvas,
   type CanvasSnapshot,
+  type TutorialEvent,
 } from "./tutorial";
 import type { TutorialProgress, TutorialProgressStore } from "./tutorialProgress";
 import { usePanelFocus } from "./usePanelFocus";
@@ -17,12 +18,25 @@ type TutorialPanelProps = {
   progress?: TutorialProgressStore;
   /** Reads a message in the page's polite live region, which the page owns. */
   announce(message: string): void;
+  /** The persons in the last presence push (ADR-0040). */
+  people?: number;
+  /** Every tutorial event of this page, oldest first. The panel counts those after the step began. */
+  events?: readonly TutorialEvent[];
 };
+
+const NO_EVENTS: readonly TutorialEvent[] = [];
 
 const LAST_STEP = TUTORIAL_STEPS.length - 1;
 
 /** The Tutorial button and the panel it opens (REQ-003, ADR-0038). */
-export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPanelProps) {
+export function TutorialPanel({
+  doc,
+  readOnly,
+  progress,
+  announce,
+  people = 0,
+  events = NO_EVENTS,
+}: TutorialPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
@@ -31,6 +45,8 @@ export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPan
     () => progress?.load() ?? { stepId: TUTORIAL_STEPS[0]!.id, start: snapshotCanvas(doc) },
   );
   const [current, setCurrent] = useState<CanvasSnapshot>(() => snapshotCanvas(doc));
+  // Events stay in page memory, so a step counts only those after it began (ADR-0040).
+  const [eventStart, setEventStart] = useState(events.length);
   const announcedStep = useRef<number | null>(null);
   const stepTitle = useRef<HTMLHeadingElement>(null);
   const focusTitle = useRef(false);
@@ -53,7 +69,10 @@ export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPan
   );
   const step = TUTORIAL_STEPS[stepIndex]!;
   const checked = step.check !== undefined;
-  const complete = isStepComplete(step, current, state.start);
+  const complete = isStepComplete(step, current, state.start, {
+    people,
+    events: events.slice(eventStart),
+  });
 
   useEffect(() => {
     if (complete && announcedStep.current !== stepIndex) {
@@ -76,6 +95,7 @@ export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPan
     focusTitle.current = true;
     setState(next);
     setCurrent(next.start);
+    setEventStart(events.length);
     progress?.save(next);
   }
 
