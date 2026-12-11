@@ -107,3 +107,20 @@ Scope Lock complete. All four scenario paths captured.
 - Done: U5 (content, inline, none, 2026-12-11T22:23:07Z)
 - Tests run: full suite: 943 passed, 0 failed, 1 skipped (2026-12-11T22:26:43Z)
 - Complete: P2 (2026-12-11T22:26:43Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T22:26:46Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Tests run: clean clone: 943 passed, 0 failed, 1 skipped, and the baseline check found no new failures (2026-12-11T22:30:28Z)
+- Docs edit pass: cycle 1 of 3 on the README, ADR-0039, and three living docs, with prose-check exit 0 (2026-12-11T22:30:28Z)
