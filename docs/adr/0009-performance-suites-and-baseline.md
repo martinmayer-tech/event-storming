@@ -89,3 +89,10 @@ Sync latency on localhost is about 3 ms, with a spread of 17% per run. A 10% rel
 ## Revision
 
 - 2026-12-10, feature 0000015-same-runner-frame-time-gate: ADR-0027 amends this decision. Frame time also needs a same-runner ratio above 1.10 against the base commit to fail. The stored baseline stays a gate condition.
+
+## Revision
+
+**Date:** 2026-12-11
+**Feature:** 0000022-performance-gate-time
+
+ADR-0033 keeps 9 sync rounds of 20 samples. With a base build, `frameTimeMs` takes the median of 5 head runs. Without one, it keeps 9.
