@@ -80,3 +80,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: paired-run-docs (2026-12-11T03:19:23Z)
 - GREEN: paired-run-docs (2026-12-11T03:19:45Z)
 - Done: paired-run-docs (content, inline, none, 2026-12-11T03:19:45Z)
+- Baseline: 843 passed, 0 failed, 1 skipped (2026-12-11T03:21:33Z)
