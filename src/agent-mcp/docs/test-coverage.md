@@ -33,4 +33,4 @@ version: "0.14.0"
 
 `change-feed.test.ts` covers 0000020. When the timer fires 0.13 ms before the deadline, `wait` arms it again. A 300 ms wait with no event does not end early. An event still ends a re-armed wait at once.
 
-`token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. A 401 renews once and retries. A 4401 close or a 401 refusal renews once and reconnects. A failed renewal keeps the access-lost behaviour. No log line holds a token.
+`token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. After a 401, the process renews once and retries. After a 4401 close or a 401 refusal, the feed renews once and reconnects. A failed renewal keeps the access-lost behaviour. No log line holds a token.

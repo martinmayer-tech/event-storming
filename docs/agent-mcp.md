@@ -46,11 +46,11 @@ The process reads its environment variables once at start.
 | `EVENT_STORMING_TOKEN` | none, required | An agent token, or an OpenID Connect access token of a member. It holds 1 to 8,192 visible ASCII characters, with no space. |
 | `EVENT_STORMING_OIDC_ISSUER` | none | The issuer URL of the OpenID Connect provider. It follows the `EVENT_STORMING_URL` rule. |
 | `EVENT_STORMING_OIDC_CLIENT_ID` | none | The public client that issued the refresh token, such as the web app client. |
-| `EVENT_STORMING_REFRESH_TOKEN` | none | The refresh token that goes with `EVENT_STORMING_TOKEN`. Same rule as the token. |
+| `EVENT_STORMING_REFRESH_TOKEN` | none | The refresh token that goes with `EVENT_STORMING_TOKEN`. It follows the token rule. |
 
 A missing or bad value stops the process with exit code 1 before it reads stdin. The one stderr line names the variable and the problem, such as `EVENT_STORMING_CANVAS is invalid`. The line never holds the value.
 
-Token renewal: set all three `OIDC` and refresh variables, or none. With them, the process renews an OpenID Connect access token 60 s before it expires (ADR-0034). It reads the token endpoint from the issuer's discovery document and posts the refresh token grant as a public client. After a 401 `invalid-token` reply or a 4401 close, it renews once and tries again. An agent token never expires, so it needs none of these variables.
+Token renewal needs all three renewal variables. Set all three or none. With them, the process renews an OpenID Connect access token 60 s before it expires (ADR-0034). It reads the token endpoint from the issuer's discovery document and posts the refresh token grant as a public client. After a 401 `invalid-token` reply or a 4401 close, it renews once and tries again. An agent token never expires, so it needs none of these variables.
 
 The token role applies to every tool. A viewer token reads, and each write gets `403 read-only`. The owner issues agent tokens in the **Agents** section of the **Share** panel. [Get a token](agent-api.md#get-a-token) explains the steps.
 
@@ -229,7 +229,7 @@ The process opens the event stream `/api/v1/canvases/{canvasId}/events` at start
 
 A lost stream reconnects after 1 s. Each failed try doubles the wait, up to 30 s. A good open resets the wait to 1 s.
 
-With token renewal, a 4401 close or a refused upgrade with `401 invalid-token` renews the token once and reconnects. The reconnect reads `gap: true` for earlier cursors.
+With token renewal, the process renews the token once after a 4401 close or a refused upgrade with `401 invalid-token`. It then reconnects. After the reconnect, `get_changes` returns `gap: true` for earlier cursors.
 
 Without renewal, or when renewal fails, the close or refusal ends access for good. The feed stops reconnecting, and each `get_changes` call returns `401 access-lost`. The other tools then get `401 invalid-token` from the API. The process keeps running until the host stops it. Restart it with a valid token.
 

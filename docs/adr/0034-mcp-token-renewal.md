@@ -18,13 +18,13 @@ version: "0.14.0"
 
 ## Decision
 
-- Three optional variables turn renewal on: `EVENT_STORMING_OIDC_ISSUER`, `EVENT_STORMING_OIDC_CLIENT_ID`, and `EVENT_STORMING_REFRESH_TOKEN`. All three or none must be set.
+- Three optional variables turn renewal on: `EVENT_STORMING_OIDC_ISSUER`, `EVENT_STORMING_OIDC_CLIENT_ID`, and `EVENT_STORMING_REFRESH_TOKEN`. Set all three or none.
 - The issuer follows the sync server URL rule: `https`, or `http` to a loopback host.
 - A token source reads `token_endpoint` from the issuer's discovery document. It posts `grant_type=refresh_token` with the client id, as a public client.
 - The source renews 60 s before the access token's expiry. It takes the expiry from `expires_in`, or else from the JWT `exp` claim.
 - It keeps a rotated refresh token in memory.
-- A 401 `invalid-token` reply renews once, then retries the call once.
-- A 4401 close or a refused upgrade with 401 renews once, then reconnects the feed. The reconnect marks `gap` true, as any reconnect does.
+- After a 401 `invalid-token` reply, the process renews once and retries the call once.
+- After a 4401 close or a refused upgrade with 401, the process renews once and reconnects the feed. The reconnect marks `gap` true, as any reconnect does.
 - If renewal fails, the current access-lost behaviour stays. The log reads `token-renewal-failed` and names no token.
 - Without the variables, the token stays static.
 
