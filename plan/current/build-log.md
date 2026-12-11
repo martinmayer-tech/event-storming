@@ -125,3 +125,37 @@ Scope Lock complete. All four scenario paths captured.
 - Tests run: clean clone: 943 passed, 0 failed, 1 skipped, and the baseline check found no new failures (2026-12-11T22:30:28Z)
 - Docs edit pass: cycle 1 of 3 on the README, ADR-0039, and three living docs, with prose-check exit 0 (2026-12-11T22:30:28Z)
 - Complete: P3 (2026-12-11T22:30:46Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T22:30:52Z` |
+| End | `2026-12-11T22:31:03Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `11` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 0 (2026-12-11T22:31:03Z)
+- Complete: P4 (2026-12-11T22:31:03Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `13` |
+| Total wall clock (s) | `834` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |
