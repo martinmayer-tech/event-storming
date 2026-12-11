@@ -174,3 +174,28 @@ describe("0000024 REQ-002 chat panel (ADR-0035)", () => {
     await expect(refused.sendChat("hi", { x: 0, y: 0 })).rejects.toEqual(new ChatApiError(429, "rate-limited"));
   });
 });
+
+describe("0000029 req-002-chat-step: the send event", () => {
+  it("AC-1 and AC-2: an accepted message calls onSend with no argument, and a refused one does not", async () => {
+    let status = 201;
+    const { api } = fakeRoute({ messages: [], cursor: 0 }, (body) =>
+      status === 201 ? jsonResponse(201, message(1, { text: body.text })) : jsonResponse(status, { error: "rate-limited" }),
+    );
+    const onSend = vi.fn();
+    render(<ChatPanel api={api} viewCentre={() => ({ x: 0, y: 0 })} onSend={onSend} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("No messages nearby")).toBeTruthy());
+    const box = within(panel).getByLabelText("Message") as HTMLTextAreaElement;
+
+    status = 429;
+    fireEvent.change(box, { target: { value: "too fast" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(within(panel).getByRole("alert")).toBeTruthy());
+    expect(onSend).not.toHaveBeenCalled();
+
+    status = 201;
+    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend).toHaveBeenCalledWith();
+  });
+});

@@ -85,3 +85,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-11T23:01:37Z)
 - Done: U1 (code, inline, none, 2026-12-11T23:01:37Z)
 - Tests run: REQ-001: src/canvas-web/test/tutorial.test.ts, 23 passed (2026-12-11T23:01:37Z)
+- RED: U2 (2026-12-11T23:02:05Z)
+- GREEN: U2 (2026-12-11T23:02:33Z)
+- Done: U2 (code, inline, none, 2026-12-11T23:02:33Z)
+- Deviation: U2 added onVoiceJoined to voice.ts with a test in voice-manager.test.ts, so the page logic has a unit test. The execution plan lists both. (2026-12-11T23:02:33Z)
+- Tests run: REQ-002, REQ-003: chat-panel, voice-manager, voice-panel, canvas-page, and tutorial-panel tests, 42 passed (2026-12-11T23:02:33Z)

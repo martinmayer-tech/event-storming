@@ -81,6 +81,8 @@ Read from `origin/main` at `ca8943d`.
 | `src/canvas-web/src/ChatPanel.tsx` | 676fb02 | U2 |
 | `src/canvas-web/test/chat-panel.test.tsx` | 676fb02 | U2 |
 | `src/canvas-web/src/CanvasPage.tsx` | ca8943d | U2 |
+| `src/canvas-web/src/voice.ts` | b6fa8f4 | U2 |
+| `src/canvas-web/test/voice-manager.test.ts` | b6fa8f4 | U2 |
 | `src/canvas-web/test/tutorial-panel.test.tsx` | ca8943d | U2 |
 | `src/e2e/tests/tutorial.spec.ts` | ca8943d | U3 |
 | `README.md` | ca8943d | U4 |
@@ -104,7 +106,8 @@ Each test goes RED before its code goes GREEN.
 
 - `src/ChatPanel.tsx` calls `onSend` after a message the server accepts.
 - `src/CanvasPage.tsx` records `chat-sent`, and records `voice-joined` when the voice manager state moves into `joined`.
-- `test/chat-panel.test.tsx` covers the callback. `test/tutorial-panel.test.tsx` moves to 23 steps and covers the voice event with a fake manager.
+- `src/voice.ts` adds `onVoiceJoined`, which the page uses. `test/voice-manager.test.ts` covers it with a fake manager.
+- `test/chat-panel.test.tsx` covers the callback. `test/tutorial-panel.test.tsx` moves to 23 steps.
 
 ### U3 - Browser test (e2e, REQ-002 AC-1, REQ-003 AC-1)
 
@@ -120,7 +123,7 @@ Each test goes RED before its code goes GREEN.
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | `src/canvas-web/src/tutorial.ts`, `src/canvas-web/test/tutorial.test.ts` | 1 | U2 uses its event names | none |
-| U2 | U1 | `src/canvas-web/src/ChatPanel.tsx`, `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/test/chat-panel.test.tsx`, `src/canvas-web/test/tutorial-panel.test.tsx` | 2 | Needs the U1 event names | none |
+| U2 | U1 | `src/canvas-web/src/ChatPanel.tsx`, `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/voice.ts`, `src/canvas-web/test/chat-panel.test.tsx`, `src/canvas-web/test/voice-manager.test.ts`, `src/canvas-web/test/tutorial-panel.test.tsx` | 2 | Needs the U1 event names | none |
 | U3 | U2 | `src/e2e/tests/tutorial.spec.ts` | 3 | none | port:1234, port:5173, port:8080 |
 | U4 | U2 | `README.md`, `docs/decisions-index.md`, `src/canvas-web/component.yml`, `src/canvas-web/docs/interface-contract.md`, `src/canvas-web/docs/test-coverage.md`, `src/e2e/component.yml`, `src/e2e/docs/test-coverage.md` (living docs unit) | 3 | none | none |
 

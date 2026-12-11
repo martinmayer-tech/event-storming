@@ -33,7 +33,7 @@ import { HistoryPanel } from "./HistoryPanel";
 import type { HistoryApi } from "./historyApi";
 import type { ChatApi } from "./chatApi";
 import { ChatPanel } from "./ChatPanel";
-import { createVoiceManager } from "./voice";
+import { createVoiceManager, onVoiceJoined } from "./voice";
 import type { VoiceApi } from "./voiceApi";
 import { VoicePanel } from "./VoicePanel";
 import { KindLegend } from "./KindLegend";
@@ -151,6 +151,7 @@ export function CanvasPage({
     () => setTutorialEvents((known) => [...known, "history-opened"]),
     [],
   );
+  const recordChat = useCallback(() => setTutorialEvents((known) => [...known, "chat-sent"]), []);
   const people = presence.filter((actor) => actor.kind === "human").length;
   const [text, setText] = useState("");
   const [kind, setKind] = useState<StickyKind>(DEFAULT_STICKY_KIND);
@@ -203,6 +204,12 @@ export function CanvasPage({
       viewCentre: () => controlsRef.current?.viewCentre() ?? null,
     });
   }, [session, voiceApi]);
+
+  // Joining voice completes the voice step. The tutorial only reads the state (ADR-0041).
+  useEffect(() => {
+    if (!voice) return;
+    return onVoiceJoined(voice, () => setTutorialEvents((known) => [...known, "voice-joined"]));
+  }, [voice]);
 
   useEffect(() => {
     setPresence(session.presence ?? []);
@@ -308,7 +315,7 @@ export function CanvasPage({
           <HistoryPanel api={historyApi} onHistory={session.onHistory} onOpen={recordHistoryOpen} />
         )}
         {chatApi && access.state === "granted" && (
-          <ChatPanel api={chatApi} onChat={session.onChat} viewCentre={() => controls?.viewCentre() ?? null} />
+          <ChatPanel api={chatApi} onChat={session.onChat} viewCentre={() => controls?.viewCentre() ?? null} onSend={recordChat} />
         )}
         {voice && access.state === "granted" && <VoicePanel manager={voice} />}
         {shareApi && access.state === "granted" && (
