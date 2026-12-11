@@ -16,7 +16,7 @@ The human's proximity chat whiteboard experiment lets people who work near each 
 
 | Feature | User Stories | Priority | Wave |
 |---------|-------------|----------|------|
-| Voice range | As a collaborator in voice, I connect only to the people in voice near my view, so that distance on the board works like distance in a room | must-have | 1 |
+| Voice range | As a collaborator in voice, I connect only to people in voice near my view, so that board distance works like room distance | must-have | 1 |
 | Voice signalling | As a collaborator, my browser finds and reaches near peers through the sync server, with no other service to sign in to | must-have | 1 |
 | ICE servers | As a collaborator behind a strict network, my browser reaches peers through a TURN relay with a short-lived credential | must-have | 1 |
 | Voice panel | As a collaborator, I join, mute, and leave voice in a panel, by mouse or keyboard, and see who I talk with | must-have | 1 |
