@@ -73,3 +73,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: branch-reset-race (2026-12-11T00:13:43Z)
+- GREEN: branch-reset-race (2026-12-11T00:14:06Z)
+- Done: branch-reset-race (code, inline, none, 2026-12-11T00:14:11Z)
+- Tests run: REQ-001: ravintio-north-star/tests/branch-reset.test.mjs (6 pass) (2026-12-11T00:14:11Z)

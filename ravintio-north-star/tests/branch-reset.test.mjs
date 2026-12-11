@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PACK, runScript, tempDir } from "./helpers.mjs";
 
@@ -65,6 +65,37 @@ test("req-001-branch-reset-script: a deleted remote branch gets a push with -u",
   assert.match(r.stdout, /branch-reset: upstream/);
   assert.equal(git(remote, "rev-parse", "refs/heads/sess"), main);
   assert.equal(git(work, "rev-parse", "--abbrev-ref", "sess@{upstream}"), "origin/sess");
+});
+
+// A pre-push hook acts once during the first push, after the script's ls-remote check.
+function raceHook(work, remote, action) {
+  const marker = join(work, ".git", "raced");
+  const hook = join(work, ".git", "hooks", "pre-push");
+  writeFileSync(
+    hook,
+    `#!/bin/sh\nif [ ! -f "${marker}" ]; then\n  touch "${marker}"\n  ${action(remote)}\nfi\nexit 0\n`,
+  );
+  chmodSync(hook, 0o755);
+}
+
+test("0000021 AC-1: a branch deleted after the check gets a push with -u", (t) => {
+  const { remote, work, main } = setup(t, { keepBranch: true });
+  raceHook(work, remote, (r) => `git --git-dir="${r}" update-ref -d refs/heads/sess`);
+  const r = run(work);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /branch-reset: upstream/);
+  assert.equal(git(remote, "rev-parse", "refs/heads/sess"), main);
+  assert.equal(git(work, "rev-parse", "--abbrev-ref", "sess@{upstream}"), "origin/sess");
+});
+
+test("0000021 AC-2: a branch that moved after the check exits 2 and keeps its new commit", (t) => {
+  const { remote, work } = setup(t, { keepBranch: true });
+  const moved = git(remote, "rev-parse", "refs/heads/main~1");
+  raceHook(work, remote, (r) => `git --git-dir="${r}" update-ref refs/heads/sess ${moved}`);
+  const r = run(work);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /branch-reset: git push failed/);
+  assert.equal(git(remote, "rev-parse", "refs/heads/sess"), moved);
 });
 
 test("req-001-branch-reset-script: a dirty tree exits 2 and pushes nothing", (t) => {
