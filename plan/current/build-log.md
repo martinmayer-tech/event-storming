@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T04:35:40Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T04:37:59Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `139` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -49,3 +49,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (first-run path): a person who has not joined sees a Join voice button and a note that voice reaches people near their view. No microphone opens. [source: agent] (2026-12-11T04:37:18Z)
 - Scope Lock (error path): a refused microphone shows Microphone blocked. A full roster of 50 shows Voice is full. An agent token on the ICE route gets 403 forbidden. [source: agent] (2026-12-11T04:37:18Z)
 - Scope Lock (cross-session continuity): a reload leaves voice. The person presses Join voice again. The roster lives in memory and ends at a server restart. [source: agent] (2026-12-11T04:37:18Z)
+- Complete: P0 (2026-12-11T04:37:59Z)
