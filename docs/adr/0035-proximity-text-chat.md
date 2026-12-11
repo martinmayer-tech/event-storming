@@ -1,7 +1,7 @@
 ---
 title: "ADR 0035: Proximity text chat"
 summary: "Chat messages carry a canvas point, live in sync-server memory, and show to readers within 1,000 canvas units."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.15.0"
 ---
