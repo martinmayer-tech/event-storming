@@ -28,7 +28,7 @@ export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPan
   const [open, setOpen] = useState(false);
   const focus = usePanelFocus(open, () => setOpen(false));
   const [state, setState] = useState<TutorialProgress>(
-    () => progress?.load() ?? { step: 0, start: snapshotCanvas(doc) },
+    () => progress?.load() ?? { stepId: TUTORIAL_STEPS[0]!.id, start: snapshotCanvas(doc) },
   );
   const [current, setCurrent] = useState<CanvasSnapshot>(() => snapshotCanvas(doc));
   const announcedStep = useRef<number | null>(null);
@@ -46,26 +46,32 @@ export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPan
     return () => doc.off("update", refresh);
   }, [open, doc]);
 
-  const step = TUTORIAL_STEPS[state.step] ?? TUTORIAL_STEPS[0]!;
+  // Progress holds a step id, so new steps never move a saved step (ADR-0039).
+  const stepIndex = Math.max(
+    0,
+    TUTORIAL_STEPS.findIndex((candidate) => candidate.id === state.stepId),
+  );
+  const step = TUTORIAL_STEPS[stepIndex]!;
   const checked = step.check !== undefined;
   const complete = isStepComplete(step, current, state.start);
 
   useEffect(() => {
-    if (complete && announcedStep.current !== state.step) {
-      announcedStep.current = state.step;
+    if (complete && announcedStep.current !== stepIndex) {
+      announcedStep.current = stepIndex;
       announce(`Step complete: ${step.title}`);
     }
-  }, [complete, state.step, step.title, announce]);
+  }, [complete, stepIndex, step.title, announce]);
 
   useEffect(() => {
     if (focusTitle.current) {
       focusTitle.current = false;
       stepTitle.current?.focus();
     }
-  }, [state.step]);
+  }, [stepIndex]);
 
   function goTo(index: number): void {
-    const next = { step: Math.min(Math.max(index, 0), LAST_STEP), start: snapshotCanvas(doc) };
+    const target = TUTORIAL_STEPS[Math.min(Math.max(index, 0), LAST_STEP)]!;
+    const next = { stepId: target.id, start: snapshotCanvas(doc) };
     announcedStep.current = null;
     focusTitle.current = true;
     setState(next);
@@ -74,15 +80,15 @@ export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPan
   }
 
   function handleNext(): void {
-    if (state.step === LAST_STEP) {
+    if (stepIndex === LAST_STEP) {
       setOpen(false);
       focus.toggle.current?.focus();
       return;
     }
-    goTo(state.step + 1);
+    goTo(stepIndex + 1);
   }
 
-  const nextLabel = state.step === 0 ? "Start" : state.step === LAST_STEP ? "Finish" : "Next";
+  const nextLabel = stepIndex === 0 ? "Start" : stepIndex === LAST_STEP ? "Finish" : "Next";
 
   return (
     <div className="tutorial">
@@ -106,14 +112,17 @@ export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPan
           <h2 id={headingId} ref={focus.heading} tabIndex={-1}>
             Tutorial
           </h2>
+          <p className="tutorial-section" data-testid="tutorial-section">
+            {step.section}
+          </p>
           <p className="tutorial-count">
-            Step {state.step + 1} of {TUTORIAL_STEPS.length}
+            Step {stepIndex + 1} of {TUTORIAL_STEPS.length}
           </p>
           <h3 ref={stepTitle} tabIndex={-1}>
             {step.title}
           </h3>
           <p>{step.body}</p>
-          {state.step === 0 && (
+          {stepIndex === 0 && (
             <p>
               Read the method at{" "}
               <a href="https://www.eventstorming.com/" target="_blank" rel="noreferrer">
@@ -135,8 +144,8 @@ export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPan
             </p>
           )}
           <div className="tutorial-controls">
-            {state.step > 0 && (
-              <button type="button" onClick={() => goTo(state.step - 1)}>
+            {stepIndex > 0 && (
+              <button type="button" onClick={() => goTo(stepIndex - 1)}>
                 Back
               </button>
             )}
@@ -144,11 +153,11 @@ export function TutorialPanel({ doc, readOnly, progress, announce }: TutorialPan
               {nextLabel}
             </button>
             {checked && !complete && (
-              <button type="button" onClick={() => goTo(state.step + 1)}>
+              <button type="button" onClick={() => goTo(stepIndex + 1)}>
                 Skip step
               </button>
             )}
-            {state.step > 0 && (
+            {stepIndex > 0 && (
               <button type="button" onClick={() => goTo(0)}>
                 Restart
               </button>

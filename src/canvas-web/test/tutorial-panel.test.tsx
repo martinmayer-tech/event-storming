@@ -70,7 +70,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     openTutorial();
 
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(panelText()).toContain("Step 1 of 6");
+    expect(panelText()).toContain("Step 1 of 16");
     expect(panelText()).toContain("Welcome to EventStorming");
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Tutorial" }));
     expect(screen.getByRole("link", { name: /eventstorming\.com/ }).getAttribute("href")).toBe(
@@ -91,7 +91,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     openTutorial();
 
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
-    expect(panelText()).toContain("Step 2 of 6");
+    expect(panelText()).toContain("Step 2 of 16");
     expect(panelText()).toContain("Not done yet");
     const next = screen.getByRole<HTMLButtonElement>("button", { name: "Next" });
     expect(next.disabled).toBe(true);
@@ -102,9 +102,9 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     expect(liveText()).toBe("Step complete: Choose the Big Picture phase");
 
     fireEvent.click(next);
-    expect(panelText()).toContain("Step 3 of 6");
+    expect(panelText()).toContain("Step 3 of 16");
     expect(panelText()).toContain("Not done yet");
-    expect(progress.saved?.step).toBe(2);
+    expect(progress.saved?.stepId).toBe("first-event");
     expect(progress.saved?.start.stickies).toHaveLength(1);
 
     act(() => {
@@ -127,11 +127,11 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip step" }));
-    expect(panelText()).toContain("Step 3 of 6");
+    expect(panelText()).toContain("Step 3 of 16");
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(panelText()).toContain("Step 2 of 6");
+    expect(panelText()).toContain("Step 2 of 16");
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
-    expect(panelText()).toContain("Step 1 of 6");
+    expect(panelText()).toContain("Step 1 of 16");
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
 
     for (let index = 0; index < 4; index += 1) {
@@ -143,12 +143,18 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip step" }));
-    expect(panelText()).toContain("Step 5 of 6");
+    expect(panelText()).toContain("Step 5 of 16");
     act(() => {
       updateSticky(session.doc, eventId, { x: 200, y: 0 });
     });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(panelText()).toContain("Step 6 of 6");
+    expect(panelText()).toContain("Step 6 of 16");
+    // A new canvas starts in Big Picture, so each later step stays open until skipped.
+    for (let step = 6; step < 16; step += 1) {
+      const skip = screen.queryByRole("button", { name: "Skip step" });
+      fireEvent.click(skip ?? screen.getByRole("button", { name: "Next" }));
+    }
+    expect(panelText()).toContain("Step 16 of 16");
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(screen.queryByRole("region", { name: "Tutorial" })).toBeNull();
   });
@@ -156,11 +162,11 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
   it("a reload resumes at the saved step", () => {
     const session = createSession();
     addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
-    const progress = memoryProgress({ step: 3, start: { phase: "big-picture", stickies: [] } });
+    const progress = memoryProgress({ stepId: "chaotic-exploration", start: { phase: "big-picture", stickies: [] } });
     render(<CanvasPage canvasId="c1" session={session} tutorialProgress={progress} />);
     openTutorial();
 
-    expect(panelText()).toContain("Step 4 of 6");
+    expect(panelText()).toContain("Step 4 of 16");
     expect(panelText()).toContain("Not done yet");
   });
 
@@ -176,5 +182,19 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
 
     expect(panelText()).toContain("You can only view this canvas.");
     expect(screen.getByRole("link", { name: "Open a new canvas" }).getAttribute("href")).toBe("/");
+  });
+});
+
+describe("0000027 req-002-process-design-steps: the section line", () => {
+  it("the panel names the section of the current step", () => {
+    const session = createSession();
+    const progress = memoryProgress({ stepId: "commands", start: { phase: "process-modelling", stickies: [] } });
+    render(<CanvasPage canvasId="c1" session={session} tutorialProgress={progress} />);
+    openTutorial();
+
+    expect(screen.getByTestId("tutorial-section").textContent).toBe("Process Modelling");
+    expect(panelText()).toContain("Step 10 of 16");
+    fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+    expect(screen.getByTestId("tutorial-section").textContent).toBe("Big Picture");
   });
 });
