@@ -122,3 +122,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Tests run: clean clone: 956 passed, 0 failed, 1 skipped, and the baseline check found no new failures (2026-12-11T22:53:10Z)
+- Docs edit pass: cycle 1 of 3 by one subagent on ADR-0040 and three living docs, with prose-check exit 0. The agent then restored the dependency-graph update that the ship check needs. (2026-12-11T22:53:10Z)
