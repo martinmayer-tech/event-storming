@@ -315,3 +315,43 @@ describe("req-001 Agents section of the Share panel", () => {
     expect(document.activeElement).toBe(share);
   });
 });
+
+describe("0000028 req-002-share-step: the invite event", () => {
+  async function invite(api: ShareApi, onInvite: () => void): Promise<void> {
+    render(<SharePanel api={api} onInvite={onInvite} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await screen.findByText("bob@example.test");
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "dave@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+  }
+
+  it("AC-1: a sent invite calls onInvite once, with no argument", async () => {
+    const api = fakeApi(OWNER_VIEW);
+    const onInvite = vi.fn();
+    await invite(api, onInvite);
+    await waitFor(() => expect(onInvite).toHaveBeenCalledTimes(1));
+    expect(onInvite).toHaveBeenCalledWith();
+  });
+
+  it("AC-2: a refused invite does not call onInvite", async () => {
+    const api = fakeApi(OWNER_VIEW);
+    api.putInvite = vi.fn(async () => {
+      throw new ShareApiError(400);
+    });
+    const onInvite = vi.fn();
+    await invite(api, onInvite);
+    await screen.findByRole("alert");
+    expect(onInvite).not.toHaveBeenCalled();
+  });
+
+  it("AC-3: adding an agent does not call onInvite", async () => {
+    const api = fakeApi(OWNER_VIEW);
+    const onInvite = vi.fn();
+    render(<SharePanel api={api} onInvite={onInvite} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    fireEvent.change(await screen.findByLabelText("Agent name"), { target: { value: "Summariser" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add agent" }));
+    await screen.findByLabelText("New agent token");
+    expect(onInvite).not.toHaveBeenCalled();
+  });
+});

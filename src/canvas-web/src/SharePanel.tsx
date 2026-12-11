@@ -11,6 +11,8 @@ import { usePanelFocus } from "./usePanelFocus";
 
 export interface SharePanelProps {
   api: ShareApi;
+  /** Hears each invite the server accepts. It receives no email (ADR-0040). */
+  onInvite?: () => void;
 }
 
 function errorText(error: unknown): string {
@@ -179,7 +181,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
 }
 
 /** Lists who can open the canvas. The owner also invites, withdraws, and removes. */
-export function SharePanel({ api }: SharePanelProps) {
+export function SharePanel({ api, onInvite }: SharePanelProps) {
   const [open, setOpen] = useState(false);
   const focus = usePanelFocus(open, () => setOpen(false));
   const [access, setAccess] = useState<CanvasAccessList | null>(null);
@@ -220,6 +222,7 @@ export function SharePanel({ api }: SharePanelProps) {
     void change(async () => {
       await api.putInvite(address, role);
       setEmail("");
+      onInvite?.();
     });
   }
 

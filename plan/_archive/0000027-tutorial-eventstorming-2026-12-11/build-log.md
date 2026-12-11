@@ -131,9 +131,9 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T22:30:52Z` |
-| End | `2026-12-11T22:31:03Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `11` |
+| End | `2026-12-11T22:36:16Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `324` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -143,6 +143,7 @@ Scope Lock complete. All four scenario paths captured.
 - Self-corrections: 0 (2026-12-11T22:31:03Z)
 - Complete: P4 (2026-12-11T22:31:03Z)
 
+- P4 closed: 2026-12-11T22:36:16Z
 ---
 
 ## Summary
@@ -150,8 +151,8 @@ Scope Lock complete. All four scenario paths captured.
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `13` |
-| Total wall clock (s) | `834` |
+| Total wall clock | `19` |
+| Total wall clock (s) | `1147` |
 | Total agents spawned | `1` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -159,3 +160,5 @@ Scope Lock complete. All four scenario paths captured.
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `0` |
 | Phases skipped | `none` |
+- CI duration: 22s (run 48889813323, 2026-12-11T22:36:27Z)
+- Merged: PR #27 (2026-12-11T22:36:16Z)

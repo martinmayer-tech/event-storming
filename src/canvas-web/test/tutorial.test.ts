@@ -9,7 +9,9 @@ import {
   notedStickies,
   newStickiesOfKind,
   snapshotCanvas,
+  NO_ACTIVITY,
   type CanvasSnapshot,
+  type TutorialActivity,
   type TutorialStep,
 } from "../src/tutorial";
 
@@ -108,6 +110,10 @@ describe("req-002-chaotic-exploration-steps: the first section", () => {
       "software-design",
       "aggregates",
       "technology-notes",
+      "collaboration",
+      "share-canvas",
+      "presence",
+      "history",
       "finish",
     ]);
     expect(stepById("welcome").check).toBeUndefined();
@@ -214,6 +220,10 @@ describe("0000027 req-002-process-design-steps: later phases with sections", () 
       ["software-design", "Software Design"],
       ["aggregates", "Software Design"],
       ["technology-notes", "Technology"],
+      ["collaboration", "Collaboration"],
+      ["share-canvas", "Collaboration"],
+      ["presence", "Collaboration"],
+      ["history", "Collaboration"],
       ["finish", "Wrap-up"],
     ]);
   });
@@ -274,5 +284,49 @@ describe("0000027 req-003-technology-note-step: the note flag", () => {
     expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
     updateSticky(doc, plain.id, { note: "REST over HTTPS" });
     expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
+  });
+});
+
+describe("0000028 req-001-collaboration-section: the activity input", () => {
+  it("AC-1: four Collaboration steps sit before the finish", () => {
+    const ids = TUTORIAL_STEPS.map((step) => step.id);
+    expect(ids.slice(-5)).toEqual(["collaboration", "share-canvas", "presence", "history", "finish"]);
+    expect(stepById("collaboration").check).toBeUndefined();
+    for (const id of ["share-canvas", "presence", "history"]) {
+      expect(stepById(id).section).toBe("Collaboration");
+      expect(stepById(id).check).toBeDefined();
+    }
+  });
+
+  it("AC-3: a check with no activity reads no events and no people", () => {
+    const doc = new Y.Doc();
+    const start = snapshotCanvas(doc);
+    expect(NO_ACTIVITY).toEqual({ people: 0, events: [] });
+    for (const id of ["share-canvas", "presence", "history"]) {
+      expect(isStepComplete(stepById(id), snapshotCanvas(doc), start)).toBe(false);
+    }
+  });
+});
+
+describe("0000028 collaboration step checks", () => {
+  const doc = new Y.Doc();
+  const snapshot = snapshotCanvas(doc);
+  const check = (id: string, activity: TutorialActivity) =>
+    isStepComplete(stepById(id), snapshot, snapshot, activity);
+
+  it("req-002-share-step AC-1: a sent invite completes the share step", () => {
+    expect(check("share-canvas", { people: 1, events: [] })).toBe(false);
+    expect(check("share-canvas", { people: 1, events: ["history-opened"] })).toBe(false);
+    expect(check("share-canvas", { people: 1, events: ["invite-sent"] })).toBe(true);
+  });
+
+  it("req-003-presence-step AC-1 and AC-2: two persons complete the presence step", () => {
+    expect(check("presence", { people: 1, events: [] })).toBe(false);
+    expect(check("presence", { people: 2, events: [] })).toBe(true);
+  });
+
+  it("req-004-history-step AC-1: opening History completes the history step", () => {
+    expect(check("history", { people: 1, events: ["invite-sent"] })).toBe(false);
+    expect(check("history", { people: 1, events: ["history-opened"] })).toBe(true);
   });
 });

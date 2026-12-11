@@ -200,9 +200,11 @@ The tutorial teaches an EventStorming session by doing each step on a real canva
   - **Process Modelling:** choose the phase, then add a command, a policy, and a read model.
   - **Software Design:** choose the phase, then add an aggregate.
   - **Technology:** add a technology note to a sticky.
+  - **Collaboration:** invite a person with **Share**, see them in the list of people, and open **History**.
   - **Wrap-up:** review the finished canvas.
 - Each step that adds, moves, or notes stickies counts only work done since the step began. The tutorial therefore works on a canvas that already holds stickies.
 - Work by any collaborator counts.
+- The Collaboration steps count invites and **History** openings since the step began in this browser tab. A reload clears them. Only the canvas owner can invite, so others skip that step.
 - **Next** moves on once a step is complete. **Skip step** passes a step that is not complete. **Back** returns one step, and **Restart** returns to the first.
 - The browser keeps your step for each canvas, so a reload resumes it. Sign-out clears it.
 - A viewer reads the steps but needs a canvas they can edit to do them.

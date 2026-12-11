@@ -154,6 +154,8 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-004 (0000026) | unit | `test/tutorial-progress.test.ts`: progress survives a reload, bad values and broken storage are safe, and sign-out clears every tutorial key |
 | REQ-001 to REQ-003 (0000027) | unit | `test/tutorial.test.ts`: the arrange step needs two moves, people and systems need both kinds, each kind step needs its kind, phase steps read the phase, every step names its section, and the note flag holds no text |
 | REQ-004 (0000027) | unit | `test/tutorial-progress.test.ts`: version 2 keeps the step id, version 1 maps through the six original steps, and an unknown id loads as null |
+| REQ-001 to REQ-004 (0000028) | unit | `test/tutorial.test.ts` and `test/tutorial-panel.test.tsx`: four Collaboration steps before the finish, events from before a step do not count, two persons complete the presence step, and an agent does not. `test/share-panel.test.tsx` and `test/history-panel.test.tsx`: a sent invite and each opening report an event, and a refused invite or an agent does not. |
+| E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |
 | E2E 0000027 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a peer's hotspot completes the learner's step, then the Process Modelling and command steps complete |
 | E2E 0000026 | end-to-end | `src/e2e/tests/tutorial.spec.ts` follows every tutorial step in one browser while a second browser sees the stickies, with axe-core checks |
 | E2E 0000011 | end-to-end | `src/e2e/tests/a11y.spec.ts` runs axe-core over each page state, and `src/e2e/tests/keyboard.spec.ts` drives each canvas action by keyboard |
