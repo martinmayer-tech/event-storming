@@ -134,3 +134,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: 12 edits in 4 docs, 2 cycles, prose-check exit 0. Trimmed facts stay in openapi.yaml and ADR-0018, ADR-0023, and ADR-0035. (2026-12-11T05:15:11Z)
 - Accepted: every criterion verified and no open critical or high finding. (2026-12-11T05:15:23Z)
 - Complete: P3 (2026-12-11T05:15:23Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T05:15:28Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
