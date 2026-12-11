@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { signIn } from "../auth/signIn";
+import { signIn, type TestUser } from "../auth/signIn";
 
 const SYNC_HTTP = "http://127.0.0.1:1234";
 const AGENT_SECRET = /^esa_[A-Za-z0-9_-]{43}$/;
@@ -66,7 +66,7 @@ async function blockingViolations(page: Page): Promise<string[]> {
 test.describe("0000024 proximity chat in the browser", () => {
   const contexts: BrowserContext[] = [];
 
-  async function open(browser: Browser, user: string, canvasId: string): Promise<Page> {
+  async function open(browser: Browser, user: TestUser, canvasId: string): Promise<Page> {
     const context = await browser.newContext();
     contexts.push(context);
     const page = await context.newPage();
