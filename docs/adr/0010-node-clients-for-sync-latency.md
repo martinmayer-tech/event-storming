@@ -67,3 +67,10 @@ The frame time stayed inside the gate in both runs. Sync latency rose by 49% whi
 ## Related ADRs
 
 - ADR-0009 - amends
+
+## Revision
+
+**Date:** 2026-12-11
+**Feature:** 0000022-performance-gate-time
+
+ADR-0033 moves the 9 sync rounds after the scenario runs. Each round still takes 20 samples on a fresh canvas.

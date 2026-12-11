@@ -57,3 +57,19 @@ export function interleaveOrder(count: number): RunSide[] {
   }
   return order;
 }
+
+/** Scenario runs per side when a base build exists (ADR-0033). */
+export const PAIRED_RUNS = 5;
+
+/** Head runs for the stored-baseline gate alone. See ADR-0009. */
+export const STORED_RUNS = 9;
+
+/** The scenario order: 5 runs per side in ABBA blocks with a base build, else 9 head runs. */
+export function runOrder(paired: boolean): RunSide[] {
+  return paired ? interleaveOrder(PAIRED_RUNS) : Array<RunSide>(STORED_RUNS).fill("head");
+}
+
+/** Extra head runs after a failed base, so the stored gate keeps its 9-run median. */
+export function headTopUp(headRuns: number, baseFailed: boolean): number {
+  return baseFailed ? Math.max(0, STORED_RUNS - headRuns) : 0;
+}

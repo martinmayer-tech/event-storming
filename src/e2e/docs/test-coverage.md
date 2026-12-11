@@ -2,7 +2,7 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.7.0"
+version: "0.13.1"
 ---
 # Test Coverage - E2E and Performance Suites
 
@@ -54,7 +54,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | File | Tests | Covers |
 |------|-------|--------|
 | `src/e2e/perf/gpu.perf.ts` | 1 | `pnpm perf:gpu`: three phases and the report verdict |
-| `src/e2e/perf/ci.perf.ts` | 2 | `pnpm perf:ci`: nine runs, the gate, and the report. REQ-003 AC-3 of 0000006: the 20-client p95 stays below 200 ms with 50 ms per hop. |
+| `src/e2e/perf/ci.perf.ts` | 2 | `pnpm perf:ci`: with a base build, it runs 5 head and 5 base scenarios in ABBA order. Without one, it runs 9 head scenarios. It then runs 9 sync rounds, checks the gate, and writes the report (ADR-0033). REQ-003 AC-3 of 0000006: the 20-client p95 stays below 200 ms with 50 ms per hop. |
 
 The performance suites check frame time against a threshold, so they have no separate unit tests for the frame figures. The report helpers have Vitest coverage.
 

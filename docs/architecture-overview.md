@@ -13,7 +13,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 | `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds, phases, and operations, and the canvas JSON format | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029) | active |
 | `canvas-web` | microfrontend | Signs the user in and renders one canvas, with editing, phases, pain points, pan, zoom, JSON exchange, presence, history, and sharing | active |
-| `e2e` | component-pack | Runs the Playwright tests and the performance suites | active |
+| `e2e` | component-pack | Runs Playwright tests and the performance suites | active |
 | `agent-mcp` | component-pack | Serves MCP tools over stdio for one canvas through the agent API | active |
 
 ## Communication Patterns
@@ -95,7 +95,7 @@ flowchart LR
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, in browser IndexedDB | `canvas-web` | `canvas-web` |
-| Performance baseline file | `e2e` | `e2e` CI suite (ADR-0027) |
+| Performance baseline file | `e2e` | `e2e` CI suite (ADR-0027, ADR-0033) |
 
 `board-model` and `agent-mcp` store nothing. Data contracts live in `src/{component-id}/docs/data-contract.md`.
 

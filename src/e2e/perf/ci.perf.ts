@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { compareToBaseline, type PerfMetrics } from "./gate";
-import { applyPairedFrameGate, comparePaired, interleaveOrder, type RunSide } from "./pairedGate";
+import { applyPairedFrameGate, comparePaired, headTopUp, runOrder, STORED_RUNS } from "./pairedGate";
 import { buildCiReport, median, renderCiMarkdown, trimmedMean } from "./report";
 import { measureScaleLatency, renderScaleMarkdown, scaleGate } from "./scaleLatency";
 import { BASE_TARGET, newCanvasId, runScenario, SYNC_URL, type ScenarioResult } from "./scenario";
@@ -14,8 +14,8 @@ const REPORT_DIR = path.resolve(import.meta.dirname, "../perf-report");
 const BASELINE_FILE = path.resolve(import.meta.dirname, "baseline/ci-baseline.json");
 const BASELINE_LABEL = "src/e2e/perf/baseline/ci-baseline.json";
 const MAX_BASELINE_BYTES = 4096;
-/** Nine runs bring the run-to-run spread of the median under 3%. See ADR-0009. */
-const RUNS = 9;
+/** Nine sync rounds keep the sync median as ADR-0009 set it. Scenario counts live in pairedGate.ts (ADR-0033). */
+const SYNC_ROUNDS = STORED_RUNS;
 const SYNC_SAMPLES = 20;
 const MAX_NOTE_CHARS = 200;
 
@@ -73,7 +73,7 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
   const paired = !update && Boolean(process.env.PERF_BASE_DIR);
   let pairedNote: string | undefined =
     paired || update ? undefined : "no base build: PERF_BASE_DIR unset";
-  const order: RunSide[] = paired ? interleaveOrder(RUNS) : Array<RunSide>(RUNS).fill("head");
+  const order = runOrder(paired);
 
   const frameTimes: number[] = [];
   const baseFrameTimes: number[] = [];
@@ -97,11 +97,20 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
       }
       continue;
     }
+    await headRun();
+  }
+  // A failed base leaves the stored gate alone, so it gets the full 9-run median (ADR-0033).
+  for (let i = headTopUp(frameTimes.length, paired && baseFailed); i > 0; i--) await headRun();
+
+  async function headRun(): Promise<void> {
     const result = await runScenario(browser, newCanvasId("perf-ci"));
     renderer = result.renderer;
     // The frame time stays in milliseconds. Calibration only appears in the report.
     frameTimes.push(frameTimeOf(result));
     calibrations.push(result.calibrationMs);
+  }
+
+  for (let round = 0; round < SYNC_ROUNDS; round++) {
     const samples = await measureSyncLatency({
       url: SYNC_URL,
       canvasId: newCanvasId("perf-sync"),
@@ -127,7 +136,7 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
   const gate = baseline ? applyPairedFrameGate(compareToBaseline(metrics, baseline), pairedResult) : null;
   const report = buildCiReport({
     renderer,
-    runs: RUNS,
+    runs: frameTimes.length,
     calibrationMs: median(calibrations),
     metrics,
     gate,

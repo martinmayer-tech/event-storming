@@ -39,7 +39,7 @@ flowchart LR
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Loads and stores each canvas, and applies migrations at start-up (ADR-0011) |
 | `e2e` | `sync-server` | network | The seed script, both latency suites, and the restart check open a Hocuspocus provider. The 20-client suite connects through a delay proxy. Playwright starts the server for both suites. |
-| `e2e` | `canvas-web` | process | Playwright starts the built page and drives browsers against it. In CI it also starts the base commit page on port 5181 (ADR-0027). |
+| `e2e` | `canvas-web` | process | Playwright starts the built page and drives browsers against it. In CI it starts the base commit page on port 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts a real server with `createSyncServer` and signs tokens with `@event-storming/sync-server/testing` |
 | `e2e` | `sync-server` | package, dev only | The latency tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
 | `canvas-web` | IndexedDB | browser storage | Keeps the local copy of each canvas through `y-indexeddb` (ADR-0017) |
