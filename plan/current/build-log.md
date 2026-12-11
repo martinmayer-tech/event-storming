@@ -50,3 +50,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): a refused microphone shows Microphone blocked. A full roster of 50 shows Voice is full. An agent token on the ICE route gets 403 forbidden. [source: agent] (2026-12-11T04:37:18Z)
 - Scope Lock (cross-session continuity): a reload leaves voice. The person presses Join voice again. The roster lives in memory and ends at a server restart. [source: agent] (2026-12-11T04:37:18Z)
 - Complete: P0 (2026-12-11T04:37:59Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T04:38:02Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
