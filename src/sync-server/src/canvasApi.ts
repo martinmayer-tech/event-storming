@@ -9,6 +9,7 @@ import {
   deleteSticky,
   exportCanvas,
   importCanvas,
+  isChatPoint,
   isPhase,
   isStickyKind,
   listStickies,
@@ -19,6 +20,7 @@ import {
   serialiseCanvas,
   setPhase,
   updateSticky,
+  type ChatPoint,
   type Phase,
   type Sticky,
   type StickyKind,
@@ -34,6 +36,7 @@ import {
   type CallerResolver,
 } from "./api";
 import { InvalidTokenError } from "./auth";
+import type { ChatInput, ChatMessage, ChatStore } from "./chat";
 import type { HistoryStore } from "./history";
 import type { Logger, RequestHandler } from "./index";
 import { callerName, type PresenceEntry } from "./presence";
@@ -62,6 +65,7 @@ const IMPORT = "/api/v1/canvases/{canvasId}/import";
 const PRESENCE = "/api/v1/canvases/{canvasId}/presence";
 const HISTORY = "/api/v1/canvases/{canvasId}/history";
 const PHASE = "/api/v1/canvases/{canvasId}/phase";
+const CHAT = "/api/v1/canvases/{canvasId}/chat";
 
 /** A history page holds this many entries when the query names no limit. */
 export const DEFAULT_HISTORY_LIMIT = 50;
@@ -71,6 +75,12 @@ const BEFORE_PATTERN = /^[0-9]{1,19}$/;
 /** The largest PostgreSQL bigint. A larger cursor names no entry. */
 const MAX_ENTRY_ID = 9223372036854775807n;
 const LIMIT_PATTERN = /^[0-9]{1,3}$/;
+/** A chat cursor: 1 to 15 digits, safe as a JavaScript number. */
+const AFTER_PATTERN = /^[0-9]{1,15}$/;
+/** A decimal number, as a chat point coordinate in a query. */
+const NUMBER_PATTERN = /^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/;
+/** A chat body holds at most this many bytes. */
+export const MAX_CHAT_BODY_BYTES = 4096;
 
 /** The route table of this handler. The OpenAPI file lists each method and path. */
 export const CANVAS_API_ROUTES = [
@@ -85,6 +95,9 @@ export const CANVAS_API_ROUTES = [
   { method: "GET", path: HISTORY, operation: "listHistory", write: false },
   { method: "GET", path: PHASE, operation: "getPhase", write: false },
   { method: "PUT", path: PHASE, operation: "setPhase", write: true },
+  // Chat does not change the canvas, so viewers may send (ADR-0035).
+  { method: "POST", path: CHAT, operation: "sendChat", write: false },
+  { method: "GET", path: CHAT, operation: "listChat", write: false },
 ] as const;
 
 type CanvasRoute = (typeof CANVAS_API_ROUTES)[number];
@@ -137,6 +150,10 @@ export interface CanvasApiHandlerOptions {
   listPresence?: (canvasId: string) => PresenceEntry[];
   /** Serves `GET /history`. */
   historyStore?: Pick<HistoryStore, "page">;
+  /** Serves the chat routes (ADR-0035). */
+  chatStore?: ChatStore;
+  /** Hears each stored chat message, so the server pushes it to the browsers of the canvas. */
+  onChat?: (canvasId: string, message: ChatMessage) => void;
   log: Logger;
 }
 
@@ -162,6 +179,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "presence" && rawStickyId === undefined) template = PRESENCE;
   else if (collection === "history" && rawStickyId === undefined) template = HISTORY;
   else if (collection === "phase" && rawStickyId === undefined) template = PHASE;
+  else if (collection === "chat" && rawStickyId === undefined) template = CHAT;
   else return null;
   const route = CANVAS_API_ROUTES.find((r) => r.method === method && r.path === template);
   if (!route) return null;
@@ -190,6 +208,56 @@ function parseHistoryQuery(url: string): HistoryQuery {
   const limit = LIMIT_PATTERN.test(rawLimit) ? Number(rawLimit) : NaN;
   if (!(limit >= 1 && limit <= MAX_HISTORY_LIMIT)) throw new ApiError(400, "invalid-query");
   return { before, limit };
+}
+
+/** The checked query of `GET /chat`. */
+interface ChatQuery {
+  after: number;
+  near: ChatPoint | undefined;
+}
+
+/** Reads `after`, `x`, and `y`. A bad or repeated value, or a lone coordinate, gets 400 `invalid-query`. */
+function parseChatQuery(url: string): ChatQuery {
+  const query = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
+  const params = new URLSearchParams(query);
+  const afters = params.getAll("after");
+  const xs = params.getAll("x");
+  const ys = params.getAll("y");
+  if (afters.length > 1 || xs.length > 1 || ys.length > 1 || xs.length !== ys.length) {
+    throw new ApiError(400, "invalid-query");
+  }
+  const [rawAfter] = afters;
+  if (rawAfter !== undefined && !AFTER_PATTERN.test(rawAfter)) throw new ApiError(400, "invalid-query");
+  const after = rawAfter === undefined ? 0 : Number(rawAfter);
+  const [rawX] = xs;
+  const [rawY] = ys;
+  if (rawX === undefined || rawY === undefined) return { after, near: undefined };
+  const x = NUMBER_PATTERN.test(rawX) ? Number(rawX) : NaN;
+  const y = NUMBER_PATTERN.test(rawY) ? Number(rawY) : NaN;
+  if (!isChatPoint(x, y)) throw new ApiError(400, "invalid-query");
+  return { after, near: { x, y } };
+}
+
+/** Reads a `POST /chat` body: `{ text, x, y }` and no other key. Any other body gets 400 `invalid-body`. */
+async function readChatBody(request: IncomingMessage): Promise<ChatInput> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request, MAX_CHAT_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") {
+      throw new ApiError(400, "invalid-body");
+    }
+    throw error;
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new ApiError(400, "invalid-body");
+  }
+  const keys = Object.keys(body);
+  if (keys.length !== 3 || !["text", "x", "y"].every((key) => keys.includes(key))) {
+    throw new ApiError(400, "invalid-body");
+  }
+  const { text, x, y } = body as ChatInput;
+  return { text, x, y };
 }
 
 /** Reads the one optional `kind` of `GET /stickies`. A bad or repeated kind gets 400 `invalid-query`. */
@@ -364,6 +432,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     context: RestContext,
     historyQuery: HistoryQuery | undefined,
     kind: StickyKind | undefined,
+    chatQuery: ChatQuery | undefined,
   ): Promise<Reply> {
     const id = stickyId ?? "";
     switch (operation) {
@@ -375,6 +444,21 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         if (!options.historyStore || !historyQuery) throw new Error("history store missing");
         const { before, limit } = historyQuery;
         return { status: 200, body: await options.historyStore.page(canvasId, before, limit) };
+      }
+      case "sendChat": {
+        if (!options.chatStore) throw new Error("chat store missing");
+        const input = await readChatBody(request);
+        const actor = { kind: context.kind, id: context.actor.id, name: context.name };
+        const result = options.chatStore.add(canvasId, actor, input);
+        if (!result.ok) {
+          throw new ApiError(result.error === "rate-limited" ? 429 : 400, result.error);
+        }
+        options.onChat?.(canvasId, result.message);
+        return { status: 201, body: result.message };
+      }
+      case "listChat": {
+        if (!options.chatStore || !chatQuery) throw new Error("chat store missing");
+        return { status: 200, body: options.chatStore.list(canvasId, chatQuery.after, chatQuery.near) };
       }
       case "listStickies": {
         const stickies = await read(canvasId, context, listStickies);
@@ -480,6 +564,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       const historyQuery =
         route.operation === "listHistory" ? parseHistoryQuery(request.url ?? "") : undefined;
       const kind = route.operation === "listStickies" ? parseKindQuery(request.url ?? "") : undefined;
+      const chatQuery = route.operation === "listChat" ? parseChatQuery(request.url ?? "") : undefined;
 
       const caller = await authenticate(request, canvasId);
       const role = await roleOf(caller, canvasId);
@@ -493,7 +578,11 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         role,
         actor: { kind: caller.kind, id: caller.kind === "agent" ? caller.tokenId : caller.subject },
       };
-      send(response, await run(request, route.operation, canvasId, stickyId, context, historyQuery, kind), cors);
+      send(
+        response,
+        await run(request, route.operation, canvasId, stickyId, context, historyQuery, kind, chatQuery),
+        cors,
+      );
     } catch (error) {
       if (error instanceof ApiError) {
         if (!(error instanceof RefusedWrite)) {

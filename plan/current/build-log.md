@@ -89,3 +89,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-11T04:09:01Z)
 - Done: U2 (code, inline, none, 2026-12-11T04:09:01Z)
 - Tests run: REQ-001: src/sync-server/test/chat-store.test.ts (2026-12-11T04:09:01Z)
+- RED: U3 (2026-12-11T04:09:44Z)
+- GREEN: U3 (2026-12-11T04:12:14Z)
+- Done: U3 (code, inline, none, 2026-12-11T04:12:14Z)
+- Tests run: REQ-003: src/sync-server/test/chat-api.test.ts, canvas-api.test.ts, and the sync-server suite (2026-12-11T04:12:14Z)
+- Deviation: docs/agent-api.md needs a Chat routes section, so its manifest word limit rises from 3500 to 3800 (2026-12-11T04:12:14Z)

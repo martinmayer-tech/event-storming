@@ -14,6 +14,7 @@ sections:
   - "Sticky routes"
   - "Phase routes"
   - "Presence and history routes"
+  - "Chat routes"
   - "Routes for people only"
   - "Errors"
   - "Event stream"
@@ -22,7 +23,7 @@ sections:
   - "Limits"
   - "Versioning"
 limits:
-  words: 3500
+  words: 3800
   list_items: 10
 owner: ravintio-implement
 update_when:
