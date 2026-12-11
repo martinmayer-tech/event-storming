@@ -1,11 +1,11 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000019-sticky-body-cap"
-version: "0.13.0"
+feature: "0000024-proximity-text-chat"
+version: "0.15.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
-summary: "Relays canvas documents between signed-in members and agents, checks each update, stores each canvas in PostgreSQL, controls access to it, and tracks its presence and history."
+summary: "Relays canvas documents between signed-in members and agents, checks each update, stores each canvas in PostgreSQL, controls access to it, and tracks its presence, history, and chat."
 systemContext: "The Hocuspocus hub between canvas-web clients and agents."
 
 responsibilities:
@@ -25,6 +25,7 @@ responsibilities:
   - "Record each sticky change in canvas_history, keep at most 10,000 per canvas with a bounded write queue (ADR-0028), and push each entry to browsers (ADR-0023)"
   - "Serve GET /presence and GET /history under /api/v1 (ADR-0023)"
   - "Serve GET and PUT /phase, the kind filter on GET /stickies, and sticky notes under /api/v1 (ADR-0024)"
+  - "Keep chat in memory, 200 messages and 24 hours per canvas, serve POST and GET /chat, and push each message (ADR-0035)"
 
 exceptions:
   - "Rendering"
@@ -100,6 +101,12 @@ contract:
     - name: "GET /api/v1/canvases/{canvasId}/history"
       type: "http"
       description: "Any member or agent token reads one page of history entries, newest first, as {entries, next}. before takes 1 to 19 digits, and limit 1 to 100, 50 by default. A bad query answers 400 invalid-query."
+    - name: "POST /api/v1/canvases/{canvasId}/chat"
+      type: "http"
+      description: "Any member or agent token sends {text, x, y}. Text holds 1 to 500 code points. Answers 201 with the message, 400 invalid-body, or 429 rate-limited after 10 messages in 10 s (ADR-0035)."
+    - name: "GET /api/v1/canvases/{canvasId}/chat"
+      type: "http"
+      description: "Any member or agent token reads messages after a seq cursor, oldest first, as {messages, cursor}. x and y together keep the messages within 1,000 canvas units. A bad query answers 400 invalid-query."
   outputs:
     - name: "Presence push"
       type: "event"
@@ -107,6 +114,9 @@ contract:
     - name: "History push"
       type: "event"
       description: "Stateless message {type: history, entry} to each Hocuspocus connection of the canvas when the recorder writes or merges an entry."
+    - name: "Chat push"
+      type: "event"
+      description: "Stateless message {type: chat, message} to each Hocuspocus connection of the canvas when a member or agent sends a message. No log line holds chat text (ADR-0035)."
     - name: "History log"
       type: "event"
       description: "JSON lines on stdout with event history-write-failed (canvasId, code), history-dropped (canvasId, dropped), or history-push-failed (canvasId). Lines never hold a name or an excerpt."
@@ -174,6 +184,7 @@ scope:
     - "The agent REST routes and the JSON event stream (ADR-0021)"
     - "Presence, the change history, and their routes and pushes (ADR-0023)"
     - "The phase routes, the kind filter, and sticky notes in the REST bodies (ADR-0024)"
+    - "Proximity text chat in memory, its routes, and its push (ADR-0035)"
   outOfScope:
     - "Rendering and client code"
     - "The MCP server (roadmap row 0000008)"
