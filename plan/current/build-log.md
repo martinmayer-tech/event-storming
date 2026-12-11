@@ -120,12 +120,17 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T05:08:10Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T05:15:23Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `433` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Verification: 12 criteria verified, 0 not-verifiable. coturn pulled and relayed a link. (2026-12-11T05:13:32Z)
+- Security: low overall. 0 critical, 0 high, 0 medium. S-002 fixed in the P2 rework. (2026-12-11T05:14:09Z)
+- Docs edit pass: 12 edits in 4 docs, 2 cycles, prose-check exit 0. Trimmed facts stay in openapi.yaml and ADR-0018, ADR-0023, and ADR-0035. (2026-12-11T05:15:11Z)
+- Accepted: every criterion verified and no open critical or high finding. (2026-12-11T05:15:23Z)
+- Complete: P3 (2026-12-11T05:15:23Z)
