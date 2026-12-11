@@ -42,7 +42,7 @@ flowchart LR
 | `e2e` | `canvas-web` | process | Playwright starts and drives the built page. In CI it starts the base commit page on port 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts a real server with `createSyncServer` and signs tokens with `@event-storming/sync-server/testing` |
 | `e2e` | `sync-server` | package, dev only | The latency tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
-| `canvas-web` | IndexedDB | browser storage | Keeps the local copy of each canvas through `y-indexeddb` (ADR-0017) |
+| `canvas-web` | IndexedDB, localStorage | browser storage | Canvas copies through `y-indexeddb` (ADR-0017), and tutorial progress (ADR-0038) |
 | Agent | `sync-server` | network | Calls the REST routes, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
 | `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, and the text and note limits, and the change feed reads the `Sticky` and `StickyPatch` types |
 | `agent-mcp` | `sync-server` | network | Calls the sticky, phase, export, import, presence, history, and chat routes, and holds the event stream open, with one token (ADR-0022, ADR-0029, ADR-0030) |
