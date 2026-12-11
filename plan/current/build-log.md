@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T04:00:59Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T04:03:17Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `138` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -47,3 +47,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (first-run path): a new canvas shows an empty chat panel that reads No messages nearby. [source: agent] (2026-12-11T04:02:54Z)
 - Scope Lock (error path): an empty or long message gets 400 invalid-body. An 11th message within 10 s gets 429 rate-limited. No token gets 401. [source: agent] (2026-12-11T04:02:57Z)
 - Scope Lock (cross-session continuity): chat survives a browser reload while the server runs. It ends at a server restart by design. [source: agent] (2026-12-11T04:02:57Z)
+- Complete: P0 (2026-12-11T04:03:17Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T04:03:17Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
