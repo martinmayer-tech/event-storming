@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T21:53:00Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T21:55:17Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `137` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -51,3 +51,6 @@ Baseline started: 2026-12-11T21:53:14Z, output /tmp/claude-0/s/332378928740/scra
 - Scope Lock (error path): a viewer opens the tutorial and the panel explains that the steps need edit rights and links to a new canvas. A browser with no localStorage runs the tutorial without saved progress. [source: agent] (2026-12-11T21:54:40Z)
 - Scope Lock (cross-session continuity): a reload resumes at the saved step with its start snapshot. Sign-out clears the progress. [source: agent] (2026-12-11T21:54:40Z)
 Scope Lock complete. All four scenario paths captured.
+- Run speed: standard (2026-12-11T21:55:14Z)
+- Design confirmed: agent (2026-12-11T21:55:14Z)
+- Complete: P0 (2026-12-11T21:55:17Z)
