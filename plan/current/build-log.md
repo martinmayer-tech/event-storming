@@ -92,9 +92,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T03:00:53Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T03:07:47Z` |
+| Wall clock | `6` |
+| Wall clock (s) | `414` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -104,3 +104,38 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Verification: AC-1 to AC-3 verified. The main copy of the script reproduced the merge failure (2026-12-11T03:01:31Z)
 - Docs edit pass: subagent, 1 cycle, 6 edits (ADR-0005 revision, ADR-0032, decisions-index), prose-check exit 0 (2026-12-11T03:02:40Z)
 - Tests run: clean clone: app 843 passed, 1 skipped. Pack 201 passed, 4 skipped. The first run lost PostgreSQL when dockerd stopped (2026-12-11T03:07:46Z)
+- Complete: P3 (2026-12-11T03:07:47Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T03:07:47Z` |
+| End | `2026-12-11T03:07:47Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 0 (2026-12-11T03:07:47Z)
+- Complete: P4 (2026-12-11T03:07:47Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `175` |
+| Total wall clock (s) | `10536` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |
