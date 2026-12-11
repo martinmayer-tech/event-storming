@@ -13,16 +13,16 @@ version: "0.19.0"
 
 ## Context
 
-ADR-0038 checks a step against canvas snapshots only. Sharing, presence, and history leave no trace in the canvas document. The collaboration steps need to see a sent invite, a second person, and an opened panel. Row 0000029 needs the same for chat and voice.
+ADR-0038 checks a step against canvas snapshots only. Sharing, presence, and history leave no trace in the canvas document. The collaboration steps need to see a sent invite, a second person, and an opened panel. Roadmap row 0000029 needs the same for chat and voice.
 
 ## Decision
 
-- A step check takes a third argument, `TutorialActivity`. It holds `people`, the persons in the last presence push, and `events`, the tutorial events since the step began.
+- A step check takes a third argument, `TutorialActivity`. Its `people` field counts the people in the last presence push. Its `events` field lists the tutorial events since the step began.
 - A tutorial event is a name from a fixed union, such as `invite-sent` or `history-opened`. It holds no email, name, or text.
 - `CanvasPage` keeps the event list in page memory. A panel reports an event through an optional callback.
 - `TutorialPanel` notes the list length when a step begins and passes only later events to the check.
 - Events never reach localStorage. Stored progress stays at version 2.
-- Four steps join before `finish` in a Collaboration section: an intro, `share-canvas`, `presence`, and `history`.
+- Four steps join before `finish` in a Collaboration section: `collaboration`, `share-canvas`, `presence`, and `history`.
 
 ## Alternatives Considered
 
