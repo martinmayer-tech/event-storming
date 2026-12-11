@@ -19,13 +19,14 @@ version: "0.14.0"
 | `src/agent-mcp/test/changes-tool.test.ts` | 3 | A sync server and a Yjs client |
 | `src/agent-mcp/test/activity-tools.test.ts` | 8 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/phase-tools.test.ts` | 4 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
+| `src/agent-mcp/test/chat-tools.test.ts` | 10 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
 | `src/agent-mcp/test/docs.test.ts` | 7 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, and `openapi.yaml`. |
-| Total | 74 | 54 unit, 20 integration |
+| Total | 84 | 64 unit, 20 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
-`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 12 tools.
+`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 14 tools.
 
 `phase-tools.test.ts` covers REQ-005 of 0000010. An agent reads and sets the phase, and a viewer gets `403 read-only`. The tool list carries the phase hints, and the `set_phase` description says the phase refuses no kind. `list_stickies` with `kind: hotspot` sends the kind filter, and notes travel through `add_sticky` and `update_sticky`. Bad input stays local, and a revoked token reads `401 invalid-token` with no token in any output.
 
@@ -34,3 +35,5 @@ version: "0.14.0"
 `change-feed.test.ts` covers 0000020. When the timer fires 0.13 ms before the deadline, `wait` arms it again. A 300 ms wait with no event does not end early. An event still ends a re-armed wait at once.
 
 `token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. After a 401, the process renews once and retries. After a 4401 close or a 401 refusal, the feed renews once and reconnects. A failed renewal keeps the access-lost behaviour. No log line holds a token.
+
+`chat-tools.test.ts` covers REQ-004 of 0000024. `send_chat` posts the body, and `read_chat` reads near a point after a cursor. Bad input stays local. A rate refusal reads `429 rate-limited`. The descriptions carry the untrusted-data note.

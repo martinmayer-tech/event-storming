@@ -50,8 +50,10 @@ A failure message reads `{variable} is missing` or `{variable} is invalid`. It n
 | `get_history` | `{ before?, limit? }` | `{ entries, next }`, newest first | `GET /api/v1/canvases/{canvasId}/history` |
 | `get_phase` | none | `{ phase }` | `GET /api/v1/canvases/{canvasId}/phase` |
 | `set_phase` | `{ phase }` | `{ phase }` after the change | `PUT /api/v1/canvases/{canvasId}/phase` |
+| `send_chat` | `{ text, x, y }` | the stored message | `POST /api/v1/canvases/{canvasId}/chat` |
+| `read_chat` | `{ after?, x?, y? }`, with x and y together | `{ messages, cursor }`, oldest first | `GET /api/v1/canvases/{canvasId}/chat` |
 
-The server registers 12 tools.
+The server registers 14 tools.
 
 Input schemas in `src/schemas.ts`:
 
@@ -76,6 +78,14 @@ Phase tools in `src/tools/phase.ts` (ADR-0024):
 - `set_phase` carries `destructiveHint: false` and `idempotentHint: true`. A viewer token gets `403 read-only`.
 - The phase guides the palette and legend only. No tool refuses a sticky kind because of it.
 - The sticky and canvas file tools mark sticky text and notes as untrusted data.
+
+Chat tools in `src/tools/chat.ts` (ADR-0035):
+
+- `send_chat` takes 1 to 500 characters. The server also refuses a control character other than a line feed or tab.
+- `read_chat` carries `readOnlyHint: true`. `after` matches `^[0-9]{1,15}$`. With x and y, it keeps the messages within 1,000 canvas units.
+- Only one of x and y returns the error "Input validation error: pass x and y together" with no request.
+- Both descriptions mark chat text and actor names as untrusted data.
+- A `send_chat` past 10 messages in 10 s gets `429 rate-limited`.
 
 A success result holds `structuredContent` with the JSON object and one text item with the same JSON.
 

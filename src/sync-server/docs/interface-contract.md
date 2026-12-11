@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Sync Server"
-summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, update check, and module interfaces of the sync server."
+summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, update check, and module interfaces of the sync server."
 status: "active"
 version: "0.7.0"
 ---
@@ -20,6 +20,7 @@ version: "0.7.0"
 | Sharing API | REST under `/api/v1` on the same port. See "Sharing API" below and `openapi.yaml`. |
 | Agent API | Agent token, sticky, phase, export, and import routes under `/api/v1`. See "Agent tokens" and "Canvas routes" below, `openapi.yaml`, and `docs/agent-api.md`. |
 | Presence and history | `GET /presence` and `GET /history` under each canvas, and stateless pushes over the Yjs WebSocket. See "Presence and history" below. |
+| Chat | `POST /chat` and `GET /chat` under each canvas, and a stateless push over the Yjs WebSocket. See "Chat" below. |
 | Port | `PORT` environment variable, default 1234 |
 | Bind address | `0.0.0.0` from `src/main.ts`. `127.0.0.1` by default from `createSyncServer`. |
 | Message cap | 1 MiB per WebSocket message (`maxPayload`) |
@@ -151,6 +152,8 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | `PUT /api/v1/canvases/{canvasId}/phase` | Owner, editor, editor token | 200 with `{"phase"}` after the change |
 | `GET /api/v1/canvases/{canvasId}/presence` | Any member or token | 200 with `{"actors"}` |
 | `GET /api/v1/canvases/{canvasId}/history` | Any member or token | 200 with `{"entries", "next"}` |
+| `POST /api/v1/canvases/{canvasId}/chat` | Any member or token | 201 with the message |
+| `GET /api/v1/canvases/{canvasId}/chat` | Any member or token | 200 with `{"messages", "cursor"}` |
 
 - A read opens a direct connection, reads, and disconnects with `{ unloadImmediately: false }`.
 - A write builds its change on a replica of the live state and checks the diff with `checkUpdate`. It then applies the diff to the live document in one transaction. No await sits between the check and the apply.
@@ -169,6 +172,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
 | 404 | `canvas-not-found`, `sticky-not-found` |
+| 429 | `rate-limited` (chat) |
 | 500 | `server-error` |
 
 A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-file` for an import. The canvas stays unchanged.
@@ -240,6 +244,20 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 |---------|------|
 | `{"type": "presence", "actors": [...]}` | The presence list of the canvas changes. A new connection gets the current list at once. |
 | `{"type": "history", "entry": {...}}` | The recorder writes or merges an entry |
+| `{"type": "chat", "message": {...}}` | A member or agent sends a chat message |
+
+## Chat
+
+`src/chat.ts` keeps the chat store in memory (ADR-0035).
+
+- `POST /chat` takes `{"text", "x", "y"}` with no other key, at most 4,096 bytes. Text holds 1 to 500 code points after a trim.
+- A control character other than a line feed or tab, a bad point, an extra key, or bad JSON gets 400 `invalid-body`.
+- Each actor may send 10 messages in 10 s per canvas. The next one gets 429 `rate-limited`.
+- A message holds `seq`, `at`, `actor`, `text`, `x`, and `y`. `actor` holds `kind`, `id`, and `name`, never an email.
+- `GET /chat` answers `{"messages": [...], "cursor"}`, oldest first, above `after`. `after` takes 1 to 15 digits.
+- `x` and `y` come together. With them, the route keeps the messages within `CHAT_RADIUS` (1,000 canvas units). One alone gets 400 `invalid-query`.
+- The store keeps at most 200 messages and 24 hours per canvas. A restart clears it.
+- Chat never enters the canvas document, the history, the event stream, or a log line.
 
 ## Update check
 

@@ -1,6 +1,6 @@
 ---
 title: "Data Contract: Sync Server"
-summary: "Defines the PostgreSQL tables, the access, agent token, and history tables, and the canvas document schema, with its phase and notes, that the sync server owns."
+summary: "Defines the PostgreSQL tables, the access, agent token, and history tables, the in-memory chat store, and the canvas document schema, with its phase and notes, that the sync server owns."
 status: "active"
 version: "0.7.0"
 ---
@@ -153,6 +153,10 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 ### Presence registry
 
 The presence registry lives in sync-server memory only. It keeps one map per canvas, with one entry per present actor. Each entry holds `kind`, `id`, `name`, and `lastSeenAt`. No table stores it, so a restart clears it. It holds the same display names as `canvas_history`.
+
+### Chat store
+
+The chat store lives in sync-server memory only (ADR-0035). It keeps one list per canvas, oldest first, with at most 200 messages no older than 24 hours. Each message holds `seq`, `at`, `actor`, `text`, `x`, and `y`. No table stores it, so a restart clears it. The rate window per actor lives in memory too.
 
 ### Canvas document
 

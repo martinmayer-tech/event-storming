@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Canvas Web"
-summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, phases and notes, view controls, keyboard access, and modules of the canvas page."
+summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
 version: "0.7.0"
 ---
@@ -284,19 +284,31 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 - The hotspot draws as a 120 px square turned 45 degrees. Its labels stay upright inside it.
 - Below 50% zoom the scene draws the shape only. The shape keeps its colour, size, and outline.
 
+## Chat
+
+The **Chat** button opens the chat panel (ADR-0035).
+
+- The panel notes that everyone on the canvas can read chat.
+- It lists the messages within 1,000 canvas units of the view centre, oldest first, in a log region.
+- Enter sends the message from the view centre. Shift+Enter adds a line.
+- A refusal shows "Message is empty or too long", "Too many messages. Wait a moment.", or "Chat is unavailable".
+- The panel renders text as text, never as HTML.
+
 ## Network
 
 `connectCanvas` opens one Hocuspocus provider per page on an explicit `HocuspocusProviderWebsocket` that holds the reconnect settings. The document name is the canvas id. The provider calls the token function after each socket opens, so a renewal runs only when the sync server is reachable.
 
-The sharing, agent token, and history routes run on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`. The presence and history pushes arrive over the provider as stateless messages.
+The sharing, agent token, history, and chat routes run on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`. The presence, history, and chat pushes arrive over the provider as stateless messages.
 
 ## Modules
 
 | Export | File | Contract |
 |--------|------|----------|
-| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, and optional `historyApi`. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
+| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, and optional `chatApi`. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
 | `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Prop `actors` (`PresenceActor[]`). Renders the "People on this canvas" list. `AgentBadge` renders the "Agent" text badge. |
 | `HistoryPanel`, `relativeTime(iso, now)` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, and optional `now` clock. Renders the "History" button and panel. `relativeTime` words the age of an ISO time. |
+| `ChatPanel` | `src/ChatPanel.tsx` | Props `api` (`ChatApi`), `onChat(listener)`, `viewCentre()`, and optional `now` clock. Renders the "Chat" button and panel. |
+| `createChatApi(baseUrl, canvasId, getToken, doFetch?)` | `src/chatApi.ts` | Returns a `ChatApi` with `sendChat(text, point)` and `listChat({ after?, near? })`. Throws `ChatApiError` with the status and code of a refusal. `isChatMessage` checks a push. |
 | `createHistoryApi(baseUrl, canvasId, getToken, doFetch?)` | `src/historyApi.ts` | Returns a `HistoryApi` with `listHistory({ before?, limit? })`. The limit defaults to `HISTORY_PAGE_SIZE` (50). Throws `HistoryApiError` with the status and code of a refusal, or status 0 and `bad-shape` for a body that fails the schema check. |
 | `isHistoryEntry(value)`, `isActorKind(value)` | `src/historyApi.ts` | Check an entry against the `HistoryEntry` schema, and an actor kind against `human` and `agent` |
 | `HistoryEntry`, `HistoryPage`, `HistoryActor`, `HistoryAction`, `HistoryQuery`, `ActorKind` | `src/historyApi.ts` | The history shapes of the OpenAPI file |

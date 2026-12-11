@@ -13,7 +13,7 @@ version: "0.10.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 242 |
+| Unit | 246 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -26,7 +26,8 @@ version: "0.10.0"
 | `src/board-model/test/schema.test.ts` | 32 |
 | `src/board-model/test/phases.test.ts` | 18 |
 | `src/board-model/test/sticky-note.test.ts` | 25 |
-| Total | 242 |
+| `src/board-model/test/chat.test.ts` | 4 |
+| Total | 246 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
