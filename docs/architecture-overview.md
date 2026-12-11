@@ -4,7 +4,7 @@
 
 ## System Summary
 
-Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators edit stickies of eight kinds on a shared canvas, chat, and talk by voice. Agents use a token-based API.
+Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators edit stickies of eight kinds, chat, and talk by voice. A tutorial teaches all three. Agents use a token-based API.
 
 ## Components
 

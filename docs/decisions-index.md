@@ -46,6 +46,7 @@
 | [ADR-0038](adr/0038-tutorial-engine.md) | Tutorial engine with local progress | accepted |
 | [ADR-0039](adr/0039-tutorial-session-steps.md) | Tutorial session steps and progress by step id | accepted |
 | [ADR-0040](adr/0040-tutorial-activity-signals.md) | Tutorial activity signals for collaboration steps | accepted |
+| [ADR-0041](adr/0041-tutorial-proximity-steps.md) | Tutorial proximity steps from chat and voice events | accepted |
 
 ## Status key
 

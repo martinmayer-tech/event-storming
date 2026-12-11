@@ -3,10 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createVoiceApi, VoiceApiError } from "../src/voiceApi";
 import {
   createVoiceManager,
+  onVoiceJoined,
   VOICE_MOVE_INTERVAL_MS,
   type VoiceClientMessage,
   type VoicePeerConnection,
   type VoicePush,
+  type VoiceManager,
+  type VoiceState,
 } from "../src/voice";
 import { parseStatelessMessage } from "../src/session";
 
@@ -253,5 +256,47 @@ describe("ICE client (REQ-003)", () => {
     await expect(refused.iceServers()).rejects.toBeInstanceOf(VoiceApiError);
     const bad = createVoiceApi("http://sync.test", "c", () => "t", async () => new Response(JSON.stringify({ iceServers: [{ urls: ["http://x"] }], ttl: 1 })));
     await expect(bad.iceServers()).rejects.toBeInstanceOf(VoiceApiError);
+  });
+});
+
+describe("0000029 req-003-voice-step: onVoiceJoined", () => {
+  function fakeManager() {
+    let state: VoiceState = { phase: "idle" };
+    const listeners = new Set<() => void>();
+    return {
+      manager: {
+        join: async () => {},
+        setMuted: () => {},
+        leave: () => {},
+        state: () => state,
+        subscribe: (listener: () => void) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      } satisfies VoiceManager,
+      set(next: VoiceState) {
+        state = next;
+        listeners.forEach((listener) => listener());
+      },
+      size: () => listeners.size,
+    };
+  }
+
+  it("AC-1 and AC-2: each move into joined calls the listener, and an error does not", () => {
+    const fake = fakeManager();
+    const joined = vi.fn();
+    const stop = onVoiceJoined(fake.manager, joined);
+    fake.set({ phase: "joining" });
+    fake.set({ phase: "error", error: "microphone-blocked" });
+    expect(joined).not.toHaveBeenCalled();
+    fake.set({ phase: "joining" });
+    fake.set({ phase: "joined", muted: false, talking: [] });
+    fake.set({ phase: "joined", muted: true, talking: [] });
+    expect(joined).toHaveBeenCalledTimes(1);
+    fake.set({ phase: "idle" });
+    fake.set({ phase: "joined", muted: false, talking: [] });
+    expect(joined).toHaveBeenCalledTimes(2);
+    stop();
+    expect(fake.size()).toBe(0);
   });
 });

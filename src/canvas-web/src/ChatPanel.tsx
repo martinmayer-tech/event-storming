@@ -13,6 +13,8 @@ type ChatPanelProps = {
   viewCentre: () => ChatPoint | null;
   /** The clock of the relative times. Tests pass a fixed one. */
   now?: () => number;
+  /** Hears each message the server accepts. It receives no text (ADR-0041). */
+  onSend?: () => void;
 };
 
 /** The panel shows at most this many messages, as the server keeps. */
@@ -41,7 +43,7 @@ function sendError(error: unknown): string {
  * The Chat button and the panel it opens (0000024 REQ-002, ADR-0035). It sends from the view centre
  * and shows messages sent near it. Text renders as text, never as HTML.
  */
-export function ChatPanel({ api, onChat, viewCentre, now = Date.now }: ChatPanelProps) {
+export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend }: ChatPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const noteId = useId();
@@ -96,6 +98,7 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now }: ChatPanel
     api.sendChat(text, centre.current() ?? ORIGIN).then(
       (message) => {
         setSending(false);
+        onSend?.();
         if (generation.current !== current) return;
         setDraft("");
         setError(null);

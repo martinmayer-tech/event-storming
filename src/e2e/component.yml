@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000028-tutorial-collaboration"
-version: "0.19.0"
+feature: "0000029-tutorial-proximity"
+version: "0.20.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -28,7 +28,7 @@ responsibilities:
   - "Run the presence and history browser spec: a REST agent shows in the presence list and in the History panel with its Agent badge"
   - "Run the chat browser spec: a message reaches a near member and not a far one, and an agent message shows (ADR-0035)"
   - "Run the voice browser spec with fake media: two near browsers link and a far one talks with nobody (ADR-0036)"
-  - "Run the tutorial browser spec: one browser follows the steps while a second sees the stickies, a peer's hotspot completes a step, and the owner shares, sees a second person, and reads the history (ADR-0038 to ADR-0040)"
+  - "Run the tutorial browser spec: one browser follows the steps while a second sees the stickies, a peer's hotspot completes a step, and the owner shares, sees a second person, and reads the history, and a learner chats and joins voice with fake media (ADR-0038 to ADR-0041)"
   - "Run the phases and notes browser spec: a phase change reaches a second browser, the pain points panel lists hotspots and centres the view, and a technology note shows"
   - "Run axe-core through @axe-core/playwright over each app page state, and fail on a serious or critical WCAG 2.2 AA violation (ADR-0025)"
   - "Run the keyboard browser spec: an owner performs every canvas action by keyboard, and a viewer sees each change with no Move button"
@@ -153,7 +153,7 @@ quality:
   testCoverage:
     unit: 34
     integration: 0
-    e2e: 32
+    e2e: 33
   techDebt: []
   quirks:
     - "Q-1: headless frame intervals stop at the 16.7 ms display cap, so the CI gate uses render time"
