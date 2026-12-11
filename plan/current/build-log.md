@@ -113,14 +113,15 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T22:26:46Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T22:30:46Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `240` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Tests run: clean clone: 943 passed, 0 failed, 1 skipped, and the baseline check found no new failures (2026-12-11T22:30:28Z)
 - Docs edit pass: cycle 1 of 3 on the README, ADR-0039, and three living docs, with prose-check exit 0 (2026-12-11T22:30:28Z)
+- Complete: P3 (2026-12-11T22:30:46Z)
