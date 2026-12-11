@@ -4,11 +4,21 @@ import { TUTORIAL_STEPS, type CanvasSnapshot, type SnapshotSticky } from "./tuto
 /** Every tutorial key starts with this prefix, so sign-out can remove them all (ADR-0038). */
 export const TUTORIAL_KEY_PREFIX = "event-storming:tutorial:";
 
-const PROGRESS_VERSION = 1;
+const PROGRESS_VERSION = 2;
 
-/** The current step index and the snapshot taken when the step began. */
+/** The six step ids of 0000026, in the order version 1 indexed them (ADR-0039). */
+const VERSION_1_STEP_IDS = [
+  "welcome",
+  "big-picture",
+  "first-event",
+  "chaotic-exploration",
+  "timeline",
+  "finish",
+] as const;
+
+/** The current step id and the snapshot taken when the step began. */
 export type TutorialProgress = {
-  step: number;
+  stepId: string;
   start: CanvasSnapshot;
 };
 
@@ -32,23 +42,40 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isSnapshotSticky(value: unknown): value is SnapshotSticky {
+/** A stored sticky. Version 1 stored no note flag, so the flag may be absent. */
+type StoredSticky = Omit<SnapshotSticky, "note"> & { note?: boolean };
+
+function isStoredSticky(value: unknown): value is StoredSticky {
   return (
     isRecord(value) &&
     typeof value.id === "string" &&
     (STICKY_KINDS as readonly unknown[]).includes(value.kind) &&
     Number.isFinite(value.x) &&
-    Number.isFinite(value.y)
+    Number.isFinite(value.y) &&
+    (value.note === undefined || typeof value.note === "boolean")
   );
 }
 
-function isSnapshot(value: unknown): value is CanvasSnapshot {
+type StoredSnapshot = { phase: CanvasSnapshot["phase"]; stickies: StoredSticky[] };
+
+function isSnapshot(value: unknown): value is StoredSnapshot {
   return (
     isRecord(value) &&
     isPhase(value.phase) &&
     Array.isArray(value.stickies) &&
-    value.stickies.every(isSnapshotSticky)
+    value.stickies.every(isStoredSticky)
   );
+}
+
+/** Reads the step id of version 2, or maps the step index of version 1. */
+function storedStepId(value: Record<string, unknown>): string | null {
+  if (value.version === PROGRESS_VERSION) {
+    return typeof value.stepId === "string" ? value.stepId : null;
+  }
+  if (value.version === 1 && Number.isInteger(value.step)) {
+    return VERSION_1_STEP_IDS[value.step as number] ?? null;
+  }
+  return null;
 }
 
 /** Reads a stored value, or null when it fails the shape check. */
@@ -62,22 +89,25 @@ function parseProgress(raw: string | null): TutorialProgress | null {
   } catch {
     return null;
   }
-  if (
-    !isRecord(value) ||
-    value.version !== PROGRESS_VERSION ||
-    !Number.isInteger(value.step) ||
-    (value.step as number) < 0 ||
-    (value.step as number) >= TUTORIAL_STEPS.length ||
-    !isSnapshot(value.start)
-  ) {
+  if (!isRecord(value) || !isSnapshot(value.start)) {
+    return null;
+  }
+  const stepId = storedStepId(value);
+  if (stepId === null || !TUTORIAL_STEPS.some((step) => step.id === stepId)) {
     return null;
   }
   // Keep only the known fields, so no stray stored field reaches the page.
   return {
-    step: value.step as number,
+    stepId,
     start: {
       phase: value.start.phase,
-      stickies: value.start.stickies.map(({ id, kind, x, y }) => ({ id, kind, x, y })),
+      stickies: value.start.stickies.map(({ id, kind, x, y, note }) => ({
+        id,
+        kind,
+        x,
+        y,
+        note: note === true,
+      })),
     },
   };
 }

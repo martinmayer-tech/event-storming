@@ -42,10 +42,10 @@ function throwingStorage(): Storage {
 }
 
 const PROGRESS: TutorialProgress = {
-  step: 3,
+  stepId: "chaotic-exploration",
   start: {
     phase: "big-picture",
-    stickies: [{ id: "a", kind: "domain-event", x: 10, y: 20 }],
+    stickies: [{ id: "a", kind: "domain-event", x: 10, y: 20, note: false }],
   },
 };
 
@@ -70,11 +70,13 @@ describe("req-004-saved-progress: progress in localStorage", () => {
     expect(store.load()).toBeNull();
     storage.setItem(key, JSON.stringify({ version: 1, step: 99, start: PROGRESS.start }));
     expect(store.load()).toBeNull();
-    storage.setItem(key, JSON.stringify({ version: 1, step: 1, start: { phase: "nope", stickies: [] } }));
+    storage.setItem(key, JSON.stringify({ version: 2, stepId: 4, start: PROGRESS.start }));
+    expect(store.load()).toBeNull();
+    storage.setItem(key, JSON.stringify({ version: 2, stepId: "commands", start: { phase: "nope", stickies: [] } }));
     expect(store.load()).toBeNull();
     storage.setItem(
       key,
-      JSON.stringify({ version: 1, step: 1, start: { phase: "big-picture", stickies: [{ id: 3 }] } }),
+      JSON.stringify({ version: 2, stepId: "commands", start: { phase: "big-picture", stickies: [{ id: 3 }] } }),
     );
     expect(store.load()).toBeNull();
 
@@ -109,5 +111,47 @@ describe("req-004-saved-progress: progress in localStorage", () => {
     first.clear();
     expect(first.load()).toBeNull();
     expect(createTutorialProgress("user-1", "canvas-2", storage).load()).toEqual(PROGRESS);
+  });
+});
+
+describe("0000027 req-004-stable-progress: progress by step id", () => {
+  const key = `${TUTORIAL_KEY_PREFIX}user-1:canvas-1`;
+
+  it("AC-1: version 2 stores and loads the step id", () => {
+    const storage = memoryStorage();
+    const progress: TutorialProgress = {
+      stepId: "commands",
+      start: { phase: "process-modelling", stickies: [{ id: "b", kind: "command", x: 1, y: 2, note: true }] },
+    };
+    createTutorialProgress("user-1", "canvas-1", storage).save(progress);
+
+    expect(JSON.parse(storage.getItem(key) ?? "{}")).toMatchObject({ version: 2, stepId: "commands" });
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual(progress);
+  });
+
+  it("AC-2: version 1 maps its index through the six original steps", () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      key,
+      JSON.stringify({
+        version: 1,
+        step: 5,
+        start: { phase: "big-picture", stickies: [{ id: "a", kind: "domain-event", x: 0, y: 0 }] },
+      }),
+    );
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual({
+      stepId: "finish",
+      start: { phase: "big-picture", stickies: [{ id: "a", kind: "domain-event", x: 0, y: 0, note: false }] },
+    });
+    storage.setItem(key, JSON.stringify({ version: 1, step: 4, start: { phase: "big-picture", stickies: [] } }));
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()?.stepId).toBe("timeline");
+    storage.setItem(key, JSON.stringify({ version: 1, step: 6, start: { phase: "big-picture", stickies: [] } }));
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toBeNull();
+  });
+
+  it("AC-3: an unknown step id loads as null", () => {
+    const storage = memoryStorage();
+    storage.setItem(key, JSON.stringify({ version: 2, stepId: "nope", start: { phase: "big-picture", stickies: [] } }));
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toBeNull();
   });
 });

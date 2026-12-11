@@ -88,3 +88,8 @@ Scope Lock complete. All four scenario paths captured.
 - GREEN: U1 (2026-12-11T22:20:35Z)
 - Done: U1 (code, inline, none, 2026-12-11T22:20:35Z)
 - Tests run: REQ-001, REQ-002, REQ-003: src/canvas-web/test/tutorial.test.ts (2026-12-11T22:20:35Z)
+- Baseline: clean clone passed 931 and skipped 1, with no failure (2026-12-11T22:20:39Z)
+- RED: U2 (2026-12-11T22:20:52Z)
+- GREEN: U2 (2026-12-11T22:21:08Z)
+- Done: U2 (code, inline, none, 2026-12-11T22:21:08Z)
+- Tests run: REQ-004: src/canvas-web/test/tutorial-progress.test.ts (2026-12-11T22:21:08Z)
