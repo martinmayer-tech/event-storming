@@ -3,6 +3,7 @@ import {
   HocuspocusProviderWebsocket,
   WebSocketStatus,
 } from "@hocuspocus/provider";
+import { isChatPoint } from "@event-storming/board-model";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
 import { cleanChatMessage, isChatMessage, type ChatMessage } from "./chatApi";
@@ -70,7 +71,70 @@ export interface PresenceActor {
 export type StatelessMessage =
   | { type: "presence"; actors: PresenceActor[] }
   | { type: "history"; entry: HistoryEntry }
-  | { type: "chat"; message: ChatMessage };
+  | { type: "chat"; message: ChatMessage }
+  | VoicePush;
+
+/** A person in voice, as the roster push gives them (0000025, ADR-0036). */
+export interface VoicePeer {
+  peerId: string;
+  name: string;
+  x: number;
+  y: number;
+}
+
+/** A voice push from the sync server (0000025 REQ-002). */
+export type VoicePush =
+  | { type: "voice-roster"; self: string; peers: VoicePeer[] }
+  | { type: "voice-signal"; from: string; signal: Record<string, unknown> }
+  | { type: "voice-error"; error: "voice-full" | "voice-refused" };
+
+/** A voice message the browser sends to the sync server (0000025 REQ-002). */
+export type VoiceClientMessage =
+  | { type: "voice-join"; x: number; y: number }
+  | { type: "voice-move"; x: number; y: number }
+  | { type: "voice-leave" }
+  | { type: "voice-signal"; to: string; signal: Record<string, unknown> };
+
+/** The longest peer id a voice push may name, as the server sets. */
+const MAX_VOICE_PEER_ID_LENGTH = 64;
+/** A roster holds at most this many peers, as the server caps voice at 50 people. */
+const MAX_VOICE_PEERS = 50;
+
+function isPeerId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_VOICE_PEER_ID_LENGTH;
+}
+
+function isVoicePeer(value: unknown): value is VoicePeer {
+  if (typeof value !== "object" || value === null) return false;
+  const { peerId, name, x, y } = value as Record<string, unknown>;
+  return (
+    isPeerId(peerId) &&
+    typeof name === "string" &&
+    name.length > 0 &&
+    codePointLength(name) <= 64 &&
+    isChatPoint(x, y)
+  );
+}
+
+/** Reads a voice push. A bad shape gives null. The result keeps only the fields of the schema. */
+function parseVoicePush(message: Record<string, unknown>): VoicePush | null {
+  if (message.type === "voice-roster") {
+    const { self, peers } = message;
+    if (!isPeerId(self) || !Array.isArray(peers) || peers.length > MAX_VOICE_PEERS || !peers.every(isVoicePeer)) {
+      return null;
+    }
+    return { type: "voice-roster", self, peers: peers.map(({ peerId, name, x, y }) => ({ peerId, name, x, y })) };
+  }
+  if (message.type === "voice-signal") {
+    const { from, signal } = message;
+    if (!isPeerId(from) || typeof signal !== "object" || signal === null || Array.isArray(signal)) return null;
+    return { type: "voice-signal", from, signal: signal as Record<string, unknown> };
+  }
+  if (message.type === "voice-error" && (message.error === "voice-full" || message.error === "voice-refused")) {
+    return { type: "voice-error", error: message.error };
+  }
+  return null;
+}
 
 function isPresenceActor(value: unknown): value is PresenceActor {
   if (typeof value !== "object" || value === null) {
@@ -92,6 +156,8 @@ function isPresenceActor(value: unknown): value is PresenceActor {
 const HISTORY_PUSH_PREFIX = '{"type":"history"';
 /** The server writes `type` first, so a chat push starts with this text. */
 const CHAT_PUSH_PREFIX = '{"type":"chat"';
+/** The server writes `type` first, so a voice push starts with this text. */
+const VOICE_PUSH_PREFIX = '{"type":"voice-';
 
 /**
  * Reads a stateless push. A message of an unknown type or a bad shape gives null, so the page ignores it.
@@ -128,7 +194,7 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
   if (message.type === "chat" && isChatMessage(message.message)) {
     return { type: "chat", message: cleanChatMessage(message.message) };
   }
-  return null;
+  return parseVoicePush(message);
 }
 
 export type CanvasSession = {
@@ -148,6 +214,10 @@ export type CanvasSession = {
   onHistory?(listener: (entry: HistoryEntry) => void): () => void;
   /** Receives each chat message the server pushes (0000024 REQ-002). */
   onChat?(listener: (message: ChatMessage) => void): () => void;
+  /** Receives each voice push (0000025 REQ-004). */
+  onVoice?(listener: (push: VoicePush) => void): () => void;
+  /** Sends a voice message as a stateless message (0000025 REQ-004). */
+  sendVoice?(message: VoiceClientMessage): void;
   destroy(): void;
 };
 
@@ -183,6 +253,8 @@ export interface ProviderLike {
   disconnect(): unknown;
   authenticate(): Promise<void>;
   setAwarenessField(key: string, value: unknown): void;
+  /** Sends a stateless message on the document. Absent on a stub with no stateless channel. */
+  sendStateless?(payload: string): void;
   destroy(): void;
 }
 
@@ -219,6 +291,7 @@ export function createLinkProvider(config: ProviderConfig): LinkProvider {
     disconnect: () => socket.disconnect(),
     authenticate: () => provider.authenticate(),
     setAwarenessField: (key, value) => provider.setAwarenessField(key, value),
+    sendStateless: (payload) => provider.sendStateless(payload),
     destroy() {
       provider.destroy();
       socket.destroy();
@@ -257,6 +330,7 @@ export function connectCanvas(
   const presenceListeners = new Set<(actors: PresenceActor[]) => void>();
   const historyListeners = new Set<(entry: HistoryEntry) => void>();
   const chatListeners = new Set<(message: ChatMessage) => void>();
+  const voiceListeners = new Set<(push: VoicePush) => void>();
 
   let socket = WebSocketStatus.Disconnected;
   // A reconnect attempt failed since the link was last up.
@@ -314,6 +388,15 @@ export function connectCanvas(
         chatListeners.delete(listener);
       };
     },
+    onVoice(listener) {
+      voiceListeners.add(listener);
+      return () => {
+        voiceListeners.delete(listener);
+      };
+    },
+    sendVoice(message) {
+      if (!destroyed && !stopped) provider.sendStateless?.(JSON.stringify(message));
+    },
     destroy() {
       destroyed = true;
       target?.removeEventListener("online", handleOnline);
@@ -325,6 +408,7 @@ export function connectCanvas(
       presenceListeners.clear();
       historyListeners.clear();
       chatListeners.clear();
+      voiceListeners.clear();
       provider.destroy();
       void local?.close();
       doc.destroy();
@@ -377,6 +461,7 @@ export function connectCanvas(
     // so thousands of pushes cost the page no parsing or garbage (CI Performance gate).
     if (historyListeners.size === 0 && payload.startsWith(HISTORY_PUSH_PREFIX)) return;
     if (chatListeners.size === 0 && payload.startsWith(CHAT_PUSH_PREFIX)) return;
+    if (voiceListeners.size === 0 && payload.startsWith(VOICE_PUSH_PREFIX)) return;
     const message = parseStatelessMessage(payload);
     if (message?.type === "presence") {
       session.presence = message.actors;
@@ -390,6 +475,10 @@ export function connectCanvas(
     } else if (message?.type === "chat") {
       for (const listener of chatListeners) {
         listener(message.message);
+      }
+    } else if (message) {
+      for (const listener of voiceListeners) {
+        listener(message);
       }
     }
   }

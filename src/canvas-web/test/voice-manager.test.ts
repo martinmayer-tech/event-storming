@@ -1,0 +1,244 @@
+// 0000025 REQ-004: the voice peer manager, the voice pushes, and the ICE client (ADR-0036).
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createVoiceApi, VoiceApiError } from "../src/voiceApi";
+import {
+  createVoiceManager,
+  VOICE_MOVE_INTERVAL_MS,
+  type VoiceClientMessage,
+  type VoicePeerConnection,
+  type VoicePush,
+} from "../src/voice";
+import { parseStatelessMessage } from "../src/session";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+/** A fake audio track. `stop` and `enabled` are what the manager touches. */
+function fakeTrack() {
+  return { kind: "audio", enabled: true, stopped: false, stop() { this.stopped = true; } };
+}
+
+function fakeStream(tracks = [fakeTrack()]) {
+  return { getTracks: () => tracks, getAudioTracks: () => tracks, tracks } as unknown as MediaStream & {
+    tracks: ReturnType<typeof fakeTrack>[];
+  };
+}
+
+/** A fake peer connection that records each call. */
+class FakePeer implements VoicePeerConnection {
+  connectionState: RTCPeerConnectionState = "new";
+  remoteDescription: RTCSessionDescriptionInit | null = null;
+  localDescription: RTCSessionDescriptionInit | null = null;
+  onicecandidate: VoicePeerConnection["onicecandidate"] = null;
+  ontrack: VoicePeerConnection["ontrack"] = null;
+  onconnectionstatechange: VoicePeerConnection["onconnectionstatechange"] = null;
+  tracks: unknown[] = [];
+  candidates: RTCIceCandidateInit[] = [];
+  closed = false;
+  constructor(readonly config: RTCConfiguration) {}
+  addTrack(track: MediaStreamTrack): void {
+    this.tracks.push(track);
+  }
+  async createOffer() {
+    return { type: "offer" as const, sdp: "offer-sdp" };
+  }
+  async createAnswer() {
+    return { type: "answer" as const, sdp: "answer-sdp" };
+  }
+  async setLocalDescription(description: RTCSessionDescriptionInit) {
+    this.localDescription = description;
+  }
+  async setRemoteDescription(description: RTCSessionDescriptionInit) {
+    this.remoteDescription = description;
+  }
+  async addIceCandidate(candidate: RTCIceCandidateInit) {
+    if (!this.remoteDescription) throw new Error("no remote description");
+    this.candidates.push(candidate);
+  }
+  close(): void {
+    this.closed = true;
+  }
+  connect(): void {
+    this.connectionState = "connected";
+    this.onconnectionstatechange?.();
+  }
+}
+
+function harness(options: { centre?: { x: number; y: number }; media?: () => Promise<MediaStream> } = {}) {
+  const sent: VoiceClientMessage[] = [];
+  const listeners = new Set<(push: VoicePush) => void>();
+  const peers: FakePeer[] = [];
+  const stream = fakeStream();
+  let centre = options.centre ?? { x: 0, y: 0 };
+  const getUserMedia = vi.fn(options.media ?? (async () => stream));
+  const manager = createVoiceManager({
+    transport: {
+      onVoice: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      sendVoice: (message) => sent.push(message),
+    },
+    iceServers: async () => [{ urls: ["stun:localhost:3478"] }],
+    getUserMedia,
+    createPeer: (config) => {
+      const peer = new FakePeer(config);
+      peers.push(peer);
+      return peer;
+    },
+    viewCentre: () => centre,
+  });
+  return {
+    manager,
+    sent,
+    peers,
+    stream,
+    getUserMedia,
+    push: (push: VoicePush) => {
+      for (const listener of listeners) listener(push);
+    },
+    listeners,
+    moveTo: (next: { x: number; y: number }) => {
+      centre = next;
+    },
+  };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("voice manager (REQ-004)", () => {
+  it("opens no microphone until join, then sends voice-join with the view centre", async () => {
+    const h = harness({ centre: { x: 10, y: 20 } });
+    expect(h.getUserMedia).not.toHaveBeenCalled();
+    expect(h.manager.state()).toEqual({ phase: "idle" });
+    await h.manager.join();
+    expect(h.getUserMedia).toHaveBeenCalledWith({ audio: true });
+    expect(h.sent).toEqual([{ type: "voice-join", x: 10, y: 20 }]);
+    expect(h.manager.state()).toMatchObject({ phase: "joined", muted: false, talking: [] });
+    h.manager.leave();
+  });
+
+  it("links to near peers, offers only to higher ids, and relays ICE candidates", async () => {
+    const h = harness();
+    await h.manager.join();
+    h.push({
+      type: "voice-roster",
+      self: "m",
+      peers: [
+        { peerId: "z", name: "bob", x: 100, y: 0 },
+        { peerId: "a", name: "ann", x: 0, y: 100 },
+        { peerId: "far", name: "carol", x: 5000, y: 0 },
+      ],
+    });
+    await flush();
+    expect(h.peers).toHaveLength(2);
+    expect(h.peers[0]?.config.iceServers).toEqual([{ urls: ["stun:localhost:3478"] }]);
+    expect(h.peers.every((peer) => peer.tracks.length === 1)).toBe(true);
+    const offers = h.sent.filter((message) => message.type === "voice-signal");
+    expect(offers).toEqual([{ type: "voice-signal", to: "z", signal: { description: { type: "offer", sdp: "offer-sdp" } } }]);
+
+    // The lower id sends the offer. This side answers it.
+    const fromA = h.peers.find((peer) => !peer.localDescription)!;
+    h.push({ type: "voice-signal", from: "a", signal: { candidate: { candidate: "early", sdpMid: "0" } } });
+    h.push({ type: "voice-signal", from: "a", signal: { description: { type: "offer", sdp: "remote-offer" } } });
+    await flush();
+    expect(fromA.remoteDescription).toEqual({ type: "offer", sdp: "remote-offer" });
+    expect(fromA.candidates).toEqual([{ candidate: "early", sdpMid: "0" }]);
+    expect(h.sent.at(-1)).toEqual({ type: "voice-signal", to: "a", signal: { description: { type: "answer", sdp: "answer-sdp" } } });
+
+    fromA.onicecandidate?.({ candidate: { toJSON: () => ({ candidate: "mine", sdpMid: "0" }) } as RTCIceCandidate });
+    expect(h.sent.at(-1)).toEqual({ type: "voice-signal", to: "a", signal: { candidate: { candidate: "mine", sdpMid: "0" } } });
+
+    fromA.connect();
+    expect(h.manager.state()).toMatchObject({ phase: "joined", talking: [{ peerId: "a", name: "ann" }] });
+    h.manager.leave();
+  });
+
+  it("sends voice-move after a move of 50 units and drops a link out of range", async () => {
+    vi.useFakeTimers();
+    const h = harness();
+    await h.manager.join();
+    h.push({ type: "voice-roster", self: "a", peers: [{ peerId: "b", name: "bob", x: 900, y: 0 }] });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.peers).toHaveLength(1);
+
+    h.moveTo({ x: -20, y: 0 });
+    await vi.advanceTimersByTimeAsync(VOICE_MOVE_INTERVAL_MS);
+    expect(h.sent.filter((message) => message.type === "voice-move")).toEqual([]);
+
+    h.moveTo({ x: -400, y: 0 });
+    await vi.advanceTimersByTimeAsync(VOICE_MOVE_INTERVAL_MS);
+    expect(h.sent.filter((message) => message.type === "voice-move")).toEqual([{ type: "voice-move", x: -400, y: 0 }]);
+    expect(h.peers[0]?.closed).toBe(true);
+    h.manager.leave();
+  });
+
+  it("leave sends voice-leave, closes every link, and stops every track", async () => {
+    const h = harness();
+    await h.manager.join();
+    h.push({ type: "voice-roster", self: "a", peers: [{ peerId: "b", name: "bob", x: 1, y: 1 }] });
+    await flush();
+    h.manager.setMuted(true);
+    expect(h.stream.tracks[0]?.enabled).toBe(false);
+    h.manager.leave();
+    expect(h.sent.at(-1)).toEqual({ type: "voice-leave" });
+    expect(h.peers[0]?.closed).toBe(true);
+    expect(h.stream.tracks[0]?.stopped).toBe(true);
+    expect(h.listeners.size).toBe(0);
+    expect(h.manager.state()).toEqual({ phase: "idle" });
+  });
+
+  it("reports a blocked microphone and a full voice", async () => {
+    const blocked = harness({ media: async () => Promise.reject(new DOMException("denied", "NotAllowedError")) });
+    await blocked.manager.join();
+    expect(blocked.manager.state()).toEqual({ phase: "error", error: "microphone-blocked" });
+    expect(blocked.sent).toEqual([]);
+
+    const full = harness();
+    await full.manager.join();
+    full.push({ type: "voice-error", error: "voice-full" });
+    expect(full.manager.state()).toEqual({ phase: "error", error: "voice-full" });
+    expect(full.stream.tracks[0]?.stopped).toBe(true);
+    expect(full.listeners.size).toBe(0);
+  });
+});
+
+describe("voice pushes (REQ-004)", () => {
+  it("keeps only well-formed voice pushes", () => {
+    expect(
+      parseStatelessMessage(JSON.stringify({ type: "voice-roster", self: "a", peers: [{ peerId: "b", name: "bob", x: 1, y: 2, extra: 1 }] })),
+    ).toEqual({ type: "voice-roster", self: "a", peers: [{ peerId: "b", name: "bob", x: 1, y: 2 }] });
+    expect(parseStatelessMessage(JSON.stringify({ type: "voice-signal", from: "b", signal: { candidate: {} } }))).toEqual({
+      type: "voice-signal",
+      from: "b",
+      signal: { candidate: {} },
+    });
+    expect(parseStatelessMessage(JSON.stringify({ type: "voice-error", error: "voice-full" }))).toEqual({
+      type: "voice-error",
+      error: "voice-full",
+    });
+    expect(parseStatelessMessage(JSON.stringify({ type: "voice-roster", self: "a", peers: [{ peerId: "", name: "x", x: 0, y: 0 }] }))).toBeNull();
+    expect(parseStatelessMessage(JSON.stringify({ type: "voice-roster", self: "a".repeat(65), peers: [] }))).toBeNull();
+    expect(parseStatelessMessage(JSON.stringify({ type: "voice-signal", from: "b", signal: [] }))).toBeNull();
+    expect(parseStatelessMessage(JSON.stringify({ type: "voice-error", error: "other" }))).toBeNull();
+  });
+});
+
+describe("ICE client (REQ-003)", () => {
+  it("fetches the ICE servers with the token and checks the shape", async () => {
+    const calls: { url: string; auth: string | null }[] = [];
+    const body = { iceServers: [{ urls: ["turn:localhost:3478"], username: "1:sub", credential: "c" }], ttl: 3600 };
+    const api = createVoiceApi("http://sync.test", "canvas a", () => "token-a", async (input, init) => {
+      calls.push({ url: String(input), auth: new Headers(init?.headers).get("Authorization") });
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    await expect(api.iceServers()).resolves.toEqual(body.iceServers);
+    expect(calls).toEqual([{ url: "http://sync.test/api/v1/canvases/canvas%20a/voice/ice-servers", auth: "Bearer token-a" }]);
+
+    const refused = createVoiceApi("http://sync.test", "c", () => "t", async () => new Response("{}", { status: 403 }));
+    await expect(refused.iceServers()).rejects.toBeInstanceOf(VoiceApiError);
+    const bad = createVoiceApi("http://sync.test", "c", () => "t", async () => new Response(JSON.stringify({ iceServers: [{ urls: ["http://x"] }], ttl: 1 })));
+    await expect(bad.iceServers()).rejects.toBeInstanceOf(VoiceApiError);
+  });
+});
