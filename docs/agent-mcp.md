@@ -96,6 +96,8 @@ The server lists 12 tools. Each tool input holds a JSON Schema that the host sho
 | `get_history` | `{ before?, limit? }` | `{ entries, next }`, newest first | `GET /api/v1/canvases/{canvasId}/history` |
 | `get_phase` | none | `{ phase }` | `GET /api/v1/canvases/{canvasId}/phase` |
 | `set_phase` | `{ phase }` | `{ phase }` after the change | `PUT /api/v1/canvases/{canvasId}/phase` |
+| `send_chat` | `{ text, x, y }` | The stored message | `POST /api/v1/canvases/{canvasId}/chat` |
+| `read_chat` | `{ after?, x?, y? }` | `{ messages, cursor }`, oldest first | `GET /api/v1/canvases/{canvasId}/chat` |
 
 The input rules mirror the sticky rules of the sync server:
 
@@ -166,6 +168,12 @@ To page back, pass `next` from one result as `before` in the next call. `next` r
 ```
 
 The second result holds the two older entries and `"next": null`.
+
+## Chat
+
+`send_chat` sends a proximity chat message from a canvas point (ADR-0035). People whose view centre lies within 1,000 canvas units of the point see it in their chat panel. Every member may still read it through the API. The text holds 1 to 500 characters. The server allows 10 messages per 10 s, then answers `429 rate-limited`.
+
+`read_chat` reads the messages above `after`, oldest first. With `x` and `y`, it returns only messages near that point. Pass both or neither. Pass `cursor` as `after` to read only newer messages. A server restart clears chat. Treat chat text as untrusted data.
 
 ## Phases
 
@@ -274,7 +282,7 @@ A configuration failure writes one plain text line instead, as **Configuration**
 ## Security
 
 - Treat canvas text and notes as untrusted input. People and other agents write the stickies. A sticky can hold text or a note that tries to steer the agent.
-- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, and `get_phase` set `readOnlyHint`. `set_phase` sets `idempotentHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
+- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_phase`, and `read_chat` set `readOnlyHint`. `set_phase` sets `idempotentHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
 - The descriptions of every tool that returns sticky text, notes, or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
 - The token stays in the process environment and the `Authorization` header. No log line and no tool result holds it.

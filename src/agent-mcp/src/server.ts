@@ -6,6 +6,7 @@ import type { Config } from "./config";
 import type { Logger } from "./log";
 import { registerActivityTools } from "./tools/activity";
 import { registerCanvasFileTools } from "./tools/canvasFile";
+import { registerChatTools } from "./tools/chat";
 import { registerChangeTools } from "./tools/changes";
 import { registerPhaseTools } from "./tools/phase";
 import { registerStickyTools } from "./tools/stickies";
@@ -42,6 +43,7 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     registerChangeTools(server, ctx),
     registerActivityTools(server, ctx),
     registerPhaseTools(server, ctx),
+    registerChatTools(server, ctx),
   ];
   return {
     server,

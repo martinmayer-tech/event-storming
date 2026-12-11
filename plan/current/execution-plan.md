@@ -85,7 +85,7 @@ flowchart LR
 | Public interface change: `SceneNavigation` gains `viewCentre` | `src/canvas-web/test/pain-points-panel.test.tsx:24-29` builds the controls by hand. U4 adds `viewCentre`. The other 10 files that mock `StickyScene` pass no typed controls. | U4 |
 | Output change: stateless `chat` push | none found for `"chat"` in `src/*/test` or `src/e2e/tests`. `parseStatelessMessage` keeps its other cases. | U3, U4 |
 | Output change: toolbar gains a **Chat** button | `src/canvas-web/test/canvas-page.test.tsx` queries buttons by name. No test counts the toolbar buttons. | U4 |
-| Output change: agent-mcp lists 14 tools, not 12 | `src/agent-mcp/test/bin.test.ts:50` and `:114` and `src/agent-mcp/test/docs.test.ts:10` and `:39` name 12 tools. Each moves to 14. | U5 |
+| Output change: agent-mcp lists 14 tools, not 12 | `src/agent-mcp/test/bin.test.ts:10`, `:50`, and `:114`, `src/agent-mcp/test/docs.test.ts:10` and `:39`, `src/agent-mcp/test/phase-tools.test.ts:209`, and `src/agent-mcp/test/sticky-tools.test.ts:149` count or name 12 tools. Each moves to 14. P2 found the last two. | U5 |
 | Output change: `docs/agent-mcp.md` names two more tools and routes | `src/agent-mcp/test/docs.test.ts` checks each named route against `openapi.yaml`. Both routes are in the spec. | U5 |
 | Output change: `docs/`, `README.md`, `product.yml` | none found in the test folders. `docs-check.mjs` reads each `docs/manifest/*.yml`. | U7 |
 | Schema change | none. The run adds no table. | none |
@@ -128,6 +128,8 @@ Read from `origin/main` at `70ea4c4`.
 | `src/agent-mcp/test/bin.test.ts` | de83ad8 | U5 |
 | `src/agent-mcp/test/docs.test.ts` | de83ad8 | U5 |
 | `docs/agent-mcp.md` | 70ea4c4 | U5 |
+| `src/agent-mcp/test/phase-tools.test.ts` | de83ad8 | U5 |
+| `src/agent-mcp/test/sticky-tools.test.ts` | de83ad8 | U5 |
 | `src/e2e/tests/chat.spec.ts` | new | U6 |
 | `README.md` | 678bc5e | U7 |
 | `docs/architecture-overview.md` | 70ea4c4 | U7 |
@@ -216,7 +218,7 @@ Each test goes RED before its code goes GREEN.
 | U1 | none | `src/board-model/src/chat.ts`, `src/board-model/src/index.ts`, `src/board-model/test/chat.test.ts` | 1 | Every other unit imports its checks | none |
 | U2 | U1 | `src/sync-server/src/chat.ts`, `src/sync-server/test/chat-store.test.ts` | 2 | none | none |
 | U4 | U1 | `src/canvas-web/src/session.ts`, `src/canvas-web/src/chatApi.ts`, `src/canvas-web/src/ChatPanel.tsx`, `src/canvas-web/src/StickyScene.tsx`, `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/src/main.tsx`, `src/canvas-web/src/styles.css`, `src/canvas-web/test/chat-panel.test.tsx`, `src/canvas-web/test/pain-points-panel.test.tsx` | 2 | none | none |
-| U5 | U1 | `src/agent-mcp/src/tools/chat.ts`, `src/agent-mcp/src/server.ts`, `src/agent-mcp/test/chat-tools.test.ts`, `src/agent-mcp/test/bin.test.ts`, `src/agent-mcp/test/docs.test.ts`, `docs/agent-mcp.md` | 2 | none | none |
+| U5 | U1 | `src/agent-mcp/src/tools/chat.ts`, `src/agent-mcp/src/server.ts`, `src/agent-mcp/test/chat-tools.test.ts`, `src/agent-mcp/test/bin.test.ts`, `src/agent-mcp/test/docs.test.ts`, `src/agent-mcp/test/phase-tools.test.ts`, `src/agent-mcp/test/sticky-tools.test.ts`, `docs/agent-mcp.md`, `docs/manifest/agent-mcp.md.yml` | 2 | none | none |
 | U3 | U2 | `src/sync-server/src/canvasApi.ts`, `src/sync-server/src/index.ts`, `docs/agent-api.md`, `src/sync-server/test/chat-api.test.ts` | 3 | Needs the U2 store | none |
 | U6 | U3, U4 | `src/e2e/tests/chat.spec.ts` | 4 | none | port:1234, port:5173, port:8080 |
 | U7 | U3, U4, U5 | `README.md`, `docs/architecture-overview.md`, `docs/api-index.md`, `docs/component-registry.md`, `docs/dependency-graph.md`, `src/board-model/component.yml`, `src/board-model/docs/interface-contract.md`, `src/board-model/docs/test-coverage.md`, `src/sync-server/component.yml`, `src/sync-server/docs/data-contract.md`, `src/sync-server/docs/interface-contract.md`, `src/sync-server/docs/test-coverage.md`, `src/canvas-web/component.yml`, `src/canvas-web/docs/interface-contract.md`, `src/canvas-web/docs/test-coverage.md`, `src/agent-mcp/component.yml`, `src/agent-mcp/docs/interface-contract.md`, `src/agent-mcp/docs/test-coverage.md`, `src/e2e/component.yml`, `src/e2e/docs/test-coverage.md` (living docs unit) | 4 | none | none |
