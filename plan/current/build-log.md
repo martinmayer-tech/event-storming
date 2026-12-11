@@ -77,3 +77,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: branch-reset-race (2026-12-11T00:14:06Z)
 - Done: branch-reset-race (code, inline, none, 2026-12-11T00:14:11Z)
 - Tests run: REQ-001: ravintio-north-star/tests/branch-reset.test.mjs (6 pass) (2026-12-11T00:14:11Z)
+- RED: branch-reset-docs (2026-12-11T00:14:16Z)
+- GREEN: branch-reset-docs (2026-12-11T00:14:20Z)
+- Done: branch-reset-docs (content, inline, none, 2026-12-11T00:14:20Z)
