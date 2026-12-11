@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T22:59:14Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T23:00:06Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `52` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -36,3 +36,17 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: started in a clean clone, output in the scratchpad as baseline-0000029.txt (2026-12-11T22:59:46Z)
+- Backlog: empty, nothing to pick up (2026-12-11T22:59:47Z)
+- P0 exchange (steps): Q: which steps teach proximity? / A: three steps in a Proximity section before the finish. An intro, then send a chat message and join voice. [source: north star, roadmap row] (2026-12-11T22:59:47Z)
+- P0 exchange (signals): Q: how do the steps see chat and voice? / A: two new tutorial events. ChatPanel reports a sent message, and the page reports the voice manager reaching joined. [source: ADR-0040] (2026-12-11T22:59:47Z)
+- P0 exchange (nearby): Q: must a second person hear the learner? / A: no. A step completes on the learner's own action, so a lone learner can finish. The step text explains the 1,000-unit reach. [source: agent] (2026-12-11T22:59:47Z)
+- P0 exchange (microphone): Q: does the tutorial open a microphone? / A: no. Only the learner's own Join voice press opens it, as ADR-0036 sets. [source: ADR-0036] (2026-12-11T22:59:47Z)
+- P0 exchange (size): Q: does the row fit one release? / A: yes. canvas-web M 3, e2e S 1. 4 of 14 points. [source: agent] (2026-12-11T22:59:47Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.20.0. New steps and no API or stored format change. [source: p0-start-version-bump] (2026-12-11T22:59:47Z)
+- Scope Lock (first-run path): a learner at the history step moves on to the Proximity section. [source: agent] (2026-12-11T22:59:47Z)
+- Scope Lock (error path): a refused chat message or a blocked microphone leaves the step open, and Skip step stays. [source: agent] (2026-12-11T22:59:47Z)
+- Scope Lock (cross-session continuity): a reload resumes at the saved step. Events from before the reload do not count. [source: agent] (2026-12-11T22:59:47Z)
+- Scope Lock (happy path): the learner sends a chat message near their view, then joins voice. [source: agent] (2026-12-11T22:59:47Z)
+- Run speed: standard (2026-12-11T23:00:06Z)
+- Design confirmed: agent (2026-12-11T23:00:06Z)
+- Complete: P0 (2026-12-11T23:00:06Z)
