@@ -152,6 +152,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 and REQ-002 (0000026) | unit | `test/tutorial.test.ts`: snapshots hold no text, earlier and deleted stickies do not count, a check over 2,000 stickies takes under 10 ms, the steps run in order, and each check passes only on its work |
 | REQ-003 (0000026) | unit | `test/tutorial-panel.test.tsx`: the panel opens at step 1 with focus on its heading, a canvas change completes a step and reaches the live region, the controls move between steps, a reload resumes, and a viewer reads the note |
 | REQ-004 (0000026) | unit | `test/tutorial-progress.test.ts`: progress survives a reload, bad values and broken storage are safe, and sign-out clears every tutorial key |
+| REQ-001 to REQ-003 (0000027) | unit | `test/tutorial.test.ts`: the arrange step needs two moves, people and systems need both kinds, each kind step needs its kind, phase steps read the phase, every step names its section, and the note flag holds no text |
+| REQ-004 (0000027) | unit | `test/tutorial-progress.test.ts`: version 2 keeps the step id, version 1 maps through the six original steps, and an unknown id loads as null |
+| E2E 0000027 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a peer's hotspot completes the learner's step, then the Process Modelling and command steps complete |
 | E2E 0000026 | end-to-end | `src/e2e/tests/tutorial.spec.ts` follows every tutorial step in one browser while a second browser sees the stickies, with axe-core checks |
 | E2E 0000011 | end-to-end | `src/e2e/tests/a11y.spec.ts` runs axe-core over each page state, and `src/e2e/tests/keyboard.spec.ts` drives each canvas action by keyboard |
 | E2E 0000010 | end-to-end | `src/e2e/tests/phases-notes.spec.ts` drives the phase, the pain points panel, and a technology note in signed-in browsers |

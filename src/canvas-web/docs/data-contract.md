@@ -2,14 +2,14 @@
 title: "Data Contract: Canvas Web"
 summary: "The local canvas copies in browser IndexedDB and the tutorial progress in localStorage."
 status: "active"
-version: "0.7.0"
+version: "0.8.0"
 ---
 # Data Contract - Canvas Web
 
 **Component:** canvas-web
-**Feature:** 0000026-tutorial-engine
+**Feature:** 0000027-tutorial-eventstorming
 **Owner:** canvas-web
-**Schema Version:** 0.7.0
+**Schema Version:** 0.8.0
 
 > canvas-web owns the local copies in the browser. `sync-server` owns the canonical canvas documents in PostgreSQL. The document schema stays in `src/sync-server/docs/data-contract.md`.
 
@@ -74,9 +74,11 @@ canvas-web keeps one localStorage entry per subject and canvas for the tutorial 
 | Part | Value |
 |------|-------|
 | Key | `event-storming:tutorial:{subject}:{canvasId}` |
-| Value | JSON `{ "version": 1, "step": n, "start": { "phase", "stickies": [{ "id", "kind", "x", "y" }] } }` |
+| Value | JSON `{ "version": 2, "stepId": "...", "start": { "phase", "stickies": [{ "id", "kind", "x", "y", "note" }] } }` |
 
-- `step` is the index of the current step, from 0 to the last step.
+- `stepId` names the current step, such as `commands` (ADR-0039).
+- `note` is true when the sticky holds a technology note. The entry never holds the note.
+- A version 1 entry holds `step`, an index into the six steps of 0000026. The page maps it to a step id and reads a missing `note` as false.
 - `start` is the canvas snapshot taken when the step began. It holds no sticky text.
 - A value that fails the shape check loads as no progress.
 - Sign-out removes every key that starts with `event-storming:tutorial:`. **Restart** in the panel overwrites the entry.
