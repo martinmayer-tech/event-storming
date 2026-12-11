@@ -83,9 +83,10 @@ None
 ## Skill Map
 | Requirement | Best-fit Skill | Rationale |
 |-------------|----------------|-----------|
-| REQ-001 - chat-store-routes | ravintio-implement | Store, rate limit, two routes, push, and the OpenAPI update |
+| REQ-001 - chat-store | ravintio-implement | Shared checks, the store, the rate limit, and the push |
 | REQ-002 - chat-panel | ravintio-implement | Browser panel, push parsing, and the view centre |
-| REQ-003 - chat-mcp | ravintio-implement | Two MCP tools over the routes |
+| REQ-003 - chat-api | ravintio-implement | Two REST routes and the OpenAPI update |
+| REQ-004 - chat-mcp | ravintio-implement | Two MCP tools over the routes |
 
 ## Repo Instructions
 None
