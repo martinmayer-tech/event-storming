@@ -90,9 +90,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T03:28:50Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T03:37:15Z` |
+| Wall clock | `8` |
+| Wall clock (s) | `505` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -101,3 +101,38 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Verification: AC-1 and AC-2 verified with 3 local perf:ci runs, including a forced base failure. AC-3 waits for the PR run (2026-12-11T03:36:14Z)
 - Docs edit pass: subagent, 1 cycle, 11 edits across ADR-0033, ADR-0009, ADR-0027 and 3 e2e docs, prose-check exit 0 (2026-12-11T03:37:15Z)
+- Complete: P3 (2026-12-11T03:37:15Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T03:37:15Z` |
+| End | `2026-12-11T03:37:15Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 0 (2026-12-11T03:37:15Z)
+- Complete: P4 (2026-12-11T03:37:15Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `20` |
+| Total wall clock (s) | `1205` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |
