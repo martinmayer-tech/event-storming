@@ -35,3 +35,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started a clean-clone run of pnpm install and pnpm test with PostgreSQL, output in the session scratchpad as baseline-0000025.txt (2026-12-11T04:35:55Z)
+- Backlog: pulled in 0000025, the source of this row. No other entry is open (2026-12-11T04:36:45Z)

@@ -1,13 +1,7 @@
 ---
 title: "Backlog index"
-summary: "1 backlog entries across 1 themes."
+summary: "0 backlog entries across 0 themes."
 ---
 # Backlog index
 
 `node ravintio-north-star/scripts/backlog-index.mjs` writes this file, and CI checks it.
-
-## collaboration
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000025 | Proximity voice | low | open | 2026-12-11 |
