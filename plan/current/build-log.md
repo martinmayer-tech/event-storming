@@ -103,3 +103,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Verification: AC-1 to AC-3 verified. The main copy of the script reproduced the merge failure (2026-12-11T03:01:31Z)
 - Docs edit pass: subagent, 1 cycle, 6 edits (ADR-0005 revision, ADR-0032, decisions-index), prose-check exit 0 (2026-12-11T03:02:40Z)
+- Tests run: clean clone: app 843 passed, 1 skipped. Pack 201 passed, 4 skipped. The first run lost PostgreSQL when dockerd stopped (2026-12-11T03:07:46Z)
