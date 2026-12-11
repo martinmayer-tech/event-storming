@@ -1,7 +1,7 @@
 ---
 title: "ADR 0036: Proximity voice"
 summary: "People in voice link by WebRTC to near peers, with signalling over Hocuspocus stateless messages and coturn as the TURN relay."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.16.0"
 ---
