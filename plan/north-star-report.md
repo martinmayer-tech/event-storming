@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-10T23:18:14Z
+**Achieved:** 2026-12-11T05:58:54Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.13.1. People sign in through Keycloak, and agents use scoped tokens, a REST API, an event stream, and an MCP server. The canvas syncs through Yjs and works offline. It persists in PostgreSQL, follows the EventStorming phases, and passes axe-core and keyboard checks. The second goal cleared the open backlog. The frame-time gate compares runs on one runner, and history writes stay bounded. Escaped sticky bodies fit, and the long poll waits the full `waitMs`.
+The product is a real-time EventStorming canvas for people and agents, at version 0.16.0. People sign in through Keycloak, and agents use scoped tokens, a REST API, an event stream, and an MCP server. The canvas syncs through Yjs, works offline, persists in PostgreSQL, and passes axe-core and keyboard checks. The third goal cleared the backlog again. The MCP server renews its token, and the Performance gate runs faster. People near each other on the canvas now chat in text and talk by voice over WebRTC.
 
 ## Shipped features
 
@@ -32,6 +32,11 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 15 | 0000018-bounded-history-writes | Bounded history writes | [#16](https://github.com/martinmayer-tech/event-storming/pull/16) | 0.12.0 |
 | 16 | 0000019-sticky-body-cap | Sticky body cap for escaped JSON | [#17](https://github.com/martinmayer-tech/event-storming/pull/17) | 0.13.0 |
 | 17 | 0000020-long-poll-early-wake | Long poll waits the full waitMs | [#18](https://github.com/martinmayer-tech/event-storming/pull/18) | 0.13.1 |
+| 18 | 0000021-branch-reset-push | Branch reset push after merge | [#20](https://github.com/martinmayer-tech/event-storming/pull/20) | 0.13.1 |
+| 19 | 0000022-performance-gate-time | Faster Performance gate | [#21](https://github.com/martinmayer-tech/event-storming/pull/21) | 0.13.1 |
+| 20 | 0000023-mcp-token-renewal | MCP server token renewal | [#22](https://github.com/martinmayer-tech/event-storming/pull/22) | 0.14.0 |
+| 21 | 0000024-proximity-text-chat | Proximity text chat | [#23](https://github.com/martinmayer-tech/event-storming/pull/23) | 0.15.0 |
+| 22 | 0000025-proximity-voice | Proximity voice | [#24](https://github.com/martinmayer-tech/event-storming/pull/24) | 0.16.0 |
 
 ## Decisions
 
@@ -67,13 +72,21 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0028](../docs/adr/0028-bounded-history-writes.md) | Bounded history writes | agent |
 | [ADR-0029](../docs/adr/0029-sticky-body-cap.md) | Sticky body cap | agent |
 | [ADR-0030](../docs/adr/0030-long-poll-deadline.md) | Long poll deadline | agent |
+| [ADR-0031](../docs/adr/0031-third-goal-roadmap-order.md) | Third goal roadmap order | agent |
+| [ADR-0032](../docs/adr/0032-branch-reset-race-fallback.md) | Branch reset race fallback | agent |
+| [ADR-0033](../docs/adr/0033-shorter-performance-gate.md) | Shorter Performance gate | agent |
+| [ADR-0034](../docs/adr/0034-mcp-token-renewal.md) | MCP token renewal | agent |
+| [ADR-0035](../docs/adr/0035-proximity-text-chat.md) | Proximity text chat | agent |
+| [ADR-0036](../docs/adr/0036-proximity-voice.md) | Proximity voice | agent |
 
 ## Stops
 
-None. No archived build log holds a `Blocked:` line.
+| Feature id | Stop | Resolution |
+|-----------|------|-----------|
+| 0000021-branch-reset-push | North-star conflict: the PR changed the pack, so CI ran the pack suite, and 5 inherited pack tests failed against ADR-0005 | The human chose to fix the 5 pack tests in this project and added WebRTC to the stack |
 
 ## Open items
 
 None. `plan/backlog/` holds no open entry, and the roadmap dropped no row.
 
-- The Performance gate job took 7 min 5 s on PR #15, against 4 min 42 s before. It now builds and runs the base commit too.
+- coturn in Compose uses the local default secret `TURN_SECRET`. A shared deployment needs its own secret, TLS, and a public address.
