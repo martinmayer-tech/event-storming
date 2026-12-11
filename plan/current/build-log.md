@@ -77,3 +77,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: paired-run-plan (2026-12-11T03:18:45Z)
 - Done: paired-run-plan (code, inline, none, 2026-12-11T03:19:20Z)
 - Tests run: REQ-001: src/e2e/perf/pairedGate.test.ts (11 pass), tsc and eslint clean (2026-12-11T03:19:20Z)
+- RED: paired-run-docs (2026-12-11T03:19:23Z)
+- GREEN: paired-run-docs (2026-12-11T03:19:45Z)
+- Done: paired-run-docs (content, inline, none, 2026-12-11T03:19:45Z)
