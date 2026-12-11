@@ -26,12 +26,28 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T22:36:36Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T22:38:29Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `113` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone, output in the scratchpad as baseline-0000028.txt (2026-12-11T22:36:44Z)
+- Backlog: empty, nothing to pick up (2026-12-11T22:37:53Z)
+- P0 exchange (steps): Q: which steps teach collaboration? / A: four steps in a Collaboration section before the finish. An intro, then share the canvas, see who is here, and read the history. [source: north star, roadmap row] (2026-12-11T22:37:53Z)
+- P0 exchange (signals): Q: how does a step see a share or an open panel? / A: the page passes the panel a list of tutorial events and a count of people present. A check reads only the events since the step began. [source: agent] (2026-12-11T22:37:53Z)
+- P0 exchange (storage): Q: do the events reach stored progress? / A: no. They live in page memory only, so the stored format stays version 2 with no change. [source: ADR-0038, ADR-0039] (2026-12-11T22:37:53Z)
+- P0 exchange (non-owner): Q: what does a learner do who cannot invite? / A: the step text says only the owner invites, and Skip step stays available. [source: agent] (2026-12-11T22:37:53Z)
+- P0 exchange (presence): Q: what counts as someone else here? / A: two or more persons in the presence list. An agent does not count. [source: ADR-0023] (2026-12-11T22:37:53Z)
+- P0 exchange (size): Q: does the row fit one release? / A: yes. canvas-web M 3, e2e S 1. 4 of 14 points. [source: agent] (2026-12-11T22:37:53Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.19.0. New steps and no API or stored format change. [source: p0-start-version-bump] (2026-12-11T22:37:53Z)
+- Scope Lock (first-run path): a learner at the technology step moves on to the Collaboration section. [source: agent] (2026-12-11T22:37:53Z)
+- Scope Lock (error path): a failed invite leaves the share step open. A learner who is not the owner skips it. [source: agent] (2026-12-11T22:37:53Z)
+- Scope Lock (cross-session continuity): a reload resumes at the saved step. Events from before the reload do not count. [source: agent] (2026-12-11T22:37:53Z)
+- Scope Lock (happy path): the owner invites a person, sees them arrive in the presence list, and opens History. [source: agent] (2026-12-11T22:37:53Z)
+- Run speed: standard (2026-12-11T22:38:29Z)
+- Design confirmed: agent (2026-12-11T22:38:29Z)
+- Complete: P0 (2026-12-11T22:38:29Z)
