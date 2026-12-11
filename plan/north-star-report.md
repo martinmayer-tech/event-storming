@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-11T05:58:54Z
+**Achieved:** 2026-12-11T23:17:55Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.16.0. People sign in through Keycloak, and agents use scoped tokens, a REST API, an event stream, and an MCP server. The canvas syncs through Yjs, works offline, persists in PostgreSQL, and passes axe-core and keyboard checks. The third goal cleared the backlog again. The MCP server renews its token, and the Performance gate runs faster. People near each other on the canvas now chat in text and talk by voice over WebRTC.
+The product is a real-time EventStorming canvas for people and agents, at version 0.20.0. People sign in through Keycloak, and agents use scoped tokens, a REST API, an event stream, and an MCP server. The canvas syncs through Yjs, works offline, persists in PostgreSQL, and passes axe-core and keyboard checks. People near each other on the canvas chat in text and talk by voice over WebRTC. The fourth goal added an in-app tutorial of 23 steps. It teaches an eventstorming.com session from Big Picture to technology notes, then sharing, presence, history, proximity chat, and proximity voice. Each checked step completes only when the learner, or a collaborator, does the work on the real canvas.
 
 ## Shipped features
 
@@ -37,6 +37,10 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 20 | 0000023-mcp-token-renewal | MCP server token renewal | [#22](https://github.com/martinmayer-tech/event-storming/pull/22) | 0.14.0 |
 | 21 | 0000024-proximity-text-chat | Proximity text chat | [#23](https://github.com/martinmayer-tech/event-storming/pull/23) | 0.15.0 |
 | 22 | 0000025-proximity-voice | Proximity voice | [#24](https://github.com/martinmayer-tech/event-storming/pull/24) | 0.16.0 |
+| 23 | 0000026-tutorial-engine | Tutorial engine and first steps | [#26](https://github.com/martinmayer-tech/event-storming/pull/26) | 0.17.0 |
+| 24 | 0000027-tutorial-eventstorming | EventStorming session tutorial | [#27](https://github.com/martinmayer-tech/event-storming/pull/27) | 0.18.0 |
+| 25 | 0000028-tutorial-collaboration | Collaboration tutorial | [#28](https://github.com/martinmayer-tech/event-storming/pull/28) | 0.19.0 |
+| 26 | 0000029-tutorial-proximity | Proximity chat and voice tutorial | [#29](https://github.com/martinmayer-tech/event-storming/pull/29) | 0.20.0 |
 
 ## Decisions
 
@@ -78,6 +82,11 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0034](../docs/adr/0034-mcp-token-renewal.md) | MCP token renewal | agent |
 | [ADR-0035](../docs/adr/0035-proximity-text-chat.md) | Proximity text chat | agent |
 | [ADR-0036](../docs/adr/0036-proximity-voice.md) | Proximity voice | agent |
+| [ADR-0037](../docs/adr/0037-fourth-goal-tutorial-split.md) | Fourth goal tutorial split | agent |
+| [ADR-0038](../docs/adr/0038-tutorial-engine.md) | Tutorial engine with local progress | agent |
+| [ADR-0039](../docs/adr/0039-tutorial-session-steps.md) | Tutorial session steps and progress by step id | agent |
+| [ADR-0040](../docs/adr/0040-tutorial-activity-signals.md) | Tutorial activity signals for collaboration steps | agent |
+| [ADR-0041](../docs/adr/0041-tutorial-proximity-steps.md) | Tutorial proximity steps from chat and voice events | agent |
 
 ## Stops
 
@@ -89,4 +98,5 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 
 None. `plan/backlog/` holds no open entry, and the roadmap dropped no row.
 
+- Tutorial events live in page memory, so a reload clears the events of the current step. The learner repeats the action (ADR-0040).
 - coturn in Compose uses the local default secret `TURN_SECRET`. A shared deployment needs its own secret, TLS, and a public address.
