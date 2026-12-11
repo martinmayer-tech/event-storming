@@ -179,3 +179,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `2` |
 | Phases skipped | `none` |
+- Merged: PR #3 (2026-12-09T04:39:35Z)

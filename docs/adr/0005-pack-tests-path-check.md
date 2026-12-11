@@ -43,3 +43,16 @@ The job first checks `git diff origin/{base}...HEAD -- ravintio-north-star/`. If
 
 **Risks:**
 - A wrong diff base could skip the suite on a pack change. The job prints its decision.
+
+## Revision
+
+**Date:** 2026-12-11
+**Feature:** 0000021-branch-reset-push
+**Decided by:** human, recorded by the agent
+
+0000021 changes a pack script, so the pack suite ran and 5 tests failed. The human chose to fix them in this project.
+
+- 3 tests read files from the pack's source repo. Each now skips when its file is absent or `product.yml` names a project suite.
+- 2 archived build logs gained their `Merged:` line. `post-squash.mjs` had written that line to a second folder.
+- `.github/workflows/ravintio.yml` matches the pack's `hooks/ravintio.yml` again, so CI runs the pack suite on every PR. The job no longer checks which paths the PR changes.
+

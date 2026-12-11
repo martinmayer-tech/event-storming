@@ -10,7 +10,7 @@
 | [ADR-0002](adr/0002-canvas-library-pixijs.md) | Canvas library PixiJS | accepted |
 | [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas document schema and ownership | accepted |
 | [ADR-0004](adr/0004-workspace-and-ci-topology.md) | Workspace layout and CI topology | accepted |
-| [ADR-0005](adr/0005-pack-tests-path-check.md) | Run the pack suite only when a PR changes the pack | accepted |
+| [ADR-0005](adr/0005-pack-tests-path-check.md) | Run the pack suite only when a PR changes the pack (revised: run it on every PR) | accepted |
 | [ADR-0006](adr/0006-eventstorming-legend.md) | EventStorming legend | accepted |
 | [ADR-0007](adr/0007-sticky-kind-field.md) | Sticky kind field | accepted |
 | [ADR-0008](adr/0008-local-viewport-and-culling.md) | Local viewport and culling | accepted |
@@ -36,6 +36,8 @@
 | [ADR-0028](adr/0028-bounded-history-writes.md) | Bounded history writes | accepted |
 | [ADR-0029](adr/0029-sticky-body-cap.md) | Sticky body cap | accepted |
 | [ADR-0030](adr/0030-long-poll-deadline.md) | Long poll deadline | accepted |
+| [ADR-0031](adr/0031-third-goal-roadmap-order.md) | Third goal roadmap order | accepted |
+| [ADR-0032](adr/0032-branch-reset-race-fallback.md) | Branch reset race fallback | accepted |
 
 ## Status key
 

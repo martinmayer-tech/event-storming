@@ -194,3 +194,4 @@ Requirement change: cosmetic: build target set to local, Compose stays the run t
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `0` |
 | Phases skipped | `none` |
+- Merged: PR #1 (2026-12-09T02:47:39Z)

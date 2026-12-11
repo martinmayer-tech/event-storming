@@ -7,6 +7,10 @@ import { join } from "node:path";
 import { PACK, runScript, tempDir } from "./helpers.mjs";
 
 const ROOT = join(PACK, "..");
+
+// True when product.yml runs the pack suite, as in the pack's source repo.
+const packSuiteProduct = () =>
+  /^baselineCommand:\s*".*ravintio-north-star\/tests.*"\s*$/m.test(readFileSync(join(ROOT, "product.yml"), "utf8"));
 const OLD = "ravintio-" + "zero/";
 
 // Lineage text in ADRs and in the run's own plan may name the old folder.
@@ -39,7 +43,9 @@ test("req-010-housekeeping: setup writes a prose-clean feature-structure.md", (t
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
 
-test("req-009-pack-tests: baseline-command prints the pack suite command", () => {
+// A project that installs the pack keeps its own suite command, so the test skips there (0000021).
+test("req-009-pack-tests: baseline-command prints the pack suite command", (t) => {
+  if (!packSuiteProduct()) return t.skip("product.yml names a project suite, not the pack suite");
   const r = runScript("scripts/baseline-command.mjs", [], { cwd: ROOT });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), "node --test --test-reporter=tap 'ravintio-north-star/tests/*.test.mjs'");

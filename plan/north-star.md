@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -13,6 +13,8 @@ Build an infinite canvas web application for real-time interaction between multi
 
 Next goal, set by the human on 2026-12-10: clear the full open backlog in `plan/backlog/`. That covers 0000015 (same-runner frame-time gate), 0000018 (bounded history writes), and 0000019 (sticky body cap for escaped JSON).
 
+Third goal, set by the human on 2026-12-11: clear the full open backlog again. That covers 0000021 (branch reset push), 0000022 (Performance gate time), 0000023 (MCP server token renewal), 0000024 (proximity text chat), and 0000025 (proximity voice). The proximity features come from the human's proximity chat whiteboard experiment.
+
 ## Limits
 
 - Do not end the turn while a `planned` or `active` roadmap row remains.
@@ -22,6 +24,7 @@ Next goal, set by the human on 2026-12-10: clear the full open backlog in `plan/
   - **Canvas:** PixiJS (WebGL) or Konva. Record the choice in an ADR.
   - **Sync:** Yjs as the CRDT.
   - **Sync server:** Hocuspocus on Node.js.
+  - **Voice:** WebRTC between browsers, with signalling through the sync server and a STUN/TURN server (coturn) in Docker Compose. Added by the human on 2026-12-11 for proximity voice.
   - **Storage:** PostgreSQL.
   - **Auth:** OpenID Connect for humans. Scoped, revocable tokens for agents.
   - **Agent API:** REST and WebSocket, plus an MCP server for agents.

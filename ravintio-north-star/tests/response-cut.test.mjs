@@ -46,6 +46,8 @@ test("req-001-response-cut: the local copies match the pack rules", (t) => {
 test("req-001-response-cut: the baseline command prints TAP that record reads", (t) => {
   const product = readFileSync(join(REPO, "product.yml"), "utf8");
   const command = /^baselineCommand:\s*"(.*)"\s*$/m.exec(product)?.[1] ?? "";
+  // A project that installs the pack keeps its own suite command (0000021).
+  if (!command.includes("ravintio-north-star/tests")) return t.skip("product.yml names a project suite, not the pack suite");
   assert.match(command, /--test-reporter=tap/);
   const dir = tempDir(t);
   mkdirSync(join(dir, "plan", "current"), { recursive: true });
