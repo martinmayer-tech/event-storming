@@ -82,3 +82,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-11T04:42:12Z)
+- GREEN: U1 (2026-12-11T04:43:22Z)
+- Done: U1 (code, inline, none, 2026-12-11T04:43:22Z)
+- Tests run: REQ-001: src/board-model/test/voice.test.ts and the board-model suite (2026-12-11T04:43:22Z)
