@@ -72,9 +72,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T23:01:10Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T23:08:39Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `449` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -100,3 +100,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: U4 also adds the 0000028 onInvite and onOpen props to the canvas-web interface contract, which that run missed (2026-12-11T23:04:34Z)
 - GREEN: U4 (2026-12-11T23:05:03Z)
 - Done: U4 (content, inline, none, 2026-12-11T23:05:03Z)
+- Tests run: full suite: 962 passed, 0 failed, 1 skipped (2026-12-11T23:08:38Z)
+- Complete: P2 (2026-12-11T23:08:39Z)
