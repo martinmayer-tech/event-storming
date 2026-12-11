@@ -63,3 +63,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Requirement change: scope. P1 puts the chat radius and text checks in board-model, so the design gains src/board-model/ (2026-12-11T04:03:50Z)

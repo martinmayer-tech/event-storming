@@ -35,16 +35,18 @@
 - Stack: TypeScript on Node 22, Hocuspocus 4.10, React 19, MCP SDK / Vitest, Playwright / GitHub Actions
 - Build target: docker
 - Components:
+  - board-model: the chat radius, the text limit, and the text and distance checks, shared by the server and the browser
   - sync-server: a chat store in memory with a rate limit, `POST /chat` and `GET /chat?after&x&y`, and a stateless `chat` push to browsers
   - canvas-web: a chat panel that sends from the view centre and shows messages within 1,000 canvas units of it. The scene reports its view centre.
   - agent-mcp: tools `send_chat` and `read_chat`
   - e2e: a browser test with two near browsers, one far browser, and an agent
-- Dependency order: sync-server, then canvas-web and agent-mcp, then e2e.
+- Dependency order: board-model, then sync-server, then canvas-web and agent-mcp, then e2e.
 - Data ownership: sync-server owns chat messages, in memory only.
 - Deployment: no migration and no Compose change.
 - API versioning: the new routes join `/api/v1`. The change adds and breaks nothing.
 
 ## Component Paths
+- src/board-model/
 - src/sync-server/
 - src/canvas-web/
 - src/agent-mcp/
