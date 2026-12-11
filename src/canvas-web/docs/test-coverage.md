@@ -149,6 +149,10 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-003 AC-3 (0000011) | unit | Escape in the edit form cancels with no write and returns focus to "Edit" |
 | REQ-004 AC-1 (0000011) | unit | No two kinds share an outline and a size. `outlinePoints` gives fixed polygons, and `rounded` gives four arcs of one radius. The hotspot keeps its turn. Each "T" marker corner lies inside its outline. |
 | REQ-004 AC-2 (0000011) | unit | Each legend item draws its outline as an SVG swatch at one tenth size |
+| REQ-001 and REQ-002 (0000026) | unit | `test/tutorial.test.ts`: snapshots hold no text, earlier and deleted stickies do not count, a check over 2,000 stickies takes under 10 ms, the steps run in order, and each check passes only on its work |
+| REQ-003 (0000026) | unit | `test/tutorial-panel.test.tsx`: the panel opens at step 1 with focus on its heading, a canvas change completes a step and reaches the live region, the controls move between steps, a reload resumes, and a viewer reads the note |
+| REQ-004 (0000026) | unit | `test/tutorial-progress.test.ts`: progress survives a reload, bad values and broken storage are safe, and sign-out clears every tutorial key |
+| E2E 0000026 | end-to-end | `src/e2e/tests/tutorial.spec.ts` follows every tutorial step in one browser while a second browser sees the stickies, with axe-core checks |
 | E2E 0000011 | end-to-end | `src/e2e/tests/a11y.spec.ts` runs axe-core over each page state, and `src/e2e/tests/keyboard.spec.ts` drives each canvas action by keyboard |
 | E2E 0000010 | end-to-end | `src/e2e/tests/phases-notes.spec.ts` drives the phase, the pain points panel, and a technology note in signed-in browsers |
 | E2E 0000009 | end-to-end | `src/e2e/tests/presence-history.spec.ts` shows an agent in the presence list and in the History panel of a signed-in person |
