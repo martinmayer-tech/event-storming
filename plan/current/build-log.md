@@ -102,3 +102,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5 (2026-12-11T04:56:54Z)
 - Done: U5 (code, inline, none, 2026-12-11T04:56:54Z)
 - Tests run: REQ-004: src/canvas-web/test/voice-manager.test.ts, voice-panel.test.tsx, and the canvas-web suite (223 passed) (2026-12-11T04:56:54Z)
+- RED: U6 (2026-12-11T04:57:21Z)
+- GREEN: U6 (2026-12-11T04:58:49Z)
+- Done: U6 (code, inline, none, 2026-12-11T04:58:49Z)
+- Tests run: REQ-004: src/e2e/tests/voice.spec.ts and the Playwright suite (34 passed) (2026-12-11T04:58:49Z)
