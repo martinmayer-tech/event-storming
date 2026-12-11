@@ -100,3 +100,8 @@ Scope Lock complete. All four scenario paths captured.
 - Tests run: REQ-003: src/canvas-web/test (all 29 files, for the CanvasPage header change) (2026-12-11T22:00:32Z) (2026-12-11T22:00:32Z)
 - Rework: REQ-003 (U3): a second polite live region broke keyboard-move.test.tsx, so the panel now writes to the page live region (2026-12-11T22:01:03Z) (2026-12-11T22:01:03Z)
 - Tests run: REQ-003: src/canvas-web/test, 29 files, 239 passed (2026-12-11T22:01:03Z) (2026-12-11T22:01:03Z)
+- RED: U4 (2026-12-11T22:02:00Z)
+- U4 note: the spec passed at first run, because U3 shipped the panel. A mutation of the move distance to 5000 made it fail, which the RED marker records. (2026-12-11T22:02:12Z)
+- GREEN: U4 (2026-12-11T22:02:12Z)
+- Done: U4 (code, inline, none, 2026-12-11T22:02:12Z)
+- Tests run: REQ-003: src/e2e/tests/tutorial.spec.ts (2026-12-11T22:02:12Z)
