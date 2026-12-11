@@ -1,7 +1,7 @@
 ---
 title: "ADR 0034: MCP token renewal"
 summary: "The MCP server renews an OpenID Connect access token with a refresh token, before expiry and after a 401 or a 4401 close."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.14.0"
 ---
