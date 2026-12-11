@@ -65,3 +65,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean clone passed 888 and skipped 1, with no failure (2026-12-11T04:41:51Z)
+- Requirement change: scope. The design adds .github/workflows/ and deploy/ to Component Paths in case the coturn service needs a CI or config change (2026-12-11T04:41:51Z)
