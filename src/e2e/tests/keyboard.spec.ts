@@ -57,6 +57,8 @@ async function arrowToOption(page: Page, select: Locator, value: string): Promis
 
 /** The pixels of the Canvas view, which show pan and zoom. */
 async function canvasPixels(page: Page): Promise<string> {
+  // The canvas can sit at a fractional offset, so each shot starts from the same scroll position.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const shot = await page.locator(".sticky-scene canvas").screenshot();
   return shot.toString("base64");
 }
@@ -192,7 +194,9 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
       await expect(viewer.getByLabel("Phase")).toHaveValue("software-design");
     });
 
-    await test.step("choose kind and add: a Command and a Hotspot", async () => {
+    // The server merges an add and an edit within 5 s into one history row. The edit follows the
+    // add at once, and the Hotspot comes after the edit, so a slow runner keeps that window.
+    await test.step("choose kind and add: a Command", async () => {
       const kind = owner.getByLabel("Sticky kind");
       await tabTo(owner, kind);
       await arrowToOption(owner, kind, "command");
@@ -200,12 +204,7 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
       await expect(owner.getByLabel("Sticky text")).toBeFocused();
       await keys.type("Place order");
       await keys.press("Enter");
-      await keys.press("Shift+Tab");
-      await arrowToOption(owner, kind, "hotspot");
-      await keys.press("Tab");
-      await keys.type("Slow payment");
-      await keys.press("Enter");
-      await expect(stickyLabels(viewer)).toHaveText(["Command: Place order", "Hotspot: Slow payment"]);
+      await expect(stickyLabels(viewer)).toHaveText(["Command: Place order"]);
     });
 
     await test.step("edit text and note", async () => {
@@ -227,11 +226,21 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
       await expect(viewer.getByText("Technology note: Runs on Kafka")).toBeVisible();
     });
 
+    await test.step("choose kind and add: a Hotspot", async () => {
+      const kind = owner.getByLabel("Sticky kind");
+      await tabTo(owner, kind, "Shift+Tab");
+      await arrowToOption(owner, kind, "hotspot");
+      await keys.press("Tab");
+      await expect(owner.getByLabel("Sticky text")).toBeFocused();
+      await keys.type("Slow payment");
+      await keys.press("Enter");
+      await expect(stickyLabels(viewer)).toHaveText(["Command: Place order now", "Hotspot: Slow payment"]);
+    });
+
     await test.step("move: 50 nudges reach the viewer with p95 below 200 ms", async () => {
       await expect(viewer.getByRole("button", { name: /^Move / })).toHaveCount(0);
       const move = owner.getByRole("button", { name: "Move Command: Place order now", exact: true });
-      await keys.press("Shift+Tab");
-      await expect(move).toBeFocused();
+      await tabTo(owner, move, "Shift+Tab");
       await keys.press("Enter");
       await expect(move).toHaveAttribute("aria-pressed", "true");
       let x = 40;

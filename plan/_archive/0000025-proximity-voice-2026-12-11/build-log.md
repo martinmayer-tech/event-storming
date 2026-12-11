@@ -170,3 +170,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Phases skipped | `none` |
 - Rework: REQ-004 (P4-ci): End-to-end tests failed in pan-zoom.spec.ts. The Voice button wrapped the CI header, so the drag at y 400 fell below the viewport. drag() now scrolls the canvas fully into view (2026-12-11T05:24:05Z)
 - Deviation: the agent restored the archived design and plan/.orchestrator-active for the CI fix, so the design guard checked the edit, then removed both (2026-12-11T05:24:05Z)
+- Rework: REQ-004 (P4-ci): End-to-end tests failed in keyboard.spec.ts. The Command add and its edit fell outside the 5 s history merge window on CI. The Hotspot add now follows the edit, and canvasPixels scrolls to the top before each shot (2026-12-11T05:38:08Z)
+- Deviation: the agent again restored the archived design and plan/.orchestrator-active for this CI fix, then removed both (2026-12-11T05:38:08Z)
