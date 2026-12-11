@@ -99,3 +99,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Verification: AC-1 and AC-2 verified with 3 local perf:ci runs, including a forced base failure. AC-3 waits for the PR run (2026-12-11T03:36:14Z)
