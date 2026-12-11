@@ -94,3 +94,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-11T04:47:57Z)
 - Done: U3 (code, inline, none, 2026-12-11T04:47:57Z)
 - Tests run: REQ-002: src/sync-server/test/voice-signalling.test.ts and the sync-server suite. canvas-api.test.ts fails on the ICE route in the P1 spec until U4 adds it (2026-12-11T04:47:57Z)
+- RED: U4 (2026-12-11T04:48:28Z)
+- GREEN: U4 (2026-12-11T04:51:28Z)
+- Done: U4 (code, inline, none, 2026-12-11T04:51:28Z)
+- Tests run: REQ-003: src/sync-server/test/ice-servers.test.ts, main.test.ts, canvas-api.test.ts, src/e2e/auth/realm.test.ts, and the sync-server suite (2026-12-11T04:51:28Z)

@@ -11,6 +11,8 @@ function run(env: Record<string, string>) {
   delete base.OIDC_AUDIENCE;
   delete base.OIDC_JWKS_URL;
   delete base.ALLOWED_ORIGINS;
+  delete base.TURN_URLS;
+  delete base.TURN_SECRET;
   const child = spawn("./node_modules/.bin/tsx", ["src/main.ts"], {
     cwd,
     env: { ...base, ...env },
@@ -70,4 +72,20 @@ describe("req-006-origin-allowlist: main entry point", () => {
       expect(proc.out().stdout).not.toContain('"listening"');
     });
   }
+});
+
+describe("0000025 REQ-003: main entry point TURN settings (ADR-0036)", () => {
+  it("exits 1 with turn-config-invalid for a bad TURN_URLS, and never prints the secret", { timeout: 20000 }, async () => {
+    const proc = run({
+      ...configured,
+      SYNC_STORAGE: "memory",
+      TURN_URLS: "http://turn.example.test",
+      TURN_SECRET: "sentinel-turn-secret-main",
+    });
+    expect(await proc.exited).toBe(1);
+    expect(proc.out().stderr).toContain('"event":"turn-config-invalid"');
+    expect(proc.out().stderr).toContain("TURN_URLS");
+    expect(proc.out().stderr + proc.out().stdout).not.toContain("sentinel-turn-secret-main");
+    expect(proc.out().stdout).not.toContain('"listening"');
+  });
 });

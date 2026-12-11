@@ -17,6 +17,7 @@ import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createCanvasApiHandler } from "./canvasApi";
 import { createChatStore, type ChatMessage } from "./chat";
 import { createVoiceRoster, parseVoiceMessage, type VoiceDropReason, type VoicePush } from "./voice";
+import type { TurnConfig } from "./iceServers";
 import { createEventStreams, scheduleExpiry } from "./events";
 import {
   createHistoryRecorder,
@@ -101,6 +102,10 @@ export interface SyncServerOptions {
   agentTokenStore?: AgentTokenStore;
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
   historyStore?: HistoryStore;
+  /** The STUN and TURN settings for proximity voice (ADR-0036). Without them the ICE list is empty. */
+  turn?: TurnConfig;
+  /** The clock for TURN credentials. Defaults to `Date.now`. */
+  now?: () => number;
 }
 
 /** Hears every closeConnections call, such as a token revocation or a member removal. */
@@ -357,6 +362,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       historyStore,
       chatStore,
       onChat: pushChat,
+      ...(options.turn ? { turn: options.turn } : {}),
+      ...(options.now ? { now: options.now } : {}),
       log,
     }),
     // The sharing API under /api (REQ-004, ADR-0015).
