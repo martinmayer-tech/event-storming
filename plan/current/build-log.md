@@ -37,3 +37,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: started a clean-clone run of pnpm install and pnpm test with PostgreSQL, output in the session scratchpad as baseline-0000027.txt (2026-12-11T22:17:15Z)
 - Backlog: empty, nothing to pick up (2026-12-11T22:17:15Z)
+- P0 exchange (steps): Q: which steps follow the first timeline move? / A: ten steps in eventstorming.com order. Big Picture: arrange the timeline, people and systems, hotspots. Process Modelling: the phase, commands, policies, read models. Software Design: the phase, aggregates. Then a technology note. [source: north star, eventstorming.com, ADR-0024] (2026-12-11T22:17:45Z)
+- P0 exchange (timeline check): Q: how does a step see an arranged timeline? / A: at least two more domain events moved 50 canvas units or more since the step began. A sort order cannot show intent. [source: agent] (2026-12-11T22:17:45Z)
+- P0 exchange (note check): Q: how does a step see a technology note with no text in the snapshot? / A: the snapshot gains a note flag, true when the sticky holds a note. The flag keeps ADR-0038, because no text reaches storage. [source: ADR-0038] (2026-12-11T22:17:45Z)
+- P0 exchange (saved step): Q: what happens to saved progress when steps join the list? / A: progress version 2 stores the step id. A version 1 index maps through the six ids of 0000026. An unknown id loads as no progress. [source: agent] (2026-12-11T22:17:45Z)
+- P0 exchange (sections): Q: how does a learner see where they are in a long tutorial? / A: each step names its section, Big Picture, Process Modelling, Software Design, or Technology, and the panel shows it above the step count. [source: agent] (2026-12-11T22:17:45Z)
+- P0 exchange (collaborators): Q: how does the browser test show group work? / A: a second browser adds the hotspot, and the learner's step completes. [source: north star quality bar] (2026-12-11T22:17:45Z)
+- P0 exchange (size): Q: does the row fit one release? / A: yes. canvas-web M 3, e2e S 1. 4 of 14 points. [source: agent] (2026-12-11T22:17:45Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.18.0. New steps and a stored format version, and no API change. [source: p0-start-version-bump] (2026-12-11T22:17:45Z)
+- Scope Lock (first-run path): a new learner sees step 1 of 16 with the Big Picture section. [source: agent] (2026-12-11T22:17:45Z)
+- Scope Lock (error path): saved progress from 0000026 at finish maps to the finish step. A stored unknown step id loads as no progress. [source: agent] (2026-12-11T22:17:45Z)
+- Scope Lock (cross-session continuity): a reload resumes at the saved step id with its start snapshot. [source: agent] (2026-12-11T22:17:45Z)
+Scope Lock complete. All four scenario paths captured.
