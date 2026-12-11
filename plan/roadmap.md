@@ -33,7 +33,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 19 | 0000022-performance-gate-time | Faster Performance gate | The Performance gate keeps the same-runner comparison and takes less time per PR. | planned | - |
 | 20 | 0000023-mcp-token-renewal | MCP server token renewal | An MCP server signed in through OpenID Connect renews its token and keeps access past expiry. | planned | - |
 | 21 | 0000024-proximity-text-chat | Proximity text chat | Collaborators near each other on the canvas chat in text, and agents reach chat through the API. | planned | - |
-| 22 | 0000025-proximity-voice | Proximity voice | Collaborators near each other on the canvas talk by voice. It needs a stack decision from the human. | planned | - |
+| 22 | 0000025-proximity-voice | Proximity voice | Collaborators near each other on the canvas talk by voice over WebRTC. | planned | - |
 
 ## Change log
 

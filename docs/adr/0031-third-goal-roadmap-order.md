@@ -45,3 +45,10 @@ The human set a third goal on 2026-12-11: clear the open backlog again, includin
 - ADR-0026 - related-to
 - ADR-0027 - related-to
 - ADR-0023 - related-to
+
+## Revision
+
+**Date:** 2026-12-11
+**Feature:** 0000021-branch-reset-push
+
+The human added WebRTC to the north-star stack. Row 22 no longer needs the north-star conflict stop.
