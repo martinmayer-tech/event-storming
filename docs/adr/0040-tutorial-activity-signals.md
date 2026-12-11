@@ -1,7 +1,7 @@
 ---
 title: "ADR 0040: Tutorial activity signals for collaboration steps"
 summary: "Step checks gain an activity input with a person count and page events, kept in memory only."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.19.0"
 ---
