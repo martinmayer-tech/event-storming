@@ -168,3 +168,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `1` |
 | Phases skipped | `none` |
+- Rework: REQ-004 (P4-ci): End-to-end tests failed in pan-zoom.spec.ts. The Voice button wrapped the CI header, so the drag at y 400 fell below the viewport. drag() now scrolls the canvas fully into view (2026-12-11T05:24:05Z)
+- Deviation: the agent restored the archived design and plan/.orchestrator-active for the CI fix, so the design guard checked the edit, then removed both (2026-12-11T05:24:05Z)
