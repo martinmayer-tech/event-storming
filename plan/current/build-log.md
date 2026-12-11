@@ -98,3 +98,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-002, REQ-003: src/e2e/tests/tutorial.spec.ts, 4 passed (2026-12-11T23:04:12Z)
 - RED: U4 (2026-12-11T23:04:34Z)
 - Deviation: U4 also adds the 0000028 onInvite and onOpen props to the canvas-web interface contract, which that run missed (2026-12-11T23:04:34Z)
+- GREEN: U4 (2026-12-11T23:05:03Z)
+- Done: U4 (content, inline, none, 2026-12-11T23:05:03Z)
