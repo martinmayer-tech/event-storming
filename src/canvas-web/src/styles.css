@@ -379,6 +379,12 @@ button {
   list-style: none;
 }
 
+.chat-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .chat-row {
   display: flex;
   flex-wrap: wrap;

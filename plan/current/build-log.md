@@ -105,3 +105,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-004: src/agent-mcp/test/chat-tools.test.ts and the agent-mcp suite (2026-12-11T04:16:36Z)
 - Deviation: the test impact scan missed the tool counts in phase-tools.test.ts and sticky-tools.test.ts. U5 updated both, and the execution plan lists them (2026-12-11T04:16:36Z)
 - Deviation: docs/agent-mcp.md needs a Chat section, so its manifest word limit rises from 2500 to 2700 (2026-12-11T04:16:36Z)
+- RED: U6 (2026-12-11T04:17:13Z)
+- Rework: REQ-002 (U4): axe-core found list items under role log. The log role moves to a wrapper around the list (2026-12-11T04:17:52Z)
+- GREEN: U6 (2026-12-11T04:17:52Z)
+- Done: U6 (code, inline, none, 2026-12-11T04:17:52Z)
+- Tests run: REQ-002: src/e2e/tests/chat.spec.ts and src/canvas-web/test/chat-panel.test.tsx (2026-12-11T04:17:52Z)

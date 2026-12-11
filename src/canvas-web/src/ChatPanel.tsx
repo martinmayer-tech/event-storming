@@ -138,7 +138,8 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now }: ChatPanel
           <p id={noteId} className="chat-note">
             Everyone on this canvas can read chat. This panel shows messages sent near your view.
           </p>
-          <ul role="log" aria-live="polite" aria-label="Chat messages" className="chat-list">
+          <div role="log" aria-live="polite" aria-label="Chat messages" className="chat-list">
+            <ul>
             {messages.map((message) => (
               <li key={message.seq} className="chat-row">
                 <span className="chat-actor">{message.actor.name}</span>
@@ -149,7 +150,8 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now }: ChatPanel
                 <p className="chat-text">{message.text}</p>
               </li>
             ))}
-          </ul>
+            </ul>
+          </div>
           {loaded && messages.length === 0 && <p>No messages nearby</p>}
           {error !== null && <p role="alert">{error}</p>}
           <form
