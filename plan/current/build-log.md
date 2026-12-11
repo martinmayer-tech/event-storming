@@ -64,9 +64,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-11T03:18:30Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-11T03:28:50Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `620` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -81,3 +81,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: paired-run-docs (2026-12-11T03:19:45Z)
 - Done: paired-run-docs (content, inline, none, 2026-12-11T03:19:45Z)
 - Baseline: 843 passed, 0 failed, 1 skipped (2026-12-11T03:21:33Z)
+- Tests run: local perf:ci with PERF_BASE_DIR: 216 s, 5 runs per side, paired ratio 1.036, 9 sync rounds, both tests pass (2026-12-11T03:25:27Z)
+- Tests run: full suite: 846 passed, 0 failed, 1 skipped, lint and types clean (2026-12-11T03:28:50Z)
+- Complete: P2 (2026-12-11T03:28:50Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-11T03:28:50Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
