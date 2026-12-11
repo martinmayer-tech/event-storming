@@ -81,3 +81,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: clean clone passed 859 and skipped 1, with no failed suite (2026-12-11T04:07:14Z)
+- RED: U1 (2026-12-11T04:07:26Z)
+- GREEN: U1 (2026-12-11T04:08:14Z)
+- Done: U1 (code, inline, none, 2026-12-11T04:08:14Z)
+- Tests run: REQ-001: src/board-model/test/chat.test.ts (2026-12-11T04:08:14Z)
