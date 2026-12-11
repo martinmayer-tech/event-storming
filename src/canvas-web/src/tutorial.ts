@@ -23,7 +23,7 @@ export type CanvasSnapshot = {
 };
 
 /** A learner action outside the canvas document. It holds a name only, never an email or text (ADR-0040). */
-export type TutorialEvent = "invite-sent" | "history-opened";
+export type TutorialEvent = "invite-sent" | "history-opened" | "chat-sent" | "voice-joined";
 
 /** What a check reads beside the snapshots (ADR-0040). */
 export type TutorialActivity = {
@@ -50,6 +50,7 @@ export type TutorialSection =
   | "Software Design"
   | "Technology"
   | "Collaboration"
+  | "Proximity"
   | "Wrap-up";
 
 /** One unit of the tutorial. A step with no check needs Next only. */
@@ -325,11 +326,38 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     check: (_current, _start, activity) => activity.events.includes("history-opened"),
   },
   {
+    id: "proximity",
+    section: "Proximity",
+    title: "Talk to the people nearby",
+    body:
+      "A large canvas can hold several small groups at once. Chat and voice reach only the people near you. " +
+      "Two people are near when the centres of their views lie within 1,000 canvas units. " +
+      "Pan towards a group to join its conversation.",
+  },
+  {
+    id: "chat-nearby",
+    section: "Proximity",
+    title: "Send a chat message",
+    body:
+      "Open Chat, type a message, and send it. " +
+      "People whose view is near the centre of yours see it. People far away do not.",
+    check: (_current, _start, activity) => activity.events.includes("chat-sent"),
+  },
+  {
+    id: "voice-nearby",
+    section: "Proximity",
+    title: "Join voice",
+    body:
+      "Open Voice and select Join voice. Your browser asks for the microphone. " +
+      "You hear and talk with the people near your view. Select Mute to stay quiet, and Leave voice when you finish.",
+    check: (_current, _start, activity) => activity.events.includes("voice-joined"),
+  },
+  {
     id: "finish",
     section: "Wrap-up",
     title: "Session complete",
     body:
       "The canvas now maps the process from events to aggregates, with its people, systems, hotspots, and technology. " +
-      "You can share it, see who is here, and read its history. A later section covers proximity chat and voice.",
+      "You can share it, see who is here, read its history, and chat or talk with the people near you.",
   },
 ];

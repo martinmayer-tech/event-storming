@@ -114,6 +114,9 @@ describe("req-002-chaotic-exploration-steps: the first section", () => {
       "share-canvas",
       "presence",
       "history",
+      "proximity",
+      "chat-nearby",
+      "voice-nearby",
       "finish",
     ]);
     expect(stepById("welcome").check).toBeUndefined();
@@ -224,6 +227,9 @@ describe("0000027 req-002-process-design-steps: later phases with sections", () 
       ["share-canvas", "Collaboration"],
       ["presence", "Collaboration"],
       ["history", "Collaboration"],
+      ["proximity", "Proximity"],
+      ["chat-nearby", "Proximity"],
+      ["voice-nearby", "Proximity"],
       ["finish", "Wrap-up"],
     ]);
   });
@@ -290,7 +296,7 @@ describe("0000027 req-003-technology-note-step: the note flag", () => {
 describe("0000028 req-001-collaboration-section: the activity input", () => {
   it("AC-1: four Collaboration steps sit before the finish", () => {
     const ids = TUTORIAL_STEPS.map((step) => step.id);
-    expect(ids.slice(-5)).toEqual(["collaboration", "share-canvas", "presence", "history", "finish"]);
+    expect(ids.slice(-8, -3)).toEqual(["collaboration", "share-canvas", "presence", "history", "proximity"]);
     expect(stepById("collaboration").check).toBeUndefined();
     for (const id of ["share-canvas", "presence", "history"]) {
       expect(stepById(id).section).toBe("Collaboration");
@@ -328,5 +334,34 @@ describe("0000028 collaboration step checks", () => {
   it("req-004-history-step AC-1: opening History completes the history step", () => {
     expect(check("history", { people: 1, events: ["invite-sent"] })).toBe(false);
     expect(check("history", { people: 1, events: ["history-opened"] })).toBe(true);
+  });
+});
+
+describe("0000029 proximity steps", () => {
+  const doc = new Y.Doc();
+  const snapshot = snapshotCanvas(doc);
+  const check = (id: string, activity: TutorialActivity) =>
+    isStepComplete(stepById(id), snapshot, snapshot, activity);
+
+  it("req-001-proximity-section AC-1: three Proximity steps sit before the finish", () => {
+    const ids = TUTORIAL_STEPS.map((step) => step.id);
+    expect(ids.slice(-4)).toEqual(["proximity", "chat-nearby", "voice-nearby", "finish"]);
+    expect(TUTORIAL_STEPS).toHaveLength(23);
+    expect(stepById("proximity").check).toBeUndefined();
+    expect(stepById("proximity").body).toContain("1,000 canvas units");
+  });
+
+  it("req-001-proximity-section AC-2: the finish names no later section", () => {
+    expect(stepById("finish").body).not.toMatch(/later section/i);
+  });
+
+  it("req-002-chat-step AC-1: a sent message completes the chat step", () => {
+    expect(check("chat-nearby", { people: 2, events: ["invite-sent", "history-opened"] })).toBe(false);
+    expect(check("chat-nearby", { people: 1, events: ["chat-sent"] })).toBe(true);
+  });
+
+  it("req-003-voice-step AC-1: joining voice completes the voice step", () => {
+    expect(check("voice-nearby", { people: 2, events: ["chat-sent"] })).toBe(false);
+    expect(check("voice-nearby", { people: 1, events: ["voice-joined"] })).toBe(true);
   });
 });
