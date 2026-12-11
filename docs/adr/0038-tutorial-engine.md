@@ -13,14 +13,14 @@ version: "0.17.0"
 
 ## Context
 
-The fourth goal asks for a tutorial inside the app. People learn by doing each step on a real canvas. Rows 24 to 26 add steps to the engine this row ships. The canvas root may hold only `phase` (ADR-0024). Local canvas copies live in IndexedDB per subject, and sign-out clears them (ADR-0017).
+The fourth goal asks for a tutorial inside the app. People learn by doing each step on a real canvas. Roadmap rows 0000027 to 0000029 add steps to the engine this row ships. The canvas root may hold only `phase` (ADR-0024). Local canvas copies live in IndexedDB per subject, and sign-out clears them (ADR-0017).
 
 ## Decision
 
 - canvas-web owns tutorial progress. The server and the Yjs document hold none.
-- A step is data: an id, a title, the instruction text, and a check. A check is a pure function over the current canvas snapshot and the snapshot at step start.
+- A step is data: an id, a title, the instruction text, and an optional check. A step with no check needs only **Next**. A check is a pure function over the current canvas snapshot and the snapshot at step start.
 - A canvas snapshot holds each sticky id, kind, and position, and the phase. It holds no sticky text.
-- Progress lives in localStorage under `event-storming:tutorial:{subject}:{canvasId}`. It holds the step index and the start snapshot.
+- Progress lives in localStorage under `event-storming:tutorial:{subject}:{canvasId}`. It holds a format version, the step index, and the start snapshot.
 - Sign-out removes every key that starts with `event-storming:tutorial:`.
 - A done step shows "Step complete" as text and enables **Next**. The engine never moves on by itself.
 - Work by any collaborator counts, because the checks read the shared canvas.

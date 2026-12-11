@@ -194,10 +194,11 @@ People near each other on the canvas talk by voice (ADR-0036).
 
 The tutorial teaches an EventStorming session by doing each step on a real canvas (ADR-0038).
 
-- Select **Tutorial** to open the panel. Each step names its task, and the panel reads "Step complete" once the canvas meets it.
+- Select **Tutorial** to open the panel. Each step names its task. When the canvas meets a checked step, the panel reads "Step complete".
 - The first section covers chaotic exploration: choose Big Picture, add domain events, and start the timeline.
-- A step counts only work done since the step began, so the tutorial works on a canvas that already holds stickies. Work by any collaborator counts.
-- **Next** moves on once a step is complete. **Skip step**, **Back**, and **Restart** move freely.
+- The event and timeline steps count only work done since the step began. The tutorial therefore works on a canvas that already holds stickies.
+- Work by any collaborator counts.
+- **Next** moves on once a step is complete. **Skip step** passes a step that is not complete. **Back** returns one step, and **Restart** returns to the first.
 - The browser keeps your step for each canvas, so a reload resumes it. Sign-out clears it.
 - A viewer reads the steps but needs a canvas they can edit to do them.
 
