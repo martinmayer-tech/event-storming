@@ -12,6 +12,8 @@ export type SnapshotSticky = {
   kind: StickyKind;
   x: number;
   y: number;
+  /** True when the sticky holds a technology note. The snapshot never holds the note (ADR-0039). */
+  note: boolean;
 };
 
 /** The phase and each sticky id, kind, and position at one moment. */
@@ -23,9 +25,18 @@ export type CanvasSnapshot = {
 /** Decides from the current snapshot and the start snapshot whether a step is complete. */
 export type StepCheck = (current: CanvasSnapshot, start: CanvasSnapshot) => boolean;
 
+/** The session part a step belongs to (ADR-0039). */
+export type TutorialSection =
+  | "Big Picture"
+  | "Process Modelling"
+  | "Software Design"
+  | "Technology"
+  | "Wrap-up";
+
 /** One unit of the tutorial. A step with no check needs Next only. */
 export type TutorialStep = {
   id: string;
+  section: TutorialSection;
   title: string;
   body: string;
   check?: StepCheck;
@@ -35,7 +46,13 @@ export type TutorialStep = {
 export function snapshotCanvas(doc: Y.Doc): CanvasSnapshot {
   return {
     phase: phaseOf(doc),
-    stickies: listStickies(doc).map(({ id, kind, x, y }) => ({ id, kind, x, y })),
+    stickies: listStickies(doc).map(({ id, kind, x, y, note }) => ({
+      id,
+      kind,
+      x,
+      y,
+      note: note !== undefined && note !== "",
+    })),
   };
 }
 
@@ -49,6 +66,23 @@ export function newStickiesOfKind(
   return current.stickies.filter((sticky) => sticky.kind === kind && !known.has(sticky.id)).length;
 }
 
+/** Counts the stickies of a kind in both snapshots that moved at least the distance. */
+export function movedStickies(
+  current: CanvasSnapshot,
+  start: CanvasSnapshot,
+  kind: StickyKind,
+  distance: number,
+): number {
+  const before = new Map(start.stickies.map((sticky) => [sticky.id, sticky]));
+  return current.stickies.filter((sticky) => {
+    const earlier = before.get(sticky.id);
+    if (sticky.kind !== kind || !earlier) {
+      return false;
+    }
+    return Math.hypot(sticky.x - earlier.x, sticky.y - earlier.y) >= distance;
+  }).length;
+}
+
 /** True when a sticky of the kind in both snapshots moved at least the distance. */
 export function movedSticky(
   current: CanvasSnapshot,
@@ -56,14 +90,13 @@ export function movedSticky(
   kind: StickyKind,
   distance: number,
 ): boolean {
-  const before = new Map(start.stickies.map((sticky) => [sticky.id, sticky]));
-  return current.stickies.some((sticky) => {
-    const earlier = before.get(sticky.id);
-    if (sticky.kind !== kind || !earlier) {
-      return false;
-    }
-    return Math.hypot(sticky.x - earlier.x, sticky.y - earlier.y) >= distance;
-  });
+  return movedStickies(current, start, kind, distance) > 0;
+}
+
+/** Counts the stickies with a note that had none, or did not exist, at the start. */
+export function notedStickies(current: CanvasSnapshot, start: CanvasSnapshot): number {
+  const notedBefore = new Set(start.stickies.filter((sticky) => sticky.note).map((sticky) => sticky.id));
+  return current.stickies.filter((sticky) => sticky.note && !notedBefore.has(sticky.id)).length;
 }
 
 /** Runs the step check. A step with no check is never complete on its own. */
@@ -84,6 +117,7 @@ const GROUP_NOTE = "Work by anyone on this canvas counts, so a group can do the 
 export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
     id: "welcome",
+    section: "Big Picture",
     title: "Welcome to EventStorming",
     body:
       "EventStorming maps how a business process works with sticky notes on a shared board. " +
@@ -92,6 +126,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   },
   {
     id: "big-picture",
+    section: "Big Picture",
     title: "Choose the Big Picture phase",
     body:
       "Set the Phase control to Big Picture. The sticky palette then offers the Big Picture kinds. " +
@@ -100,6 +135,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   },
   {
     id: "first-event",
+    section: "Big Picture",
     title: "Add your first domain event",
     body:
       "A domain event is something that happened in the business, written in the past tense, such as \"Order placed\". " +
@@ -109,6 +145,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   },
   {
     id: "chaotic-exploration",
+    section: "Big Picture",
     title: "Explore without discussion",
     body:
       "Add four more domain events. Do not sort or debate them yet. Duplicates are fine at this stage. " +
@@ -117,6 +154,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   },
   {
     id: "timeline",
+    section: "Big Picture",
     title: "Start the timeline",
     body:
       "Move a domain event to start a timeline that runs from left to right. " +
@@ -126,11 +164,115 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
       movedSticky(current, start, "domain-event", TIMELINE_MOVE_DISTANCE),
   },
   {
-    id: "finish",
-    title: "Chaotic exploration done",
+    id: "arrange-timeline",
+    section: "Big Picture",
+    title: "Enforce the timeline",
     body:
-      "The canvas now holds the first domain events of the process. " +
-      "Later sections enforce the timeline, mark hotspots, and add people and systems. " +
-      "They also cover sharing, presence, history, and proximity chat and voice.",
+      "Put the domain events in order from left to right, as they happen in time. " +
+      "Move at least two more domain events into place. Parallel flows can run in rows. " +
+      GROUP_NOTE,
+    check: (current, start) =>
+      movedStickies(current, start, "domain-event", TIMELINE_MOVE_DISTANCE) >= 2,
+  },
+  {
+    id: "people-and-systems",
+    section: "Big Picture",
+    title: "Add people and systems",
+    body:
+      "Add an actor for a person who takes part, such as \"Customer\". " +
+      "Add an external system the process depends on, such as \"Payment provider\". " +
+      GROUP_NOTE,
+    check: (current, start) =>
+      newStickiesOfKind(current, start, "actor") >= 1 &&
+      newStickiesOfKind(current, start, "external-system") >= 1,
+  },
+  {
+    id: "hotspots",
+    section: "Big Picture",
+    title: "Mark hotspots",
+    body:
+      "Add a hotspot where the group finds a problem, a question, or a disagreement. " +
+      "Walk the timeline aloud, or tell it backwards from the end, to find them. " +
+      "The Pain points panel lists every hotspot. " +
+      GROUP_NOTE,
+    check: (current, start) => newStickiesOfKind(current, start, "hotspot") >= 1,
+  },
+  {
+    id: "process-modelling",
+    section: "Process Modelling",
+    title: "Move to Process Modelling",
+    body:
+      "Process Modelling explains how each event happens. Set the Phase control to Process Modelling. " +
+      "The palette then offers commands, policies, and read models. " +
+      GROUP_NOTE,
+    check: (current) => current.phase === "process-modelling",
+  },
+  {
+    id: "commands",
+    section: "Process Modelling",
+    title: "Add a command",
+    body:
+      "A command is a decision or an action that causes an event, such as \"Place order\". " +
+      "Add a command before the event it causes. " +
+      GROUP_NOTE,
+    check: (current, start) => newStickiesOfKind(current, start, "command") >= 1,
+  },
+  {
+    id: "policies",
+    section: "Process Modelling",
+    title: "Add a policy",
+    body:
+      "A policy reacts to an event with a command: \"Whenever an order is placed, take payment\". " +
+      "Add a policy between an event and the command it triggers. " +
+      GROUP_NOTE,
+    check: (current, start) => newStickiesOfKind(current, start, "policy") >= 1,
+  },
+  {
+    id: "read-models",
+    section: "Process Modelling",
+    title: "Add a read model",
+    body:
+      "A read model is the information a person needs to make a decision, such as \"Basket summary\". " +
+      "Add a read model next to the command it supports. " +
+      GROUP_NOTE,
+    check: (current, start) => newStickiesOfKind(current, start, "read-model") >= 1,
+  },
+  {
+    id: "software-design",
+    section: "Software Design",
+    title: "Move to Software Design",
+    body:
+      "Software Design groups behaviour into aggregates. Set the Phase control to Software Design. " +
+      "The palette then offers every sticky kind. " +
+      GROUP_NOTE,
+    check: (current) => current.phase === "software-design",
+  },
+  {
+    id: "aggregates",
+    section: "Software Design",
+    title: "Add an aggregate",
+    body:
+      "An aggregate holds the rules that accept or refuse a command, such as \"Order\". " +
+      "Add an aggregate between a command and the events it produces. " +
+      GROUP_NOTE,
+    check: (current, start) => newStickiesOfKind(current, start, "aggregate") >= 1,
+  },
+  {
+    id: "technology-notes",
+    section: "Technology",
+    title: "Record the technology",
+    body:
+      "A technology note records how a part works, such as \"PostgreSQL 16\" or \"REST call to the bank\". " +
+      "Select Edit on a sticky, fill in the Technology note field, and save. " +
+      GROUP_NOTE,
+    check: (current, start) => notedStickies(current, start) >= 1,
+  },
+  {
+    id: "finish",
+    section: "Wrap-up",
+    title: "Session complete",
+    body:
+      "The canvas now maps the process from events to aggregates, with its people, systems, hotspots, and technology. " +
+      "Later sections cover sharing, presence, history, and proximity chat and voice.",
   },
 ];
