@@ -8,7 +8,7 @@
 |-----------|------|--------|-----------|-------------|
 | `board-model` | component-pack | active | yes, the canvas JSON format, version 2 | [purpose](../src/board-model/docs/purpose.md) |
 | `sync-server` | microservice | active | yes. PostgreSQL holds canvas documents, with the phase and notes, canvas access, agent tokens, and canvas history. History keeps at most 10,000 entries per canvas. Memory holds presence, chat (ADR-0035), the voice roster (ADR-0036), and a bounded history write queue. The sticky write routes accept bodies up to 8,192 bytes (ADR-0029). | [purpose](../src/sync-server/docs/purpose.md) |
-| `canvas-web` | microfrontend | active | yes, the local canvas copies in browser IndexedDB | [purpose](../src/canvas-web/docs/purpose.md) |
+| `canvas-web` | microfrontend | active | yes, the local canvas copies in browser IndexedDB and the tutorial progress in localStorage | [purpose](../src/canvas-web/docs/purpose.md) |
 | `e2e` | component-pack | active | yes, the performance baseline | [purpose](../src/e2e/docs/purpose.md) |
 | `agent-mcp` | component-pack | active | no | [purpose](../src/agent-mcp/docs/purpose.md) |
 
@@ -20,6 +20,6 @@ Each component keeps its manifest at `src/{component-id}/component.yml` and its 
 
 | Package | Kind | Covers |
 |---------|------|--------|
-| `src/e2e` | Playwright end-to-end suite | `sync-server` and `canvas-web` in signed-in browsers: sign-in, sharing, roles, edits, pan, zoom, JSON exchange, cut links, local copies, agent tokens, presence, history, chat, and voice. Another spec covers phases, pain points, and notes. Two specs check keyboard access and run axe-core through `@axe-core/playwright`. One spec adds an MCP agent. |
+| `src/e2e` | Playwright end-to-end suite | `sync-server` and `canvas-web` in signed-in browsers: sign-in, sharing, roles, edits, pan, zoom, JSON exchange, cut links, local copies, agent tokens, presence, history, chat, and voice. A tutorial spec follows every step. Another spec covers phases, pain points, and notes. Two specs check keyboard access and run axe-core through `@axe-core/playwright`. One spec adds an MCP agent. |
 | `src/e2e` | Performance suites | `pnpm perf:gpu` on a MacBook GPU. `pnpm perf:ci` checks the stored baseline and the 20-client 200 ms gate. In CI it also compares frame time with the base commit on the same runner (ADR-0027, ADR-0033). |
 | `src/agent-mcp` | Vitest suite | `agent-mcp` config, bin, setup page, change feed (ADR-0030), token renewal (ADR-0034), and tools, with presence, history, phase, and chat tools, against `sync-server` or a stub |

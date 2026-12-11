@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -14,6 +14,8 @@ Build an infinite canvas web application for real-time interaction between multi
 Next goal, set by the human on 2026-12-10: clear the full open backlog in `plan/backlog/`. That covers 0000015 (same-runner frame-time gate), 0000018 (bounded history writes), and 0000019 (sticky body cap for escaped JSON).
 
 Third goal, set by the human on 2026-12-11: clear the full open backlog again. That covers 0000021 (branch reset push), 0000022 (Performance gate time), 0000023 (MCP server token renewal), 0000024 (proximity text chat), and 0000025 (proximity voice). The proximity features come from the human's proximity chat whiteboard experiment.
+
+Fourth goal, set by the human on 2026-12-11: add an interactive tutorial inside the app. The tutorial teaches people how to run an EventStorming session on the board, following eventstorming.com. It also teaches the collaboration features: sharing, presence, history, proximity chat, and proximity voice. People learn by doing each step on a real canvas.
 
 ## Limits
 

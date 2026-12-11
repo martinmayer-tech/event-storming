@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. People and agents near each other on the canvas chat in text. A canvas follows the EventStorming phases, lists its hotspots as pain points, and holds technology notes on stickies. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. People and agents near each other on the canvas chat in text. A canvas follows the EventStorming phases, lists its hotspots as pain points, and holds technology notes on stickies. An interactive tutorial teaches a session by doing each step on the canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 
@@ -124,7 +124,7 @@ Every canvas action works without a mouse (ADR-0025).
 | "Canvas view" region | `0` | Reset the view, as "Reset view" does |
 | "Move" button, pressed | Arrow keys | Nudge the sticky by 10 canvas px. Hold Shift for 50 px. |
 | "Move" button, pressed | Enter or Escape | End move mode. Leaving the button ends it too. |
-| Share, History, Chat, Voice, or Pain points panel | Escape | Close the panel and return focus to its toggle |
+| Share, History, Chat, Voice, Tutorial, or Pain points panel | Escape | Close the panel and return focus to its toggle |
 | Sticky edit form | Escape | Cancel the edit, as "Cancel" does |
 
 - Tab to the "Canvas view" region first. The keys act only while it holds focus.
@@ -189,6 +189,18 @@ People near each other on the canvas talk by voice (ADR-0036).
 - Audio flows between browsers over WebRTC. The sync server relays only the set-up messages, and nobody records voice.
 - When no direct route exists, coturn relays the audio. The sync server gives each person a TURN credential that lasts 1 hour.
 - A canvas holds at most 50 people in voice. Agents cannot join voice.
+
+## Tutorial
+
+The tutorial teaches an EventStorming session by doing each step on a real canvas (ADR-0038).
+
+- Select **Tutorial** to open the panel. Each step names its task. When the canvas meets a checked step, the panel reads "Step complete".
+- The first section covers chaotic exploration: choose Big Picture, add domain events, and start the timeline.
+- The event and timeline steps count only work done since the step began. The tutorial therefore works on a canvas that already holds stickies.
+- Work by any collaborator counts.
+- **Next** moves on once a step is complete. **Skip step** passes a step that is not complete. **Back** returns one step, and **Restart** returns to the first.
+- The browser keeps your step for each canvas, so a reload resumes it. Sign-out clears it.
+- A viewer reads the steps but needs a canvas they can edit to do them.
 
 ## Agent API
 

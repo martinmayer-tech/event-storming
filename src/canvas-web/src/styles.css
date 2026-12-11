@@ -516,3 +516,50 @@ button {
   margin: 0 0 0.5rem;
   padding-left: 1.25rem;
 }
+
+/* Tutorial panel (0000026). The open panel takes its own row, as the history panel does. */
+.tutorial {
+  flex: 0 1 auto;
+}
+
+.tutorial:has(.tutorial-panel) {
+  flex-basis: 100%;
+}
+
+.tutorial-panel {
+  box-sizing: border-box;
+  max-width: min(40rem, 100%);
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #888;
+  background: #fff;
+}
+
+.tutorial-panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.tutorial-panel h3 {
+  margin: 0.25rem 0;
+  font-size: 1rem;
+}
+
+.tutorial-count {
+  margin: 0;
+  color: #444;
+}
+
+.tutorial-state {
+  font-weight: bold;
+}
+
+.tutorial-done {
+  color: #1b5e20;
+}
+
+.tutorial-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

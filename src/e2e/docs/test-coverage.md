@@ -45,6 +45,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/keyboard.spec.ts` | 2 | 0000011 REQ-005 and REQ-002 AC-3: an owner performs every canvas action by keyboard only. An invited viewer sees each change and gets no "Move" button. 50 nudges reach the viewer with a p95 below 200 ms. |
 | `src/e2e/tests/chat.spec.ts` | 1 | 0000024 REQ-002 and REQ-004: a message from one member reaches a near member and not a far one. An agent message over REST shows near its point. axe-core finds no serious or critical violation with the panel open. |
 | `src/e2e/tests/voice.spec.ts` | 1 | 0000025 REQ-004: Chromium runs with fake media. Two near members join voice and list each other within 10 s. A far member reads "Nobody nearby in voice". axe-core finds no serious or critical violation with the panel open. Mute sets `aria-pressed`, and leave returns the panel to **Join voice**. |
+| `src/e2e/tests/tutorial.spec.ts` | 1 | 0000026 REQ-003 AC-3: one member follows every tutorial step, each "Step complete" within 1 s. A second browser lists the five domain events. axe-core finds no serious or critical violation with the panel open. A reload resumes at the last step. |
 | Total | 34 | |
 
 ## Restart check (CI Compose job)

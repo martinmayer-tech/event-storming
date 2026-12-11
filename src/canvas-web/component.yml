@@ -1,11 +1,11 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000025-proximity-voice"
-version: "0.16.0"
+feature: "0000026-tutorial-engine"
+version: "0.17.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
-summary: "Signs a person in, then renders, pans, zooms, edits, and shares one canvas in the browser, shows its presence, history, and chat, and keeps editing through a lost link."
+summary: "Signs a person in, then renders, pans, zooms, edits, and shares one canvas in the browser, shows its presence, history, chat, and tutorial, and keeps editing through a lost link."
 systemContext: "The human client of the sync server."
 
 responsibilities:
@@ -35,6 +35,7 @@ responsibilities:
   - "Nudge a sticky by keyboard in Move mode, and read its new position in a polite live region (ADR-0025)"
   - "Move focus into the Share, History, and Pain points panels on open, and close each on Escape (ADR-0025)"
   - "Draw each sticky kind with its own outline, in the scene and the legend (ADR-0025)"
+  - "Show the Tutorial panel, check each step against the canvas, and keep progress in localStorage until sign-out (ADR-0038)"
 
 exceptions:
   - "Owning canonical canvas data"
@@ -128,7 +129,8 @@ data:
   dataContract: "src/canvas-web/docs/data-contract.md"
   tables:
     - "IndexedDB es-canvas:{subject}:{canvasId} (stores updates and custom)"
-  schemaVersion: "0.6.0"
+    - "localStorage event-storming:tutorial:{subject}:{canvasId}"
+  schemaVersion: "0.7.0"
   migrationPath: "src/canvas-web/docs/migrations/"
 
 scope:
@@ -149,6 +151,7 @@ scope:
     - "The Phase select, the phase-guided palette and legend, the Pain points panel, and technology notes (ADR-0024)"
     - "The Chat panel (ADR-0035)"
     - "The Voice panel and the WebRTC peer manager (ADR-0036)"
+    - "The Tutorial panel, its step engine, and saved progress (ADR-0038)"
     - "Keyboard pan and zoom, keyboard move, panel focus, and kind outlines (ADR-0025)"
   outOfScope:
     - "Shared or saved view, and a minimap (ADR-0008)"
@@ -181,10 +184,11 @@ risk:
     - "0000009 R-009: names and history excerpts from other people and agents render as text only"
     - "0000011 R-002: a held arrow key in Move mode sends one write per key repeat"
     - "0000011 R-005: the Move live region reads kind, text, and position, never the technology note"
+    - "0000026 R-001: another collaborator can complete a tutorial step before the learner acts"
 
 quality:
   testCoverage:
-    unit: 203
+    unit: 218
     integration: 4
     e2e: 28
   techDebt: []
@@ -225,6 +229,8 @@ quality:
     - "Q-34: the Move live region carries aria-live polite and no status role, so the connection line stays the only status"
     - "Q-35: StickyScene and CanvasPage each hold the 1.25 zoom step, because nine test files mock StickyScene"
     - "Q-36: a blur ends Move mode, so a click elsewhere stops the nudges"
+    - "Q-37: the Tutorial panel and Move mode share the one polite live region of the page"
+    - "Q-38: the tutorial checks run only while its panel is open"
 
 pipeline:
   templateVersion: "1.0.0"

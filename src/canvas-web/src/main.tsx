@@ -9,6 +9,7 @@ import { clearLocalCopies, createLocalStore, signOutInOrder, subjectFromToken } 
 import { createOidcClient } from "./oidcClient";
 import { apiBaseFromSyncUrl, createShareApi } from "./shareApi";
 import { openCanvas } from "./session";
+import { clearAllTutorialProgress, createTutorialProgress } from "./tutorialProgress";
 import { UserMenu } from "./UserMenu";
 import "./styles.css";
 
@@ -63,7 +64,11 @@ async function boot(): Promise<void> {
       await signOutInOrder({
         stopSession: () => session.destroy(),
         closeStore: async () => store?.close(),
-        clearCopies: () => clearLocalCopies(store ? [store.databaseName] : []),
+        clearCopies: async () => {
+          // Tutorial progress goes with the local copies (ADR-0038).
+          clearAllTutorialProgress();
+          await clearLocalCopies(store ? [store.databaseName] : []);
+        },
         leave: () => auth.signOut(),
       });
     },
@@ -98,6 +103,7 @@ async function boot(): Promise<void> {
         historyApi={historyApi}
         chatApi={chatApi}
         voiceApi={voiceApi}
+        tutorialProgress={subject ? createTutorialProgress(subject, canvasId) : undefined}
       />
     </StrictMode>,
   );

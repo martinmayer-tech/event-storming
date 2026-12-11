@@ -1,0 +1,114 @@
+// REQ-003 AC-3 of 0000026: two browsers on one canvas, one following the tutorial.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { signIn } from "../auth/signIn";
+
+/** NFR-002: a canvas change shows "Step complete" within this time. */
+const STEP_TIMEOUT = 1000;
+/** The time a change in one browser may take to show in the other. */
+const SYNC_TIMEOUT = 1000;
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
+
+function randomCanvasId(): string {
+  const letters = "abcdefghijklmnopqrstuvwxyz";
+  let suffix = "";
+  for (let i = 0; i < 10; i += 1) {
+    suffix += letters[Math.floor(Math.random() * letters.length)];
+  }
+  return `e2e-${suffix}`;
+}
+
+async function openCanvas(
+  browser: Browser,
+  canvasId: string,
+): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await signIn(page, "alice", `/c/${canvasId}`);
+  await expect(page.getByRole("status")).toHaveText("Connected");
+  return { context, page };
+}
+
+async function addDomainEvent(page: Page, text: string): Promise<void> {
+  await page.getByLabel("Sticky kind").selectOption({ label: "Domain event" });
+  await page.getByLabel("Sticky text").fill(text);
+  await page.getByRole("button", { name: "Add sticky" }).click();
+}
+
+async function blockingIssues(page: Page): Promise<string[]> {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  return results.violations
+    .filter((violation) => BLOCKING_IMPACTS.has(violation.impact ?? ""))
+    .map((violation) => `${violation.id} (${violation.impact}, ${violation.nodes.length} nodes)`);
+}
+
+function stickyLabels(page: Page): Locator {
+  return page.getByRole("list", { name: "Stickies" }).getByRole("listitem").locator(".sticky-label");
+}
+
+test.describe("0000026 tutorial in the browser", () => {
+  test("req-003-tutorial-panel AC-3: one browser follows every step while another sees the work", async ({
+    browser,
+  }) => {
+    const canvasId = randomCanvasId();
+    const learner = await openCanvas(browser, canvasId);
+    const peer = await openCanvas(browser, canvasId);
+    const page = learner.page;
+    const panel = page.getByRole("region", { name: "Tutorial" });
+
+    await page.getByRole("button", { name: "Tutorial" }).click();
+    await expect(panel).toContainText("Step 1 of 6");
+    expect(await blockingIssues(page)).toEqual([]);
+
+    await panel.getByRole("button", { name: "Start" }).click();
+    await expect(panel).toContainText("Step 2 of 6");
+    // A new canvas opens at Big Picture, so the phase step is complete at once.
+    await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+    await panel.getByRole("button", { name: "Next" }).click();
+
+    await expect(panel).toContainText("Step 3 of 6");
+    await expect(panel).toContainText("Not done yet");
+    await addDomainEvent(page, "Order placed");
+    await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+    expect(await blockingIssues(page)).toEqual([]);
+    await panel.getByRole("button", { name: "Next" }).click();
+
+    await expect(panel).toContainText("Step 4 of 6");
+    for (const text of ["Payment taken", "Order shipped", "Order delivered", "Invoice sent"]) {
+      await addDomainEvent(page, text);
+    }
+    await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+    await panel.getByRole("button", { name: "Next" }).click();
+
+    await expect(panel).toContainText("Step 5 of 6");
+    const move = page.getByRole("button", { name: "Move Domain event: Order placed", exact: true });
+    await move.click();
+    await move.press("Shift+ArrowRight");
+    await move.press("Enter");
+    await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+    await panel.getByRole("button", { name: "Next" }).click();
+
+    await expect(panel).toContainText("Step 6 of 6");
+    await panel.getByRole("button", { name: "Finish" }).click();
+    await expect(panel).toHaveCount(0);
+
+    await expect(stickyLabels(peer.page)).toHaveCount(5, { timeout: SYNC_TIMEOUT });
+    await expect(stickyLabels(peer.page)).toContainText([
+      "Domain event: Order placed",
+      "Domain event: Payment taken",
+      "Domain event: Order shipped",
+      "Domain event: Order delivered",
+      "Domain event: Invoice sent",
+    ]);
+
+    // A reload keeps the last step (REQ-004).
+    await page.reload();
+    await expect(page.getByRole("status")).toHaveText("Connected");
+    await page.getByRole("button", { name: "Tutorial" }).click();
+    await expect(panel).toContainText("Step 6 of 6");
+
+    await learner.context.close();
+    await peer.context.close();
+  });
+});
