@@ -73,3 +73,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: token-source (2026-12-11T03:44:39Z)
+- GREEN: token-source (2026-12-11T03:45:09Z)
+- Done: token-source (code, inline, none, 2026-12-11T03:45:09Z)
+- Tests run: REQ-001: src/agent-mcp/test/token-source.test.ts, config.test.ts (23 pass) (2026-12-11T03:45:09Z)
