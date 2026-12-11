@@ -22,8 +22,26 @@ export type CanvasSnapshot = {
   stickies: SnapshotSticky[];
 };
 
-/** Decides from the current snapshot and the start snapshot whether a step is complete. */
-export type StepCheck = (current: CanvasSnapshot, start: CanvasSnapshot) => boolean;
+/** A learner action outside the canvas document. It holds a name only, never an email or text (ADR-0040). */
+export type TutorialEvent = "invite-sent" | "history-opened";
+
+/** What a check reads beside the snapshots (ADR-0040). */
+export type TutorialActivity = {
+  /** The persons in the last presence push. Agents do not count. */
+  people: number;
+  /** The tutorial events since the step began, oldest first. */
+  events: readonly TutorialEvent[];
+};
+
+/** The activity of a page with no presence and no events. */
+export const NO_ACTIVITY: TutorialActivity = Object.freeze({ people: 0, events: Object.freeze([]) });
+
+/** Decides from the snapshots and the activity whether a step is complete. */
+export type StepCheck = (
+  current: CanvasSnapshot,
+  start: CanvasSnapshot,
+  activity: TutorialActivity,
+) => boolean;
 
 /** The session part a step belongs to (ADR-0039). */
 export type TutorialSection =
@@ -31,6 +49,7 @@ export type TutorialSection =
   | "Process Modelling"
   | "Software Design"
   | "Technology"
+  | "Collaboration"
   | "Wrap-up";
 
 /** One unit of the tutorial. A step with no check needs Next only. */
@@ -104,8 +123,9 @@ export function isStepComplete(
   step: TutorialStep,
   current: CanvasSnapshot,
   start: CanvasSnapshot,
+  activity: TutorialActivity = NO_ACTIVITY,
 ): boolean {
-  return step.check ? step.check(current, start) : false;
+  return step.check ? step.check(current, start, activity) : false;
 }
 
 /** The canvas units a domain event must move for the timeline step. */
@@ -268,11 +288,48 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     check: (current, start) => notedStickies(current, start) >= 1,
   },
   {
+    id: "collaboration",
+    section: "Collaboration",
+    title: "Work together",
+    body:
+      "EventStorming works best with everyone who knows the process in one session. " +
+      "Every change on this canvas reaches each person on it at once. " +
+      "The next steps share the canvas, show who is here, and read who changed what.",
+  },
+  {
+    id: "share-canvas",
+    section: "Collaboration",
+    title: "Share the canvas",
+    body:
+      "Open Share, type the email of a person, choose a role, and select Invite. " +
+      "An editor can change stickies, and a viewer can only look. " +
+      "Only the owner of the canvas can invite. If someone else owns it, skip this step.",
+    check: (_current, _start, activity) => activity.events.includes("invite-sent"),
+  },
+  {
+    id: "presence",
+    section: "Collaboration",
+    title: "See who is here",
+    body:
+      "Ask the person you invited to open this canvas. The list of people in the header shows each person on the canvas. " +
+      "To try it alone, sign in as another person in a private browser window.",
+    check: (_current, _start, activity) => activity.people >= 2,
+  },
+  {
+    id: "history",
+    section: "Collaboration",
+    title: "Read the history",
+    body:
+      "Open History. It lists each change with the person who made it and when, newest first. " +
+      "Use it to catch up after a break or to find who added a sticky.",
+    check: (_current, _start, activity) => activity.events.includes("history-opened"),
+  },
+  {
     id: "finish",
     section: "Wrap-up",
     title: "Session complete",
     body:
       "The canvas now maps the process from events to aggregates, with its people, systems, hotspots, and technology. " +
-      "Later sections cover sharing, presence, history, and proximity chat and voice.",
+      "You can share it, see who is here, and read its history. A later section covers proximity chat and voice.",
   },
 ];
