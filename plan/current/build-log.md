@@ -84,7 +84,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: token-docs (2026-12-11T03:46:38Z)
 - GREEN: token-docs (2026-12-11T03:48:53Z)
 - Done: token-docs (content, inline, none, 2026-12-11T03:48:53Z)
-- Tests run: full suite: 859 passed, 0 failed (2026-12-11T03:52:30Z) (2026-12-11T03:52:30Z)
+- Tests run: full suite: 859 passed, 0 failed (2026-12-11T03:52:30Z)
 - Complete: P2 (2026-12-11T03:52:30Z)
 
 ### P3: Validate and Accept
