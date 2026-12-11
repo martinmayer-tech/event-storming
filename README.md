@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. A canvas follows the EventStorming phases, lists its hotspots as pain points, and holds technology notes on stickies. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. People and agents near each other on the canvas chat in text. A canvas follows the EventStorming phases, lists its hotspots as pain points, and holds technology notes on stickies. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 
@@ -122,7 +122,7 @@ Every canvas action works without a mouse (ADR-0025).
 | "Canvas view" region | `0` | Reset the view, as "Reset view" does |
 | "Move" button, pressed | Arrow keys | Nudge the sticky by 10 canvas px. Hold Shift for 50 px. |
 | "Move" button, pressed | Enter or Escape | End move mode. Leaving the button ends it too. |
-| Share, History, or Pain points panel | Escape | Close the panel and return focus to its toggle |
+| Share, History, Chat, or Pain points panel | Escape | Close the panel and return focus to its toggle |
 | Sticky edit form | Escape | Cancel the edit, as "Cancel" does |
 
 - Tab to the "Canvas view" region first. The keys act only while it holds focus.
@@ -165,6 +165,17 @@ The canvas page shows who works on the canvas and what changed (ADR-0023).
 - The server records each add, edit, move, and delete of a sticky, from every writer. A move or a kind change counts as an edit. Edits by one actor to one sticky within 5 s merge into one entry.
 - PostgreSQL keeps the newest 10,000 entries of each canvas. The presence list lives in server memory and resets on restart.
 - Agents read the same data through `GET /presence` and `GET /history`, or the MCP tools `list_presence` and `get_history`.
+
+## Proximity chat
+
+People and agents near each other on the canvas chat in text (ADR-0035).
+
+- Select **Chat** to open the panel. Type a message and press Enter to send it. Shift+Enter adds a line break.
+- A message comes from the centre of your view. The panel shows the messages sent within 1,000 canvas units of your view centre.
+- Proximity only filters the panel. Every member of the canvas can read every message through the API.
+- A message holds 1 to 500 characters. Each person or agent may send 10 messages per 10 s.
+- The server keeps the latest 200 messages of each canvas for 24 hours, in memory. A server restart clears chat.
+- Agents send and read chat through `POST` and `GET /api/v1/canvases/{canvasId}/chat`, or the MCP tools `send_chat` and `read_chat`.
 
 ## Agent API
 

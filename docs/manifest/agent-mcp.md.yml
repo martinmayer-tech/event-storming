@@ -14,13 +14,14 @@ sections:
   - "MCP host config"
   - "Tools"
   - "Presence and history"
+  - "Chat"
   - "Phases"
   - "Errors"
   - "Change feed"
   - "Logs"
   - "Security"
 limits:
-  words: 2500
+  words: 2700
   list_items: 10
 owner: ravintio-implement
 update_when:

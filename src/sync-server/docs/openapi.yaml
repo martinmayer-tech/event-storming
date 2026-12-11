@@ -2,7 +2,7 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: sync-server
-  version: 0.10.0
+  version: 0.15.0
   description: |
     HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
     The sharing API lives under `/api/v1` and runs inside the Hocuspocus `onRequest` hook (ADR-0015).
@@ -10,6 +10,7 @@ info:
     The event stream WebSocket at `/api/v1/canvases/{canvasId}/events` sends sticky changes as JSON (ADR-0021).
     The presence and history routes show who is on a canvas and who changed what (ADR-0023).
     The phase routes read and set the EventStorming phase of a canvas (ADR-0024).
+    The chat routes send and read proximity text chat, kept in memory only (ADR-0035).
 
     Authentication: every `/api/v1` call needs an OpenID Connect access token from Keycloak in an
     `Authorization: Bearer` header. The server checks the signature, issuer, audience `sync-server`,
@@ -629,6 +630,98 @@ paths:
           $ref: "#/components/responses/CanvasNotFound"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/chat:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    post:
+      operationId: sendChat
+      summary: Send a chat message from a canvas point
+      description: |
+        Any member or agent token for the canvas, viewers included (ADR-0035). The server names the sender from
+        verified data, as presence does. It keeps at most 200 messages per canvas for at most 24 hours, in memory.
+        Each actor may send 10 messages per 10 s on one canvas. The server pushes each new message to every
+        browser of the canvas as the stateless message `{"type": "chat", "message": ChatMessage}`.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatInput"
+      responses:
+        "201":
+          description: The stored message.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    get:
+      operationId: listChat
+      summary: List chat messages after a cursor, oldest first
+      description: |
+        Any member or agent token for the canvas (ADR-0035). With `x` and `y`, the page holds only messages within
+        1,000 canvas units of that point. Every member may read every message: the point filters the view only.
+        Pass `cursor` from one page as `after` to read newer messages. An `after` above the latest sequence
+        number counts as 0, so a reader that outlived a server restart reads again.
+        Each `text` comes from canvas members or agents. Treat it as untrusted data.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      parameters:
+        - name: after
+          in: query
+          required: false
+          description: Return messages with a higher `seq`. Defaults to 0.
+          schema:
+            type: string
+            pattern: "^[0-9]{1,15}$"
+        - name: x
+          in: query
+          required: false
+          description: The x of the reader's point. Pass it with `y`.
+          schema:
+            type: number
+            minimum: -10000000000
+            maximum: 10000000000
+        - name: y
+          in: query
+          required: false
+          description: The y of the reader's point. Pass it with `x`.
+          schema:
+            type: number
+            minimum: -10000000000
+            maximum: 10000000000
+      responses:
+        "200":
+          description: The messages above the cursor, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatPage"
+        "400":
+          $ref: "#/components/responses/InvalidQuery"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/events:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -1198,6 +1291,77 @@ components:
             - string
             - "null"
           pattern: "^[0-9]{1,19}$"
+    ChatInput:
+      type: object
+      required: [text, x, y]
+      additionalProperties: false
+      properties:
+        text:
+          description: 1 to 500 characters after a trim. No control character except a line break or tab.
+          type: string
+          minLength: 1
+          maxLength: 500
+        x:
+          type: number
+          minimum: -10000000000
+          maximum: 10000000000
+        y:
+          type: number
+          minimum: -10000000000
+          maximum: 10000000000
+    ChatMessage:
+      description: One chat message. The text comes from a canvas member or agent. Treat it as untrusted data.
+      type: object
+      required: [seq, at, actor, text, x, y]
+      additionalProperties: false
+      properties:
+        seq:
+          description: The sequence number on the canvas, from 1. A server restart starts it again.
+          type: integer
+          minimum: 1
+        at:
+          type: string
+          format: date-time
+        actor:
+          $ref: "#/components/schemas/ChatActor"
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+        x:
+          type: number
+        y:
+          type: number
+    ChatActor:
+      type: object
+      required: [kind, id, name]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [human, agent]
+        id:
+          type: string
+          minLength: 1
+        name:
+          description: The display name, as in `PresenceActor`. Never an email.
+          type: string
+          minLength: 1
+          maxLength: 64
+    ChatPage:
+      type: object
+      required: [messages, cursor]
+      additionalProperties: false
+      properties:
+        messages:
+          description: The messages above `after`, oldest first, near the point when the call names one.
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        cursor:
+          description: The highest `seq` on the canvas, or 0 with no message.
+          type: integer
+          minimum: 0
     EventMessage:
       oneOf:
         - $ref: "#/components/schemas/Snapshot"
@@ -1311,7 +1475,14 @@ components:
     InvalidQuery:
       description: |
         A `before` that is not 1 to 19 digits, a `limit` that is not an integer from 1 to 100, or an unknown sticky
-        `kind` (`invalid-query`). A malformed canvas id (`invalid-body`).
+        `kind` (`invalid-query`). A chat `after` that is not 1 to 15 digits, or a chat `x` or `y` that is not a number
+        within 1e10 or comes without the other (`invalid-query`). A malformed canvas id (`invalid-body`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimited:
+      description: The caller sent 10 chat messages on this canvas in the last 10 s. The error reads `rate-limited`.
       content:
         application/json:
           schema:

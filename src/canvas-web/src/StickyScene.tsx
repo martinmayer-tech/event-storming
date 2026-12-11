@@ -25,6 +25,7 @@ import {
   DEFAULT_VIEWPORT,
   centreOn,
   panBy,
+  screenToWorld,
   visibleRect,
   zoomAt,
   type Viewport,
@@ -88,6 +89,8 @@ export type SceneControls = {
 export type SceneNavigation = SceneControls & {
   /** Centres the view on the centre of a drawn sticky at the current zoom. */
   centreOnSticky: (id: string) => void;
+  /** The canvas point at the centre of the canvas area, where chat sends from (ADR-0035). */
+  viewCentre: () => { x: number; y: number };
 };
 
 /**
@@ -443,6 +446,10 @@ function createControls(scene: Scene): SceneNavigation {
       };
       const { width, height } = scene.app.screen;
       setView(scene, centreOn(scene.view, centre, width, height));
+    },
+    viewCentre() {
+      const { width, height } = scene.app.screen;
+      return screenToWorld(scene.view, { x: width / 2, y: height / 2 });
     },
   };
 }

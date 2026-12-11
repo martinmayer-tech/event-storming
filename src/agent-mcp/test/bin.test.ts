@@ -18,6 +18,8 @@ const TOOL_NAMES = [
   "import_canvas",
   "list_presence",
   "list_stickies",
+  "read_chat",
+  "send_chat",
   "set_phase",
   "update_sticky",
 ];
@@ -47,7 +49,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 12 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 14 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");
@@ -111,7 +113,7 @@ describe("event-storming-mcp bin", () => {
     expect(occurrences(stderr, token)).toBe(0);
   });
 
-  it("REQ-004 AC-1: stdout holds only JSON-RPC lines and no token over all 12 tools", async () => {
+  it("REQ-004 AC-1: stdout holds only JSON-RPC lines and no token over all 14 tools", async () => {
     const canvas = h.fresh("bin-stdout");
     await h.claim(canvas);
     const sentinel = await h.issue(canvas, "editor");
@@ -143,7 +145,9 @@ describe("event-storming-mcp bin", () => {
       await call("get_history", { limit: 2 });
       await call("set_phase", { phase: "software-design" });
       await call("get_phase");
-      expect(results.map((result) => result.isError ?? false)).toEqual(new Array(12).fill(false));
+      await call("send_chat", { text: "Hello from the bin", x: 1, y: 2 });
+      await call("read_chat", { x: 0, y: 0 });
+      expect(results.map((result) => result.isError ?? false)).toEqual(new Array(14).fill(false));
     } finally {
       await client.close();
     }

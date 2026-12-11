@@ -40,6 +40,7 @@
 | [ADR-0032](adr/0032-branch-reset-race-fallback.md) | Branch reset race fallback | accepted |
 | [ADR-0033](adr/0033-shorter-performance-gate.md) | Shorter Performance gate | accepted |
 | [ADR-0034](adr/0034-mcp-token-renewal.md) | MCP token renewal | accepted |
+| [ADR-0035](adr/0035-proximity-text-chat.md) | Proximity text chat | accepted |
 
 ## Status key
 

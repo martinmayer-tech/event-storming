@@ -173,6 +173,19 @@ N counts stickies from 1. The count check runs before the sticky checks.
 - Effect: one transaction per batch of `IMPORT_BATCH_SIZE` (250) stickies, so each sync message stays under the 1 MiB server cap. It adds each sticky whose id the `stickies` map lacks, with its own id and `createdAt`. It skips each id the map holds and leaves that sticky unchanged. A repeat import adds 0.
 - Phase: when `data` names a phase, the first transaction sets it through `setPhase`. A file with no stickies still sets it. A file with no phase leaves the canvas phase unchanged.
 
+## Chat
+
+`src/chat.ts` holds the chat rules that `sync-server`, `canvas-web`, and `agent-mcp` share (ADR-0035).
+
+| Export | Contract |
+|--------|----------|
+| `CHAT_RADIUS` | 1,000 canvas units |
+| `MAX_CHAT_TEXT_LENGTH` | 500 code points |
+| `ChatPoint` | `{ x, y }` |
+| `normaliseChatText(text)` | Trims the text. Returns null for 0 or over 500 code points, or a control character other than a line feed or tab. |
+| `isChatPoint(x, y)` | True for finite numbers within 1e10 of zero |
+| `isNearChat(a, b, radius?)` | True when the distance is at most the radius, `CHAT_RADIUS` by default |
+
 ## Merge rules
 
 Yjs merges concurrent changes from any number of documents. Every copy that has received the same updates lists the same stickies. Delivery order does not matter. A state-vector exchange repairs dropped updates, and Yjs ignores duplicates (ADR-0018).

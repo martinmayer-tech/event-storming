@@ -31,7 +31,9 @@ version: "0.7.0"
 | `src/sync-server/test/history-wiring.test.ts` | 4 | 3 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/presence-history-api.test.ts` | 3 | Nothing |
 | `src/sync-server/test/phase-notes-api.test.ts` | 7 | Nothing. Each test runs on the memory store. |
-| Total | 266 | 62 need PostgreSQL |
+| `src/sync-server/test/chat-store.test.ts` | 5 | Nothing. A fake clock drives the store. |
+| `src/sync-server/test/chat-api.test.ts` | 4 | Nothing. Each test runs on the memory store. |
+| Total | 275 | 62 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -43,11 +45,11 @@ version: "0.7.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 53 |
-| Integration | 213 |
-| End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. |
+| Unit | 58 |
+| Integration | 217 |
+| End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. |
 
-The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases and the 15 history recorder cases.
+The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases and the 15 history recorder cases and the 5 chat store cases.
 
 ## Cases
 

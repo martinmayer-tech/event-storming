@@ -14,6 +14,7 @@ import {
 import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createCanvasApiHandler } from "./canvasApi";
+import { createChatStore, type ChatMessage } from "./chat";
 import { createEventStreams, scheduleExpiry } from "./events";
 import {
   createHistoryRecorder,
@@ -254,6 +255,14 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       }
     },
   });
+  /** Proximity chat in memory (ADR-0035). Each new message goes to each connection of the canvas. */
+  const chatStore = createChatStore();
+  const pushChat = (canvasId: string, message: ChatMessage) => {
+    const payload = JSON.stringify({ type: "chat", message });
+    for (const target of tracked) {
+      if (target.canvasId === canvasId) target.connection.sendStateless(payload);
+    }
+  };
   /** The detach function of each loaded document's history observer. */
   const detachHistory = new Map<string, () => void>();
 
@@ -324,6 +333,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       onCall: (canvasId, caller) => presence.touch(canvasId, presenceActorOf(caller)),
       listPresence: (canvasId) => presence.list(canvasId),
       historyStore,
+      chatStore,
+      onChat: pushChat,
       log,
     }),
     // The sharing API under /api (REQ-004, ADR-0015).

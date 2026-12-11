@@ -261,3 +261,4 @@ export function listStickies(doc: Y.Doc): Sticky[] {
 
 export * from "./canvasJson";
 export * from "./schema";
+export * from "./chat";
