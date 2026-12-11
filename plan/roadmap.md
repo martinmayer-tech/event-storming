@@ -36,7 +36,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 22 | 0000025-proximity-voice | Proximity voice | Collaborators near each other on the canvas talk by voice over WebRTC. | shipped | [#24](https://github.com/martinmayer-tech/event-storming/pull/24) |
 | 23 | 0000026-tutorial-engine | Tutorial engine and first steps | A tutorial panel opens on a real canvas, checks each step against the canvas state, and teaches the chaotic exploration of domain events. | shipped | [#26](https://github.com/martinmayer-tech/event-storming/pull/26) |
 | 24 | 0000027-tutorial-eventstorming | EventStorming session tutorial | The tutorial walks through the rest of an eventstorming.com session: timeline, hotspots, actors and systems, commands and policies, read models, aggregates, and tech notes. | shipped | [#27](https://github.com/martinmayer-tech/event-storming/pull/27) |
-| 25 | 0000028-tutorial-collaboration | Collaboration tutorial | The tutorial teaches sharing a canvas, the presence list, and the edit history by doing each step. | planned | - |
+| 25 | 0000028-tutorial-collaboration | Collaboration tutorial | The tutorial teaches sharing a canvas, the presence list, and the edit history by doing each step. | active | - |
 | 26 | 0000029-tutorial-proximity | Proximity chat and voice tutorial | The tutorial teaches proximity text chat and proximity voice by doing each step. | planned | - |
 
 ## Change log
@@ -98,3 +98,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-11T22:16:59Z: 0000026-tutorial-engine set to shipped (PR 26 squashed into main).
 - 2026-12-11T22:17:09Z: 0000027-tutorial-eventstorming set to active (first planned row).
 - 2026-12-11T22:36:27Z: 0000027-tutorial-eventstorming set to shipped (PR 27 squashed into main).
+- 2026-12-11T22:36:36Z: 0000028-tutorial-collaboration set to active (first planned row).
