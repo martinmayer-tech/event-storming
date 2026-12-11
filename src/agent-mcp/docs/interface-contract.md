@@ -2,7 +2,7 @@
 title: "Interface Contract: Agent MCP Server"
 summary: "The process, environment, MCP tool, phase tool, error, change feed, and log interfaces of the agent MCP server."
 status: "active"
-version: "0.13.1"
+version: "0.14.0"
 ---
 # Interface Contract - Agent MCP Server
 
@@ -28,6 +28,9 @@ version: "0.13.1"
 | `EVENT_STORMING_URL` | `http://localhost:1234` | An `https` URL, or an `http` URL to `localhost`, `127.0.0.1`, or `[::1]`. `parseConfig` drops trailing slashes. |
 | `EVENT_STORMING_CANVAS` | none, required | Matches `^[a-z0-9-]{1,64}$`. An empty value counts as missing. |
 | `EVENT_STORMING_TOKEN` | none, required | 1 to 8,192 visible ASCII characters, with no space. An empty value counts as missing. |
+| `EVENT_STORMING_OIDC_ISSUER` | none | Same rule as `EVENT_STORMING_URL`. All three renewal variables or none (ADR-0034). |
+| `EVENT_STORMING_OIDC_CLIENT_ID` | none | Matches `^[\w.-]{1,128}$`. |
+| `EVENT_STORMING_REFRESH_TOKEN` | none | Same rule as `EVENT_STORMING_TOKEN`. |
 
 A failure message reads `{variable} is missing` or `{variable} is invalid`. It never holds the value.
 
@@ -105,7 +108,7 @@ The MCP SDK checks each input against its schema before the tool runs. A bad inp
 | `gap` | True when the buffer dropped a `seq` above `after`, a reconnect happened at a `seq` at or above `after`, or `after` exceeds the highest `seq` |
 | Wait | Up to `waitMs`, capped at `MAX_WAIT_MS` = 30,000. The next event, access loss, or `close` ends the wait. Otherwise the wait lasts at least `waitMs` on the `performance.now()` clock (ADR-0030). |
 | Backoff | 1 s, doubling to 30 s. A good open resets it. |
-| Access loss | A 4401 close, or a refused upgrade with 401 `invalid-token`. The feed stops reconnecting. |
+| Access loss | A 4401 close, or a refused upgrade with 401 `invalid-token`. With renewal, the feed renews once and reconnects. Otherwise, or after a failed renewal, it stops reconnecting (ADR-0034). |
 
 ## Logs
 
@@ -121,6 +124,8 @@ Each stderr line holds `time`, `event`, and `canvas`.
 | `stream-retry` | `delayMs` |
 | `stream-refused` | `status`, `code` |
 | `access-lost` | `code` |
+| `token-renewed` | none |
+| `token-renewal-failed` | `status` |
 | `bad-message` | none |
 | `tool-error` | `tool`, `code`, and `status`. A `file-too-large` line holds no `status`. |
 

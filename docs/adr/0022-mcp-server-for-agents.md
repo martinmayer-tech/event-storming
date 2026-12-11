@@ -142,3 +142,10 @@ Canvas binding:
 **Feature:** 0000020-long-poll-early-wake
 
 Under ADR-0030, a `get_changes` wait with no event lasts at least `waitMs` on the `performance.now()` clock.
+
+## Revision
+
+**Date:** 2026-12-11
+**Feature:** 0000023-mcp-token-renewal
+
+ADR-0034 adds optional token renewal. With a refresh token, the process renews an OpenID Connect access token instead of losing access at expiry.
