@@ -38,6 +38,7 @@
 | [ADR-0030](adr/0030-long-poll-deadline.md) | Long poll deadline | accepted |
 | [ADR-0031](adr/0031-third-goal-roadmap-order.md) | Third goal roadmap order | accepted |
 | [ADR-0032](adr/0032-branch-reset-race-fallback.md) | Branch reset race fallback | accepted |
+| [ADR-0033](adr/0033-shorter-performance-gate.md) | Shorter Performance gate | proposed |
 
 ## Status key
 
