@@ -563,3 +563,11 @@ button {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+.tutorial-section {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000026-tutorial-engine"
-version: "0.17.0"
+feature: "0000027-tutorial-eventstorming"
+version: "0.18.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -35,7 +35,7 @@ responsibilities:
   - "Nudge a sticky by keyboard in Move mode, and read its new position in a polite live region (ADR-0025)"
   - "Move focus into the Share, History, and Pain points panels on open, and close each on Escape (ADR-0025)"
   - "Draw each sticky kind with its own outline, in the scene and the legend (ADR-0025)"
-  - "Show the Tutorial panel, check each step against the canvas, and keep progress in localStorage until sign-out (ADR-0038)"
+  - "Show the Tutorial panel, check each step of an EventStorming session against the canvas, and keep progress by step id in localStorage until sign-out (ADR-0038, ADR-0039)"
 
 exceptions:
   - "Owning canonical canvas data"
@@ -130,7 +130,7 @@ data:
   tables:
     - "IndexedDB es-canvas:{subject}:{canvasId} (stores updates and custom)"
     - "localStorage event-storming:tutorial:{subject}:{canvasId}"
-  schemaVersion: "0.7.0"
+  schemaVersion: "0.8.0"
   migrationPath: "src/canvas-web/docs/migrations/"
 
 scope:
@@ -188,7 +188,7 @@ risk:
 
 quality:
   testCoverage:
-    unit: 218
+    unit: 230
     integration: 4
     e2e: 28
   techDebt: []

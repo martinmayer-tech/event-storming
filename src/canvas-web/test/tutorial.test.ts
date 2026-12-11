@@ -4,7 +4,9 @@ import * as Y from "yjs";
 import {
   TUTORIAL_STEPS,
   isStepComplete,
+  movedStickies,
   movedSticky,
+  notedStickies,
   newStickiesOfKind,
   snapshotCanvas,
   type CanvasSnapshot,
@@ -27,6 +29,7 @@ function bigSnapshot(count: number): CanvasSnapshot {
       kind: "domain-event" as const,
       x: index,
       y: index,
+      note: false,
     })),
   };
 }
@@ -43,8 +46,8 @@ describe("req-001-tutorial-engine: canvas snapshots and checks", () => {
     expect(snapshot.phase).toBe("process-modelling");
     expect(snapshot.stickies).toEqual(
       expect.arrayContaining([
-        { id: event.id, kind: "domain-event", x: 10, y: 20 },
-        { id: actor.id, kind: "actor", x: 30, y: 40 },
+        { id: event.id, kind: "domain-event", x: 10, y: 20, note: false },
+        { id: actor.id, kind: "actor", x: 30, y: 40, note: false },
       ]),
     );
     expect(snapshot.stickies).toHaveLength(2);
@@ -95,6 +98,16 @@ describe("req-002-chaotic-exploration-steps: the first section", () => {
       "first-event",
       "chaotic-exploration",
       "timeline",
+      "arrange-timeline",
+      "people-and-systems",
+      "hotspots",
+      "process-modelling",
+      "commands",
+      "policies",
+      "read-models",
+      "software-design",
+      "aggregates",
+      "technology-notes",
       "finish",
     ]);
     expect(stepById("welcome").check).toBeUndefined();
@@ -142,5 +155,124 @@ describe("req-002-chaotic-exploration-steps: the first section", () => {
     expect(movedSticky(snapshotCanvas(doc), start, "domain-event", 50)).toBe(false);
     updateSticky(doc, event.id, { x: 50, y: 0 });
     expect(isStepComplete(timeline, snapshotCanvas(doc), start)).toBe(true);
+  });
+});
+
+describe("0000027 req-001-big-picture-steps: arrange, people and systems, hotspots", () => {
+  it("AC-1: arranging needs two domain events moved at least 50 units", () => {
+    const doc = new Y.Doc();
+    const events = [0, 1, 2].map((index) =>
+      addSticky(doc, { text: `Event ${index}`, kind: "domain-event", x: index * 300, y: 0 }),
+    );
+    const start = snapshotCanvas(doc);
+    const arrange = stepById("arrange-timeline");
+
+    updateSticky(doc, events[0]!.id, { x: 60, y: 0 });
+    expect(movedStickies(snapshotCanvas(doc), start, "domain-event", 50)).toBe(1);
+    expect(isStepComplete(arrange, snapshotCanvas(doc), start)).toBe(false);
+    updateSticky(doc, events[1]!.id, { x: 350, y: 0 });
+    expect(isStepComplete(arrange, snapshotCanvas(doc), start)).toBe(true);
+  });
+
+  it("AC-2: people and systems need a new actor and a new external system", () => {
+    const doc = new Y.Doc();
+    const start = snapshotCanvas(doc);
+    const step = stepById("people-and-systems");
+
+    addSticky(doc, { text: "Customer", kind: "actor", x: 0, y: 0 });
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    addSticky(doc, { text: "Payment provider", kind: "external-system", x: 0, y: 0 });
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
+  });
+
+  it("the hotspot step needs a new hotspot", () => {
+    const doc = new Y.Doc();
+    addSticky(doc, { text: "Old question", kind: "hotspot", x: 0, y: 0 });
+    const start = snapshotCanvas(doc);
+    const step = stepById("hotspots");
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    addSticky(doc, { text: "Who approves refunds?", kind: "hotspot", x: 0, y: 0 });
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
+  });
+});
+
+describe("0000027 req-002-process-design-steps: later phases with sections", () => {
+  it("AC-1: every step names its section", () => {
+    expect(TUTORIAL_STEPS.map((step) => [step.id, step.section])).toEqual([
+      ["welcome", "Big Picture"],
+      ["big-picture", "Big Picture"],
+      ["first-event", "Big Picture"],
+      ["chaotic-exploration", "Big Picture"],
+      ["timeline", "Big Picture"],
+      ["arrange-timeline", "Big Picture"],
+      ["people-and-systems", "Big Picture"],
+      ["hotspots", "Big Picture"],
+      ["process-modelling", "Process Modelling"],
+      ["commands", "Process Modelling"],
+      ["policies", "Process Modelling"],
+      ["read-models", "Process Modelling"],
+      ["software-design", "Software Design"],
+      ["aggregates", "Software Design"],
+      ["technology-notes", "Technology"],
+      ["finish", "Wrap-up"],
+    ]);
+  });
+
+  it("AC-2: each kind step passes only on its own kind", () => {
+    const cases = [
+      ["commands", "command"],
+      ["policies", "policy"],
+      ["read-models", "read-model"],
+      ["aggregates", "aggregate"],
+    ] as const;
+    for (const [id, kind] of cases) {
+      const doc = new Y.Doc();
+      const start = snapshotCanvas(doc);
+      const other = kind === "command" ? "policy" : "command";
+      addSticky(doc, { text: "Other", kind: other, x: 0, y: 0 });
+      expect(isStepComplete(stepById(id), snapshotCanvas(doc), start)).toBe(false);
+      addSticky(doc, { text: "Mine", kind, x: 0, y: 0 });
+      expect(isStepComplete(stepById(id), snapshotCanvas(doc), start)).toBe(true);
+    }
+  });
+
+  it("AC-3: phase steps read the canvas phase", () => {
+    const doc = new Y.Doc();
+    const start = snapshotCanvas(doc);
+    expect(isStepComplete(stepById("process-modelling"), snapshotCanvas(doc), start)).toBe(false);
+    setPhase(doc, "process-modelling");
+    expect(isStepComplete(stepById("process-modelling"), snapshotCanvas(doc), start)).toBe(true);
+    expect(isStepComplete(stepById("software-design"), snapshotCanvas(doc), start)).toBe(false);
+    setPhase(doc, "software-design");
+    expect(isStepComplete(stepById("software-design"), snapshotCanvas(doc), start)).toBe(true);
+  });
+});
+
+describe("0000027 req-003-technology-note-step: the note flag", () => {
+  it("AC-1: the snapshot flags a note and holds no note text", () => {
+    const doc = new Y.Doc();
+    const sticky = addSticky(doc, {
+      text: "Order placed",
+      kind: "domain-event",
+      x: 0,
+      y: 0,
+      note: "PostgreSQL 16 secret",
+    });
+    const snapshot = snapshotCanvas(doc);
+    expect(snapshot.stickies).toEqual([{ id: sticky.id, kind: "domain-event", x: 0, y: 0, note: true }]);
+    expect(JSON.stringify(snapshot)).not.toContain("secret");
+  });
+
+  it("AC-2: a sticky that gains a note completes the step", () => {
+    const doc = new Y.Doc();
+    addSticky(doc, { text: "Noted", kind: "domain-event", x: 0, y: 0, note: "Kafka" });
+    const plain = addSticky(doc, { text: "Plain", kind: "command", x: 0, y: 0 });
+    const start = snapshotCanvas(doc);
+    const step = stepById("technology-notes");
+
+    expect(notedStickies(snapshotCanvas(doc), start)).toBe(0);
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    updateSticky(doc, plain.id, { note: "REST over HTTPS" });
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
   });
 });
