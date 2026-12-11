@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -12,6 +12,8 @@ speed: "standard"
 Build an infinite canvas web application for real-time interaction between multiple users simultaneously. Collaborators can be human and/or digital agents. Each canvas is for the creation of a event-stormed map of a system. The map documents the way it works, the underlying technology and the pain points. Follow the guidance available at https://www.eventstorming.com/
 
 Next goal, set by the human on 2026-12-10: clear the full open backlog in `plan/backlog/`. That covers 0000015 (same-runner frame-time gate), 0000018 (bounded history writes), and 0000019 (sticky body cap for escaped JSON).
+
+Third goal, set by the human on 2026-12-11: clear the full open backlog again. That covers 0000021 (branch reset push), 0000022 (Performance gate time), 0000023 (MCP server token renewal), 0000024 (proximity text chat), and 0000025 (proximity voice). The proximity features come from the human's proximity chat whiteboard experiment.
 
 ## Limits
 

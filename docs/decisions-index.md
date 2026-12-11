@@ -36,6 +36,7 @@
 | [ADR-0028](adr/0028-bounded-history-writes.md) | Bounded history writes | accepted |
 | [ADR-0029](adr/0029-sticky-body-cap.md) | Sticky body cap | accepted |
 | [ADR-0030](adr/0030-long-poll-deadline.md) | Long poll deadline | accepted |
+| [ADR-0031](adr/0031-third-goal-roadmap-order.md) | Third goal roadmap order | accepted |
 
 ## Status key
 
