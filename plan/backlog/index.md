@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "5 backlog entries across 4 themes."
+summary: "4 backlog entries across 3 themes."
 ---
 # Backlog index
 
@@ -24,9 +24,3 @@ summary: "5 backlog entries across 4 themes."
 |----|-------|----------|--------|-------|
 | 0000024 | Proximity text chat | medium | open | 2026-12-11 |
 | 0000025 | Proximity voice | low | open | 2026-12-11 |
-
-## pack
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000021 | Branch reset push after merge | medium | open | 2026-12-11 |
