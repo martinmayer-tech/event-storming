@@ -100,3 +100,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Verification: AC-1 and AC-2 verified with 3 local perf:ci runs, including a forced base failure. AC-3 waits for the PR run (2026-12-11T03:36:14Z)
+- Docs edit pass: subagent, 1 cycle, 11 edits across ADR-0033, ADR-0009, ADR-0027 and 3 e2e docs, prose-check exit 0 (2026-12-11T03:37:15Z)

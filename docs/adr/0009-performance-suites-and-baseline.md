@@ -95,4 +95,4 @@ Sync latency on localhost is about 3 ms, with a spread of 17% per run. A 10% rel
 **Date:** 2026-12-11
 **Feature:** 0000022-performance-gate-time
 
-ADR-0033 keeps 9 sync rounds of 20 samples. With a base build, `frameTimeMs` takes the median of 5 head runs. Without one, it keeps 9.
+ADR-0033 keeps 9 sync rounds of 20 samples. With a base build, `frameTimeMs` takes the median of 5 head runs. Without one, it takes the median of 9.

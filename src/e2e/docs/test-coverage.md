@@ -54,7 +54,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | File | Tests | Covers |
 |------|-------|--------|
 | `src/e2e/perf/gpu.perf.ts` | 1 | `pnpm perf:gpu`: three phases and the report verdict |
-| `src/e2e/perf/ci.perf.ts` | 2 | `pnpm perf:ci`: 5 head and 5 base runs with a base build, or 9 head runs without one. Then 9 sync rounds, the gate, and the report (ADR-0033). REQ-003 AC-3 of 0000006: the 20-client p95 stays below 200 ms with 50 ms per hop. |
+| `src/e2e/perf/ci.perf.ts` | 2 | `pnpm perf:ci`: with a base build, it runs 5 head and 5 base scenarios in ABBA order. Without one, it runs 9 head scenarios. It then runs 9 sync rounds, checks the gate, and writes the report (ADR-0033). REQ-003 AC-3 of 0000006: the 20-client p95 stays below 200 ms with 50 ms per hop. |
 
 The performance suites check frame time against a threshold, so they have no separate unit tests for the frame figures. The report helpers have Vitest coverage.
 

@@ -55,4 +55,4 @@ ADR-0009 gates frame time against a value stored from one runner. Runner speed v
 **Date:** 2026-12-11
 **Feature:** 0000022-performance-gate-time
 
-ADR-0033 cuts the paired runs to 5 per side, in the same ABBA order. A failed base tops the head side up to 9 runs.
+ADR-0033 cuts the paired runs to 5 per side, in the same ABBA order. If a base run fails, the test adds head runs until the head side has 9.
