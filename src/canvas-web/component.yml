@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000027-tutorial-eventstorming"
-version: "0.18.0"
+feature: "0000028-tutorial-collaboration"
+version: "0.19.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -36,6 +36,7 @@ responsibilities:
   - "Move focus into the Share, History, and Pain points panels on open, and close each on Escape (ADR-0025)"
   - "Draw each sticky kind with its own outline, in the scene and the legend (ADR-0025)"
   - "Show the Tutorial panel, check each step of an EventStorming session against the canvas, and keep progress by step id in localStorage until sign-out (ADR-0038, ADR-0039)"
+  - "Teach sharing, presence, and history in the tutorial from page events and the person count, kept in memory only (ADR-0040)"
 
 exceptions:
   - "Owning canonical canvas data"
@@ -188,7 +189,7 @@ risk:
 
 quality:
   testCoverage:
-    unit: 230
+    unit: 243
     integration: 4
     e2e: 28
   techDebt: []
