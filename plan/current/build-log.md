@@ -49,3 +49,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): saved progress from 0000026 at finish maps to the finish step. A stored unknown step id loads as no progress. [source: agent] (2026-12-11T22:17:45Z)
 - Scope Lock (cross-session continuity): a reload resumes at the saved step id with its start snapshot. [source: agent] (2026-12-11T22:17:45Z)
 Scope Lock complete. All four scenario paths captured.
+- Scope Lock (happy path): a learner arranges the events and adds people, systems, and hotspots. They add commands, policies, read models, an aggregate, and a note. [source: agent] (2026-12-11T22:17:49Z)
