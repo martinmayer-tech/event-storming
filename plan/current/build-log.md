@@ -117,3 +117,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: cycle 1 of 3 by one subagent on the README and ADR-0041, with prose-check exit 0 (2026-12-11T23:10:38Z)
