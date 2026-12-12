@@ -71,6 +71,7 @@
 | [ADR-0063](adr/0063-canvas-file-round-trip.md) | Canvas file round trip | accepted |
 | [ADR-0064](adr/0064-sync-server-config-manifest.md) | Sync server configuration in its manifest | accepted |
 | [ADR-0065](adr/0065-event-stream-expiry-test.md) | Event stream expiry test | accepted |
+| [ADR-0066](adr/0066-stopped-session-status.md) | Stopped session status | proposed |
 
 ## Status key
 
