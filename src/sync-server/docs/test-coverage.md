@@ -40,7 +40,8 @@ version: "0.8.0"
 | `src/sync-server/test/tutorial-progress-store.test.ts` | 17 | PostgreSQL for the 1 table case. The rest need nothing. |
 | `src/sync-server/test/tutorial-progress-api.test.ts` | 5 | Nothing. Each test runs on the memory store. |
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
-| Total | 323 | 63 need PostgreSQL |
+| `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
+| Total | 327 | 63 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -52,7 +53,7 @@ version: "0.8.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 79 |
+| Unit | 83 |
 | Integration | 237 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
@@ -137,6 +138,8 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 | REQ-003 AC-3 (0000010) | integration | Export writes version 2 with the phase and notes, and import restores both |
 | REQ-004 events (0000010) | integration | A note-only `PATCH` sends `sticky.updated` with `changes: { note }` on the event stream. A cleared note sends `note: ""`. |
 | REQ-001 (0000019) | integration | A sticky with 500 text and 500 note characters, each escaped as `\uXXXX`, posts with 201 and patches with 200. A sticky body of 8,193 bytes gets `body-too-large`. A token body of 4,097 bytes also gets `body-too-large`. |
+| REQ-001 AC-1 (0000038) | unit | A failed progress `get` or `put`, or a failed history `page`, logs one `storage-error` line with the pg code and throws the same error |
+| REQ-001 AC-2 (0000038) | unit | That line holds only `event`, `canvasId`, and `code`, and never the subject, the record, or the message |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps
@@ -148,5 +151,5 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 - No test covers a key set that stays out of reach. The unit tests use a local key set only.
 - No test covers `api-error` or `auth-error`.
 - No test covers a slow event stream reader or a store failure on the canvas routes.
-- No test covers `history-push-failed`, or a store failure on `GET /history`.
+- No test covers `history-push-failed`. A store test covers a failed history page read, but no route test does.
 - No test covers a phase change on the event stream. The design defers phase events, so readers call `GET /phase`.

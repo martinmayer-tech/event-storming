@@ -39,10 +39,10 @@ flowchart LR
 | `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. The REST routes call the body parsers, the sticky operations, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. |
 | `e2e` | Compose files | file | Reads `docker-compose.yml` and the coturn override (ADR-0046) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
-| `sync-server` | PostgreSQL | network | Stores each canvas and applies migrations at start-up (ADR-0011) |
+| `sync-server` | PostgreSQL | network | Stores each canvas and applies migrations at start-up (ADR-0011, ADR-0052) |
 | `e2e` | `sync-server` | network | The seed, latency, and restart tests open a Hocuspocus provider |
 | `e2e` | `canvas-web` | process | Playwright starts and drives the built page. In CI it starts the base commit page on port 5181 (ADR-0027, ADR-0033). |
-| `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts a real server with `createSyncServer` and signs tokens through `sync-server/testing` |
+| `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts a server with `createSyncServer` and signs tokens through `sync-server/testing` |
 | `e2e` | `sync-server` | package, dev only | Latency tests start a server and sign tokens |
 | `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017). localStorage: full tutorial progress (ADR-0038, ADR-0050) |
 | Agent | `sync-server` | network | Calls REST routes, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
