@@ -31,7 +31,7 @@ version: "0.8.0"
 | `src/sync-server/test/history-wiring.test.ts` | 4 | 3 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/presence-history-api.test.ts` | 3 | Nothing |
 | `src/sync-server/test/phase-notes-api.test.ts` | 7 | Nothing. Each test runs on the memory store. |
-| `src/sync-server/test/chat-store.test.ts` | 5 | Nothing. A fake clock drives the store. |
+| `src/sync-server/test/chat-store.test.ts` | 10 | Nothing. A fake clock drives the store. |
 | `src/sync-server/test/chat-api.test.ts` | 4 | Nothing. Each test runs on the memory store. |
 | `src/sync-server/test/history-bounded.test.ts` | 5 | Nothing. A gated memory store holds each write. |
 | `src/sync-server/test/voice-roster.test.ts` | 5 | Nothing. A fake clock drives the roster. |
@@ -41,7 +41,7 @@ version: "0.8.0"
 | `src/sync-server/test/tutorial-progress-api.test.ts` | 5 | Nothing. Each test runs on the memory store. |
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
-| Total | 327 | 63 need PostgreSQL |
+| Total | 332 | 63 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -53,7 +53,7 @@ version: "0.8.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 83 |
+| Unit | 88 |
 | Integration | 237 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
@@ -140,6 +140,7 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 | REQ-001 (0000019) | integration | A sticky with 500 text and 500 note characters, each escaped as `\uXXXX`, posts with 201 and patches with 200. A sticky body of 8,193 bytes gets `body-too-large`. A token body of 4,097 bytes also gets `body-too-large`. |
 | REQ-001 AC-1 (0000038) | unit | A failed progress `get` or `put`, or a failed history `page`, logs one `storage-error` line with the pg code and throws the same error |
 | REQ-001 AC-2 (0000038) | unit | That line holds only `event`, `canvasId`, and `code`, and never the subject, the record, or the message |
+| REQ-001 (0000040) | unit | One sweep drops 1,000 expired canvases and keeps a live one. Idle senders leave memory, and the send limit holds. A cursor from a dropped canvas finds the next message (ADR-0054). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

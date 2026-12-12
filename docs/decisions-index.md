@@ -59,6 +59,8 @@
 | [ADR-0051](adr/0051-mcp-request-timeout.md) | MCP request timeout | accepted |
 | [ADR-0052](adr/0052-storage-error-codes.md) | Storage error codes | accepted |
 | [ADR-0053](adr/0053-chat-length-counter.md) | Chat length counter | accepted |
+| [ADR-0054](adr/0054-chat-store-pruning.md) | Chat store pruning | accepted |
+| [ADR-0055](adr/0055-decisions-index-word-limit.md) | Decisions index word limit | accepted |
 
 ## Status key
 

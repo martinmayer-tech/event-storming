@@ -4,6 +4,7 @@ import {
   CHAT_MAX_AGE_MS,
   CHAT_RATE_LIMIT,
   CHAT_RATE_WINDOW_MS,
+  CHAT_SWEEP_MS,
   MAX_CHAT_MESSAGES,
   createChatStore,
   type ChatActor,
@@ -102,5 +103,69 @@ describe("0000024 REQ-001 chat store (ADR-0035)", () => {
     const texts = store.list("c1", 0).messages.map((m) => m.text);
     expect(texts).not.toContain("flood");
     expect(texts).toHaveLength(12);
+  });
+});
+
+describe("0000040 REQ-001 chat store pruning (ADR-0054)", () => {
+  it("sweeps at most once a minute", () => {
+    expect(CHAT_SWEEP_MS).toBe(60_000);
+  });
+
+  it("AC-1: expired canvases leave the store after one sweep", () => {
+    const c = clock();
+    const store = createChatStore({ now: c.now });
+    for (let i = 0; i < 1000; i += 1) {
+      expect(store.add(`c${i}`, ANA, { text: "hi", x: 0, y: 0 }).ok).toBe(true);
+    }
+    expect(store.size().canvases).toBe(1000);
+    c.advance(CHAT_MAX_AGE_MS - 1);
+    store.list("c0", 0);
+    expect(store.size().canvases).toBe(1000);
+    c.advance(CHAT_SWEEP_MS);
+    // Any call sweeps every canvas, and the call itself makes no new entry.
+    // The cursor of an unknown canvas is the sequence floor, so it never goes back.
+    expect(store.list("other", 0)).toEqual({ messages: [], cursor: 1 });
+    expect(store.size().canvases).toBe(0);
+  });
+
+  it("AC-1: a canvas with a live message stays", () => {
+    const c = clock();
+    const store = createChatStore({ now: c.now });
+    store.add("old", ANA, { text: "old", x: 0, y: 0 });
+    c.advance(CHAT_MAX_AGE_MS - CHAT_SWEEP_MS);
+    store.add("new", ANA, { text: "new", x: 0, y: 0 });
+    c.advance(CHAT_SWEEP_MS * 2);
+    store.list("new", 0);
+    expect(store.size().canvases).toBe(1);
+    expect(store.list("new", 0).messages.map((m) => m.text)).toEqual(["new"]);
+  });
+
+  it("AC-2: idle senders leave the store, and the limit still holds", () => {
+    const c = clock();
+    const store = createChatStore({ now: c.now });
+    for (const canvasId of ["a", "b", "c"]) {
+      store.add(canvasId, ANA, { text: "x", x: 0, y: 0 });
+      store.add(canvasId, BOT, { text: "y", x: 0, y: 0 });
+    }
+    expect(store.size().senders).toBe(6);
+    c.advance(CHAT_RATE_WINDOW_MS);
+    expect(store.add("a", BEN, { text: "z", x: 0, y: 0 }).ok).toBe(true);
+    expect(store.size().senders).toBe(1);
+    for (let i = 0; i < CHAT_RATE_LIMIT - 1; i += 1) store.add("a", BEN, { text: `z${i}`, x: 0, y: 0 });
+    expect(store.add("a", BEN, { text: "flood", x: 0, y: 0 })).toEqual({ ok: false, error: "rate-limited" });
+  });
+
+  it("AC-3: a reader cursor finds new messages after its canvas drops", () => {
+    const c = clock();
+    const store = createChatStore({ now: c.now });
+    for (let i = 0; i < 5; i += 1) store.add("c1", ANA, { text: `m${i}`, x: 0, y: 0 });
+    const cursor = store.list("c1", 0).cursor;
+    expect(cursor).toBe(5);
+    c.advance(CHAT_MAX_AGE_MS + CHAT_SWEEP_MS);
+    store.list("c2", 0);
+    expect(store.size().canvases).toBe(0);
+    const next = store.add("c1", BEN, { text: "back", x: 0, y: 0 });
+    expect(next.ok && next.message.seq).toBeGreaterThan(cursor);
+    expect(store.list("c1", cursor).messages.map((m) => m.text)).toEqual(["back"]);
   });
 });
