@@ -96,12 +96,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:42:24Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:45:23Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `179` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -109,3 +109,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Verify: real sync server restart in a browser. Old code kept 3 stale rows and dropped the new message. New code showed the new message alone. (2026-12-12T10:43:34Z)
 - Docs edit pass: 1 subagent, 5 edits in 4 docs, 1 cycle, prose-check exit 0 (2026-12-12T10:44:51Z)
 - Playwright: 40 passed (2026-12-12T10:45:23Z)
+- Complete: P3 (2026-12-12T10:45:23Z)
