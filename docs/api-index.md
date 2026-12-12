@@ -26,7 +26,7 @@
 | PUT | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Sets the phase | any token, editor |
 | WebSocket | `/api/v1/canvases/{canvasId}/events` | `sync-server` | Streams sticky changes | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists people on the canvas | any token, any role |
-| GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads a history page (ADR-0028, ADR-0052, ADR-0081) | any token, any role |
+| GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads history pages (ADR-0028, ADR-0052, ADR-0081, ADR-0088) | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/voice/ice-servers` | `sync-server` | Gets voice ICE servers | OIDC token, any role |

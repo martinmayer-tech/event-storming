@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000071-offline-diff-sync"
-version: "0.18.10"
+feature: "0000072-history-delete-merge"
+version: "0.18.11"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -170,7 +170,7 @@ contract:
       description: "One upsert of the full Yjs state per canvas. It runs 500 ms after the last change, when the last client leaves, and on shutdown. It runs at most 2,000 ms after the first unsaved change."
     - name: "canvas_history rows"
       type: "event"
-      description: "One row per sticky change with actor, action, sticky id, kind, and an 80-character excerpt. Updates by one actor to one sticky within 5 s merge. Each insert deletes rows past the newest 10,000 of the canvas."
+      description: "One row per sticky change with actor, action, sticky id, kind, and an 80-character excerpt. Updates by one actor to one sticky within 5 s merge, never into a delete. Each insert deletes rows past the newest 10,000 of the canvas."
   consumedBy: []
   consumes:
     - "board-model"

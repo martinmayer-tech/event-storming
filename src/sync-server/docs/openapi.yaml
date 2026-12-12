@@ -1344,7 +1344,7 @@ components:
           items:
             $ref: "#/components/schemas/PresenceActor"
     HistoryEntry:
-      description: One change to one sticky. An update within 5 s of the same actor's latest entry for that sticky merges into it.
+      description: One change to one sticky. An update within 5 s of the same actor's latest entry for that sticky merges into it. That entry must be an add or an update.
       type: object
       required: [id, at, actor, action, stickyId, stickyKind, excerpt]
       additionalProperties: false

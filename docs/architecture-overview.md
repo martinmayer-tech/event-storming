@@ -40,7 +40,7 @@ flowchart LR
 - Agents call REST, read a JSON event stream, or join through Yjs (ADR-0021).
 - Each canvas's MCP host runs `agent-mcp`, which calls REST and renews tokens (ADR-0022, ADR-0034, ADR-0048, ADR-0051, ADR-0074).
 - The sync server checks updates against the schema (ADR-0020).
-- The sync server records changes in `canvas_history` (ADR-0023, ADR-0028, ADR-0081).
+- The sync server records changes in `canvas_history` (ADR-0023, ADR-0028, ADR-0081, ADR-0088).
 - Voice audio flows between browsers over WebRTC, and the tutorial reads its stats (ADR-0036, ADR-0043).
 
 ## Access Control

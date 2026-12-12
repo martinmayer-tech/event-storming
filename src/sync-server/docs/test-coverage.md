@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.18.10"
+version: "0.18.11"
 ---
 # Test Coverage - Sync Server
 
@@ -26,7 +26,7 @@ version: "0.18.10"
 | `src/sync-server/test/canvas-api.test.ts` | 22 | 21 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/events.test.ts` | 19 | Nothing. Each test opens streams with `ws`. |
 | `src/sync-server/test/presence.test.ts` | 16 | Nothing. 9 test the registry and the names with fake timers. 7 start a server. |
-| `src/sync-server/test/history.test.ts` | 16 | Nothing. The recorder runs on Yjs documents and the memory store. |
+| `src/sync-server/test/history.test.ts` | 17 | Nothing. The recorder runs on Yjs documents and the memory store. |
 | `src/sync-server/test/history-store.test.ts` | 5 | PostgreSQL |
 | `src/sync-server/test/history-wiring.test.ts` | 4 | 3 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/presence-history-api.test.ts` | 3 | Nothing |
@@ -42,7 +42,7 @@ version: "0.18.10"
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
-| Total | 354 | 68 need PostgreSQL |
+| Total | 355 | 68 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -54,11 +54,11 @@ version: "0.18.10"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 95 |
+| Unit | 96 |
 | Integration | 259 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 13 token verifier cases, the 17 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 16 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
+The unit cases are the 13 token verifier cases, the 17 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 17 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -154,6 +154,7 @@ The unit cases are the 13 token verifier cases, the 17 memory store cases, `isVa
 | REQ-002 (0000069) | unit, integration | `test/access.test.ts`: a verified connect fills an empty member email on both stores. An unverified or over-long email leaves it alone (ADR-0085). |
 | REQ-001 (0000070) | integration | `test/agent-tokens.test.ts`: both stores refuse names of spaces, zero-width, filler, or combining characters, and issue Latin, CJK, Arabic, and emoji names. `test/agent-api.test.ts`: the route answers 400 `invalid-body` (ADR-0086). |
 | REQ-001 (0000071) | integration | `test/import-sync.test.ts`: an offline import of 3,000 stickies syncs on reconnect with no 1009 close. A raw frame of 16 MiB plus one byte closes with 1009 (ADR-0087). |
+| REQ-001 (0000072) | unit | `test/history.test.ts`: after another actor restores a deleted sticky, the deleter's edit gets its own `update`. The delete keeps its excerpt and time (ADR-0088). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps
