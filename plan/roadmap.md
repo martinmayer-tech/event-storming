@@ -46,7 +46,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 32 | 0000035-tutorial-progress-rate-limit | Tutorial progress rate limit | The progress route answers 429 past a per-person rate, so one member cannot flood the database. | shipped | [#37](https://github.com/martinmayer-tech/event-storming/pull/37) |
 | 33 | 0000036-tutorial-progress-snapshot-size | Progress on large canvases | The progress record stays under the body cap on canvases of 10,000 stickies, so progress syncs on any board. | shipped | [#38](https://github.com/martinmayer-tech/event-storming/pull/38) |
 | 34 | 0000037-mcp-request-timeout | MCP request timeout | Each MCP call to the sync server ends within a set time, so a stalled server never blocks an agent tool call. | shipped | [#39](https://github.com/martinmayer-tech/event-storming/pull/39) |
-| 35 | 0000038-storage-error-codes | Storage error codes | History and tutorial routes log a storage error code on a database failure, so operators can diagnose a 500. | active | - |
+| 35 | 0000038-storage-error-codes | Storage error codes | History and tutorial routes log a storage error code on a database failure, so operators can diagnose a 500. | shipped | [#40](https://github.com/martinmayer-tech/event-storming/pull/40) |
 | 36 | 0000039-chat-length-counter | Chat length counter | The chat field stops at 500 characters and shows the characters left, so people learn the limit before they send. | planned | - |
 | 37 | 0000040-chat-store-pruning | Chat store pruning | The chat store drops empty canvases and stale send records, so server memory stays bounded. | planned | - |
 | 38 | 0000041-undo-sticky-delete | Undo sticky delete | A person can undo their own sticky delete, so a misclick never loses a collaborator's work. | planned | - |
@@ -134,3 +134,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T03:42:41Z: 0000037-mcp-request-timeout set to active (first planned row).
 - 2026-12-12T03:59:55Z: 0000037-mcp-request-timeout set to shipped (PR 39 squashed into main).
 - 2026-12-12T04:00:03Z: 0000038-storage-error-codes set to active (first planned row).
+- 2026-12-12T04:16:28Z: 0000038-storage-error-codes set to shipped (PR 40 squashed into main).

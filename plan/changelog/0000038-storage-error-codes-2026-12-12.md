@@ -2,7 +2,7 @@
 
 **Feature:** Storage error codes for progress and history
 **Version:** 0.24.0 (sync-server 0.18.1)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#40](https://github.com/martinmayer-tech/event-storming/pull/40). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
