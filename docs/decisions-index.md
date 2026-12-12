@@ -62,7 +62,7 @@
 | [ADR-0054](adr/0054-chat-store-pruning.md) | Chat store pruning | accepted |
 | [ADR-0055](adr/0055-decisions-index-word-limit.md) | Decisions index word limit | accepted |
 | [ADR-0056](adr/0056-undo-sticky-delete.md) | Undo sticky delete | accepted |
-| [ADR-0057](adr/0057-coturn-empty-config-file.md) | coturn starts from an empty configuration file | proposed |
+| [ADR-0057](adr/0057-coturn-empty-config-file.md) | coturn starts from an empty configuration file | accepted |
 
 ## Status key
 

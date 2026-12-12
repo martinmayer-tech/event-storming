@@ -1,7 +1,7 @@
 ---
 title: "ADR 0057: coturn starts from an empty configuration file"
 summary: "Both Compose files start coturn with -c /dev/null in place of -n, so its log holds no empty argument error and no missing-file warning."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.24.1"
 ---
