@@ -25,8 +25,8 @@ The Share panel reloads its lists only after a change succeeds (ADR-0061, ADR-00
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Reload only on a 404 or 409 | Fewer requests | A 403 or 5xx can also follow a stale list | The status list would drift from the server |
-| Drop the row on a 404 | No request | Hides the new member that took the invite | The panel would still show a wrong list |
+| Reload only on a 404 or 409 | Fewer requests | A 403 or 5xx can also follow a stale list | A stale list would stay after those refusals |
+| Drop the row on a 404 | No request | Misses the new member who took the invite | The panel would still show a wrong list |
 
 ## Consequences
 
