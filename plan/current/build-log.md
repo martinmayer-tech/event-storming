@@ -26,12 +26,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T09:35:42Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T09:36:12Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `30` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000057/baseline.txt (2026-12-12T09:36:12Z)
+- Track: light (auth and session changes in canvas-web) (2026-12-12T09:36:12Z)
+- Backlog: empty, nothing to pull in (2026-12-12T09:36:12Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000056 (2026-12-12T09:36:12Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: a renewal that fails for a network reason keeps the canvas and retries. A refused renewal still asks for a reload. [source: agent, ADR-0016] (2026-12-12T09:36:12Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: session tests drive failures with fake timers, and a browser check blocks the provider during a renewal. [source: agent] (2026-12-12T09:36:12Z)
+- P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.12, a fix in shipped code. The product follows to 0.24.12. [source: p0-start-version-bump] (2026-12-12T09:36:12Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T09:36:12Z)
+- Design confirmed: agent (2026-12-12T09:36:12Z)
+- Run speed: standard (2026-12-12T09:36:12Z)
+- Complete: P0 (2026-12-12T09:36:12Z)
