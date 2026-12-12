@@ -1,7 +1,7 @@
 ---
 title: "ADR 0076: Chat reset after a restart"
 summary: "The Chat panel spots a sync server restart from the messages it reads, and replaces its rows."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.15"
 ---
