@@ -26,11 +26,35 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T18:14:27Z` |
+| End | `2026-12-12T18:15:09Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `42` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Backlog: empty, nothing to pull in (2026-12-12T18:15:08Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000072 (2026-12-12T18:15:08Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: a refused change reloads the list, then shows the refusal. [source: agent, roadmap row 0000073] (2026-12-12T18:15:08Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: panel tests, then a jsdom probe and a browser run. [source: agent] (2026-12-12T18:15:08Z)
+- P0 exchange (version): Q: version bump? / A: patch on canvas-web. The product follows to 0.24.28. [source: p0-start-version-bump] (2026-12-12T18:15:08Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T18:15:08Z)
+- Design confirmed: agent (2026-12-12T18:15:08Z)
+- Run speed: standard (2026-12-12T18:15:09Z)
+- Complete: P0 (2026-12-12T18:15:09Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T18:15:09Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
