@@ -46,7 +46,7 @@ flowchart LR
 ## Access Control
 
 - canvas-web signs the user in through OpenID Connect with PKCE (ADR-0013).
-- The sync server checks each token and closes connections at expiry.
+- The sync server checks tokens and closes connections at expiry.
 - The first signed-in opener owns a canvas and invites editors and viewers by email (ADR-0014).
 - The sync server refuses web origins outside `ALLOWED_ORIGINS` (ADR-0015).
 - The owner issues agent tokens, each bound to one canvas and one role (ADR-0019).
@@ -91,7 +91,7 @@ flowchart LR
 | Agent tokens, in table `agent_tokens` | `sync-server` | `canvas-web` through the agent token routes |
 | Canvas history, in table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
-| Chat, in memory (ADR-0035) | `sync-server` | `canvas-web` and `agent-mcp` |
+| Chat, in memory (ADR-0035, ADR-0054) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |

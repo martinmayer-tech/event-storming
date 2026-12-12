@@ -92,13 +92,14 @@ Each test goes RED before its code goes GREEN.
 ### U2 - Living docs
 
 - The sync-server manifest, interface contract, and coverage, and the overview and API docs.
+- Deviation: the decisions index passed its 400-word limit. ADR-0055 raises the limit to 800.
 
 ## Concurrency plan
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | `src/sync-server/src/chat.ts`, `src/sync-server/test/chat-store.test.ts` | 1 | U2 describes U1 | none |
-| U2 | U1 | `src/sync-server/component.yml`, `src/sync-server/docs/interface-contract.md`, `src/sync-server/docs/test-coverage.md`, `docs/decisions-index.md`, `docs/component-registry.md`, `docs/dependency-graph.md`, `docs/architecture-overview.md`, `docs/api-index.md`, `docs/agent-api.md` (living docs unit) | 2 | Needs U1 | none |
+| U2 | U1 | `src/sync-server/component.yml`, `src/sync-server/docs/interface-contract.md`, `src/sync-server/docs/test-coverage.md`, `docs/decisions-index.md`, `docs/component-registry.md`, `docs/dependency-graph.md`, `docs/architecture-overview.md`, `docs/api-index.md`, `docs/agent-api.md`, `docs/manifest/decisions-index.md.yml`, `docs/adr/0055-decisions-index-word-limit.md` (living docs unit) | 2 | Needs U1 | none |
 
 - `pnpm-lock.yaml`: no unit changes it.
 

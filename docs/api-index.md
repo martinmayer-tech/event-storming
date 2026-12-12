@@ -28,7 +28,7 @@
 | GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists who is on the canvas | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads a history page (ADR-0028, ADR-0052) | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035) | any token, any role |
-| GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat | any token, any role |
+| GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/voice/ice-servers` | `sync-server` | Gets voice ICE servers | OIDC token, any role |
 | GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Own tutorial progress, 20 writes per 10 s (ADR-0049) | OIDC token, any role |
 

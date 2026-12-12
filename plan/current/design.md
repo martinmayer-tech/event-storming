@@ -42,7 +42,7 @@
 - product.yml
 
 ## Scope
-- In: the sweep, the shared limiter, the sequence floor, and docs
+- In: the sweep, the shared limiter, the sequence floor, and docs. The run also raises the decisions index word limit (ADR-0055).
 - Out: a timer that sweeps an idle server, and a change to the caps
 - Deferred: none
 

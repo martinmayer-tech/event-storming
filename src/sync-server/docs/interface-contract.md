@@ -266,6 +266,8 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 - `GET /chat` answers `{"messages": [...], "cursor"}`, oldest first, above `after`. `after` takes 1 to 15 digits.
 - `x` and `y` come together. With them, the route keeps the messages within `CHAT_RADIUS` (1,000 canvas units). One alone gets 400 `invalid-query`.
 - The store keeps at most 200 messages and 24 hours per canvas. A restart clears it.
+- At most once a minute, a chat call sweeps every canvas. A canvas with no message left leaves memory, and so does a sender idle for 10 s (ADR-0054).
+- A dropped canvas keeps its cursor. `GET /chat` answers the highest dropped `cursor`, and the next message gets a higher `seq`.
 - Chat never enters the canvas document, the history, the event stream, or a log line.
 
 ## Voice
