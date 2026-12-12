@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T01:15:05Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T01:16:15Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `70` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -52,3 +52,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 Scope Lock complete. All four scenario paths captured.
 - Design confirmed: agent (2026-12-12T01:16:11Z)
 - Run speed: standard (2026-12-12T01:16:11Z)
+- Complete: P0 (2026-12-12T01:16:15Z)
