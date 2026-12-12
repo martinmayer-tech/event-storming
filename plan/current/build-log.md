@@ -49,7 +49,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (version): Q: version bump? / A: minor, 0.23.0. The server gains routes and a table, and no stored format breaks. [source: p0-start-version-bump] (2026-12-12T01:39:37Z)
 - Scope Lock (happy path): the learner reaches the history step in one browser, then opens the canvas in another browser. The panel shows the history step. [source: agent]
 - Scope Lock (first-run path): a person with no record on the server and none in the browser starts at the welcome step, as today. [source: agent]
-- Scope Lock (error path): a failed or slow server call leaves the browser copy in charge. A record over the size cap gets 400, and the browser keeps it locally. [source: agent]
+- Scope Lock (error path): a failed or slow server call leaves the browser copy in charge. A record over the size cap gets 413, and the browser keeps it locally. [source: agent]
 - Scope Lock (cross-session continuity): a new browser or a sign-out and sign-in restores the step, its actions, and the heard state from the server. [source: agent]
 Scope Lock complete. All four scenario paths captured.
 - Design confirmed: agent (2026-12-12T01:40:17Z)
