@@ -2,7 +2,7 @@
 title: "Interface Contract: Canvas Web"
 summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
-version: "0.8.0"
+version: "0.24.22"
 ---
 # Interface Contract - Canvas Web
 
@@ -76,7 +76,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Zoom level | `output`, role `note`, label "Zoom level" | The scale as a rounded percentage, such as "100%". The role keeps the readout out of the `status` role. |
 | List | role `list`, label "Stickies" | One item per sticky, in `listStickies` order. Each item holds a label that reads "{kind name}: {text}", such as "Command: Place order". A sticky with a note adds "Technology note: {note}". Then come a "Move" button, an "Edit" button, and a "Delete" button. A viewer sees none of the three. |
 | Move button | button, accessible name "Move {kind name}: {text}", with `aria-pressed` | Starts and ends Move mode for its sticky. See "Keyboard access". |
-| Move live region | `aria-live="polite"`, no role, class `visually-hidden` | After each nudge: "{kind name} {text} at x {x}, y {y}". After a delete: "Deleted {kind name}: {text}". After an undo: "Restored {kind name}: {text}". After another client deletes the sticky under edit: "Another person deleted {kind name}: {text}" (ADR-0059). It never reads the note. |
+| Move live region | `aria-live="polite"`, no role, class `visually-hidden` | After each nudge: "{kind name} {text} at x {x}, y {y}", with the position the nudge wrote (ADR-0083). After a delete: "Deleted {kind name}: {text}". After an undo: "Restored {kind name}: {text}". After another client deletes the sticky under edit: "Another person deleted {kind name}: {text}" (ADR-0059). It never reads the note. |
 | Edit button | button, accessible name "Edit {kind name}: {text}" | Opens the edit form in its item. One form opens at a time. Carries `aria-expanded`. |
 | Delete button | button, accessible name "Delete {kind name}: {text}" | Calls `deleteSticky` in a transaction with the page's delete origin. Focus moves to the "Edit" button of the next item, or to the "Sticky text" box when no item follows. |
 | Undo delete | button "Undo delete", before the list | Shows to an editor while the page holds a delete to undo. Restores the latest sticky this page deleted, with its id, kind, text, note, and position. Focus moves to that sticky's "Edit" button (ADR-0056). |
@@ -255,6 +255,7 @@ Move mode:
 - An arrow key nudges the sticky by 10 canvas pixels. Shift with an arrow nudges it by 50.
 - Each nudge writes `x` and `y` once through `updateSticky`, the same write as the end of a drag.
 - A nudge or drag stops at 100,000,000 either way, so the view can still centre the sticky (ADR-0080).
+- Each axis moves on its own. An axis the move leaves alone keeps its value. A far older value never moves against the move (ADR-0083).
 - Enter, Escape, or a blur ends Move mode. Focus stays on "Move".
 - Each nudge updates the live region text.
 
