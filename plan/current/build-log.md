@@ -76,3 +76,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T21:58:22Z)
+- Rework: REQ-001 (U1): typecheck refused two casts in the new test, so the agent read the message fields directly (2026-12-12T21:59:13Z)
+- GREEN: U1 (2026-12-12T21:59:13Z)
+- Done: U1 (code, inline, none, 2026-12-12T21:59:13Z)
+- Tests run: REQ-001: src/sync-server/test/events.test.ts (2026-12-12T21:59:13Z)
+- RED: U2 (2026-12-12T21:59:13Z)
+- GREEN: U2 (2026-12-12T22:00:17Z)
+- Done: U2 (content, inline, none, 2026-12-12T22:00:17Z)
