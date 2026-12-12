@@ -21,7 +21,8 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/auth/realm.test.ts` | 9 | REQ-001: the `eventstorming` realm, `canvas-web` as a public client with the code flow and PKCE only, the password grant on `e2e-cli` only, three users with verified emails, Keycloak 26.4 from Docker Hub with the realm import, a loopback-only port, the sync server's issuer, key set, and origins in Compose, brute-force protection off, and coturn on loopback ports with the shared secret |
 | `src/e2e/auth/tokens.test.ts` | 3 | REQ-002: the token source asks `e2e-cli` for a password grant, reuses a token until 30 s before expiry, and reports a refusal with its status |
 | `src/e2e/perf/scaleLatency.test.ts` | 9 | REQ-003 of 0000006: the proxy adds 50 ms per hop in each direction, keeps chunk order, and closes cleanly. A sample ends only when all other clients hold the sticky, the round check confirms each sticky through `listStickies`, and a sample times out when one client never sees it. The gate fails at 200 ms in either mode, and the report names the mode, p95, and sample count. 20 clients through the proxy stay below 200 ms in both modes. |
-| Total | 35 | |
+| `src/e2e/deploy/turn-production.test.ts` | 4 | 0000033 REQ-001 and REQ-002: the production coturn override takes its secret, address, realm, and certificate. It serves TLS on 5349 and blocks 10 private peer ranges. It binds public ports with `!override` and gives none of its five settings a default. |
+| Total | 39 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 

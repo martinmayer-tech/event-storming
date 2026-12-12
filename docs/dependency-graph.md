@@ -37,9 +37,10 @@ flowchart LR
 | `sync-server` | Keycloak | network | Fetches the key set that checks each token (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page, and takes Node test tokens from the `e2e-cli` client |
 | `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. The REST routes call the body parsers, the sticky operations, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. |
+| `e2e` | Compose files | file | Reads `docker-compose.yml` and the coturn override (ADR-0046) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Loads and stores each canvas, and applies migrations at start-up (ADR-0011) |
-| `e2e` | `sync-server` | network | The seed script, both latency suites, and the restart check open a Hocuspocus provider. The 20-client suite connects through a delay proxy. |
+| `e2e` | `sync-server` | network | The seed script, latency suites, and restart check open a Hocuspocus provider. |
 | `e2e` | `canvas-web` | process | Playwright starts and drives the built page. In CI it starts the base commit page on port 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts a real server with `createSyncServer` and signs tokens with `@event-storming/sync-server/testing` |
 | `e2e` | `sync-server` | package, dev only | The latency tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
@@ -52,7 +53,7 @@ flowchart LR
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio with the MCP SDK client |
 
-No component depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph holds no cycles. Dev-only edges never reach a runtime bundle.
+No component depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph holds no cycles. Dev-only edges reach no runtime bundle.
 
 ## External packages
 

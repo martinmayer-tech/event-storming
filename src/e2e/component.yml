@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000032-tutorial-progress-sync"
-version: "0.23.0"
+feature: "0000033-turn-production"
+version: "0.24.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -22,6 +22,7 @@ responsibilities:
   - "Sign test users in through the Keycloak page, and fetch Node client tokens through the test-only e2e-cli client"
   - "Run the access spec for sign-in, sign-out, a refused non-member, sharing, removal, the viewer page, and a foreign origin"
   - "Check the test realm file and the Keycloak Compose service"
+  - "Check the production coturn override: required settings, TLS, public ports, and the private peer blocklist (ADR-0046)"
   - "Gate the p95 sync latency of 20 clients behind a 50 ms per hop delay proxy below 200 ms"
   - "Run the offline browser spec for a cut link, link states, the local copy, and its clearing"
   - "Run the agents browser spec for token issue and revocation, an agent edit over REST, and the invalid-update reload prompt"
@@ -151,7 +152,7 @@ risk:
 
 quality:
   testCoverage:
-    unit: 34
+    unit: 38
     integration: 0
     e2e: 34
   techDebt: []
