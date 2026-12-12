@@ -1,7 +1,7 @@
 ---
 title: "ADR 0075: Coverage count guard"
 summary: "An e2e test checks that each component coverage doc adds up and lists every test file."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.24.2"
 ---
