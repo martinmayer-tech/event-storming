@@ -2,7 +2,7 @@
 title: "Requirement: REQ-001 - Event stream expiry test"
 summary: "The event stream expiry test gives its token at least 1 s of life, so it fails only when the server fails to close the stream."
 status: "active"
-version: "0.18.4"
+version: "0.18.3"
 ---
 # Requirement: REQ-001 - Event stream expiry test
 

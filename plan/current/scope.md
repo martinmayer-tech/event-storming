@@ -2,12 +2,12 @@
 title: "Scope - Event stream expiry test"
 summary: "Defines explicit boundaries of what is in scope and out of scope."
 status: "active"
-version: "0.18.4"
+version: "0.18.3"
 ---
 # Scope - Event stream expiry test
 
 **Feature:** 0000049-event-stream-expiry-test
-**Version:** 0.18.4
+**Version:** 0.18.3
 
 ## In Scope
 

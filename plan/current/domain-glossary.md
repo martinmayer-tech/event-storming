@@ -2,12 +2,12 @@
 title: "Domain Glossary - Event stream expiry test"
 summary: "Definitions of domain terms used within this feature."
 status: "active"
-version: "0.18.4"
+version: "0.18.3"
 ---
 # Domain Glossary - Event stream expiry test
 
 **Feature:** 0000049-event-stream-expiry-test
-**Version:** 0.18.4
+**Version:** 0.18.3
 
 ## Terms
 

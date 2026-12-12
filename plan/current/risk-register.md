@@ -2,12 +2,12 @@
 title: "Risk Register - Event stream expiry test"
 summary: "Technical risks of the expiry test fix with their mitigations."
 status: "active"
-version: "0.18.4"
+version: "0.18.3"
 ---
 # Risk Register - Event stream expiry test
 
 **Feature:** 0000049-event-stream-expiry-test
-**Version:** 0.18.4
+**Version:** 0.18.3
 
 **Overall Risk Level:** low
 

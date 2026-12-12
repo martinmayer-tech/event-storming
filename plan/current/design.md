@@ -5,7 +5,7 @@
 - Adoption mode: standard-iterative (signal: archives of 0000001 to 0000048)
 - Feature ID: 0000049-event-stream-expiry-test
 - Discovery: see `plan/current/discovery.md`
-- Version: sync-server 0.18.4 (patch, a test fix). The product stays at 0.24.5 under `max-component-version`.
+- Version: none. sync-server stays at 0.18.3, because no shipped code changes. The product stays at 0.24.5.
 
 ## Product Layer
 - User stories:

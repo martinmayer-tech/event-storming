@@ -3,7 +3,7 @@ title: "ADR 0065: Event stream expiry test"
 summary: "The event stream expiry test signs late in a clock second with a 2-second token, so every run meets the worst case with at least 1 s of life."
 status: "proposed"
 component: "sync-server"
-version: "0.18.4"
+version: "0.18.3"
 ---
 # ADR-0065 - Event stream expiry test
 
@@ -32,6 +32,7 @@ The `exp` claim counts whole seconds. The test helper sets it to the second of s
 
 - A failed expiry test means the server failed to open or close the stream.
 - The test takes up to 2.1 s.
+- The sync-server version stays at 0.18.3, because no shipped code changes.
 
 ## Related ADRs
 

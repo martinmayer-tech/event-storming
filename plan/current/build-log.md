@@ -61,3 +61,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Deviation: the version stays at sync-server 0.18.3, not 0.18.4, because no shipped code changes (2026-12-12T07:04:04Z)
