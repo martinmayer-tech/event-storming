@@ -54,7 +54,7 @@ flowchart LR
 
 | Cause | Test | Unit |
 |-------|------|------|
-| Behaviour change | none found. Every test record holds an empty list or objects. | U1 |
+| Behaviour change | `tutorial-progress-api.test.ts:115`, `:147`, and `:157` send a string start sticky. U1 makes each an object. | U1 |
 | Output change | none found | none |
 | Path move | none found | none |
 | Workflow job or step edit | none found | none |

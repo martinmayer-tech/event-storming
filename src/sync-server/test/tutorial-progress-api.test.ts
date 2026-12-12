@@ -112,7 +112,7 @@ describe("0000032 REQ-002 tutorial progress routes (ADR-0045)", () => {
 
     await expectError(await call("PUT", progressPath(canvasId), { body: { ...RECORD, version: 2 } }), 400, "invalid-body");
     await expectError(await call("PUT", progressPath(canvasId), { rawBody: "{" }), 400, "invalid-body");
-    const large = { ...RECORD, start: { phase: "big-picture", stickies: ["x".repeat(300 * 1024)] } };
+    const large = { ...RECORD, start: { phase: "big-picture", stickies: [{ text: "x".repeat(300 * 1024) }] } };
     await expectError(await call("PUT", progressPath(canvasId), { body: large }), 400, "body-too-large");
 
     expect(await (await call("GET", progressPath(canvasId))).json()).toEqual(RECORD);
@@ -144,7 +144,7 @@ describe("0000032 REQ-002 tutorial progress routes (ADR-0045)", () => {
     await expectError(await call("PUT", progressPath(canvasId), { rawBody: deep }), 400, "invalid-body");
     expect((await call("GET", progressPath(canvasId))).status).toBe(204);
     // A backslash and the letters u0000 are plain text, not a NUL.
-    const escaped = { ...RECORD, start: { phase: "big-picture", stickies: ["\\u0000"] } };
+    const escaped = { ...RECORD, start: { phase: "big-picture", stickies: [{ text: "\\u0000" }] } };
     expect((await call("PUT", progressPath(canvasId), { body: escaped })).status).toBe(204);
   });
 
@@ -154,7 +154,7 @@ describe("0000032 REQ-002 tutorial progress routes (ADR-0045)", () => {
       { ...RECORD, stepId: "a\ud800" },
       { ...RECORD, start: { phase: "big-picture", stickies: [{ id: "s\udc00" }] } },
       { ...RECORD, start: { phase: "big-picture", stickies: [{ ["k\udbff"]: 1 }] } },
-      { ...RECORD, start: { phase: "big-picture", stickies: ["\udc00\ud800"] } },
+      { ...RECORD, start: { phase: "big-picture", stickies: [{ text: "\udc00\ud800" }] } },
     ];
     for (const body of bodies) {
       await expectError(await call("PUT", progressPath(canvasId), { body }), 400, "invalid-body");
@@ -162,6 +162,17 @@ describe("0000032 REQ-002 tutorial progress routes (ADR-0045)", () => {
     expect((await call("GET", progressPath(canvasId))).status).toBe(204);
     const emoji = { ...RECORD, start: { phase: "big-picture", stickies: [{ id: "\u{1F600}" }] } };
     expect((await call("PUT", progressPath(canvasId), { body: emoji })).status).toBe(204);
+  });
+
+  it("0000092 REQ-001 AC-1: a start sticky that is not an object gets 400 invalid-body, and objects save (ADR-0108)", async () => {
+    const canvasId = await canvasWithViewer("progress-sticky-shape");
+    for (const sticky of [1, "x", null, [], true]) {
+      const body = { ...RECORD, start: { phase: "big-picture", stickies: [{ id: "a" }, sticky] } };
+      await expectError(await call("PUT", progressPath(canvasId), { body }), 400, "invalid-body");
+    }
+    expect((await call("GET", progressPath(canvasId))).status).toBe(204);
+    const objects = { ...RECORD, start: { phase: "big-picture", stickies: [{ id: "a" }, {}] } };
+    expect((await call("PUT", progressPath(canvasId), { body: objects })).status).toBe(204);
   });
 
   it("0000035 REQ-001 AC-1: the 21st write in 10 s gets 429 rate-limited and stores nothing", async () => {

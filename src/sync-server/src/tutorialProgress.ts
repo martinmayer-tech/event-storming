@@ -59,7 +59,10 @@ function unstorable(value: unknown, depth = 0): boolean {
   return Object.entries(value).some(([key, item]) => unstorableText(key) || unstorable(item, depth + 1));
 }
 
-/** True for a version 3 record with a bounded step id, at most three short event names, and nothing jsonb refuses. */
+/**
+ * True for a version 3 record with a bounded step id, start stickies that are objects (ADR-0108),
+ * at most three short event names, and nothing jsonb refuses.
+ */
 export function isProgressRecord(value: unknown): value is ProgressRecord {
   if (!isRecord(value) || value.version !== PROGRESS_VERSION || unstorable(value)) return false;
   const { stepId, start, events, heard } = value;
@@ -70,6 +73,7 @@ export function isProgressRecord(value: unknown): value is ProgressRecord {
     isRecord(start) &&
     typeof start.phase === "string" &&
     Array.isArray(start.stickies) &&
+    start.stickies.every(isRecord) &&
     Array.isArray(events) &&
     events.length <= MAX_EVENTS &&
     events.every((name) => typeof name === "string" && name.length <= MAX_EVENT_LENGTH) &&
