@@ -240,7 +240,7 @@ A lost stream reconnects after 1 s. Each failed try doubles the wait, up to 30 s
 
 With token renewal, the process renews the token once after a 4401 close or a refused upgrade with `401 invalid-token`. It then reconnects. After the reconnect, `get_changes` returns `gap: true` for earlier cursors.
 
-If the renewal cannot reach the provider, the feed waits on its reconnect backoff. It then connects and renews again (ADR-0074).
+If a renewal fails with no 400 or 401 answer, the feed waits on its reconnect backoff. It then connects again, and the next refusal renews the token (ADR-0074).
 
 Without renewal, or when the provider refuses the refresh token with 400 or 401, the close or refusal ends access for good. The feed stops reconnecting, and each `get_changes` call returns `401 access-lost`. The other tools then get `401 invalid-token` from the API. The process keeps running until the host stops it. Restart it with a valid token.
 

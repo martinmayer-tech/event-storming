@@ -119,7 +119,7 @@ The MCP SDK checks each input against its schema before the tool runs. A bad inp
 | `gap` | True when the buffer dropped a `seq` above `after`, a reconnect happened at a `seq` at or above `after`, or `after` exceeds the highest `seq` |
 | Wait | Up to `waitMs`, capped at `MAX_WAIT_MS` = 30,000. The next event, access loss, or `close` ends the wait. Otherwise the wait lasts at least `waitMs` on the `performance.now()` clock (ADR-0030). |
 | Backoff | 1 s, doubling to 30 s. A good open resets it. |
-| Access loss | A 4401 close, or a refused upgrade with 401 `invalid-token`. With renewal, the feed renews once and reconnects. Without renewal, or after a refused grant, it stops reconnecting (ADR-0034). A renewal that cannot reach the provider waits on the backoff, then the feed connects and renews again (ADR-0074). |
+| Access loss | A 4401 close, or a refused upgrade with 401 `invalid-token`. With renewal, the feed renews once and reconnects. Without renewal, or after a refused grant, it stops reconnecting (ADR-0034). After any other failed renewal, the feed waits on the backoff and connects again. The next refusal renews the token (ADR-0074). |
 
 ## Logs
 
@@ -136,7 +136,7 @@ Each stderr line holds `time`, `event`, and `canvas`.
 | `stream-refused` | `status`, `code` |
 | `access-lost` | `code` |
 | `token-renewed` | none |
-| `token-renewal-failed` | `status`, and `refused`, true for a 400 or 401 answer (ADR-0074) |
+| `token-renewal-failed` | `status`, `refused`. `refused` is true for a 400 or 401 answer (ADR-0074). |
 | `bad-message` | none |
 | `tool-error` | `tool`, `code`, and `status`. A `file-too-large` line holds no `status`. |
 

@@ -38,7 +38,7 @@ version: "0.16.3"
 
 `token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. After a 401, the process renews once and retries. After a 4401 close or a 401 refusal, the feed renews once and reconnects. A refused grant keeps the access-lost behaviour. No log line holds a token.
 
-The same files cover 0000058 (ADR-0074). A 400 or 401 answer reads `refused`, while a thrown fetch or a 503 reads `unreachable`. After an unreachable renewal, the feed reconnects on its backoff and renews again.
+The same files cover 0000058 (ADR-0074). A 400 or 401 answer reads `refused`, while a thrown fetch or a 503 reads `unreachable`. After an unreachable renewal, the feed reconnects on its backoff. The next refusal renews the token.
 
 `chat-tools.test.ts` covers REQ-004 of 0000024. `send_chat` posts the body, and `read_chat` reads near a point after a cursor. Bad input stays local. A rate refusal reads `429 rate-limited`. The descriptions carry the untrusted-data note.
 
