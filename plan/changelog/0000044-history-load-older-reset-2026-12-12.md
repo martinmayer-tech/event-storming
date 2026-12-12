@@ -2,7 +2,7 @@
 
 **Feature:** History load older reset
 **Version:** 0.24.2 (canvas-web 0.24.2)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#46](https://github.com/martinmayer-tech/event-storming/pull/46). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
