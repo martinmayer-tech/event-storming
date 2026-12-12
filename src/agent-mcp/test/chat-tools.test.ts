@@ -127,7 +127,10 @@ describe("0000024 REQ-004 chat tools over the stub API (ADR-0035)", () => {
     expect(read?.annotations?.readOnlyHint).toBe(true);
     expect(send?.annotations?.readOnlyHint).toBe(false);
     expect(read?.description).toContain("untrusted");
-    expect(send?.inputSchema.properties?.text).toMatchObject({ minLength: 1, maxLength: 500 });
+    // The limit counts code points after a trim, so the schema names it in the description (ADR-0079).
+    expect(send?.inputSchema.properties?.text).toMatchObject({ minLength: 1 });
+    expect(send?.inputSchema.properties?.text).not.toHaveProperty("maxLength");
+    expect(JSON.stringify(send?.inputSchema.properties?.text)).toContain("500 code points after a trim");
   });
 
   it("AC-2: send_chat posts the body, and read_chat reads near a point after a cursor", async () => {
@@ -146,6 +149,24 @@ describe("0000024 REQ-004 chat tools over the stub API (ADR-0035)", () => {
     const after = await call("read_chat", { after: "1" });
     expect(chatRequests().at(-1)?.query).toEqual({ after: "1" });
     expect((after.structuredContent as { messages: { text: string }[] }).messages.map((m) => m.text)).toEqual(["far"]);
+  });
+
+  it("0000063 REQ-001: send_chat counts code points after a trim, as the server does (ADR-0079)", async () => {
+    const call = await link();
+    // AC-1: 300 emoji are 600 UTF-16 units but 300 code points.
+    const emoji = "\u{1F600}".repeat(300);
+    const sent = await call("send_chat", { text: emoji, x: 0, y: 0 });
+    expect(sent.isError).toBeFalsy();
+    expect(chatRequests().at(-1)).toMatchObject({ method: "POST", body: { text: emoji } });
+
+    // AC-2: spaces around 500 characters pass, and 501 code points fail before any request.
+    const padded = await call("send_chat", { text: ` ${"a".repeat(500)}  `, x: 0, y: 0 });
+    expect(padded.isError).toBeFalsy();
+    const before = chatRequests().length;
+    const over = await call("send_chat", { text: "\u{1F600}".repeat(501), x: 0, y: 0 });
+    expect(over.isError).toBe(true);
+    expect(resultText(over)).toMatch(/Input validation error/);
+    expect(chatRequests().length).toBe(before);
   });
 
   it.each([

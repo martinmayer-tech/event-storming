@@ -40,11 +40,16 @@ export function registerChatTools(server: McpServer, ctx: ToolContext): Disposer
         "The server allows 10 messages per 10 s and answers 429 rate-limited beyond that. Returns the stored message.",
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       inputSchema: {
+        // The server counts code points after a trim, so an emoji counts once (ADR-0053, ADR-0079).
         text: z
           .string()
           .min(1)
-          .max(MAX_CHAT_TEXT_LENGTH)
-          .describe(`1 to ${MAX_CHAT_TEXT_LENGTH} characters, with no control character except a line break or tab.`),
+          .refine((value) => Array.from(value.trim()).length <= MAX_CHAT_TEXT_LENGTH, {
+            message: `Text holds more than ${MAX_CHAT_TEXT_LENGTH} code points after a trim.`,
+          })
+          .describe(
+            `1 to ${MAX_CHAT_TEXT_LENGTH} code points after a trim, with no control character except a line break or tab.`,
+          ),
         x: coordinate("x"),
         y: coordinate("y"),
       },
