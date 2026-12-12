@@ -2,7 +2,7 @@
 
 **Feature:** Chat length counter
 **Version:** 0.24.0 (canvas-web 0.23.3)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#41](https://github.com/martinmayer-tech/event-storming/pull/41). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
