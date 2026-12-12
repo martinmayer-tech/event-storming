@@ -20,6 +20,7 @@ The chat store keeps one entry per canvas in memory (ADR-0035). It never deletes
 - The send limit uses `createRateLimiter`, keyed by canvas and actor.
 - At most once a minute, an `add` or a `list` sweeps every canvas. The sweep prunes messages past 24 h and drops a canvas with none left.
 - A sequence floor keeps the highest `lastSeq` of a dropped canvas. A new entry starts at the floor, so its first `seq` sits above any cursor a reader holds.
+- `list` on a canvas with no entry answers the floor as its cursor. A cursor never goes back after a drop.
 - No timer runs. An idle server keeps what it holds until the next call.
 
 ## Alternatives Considered

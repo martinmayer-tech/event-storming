@@ -19,6 +19,7 @@ As an operator, I see the chat store shrink once messages expire. A long-running
 - The send limit uses `createRateLimiter` (ADR-0049), with one key per canvas and actor. The limit stays 10 sends in 10 s.
 - At most once per `CHAT_SWEEP_MS` (60 s), an `add` or a `list` sweeps every canvas. It prunes messages older than 24 h and drops a canvas with no message left.
 - A store-wide sequence floor keeps the highest `lastSeq` of a dropped canvas. A new canvas entry starts at the floor.
+- `list` on a canvas with no entry answers the floor as its cursor.
 - `size()` reports the canvas count and the sender count.
 
 ## Acceptance Criteria
