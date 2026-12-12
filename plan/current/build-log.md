@@ -102,3 +102,7 @@ Scope Lock complete. All four scenario paths captured.
 - GREEN: U3 (2026-12-12T01:46:28Z)
 - Done: U3 (code, inline, none, 2026-12-12T01:46:28Z)
 - Tests run: REQ-001, REQ-003: src/canvas-web/test/tutorial-progress-sync.test.ts, tutorial-progress.test.ts (2026-12-12T01:46:28Z)
+- RED: U4 (2026-12-12T01:46:41Z)
+- GREEN: U4 (2026-12-12T01:48:18Z)
+- Done: U4 (code, inline, none, 2026-12-12T01:48:18Z)
+- Tests run: REQ-001: src/e2e/tests/tutorial.spec.ts, with the whole Playwright suite at 40 passed. The U4 test ran after U3 landed, so no run observed its RED. (2026-12-12T01:48:18Z)
