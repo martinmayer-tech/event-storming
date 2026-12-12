@@ -35,3 +35,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone, output in the scratchpad as 0000042/baseline.txt (2026-12-12T05:07:16Z)
+- Track: light (one argument in two Compose files) (2026-12-12T05:07:16Z)
+- Backlog: empty, nothing to pull in (2026-12-12T05:07:16Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000041 (2026-12-12T05:07:16Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: coturn starts with every command-line setting and logs no empty argument error and no missing configuration warning. [source: agent, ADR-0046] (2026-12-12T05:07:16Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: file tests check both commands. P3 starts the Compose coturn and reads its log. [source: agent] (2026-12-12T05:07:16Z)
+- P0 exchange (version): Q: version bump? / A: patch, e2e 0.24.1, a fix. The product goes to 0.24.1. [source: p0-start-version-bump] (2026-12-12T05:07:16Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T05:07:16Z)
