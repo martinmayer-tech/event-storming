@@ -98,3 +98,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5 (2026-12-12T15:29:13Z)
 - Done: U5 (content, inline, none, 2026-12-12T15:29:13Z)
 - Docs check: ship ok after the overview, registry, and graph gained ADR-0080 (2026-12-12T15:29:13Z)
+- Deviation: the P3 probe draft showed the edit form X and Y fields as a fifth write path. REQ-002 and the plan gained U6. (2026-12-12T15:33:12Z)

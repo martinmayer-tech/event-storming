@@ -86,6 +86,8 @@ Read from `origin/main` at `02cb101`.
 | `src/agent-mcp/test/sticky-tools.test.ts` | 676fb02 | U3 |
 | `src/canvas-web/src/CanvasPage.tsx` | 833724e | U4 |
 | `src/canvas-web/test/keyboard-move.test.tsx` | 678bc5e | U4 |
+| `src/canvas-web/src/StickyEditForm.tsx` | 678bc5e | U6 |
+| `src/canvas-web/test/edit-move-delete.test.tsx` | 96dfa6c | U6 |
 
 ## Units
 
@@ -107,6 +109,10 @@ Each test goes RED before its code goes GREEN.
 
 - A Move mode test at the edge, then the clamp.
 
+### U6 - Edit form range (canvas-web, REQ-002)
+
+- Edit form tests for a far X and for an older far sticky, then the form change. P2 found this write path after U5.
+
 ### U5 - Living docs
 
 - The four manifests, contracts, coverage, and data contract, the decisions index, the MCP guide, and any doc the ship check names.
@@ -119,6 +125,7 @@ Each test goes RED before its code goes GREEN.
 | U2 | U1 | `src/sync-server/test/canvas-api.test.ts`, `src/sync-server/docs/openapi.yaml` | 2 | none | test database |
 | U3 | U1 | `src/agent-mcp/src/schemas.ts`, `src/agent-mcp/test/sticky-tools.test.ts` | 2 | none | port of the test sync server, picked free |
 | U4 | U1 | `src/canvas-web/src/CanvasPage.tsx`, `src/canvas-web/test/keyboard-move.test.tsx` | 2 | none | none |
+| U6 | U4 | `src/canvas-web/src/StickyEditForm.tsx`, `src/canvas-web/test/edit-move-delete.test.tsx` | 3 | Found after U5 | none |
 | U5 | U2, U3, U4 | `src/board-model/component.yml`, `src/sync-server/component.yml`, `src/agent-mcp/component.yml`, `src/canvas-web/component.yml`, `src/board-model/docs/data-contract.md`, `src/board-model/docs/interface-contract.md`, `src/agent-mcp/docs/interface-contract.md`, `src/canvas-web/docs/interface-contract.md`, the four `docs/test-coverage.md` files, `docs/agent-mcp.md`, `docs/agent-api.md`, `docs/decisions-index.md`, `docs/component-registry.md`, `docs/architecture-overview.md`, `docs/dependency-graph.md` (living docs unit) | 3 | Needs U1 to U4 | none |
 
 - `pnpm-lock.yaml`: no unit changes it.
