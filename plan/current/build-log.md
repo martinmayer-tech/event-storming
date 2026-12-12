@@ -106,3 +106,20 @@ Scope Lock complete. All four scenario paths captured.
 - Done: U4 (content, inline, none, 2026-12-12T00:48:06Z)
 - Tests run: full suite: 971 passed, 0 failed, 1 skipped in the clean clone (2026-12-12T00:52:07Z)
 - Complete: P2 (2026-12-12T00:52:07Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T00:52:10Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Docs edit pass: 1 cycle, subagent at the primary tier over 9 changed docs. 8 edits in README.md, ADR-0041, ADR-0043, the changelog, and the canvas-web interface contract. prose-check exit 0. (2026-12-12T01:02:05Z)
+- Checks: lint, typecheck, and build pass. Archetype gates: none installed. Library audit: no new dependency. Clean clone: 971 passed, 1 skipped, 0 failed, no new failures against the baseline. Playwright: 38 passed. Self-correction cycles: 0. (2026-12-12T01:02:05Z)

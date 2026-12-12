@@ -10,7 +10,7 @@
 - The voice manager polls the WebRTC stats of each connected link every second. An audio receiver report with Mute off sets `heard`.
 - The page keeps the first heard state, so **Leave voice** never undoes a finished step.
 - Joining voice alone leaves the step open. **Skip step** stays.
-- `voice-joined` and `onVoiceJoined` go. ADR-0043 records the change and supersedes part of ADR-0041.
+- The change removes `voice-joined` and `onVoiceJoined`. ADR-0043 records the change and supersedes part of ADR-0041.
 
 ## Why
 
