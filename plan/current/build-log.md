@@ -88,3 +88,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs check: ship ok after the overview, registry, and graph gained ADR-0078 (2026-12-12T14:52:04Z)
 - Tests run: full suite: 1111 passed, 0 failed, 1 skipped (2026-12-12T14:55:21Z)
 - Complete: P2 (2026-12-12T14:55:21Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T14:55:21Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
