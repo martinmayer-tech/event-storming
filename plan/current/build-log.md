@@ -26,12 +26,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:50:42Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:51:42Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `60` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000061/baseline.txt (2026-12-12T10:51:42Z)
+- Track: light (id case in the parser and the REST lookup) (2026-12-12T10:51:42Z)
+- Backlog: empty, nothing to pull in (2026-12-12T10:51:42Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000060 (2026-12-12T10:51:42Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: an import stores lower-case ids, and REST finds a stored id in any case. [source: agent, ADR-0024] (2026-12-12T10:51:42Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: parser and route tests, then a REST check against a live server. [source: agent] (2026-12-12T10:51:42Z)
+- P0 exchange (version): Q: version bump? / A: patch, board-model 0.16.1 and sync-server 0.18.4. The product follows to 0.24.16. [source: p0-start-version-bump] (2026-12-12T10:51:42Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T10:51:42Z)
+- Design confirmed: agent (2026-12-12T10:51:42Z)
+- Run speed: standard (2026-12-12T10:51:42Z)
+- Complete: P0 (2026-12-12T10:51:42Z)
