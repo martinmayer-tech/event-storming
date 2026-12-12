@@ -103,3 +103,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: 1 edits in 2 cycle(s), prose-check exit 0 (2026-12-12T20:53:20Z)
 - Tests run: Playwright: 40 passed (2026-12-12T20:53:20Z)
 - Complete: P3 (2026-12-12T20:53:20Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T20:53:24Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Rework: REQ-001 (U2): an ADR cite pushed docs/api-index.md to 401 words, so the agent trimmed a word (2026-12-12T20:53:34Z)
