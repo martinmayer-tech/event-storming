@@ -1,7 +1,7 @@
 ---
 title: "ADR 0064: Sync server configuration in its manifest"
 summary: "The sync-server manifest names every setting as an Environment input, and a test keeps it and the contract table in step with the code."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.3"
 ---
