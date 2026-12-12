@@ -2,7 +2,7 @@
 title: "Interface Contract: Canvas Web"
 summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
-version: "0.24.23"
+version: "0.24.24"
 ---
 # Interface Contract - Canvas Web
 
@@ -80,7 +80,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Edit button | button, accessible name "Edit {kind name}: {text}" | Opens the edit form in its item. One form opens at a time. Carries `aria-expanded`. |
 | Delete button | button, accessible name "Delete {kind name}: {text}" | Calls `deleteSticky` in a transaction with the page's delete origin. Focus moves to the "Edit" button of the next item, or to the "Sticky text" box when no item follows. |
 | Undo delete | button "Undo delete", before the list | Shows to an editor while the page holds a delete to undo. Restores the latest sticky this page deleted, with its id, kind, text, note, and position. Focus moves to that sticky's "Edit" button (ADR-0056). |
-| Edit form | role `form`, label "Edit sticky" | Fields "Text" (up to 500 characters), "Kind" (the kinds of the current phase plus the kind of the sticky), "Technology note" (a textarea of up to 500 characters), "X", and "Y" (number inputs), then "Save" and "Cancel". The fields start with the values of the sticky, and "Text" takes focus. |
+| Edit form | role `form`, label "Edit sticky" | Fields "Text" (up to 500 characters), "Kind" (the kinds of the current phase plus the kind of the sticky), "Technology note" (a textarea of up to 500 characters), "X", and "Y" (number inputs that take fractions, ADR-0091), then "Save" and "Cancel". The fields start with the values of the sticky, and "Text" takes focus. |
 | Save | button in the edit form | Disabled while "X" or "Y" holds no finite number, or a value past 100,000,000 either way. An unchanged far value from an older canvas still saves (ADR-0080). Calls `updateSticky` with the fields changed since the form opened. Save sends an emptied note as "", which clears it. Save then closes the form, and returns focus to the "Edit" button. |
 | Cancel | button in the edit form | Closes the form, writes nothing, and returns focus to the "Edit" button. Escape anywhere in the form does the same. |
 | Canvas file group | role `group`, label "Canvas file" | The two buttons, the hidden file input, the live region, and the alert line |

@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.23"
+version: "0.24.24"
 ---
 # Test Coverage - Canvas Web
 
@@ -17,7 +17,7 @@ version: "0.24.23"
 | `src/canvas-web/test/canvas-view-keys.test.tsx` | 5 |
 | `src/canvas-web/test/delete-undo.test.tsx` | 5 |
 | `src/canvas-web/test/drag-handler.test.ts` | 5 |
-| `src/canvas-web/test/edit-move-delete.test.tsx` | 16 |
+| `src/canvas-web/test/edit-move-delete.test.tsx` | 17 |
 | `src/canvas-web/test/history-panel.test.tsx` | 16 |
 | `src/canvas-web/test/keyboard-move.test.tsx` | 12 |
 | `src/canvas-web/test/link-state.test.ts` | 20 |
@@ -42,7 +42,7 @@ version: "0.24.23"
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 362 |
+| Total | 363 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -52,7 +52,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 358 |
+| Unit | 359 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -186,6 +186,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000056) | unit | `test/canvas-json-controls.test.tsx`: an empty live region waits in the Canvas file group before any import. An import adds the result line inside that region (ADR-0072). |
 | REQ-001 and REQ-002 (0000057) | unit | `test/link-state.test.ts`: a renewal failure that does not end the session keeps the canvas and reads "Offline". Retries follow after 1 s, then 2 s, up to 30 s apart. `destroy` stops them. A refused renewal asks for a reload. `test/auth.test.tsx`: four OAuth codes end the session. A network error and `temporarily_unavailable` do not (ADR-0073). |
 | REQ-001 (0000073) | unit | `test/share-panel.test.tsx`: a refused **Withdraw** reloads the access list and lists the new member. A refused **Revoke** reloads the token list. Both show the refusal (ADR-0089). |
+| REQ-001 (0000075) | unit | `test/edit-move-delete.test.tsx`: a sticky at x 123.5 passes the form checks with no step mismatch. A text edit then saves at the fractional position (ADR-0091). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |
