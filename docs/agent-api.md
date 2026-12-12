@@ -32,7 +32,7 @@ A token binds to one canvas and one role:
 - `editor` reads and writes stickies.
 - `viewer` reads only. A write gets 403 `read-only`.
 
-A token never holds the `owner` role. It cannot manage members or invites.
+A token never holds the `owner` role. It cannot manage members or invites (ADR-0085).
 
 ## Token routes
 
