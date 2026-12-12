@@ -1,7 +1,7 @@
 ---
 title: "ADR 0055: Decisions index word limit"
 summary: "The decisions index word limit rises from 400 to 800, because the index gains one row per ADR."
-status: "proposed"
+status: "accepted"
 component: "docs"
 version: "0.18.2"
 ---

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0054: Chat store pruning"
 summary: "The chat store sweeps expired canvases at most once a minute, shares the ADR-0049 limiter, and keeps a sequence floor."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.2"
 ---
