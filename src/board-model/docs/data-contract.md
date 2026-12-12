@@ -35,8 +35,8 @@ version: "0.10.0"
 | id | string | no | none | A UUID. Unique in the file. |
 | kind | string | no | none | One of the eight ids in `STICKY_KINDS` |
 | text | string | no | none | 0 to 500 characters |
-| x | number | no | none | Finite |
-| y | number | no | none | Finite |
+| x | number | no | none | Finite, from -1e8 to 1e8 (ADR-0080) |
+| y | number | no | none | Finite, from -1e8 to 1e8 (ADR-0080) |
 | createdAt | number | no | none | Finite and 0 or more, in milliseconds since the epoch |
 | note | string | yes | absent | Version 2 only. 0 to 500 characters. Export writes it only for a sticky that holds one. Parse reads "" as no note. |
 

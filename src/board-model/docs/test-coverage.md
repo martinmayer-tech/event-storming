@@ -2,7 +2,7 @@
 title: "Test Coverage: Board Model"
 summary: "The tests that cover the board model."
 status: "active"
-version: "0.10.0"
+version: "0.16.2"
 ---
 # Test Coverage - Board Model
 
@@ -13,22 +13,22 @@ version: "0.10.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 253 |
+| Unit | 257 |
 | Integration | 0 |
 | End-to-end | 0 |
 
 | File | Tests |
 |------|-------|
-| `src/board-model/test/board-model.test.ts` | 6 |
+| `src/board-model/test/board-model.test.ts` | 7 |
 | `src/board-model/test/sticky-kinds.test.ts` | 11 |
-| `src/board-model/test/canvas-json.test.ts` | 53 |
+| `src/board-model/test/canvas-json.test.ts` | 54 |
 | `src/board-model/test/convergence.test.ts` | 100, one per seed |
-| `src/board-model/test/schema.test.ts` | 32 |
+| `src/board-model/test/schema.test.ts` | 34 |
 | `src/board-model/test/phases.test.ts` | 18 |
 | `src/board-model/test/sticky-note.test.ts` | 25 |
 | `src/board-model/test/chat.test.ts` | 4 |
 | `src/board-model/test/voice.test.ts` | 4 |
-| Total | 253 |
+| Total | 257 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -57,6 +57,7 @@ version: "0.10.0"
 | `checkChangedStickies` | It reads only the given keys, passes a deleted key, and refuses an extra root, also one that arrives through `applyUpdate`. It allows a `canvas` root and refuses a bad phase or an extra `canvas` key. |
 | `parseStickyInput` | It accepts text, x, y, and kind, and refuses a non-object, an extra key, and a bad field |
 | `parseStickyPatch` | It accepts any non-empty subset, and refuses an empty body, an extra key, and a bad field |
+| Range (0000064) | Both parsers refuse a coordinate past `MAX_COORDINATE`. `checkStickyValue` still passes a stored far sticky (ADR-0080). |
 
 ## Cases: board-model.test.ts
 
@@ -67,6 +68,7 @@ version: "0.10.0"
 | AC-3 | Two documents converge when each applies the other's updates in reverse order |
 | Validation | Text of 501 characters throws `RangeError` and writes nothing. Text of 500 characters passes. |
 | Validation | Coordinates that are not finite throw `RangeError` and write nothing |
+| Range (0000064) | A coordinate past `MAX_COORDINATE` throws `RangeError` on add and update and writes nothing. The edge passes (ADR-0080). |
 | Ordering | `listStickies` sorts by `createdAt`, then by id |
 
 ## Cases: sticky-kinds.test.ts (REQ-001)
@@ -94,6 +96,7 @@ version: "0.10.0"
 | REQ-003 AC-3 | An empty canvas exports an empty list |
 | Export purity | Export writes nothing, and the timestamp defaults to the current time |
 | Serialise | 2-space indent, a trailing newline, and a round trip through parse |
+| Range (0000064) | A sticky at x 1e9 fails with "invalid coordinates". A sticky at the edge parses (ADR-0080). |
 | Parse limits | Text over 5 MB fails. More than 10,000 stickies fail, and exactly 10,000 pass. |
 | Parse header | Invalid JSON, a wrong format, version 3, a bad `exportedAt`, and a bad `stickies` value fail |
 | Parse sticky | A bad entry, id, duplicate id, kind, text, coordinate, or `createdAt` fails. An upper-case UUID passes. |

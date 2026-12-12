@@ -135,7 +135,7 @@ A sticky holds these fields:
 | `kind` | One of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`. A missing kind reads as `domain-event`. |
 | `text` | A string of at most 500 characters |
 | `note` | Optional. A technology note of at most 500 characters. An answer holds `note` only when the sticky has one. |
-| `x`, `y` | Finite numbers |
+| `x`, `y` | Finite numbers. A write takes -100,000,000 to 100,000,000 (ADR-0080). |
 | `createdAt` | Milliseconds after the Unix epoch. The server sets it. |
 
 Body rules:

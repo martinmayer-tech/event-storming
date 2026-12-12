@@ -106,7 +106,7 @@ The input rules mirror the sticky rules of the sync server:
 - `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. `add_sticky` uses `domain-event` when `kind` is absent. `list_stickies` sends it as the `kind` query.
 - `note` holds 0 to 500 characters. An empty `note` stores no note, and on `update_sticky` it clears the note.
 - `phase` is one of `big-picture`, `process-modelling`, and `software-design`.
-- `x` and `y` are finite numbers.
+- `x` and `y` are finite numbers from -100,000,000 to 100,000,000 (ADR-0080).
 - `file` is a JSON object, not a string or an array. The sync server checks the canvas file format.
 - `before` is a string of 1 to 19 digits, an entry id from `next`.
 - `limit` is an integer from 1 to 100. The sync server uses 50 when `limit` is absent.
