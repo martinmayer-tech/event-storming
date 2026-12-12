@@ -77,3 +77,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T05:43:31Z)
+- GREEN: U1 (2026-12-12T05:43:57Z)
+- Done: U1 (code, inline, none, 2026-12-12T05:43:57Z)
+- Tests run: REQ-001: history-panel and panel-focus tests, 21 passed (2026-12-12T05:43:57Z)

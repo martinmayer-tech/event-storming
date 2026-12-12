@@ -83,6 +83,8 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen }: History
     setState("loading");
     setEntries([]);
     setNext(null);
+    // A close during an older page load leaves no disabled Load older behind (ADR-0060).
+    setLoadingOlder(false);
     setOlderFailed(false);
     setClock(clockSource.current());
     api.listHistory({ limit: HISTORY_PAGE_SIZE }).then(

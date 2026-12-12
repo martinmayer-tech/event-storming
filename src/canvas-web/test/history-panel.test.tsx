@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import { HistoryPanel, relativeTime } from "../src/HistoryPanel";
-import { createHistoryApi, HistoryApiError, type HistoryEntry, type HistoryPage } from "../src/historyApi";
+import { createHistoryApi, HistoryApiError, type HistoryApi, type HistoryEntry, type HistoryPage } from "../src/historyApi";
 import type { CanvasSession } from "../src/session";
 import type { TutorialProgress } from "../src/tutorialProgress";
 
@@ -306,5 +306,46 @@ describe("0000028 req-004-history-step: the open event", () => {
     expect(tutorial.textContent).toContain("Not done yet");
     openPanel();
     await waitFor(() => expect(tutorial.textContent).toContain("Step complete"));
+  });
+});
+
+describe("0000044 REQ-001 Load older after a close during a load (ADR-0060)", () => {
+  it("AC-1: Load older works after the panel closes during an older page load", async () => {
+    const { api: route } = fakeRoute(120);
+    let releaseOlder: (() => void) | undefined;
+    const calls: Array<string | undefined> = [];
+    const api: HistoryApi = {
+      listHistory: (query) => {
+        calls.push(query?.before);
+        const answer = route.listHistory(query);
+        // Only the first older page waits, so the test can close the panel while it loads.
+        if (query?.before !== undefined && releaseOlder === undefined) {
+          return new Promise<HistoryPage>((resolve) => {
+            releaseOlder = () => void answer.then(resolve);
+          });
+        }
+        return answer;
+      },
+    };
+    render(<HistoryPanel api={api} now={() => NOW} />);
+    openPanel();
+    await waitFor(() => expect(rows()).toHaveLength(50));
+
+    fireEvent.click(screen.getByRole("button", { name: "Load older" }));
+    expect(screen.getByRole("button", { name: "Load older" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    await act(async () => {
+      releaseOlder?.();
+    });
+    openPanel();
+    await waitFor(() => expect(rows()).toHaveLength(50));
+
+    const loadOlder = screen.getByRole("button", { name: "Load older" });
+    expect(loadOlder.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(loadOlder);
+    await waitFor(() => expect(rows()).toHaveLength(100));
+    const ids = rows().map((row) => row.dataset.entryId);
+    expect(new Set(ids).size).toBe(100);
+    expect(calls).toEqual([undefined, "71", undefined, "71"]);
   });
 });
