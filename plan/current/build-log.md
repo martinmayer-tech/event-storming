@@ -107,3 +107,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 1 subagent, 6 edits in 5 docs, 2 cycles, prose-check exit 0 (2026-12-12T10:06:06Z)
+- Self-correction: the docs pass pushed the registry row past 25 words. Fixed. (2026-12-12T10:06:55Z)
+- Verify: live Keycloak check, refused 400, unreachable 0, renewed. Playwright 40 passed (2026-12-12T10:06:55Z)
