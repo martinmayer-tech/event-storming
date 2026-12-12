@@ -2,7 +2,7 @@
 
 **Feature:** Email lowercase length
 **Version:** 0.24.38 (sync-server 0.18.13)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#85](https://github.com/martinmayer-tech/event-storming/pull/85). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
