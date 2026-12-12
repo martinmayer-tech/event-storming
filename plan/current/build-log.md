@@ -26,11 +26,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T04:16:34Z` |
+| End | `2026-12-12T04:17:12Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `38` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: started in a clean clone, output in the scratchpad as 0000039/baseline.txt (2026-12-12T04:16:51Z)
+- Track: light (one panel change in canvas-web) (2026-12-12T04:16:51Z)
+- Backlog: empty, nothing to pull in (2026-12-12T04:16:52Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000038 (2026-12-12T04:16:52Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the chat field shows how many characters stay free, counted in code points after a trim, as the server counts. Past 500 the field reads invalid, and the count says how many are over. [source: agent, board-model chat.ts] (2026-12-12T04:16:52Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: panel unit tests type 500, 501, and emoji drafts. A browser run types past the limit and reads the counter, the invalid state, and the linked error. [source: agent] (2026-12-12T04:16:52Z)
+- P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.23.3. The product stays 0.24.0. [source: p0-start-version-bump] (2026-12-12T04:16:52Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T04:16:52Z)
+- Design confirmed: agent (2026-12-12T04:17:12Z)
+- Run speed: standard (2026-12-12T04:17:12Z)
+- Complete: P0 (2026-12-12T04:17:12Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T04:17:12Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
