@@ -432,6 +432,12 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
         throw new ApiError(404, "canvas-not-found");
       case "is-owner":
         throw new ApiError(409, "is-owner");
+      case "unchanged":
+        // The member holds the role already, so no connection needs to meet a new one (ADR-0084).
+        return {
+          status: 200,
+          body: { kind: "member", subject: result.subject, email: route.email, role: inviteRole },
+        };
       case "role-changed":
         log({ event: "role-changed", canvasId, actor });
         closeConnections(canvasId, result.subject);
