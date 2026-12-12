@@ -80,3 +80,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U1 (2026-12-12T03:06:31Z)
 - GREEN: U1 (2026-12-12T03:08:08Z)
 - Tests run: REQ-001: src/sync-server/test/rate-limit.test.ts, tutorial-progress-api.test.ts, sync-server suite 260 passed (2026-12-12T03:08:09Z)
+- Done: U1 (code, inline, none, 2026-12-12T03:08:09Z)
+- RED: U2 (2026-12-12T03:08:33Z)
+- GREEN: U2 (2026-12-12T03:08:57Z)
+- Tests run: REQ-002: src/canvas-web suite, 297 passed (2026-12-12T03:08:57Z)
