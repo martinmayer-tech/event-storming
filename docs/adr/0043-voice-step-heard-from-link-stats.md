@@ -21,6 +21,7 @@ ADR-0041 completes the voice step when the learner joins voice, even alone. The 
 - While joined, the voice manager calls `getStats()` on each connected link every `VOICE_HEARD_INTERVAL_MS`, 1,000 ms.
 - The joined state gains `heard`. It holds true when Mute is off and a connected link lists an audio `remote-inbound-rtp` record. A failed stats call counts as not heard.
 - `TutorialActivity` gains `heard`, current state beside `people`. The `voice-nearby` step checks it.
+- `CanvasPage` keeps the first heard state for the life of the page through `onceVoiceHeard`. Leave voice and Mute then never undo a finished voice step.
 - `voice-joined` leaves `TutorialEvent`, and `onVoiceJoined` leaves `voice.ts`. Nothing else reads them.
 - The step keeps **Skip step**, so a lone learner can still finish the tutorial.
 
@@ -31,6 +32,7 @@ ADR-0041 completes the voice step when the learner joins voice, even alone. The 
 | A listener sends a `heard` acknowledgement through the signal relay | States the listener's view | Any peer can forge it, and it adds a signal shape | Local stats need no trust in a peer and no protocol change |
 | Complete on a connected link | No polling | A connected link proves no audio arrived | It does not show that someone hears the learner |
 | A `voice-heard` tutorial event | Matches the other proximity steps | Events slice from the step start, so a listener found earlier goes missing | Current state survives the step change |
+| Pass the live heard state to the step | No page state | Leave voice disables **Next** after the step completed | The step text tells the learner to leave voice |
 
 ## Consequences
 

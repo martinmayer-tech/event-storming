@@ -16,4 +16,5 @@ version: "0.21.0"
 | Heard | The voice state when Mute is off and a nearby browser reports that it receives the learner's audio (ADR-0043) | someone hears you | canvas-web |
 | Receiver report | The RTCP report a receiving browser sends about the audio it gets. The sender lists it as a `remote-inbound-rtp` stats record. | RTCP RR | canvas-web |
 | Listener | A second person in voice near the learner whose browser receives the learner's audio | hearer | canvas-web |
+| Kept heard state | The page's record that a nearby browser heard the learner at least once. Leave voice does not clear it. | heard prop | canvas-web |
 | Tutorial activity | What a step check reads beside the snapshots: `people`, `events`, and `heard` (ADR-0040, ADR-0043) | activity | canvas-web |

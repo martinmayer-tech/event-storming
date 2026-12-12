@@ -100,3 +100,4 @@ Scope Lock complete. All four scenario paths captured.
 - GREEN: U3 (2026-12-12T00:47:14Z)
 - Done: U3 (code, inline, none, 2026-12-12T00:47:14Z)
 - Tests run: REQ-002: src/e2e/tests/tutorial.spec.ts 4 passed, src/e2e/tests/voice.spec.ts passed, canvas-web voice and tutorial tests 64 passed. U3 ran RED against a mutation that always completed the voice step. (2026-12-12T00:47:14Z)
+- Deviation: the page keeps the first heard state, so Leave voice never undoes the voice step. ADR-0043, REQ-002, design.md, and the glossary record it. (2026-12-12T00:47:31Z)

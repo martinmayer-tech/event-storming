@@ -33,9 +33,9 @@
 - Build target: docker
 - Components:
   - canvas-web:
-    - `voice.ts`: `VoicePeerConnection` gains `getStats()`. While joined, the manager polls each connected link every `VOICE_HEARD_INTERVAL_MS` (1,000 ms). The joined state gains `heard`. It is true when the learner has Mute off and a connected link holds an audio `remote-inbound-rtp` record. A failed stats call counts as not heard. `onVoiceJoined` makes way for `isVoiceHeard`.
+    - `voice.ts`: `VoicePeerConnection` gains `getStats()`. While joined, the manager polls each connected link every `VOICE_HEARD_INTERVAL_MS` (1,000 ms). The joined state gains `heard`. It is true when the learner has Mute off and a connected link holds an audio `remote-inbound-rtp` record. A failed stats call counts as not heard. `onVoiceJoined` makes way for `isVoiceHeard` and `onceVoiceHeard`.
     - `tutorial.ts`: `TutorialActivity` gains `heard`. `voice-joined` leaves `TutorialEvent`. The `voice-nearby` step checks `activity.heard` and its text asks for a second person near.
-    - `TutorialPanel.tsx` and `CanvasPage.tsx`: the page reads `heard` from the voice manager and passes it to the panel.
+    - `TutorialPanel.tsx` and `CanvasPage.tsx`: the page keeps the first `heard` state through `onceVoiceHeard` and passes it to the panel. Leave voice never undoes the step (P2 deviation, ADR-0043).
   - e2e: the tutorial spec runs two browsers with fake media in voice near each other.
 - Dependency order: canvas-web, then e2e.
 - Data ownership: canvas-web owns tutorial progress in localStorage. The heard state stays in page memory.

@@ -20,7 +20,8 @@ As a learner, I complete the voice step only when a second person hears me, so t
 - `voice-joined` leaves `TutorialEvent`, and `onVoiceJoined` leaves `voice.ts`.
 - `voice-nearby` passes only when `activity.heard` is true.
 - The step body asks the learner to bring a second person near and to keep Mute off.
-- `CanvasPage` reads `heard` from the voice manager state and passes it to `TutorialPanel` as a `heard` prop. The prop defaults to false.
+- `CanvasPage` keeps the first heard state of the voice manager through `onceVoiceHeard`. It passes it to `TutorialPanel` as a `heard` prop. The prop defaults to false.
+- Leave voice and Mute never undo a heard state that the page kept.
 - The tutorial never calls `join` itself.
 
 ## Acceptance Criteria
