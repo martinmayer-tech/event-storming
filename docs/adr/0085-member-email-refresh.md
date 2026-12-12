@@ -20,14 +20,14 @@ version: "0.18.8"
 - `resolveRole` updates a member's stored email when the verified email differs. Both stores do this.
 - An unverified token leaves the stored email alone.
 - `verifiedEmail` drops an address over 254 characters, the limit of the `canvas_members.email` column.
-- The invite route answers 409 `is-owner` when the email matches the caller's own verified email.
+- The invite route answers 409 `is-owner` when the email matches the caller's own verified email in any letter case.
 
 ## Alternatives Considered
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Refresh the email on each REST call | Fixes the row without a reconnect | A write path on every read route | The Yjs connect already runs `resolveRole` |
-| Fill only a null email | Fewer writes | A changed address keeps the old one, and invites miss the member | A changed address is the same problem |
+| Fill only a null email | Fewer writes | The row keeps the old address after a change, so invites miss the member | A changed address is the same problem |
 | Route check only | No stored data write | The member list still shows no email | The list is part of the defect |
 
 ## Consequences
