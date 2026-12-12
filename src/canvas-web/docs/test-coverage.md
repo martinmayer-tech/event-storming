@@ -17,7 +17,7 @@ version: "0.24.19"
 | `src/canvas-web/test/canvas-view-keys.test.tsx` | 5 |
 | `src/canvas-web/test/delete-undo.test.tsx` | 5 |
 | `src/canvas-web/test/drag-handler.test.ts` | 5 |
-| `src/canvas-web/test/edit-move-delete.test.tsx` | 14 |
+| `src/canvas-web/test/edit-move-delete.test.tsx` | 16 |
 | `src/canvas-web/test/history-panel.test.tsx` | 16 |
 | `src/canvas-web/test/keyboard-move.test.tsx` | 9 |
 | `src/canvas-web/test/link-state.test.ts` | 20 |
@@ -42,7 +42,7 @@ version: "0.24.19"
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 355 |
+| Total | 357 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -52,7 +52,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 351 |
+| Unit | 353 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -181,7 +181,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000060) | unit | `test/chat-panel.test.tsx`: after a server restart, a push that reuses a shown `seq` with a later time replaces the rows, and the panel lists chat again. So does a push with a lower `seq` and a later time. A catch-up page from the new run replaces the rows in order. A repeat keeps one row, and an older message from the same run joins in order (ADR-0076). |
 | REQ-001 and REQ-002 (0000055) | unit | `test/share-panel.test.tsx`: a double **Add agent** sends one issue request and shows its secret. After the request settles or fails, a later submit sends a second request. A double **Invite** sends one request and blocks **Withdraw** until it settles (ADR-0071). |
 | REQ-002 (0000063) | unit | `test/share-panel.test.tsx`: **Agent name** sets no `maxLength`. A name of 40 emoji with spaces around it issues a token for the trimmed name. A name of 65 code points shows the limit and sends nothing (ADR-0079). |
-| REQ-002 (0000064) | unit | `test/keyboard-move.test.tsx`: a nudge at the range edge keeps the sticky there and throws nothing. A nudge back inward moves it (ADR-0080). |
+| REQ-002 (0000064) | unit | `test/keyboard-move.test.tsx`: a nudge at the range edge keeps the sticky there and throws nothing. A nudge back inward moves it (ADR-0080). `test/edit-move-delete.test.tsx`: **Save** turns off for a far X or Y. A far sticky from an older canvas still saves a text edit. |
 | REQ-001 (0000056) | unit | `test/canvas-json-controls.test.tsx`: an empty live region waits in the Canvas file group before any import. An import adds the result line inside that region (ADR-0072). |
 | REQ-001 and REQ-002 (0000057) | unit | `test/link-state.test.ts`: a renewal failure that does not end the session keeps the canvas and reads "Offline". Retries follow after 1 s, then 2 s, up to 30 s apart. `destroy` stops them. A refused renewal asks for a reload. `test/auth.test.tsx`: four OAuth codes end the session. A network error and `temporarily_unavailable` do not (ADR-0073). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |

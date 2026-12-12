@@ -339,3 +339,36 @@ describe("0000043 REQ-001 edit focus after a remote delete (ADR-0059)", () => {
     expect(field("Text").value).toBe("Order shipped");
   });
 });
+
+describe("0000064 REQ-002 edit form range (ADR-0080)", () => {
+  it("AC-2: Save turns off while X or Y lies past the coordinate range", () => {
+    renderWith({ text: "Order placed", x: 40, y: 40 });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
+    const save = within(editForm()).getByRole("button", { name: "Save" });
+    expect(field("X").min).toBe("-100000000");
+    expect(field("Y").max).toBe("100000000");
+
+    fireEvent.change(field("X"), { target: { value: "1000000000" } });
+    expect(save).toHaveProperty("disabled", true);
+    fireEvent.change(field("X"), { target: { value: "100000000" } });
+    fireEvent.change(field("Y"), { target: { value: "-100000001" } });
+    expect(save).toHaveProperty("disabled", true);
+    fireEvent.change(field("Y"), { target: { value: "-100000000" } });
+    expect(save).toHaveProperty("disabled", false);
+  });
+
+  it("AC-2: a far sticky from an older canvas still saves a text edit", () => {
+    const { session, added } = renderWith({ text: "Order placed", x: 40, y: 40 });
+    const id = (added[0] as Sticky).id;
+    // An older canvas may hold a sticky past the range. The document check still passes it.
+    act(() => {
+      (session.doc.getMap("stickies").get(id) as Y.Map<unknown>).set("x", 2e9);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
+    const save = within(editForm()).getByRole("button", { name: "Save" });
+    expect(save).toHaveProperty("disabled", false);
+    fireEvent.change(field("Text"), { target: { value: "Order paid" } });
+    fireEvent.click(save);
+    expect(listStickies(session.doc).map((s) => [s.text, s.x])).toEqual([["Order paid", 2e9]]);
+  });
+});

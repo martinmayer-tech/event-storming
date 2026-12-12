@@ -99,3 +99,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5 (content, inline, none, 2026-12-12T15:29:13Z)
 - Docs check: ship ok after the overview, registry, and graph gained ADR-0080 (2026-12-12T15:29:13Z)
 - Deviation: the P3 probe draft showed the edit form X and Y fields as a fifth write path. REQ-002 and the plan gained U6. (2026-12-12T15:33:12Z)
+- RED: U6 (2026-12-12T15:33:12Z)
+- GREEN: U6 (2026-12-12T15:33:50Z)
+- Done: U6 (code, inline, none, 2026-12-12T15:33:50Z)
+- Rework: REQ-002 (U6): the native max on X blocked Save for an older far sticky, so the bounds now include the opened value (2026-12-12T15:33:50Z)
+- Tests run: REQ-002: src/canvas-web/test/edit-move-delete.test.tsx (2026-12-12T15:33:50Z)
