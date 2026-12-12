@@ -24,8 +24,8 @@
 | POST | `/api/v1/canvases/{canvasId}/import` | `sync-server` | Merges a canvas file | any token, editor |
 | GET | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Reads the phase (ADR-0024) | any token, any role |
 | PUT | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Sets the phase | any token, editor |
-| WebSocket | `/api/v1/canvases/{canvasId}/events` | `sync-server` | Streams sticky changes | any token, any role |
-| GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists people on the canvas | any token, any role |
+| WebSocket | `/api/v1/canvases/{canvasId}/events` | `sync-server` | Streams sticky changes (ADR-0102) | any token, any role |
+| GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists the present people | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads history pages (ADR-0028, ADR-0052, ADR-0081, ADR-0088) | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035, ADR-0098) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054) | any token, any role |
