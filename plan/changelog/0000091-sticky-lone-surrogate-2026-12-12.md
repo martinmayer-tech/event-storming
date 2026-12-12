@@ -2,7 +2,7 @@
 
 **Feature:** Sticky lone surrogate
 **Version:** 0.24.46 (board-model 0.16.5)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#93](https://github.com/martinmayer-tech/event-storming/pull/93). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
