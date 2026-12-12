@@ -18,6 +18,12 @@ type CanvasJsonControlsProps = {
 
 type Message = { kind: "status" | "alert"; text: string };
 
+/** Some browsers start a download after the click returns, so the URL outlives it (ADR-0063). */
+export const EXPORT_URL_LIFETIME_MS = 40_000;
+
+/** UTF-8 takes at most 3 bytes per UTF-16 code unit, so no larger file can pass the character check. */
+const MAX_CANVAS_FILE_BYTES = 3 * MAX_CANVAS_FILE_CHARS;
+
 function plural(count: number): string {
   return `${count} ${count === 1 ? "sticky" : "stickies"}`;
 }
@@ -43,8 +49,12 @@ export function CanvasJsonControls({
     const link = document.createElement("a");
     link.href = url;
     link.download = `${canvasId}.json`;
+    link.hidden = true;
+    // Some browsers ignore a click on a link outside the document.
+    document.body.append(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), EXPORT_URL_LIFETIME_MS);
   }
 
   async function handleFile(
@@ -57,7 +67,8 @@ export function CanvasJsonControls({
       return;
     }
     try {
-      if (file.size > MAX_CANVAS_FILE_CHARS) {
+      // The size counts bytes. parseCanvasJson checks the characters after the read.
+      if (file.size > MAX_CANVAS_FILE_BYTES) {
         setMessage(failure("the file is too large"));
         return;
       }
