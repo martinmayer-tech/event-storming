@@ -69,9 +69,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:52:35Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T14:39:10Z` |
+| Wall clock | `226` |
+| Wall clock (s) | `13595` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -94,3 +94,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3 (content, inline, none, 2026-12-12T14:33:03Z)
 - Self-correction: the index and graph edits ran over their word limits. Trimmed to fit. (2026-12-12T14:33:03Z)
 - Deviation: docs-check ship also required docs/agent-api.md and docs/api-index.md, which the plan did not list. (2026-12-12T14:33:03Z)
+- Environment: a worker restart stopped PostgreSQL and dockerd. The first full suite failed 50 database cases. The agent restarted both and reran. (2026-12-12T14:35:57Z)
+- Baseline: 1107 passed, 0 failed, 1 skipped (2026-12-12T14:39:10Z)
+- Tests run: full suite: 1110 passed, 0 failed (2026-12-12T14:39:10Z)
+- Complete: P2 (2026-12-12T14:39:10Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T14:39:10Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
