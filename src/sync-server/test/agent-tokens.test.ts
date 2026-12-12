@@ -184,6 +184,22 @@ function agentTokenContract(harness: Harness): void {
       expect(wide.token.name).toBe("ä".repeat(64));
     });
 
+    it("0000070 REQ-001 AC-1: issue refuses a name with no visible character", async () => {
+      await harness.canvas("blank");
+      const store = harness.store();
+      const base = { canvasId: "blank", role: "editor" as const, createdBy: OWNER };
+      const blanks = ["   ", "\u200B", "\u200B \u2060", "\u3000", "\u3164", "\u2800", "\u0301", "\u00A0\uFEFF"];
+      for (const name of blanks) {
+        const refusal = await store.issue({ ...base, name }).catch((error: unknown) => error);
+        expect(refusal, JSON.stringify(name)).toBeInstanceOf(AgentTokenError);
+        expect((refusal as AgentTokenError).reason).toBe("invalid-input");
+      }
+      expect(await store.list("blank")).toEqual([]);
+      for (const name of ["Bot", " x ", "\u8a18\u9332", "\u0645\u0633\u0627\u0639\u062f", "\u{1F916}", "1", "-"]) {
+        expect((await store.issue({ ...base, name })).token.name).toBe(name);
+      }
+    });
+
     it("AC-2: the 21st active token fails with token-limit, and inactive tokens do not count", async () => {
       await harness.canvas("full");
       await harness.canvas("spare");
