@@ -99,7 +99,7 @@ Each test goes RED before its code goes GREEN.
 
 ### U3 - Living docs
 
-- The board-model and sync-server manifests, contracts, and coverage, the registry, the overview, the graph, and the decisions index.
+- The board-model and sync-server manifests, contracts, and coverage, the registry, the overview, the graph, the decisions index, and the agent API docs.
 
 ## Concurrency plan
 
@@ -107,7 +107,7 @@ Each test goes RED before its code goes GREEN.
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | `src/board-model/src/canvasJson.ts`, `src/board-model/test/canvas-json.test.ts` | 1 | U2 imports the built board-model | none |
 | U2 | U1 | `src/sync-server/src/canvasApi.ts`, `src/sync-server/test/canvas-api.test.ts` | 2 | Needs U1 | test database |
-| U3 | U2 | `src/board-model/component.yml`, `src/sync-server/component.yml`, `src/board-model/docs/interface-contract.md`, `src/sync-server/docs/interface-contract.md`, `src/board-model/docs/test-coverage.md`, `src/sync-server/docs/test-coverage.md`, `docs/decisions-index.md`, `docs/component-registry.md`, `docs/architecture-overview.md`, `docs/dependency-graph.md` (living docs unit) | 3 | Needs U1 and U2 | none |
+| U3 | U2 | `src/board-model/component.yml`, `src/sync-server/component.yml`, `src/board-model/docs/interface-contract.md`, `src/sync-server/docs/interface-contract.md`, `src/board-model/docs/test-coverage.md`, `src/sync-server/docs/test-coverage.md`, `docs/decisions-index.md`, `docs/component-registry.md`, `docs/architecture-overview.md`, `docs/dependency-graph.md`, `docs/agent-api.md`, `docs/api-index.md` (living docs unit) | 3 | Needs U1 and U2 | none |
 
 - `pnpm-lock.yaml`: no unit changes it.
 
