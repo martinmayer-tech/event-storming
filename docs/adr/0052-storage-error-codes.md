@@ -27,7 +27,7 @@ The API catch-all logs `api-error` with no code. It relies on each store to log 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Log the code in the API catch-all | One place | The catch-all can't tell a storage error from a bug | The other stores already log at the source |
-| Add a catch to each store and keep the copies | Smaller diff | Six copies of one helper | The shared helper costs one file |
+| Add a catch to each store and keep the copies | Smaller diff | The two new catches would make six copies of one helper | The shared helper costs one file |
 | Make `log` optional | No test change | A store wired without it hides errors again | A required option keeps the wiring honest |
 
 ## Consequences

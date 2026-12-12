@@ -63,6 +63,6 @@
 
 | Status | Meaning |
 |--------|---------|
-| proposed | The code follows the agent's decision. Merging its feature accepts it. |
+| proposed | The code follows the agent's decision. The feature merge accepts it. |
 | accepted | The decision stands |
 | superseded | A later ADR replaces it |
