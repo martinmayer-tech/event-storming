@@ -88,3 +88,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 1056 passed, 0 failed, 1 skipped (2026-12-12T06:05:07Z)
 - Lint: ok. Typecheck: ok. (2026-12-12T06:05:07Z)
 - Complete: P2 (2026-12-12T06:05:07Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T06:05:08Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
