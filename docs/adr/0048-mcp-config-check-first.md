@@ -1,7 +1,7 @@
 ---
 title: "ADR 0048: MCP config check before server modules"
 summary: "The MCP main module checks its config before it loads the server modules, and the start test runs warm."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.1"
 ---

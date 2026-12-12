@@ -53,7 +53,7 @@
 | [ADR-0045](adr/0045-tutorial-progress-on-sync-server.md) | Tutorial progress on the sync server | accepted |
 | [ADR-0046](adr/0046-production-coturn-override.md) | Production coturn through a Compose override | accepted |
 | [ADR-0047](adr/0047-sixth-goal-roadmap-order.md) | Sixth goal roadmap order | accepted |
-| [ADR-0048](adr/0048-mcp-config-check-first.md) | MCP config check before server modules | proposed |
+| [ADR-0048](adr/0048-mcp-config-check-first.md) | MCP config check before server modules | accepted |
 
 ## Status key
 
