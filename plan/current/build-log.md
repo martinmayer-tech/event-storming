@@ -26,11 +26,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T04:48:10Z` |
+| End | `2026-12-12T04:49:02Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `52` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: started in a clean clone, output in the scratchpad as 0000041/baseline.txt (2026-12-12T04:48:40Z)
+- Track: light (one page change in canvas-web) (2026-12-12T04:48:40Z)
+- Backlog: empty, nothing to pull in (2026-12-12T04:48:40Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000040 (2026-12-12T04:48:40Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: after a delete, an Undo delete button and Ctrl or Cmd+Z outside a text field restore the sticky. The live region names the sticky it removed and restored. Another person's edits never undo. [source: agent, ADR-0025] (2026-12-12T04:48:44Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: page unit tests delete and restore with the button and the keys. A two-browser run deletes in one and sees the restore in the other. [source: agent] (2026-12-12T04:48:44Z)
+- P0 exchange (version): Q: version bump? / A: minor, canvas-web 0.24.0, a new user action. The product stays 0.24.0. [source: p0-start-version-bump] (2026-12-12T04:48:44Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T04:48:44Z)
+- Design confirmed: agent (2026-12-12T04:49:02Z)
+- Run speed: standard (2026-12-12T04:49:02Z)
+- Complete: P0 (2026-12-12T04:49:02Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T04:49:02Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
