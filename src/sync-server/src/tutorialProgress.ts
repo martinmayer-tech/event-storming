@@ -39,19 +39,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** A record nests far less deep than this. A deeper body would overflow the stack in a walk. */
 const MAX_DEPTH = 32;
 
-/** U+0000 or a lone surrogate: jsonb refuses both (ADR-0081, ADR-0100). */
-const UNSTORABLE_TEXT = /\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+/** A lone surrogate, which jsonb refuses (ADR-0100). */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+/** True for text with U+0000 or a lone surrogate. jsonb refuses both (ADR-0081, ADR-0100). */
+function unstorableText(text: string): boolean {
+  return text.includes("\u0000") || LONE_SURROGATE.test(text);
+}
 
 /**
  * True when a string or object key in the value holds U+0000 or a lone surrogate, which jsonb refuses.
  * Also true past MAX_DEPTH, so no walk overflows the stack.
  */
 function unstorable(value: unknown, depth = 0): boolean {
-  if (typeof value === "string") return UNSTORABLE_TEXT.test(value);
+  if (typeof value === "string") return unstorableText(value);
   if (typeof value !== "object" || value === null) return false;
   if (depth >= MAX_DEPTH) return true;
   if (Array.isArray(value)) return value.some((item) => unstorable(item, depth + 1));
-  return Object.entries(value).some(([key, item]) => UNSTORABLE_TEXT.test(key) || unstorable(item, depth + 1));
+  return Object.entries(value).some(([key, item]) => unstorableText(key) || unstorable(item, depth + 1));
 }
 
 /** True for a version 3 record with a bounded step id, at most three short event names, and nothing jsonb refuses. */
