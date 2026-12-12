@@ -2,7 +2,7 @@
 
 **Feature:** Sticky text length unit
 **Version:** 0.24.36 (agent-mcp 0.16.8)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#83](https://github.com/martinmayer-tech/event-storming/pull/83). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

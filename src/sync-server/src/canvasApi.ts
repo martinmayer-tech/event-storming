@@ -89,8 +89,8 @@ const LIMIT_PATTERN = /^[0-9]{1,3}$/;
 const AFTER_PATTERN = /^[0-9]{1,15}$/;
 /** A decimal number, as a chat point coordinate in a query. */
 const NUMBER_PATTERN = /^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/;
-/** A chat body holds at most this many bytes. */
-export const MAX_CHAT_BODY_BYTES = 4096;
+/** A chat body holds at most this many bytes, so 500 emoji fit as escaped JSON (ADR-0098). */
+export const MAX_CHAT_BODY_BYTES = 8192;
 
 /** The route table of this handler. The OpenAPI file lists each method and path. */
 export const CANVAS_API_ROUTES = [

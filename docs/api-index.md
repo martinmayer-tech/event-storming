@@ -7,7 +7,7 @@
 | Method | Path | Component | Description | Auth |
 |--------|------|-----------|-------------|------|
 | GET | `/health` | `sync-server` | Answers 200 `{"status":"ok"}` | none |
-| WebSocket | `/` | `sync-server` | Syncs the canvas, read-only for viewers. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
+| WebSocket | `/` | `sync-server` | Syncs canvases, read-only for viewers. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members and invites | OIDC token, any member |
 | PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email or sets roles (ADR-0084, ADR-0085) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | OIDC token, owner |
@@ -27,7 +27,7 @@
 | WebSocket | `/api/v1/canvases/{canvasId}/events` | `sync-server` | Streams sticky changes | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists people on the canvas | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads history pages (ADR-0028, ADR-0052, ADR-0081, ADR-0088) | any token, any role |
-| POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035) | any token, any role |
+| POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035, ADR-0098) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/voice/ice-servers` | `sync-server` | Gets voice ICE servers | OIDC token, any role |
 | GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Own tutorial progress, 20 writes per 10 s (ADR-0049, ADR-0081) | OIDC token, any role |

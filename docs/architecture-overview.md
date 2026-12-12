@@ -88,10 +88,10 @@ flowchart LR
 |------------|-------|-----------|
 | Canvas documents, in PostgreSQL tables `canvas_documents` and `schema_migrations` | `sync-server` | `canvas-web` through the Yjs protocol |
 | Canvas access, in tables `canvases`, `canvas_members`, and `canvas_invites` | `sync-server` | `canvas-web` through the sharing API |
-| Agent tokens, in table `agent_tokens` | `sync-server` | `canvas-web` through the agent-token routes |
+| Agent tokens, in table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
 | Canvas history, in table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
-| Chat, in memory (ADR-0035, ADR-0054) | `sync-server` | `canvas-web` and `agent-mcp` |
+| Chat, in memory (ADR-0035, ADR-0054, ADR-0098) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |

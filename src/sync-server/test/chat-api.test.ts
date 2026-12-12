@@ -1,6 +1,7 @@
 // 0000024 REQ-003: the chat routes and the stateless chat push (ADR-0035).
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { MAX_CHAT_BODY_BYTES } from "../src/canvasApi";
 import { createSyncServer } from "../src/index";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
 
@@ -208,7 +209,7 @@ describe("0000024 REQ-003 chat routes (ADR-0035)", () => {
     }
     await expectError(await call("POST", chatPath(canvasId), { rawBody: "{not json" }), 400, "invalid-body");
     await expectError(
-      await call("POST", chatPath(canvasId), { rawBody: JSON.stringify({ text: "a", x: 0, y: 0, pad: "p".repeat(5000) }) }),
+      await call("POST", chatPath(canvasId), { rawBody: JSON.stringify({ text: "a", x: 0, y: 0, pad: "p".repeat(9000) }) }),
       400,
       "body-too-large",
     );
@@ -228,5 +229,35 @@ describe("0000024 REQ-003 chat routes (ADR-0035)", () => {
     );
     expect(logs.some((event) => JSON.stringify(event).includes("rate-limited"))).toBe(true);
     expect(JSON.stringify(logs)).not.toContain(SENTINEL);
+  });
+
+  describe("0000082 REQ-001 chat body cap (ADR-0098)", () => {
+    const escape = (json: string) =>
+      json.replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+    it("AC-1: 500 emoji escaped as \\uXXXX get 201 and the message stored", async () => {
+      const canvasId = fresh("chat-escaped");
+      await claim(canvasId);
+      const writer = await issue(canvasId, "viewer", "Writer");
+      const text = "\u{1F600}".repeat(500);
+      const rawBody = escape(JSON.stringify({ text, x: 0, y: 0 }));
+      expect(Buffer.byteLength(rawBody)).toBeGreaterThan(6000);
+      const response = await call("POST", chatPath(canvasId), { token: writer.token, rawBody });
+      expect(response.status).toBe(201);
+      const read = (await (await call("GET", chatPath(canvasId), { token: writer.token })).json()) as {
+        messages: { text: string }[];
+      };
+      expect(read.messages.map((message) => message.text)).toEqual([text]);
+    });
+
+    it("AC-2: a chat body over 8,192 bytes gets body-too-large", async () => {
+      const canvasId = fresh("chat-cap");
+      await claim(canvasId);
+      const writer = await issue(canvasId, "viewer", "Writer");
+      const rawBody = JSON.stringify({ text: "a", x: 0, y: 0, pad: "p".repeat(8200) });
+      expect(Buffer.byteLength(rawBody)).toBeGreaterThan(8192);
+      await expectError(await call("POST", chatPath(canvasId), { token: writer.token, rawBody }), 400, "body-too-large");
+      expect(MAX_CHAT_BODY_BYTES).toBe(8192);
+    });
   });
 });
