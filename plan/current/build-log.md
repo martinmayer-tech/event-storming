@@ -86,3 +86,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-12T10:21:13Z)
 - Tests run: REQ-002: src/e2e/repo/coverage-counts.test.ts, 6 passed. e2e Vitest 60 passed. (2026-12-12T10:21:13Z)
 - Self-correction: the guard's file match needed a guard against undefined for the typecheck. Fixed. (2026-12-12T10:21:13Z)
+- GREEN: U2 (2026-12-12T10:21:18Z)
+- Done: U2 (content, inline, none, 2026-12-12T10:21:18Z)
+- Tests run: REQ-001: the guard reads all five coverage docs, 6 passed (2026-12-12T10:21:18Z)
