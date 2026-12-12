@@ -1,7 +1,7 @@
 ---
 title: "ADR 0060: History load older reset on open"
 summary: "Each open of the History panel resets the older page load state, so a close during a load never leaves Load older disabled."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.2"
 ---
