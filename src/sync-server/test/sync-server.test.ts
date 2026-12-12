@@ -1,6 +1,6 @@
 // REGRESSION-CANDIDATE: covers canvas convergence, canvas id refusal and health check, tagged for human review
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { addSticky, listStickies } from "@event-storming/board-model";
+import { addSticky, listStickies, phaseOf, setPhase } from "@event-storming/board-model";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createSyncServer, isAllowedOrigin, isValidCanvasId } from "../src/index";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
@@ -374,6 +374,39 @@ describe("req-002-sync-server", () => {
       await new Promise((resolve) => setTimeout(resolve, 300));
       expect(closed).toBe(false);
       expect(ownerProvider.isSynced).toBe(true);
+    });
+  });
+
+  describe("0000087 REQ-001 memory canvas unload (ADR-0103)", () => {
+    const canvasLogs = (event: string, canvasId: string) =>
+      logEvents.filter((entry) => entry.event === event && entry.canvasId === canvasId);
+
+    it("AC-1: a canvas keeps its stickies and phase after it unloads", async () => {
+      const canvasId = freshCanvas("unload");
+      const first = connect(canvasId);
+      await waitForSynced(first);
+      const sticky = addSticky(first.document, { text: "kept", x: 1, y: 2 });
+      setPhase(first.document, "software-design");
+      first.destroy();
+      // The server stores the canvas when the last client leaves, then unloads it.
+      expect(await waitFor(() => canvasLogs("canvas-stored", canvasId).length > 0, 5000)).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+
+      const second = connect(canvasId);
+      await waitForSynced(second);
+      expect(canvasLogs("canvas-loaded", canvasId)).toHaveLength(2);
+      expect(listStickies(second.document)).toEqual([sticky]);
+      expect(phaseOf(second.document)).toBe("software-design");
+    });
+
+    it("AC-2: a new canvas loads empty with a 0-byte canvas-loaded log", async () => {
+      const canvasId = freshCanvas("fresh");
+      const provider = connect(canvasId);
+      await waitForSynced(provider);
+      expect(listStickies(provider.document)).toEqual([]);
+      expect(canvasLogs("canvas-loaded", canvasId)).toEqual([
+        { event: "canvas-loaded", canvasId, bytes: 0 },
+      ]);
     });
   });
 });

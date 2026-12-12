@@ -94,7 +94,11 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 80 | 0000083-email-lowercase-length | Email lowercase length | An email that passes the length check stays within it after lower-casing, so PostgreSQL never refuses it. | shipped | [#85](https://github.com/martinmayer-tech/event-storming/pull/85) |
 | 81 | 0000084-lone-surrogate-storage | Lone surrogate storage | Tutorial progress and agent token names refuse a lone surrogate with 400, so PostgreSQL never refuses or alters them. | shipped | [#86](https://github.com/martinmayer-tech/event-storming/pull/86) |
 | 82 | 0000085-view-centre-chat-limit | View centre chat limit | Every view centre the canvas allows is a valid chat and voice point. | shipped | [#87](https://github.com/martinmayer-tech/event-storming/pull/87) |
-| 83 | 0000086-stream-empty-note | Stream empty note | Stream events omit an empty note, as the sticky routes and export do. | active | - |
+| 83 | 0000086-stream-empty-note | Stream empty note | Stream events omit an empty note, as the sticky routes and export do. | shipped | [#88](https://github.com/martinmayer-tech/event-storming/pull/88) |
+| 84 | 0000087-memory-canvas-unload | Memory canvas unload | In memory mode, a canvas keeps its stickies and phase after its last client leaves, until a restart. | active | |
+| 85 | 0000088-export-case-variant-ids | Export case-variant ids | Every export imports again, also for a canvas that holds two sticky ids that differ only in case. | planned | |
+| 86 | 0000089-history-merge-kind | History merge kind | A merged history entry takes the later sticky kind, as the interface contract states. | planned | |
+| 87 | 0000090-mcp-sticky-id-schema-case | MCP sticky id schema case | The MCP tool schemas accept the upper-case sticky ids that the tools return. | planned | |
 
 ## Change log
 
@@ -314,3 +318,9 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T21:42:12Z: 0000085-view-centre-chat-limit set to active (first planned row).
 - 2026-12-12T21:56:49Z: 0000085-view-centre-chat-limit set to shipped (PR 87 squashed into main).
 - 2026-12-12T21:56:56Z: 0000086-stream-empty-note set to active (first planned row).
+- 2026-12-12T22:11:18Z: 0000086-stream-empty-note set to shipped (PR 88 squashed into main).
+- 2026-12-12T22:18:06Z: 0000087-memory-canvas-unload added as planned (hunt pass 7 reproduced it).
+- 2026-12-12T22:18:06Z: 0000088-export-case-variant-ids added as planned (hunt pass 7 reproduced it).
+- 2026-12-12T22:18:06Z: 0000089-history-merge-kind added as planned (hunt pass 7 reproduced it).
+- 2026-12-12T22:18:06Z: 0000090-mcp-sticky-id-schema-case added as planned (hunt pass 7 reproduced it).
+- 2026-12-12T22:18:19Z: 0000087-memory-canvas-unload set to active (first planned row).

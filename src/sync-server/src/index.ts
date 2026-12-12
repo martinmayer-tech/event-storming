@@ -34,7 +34,7 @@ import {
   type HistoryStore,
 } from "./history";
 import { createPresenceRegistry, personName, presenceActorOf, type PresenceEntry } from "./presence";
-import { createPostgresStorage } from "./storage";
+import { createMemoryDocumentStore, createPostgresStorage } from "./storage";
 import { createUpdateCheck } from "./updateCheck";
 
 export {
@@ -236,6 +236,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     : undefined;
   // Fail fast: migrate before the server accepts any connection.
   await storage?.start();
+  // Memory mode keeps each canvas state too, so a canvas survives its unload (ADR-0103).
+  const documentStore = storage?.extension ?? createMemoryDocumentStore(log);
 
   const accessStore =
     options.accessStore ??
@@ -412,7 +414,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   });
 
   const server = new Server({
-    ...(storage ? { extensions: [storage.extension], debounce: 500, maxDebounce: 2000 } : {}),
+    extensions: [documentStore],
+    debounce: 500,
+    maxDebounce: 2000,
     port: options.port,
     address: options.host ?? "127.0.0.1",
     quiet: true,
