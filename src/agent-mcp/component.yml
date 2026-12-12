@@ -1,7 +1,7 @@
 id: "agent-mcp"
 name: "Agent MCP Server"
-feature: "0000058-mcp-feed-renewal-retry"
-version: "0.16.3"
+feature: "0000063-text-length-code-points"
+version: "0.16.4"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -18,7 +18,7 @@ responsibilities:
   - "Hold the event stream open, buffer at most 1,000 events, and serve them through get_changes (ADR-0022)"
   - "Serve list_presence and get_history over the presence and history routes, as read-only tools with the untrusted note (ADR-0023)"
   - "Serve get_phase and set_phase over the phase route, and pass the note and kind inputs to the sticky routes (ADR-0024)"
-  - "Serve send_chat and read_chat over the chat routes, and mark chat text as untrusted (ADR-0035)"
+  - "Serve send_chat and read_chat over the chat routes, and mark chat text as untrusted (ADR-0035). Count send_chat text in code points after a trim (ADR-0079)."
   - "End each REST call after 30 s with the tool error 0 timeout (ADR-0051)"
   - "Log to stderr only, with no token"
 
