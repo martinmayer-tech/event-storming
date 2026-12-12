@@ -13,11 +13,11 @@ version: "0.16.4"
 
 ## Context
 
-The server counts a chat text in code points after a trim (ADR-0053). It counts an agent name in code points. The MCP `send_chat` tool used zod `.max(500)` on the raw text. So it refused 500 characters with spaces around them. Zod 4.6 already counts code points. The **Agent name** field used `maxLength={64}`, which counts UTF-16 units. So it stopped a name at 32 emoji.
+The server counts a chat text in code points after a trim (ADR-0053). It counts an agent name in code points. The MCP `send_chat` tool used zod `.max(500)` on the untrimmed text. Zod 4.6 already counts code points, so the missing trim was the defect. The tool refused 500 characters with spaces around them. The **Agent name** field used `maxLength={64}`, which counts UTF-16 units. So it stopped a name at 32 emoji.
 
 ## Decision
 
-- `send_chat` trims the text and counts code points, with the board-model limit.
+- `send_chat` checks the trimmed text against the board-model chat limit in code points.
 - The **Agent name** field drops `maxLength`. **Add agent** counts the trimmed name in code points and shows an error past 64.
 
 ## Alternatives Considered

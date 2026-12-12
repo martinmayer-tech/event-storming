@@ -42,7 +42,7 @@ The same files cover 0000058 (ADR-0074). A 400 or 401 answer reads `refused`, wh
 
 `chat-tools.test.ts` covers REQ-004 of 0000024. `send_chat` posts the body, and `read_chat` reads near a point after a cursor. Bad input stays local. A rate refusal reads `429 rate-limited`. The descriptions carry the untrusted-data note.
 
-The same file covers 0000063 (ADR-0079). `send_chat` passes 300 emoji and 500 characters with spaces around them. It refuses 501 emoji with no request.
+The same file covers 0000063 (ADR-0079). `send_chat` sends 300 emoji. It also sends 500 letters with spaces around them. It refuses 501 emoji with no request.
 
 `config.test.ts` covers 0000034. A module probe, `test/fixtures/module-probe.mjs`, records each module a start resolves. A config error loads `src/config.ts` and no MCP SDK or server module. The block runs one untimed start before the two 2 s checks, so they time a warm start (ADR-0048).
 

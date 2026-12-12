@@ -191,7 +191,7 @@ The owner also sees an **Agents** section (ADR-0019). A member who is not the ow
 - The section loads `GET /api/v1/canvases/{canvasId}/agent-tokens` each time the panel opens.
 - The "Agent tokens" list shows each token's name, "{role}, expires {date}", and a "Revoke {name}" button. With no token it shows "No agent has a token for this canvas."
 - A form with "Agent name" (64 code points at most, ADR-0079), "Agent permission" ("Editor" or "Viewer"), and "Add agent" issues a token with `POST`.
-- A longer name shows "Use at most 64 characters for the agent name." and sends no request.
+- A trimmed name above 64 code points shows "Use at most 64 characters for the agent name." and sends no request.
 - After an issue, the "New agent token" box shows the secret once, with "Copy it now. The token will not show again." and the "Copy" and "Done" buttons. "Done" drops the secret, and closing the panel unmounts it.
 - "Revoke {name}" calls `DELETE .../agent-tokens/{tokenId}` and shows "Revoked {name}."
 - One add or revoke runs at a time. A submit or click during a running request sends nothing, so a double click issues one token. The section sets `aria-busy` while a request runs (ADR-0071).
