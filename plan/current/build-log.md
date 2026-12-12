@@ -85,3 +85,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-12T09:58:28Z)
 - Done: U2 (code, inline, none, 2026-12-12T09:58:28Z)
 - Tests run: REQ-002: the agent-mcp suite, 111 passed (2026-12-12T09:58:28Z)
+- RED: U3 (2026-12-12T09:58:46Z)
+- GREEN: U3 (2026-12-12T09:59:05Z)
+- Done: U3 (content, inline, none, 2026-12-12T09:59:05Z)
