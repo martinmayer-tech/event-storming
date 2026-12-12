@@ -81,17 +81,9 @@ export interface VoiceManager {
   subscribe(listener: () => void): () => void;
 }
 
-/**
- * Calls the listener each time the manager state moves into `joined` (0000029 REQ-003, ADR-0041).
- * It only reads the state, so it never opens the microphone. Returns the unsubscribe.
- */
-export function onVoiceJoined(manager: VoiceManager, listener: () => void): () => void {
-  let wasJoined = manager.state().phase === "joined";
-  return manager.subscribe(() => {
-    const joined = manager.state().phase === "joined";
-    if (joined && !wasJoined) listener();
-    wasJoined = joined;
-  });
+/** True when the state is joined and a nearby browser hears the learner (0000030 REQ-002, ADR-0043). */
+export function isVoiceHeard(state: VoiceState): boolean {
+  return state.phase === "joined" && state.heard;
 }
 
 interface Link {

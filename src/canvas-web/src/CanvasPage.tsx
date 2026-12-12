@@ -33,7 +33,7 @@ import { HistoryPanel } from "./HistoryPanel";
 import type { HistoryApi } from "./historyApi";
 import type { ChatApi } from "./chatApi";
 import { ChatPanel } from "./ChatPanel";
-import { createVoiceManager, onVoiceJoined } from "./voice";
+import { createVoiceManager, isVoiceHeard } from "./voice";
 import type { VoiceApi } from "./voiceApi";
 import { VoicePanel } from "./VoicePanel";
 import { KindLegend } from "./KindLegend";
@@ -205,10 +205,13 @@ export function CanvasPage({
     });
   }, [session, voiceApi]);
 
-  // Joining voice completes the voice step. The tutorial only reads the state (ADR-0041).
+  // A nearby listener completes the voice step. The tutorial only reads the state (ADR-0043).
+  const [voiceHeard, setVoiceHeard] = useState(false);
   useEffect(() => {
     if (!voice) return;
-    return onVoiceJoined(voice, () => setTutorialEvents((known) => [...known, "voice-joined"]));
+    const read = () => setVoiceHeard(isVoiceHeard(voice.state()));
+    read();
+    return voice.subscribe(read);
   }, [voice]);
 
   useEffect(() => {
@@ -328,6 +331,7 @@ export function CanvasPage({
           announce={setLiveMessage}
           people={people}
           events={tutorialEvents}
+          heard={voiceHeard}
         />
       </header>
       {!readOnly && (

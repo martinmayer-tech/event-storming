@@ -23,7 +23,7 @@ export type CanvasSnapshot = {
 };
 
 /** A learner action outside the canvas document. It holds a name only, never an email or text (ADR-0040). */
-export type TutorialEvent = "invite-sent" | "history-opened" | "chat-sent" | "voice-joined";
+export type TutorialEvent = "invite-sent" | "history-opened" | "chat-sent";
 
 /** What a check reads beside the snapshots (ADR-0040). */
 export type TutorialActivity = {
@@ -31,10 +31,12 @@ export type TutorialActivity = {
   people: number;
   /** The tutorial events since the step began, oldest first. */
   events: readonly TutorialEvent[];
+  /** True while a nearby browser reports that it receives the learner's audio (ADR-0043). */
+  heard: boolean;
 };
 
 /** The activity of a page with no presence and no events. */
-export const NO_ACTIVITY: TutorialActivity = Object.freeze({ people: 0, events: Object.freeze([]) });
+export const NO_ACTIVITY: TutorialActivity = Object.freeze({ people: 0, events: Object.freeze([]), heard: false });
 
 /** Decides from the snapshots and the activity whether a step is complete. */
 export type StepCheck = (
@@ -349,8 +351,10 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: "Join voice",
     body:
       "Open Voice and select Join voice. Your browser asks for the microphone. " +
-      "You hear and talk with the people near your view. Select Mute to stay quiet, and Leave voice when you finish.",
-    check: (_current, _start, activity) => activity.events.includes("voice-joined"),
+      "Ask a second person to join voice with their view near yours, and keep Mute off. " +
+      "The step completes once their browser receives your voice. Select Leave voice when you finish. " +
+      "If you are alone, select Skip step.",
+    check: (_current, _start, activity) => activity.heard,
   },
   {
     id: "finish",
