@@ -90,3 +90,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001, REQ-002: access.test.ts, api.test.ts, events.test.ts (2026-12-12T16:54:14Z) (2026-12-12T16:54:14Z)
 - Tests run: full suite: 1134 passed, 0 failed, 1 skipped (2026-12-12T16:54:14Z) (2026-12-12T16:54:14Z)
 - Complete: P2 (2026-12-12T16:54:14Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T16:54:14Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
