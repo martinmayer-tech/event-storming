@@ -60,6 +60,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 46 | 0000049-event-stream-expiry-test | Event stream expiry test | The expired-token stream test gives its token a margin, so it fails only when the server misbehaves. | shipped | [#51](https://github.com/martinmayer-tech/event-storming/pull/51) |
 | 47 | 0000050-stopped-session-status | Stopped session status | After sign-out stops the session, the page says the canvas no longer syncs, so a failed sign-out never shows "Connected". | active | - |
 | 48 | 0000051-chat-spec-position-race | Chat spec position race | The proximity chat spec waits until the server knows the far browser has moved, so the far browser never counts as near. | planned | - |
+| 49 | 0000052-stopped-canvas-edits | Stopped canvas edits | A stopped canvas turns off its edit controls, so nobody makes edits that can never sync. | planned | - |
 
 ## Change log
 
@@ -171,3 +172,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T07:17:58Z: 0000051-chat-spec-position-race added as planned at order 48 (the 0000049 Playwright run failed the far browser check once).
 - 2026-12-12T07:24:38Z: 0000049-event-stream-expiry-test set to shipped (PR 51 squashed into main).
 - 2026-12-12T07:24:46Z: 0000050-stopped-session-status set to active (first planned row).
+- 2026-12-12T07:34:36Z: 0000052-stopped-canvas-edits added as planned at order 49 (the 0000050 browser check saw live edit controls on a stopped canvas).
