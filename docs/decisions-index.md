@@ -85,6 +85,7 @@
 | [ADR-0077](adr/0077-sticky-id-case.md) | Sticky id case | accepted |
 | [ADR-0078](adr/0078-undo-delete-one-step.md) | Undo delete one step | accepted |
 | [ADR-0079](adr/0079-text-limits-in-code-points.md) | Text limits in code points | accepted |
+| [ADR-0080](adr/0080-sticky-coordinate-range.md) | Sticky coordinate range | proposed |
 
 ## Status key
 
