@@ -67,9 +67,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T17:06:06Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T17:12:25Z` |
+| Wall clock | `6` |
+| Wall clock (s) | `379` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -86,3 +86,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-12T17:08:39Z)
 - Done: U3 (content, inline, none, 2026-12-12T17:08:39Z)
 - Tests run: REQ-001, REQ-002: api.test.ts, access.test.ts, access-race.test.ts (2026-12-12T17:08:44Z)
+- Tests run: full suite: 1139 passed, 0 failed, 1 skipped (2026-12-12T17:12:25Z)
+- Complete: P2 (2026-12-12T17:12:25Z)
