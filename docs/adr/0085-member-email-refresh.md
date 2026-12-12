@@ -1,7 +1,7 @@
 ---
 title: "ADR 0085: Member email refresh"
 summary: "A member row takes the latest verified email, and the invite route refuses the caller's own email."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.8"
 ---
