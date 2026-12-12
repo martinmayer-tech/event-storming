@@ -347,7 +347,7 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `migrations-applied` | `versions` (list, empty when none ran) | Start-up finishes the migrations, with a database only |
 | `canvas-loaded` | `canvasId`, `bytes` (0 for a new canvas) | The server reads a canvas from PostgreSQL |
 | `canvas-stored` | `canvasId`, `bytes` | The server upserts a canvas into PostgreSQL |
-| `storage-error` | `canvasId` (absent on an idle pool error), `code` | A query or an idle connection fails. The line holds the error code only. |
+| `storage-error` | `canvasId` (absent on an idle pool error), `code` | A query or an idle connection fails. The canvas, access, agent token, and tutorial progress stores log it, as does a history page read (ADR-0052). The line holds the error code only. |
 
 Storage log lines never hold the connection string or sticky text. No line holds an agent token secret, its hash, or a `?token=` query string.
 

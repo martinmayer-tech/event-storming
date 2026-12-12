@@ -11,7 +11,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 | Component | Type | Purpose | Status |
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds, phases, and operations, and the canvas JSON format | active |
-| `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029) | active |
+| `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029, ADR-0052) | active |
 | `canvas-web` | microfrontend | Renders a canvas with editing, phases, pain points, pan, zoom, JSON exchange, presence, history, chat, voice, sharing, and a tutorial | active |
 | `e2e` | component-pack | Runs Playwright tests and the performance suites | active |
 | `agent-mcp` | component-pack | Serves MCP tools over stdio for one canvas through the agent API | active |
@@ -65,7 +65,7 @@ flowchart LR
 
 ## View and Rendering
 
-- Each browser keeps its own pan and zoom, from 10% to 400%, outside the Yjs document (ADR-0008).
+- Each browser keeps its pan and zoom, from 10% to 400%, outside the Yjs document (ADR-0008).
 - The scene draws only stickies near the view, and hides labels below 50% zoom.
 - The sticky layer is a Pixi render group, so the GPU applies pan and zoom (ADR-0025).
 

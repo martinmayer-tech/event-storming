@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import type pg from "pg";
 import type { InviteRole } from "./access";
 import type { Logger } from "./index";
+import { errorCode } from "./storageError";
 
 /** An agent token never holds the owner role (ADR-0019). */
 export type AgentTokenRole = InviteRole;
@@ -201,11 +202,6 @@ export function createMemoryAgentTokenStore(options: AgentTokenStoreOptions): Ag
 
 export interface PostgresAgentTokenStoreOptions extends AgentTokenStoreOptions {
   pool: pg.Pool;
-}
-
-function errorCode(error: unknown): string | undefined {
-  const code = (error as { code?: unknown } | null)?.code;
-  return typeof code === "string" ? code : undefined;
 }
 
 interface TokenRow {

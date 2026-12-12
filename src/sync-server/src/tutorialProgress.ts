@@ -1,4 +1,6 @@
 import type pg from "pg";
+import type { Logger } from "./index";
+import { errorCode } from "./storageError";
 
 /** A `PUT /tutorial-progress` body holds at most this many bytes (ADR-0045). */
 /** A person may store progress this many times per canvas in each window (ADR-0049). */
@@ -69,23 +71,36 @@ export function createMemoryTutorialProgressStore(): TutorialProgressStore {
 }
 
 /** Keeps records in the `tutorial_progress` table of migration 005. */
-export function createPostgresTutorialProgressStore(options: { pool: pg.Pool }): TutorialProgressStore {
-  const { pool } = options;
+export function createPostgresTutorialProgressStore(options: { pool: pg.Pool; log: Logger }): TutorialProgressStore {
+  const { pool, log } = options;
+  // Log the code only: the message can hold the connection string (ADR-0052).
+  async function logged<T>(canvasId: string, work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      log({ event: "storage-error", canvasId, code: errorCode(error) });
+      throw error;
+    }
+  }
   return {
     async get(canvasId, subject) {
-      const result = await pool.query<{ record: ProgressRecord }>(
-        "select record from tutorial_progress where canvas_id = $1 and subject = $2",
-        [canvasId, subject],
+      const result = await logged(canvasId, () =>
+        pool.query<{ record: ProgressRecord }>(
+          "select record from tutorial_progress where canvas_id = $1 and subject = $2",
+          [canvasId, subject],
+        ),
       );
       return result.rows[0]?.record ?? null;
     },
     async put(canvasId, subject, record) {
-      await pool.query(
-        `insert into tutorial_progress (canvas_id, subject, record)
+      await logged(canvasId, () =>
+        pool.query(
+          `insert into tutorial_progress (canvas_id, subject, record)
          values ($1, $2, $3::jsonb)
          on conflict (canvas_id, subject)
          do update set record = excluded.record, updated_at = now()`,
-        [canvasId, subject, JSON.stringify(record)],
+          [canvasId, subject, JSON.stringify(record)],
+        ),
       );
     },
   };

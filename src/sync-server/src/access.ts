@@ -1,5 +1,6 @@
 import type pg from "pg";
 import type { Logger } from "./index";
+import { errorCode } from "./storageError";
 
 export type Role = "owner" | "editor" | "viewer";
 export type InviteRole = Exclude<Role, "owner">;
@@ -159,11 +160,6 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
 
 export interface PostgresAccessStoreOptions extends AccessStoreOptions {
   pool: pg.Pool;
-}
-
-function errorCode(error: unknown): string | undefined {
-  const code = (error as { code?: unknown } | null)?.code;
-  return typeof code === "string" ? code : undefined;
 }
 
 /** Keeps access data in the `canvases`, `canvas_members` and `canvas_invites` tables (M-004). */

@@ -241,11 +241,11 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       ? createPostgresAgentTokenStore({ pool: storage.pool, log })
       : createMemoryAgentTokenStore({ log }));
   const tutorialProgressStore = storage
-    ? createPostgresTutorialProgressStore({ pool: storage.pool })
+    ? createPostgresTutorialProgressStore({ pool: storage.pool, log })
     : createMemoryTutorialProgressStore();
   const historyStore =
     options.historyStore ??
-    (storage ? createPostgresHistoryStore({ pool: storage.pool }) : createMemoryHistoryStore());
+    (storage ? createPostgresHistoryStore({ pool: storage.pool, log }) : createMemoryHistoryStore());
   const resolveCaller = createCallerResolver({ verifier, agentTokens, log });
 
   const tracked = new Set<TrackedConnection>();

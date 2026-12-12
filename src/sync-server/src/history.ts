@@ -4,6 +4,7 @@ import type pg from "pg";
 import * as Y from "yjs";
 import { actorOf, changeMessages, type StreamActor } from "./events";
 import type { Logger } from "./index";
+import { errorCode as storageErrorCode } from "./storageError";
 
 /**
  * The canvas history (REQ-003, ADR-0023). A history store keeps one history entry per sticky
@@ -150,8 +151,8 @@ function entryOf(row: HistoryRow): HistoryEntry {
 }
 
 /** Keeps history entries in the `canvas_history` table of migration 004. */
-export function createPostgresHistoryStore(options: { pool: pg.Pool }): HistoryStore {
-  const { pool } = options;
+export function createPostgresHistoryStore(options: { pool: pg.Pool; log: Logger }): HistoryStore {
+  const { pool, log } = options;
   /** Inserts per canvas since this store started. Zero means the next insert trims. */
   const inserts = new Map<string, number>();
 
@@ -214,13 +215,20 @@ export function createPostgresHistoryStore(options: { pool: pg.Pool }): HistoryS
       return row ? entryOf(row) : null;
     },
     async page(canvasId, before, limit) {
-      const result = await pool.query<HistoryRow>(
-        `select ${ROW_COLUMNS} from canvas_history
-         where canvas_id = $1 and ($2::bigint is null or entry_id < $2::bigint)
-         order by entry_id desc
-         limit $3`,
-        [canvasId, before ?? null, limit + 1],
-      );
+      let result: pg.QueryResult<HistoryRow>;
+      try {
+        result = await pool.query<HistoryRow>(
+          `select ${ROW_COLUMNS} from canvas_history
+           where canvas_id = $1 and ($2::bigint is null or entry_id < $2::bigint)
+           order by entry_id desc
+           limit $3`,
+          [canvasId, before ?? null, limit + 1],
+        );
+      } catch (error) {
+        // The code only: the message can hold the connection string (ADR-0052).
+        log({ event: "storage-error", canvasId, code: storageErrorCode(error) });
+        throw error;
+      }
       const entries = result.rows.slice(0, limit).map(entryOf);
       return { entries, next: result.rows.length > limit ? (entries.at(-1)?.id ?? null) : null };
     },
