@@ -26,11 +26,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T04:00:03Z` |
+| End | `2026-12-12T04:01:00Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `57` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: started in a clean clone, output in the scratchpad as 0000038/baseline.txt (2026-12-12T04:00:30Z)
+- Track: light (storage-error logs in two sync-server stores) (2026-12-12T04:00:30Z)
+- Backlog: empty, nothing to pull in (2026-12-12T04:00:30Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000037 (2026-12-12T04:00:30Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: a failed query in the tutorial progress store or the history page read logs storage-error. The line holds the canvas id and the pg code only, as the access store does. The 500 answer stays. [source: agent, canvasApi.ts comment] (2026-12-12T04:00:35Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: unit tests with a pool that rejects see one storage-error line with the code. A live run stops PostgreSQL under a running server, calls the routes, and reads the log. [source: agent] (2026-12-12T04:00:35Z)
+- P0 exchange (version): Q: version bump? / A: patch, sync-server 0.18.1. The product stays 0.24.0. [source: p0-start-version-bump] (2026-12-12T04:00:36Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T04:00:36Z)
+- Design confirmed: agent (2026-12-12T04:01:00Z)
+- Run speed: standard (2026-12-12T04:01:00Z)
+- Complete: P0 (2026-12-12T04:01:00Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T04:01:00Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
