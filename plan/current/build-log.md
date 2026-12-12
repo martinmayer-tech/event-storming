@@ -125,3 +125,37 @@ Scope Lock complete. All four scenario paths captured.
 - Checks: lint, typecheck, and build pass. Archetype gates: none installed. Library audit: no new dependency. Clean clone: 971 passed, 1 skipped, 0 failed, no new failures against the baseline. Playwright: 38 passed. Self-correction cycles: 0. (2026-12-12T01:02:05Z)
 - Accepted: 6 of 6 criteria verified or covered, no open critical or high finding (2026-12-12T01:02:55Z)
 - Complete: P3 (2026-12-12T01:02:55Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T01:03:00Z` |
+| End | `2026-12-12T01:03:05Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `5` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 0 in P3. 1 rework in P2 on REQ-002. (2026-12-12T01:03:05Z)
+- Complete: P4 (2026-12-12T01:03:05Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `26` |
+| Total wall clock (s) | `1596` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |

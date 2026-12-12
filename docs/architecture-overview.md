@@ -36,13 +36,13 @@ flowchart LR
     B1 <-->|WebRTC audio| B2
 ```
 
-- The sync server relays each update to other clients.
+- The sync server relays each update.
 - The sync server stores a canvas in PostgreSQL at most 2 s after a change (ADR-0011).
 - Agents call REST routes, read a JSON event stream, or join through Yjs (ADR-0021).
-- Per canvas, an MCP host runs `agent-mcp`, which calls REST routes and renews tokens (ADR-0022, ADR-0034).
+- Per canvas, an MCP host runs `agent-mcp`, which calls REST and renews tokens (ADR-0022, ADR-0034).
 - The sync server checks updates against the schema (ADR-0020).
 - The sync server records changes in `canvas_history` (ADR-0023, ADR-0028).
-- Voice audio flows between browsers over WebRTC. The sync server relays only signalling (ADR-0036).
+- Voice audio flows between browsers over WebRTC, and the tutorial reads its stats (ADR-0036, ADR-0043). The sync server relays only signalling.
 
 ## Access Control
 
