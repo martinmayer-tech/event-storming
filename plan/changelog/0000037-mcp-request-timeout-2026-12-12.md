@@ -2,7 +2,7 @@
 
 **Feature:** End MCP API calls after 30 s
 **Version:** 0.24.0 (agent-mcp 0.16.2)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#39](https://github.com/martinmayer-tech/event-storming/pull/39). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
