@@ -83,3 +83,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-12T19:20:34Z)
 - GREEN: U2 (2026-12-12T19:21:08Z)
 - Done: U2 (content, inline, none, 2026-12-12T19:21:08Z)
+- Rework: REQ-001 (U1): test used an action name outside HistoryAction (2026-12-12T19:21:22Z)
