@@ -50,3 +50,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): a blocked microphone, a failed stats call, or a muted learner leaves the step incomplete with no error. The voice panel keeps its own error text. [source: agent]
 - Scope Lock (cross-session continuity): a reload restores the step from saved progress. The learner joins voice again, because the heard state lives in page memory only. Row 0000031 covers stored actions. [source: agent]
 Scope Lock complete. All four scenario paths captured.
+- Design confirmed: agent (2026-12-12T00:39:54Z)
+- Run speed: standard (2026-12-12T00:39:54Z)
