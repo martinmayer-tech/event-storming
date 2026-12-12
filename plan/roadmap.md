@@ -54,7 +54,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 40 | 0000043-remote-delete-edit-focus | Edit focus after a remote delete | When another person deletes the sticky being edited, focus moves to a known place and the page says why, so a keyboard user never loses their place. | shipped | [#45](https://github.com/martinmayer-tech/event-storming/pull/45) |
 | 41 | 0000044-history-load-older-reset | History load older reset | Load older works after the History panel closes during a load, so older changes stay reachable without a reload. | shipped | [#46](https://github.com/martinmayer-tech/event-storming/pull/46) |
 | 42 | 0000045-share-panel-fresh-list | Share panel fresh list | The Share panel never shows a stale member list or lets an older response replace a newer one, so the owner acts on current access. | shipped | [#47](https://github.com/martinmayer-tech/event-storming/pull/47) |
-| 43 | 0000046-sign-out-failure | Sign-out failure message | A failed sign-out shows a message and lets the person retry, so nobody stays on a dead canvas without knowing. | planned | - |
+| 43 | 0000046-sign-out-failure | Sign-out failure message | A failed sign-out shows a message and lets the person retry, so nobody stays on a dead canvas without knowing. | active | - |
 | 44 | 0000047-canvas-file-round-trip | Canvas file round trip | Export works in every browser and import accepts any file that export writes, so a canvas file always round trips. | planned | - |
 | 45 | 0000048-sync-server-config-manifest | Sync server configuration in its manifest | The sync-server manifest lists every environment variable the code reads, so operators find each setting in one place. | planned | - |
 
@@ -156,3 +156,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T05:57:16Z: 0000044-history-load-older-reset set to shipped (PR 46 squashed into main).
 - 2026-12-12T05:57:34Z: 0000045-share-panel-fresh-list set to active (first planned row).
 - 2026-12-12T06:13:18Z: 0000045-share-panel-fresh-list set to shipped (PR 47 squashed into main).
+- 2026-12-12T06:13:25Z: 0000046-sign-out-failure set to active (first planned row).
