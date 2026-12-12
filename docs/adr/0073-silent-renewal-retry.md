@@ -1,7 +1,7 @@
 ---
 title: "ADR 0073: Silent renewal retry"
 summary: "A renewal that the provider does not refuse keeps the canvas and retries with a backoff. Only a refused renewal asks for a reload."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.12"
 ---
