@@ -1,7 +1,7 @@
 ---
 title: "ADR 0079: Text limits in code points"
 summary: "The MCP chat tool and the Agent name field count code points after a trim, as the server does."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.4"
 ---

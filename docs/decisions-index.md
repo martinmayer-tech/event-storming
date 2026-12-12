@@ -84,7 +84,7 @@
 | [ADR-0076](adr/0076-chat-reset-after-restart.md) | Chat reset after a restart | accepted |
 | [ADR-0077](adr/0077-sticky-id-case.md) | Sticky id case | accepted |
 | [ADR-0078](adr/0078-undo-delete-one-step.md) | Undo delete one step | accepted |
-| [ADR-0079](adr/0079-text-limits-in-code-points.md) | Text limits in code points | proposed |
+| [ADR-0079](adr/0079-text-limits-in-code-points.md) | Text limits in code points | accepted |
 
 ## Status key
 
