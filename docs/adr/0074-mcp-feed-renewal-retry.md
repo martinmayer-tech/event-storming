@@ -1,7 +1,7 @@
 ---
 title: "ADR 0074: MCP change feed renewal retry"
 summary: "The MCP token source tells a refused grant from an unreachable provider. The change feed retries on its backoff for the second."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.3"
 ---
