@@ -2,7 +2,7 @@
 title: "Data Contract: Board Model"
 summary: "Defines the canvas JSON format, version 2 with a reader for version 1, that board-model owns."
 status: "active"
-version: "0.10.0"
+version: "0.16.3"
 ---
 # Data Contract - Board Model
 
@@ -41,7 +41,7 @@ version: "0.10.0"
 | note | string | yes | absent | Version 2 only. 0 to 500 characters. Export writes it only for a sticky that holds one. Parse reads "" as no note. |
 
 **Indexes:**
-- None. Export writes stickies in `listStickies` order.
+- None. Export writes stickies in `listStickies` order, with each coordinate clamped into the range (ADR-0082).
 
 **Relationships:**
 - Each file holds the stickies of one canvas.
