@@ -97,7 +97,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 83 | 0000086-stream-empty-note | Stream empty note | Stream events omit an empty note, as the sticky routes and export do. | shipped | [#88](https://github.com/martinmayer-tech/event-storming/pull/88) |
 | 84 | 0000087-memory-canvas-unload | Memory canvas unload | In memory mode, a canvas keeps its stickies and phase after its last client leaves, until a restart. | shipped | [#89](https://github.com/martinmayer-tech/event-storming/pull/89) |
 | 85 | 0000088-export-case-variant-ids | Export case-variant ids | Every export imports again, also for a canvas that holds two sticky ids that differ only in case. | shipped | [#90](https://github.com/martinmayer-tech/event-storming/pull/90) |
-| 86 | 0000089-history-merge-kind | History merge kind | A merged history entry takes the later sticky kind, as the interface contract states. | planned | - |
+| 86 | 0000089-history-merge-kind | History merge kind | A merged history entry takes the later sticky kind, as the interface contract states. | active | - |
 | 87 | 0000090-mcp-sticky-id-schema-case | MCP sticky id schema case | The MCP tool schemas accept the upper-case sticky ids that the tools return. | planned | - |
 
 ## Change log
@@ -327,3 +327,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T22:34:53Z: 0000087-memory-canvas-unload set to shipped (PR 89 squashed into main).
 - 2026-12-12T22:35:09Z: 0000088-export-case-variant-ids set to active (first planned row).
 - 2026-12-12T22:49:06Z: 0000088-export-case-variant-ids set to shipped (PR 90 squashed into main).
+- 2026-12-12T22:49:25Z: 0000089-history-merge-kind set to active (first planned row).
