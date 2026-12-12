@@ -325,7 +325,8 @@ export function CanvasPage({
     (nextButton ?? textInput.current)?.focus();
   }, [stickies, editingId]);
   // Until the server answers, the page offers no edits. The server enforces the role anyway.
-  const readOnly = access.state !== "granted" || access.readOnly;
+  // A stopped session has destroyed its doc, so an edit there could never sync (ADR-0068).
+  const readOnly = access.state !== "granted" || access.readOnly || status === "stopped";
 
   // Ctrl+Z or Cmd+Z outside a text field undoes the latest delete. A field keeps its own undo.
   useEffect(() => {
