@@ -112,3 +112,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: 1 subagent, 2 cycles, 5 edits, prose-check exit 0 (2026-12-12T15:15:57Z)
 - Self-correction: the old-code probe first stopped on a missing alert, so the probe gained an old-code path (2026-12-12T15:15:57Z)
 - Complete: P3 (2026-12-12T15:15:57Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T15:16:09Z` |
+| End | `2026-12-12T15:16:10Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 3 (2026-12-12T15:16:10Z)
+- Complete: P4 (2026-12-12T15:16:10Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `12` |
+| Total wall clock (s) | `771` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |
