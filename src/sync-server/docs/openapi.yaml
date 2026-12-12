@@ -1156,9 +1156,15 @@ components:
         note:
           $ref: "#/components/schemas/StickyNote"
         x:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
           type: number
+          minimum: -100000000
+          maximum: 100000000
         y:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
           type: number
+          minimum: -100000000
+          maximum: 100000000
     StickyPatch:
       type: object
       minProperties: 1
@@ -1171,13 +1177,20 @@ components:
         note:
           $ref: "#/components/schemas/StickyNote"
         x:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
           type: number
+          minimum: -100000000
+          maximum: 100000000
         y:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
           type: number
+          minimum: -100000000
+          maximum: 100000000
     CanvasFile:
       description: |
         The canvas file format (ADR-0012). Export writes version 2. Import accepts version 1 or 2.
         Version 2 adds an optional top-level `phase` and an optional `note` per sticky (ADR-0024).
+        Import refuses a sticky whose x or y lies past 100,000,000 either way (ADR-0080).
       type: object
       required: [format, version, canvasId, exportedAt, stickies]
       properties:
