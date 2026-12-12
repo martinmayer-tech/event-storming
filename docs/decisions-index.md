@@ -73,6 +73,7 @@
 | [ADR-0065](adr/0065-event-stream-expiry-test.md) | Event stream expiry test | accepted |
 | [ADR-0066](adr/0066-stopped-session-status.md) | Stopped session status | accepted |
 | [ADR-0067](adr/0067-chat-spec-position-race.md) | Chat spec position race | accepted |
+| [ADR-0068](adr/0068-stopped-canvas-edits.md) | Stopped canvas edits | proposed |
 
 ## Status key
 

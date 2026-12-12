@@ -56,7 +56,7 @@ The end-to-end suite and assistive technology rely on these elements.
 |---------|---------------|---------|
 | User menu | `nav`, label "Account", test id `user-menu` | The `preferred_username` claim, cut at 64 characters, then a "Sign out" button |
 | Heading | `h1` | The canvas id |
-| Status line | role `status`, class `status status-{state}` | "Connected", "Reconnecting", "Offline", or "Not syncing". "Connected" stays exactly that text. "Not syncing" shows once sign-out stops the session (ADR-0066). |
+| Status line | role `status`, class `status status-{state}` | "Connected", "Reconnecting", "Offline", or "Not syncing". "Connected" stays exactly that text. "Not syncing" shows once sign-out stops the session (ADR-0066). The page then drops its edit controls as for a viewer, without the badge (ADR-0068). |
 | Unsynced count | class `unsynced-count`, test id `unsynced-count` | "1 unsynced change" or "{n} unsynced changes". It shows in every link state. |
 | View-only badge | text "View only" | Shows only to a viewer |
 | Access message | role `alert`, class `access-message` | Replaces the whole canvas when the sync server refuses the connection. See "Access states". |
