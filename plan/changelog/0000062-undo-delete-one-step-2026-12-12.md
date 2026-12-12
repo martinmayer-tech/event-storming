@@ -2,7 +2,7 @@
 
 **Feature:** Undo delete one step
 **Version:** 0.24.17 (canvas-web 0.24.17)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#64](https://github.com/martinmayer-tech/event-storming/pull/64). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
