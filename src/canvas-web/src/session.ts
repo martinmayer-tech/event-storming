@@ -11,7 +11,8 @@ import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type Hist
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
 
 /** The link state the page shows (ADR-0016). */
-export type ConnectionStatus = "connected" | "reconnecting" | "offline";
+/** `stopped` follows `destroy`. The canvas no longer syncs until a reload (ADR-0066). */
+export type ConnectionStatus = "connected" | "reconnecting" | "offline" | "stopped";
 
 /** The provider waits at most this long between reconnect attempts. */
 export const MAX_RECONNECT_DELAY_MS = 5000;
@@ -402,6 +403,9 @@ export function connectCanvas(
       target?.removeEventListener("online", handleOnline);
       target?.removeEventListener("offline", handleOffline);
       stopHeartbeat();
+      // The page learns the canvas no longer syncs, so a failed sign-out never shows a live link (ADR-0066).
+      session.status = "stopped";
+      for (const listener of statusListeners) listener("stopped");
       statusListeners.clear();
       accessListeners.clear();
       countListeners.clear();
@@ -423,6 +427,8 @@ export function connectCanvas(
   }
 
   function refresh(): void {
+    // A late provider event never changes a stopped session.
+    if (destroyed) return;
     const next = linkStatus();
     if (socket === WebSocketStatus.Connected) {
       startHeartbeat();

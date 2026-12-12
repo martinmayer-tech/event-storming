@@ -57,9 +57,10 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 43 | 0000046-sign-out-failure | Sign-out failure message | A failed sign-out shows a message and lets the person retry, so nobody stays on a dead canvas without knowing. | shipped | [#48](https://github.com/martinmayer-tech/event-storming/pull/48) |
 | 44 | 0000047-canvas-file-round-trip | Canvas file round trip | Export works in every browser and import accepts any file that export writes, so a canvas file always round trips. | shipped | [#49](https://github.com/martinmayer-tech/event-storming/pull/49) |
 | 45 | 0000048-sync-server-config-manifest | Sync server configuration in its manifest | The sync-server manifest lists every environment variable the code reads, so operators find each setting in one place. | shipped | [#50](https://github.com/martinmayer-tech/event-storming/pull/50) |
-| 46 | 0000049-event-stream-expiry-test | Event stream expiry test | The expired-token stream test gives its token a margin, so it fails only when the server misbehaves. | active | - |
-| 47 | 0000050-stopped-session-status | Stopped session status | After sign-out stops the session, the page says the canvas no longer syncs, so a failed sign-out never shows "Connected". | planned | - |
+| 46 | 0000049-event-stream-expiry-test | Event stream expiry test | The expired-token stream test gives its token a margin, so it fails only when the server misbehaves. | shipped | [#51](https://github.com/martinmayer-tech/event-storming/pull/51) |
+| 47 | 0000050-stopped-session-status | Stopped session status | After sign-out stops the session, the page says the canvas no longer syncs, so a failed sign-out never shows "Connected". | active | - |
 | 48 | 0000051-chat-spec-position-race | Chat spec position race | The proximity chat spec waits until the server knows the far browser has moved, so the far browser never counts as near. | planned | - |
+| 49 | 0000052-stopped-canvas-edits | Stopped canvas edits | A stopped canvas turns off its edit controls, so nobody makes edits that can never sync. | planned | - |
 
 ## Change log
 
@@ -169,3 +170,6 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T07:02:44Z: 0000048-sync-server-config-manifest set to shipped (PR 50 squashed into main).
 - 2026-12-12T07:02:53Z: 0000049-event-stream-expiry-test set to active (first planned row).
 - 2026-12-12T07:17:58Z: 0000051-chat-spec-position-race added as planned at order 48 (the 0000049 Playwright run failed the far browser check once).
+- 2026-12-12T07:24:38Z: 0000049-event-stream-expiry-test set to shipped (PR 51 squashed into main).
+- 2026-12-12T07:24:46Z: 0000050-stopped-session-status set to active (first planned row).
+- 2026-12-12T07:34:36Z: 0000052-stopped-canvas-edits added as planned at order 49 (the 0000050 browser check saw live edit controls on a stopped canvas).

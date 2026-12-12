@@ -275,6 +275,21 @@ describe("req-001 token refusal and renewal", () => {
   });
 });
 
+describe("0000050 REQ-001 stopped session status (ADR-0066)", () => {
+  it("AC-1: destroy tells each status listener stopped, and a late provider event leaves it", () => {
+    const harness = connected();
+    const heard: string[] = [];
+    harness.session.onStatus((status) => heard.push(status));
+    harness.session.destroy();
+    expect(heard).toEqual(["stopped"]);
+    expect(harness.session.status).toBe("stopped");
+
+    harness.status(WebSocketStatus.Disconnected);
+    expect(harness.session.status).toBe("stopped");
+    expect(heard).toEqual(["stopped"]);
+  });
+});
+
 describe("req-004 final refusal of an update", () => {
   // Quirk Q3: the provider rewrites a document close code to 1000, so only the reason counts.
   function refuseUpdate(provider: StubProvider): void {

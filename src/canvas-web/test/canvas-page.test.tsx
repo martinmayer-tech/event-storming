@@ -212,6 +212,19 @@ describe("req-001 link state on the canvas page", () => {
     expect(add.hasAttribute("disabled")).toBe(false);
   });
 
+  it("0000050 REQ-001 AC-2: shows Not syncing once the session stops (ADR-0066)", () => {
+    const session = createFakeSession("connected");
+    render(<CanvasPage canvasId="stopped-canvas" session={session} />);
+
+    act(() => {
+      session.emit("stopped");
+    });
+
+    const line = screen.getByRole("status");
+    expect(line.textContent).toBe("Not syncing");
+    expect(line.className).toBe("status status-stopped");
+  });
+
   it("AC-3: shows Reconnecting, then exactly Connected with the count in its own element", () => {
     const session = createFakeSession("offline");
     session.unsyncedChanges = 1;

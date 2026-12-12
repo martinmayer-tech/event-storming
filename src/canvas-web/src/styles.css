@@ -39,7 +39,8 @@ body {
   color: #8a5300;
 }
 
-.status-offline {
+.status-offline,
+.status-stopped {
   color: #a1260d;
 }
 
