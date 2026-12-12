@@ -40,4 +40,4 @@ version: "0.6.0"
 - Keep brute-force protection off in the test realm only. Never copy that setting to a shared realm.
 - Keep the latency sample oracle on the map entry, and keep the `listStickies` check after each round.
 - Keep the `localCopyState` wait before each cut in `offline.spec.ts`. The database alone does not prove the copy holds its data.
-- Keep the **Reset view** wait before any spec pans the Canvas view by key.
+- Keep the **Reset view** wait before the far browser pans in both proximity specs.

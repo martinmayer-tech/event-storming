@@ -13,12 +13,12 @@ version: "0.24.1"
 
 ## Context
 
-The chat and voice specs move Carol far away with 6 Shift+ArrowRight presses. They press once **Add sticky** shows. The PixiJS scene starts later, after an async `init`. Until then the Canvas view has no controls and drops each key. Carol then stays at the origin, near Alice, and the chat spec failed at random.
+The chat and voice specs move Carol far away with 6 Shift+ArrowRight presses. They start when **Add sticky** shows. The PixiJS scene starts later, after an async `init`. Until then the Canvas view has no controls and drops each key. Carol then stops short, near Alice, and the chat spec failed at random.
 
 ## Decision
 
 - `open` in both specs waits until **Reset view** turns on.
-- `ZoomControls` turns that button on only once the scene controls exist.
+- `ZoomControls` already turns that button on once scene controls exist.
 
 ## Alternatives Considered
 
@@ -26,7 +26,7 @@ The chat and voice specs move Carol far away with 6 Shift+ArrowRight presses. Th
 |-------------|------|------|-------------|
 | Wait for the canvas element | No dependence on zoom controls | The element lands before the controls state, so a key can still drop | Leaves a smaller race |
 | Queue keys in the app until the scene starts | Fixes the drop for people too | A person sees nothing move, so a queued pan surprises them | Changes app behaviour for a test |
-| Retry the pan until a chat check passes | No new wait | Hides a real proximity fault behind retries | The spec should meet one known state |
+| Retry the pan until a chat check passes | No new wait | Hides a real proximity fault behind retries | The spec needs one known start state |
 
 ## Consequences
 
