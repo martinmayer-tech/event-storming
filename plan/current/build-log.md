@@ -76,3 +76,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T18:48:32Z)
+- GREEN: U1 (2026-12-12T18:48:39Z)
+- Done: U1 (code, inline, none, 2026-12-12T18:48:39Z)
+- Tests run: REQ-001: src/canvas-web/test/edit-move-delete.test.tsx (2026-12-12T18:48:39Z)
