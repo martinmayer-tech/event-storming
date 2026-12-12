@@ -295,3 +295,84 @@ describe("0000054 REQ-001 chat catch-up after a reconnect (ADR-0070)", () => {
     expect(listChat).not.toHaveBeenCalled();
   });
 });
+
+describe("0000060 REQ-001 chat reset after a server restart (ADR-0076)", () => {
+  const LATER = "2026-12-11T11:00:00.000Z";
+  const shownBefore = [message(1, { text: "old one" }), message(2, { text: "old two" }), message(3, { text: "old three" })];
+
+  it("AC-1: a reset push replaces the old rows and lists chat again", async () => {
+    const pages: ChatPage[] = [
+      { messages: shownBefore, cursor: 3 },
+      { messages: [message(1, { at: LATER, text: "new one" }), message(2, { at: LATER, text: "new two" })], cursor: 2 },
+    ];
+    const listChat = vi.fn(async () => pages.shift() ?? { messages: [], cursor: 0 });
+    const channel = fakePush();
+    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onChat={channel.onChat} viewCentre={() => ({ x: 7, y: 8 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("old three")).toBeTruthy());
+
+    act(() => channel.push(message(2, { at: LATER, text: "new two" })));
+    await waitFor(() => expect(within(panel).getByText("new one")).toBeTruthy());
+    expect(listChat).toHaveBeenLastCalledWith({ near: { x: 7, y: 8 } });
+    expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      expect.stringContaining("new one"),
+      expect.stringContaining("new two"),
+    ]);
+  });
+
+  it("AC-1: a push with a lower seq and a later time marks a reset", async () => {
+    const shown = [message(4, { text: "old four" }), message(5, { text: "old three" })];
+    const pages: ChatPage[] = [{ messages: shown, cursor: 5 }, { messages: [], cursor: 0 }];
+    const listChat = vi.fn(async () => pages.shift() ?? { messages: [], cursor: 0 });
+    const channel = fakePush();
+    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onChat={channel.onChat} viewCentre={() => ({ x: 0, y: 0 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("old three")).toBeTruthy());
+
+    // A canvas whose old rows ran past the new numbers: seq 1 is free, but the time is later.
+    act(() => channel.push(message(1, { at: LATER, actor: BOT, text: "after restart" })));
+    await waitFor(() => expect(listChat).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([expect.stringContaining("after restart")]),
+    );
+  });
+
+  it("AC-2: a reset catch-up page replaces the rows, in order", async () => {
+    const pages: ChatPage[] = [
+      { messages: shownBefore, cursor: 3 },
+      { messages: [message(1, { at: LATER, text: "new one" }), message(2, { at: LATER, text: "new two" })], cursor: 2 },
+    ];
+    const listChat = vi.fn(async () => pages.shift() ?? { messages: [], cursor: 0 });
+    const status = fakeStatus();
+    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onStatus={status.onStatus} viewCentre={() => ({ x: 0, y: 0 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("old three")).toBeTruthy());
+
+    act(() => status.set("connected"));
+    await waitFor(() => expect(within(panel).getByText("new two")).toBeTruthy());
+    expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      expect.stringContaining("new one"),
+      expect.stringContaining("new two"),
+    ]);
+  });
+
+  it("a repeat of a shown message, and an older message from the same run, keep their rows", async () => {
+    const pages: ChatPage[] = [{ messages: [message(1), message(3, { at: LATER })], cursor: 3 }];
+    const listChat = vi.fn(async () => pages.shift() ?? { messages: [], cursor: 0 });
+    const channel = fakePush();
+    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onChat={channel.onChat} viewCentre={() => ({ x: 0, y: 0 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("message 3")).toBeTruthy());
+
+    act(() => {
+      channel.push(message(3, { at: LATER }));
+      channel.push(message(2));
+    });
+    expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      expect.stringContaining("message 1"),
+      expect.stringContaining("message 2"),
+      expect.stringContaining("message 3"),
+    ]);
+    expect(listChat).toHaveBeenCalledTimes(1);
+  });
+});

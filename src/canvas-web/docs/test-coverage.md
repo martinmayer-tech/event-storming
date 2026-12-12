@@ -35,14 +35,14 @@ version: "0.24.12"
 | `src/canvas-web/test/technology-note.test.tsx` | 6 |
 | `src/canvas-web/test/viewport.test.ts` | 12 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
-| `src/canvas-web/test/chat-panel.test.tsx` | 12 |
+| `src/canvas-web/test/chat-panel.test.tsx` | 16 |
 | `src/canvas-web/test/voice-manager.test.ts` | 18 |
 | `src/canvas-web/test/voice-panel.test.tsx` | 3 |
 | `src/canvas-web/test/tutorial.test.ts` | 25 |
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 347 |
+| Total | 351 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -52,7 +52,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 343 |
+| Unit | 347 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -177,6 +177,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000052) | unit | `test/canvas-page.test.tsx`: a stopped page shows no add, edit, move, delete, or import control, and disables the phase select. Export and the sticky text stay, with no "View only" badge (ADR-0068). |
 | REQ-001 and REQ-002 (0000053) | unit | `test/voice-manager.test.ts`: a return to `connected` sends `voice-join` with the view centre. A repeat roster with the same `self` keeps the link. A new `self` closes the old link and opens a new one. A stop ends voice with `unavailable`. It stops each track, closes each link, and blocks a later join (ADR-0069). |
 | REQ-001 and REQ-002 (0000054) | unit | `test/chat-panel.test.tsx`: an open panel lists chat after its highest `seq` near the view centre on a return to `connected`, and shows the missed messages in order. A closed panel sends no request. `test/history-panel.test.tsx`: an open panel reads the newest page and shows the missed entry above the known one (ADR-0070). |
+| REQ-001 (0000060) | unit | `test/chat-panel.test.tsx`: after a server restart, a push that reuses a shown `seq` with a later time replaces the rows, and the panel lists chat again. So does a push with a lower `seq` and a later time. A catch-up page from the new run replaces the rows in order. A repeat keeps one row, and an older message from the same run joins in order (ADR-0076). |
 | REQ-001 and REQ-002 (0000055) | unit | `test/share-panel.test.tsx`: a double **Add agent** sends one issue request and shows its secret. After the request settles or fails, a later submit sends a second request. A double **Invite** sends one request and blocks **Withdraw** until it settles (ADR-0071). |
 | REQ-001 (0000056) | unit | `test/canvas-json-controls.test.tsx`: an empty live region waits in the Canvas file group before any import. An import adds the result line inside that region (ADR-0072). |
 | REQ-001 and REQ-002 (0000057) | unit | `test/link-state.test.ts`: a renewal failure that does not end the session keeps the canvas and reads "Offline". Retries follow after 1 s, then 2 s, up to 30 s apart. `destroy` stops them. A refused renewal asks for a reload. `test/auth.test.tsx`: four OAuth codes end the session. A network error and `temporarily_unavailable` do not (ADR-0073). |

@@ -36,6 +36,23 @@ function insert(messages: ChatMessage[], message: ChatMessage): ChatMessage[] {
   return next.length > MAX_SHOWN ? next.slice(next.length - MAX_SHOWN) : next;
 }
 
+/**
+ * True when `message` comes from a later server run than the shown rows (ADR-0076). The server keeps
+ * chat in memory, so a restart starts `seq` at 1 again. Within one run, a lower `seq` has an earlier time.
+ */
+function marksReset(shown: ChatMessage[], message: ChatMessage): boolean {
+  const known = shown.find((row) => row.seq === message.seq);
+  if (known) return known.at !== message.at || known.actor.id !== message.actor.id;
+  const newest = shown.at(-1);
+  return newest !== undefined && message.seq < newest.seq && Date.parse(message.at) > Date.parse(newest.at);
+}
+
+/** Adds a page to the shown rows. A page from a later server run replaces them (ADR-0076). */
+function merge(shown: ChatMessage[], page: ChatMessage[]): ChatMessage[] {
+  const base = page.some((message) => marksReset(shown, message)) ? [] : shown;
+  return page.reduce(insert, base);
+}
+
 /** The length counter under the field, in code points of the trimmed draft, as the server counts (ADR-0053). */
 function lengthCounter(draft: string): { text: string; over: boolean } {
   const left = MAX_CHAT_TEXT_LENGTH - Array.from(draft.trim()).length;
@@ -73,6 +90,21 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend, onS
   shown.current = messages;
   const generation = useRef(0);
 
+  /** Shows a message from a later server run alone, then lists chat again near the view centre (ADR-0076). */
+  function showReset(message: ChatMessage, current: number): void {
+    setMessages([message]);
+    api.listChat({ near: centre.current() ?? ORIGIN }).then(
+      (page) => {
+        if (generation.current !== current) return;
+        setMessages((known) => merge(known, page.messages));
+      },
+      // A failed reload keeps the new row. The next reconnect lists again.
+      () => undefined,
+    );
+  }
+  const reset = useRef(showReset);
+  reset.current = showReset;
+
   useEffect(() => {
     if (!open) return;
     const current = ++generation.current;
@@ -82,7 +114,7 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend, onS
     api.listChat({ near: centre.current() ?? ORIGIN }).then(
       (page) => {
         if (generation.current !== current) return;
-        setMessages((shown) => page.messages.reduce(insert, shown));
+        setMessages((shown) => merge(shown, page.messages));
         setLoaded(true);
       },
       () => {
@@ -91,9 +123,9 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend, onS
       },
     );
     const unsubscribe = onChat?.((message) => {
-      if (isNearChat(message, centre.current() ?? ORIGIN)) {
-        setMessages((shown) => insert(shown, message));
-      }
+      if (!isNearChat(message, centre.current() ?? ORIGIN)) return;
+      if (marksReset(shown.current, message)) reset.current(message, current);
+      else setMessages((known) => insert(known, message));
     });
     // The server never replays a push the link missed, so a return to connected lists the gap (ADR-0070).
     const stopCatchUp = onStatus?.((status) => {
@@ -103,7 +135,7 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend, onS
       api.listChat(last === undefined ? { near } : { after: last, near }).then(
         (page) => {
           if (generation.current !== current) return;
-          setMessages((known) => page.messages.reduce(insert, known));
+          setMessages((known) => merge(known, page.messages));
           setLoaded(true);
         },
         // A failed catch-up keeps the shown rows. The next reconnect tries again.
@@ -134,7 +166,8 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend, onS
         setDraft("");
         setError(null);
         // The sender always sees their own message.
-        setMessages((shown) => insert(shown, message));
+        if (marksReset(shown.current, message)) showReset(message, current);
+        else setMessages((known) => insert(known, message));
       },
       (reason: unknown) => {
         setSending(false);
