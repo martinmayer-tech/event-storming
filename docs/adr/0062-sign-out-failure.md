@@ -1,7 +1,7 @@
 ---
 title: "ADR 0062: Sign-out failure"
 summary: "The user menu shows a pending state while sign-out runs, and an alert with a retry when it fails."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.4"
 ---
