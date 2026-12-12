@@ -8,7 +8,7 @@ summary: "Security review of the sync-server configuration manifest."
 
 | Finding | Location | Severity | Mitigation |
 |---------|----------|----------|------------|
-| The manifest names `TURN_SECRET` | `src/sync-server/component.yml:20` | Low | Mitigated. It names the setting and its rule, never a value. |
+| The manifest names `TURN_SECRET` | `src/sync-server/component.yml:73` | Low | Mitigated. It names the setting and its rule, never a value. |
 
 ## Areas checked
 
