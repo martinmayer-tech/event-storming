@@ -7,7 +7,7 @@
 | Method | Path | Component | Description | Auth |
 |--------|------|-----------|-------------|------|
 | GET | `/health` | `sync-server` | Answers 200 `{"status":"ok"}` | none |
-| WebSocket | `/` | `sync-server` | Syncs canvases, read-only for viewers. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
+| WebSocket | `/` | `sync-server` | Syncs canvases (ADR-0103), read-only for viewers. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members and invites | OIDC token, any member |
 | PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites emails or sets roles (ADR-0084, ADR-0085, ADR-0099) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | OIDC token, owner |
@@ -32,7 +32,7 @@
 | GET | `/api/v1/canvases/{canvasId}/voice/ice-servers` | `sync-server` | Gets voice ICE servers | OIDC token, any role |
 | GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Own tutorial progress, 20 writes per 10 s (ADR-0049, ADR-0081, ADR-0100) | OIDC token, any role |
 
-The browser handles JSON files (ADR-0012). The server listens on port 1234 at `127.0.0.1`. Yjs messages over 16 MiB close the socket.
+The browser handles JSON files (ADR-0012). The server listens on `127.0.0.1:1234`. Yjs messages over 16 MiB close the socket.
 
 Every route but `/health` needs a token. The server refuses web origins outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) and [`agent-mcp.md`](agent-mcp.md) explain agent use.
 

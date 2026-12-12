@@ -355,8 +355,8 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `member-removed` | `canvasId`, `actor` | The owner removes a member |
 | `api-error` | `route` and `canvasId` on a canvas route, none on the sharing API | An API call fails with an error other than a refusal. The answer is 500. |
 | `migrations-applied` | `versions` (list, empty when none ran) | Start-up finishes the migrations, with a database only |
-| `canvas-loaded` | `canvasId`, `bytes` (0 for a new canvas) | The server reads a canvas from PostgreSQL |
-| `canvas-stored` | `canvasId`, `bytes` | The server upserts a canvas into PostgreSQL |
+| `canvas-loaded` | `canvasId`, `bytes` (0 for a new canvas) | The server reads a canvas from PostgreSQL or, in memory mode, from its memory store (ADR-0103) |
+| `canvas-stored` | `canvasId`, `bytes` | The server upserts a canvas into PostgreSQL or its memory store |
 | `storage-error` | `canvasId` (absent on an idle pool error), `code` | A query or an idle connection fails. The canvas, access, agent token, and tutorial progress stores log it, as does a history page read (ADR-0052). The line holds the error code only. |
 
 Storage log lines never hold the connection string or sticky text. No line holds an agent token secret, its hash, or a `?token=` query string.
@@ -394,7 +394,7 @@ The `./testing` export points at `test/tokens.ts`. Its `createTestKeys()` makes 
 
 Port 0 asks the system for a free port. `url` reads `ws://127.0.0.1:{port}`. `stop()` destroys the server.
 
-With `databaseUrl`, `createSyncServer` runs the migrations, then listens. It rejects when the database refuses. The server stores a canvas 500 ms after its last change and when the last client leaves. A store comes at most 2,000 ms after the first unsaved change. `stop()` stores every loaded canvas, then closes the connection pool. Without `databaseUrl`, canvases, access data, agent tokens, and history stay in memory. A REST write to a canvas with no connected client then lasts only until the canvas unloads (Q-22).
+With `databaseUrl`, `createSyncServer` runs the migrations, then listens. It rejects when the database refuses. The server stores a canvas 500 ms after its last change and when the last client leaves. A store comes at most 2,000 ms after the first unsaved change. `stop()` stores every loaded canvas, then closes the connection pool. Without `databaseUrl`, canvases, access data, agent tokens, and history stay in memory until a restart. A memory document store keeps each canvas state with the same store timing, so a canvas survives its unload (ADR-0103).
 
 ## Process
 
