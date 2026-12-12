@@ -18,9 +18,9 @@ ADR-0080 clamps each drag and nudge into the coordinate range. The page clamped 
 ## Decision
 
 - The page works out the move target per axis.
-- An axis the move leaves alone keeps its value.
+- An axis the move leaves alone keeps its value, even past the range.
 - An axis whose clamp would go against the move keeps its value.
-- `handleMove` writes only the axes that change and returns the result. The nudge announces it.
+- `handleMove` writes only the axes that change and returns the written position. The nudge live region reads that position.
 
 ## Alternatives Considered
 

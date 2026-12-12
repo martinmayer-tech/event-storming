@@ -253,9 +253,9 @@ Move mode:
 
 - A press on "Move" sets `aria-pressed` to true. One sticky at most holds Move mode.
 - An arrow key nudges the sticky by 10 canvas pixels. Shift with an arrow nudges it by 50.
-- Each nudge writes `x` and `y` once through `updateSticky`, the same write as the end of a drag.
+- Each nudge writes the changed axes once through `updateSticky`, the same write as the end of a drag.
 - A nudge or drag stops at 100,000,000 either way, so the view can still centre the sticky (ADR-0080).
-- Each axis moves on its own. An axis the move leaves alone keeps its value. A far older value never moves against the move (ADR-0083).
+- Each axis moves on its own. An axis the move leaves alone keeps its value. An axis whose clamp would go against the move keeps its value (ADR-0083).
 - Enter, Escape, or a blur ends Move mode. Focus stays on "Move".
 - Each nudge updates the live region text.
 
