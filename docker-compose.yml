@@ -68,7 +68,9 @@ services:
     # A real deployment supplies its own TURN_SECRET and its external address.
     image: coturn/coturn:4.6
     command:
-      - -n
+      # An empty configuration file, so every setting comes from this list (ADR-0057).
+      - -c
+      - /dev/null
       - --log-file=stdout
       - --listening-port=3478
       - --listening-ip=0.0.0.0
