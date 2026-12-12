@@ -104,3 +104,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: 6 edits in 1 cycle(s), prose-check exit 0 (2026-12-12T23:48:05Z)
 - Tests run: Playwright: 40 passed (2026-12-12T23:48:05Z)
 - Complete: P3 (2026-12-12T23:48:05Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T23:48:15Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
