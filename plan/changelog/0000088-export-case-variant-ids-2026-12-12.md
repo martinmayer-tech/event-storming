@@ -2,7 +2,7 @@
 
 **Feature:** Export case-variant ids
 **Version:** 0.24.43 (board-model 0.16.4)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#90](https://github.com/martinmayer-tech/event-storming/pull/90). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
