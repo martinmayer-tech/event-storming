@@ -83,3 +83,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T10:54:03Z)
 - Done: U1 (code, inline, none, 2026-12-12T10:54:03Z)
 - Tests run: REQ-001: src/board-model/test/canvas-json.test.ts, board-model 253 passed. (2026-12-12T10:54:03Z)
+- RED: U2 (2026-12-12T10:54:34Z)
+- GREEN: U2 (2026-12-12T10:56:44Z)
+- Done: U2 (code, inline, none, 2026-12-12T10:56:44Z)
+- Tests run: REQ-002: src/sync-server/test/canvas-api.test.ts, sync-server 336 passed. (2026-12-12T10:56:44Z)
+- Self-correction: the REST test first planted a sticky with an invalid kind, which the update check refused. Fixed. (2026-12-12T10:56:44Z)

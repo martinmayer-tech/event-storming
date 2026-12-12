@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { listStickies, type Sticky } from "@event-storming/board-model";
+import { listStickies, stickiesOf, type Sticky } from "@event-storming/board-model";
 import pg from "pg";
 import * as Y from "yjs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -455,6 +455,34 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       await expectError(await call("DELETE", path, { token }), 404, "sticky-not-found");
       await expectError(await call("GET", stickyPath(canvasId, "not-a-uuid"), { token }), 400, "invalid-body");
       await expectError(await call("GET", stickiesPath("Bad_Canvas"), { token }), 400, "invalid-body");
+    });
+
+    it("0000061 REQ-002 AC-1: a stored upper-case key answers get, patch, and delete in either case (ADR-0077)", async () => {
+      const canvasId = fresh("upper");
+      const provider = await claim(canvasId);
+      const upper = "0B0E5C1D-AAAA-4BBB-8CCC-DDDDEEEEFFFF";
+      // An import before ADR-0077 stored the id as the file wrote it.
+      stickiesOf(provider.document).set(
+        upper,
+        new Y.Map<unknown>(Object.entries({ id: upper, kind: "domain-event", text: "imported", x: 1, y: 2, createdAt: 1 })),
+      );
+      const { token } = await issue(canvasId, "editor");
+      let listed: Sticky[] = [];
+      for (let tries = 0; tries < 50 && listed.length === 0; tries += 1) {
+        listed = (await (await call("GET", stickiesPath(canvasId), { token })).json()) as Sticky[];
+        if (listed.length === 0) await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(listed.map((sticky) => sticky.id)).toEqual([upper]);
+
+      const lowerPath = stickyPath(canvasId, upper.toLowerCase());
+      const read = await call("GET", lowerPath, { token });
+      expect(read.status).toBe(200);
+      expect(((await read.json()) as Sticky).id).toBe(upper);
+      const patched = await call("PATCH", stickyPath(canvasId, upper), { token, body: { text: "edited" } });
+      expect(patched.status).toBe(200);
+      expect(((await patched.json()) as Sticky).text).toBe("edited");
+      expect((await call("DELETE", lowerPath, { token })).status).toBe(204);
+      await expectError(await call("GET", lowerPath, { token }), 404, "sticky-not-found");
     });
 
     it("AC-2: callers without access get invalid-token, forbidden, canvas-not-found, or origin", async () => {
