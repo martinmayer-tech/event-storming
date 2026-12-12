@@ -77,3 +77,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T04:02:31Z)
+- GREEN: U1 (2026-12-12T04:03:08Z)
+- Tests run: REQ-001: storage-error, history-store, tutorial-progress-store, access, agent-tokens, storage, tutorial-progress-api, presence-history-api tests (2026-12-12T04:03:08Z)
+- Done: U1 (code, inline, none, 2026-12-12T04:03:08Z)

@@ -109,7 +109,7 @@ describeWithDatabase("history store: postgres", () => {
         );
         return Object.fromEntries(result.rows.map((row) => [row.canvas_id, row.count]));
       };
-      const store = createPostgresHistoryStore({ pool });
+      const store = createPostgresHistoryStore({ pool, log: () => undefined });
       await store.append(newEntry(0, "history-other"));
       let index = 0;
       const insert = async (target: ReturnType<typeof createPostgresHistoryStore>, n: number) => {
@@ -135,7 +135,7 @@ describeWithDatabase("history store: postgres", () => {
       expect((await counts())[CANVAS]).toBe(10000);
 
       // A new store, as after a restart, trims on its first insert.
-      const restarted = createPostgresHistoryStore({ pool });
+      const restarted = createPostgresHistoryStore({ pool, log: () => undefined });
       await insert(restarted, 1);
       expect(await counts()).toEqual({ "history-other": 1, [CANVAS]: 9901 });
       const page = await restarted.page(CANVAS, undefined, 1);
@@ -148,7 +148,7 @@ describeWithDatabase("history store: postgres", () => {
       const first = await start();
       const before = openPool();
       await addCanvas(before, CANVAS);
-      const store = createPostgresHistoryStore({ pool: before });
+      const store = createPostgresHistoryStore({ pool: before, log: () => undefined });
       const written: HistoryEntry[] = [];
       for (let i = 0; i < 3; i++) written.push(await store.append(newEntry(i)));
       await first.stop();
@@ -157,7 +157,7 @@ describeWithDatabase("history store: postgres", () => {
       pools.splice(pools.indexOf(before), 1);
 
       await start();
-      const restarted = createPostgresHistoryStore({ pool: openPool() });
+      const restarted = createPostgresHistoryStore({ pool: openPool(), log: () => undefined });
       const page = await restarted.page(CANVAS, undefined, 50);
       expect(page).toEqual({ entries: [...written].reverse(), next: null });
       expect(page.entries.map((entry) => entry.actor.name)).toEqual(["Summariser", "ada", "Summariser"]);
@@ -169,7 +169,7 @@ describeWithDatabase("history store: postgres", () => {
       await start();
       const pool = openPool();
       await addCanvas(pool, CANVAS);
-      const store = createPostgresHistoryStore({ pool });
+      const store = createPostgresHistoryStore({ pool, log: () => undefined });
       const ids: string[] = [];
       for (let i = 0; i < 5; i++) ids.push((await store.append(newEntry(i))).id);
 

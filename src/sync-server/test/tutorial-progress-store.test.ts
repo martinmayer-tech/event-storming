@@ -96,7 +96,7 @@ describeWithDatabase("req-002 AC-3 postgres store", () => {
   });
 
   it("replaces the record on a second write and drops it with the canvas", async () => {
-    const store = createPostgresTutorialProgressStore({ pool });
+    const store = createPostgresTutorialProgressStore({ pool, log: () => undefined });
     expect(await store.get("progress-pg", "ada")).toBeNull();
     await store.put("progress-pg", "ada", RECORD);
     await store.put("progress-pg", "ada", { ...RECORD, stepId: "chat" });

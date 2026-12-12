@@ -3,6 +3,7 @@ import { Database } from "@hocuspocus/extension-database";
 import pg from "pg";
 import type { Logger } from "./index";
 import { applyMigrations } from "./migrate";
+import { errorCode } from "./storageError";
 
 export interface PostgresStorageOptions {
   databaseUrl: string;
@@ -18,11 +19,6 @@ export interface PostgresStorage {
 }
 
 const MIGRATIONS_DIR = fileURLToPath(new URL("../migrations", import.meta.url));
-
-function errorCode(error: unknown): string | undefined {
-  const code = (error as { code?: unknown } | null)?.code;
-  return typeof code === "string" ? code : undefined;
-}
 
 /** Stores each canvas as one full Yjs state row in PostgreSQL. */
 export function createPostgresStorage(options: PostgresStorageOptions): PostgresStorage {
