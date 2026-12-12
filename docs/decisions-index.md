@@ -98,6 +98,7 @@
 | [ADR-0090](adr/0090-mcp-chat-cursor.md) | MCP chat cursor type | accepted |
 | [ADR-0091](adr/0091-coordinate-input-step.md) | Coordinate input step | accepted |
 | [ADR-0092](adr/0092-rest-token-renewal.md) | REST token renewal | accepted |
+| [ADR-0093](adr/0093-history-catch-up-upsert.md) | History catch-up upsert | proposed |
 
 ## Status key
 
