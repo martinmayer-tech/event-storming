@@ -86,3 +86,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001: import-sync.test.ts, sync-server.test.ts, offline.test.ts (2026-12-12T17:45:52Z)
 - Tests run: full suite: 1144 passed, 0 failed, 1 skipped (2026-12-12T17:49:27Z)
 - Complete: P2 (2026-12-12T17:49:27Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T17:49:28Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
