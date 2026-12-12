@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.16.2"
+version: "0.16.3"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -22,9 +22,9 @@ version: "0.16.2"
 | `src/agent-mcp/test/chat-tools.test.ts` | 10 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
 | `src/agent-mcp/test/docs.test.ts` | 7 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, and `openapi.yaml`. |
-| `src/agent-mcp/test/token-renewal.test.ts` | 7 | Nothing. A fake `fetch` and a fake stream answer. |
-| `src/agent-mcp/test/token-source.test.ts` | 6 | Nothing. A fake `fetch` answers the token endpoint. |
-| Total | 104 | 83 unit, 21 integration |
+| `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
+| `src/agent-mcp/test/token-source.test.ts` | 11 | Nothing. A fake `fetch` answers the token endpoint. |
+| Total | 111 | 90 unit, 21 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -36,7 +36,9 @@ version: "0.16.2"
 
 `change-feed.test.ts` covers 0000020. When the timer fires 0.13 ms before the deadline, `wait` arms it again. A 300 ms wait with no event does not end early. An event still ends a re-armed wait at once.
 
-`token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. After a 401, the process renews once and retries. After a 4401 close or a 401 refusal, the feed renews once and reconnects. A failed renewal keeps the access-lost behaviour. No log line holds a token.
+`token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. After a 401, the process renews once and retries. After a 4401 close or a 401 refusal, the feed renews once and reconnects. A refused grant keeps the access-lost behaviour. No log line holds a token.
+
+The same files cover 0000058 (ADR-0074). A 400 or 401 answer reads `refused`, while a thrown fetch or a 503 reads `unreachable`. After an unreachable renewal, the feed reconnects on its backoff and renews again.
 
 `chat-tools.test.ts` covers REQ-004 of 0000024. `send_chat` posts the body, and `read_chat` reads near a point after a cursor. Bad input stays local. A rate refusal reads `429 rate-limited`. The descriptions carry the untrusted-data note.
 
