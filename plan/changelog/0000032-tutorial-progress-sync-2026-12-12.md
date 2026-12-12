@@ -2,7 +2,7 @@
 
 **Feature:** Tutorial progress on the sync server
 **Version:** 0.23.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#33](https://github.com/martinmayer-tech/event-storming/pull/33). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
