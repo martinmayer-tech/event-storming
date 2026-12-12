@@ -1,7 +1,7 @@
 ---
 title: "ADR 0090: MCP chat cursor type"
 summary: "read_chat takes after as a whole number or a digit string."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.6"
 ---
