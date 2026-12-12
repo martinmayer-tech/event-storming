@@ -83,7 +83,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 69 | 0000072-history-delete-merge | History delete merge | An edit after a delete gets its own history entry, so the delete entry keeps its text and time. | shipped | [#74](https://github.com/martinmayer-tech/event-storming/pull/74) |
 | 70 | 0000073-share-panel-refresh | Share panel refresh | The Share panel reloads its lists after a refused change, so a stale invite or token never stays listed. | shipped | [#75](https://github.com/martinmayer-tech/event-storming/pull/75) |
 | 71 | 0000074-mcp-chat-cursor | MCP chat cursor | The MCP `read_chat` tool takes its own numeric cursor as `after`. | shipped | [#76](https://github.com/martinmayer-tech/event-storming/pull/76) |
-| 72 | 0000075-fractional-coordinate-save | Fractional coordinate save | The Edit form saves a sticky whose x or y holds a fraction, such as after a drag at 125% zoom. | planned | - |
+| 72 | 0000075-fractional-coordinate-save | Fractional coordinate save | The Edit form saves a sticky whose x or y holds a fraction, such as after a drag at 125% zoom. | active | - |
 | 73 | 0000076-catch-up-token | Catch-up token | Chat and History catch up after an outage with a fresh token, so no message or entry goes missing. | planned | - |
 | 74 | 0000077-history-catch-up-upsert | History catch-up upsert | History catch-up replaces known rows with the server version, so a merged entry shows its current text. | planned | - |
 | 75 | 0000078-mcp-history-before-bound | MCP history before bound | The MCP `get_history` tool refuses a `before` above the server bound with no request. | planned | - |
@@ -275,3 +275,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T18:47:04Z: 0000076-catch-up-token added as planned (hunt pass 4 reproduced it).
 - 2026-12-12T18:47:04Z: 0000077-history-catch-up-upsert added as planned (hunt pass 4 reproduced it).
 - 2026-12-12T18:47:04Z: 0000078-mcp-history-before-bound added as planned (hunt pass 4 reproduced it).
+- 2026-12-12T18:47:11Z: 0000075-fractional-coordinate-save set to active (first planned row).
