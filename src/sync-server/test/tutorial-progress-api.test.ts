@@ -148,6 +148,22 @@ describe("0000032 REQ-002 tutorial progress routes (ADR-0045)", () => {
     expect((await call("PUT", progressPath(canvasId), { body: escaped })).status).toBe(204);
   });
 
+  it("0000084 REQ-001 AC-1: a lone surrogate in any string or key gets 400 invalid-body, and an emoji saves (ADR-0100)", async () => {
+    const canvasId = await canvasWithViewer("progress-surrogate");
+    const bodies = [
+      { ...RECORD, stepId: "a\ud800" },
+      { ...RECORD, start: { phase: "big-picture", stickies: [{ id: "s\udc00" }] } },
+      { ...RECORD, start: { phase: "big-picture", stickies: [{ ["k\udbff"]: 1 }] } },
+      { ...RECORD, start: { phase: "big-picture", stickies: ["\udc00\ud800"] } },
+    ];
+    for (const body of bodies) {
+      await expectError(await call("PUT", progressPath(canvasId), { body }), 400, "invalid-body");
+    }
+    expect((await call("GET", progressPath(canvasId))).status).toBe(204);
+    const emoji = { ...RECORD, start: { phase: "big-picture", stickies: [{ id: "\u{1F600}" }] } };
+    expect((await call("PUT", progressPath(canvasId), { body: emoji })).status).toBe(204);
+  });
+
   it("0000035 REQ-001 AC-1: the 21st write in 10 s gets 429 rate-limited and stores nothing", async () => {
     const canvasId = await canvasWithViewer("progress-limit");
     for (let n = 1; n <= 20; n += 1) {

@@ -200,6 +200,19 @@ function agentTokenContract(harness: Harness): void {
       }
     });
 
+    it("0000084 REQ-001 AC-2: issue refuses a name with a lone surrogate (ADR-0100)", async () => {
+      await harness.canvas("lone");
+      const store = harness.store();
+      const base = { canvasId: "lone", role: "editor" as const, createdBy: OWNER };
+      for (const name of ["bot\ud800", "\udc00bot", "a\udbffb", "\udc00\ud83e"]) {
+        const refusal = await store.issue({ ...base, name }).catch((error: unknown) => error);
+        expect(refusal, JSON.stringify(name)).toBeInstanceOf(AgentTokenError);
+        expect((refusal as AgentTokenError).reason).toBe("invalid-input");
+      }
+      expect(await store.list("lone")).toEqual([]);
+      expect((await store.issue({ ...base, name: "bot\ud83e\udd16" })).token.name).toBe("bot\u{1F916}");
+    });
+
     it("AC-2: the 21st active token fails with token-limit, and inactive tokens do not count", async () => {
       await harness.canvas("full");
       await harness.canvas("spare");
