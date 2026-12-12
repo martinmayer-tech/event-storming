@@ -30,7 +30,7 @@ flowchart LR
 
 | From | To | Kind | Detail |
 |------|----|------|--------|
-| `canvas-web` | `board-model` | import | Calls the sticky operations, `isStickyKind`, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, the text, note, and chat limits (ADR-0053), and the sticky and phase types. |
+| `canvas-web` | `board-model` | import | Calls sticky operations (ADR-0056), `isStickyKind`, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, the text, note, and chat limits (ADR-0053), and the sticky and phase types. |
 | `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas. Calls the sharing, agent token, history, chat, ICE, and tutorial progress routes, and reads pushes. Retries a progress 429 (ADR-0049). |
 | `canvas-web` | Other browsers | network | WebRTC voice. The tutorial reads the link stats (ADR-0043). |
 | `canvas-web` | Keycloak | network | Signs the user in with the PKCE code flow through `oidc-client-ts` |

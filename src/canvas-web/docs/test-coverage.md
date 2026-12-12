@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.23.2"
+version: "0.24.0"
 ---
 # Test Coverage - Canvas Web
 
@@ -15,6 +15,7 @@ version: "0.23.2"
 | `src/canvas-web/test/canvas-json-controls.test.tsx` | 8 |
 | `src/canvas-web/test/canvas-page.test.tsx` | 14 |
 | `src/canvas-web/test/canvas-view-keys.test.tsx` | 5 |
+| `src/canvas-web/test/delete-undo.test.tsx` | 4 |
 | `src/canvas-web/test/drag-handler.test.ts` | 5 |
 | `src/canvas-web/test/edit-move-delete.test.tsx` | 11 |
 | `src/canvas-web/test/history-panel.test.tsx` | 14 |
@@ -41,7 +42,7 @@ version: "0.23.2"
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 306 |
+| Total | 310 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -51,7 +52,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 223 |
+| Unit | 227 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -166,6 +167,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-002 (0000035) | unit | `test/tutorial-progress-sync.test.ts`: after a 429 the writer waits 10 s and sends the refused record once. Saves during the wait send only the latest record (ADR-0049). |
 | REQ-001 and REQ-002 (0000036) | unit | `test/tutorial-progress-sync.test.ts`: a record of 3,000 stickies goes trimmed and under 256 KiB, and a small one goes whole. The pull keeps the browser start for the same step. `test/tutorial-panel.test.tsx`: a trimmed start takes a fresh snapshot on open, so old stickies complete nothing (ADR-0050). |
 | REQ-001 (0000039) | unit | `test/chat-panel.test.tsx`: the counter counts characters left in code points after a trim. Past 500 it reads characters over, and the field sets `aria-invalid`. The send error joins the field description (ADR-0053). |
+| REQ-001 (0000041) | unit | `test/delete-undo.test.tsx`: **Undo delete** restores a sticky whole, focuses its **Edit** button, and names it in the live region. Ctrl+Z and Cmd+Z undo outside a text field, latest first. Remote deletes, local moves, and viewers never undo (ADR-0056). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |

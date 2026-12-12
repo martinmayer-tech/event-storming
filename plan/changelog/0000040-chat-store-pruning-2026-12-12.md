@@ -2,7 +2,7 @@
 
 **Feature:** Chat store pruning
 **Version:** 0.24.0 (sync-server 0.18.2)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#42](https://github.com/martinmayer-tech/event-storming/pull/42). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

@@ -12,7 +12,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds, phases, and operations, and the canvas JSON format | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029, ADR-0052) | active |
-| `canvas-web` | microfrontend | Renders canvases with editing, phases, pain points, pan, zoom, JSON exchange, presence, history, chat (ADR-0053), voice, sharing, and a tutorial | active |
+| `canvas-web` | microfrontend | Renders canvases with editing, delete undo, phases, pain points, pan, zoom, JSON exchange, presence, history, chat (ADR-0053), voice, sharing, and a tutorial | active |
 | `e2e` | component-pack | Runs Playwright tests and the performance suites | active |
 | `agent-mcp` | component-pack | Serves MCP tools over stdio for one canvas through the agent API | active |
 
@@ -36,7 +36,7 @@ flowchart LR
     B1 <-->|WebRTC audio| B2
 ```
 
-- The sync server relays each update and stores the canvas at most 2 s after a change (ADR-0011).
+- The sync server relays each update and stores the canvas within 2 s of a change (ADR-0011).
 - Agents call REST, read a JSON event stream, or join through Yjs (ADR-0021).
 - Per canvas, an MCP host runs `agent-mcp`, which calls REST and renews tokens (ADR-0022, ADR-0034, ADR-0048, ADR-0051).
 - The sync server checks updates against the schema (ADR-0020).
@@ -53,7 +53,7 @@ flowchart LR
 
 ## Offline and reconnect
 
-- `canvas-web` keeps editing through a lost link, and shows the link state and unsynced changes (ADR-0016).
+- `canvas-web` keeps editing through a lost link, and shows link state and unsynced changes (ADR-0016).
 - `canvas-web` keeps a local copy of each canvas in IndexedDB. Sign-out and a `forbidden` refusal clear it (ADR-0017).
 - Yjs merges copies on reconnect.
 
@@ -61,7 +61,7 @@ flowchart LR
 
 - A `canvas` Yjs root holds the phase: Big Picture, Process Modelling, or Software Design (ADR-0024).
 - The phase guides only the palette and legend, and never refuses a write.
-- Each sticky holds an optional technology note of at most 500 characters.
+- Each sticky holds an optional technology note of up to 500 characters.
 
 ## View and Rendering
 
