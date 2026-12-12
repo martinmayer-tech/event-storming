@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.27"
+version: "0.24.28"
 ---
 # Test Coverage - Canvas Web
 
@@ -35,7 +35,7 @@ version: "0.24.27"
 | `src/canvas-web/test/technology-note.test.tsx` | 6 |
 | `src/canvas-web/test/viewport.test.ts` | 12 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
-| `src/canvas-web/test/chat-panel.test.tsx` | 17 |
+| `src/canvas-web/test/chat-panel.test.tsx` | 19 |
 | `src/canvas-web/test/rest-token.test.ts` | 6 |
 | `src/canvas-web/test/voice-manager.test.ts` | 18 |
 | `src/canvas-web/test/voice-panel.test.tsx` | 3 |
@@ -43,7 +43,7 @@ version: "0.24.27"
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 375 |
+| Total | 377 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -53,7 +53,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 371 |
+| Unit | 373 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -191,6 +191,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000076) | unit | `test/rest-token.test.ts`: the share, history, chat, voice, and tutorial progress clients await a renewing bearer source. A failed renewal sends no request. `test/chat-panel.test.tsx`: after the token changes during an outage, the catch-up shows the missed message (ADR-0092). |
 | REQ-001 (0000077) | unit | `test/history-panel.test.tsx`: after a merge during an outage, the catch-up shows the server text of the known entry. Rows follow id order when a newer id holds an earlier time (ADR-0093). |
 | REQ-001 (0000079) | unit | `test/history-panel.test.tsx`: with 3 rows shown, 60 entries in an outage make the catch-up read 2 pages and show all 63. After 250, it shows the newest 200, and **Load older** reads the rest. An empty panel reads one page and offers **Load older** (ADR-0095). |
+| REQ-001 (0000080) | unit | `test/chat-panel.test.tsx`: after a restart whose run passes the shown `seq`, the catch-up shows only the new run. Within one run, it adds the missed messages with one request and no `after` (ADR-0096). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |
