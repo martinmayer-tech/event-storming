@@ -379,3 +379,45 @@ describe("0000054 REQ-002 history catch-up after a reconnect (ADR-0070)", () => 
     ]);
   });
 });
+
+describe("0000077 REQ-001 history catch-up upsert (ADR-0093)", () => {
+  async function catchUpWith(pages: HistoryPage[]) {
+    const listHistory = vi.fn(async () => pages.shift() ?? { entries: [], next: null });
+    const listeners = new Set<(status: ConnectionStatus) => void>();
+    const onStatus = (listener: (status: ConnectionStatus) => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    };
+    render(<HistoryPanel api={{ listHistory }} onStatus={onStatus} now={() => NOW} />);
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    await waitFor(() => expect(rows().length).toBeGreaterThan(0));
+    act(() => {
+      for (const listener of [...listeners]) listener("connected");
+    });
+    await waitFor(() => expect(listHistory).toHaveBeenCalledTimes(2));
+  }
+
+  it("AC-1: a merged entry shows the server's current text after the catch-up", async () => {
+    const before = entry(6, { action: "edit", excerpt: "Order pl", at: new Date(NOW - 3 * 60_000).toISOString() });
+    const after = entry(6, { action: "edit", excerpt: "Order placed and paid", at: new Date(NOW - 60_000).toISOString() });
+    await catchUpWith([
+      { entries: [before], next: null },
+      { entries: [after], next: null },
+    ]);
+    await waitFor(() => expect(rows()[0]?.textContent).toContain("Order placed and paid"));
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]?.textContent).not.toContain("Order pl…");
+  });
+
+  it("AC-2: rows follow id order, newest first, when a newer id holds an earlier time", async () => {
+    const one = entry(1, { at: new Date(NOW - 5 * 60_000).toISOString() });
+    const two = entry(2, { at: new Date(NOW - 60_000).toISOString() });
+    const three = entry(3, { at: new Date(NOW - 4 * 60_000).toISOString() });
+    await catchUpWith([
+      { entries: [one], next: null },
+      { entries: [three, two, one], next: null },
+    ]);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(rows().map((row) => row.dataset.entryId)).toEqual(["3", "2", "1"]);
+  });
+});
