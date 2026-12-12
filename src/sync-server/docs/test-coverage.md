@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.18.13"
+version: "0.18.14"
 ---
 # Test Coverage - Sync Server
 
@@ -20,7 +20,7 @@ version: "0.18.13"
 | `src/sync-server/test/api.test.ts` | 20 | 19 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/access-race.test.ts` | 1 | Nothing. It delays the role lookup and removes the member during it. |
 | `src/sync-server/test/offline.test.ts` | 3 | Nothing. A TCP relay in the test cuts and restores the link between providers and the server. |
-| `src/sync-server/test/agent-tokens.test.ts` | 31 | 13 run on the memory store or need nothing. 18 run on PostgreSQL, and 1 of them skips by design. |
+| `src/sync-server/test/agent-tokens.test.ts` | 33 | 14 run on the memory store or need nothing. 19 run on PostgreSQL, and 1 of them skips by design. |
 | `src/sync-server/test/agent-api.test.ts` | 21 | 19 run on the memory store. 2 run on PostgreSQL. |
 | `src/sync-server/test/update-check.test.ts` | 33 | 22 need nothing. 11 run on PostgreSQL. |
 | `src/sync-server/test/canvas-api.test.ts` | 22 | 21 run on the memory store. 1 runs on PostgreSQL. |
@@ -38,11 +38,11 @@ version: "0.18.13"
 | `src/sync-server/test/voice-signalling.test.ts` | 3 | Nothing. Each test starts a server on the memory store. |
 | `src/sync-server/test/ice-servers.test.ts` | 3 | Nothing. Each test starts a server on the memory store with a fixed clock. |
 | `src/sync-server/test/tutorial-progress-store.test.ts` | 17 | PostgreSQL for the 1 table case. The rest need nothing. |
-| `src/sync-server/test/tutorial-progress-api.test.ts` | 6 | Nothing. Each test runs on the memory store. |
+| `src/sync-server/test/tutorial-progress-api.test.ts` | 7 | Nothing. Each test runs on the memory store. |
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
-| Total | 360 | 69 need PostgreSQL |
+| Total | 363 | 70 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -55,7 +55,7 @@ version: "0.18.13"
 | Kind | Cases |
 |------|-------|
 | Unit | 97 |
-| Integration | 263 |
+| Integration | 266 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
 The unit cases are the 13 token verifier cases, the 18 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 17 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
@@ -159,6 +159,8 @@ The unit cases are the 13 token verifier cases, the 18 memory store cases, `isVa
 | REQ-001 AC-2 (0000082) | integration | `test/chat-api.test.ts`: a chat body over 8,192 bytes gets 400 `body-too-large` (ADR-0098). |
 | REQ-001 AC-1 (0000083) | integration | `test/api.test.ts`: an invite email of 254 characters that lower-cases to 264 gets 400 `invalid-email` (ADR-0099). |
 | REQ-001 AC-2 (0000083) | unit, integration | `test/access.test.ts`: on both stores, a verified email that lower-cases past 254 characters claims the canvas with no stored email (ADR-0099). |
+| REQ-001 AC-1 (0000084) | integration | `test/tutorial-progress-api.test.ts`: a lone surrogate in a string or key gets 400 `invalid-body` and stores nothing. An emoji saves (ADR-0100). |
+| REQ-001 AC-2 (0000084) | integration | `test/agent-tokens.test.ts`: both stores refuse a name with a lone surrogate and issue an emoji name (ADR-0100). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

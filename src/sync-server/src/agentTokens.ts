@@ -94,6 +94,8 @@ const NAME_PATTERN = /^\P{Cc}{1,64}$/u;
  * the Hangul fillers, and the blank Braille pattern do not count (ADR-0086).
  */
 const VISIBLE_CHARACTER = /[^\p{White_Space}\p{Z}\p{Cf}\p{Cc}\p{M}\u115F\u1160\u2800\u3164\uFFA0]/u;
+/** A lone surrogate. PostgreSQL text cannot hold it, so a stored name would differ (ADR-0100). */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ROLES: readonly string[] = ["editor", "viewer"];
 
@@ -113,6 +115,7 @@ function checkInput(input: IssueAgentTokenInput): number {
     typeof input.name === "string" &&
     NAME_PATTERN.test(input.name) &&
     VISIBLE_CHARACTER.test(input.name) &&
+    !LONE_SURROGATE.test(input.name) &&
     ROLES.includes(input.role) &&
     Number.isInteger(days) &&
     days >= 1 &&
