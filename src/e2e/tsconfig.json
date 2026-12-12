@@ -4,5 +4,5 @@
     "lib": ["ES2022", "DOM"],
     "types": ["node"]
   },
-  "include": ["tests", "perf", "scripts", "auth", "playwright.config.ts", "vitest.config.ts"]
+  "include": ["tests", "perf", "scripts", "auth", "repo", "playwright.config.ts", "vitest.config.ts"]
 }
