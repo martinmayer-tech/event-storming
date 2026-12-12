@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000035-tutorial-progress-rate-limit"
-version: "0.23.1"
+feature: "0000036-tutorial-progress-snapshot-size"
+version: "0.23.2"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -42,6 +42,7 @@ responsibilities:
   - "Keep the event names of the current tutorial step and the heard state with the saved progress, so a reload keeps a finished step (ADR-0044)"
   - "Pull the sync server's tutorial progress into localStorage at page start, and send each save to the server, so progress follows the person (ADR-0045)"
   - "Wait 10 s after a 429 from the progress route, then send the latest progress record (ADR-0049)"
+  - "Send a progress record over 256 KiB without its start stickies, and take a fresh start when the panel opens on such a record (ADR-0050)"
 
 exceptions:
   - "Owning canonical canvas data"
