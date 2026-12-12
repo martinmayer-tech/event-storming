@@ -86,6 +86,24 @@ export function isVoiceHeard(state: VoiceState): boolean {
   return state.phase === "joined" && state.heard;
 }
 
+/**
+ * Calls the listener once, the first time a nearby browser hears the learner, then stops listening.
+ * The page keeps the result, so leaving voice never undoes a finished voice step (ADR-0043).
+ * Returns the unsubscribe.
+ */
+export function onceVoiceHeard(manager: VoiceManager, listener: () => void): () => void {
+  if (isVoiceHeard(manager.state())) {
+    listener();
+    return () => {};
+  }
+  const unsubscribe = manager.subscribe(() => {
+    if (!isVoiceHeard(manager.state())) return;
+    unsubscribe();
+    listener();
+  });
+  return unsubscribe;
+}
+
 interface Link {
   peer: VoicePeerConnection;
   stream: MediaStream | null;

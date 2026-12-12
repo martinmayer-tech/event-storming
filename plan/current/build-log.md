@@ -95,3 +95,8 @@ Scope Lock complete. All four scenario paths captured.
 - Done: U2 (code, inline, none, 2026-12-12T00:43:53Z)
 - Tests run: REQ-002: tutorial, tutorial-panel, voice-manager, voice-panel, and canvas-page tests, 65 passed (2026-12-12T00:43:54Z)
 - Deviation: U2 replaces onVoiceJoined with the pure isVoiceHeard(state). CanvasPage subscribes to the manager and reads it. Units ran inline, as in 0000029, because each is a small change in one component. (2026-12-12T00:43:54Z)
+- RED: U3 (2026-12-12T00:44:43Z)
+- Rework: REQ-002 (U2): the browser test found that leaving voice cleared heard and disabled Next. CanvasPage now keeps the first heard state through onceVoiceHeard, with unit tests. (2026-12-12T00:46:36Z)
+- GREEN: U3 (2026-12-12T00:47:14Z)
+- Done: U3 (code, inline, none, 2026-12-12T00:47:14Z)
+- Tests run: REQ-002: src/e2e/tests/tutorial.spec.ts 4 passed, src/e2e/tests/voice.spec.ts passed, canvas-web voice and tutorial tests 64 passed. U3 ran RED against a mutation that always completed the voice step. (2026-12-12T00:47:14Z)

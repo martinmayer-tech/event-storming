@@ -22,7 +22,7 @@ type TutorialPanelProps = {
   people?: number;
   /** Every tutorial event of this page, oldest first. The panel counts those after the step began. */
   events?: readonly TutorialEvent[];
-  /** True while a nearby browser receives the learner's audio (ADR-0043). */
+  /** True once a nearby browser received the learner's audio on this page (ADR-0043). */
   heard?: boolean;
 };
 

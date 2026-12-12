@@ -4,6 +4,8 @@ import { createVoiceApi, VoiceApiError } from "../src/voiceApi";
 import {
   createVoiceManager,
   isVoiceHeard,
+  onceVoiceHeard,
+  type VoiceState,
   VOICE_HEARD_INTERVAL_MS,
   VOICE_MOVE_INTERVAL_MS,
   type VoiceClientMessage,
@@ -349,5 +351,56 @@ describe("0000030 req-002-voice-step-check: isVoiceHeard", () => {
     expect(isVoiceHeard({ phase: "error", error: "microphone-blocked" })).toBe(false);
     expect(isVoiceHeard({ phase: "joined", muted: false, talking: [], heard: false })).toBe(false);
     expect(isVoiceHeard({ phase: "joined", muted: false, talking: [], heard: true })).toBe(true);
+  });
+});
+
+describe("0000030 req-002-voice-step-check: onceVoiceHeard", () => {
+  function fakeManager(initial: VoiceState = { phase: "idle" }) {
+    let state = initial;
+    const listeners = new Set<() => void>();
+    return {
+      manager: {
+        join: async () => {},
+        setMuted: () => {},
+        leave: () => {},
+        state: () => state,
+        subscribe: (listener: () => void) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      } satisfies VoiceManager,
+      set(next: VoiceState) {
+        state = next;
+        listeners.forEach((listener) => listener());
+      },
+      size: () => listeners.size,
+    };
+  }
+
+  it("AC-2: the first heard state calls the listener once, and leaving voice does not undo it", () => {
+    const fake = fakeManager();
+    const heard = vi.fn();
+    onceVoiceHeard(fake.manager, heard);
+    fake.set({ phase: "joined", muted: false, talking: [], heard: false });
+    expect(heard).not.toHaveBeenCalled();
+    fake.set({ phase: "joined", muted: false, talking: [], heard: true });
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(fake.size()).toBe(0);
+    fake.set({ phase: "idle" });
+    fake.set({ phase: "joined", muted: false, talking: [], heard: true });
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-2: a state already heard calls the listener at once, and unsubscribe stops a waiting listener", () => {
+    const heardNow = vi.fn();
+    onceVoiceHeard(fakeManager({ phase: "joined", muted: false, talking: [], heard: true }).manager, heardNow);
+    expect(heardNow).toHaveBeenCalledTimes(1);
+
+    const fake = fakeManager();
+    const later = vi.fn();
+    const stop = onceVoiceHeard(fake.manager, later);
+    stop();
+    fake.set({ phase: "joined", muted: false, talking: [], heard: true });
+    expect(later).not.toHaveBeenCalled();
   });
 });

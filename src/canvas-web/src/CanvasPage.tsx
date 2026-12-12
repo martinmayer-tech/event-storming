@@ -33,7 +33,7 @@ import { HistoryPanel } from "./HistoryPanel";
 import type { HistoryApi } from "./historyApi";
 import type { ChatApi } from "./chatApi";
 import { ChatPanel } from "./ChatPanel";
-import { createVoiceManager, isVoiceHeard } from "./voice";
+import { createVoiceManager, onceVoiceHeard } from "./voice";
 import type { VoiceApi } from "./voiceApi";
 import { VoicePanel } from "./VoicePanel";
 import { KindLegend } from "./KindLegend";
@@ -205,13 +205,12 @@ export function CanvasPage({
     });
   }, [session, voiceApi]);
 
-  // A nearby listener completes the voice step. The tutorial only reads the state (ADR-0043).
+  // A nearby listener completes the voice step. The page keeps the result, so leaving voice
+  // never undoes the step. The tutorial only reads the state (ADR-0043).
   const [voiceHeard, setVoiceHeard] = useState(false);
   useEffect(() => {
     if (!voice) return;
-    const read = () => setVoiceHeard(isVoiceHeard(voice.state()));
-    read();
-    return voice.subscribe(read);
+    return onceVoiceHeard(voice, () => setVoiceHeard(true));
   }, [voice]);
 
   useEffect(() => {

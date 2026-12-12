@@ -31,7 +31,7 @@ export type TutorialActivity = {
   people: number;
   /** The tutorial events since the step began, oldest first. */
   events: readonly TutorialEvent[];
-  /** True while a nearby browser reports that it receives the learner's audio (ADR-0043). */
+  /** True once a nearby browser reported that it receives the learner's audio on this page (ADR-0043). */
   heard: boolean;
 };
 
