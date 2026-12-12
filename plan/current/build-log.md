@@ -79,3 +79,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Self-correction: the agent wrote P1 artifacts before it opened the P1 block. It opened the block and moved the stray line. (2026-12-12T10:52:40Z)
+- RED: U1 (2026-12-12T10:52:54Z)
+- GREEN: U1 (2026-12-12T10:54:03Z)
+- Done: U1 (code, inline, none, 2026-12-12T10:54:03Z)
+- Tests run: REQ-001: src/board-model/test/canvas-json.test.ts, board-model 253 passed. (2026-12-12T10:54:03Z)
