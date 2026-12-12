@@ -76,3 +76,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T19:34:18Z)
+- Rework: REQ-001 (U1): the refinement threw on a value that failed the pattern (2026-12-12T19:34:29Z)
+- GREEN: U1 (2026-12-12T19:34:34Z)
+- Done: U1 (code, inline, none, 2026-12-12T19:34:34Z)
+- Tests run: REQ-001: src/agent-mcp/test/activity-tools.test.ts (2026-12-12T19:34:34Z)
+- RED: U2 (2026-12-12T19:34:34Z)
