@@ -2,7 +2,7 @@
 
 **Feature:** Panel catch-up after reconnect
 **Version:** 0.24.9 (canvas-web 0.24.9)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#56](https://github.com/martinmayer-tech/event-storming/pull/56). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

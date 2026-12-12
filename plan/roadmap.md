@@ -62,12 +62,17 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 48 | 0000051-chat-spec-position-race | Chat spec position race | The proximity chat spec waits until the server knows the far browser has moved, so the far browser never counts as near. | shipped | [#53](https://github.com/martinmayer-tech/event-storming/pull/53) |
 | 49 | 0000052-stopped-canvas-edits | Stopped canvas edits | A stopped canvas turns off its edit controls, so nobody makes edits that can never sync. | shipped | [#54](https://github.com/martinmayer-tech/event-storming/pull/54) |
 | 50 | 0000053-voice-rejoin-after-reconnect | Voice rejoin after reconnect | Voice joins again after each link reconnect and stops when the session stops, so a person in voice never talks to nobody while the panel says joined. | shipped | [#55](https://github.com/martinmayer-tech/event-storming/pull/55) |
-| 51 | 0000054-panel-catch-up-after-reconnect | Chat and History catch up after reconnect | An open Chat or History panel fetches what it missed once the link returns, so no message or change goes unseen. | active | - |
-| 52 | 0000055-agent-add-single-submit | Single submit for Add agent and Invite | Add agent and Invite run one request at a time, so a double click never issues an unseen agent token. | planned | - |
+| 51 | 0000054-panel-catch-up-after-reconnect | Chat and History catch up after reconnect | An open Chat or History panel fetches what it missed once the link returns, so no message or change goes unseen. | shipped | [#56](https://github.com/martinmayer-tech/event-storming/pull/56) |
+| 52 | 0000055-agent-add-single-submit | Single submit for Add agent and Invite | Add agent and Invite run one request at a time, so a double click never issues an unseen agent token. | active | - |
 | 53 | 0000056-import-status-announcement | Import status announcement | The canvas file status line stays in the page, so screen readers announce each import result. | planned | - |
 | 54 | 0000057-silent-renewal-retry | Silent renewal retry | A failed token renewal while online retries before the page gives up, so a short identity provider outage never hides the canvas. | planned | - |
 | 55 | 0000058-mcp-feed-renewal-retry | MCP change feed renewal retry | The MCP change feed retries a renewal after a network failure, so a short identity provider outage never ends an agent's access. | planned | - |
 | 56 | 0000059-canvas-web-coverage-counts | Canvas web coverage counts | The canvas-web coverage counts add up to the suite total, so the doc reports real coverage. | planned | - |
+| 57 | 0000060-chat-seq-reset-after-restart | Chat after a server restart | An open Chat panel notices a server chat reset and reloads, so new messages never vanish after a restart. | planned | - |
+| 58 | 0000061-sticky-id-case | Sticky id case | Sticky ids match without regard to case, so an imported upper-case id stays reachable through REST and MCP. | planned | - |
+| 59 | 0000062-undo-delete-one-step | Undo delete one step | One Ctrl+Z restores one delete and announces the sticky it restored. | planned | - |
+| 60 | 0000063-text-length-code-points | Text limits in code points | Clients count text limits in code points as the server does, so valid emoji text passes. | planned | - |
+| 61 | 0000064-far-sticky-centre | Far sticky centring | Sticky coordinates stay within the range the view can centre, so every hotspot stays reachable. | planned | - |
 
 ## Change log
 
@@ -195,3 +200,10 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T08:38:38Z: 0000059-canvas-web-coverage-counts added as planned at order 56 (0000053 docs pass: Unit 245 and Integration 4 make 249, not 328).
 - 2026-12-12T08:44:05Z: 0000053-voice-rejoin-after-reconnect set to shipped (PR 55 squashed into main).
 - 2026-12-12T08:44:13Z: 0000054-panel-catch-up-after-reconnect set to active (first planned row).
+- 2026-12-12T09:02:01Z: 0000054-panel-catch-up-after-reconnect set to shipped (PR 56 squashed into main).
+- 2026-12-12T09:02:14Z: 0000060-chat-seq-reset-after-restart added as planned at order 57 (edge-case hunt: after a restart the open panel drops new messages with a known seq).
+- 2026-12-12T09:02:14Z: 0000061-sticky-id-case added as planned at order 58 (edge-case hunt: an imported upper-case sticky id returns 404 from REST and MCP).
+- 2026-12-12T09:02:14Z: 0000062-undo-delete-one-step added as planned at order 59 (edge-case hunt: one undo after an import can restore the wrong sticky).
+- 2026-12-12T09:02:14Z: 0000063-text-length-code-points added as planned at order 60 (edge-case hunt: client limits count UTF-16 units and refuse valid emoji text).
+- 2026-12-12T09:02:14Z: 0000064-far-sticky-centre added as planned at order 61 (edge-case hunt: a sticky beyond 1e9 cannot be centred and the page gives no feedback).
+- 2026-12-12T09:02:25Z: 0000055-agent-add-single-submit set to active (first planned row).
