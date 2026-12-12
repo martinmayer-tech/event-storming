@@ -1,7 +1,7 @@
 ---
 title: "ADR 0044: Tutorial progress keeps the actions of the current step"
 summary: "Progress version 3 stores the distinct event names of the current step and the heard state, so a reload keeps a finished step finished."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.22.0"
 ---
