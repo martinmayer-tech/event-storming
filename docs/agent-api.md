@@ -293,7 +293,7 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | Method and path | Purpose |
 |-----------------|---------|
 | `GET /api/v1/canvases/{canvasId}/members` | Lists members and invites |
-| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Invites an email, or sets a member's role |
+| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Invites an email, or sets a member's role (ADR-0085) |
 | `DELETE /api/v1/canvases/{canvasId}/invites/{email}` | Withdraws an invite |
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Removes a member |
 | `GET /api/v1/canvases/{canvasId}/voice/ice-servers` | Gives a browser its STUN and TURN servers for proximity voice |

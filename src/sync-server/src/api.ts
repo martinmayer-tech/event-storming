@@ -220,6 +220,11 @@ export async function readJsonBody(request: IncomingMessage, maxBytes = MAX_BODY
   }
 }
 
+/** True when the email is the caller's own verified address, in any letter case. */
+function isOwnEmail(verified: VerifiedToken, email: string): boolean {
+  return verified.emailVerified && verified.email?.toLowerCase() === email.toLowerCase();
+}
+
 function parseInviteRole(body: unknown): InviteRole {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new ApiError(400, "invalid-body");
@@ -426,6 +431,10 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
     }
 
     const inviteRole = parseInviteRole(await readJsonBody(request));
+    // Only the owner gets here, and their member row may hold no email yet (ADR-0085).
+    if (caller.kind === "human" && isOwnEmail(caller.verified, route.email)) {
+      throw new ApiError(409, "is-owner");
+    }
     const result = await accessStore.putInvite(canvasId, route.email, inviteRole, actor);
     switch (result.outcome) {
       case "not-found":

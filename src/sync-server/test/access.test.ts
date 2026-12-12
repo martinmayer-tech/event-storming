@@ -151,6 +151,30 @@ function accessContract(harness: Harness): void {
       expect((await store.listAccess("same")).invites).toEqual([]);
     });
 
+    it("0000069 REQ-002 AC-1: a verified email fills an owner row that holds none", async () => {
+      const store = harness.store();
+      await store.resolveRole("late", { ...alice, email: "Alice@Example.com", emailVerified: false });
+      expect((await store.listAccess("late")).members[0]?.email).toBeNull();
+      expect(await store.resolveRole("late", { ...alice, email: "Alice@Example.com" })).toBe("owner");
+      expect((await store.listAccess("late")).members[0]?.email).toBe("alice@example.com");
+      expect(await store.putInvite("late", "alice@example.com", "viewer", alice.subject)).toEqual({
+        outcome: "is-owner",
+      });
+    });
+
+    it("0000069 REQ-002 AC-2: an unverified or over-long email leaves the stored email alone", async () => {
+      const store = harness.store();
+      await store.resolveRole("keep", alice);
+      await store.resolveRole("keep", { ...alice, email: "other@example.com", emailVerified: false });
+      expect((await store.listAccess("keep")).members[0]?.email).toBe("alice@example.com");
+      const long = `${"a".repeat(250)}@x.io`;
+      expect(await store.resolveRole("keep", { ...alice, email: long })).toBe("owner");
+      expect((await store.listAccess("keep")).members[0]?.email).toBe("alice@example.com");
+      // A first opener with an over-long email claims the canvas with no stored email.
+      expect(await store.resolveRole("long", { ...alice, email: long })).toBe("owner");
+      expect((await store.listAccess("long")).members[0]?.email).toBeNull();
+    });
+
     it("AC-3: an invite for the owner's email changes nothing", async () => {
       const store = harness.store();
       await store.resolveRole("self", alice);

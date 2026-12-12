@@ -235,6 +235,26 @@ describe("req-004-sharing: REST API", () => {
     expect(logs).not.toContainEqual(expect.objectContaining({ event: "role-changed", canvasId }));
   });
 
+  it("0000069 REQ-001 AC-1: an invite to the caller's own verified email answers 409 is-owner", async () => {
+    const canvasId = fresh("self-invite");
+    // The owner claims before verifying, so the member row holds no email.
+    await server.accessStore.resolveRole(canvasId, {
+      subject: owner.sub,
+      email: owner.email,
+      emailVerified: false,
+    });
+
+    const put = await call("PUT", invitePath(canvasId, "OWNER@example.com"), {
+      body: { role: "viewer" },
+    });
+    expect(put.status).toBe(409);
+    expect(await put.json()).toEqual({ error: "is-owner" });
+    const list = (await (await call("GET", `${base(canvasId)}/members`)).json()) as {
+      invites: unknown[];
+    };
+    expect(list.invites).toEqual([]);
+  });
+
   it("a role change closes the member's connection, which reconnects read-only", async () => {
     const { canvasId, member } = await withEditor("role");
     let closed = false;

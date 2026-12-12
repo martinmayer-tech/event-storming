@@ -9,7 +9,7 @@
 | GET | `/health` | `sync-server` | Answers 200 `{"status":"ok"}` | none |
 | WebSocket | `/` | `sync-server` | Syncs the canvas, read-only for viewers. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members and invites | OIDC token, any member |
-| PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email, or sets a role (ADR-0084) | OIDC token, owner |
+| PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email or sets roles (ADR-0084, ADR-0085) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes a member | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active agent tokens | OIDC token, owner |

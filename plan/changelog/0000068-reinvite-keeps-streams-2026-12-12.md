@@ -2,7 +2,7 @@
 
 **Feature:** Re-invite keeps streams
 **Version:** 0.24.23 (sync-server 0.18.7)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#70](https://github.com/martinmayer-tech/event-storming/pull/70). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
