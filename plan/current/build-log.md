@@ -84,3 +84,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-12T06:32:43Z)
 - GREEN: U2 (2026-12-12T06:33:04Z)
 - Done: U2 (content, inline, none, 2026-12-12T06:33:04Z)
+- Rework: REQ-001 (U2): docs ship check found the component registry not updated (2026-12-12T06:34:25Z)
