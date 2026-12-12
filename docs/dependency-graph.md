@@ -41,7 +41,7 @@ flowchart LR
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085) |
 | `e2e` | `sync-server` | network | Seed, latency, and restart tests open Hocuspocus providers |
-| `e2e` | `canvas-web` | process | Playwright runs the built page. In CI it starts the base commit page on port 5181 (ADR-0027, ADR-0033). |
+| `e2e` | `canvas-web` | process | Playwright drives the built page. In CI it starts the base commit page on port 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts a server with `createSyncServer` and signs tokens through `sync-server/testing` |
 | `e2e` | `sync-server` | package, dev only | Latency tests start servers and sign tokens |
 | `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017). localStorage: full tutorial progress (ADR-0038, ADR-0050) |

@@ -13,12 +13,12 @@ version: "0.24.25"
 
 ## Context
 
-The REST clients read `currentAccessToken()`, which never renews. The Yjs provider uses `getAccessToken`, which renews a token with under 30 s left (ADR-0016). After an outage longer than the token life, the Chat and History catch-up sent an expired token. The server refused it, and the panels never showed what happened during the outage.
+`main.tsx` passed `currentAccessToken()` to the REST clients, and that call never renews. The Yjs provider uses `getAccessToken`, which renews a token with under 30 s left (ADR-0016). After an outage longer than the token life, the Chat and History catch-up sent an expired token. The server refused it, and the panels never showed what happened during the outage.
 
 ## Decision
 
 - Each REST client takes a bearer source that returns a token now or later, and awaits it before each request.
-- `main.tsx` passes `auth.getAccessToken` to the share, history, chat, voice, and tutorial progress clients.
+- `main.tsx` passes `() => auth.getAccessToken()` to the share, history, chat, voice, and tutorial progress clients.
 
 ## Alternatives Considered
 
