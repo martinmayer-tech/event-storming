@@ -103,7 +103,7 @@
 | [ADR-0095](adr/0095-history-catch-up-gap.md) | History catch-up gap | accepted |
 | [ADR-0096](adr/0096-chat-restart-catch-up.md) | Chat restart catch-up | accepted |
 | [ADR-0097](adr/0097-sticky-text-length-unit.md) | Sticky text length unit | accepted |
-| [ADR-0098](adr/0098-chat-body-cap.md) | Chat body cap | proposed |
+| [ADR-0098](adr/0098-chat-body-cap.md) | Chat body cap | accepted |
 
 ## Status key
 

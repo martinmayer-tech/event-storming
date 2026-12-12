@@ -1,7 +1,7 @@
 ---
 title: "ADR 0098: Chat body cap"
 summary: "The chat route reads at most 8192 bytes, so a full message fits as escaped JSON."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.12"
 ---
