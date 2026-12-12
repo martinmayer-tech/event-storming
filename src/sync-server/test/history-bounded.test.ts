@@ -39,10 +39,10 @@ function gatedStore(): { store: HistoryStore; open: () => void; writes: () => nu
         await gate;
         return inner.append(entry);
       },
-      async mergeLatest(canvasId, id, at, excerpt) {
+      async mergeLatest(canvasId, id, change) {
         count += 1;
         await gate;
-        return inner.mergeLatest(canvasId, id, at, excerpt);
+        return inner.mergeLatest(canvasId, id, change);
       },
       page: (canvasId, before, limit) => inner.page(canvasId, before, limit),
     },

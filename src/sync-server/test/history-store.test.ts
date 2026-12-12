@@ -183,9 +183,22 @@ describeWithDatabase("history store: postgres", () => {
       expect(await store.page("no-such-canvas", undefined, 50)).toEqual({ entries: [], next: null });
 
       const later = new Date(Date.UTC(2026, 11, 10, 9, 0, 3));
-      const merged = await store.mergeLatest(CANVAS, ids[1] ?? "", later, "merged text");
-      expect(merged).toMatchObject({ id: ids[1], action: "add", at: later.toISOString(), excerpt: "merged text" });
-      expect(await store.mergeLatest(CANVAS, "999999999", later, "x")).toBeNull();
+      const merged = await store.mergeLatest(CANVAS, ids[1] ?? "", {
+        at: later,
+        stickyKind: "policy",
+        excerpt: "merged text",
+      });
+      // 0000089 REQ-001 AC-2: the merge sets the kind too (ADR-0105).
+      expect(merged).toMatchObject({
+        id: ids[1],
+        action: "add",
+        at: later.toISOString(),
+        stickyKind: "policy",
+        excerpt: "merged text",
+      });
+      const stored = (await store.page(CANVAS, undefined, 50)).entries.find((entry) => entry.id === ids[1]);
+      expect(stored?.stickyKind).toBe("policy");
+      expect(await store.mergeLatest(CANVAS, "999999999", { at: later, stickyKind: "policy", excerpt: "x" })).toBeNull();
     });
   });
 
@@ -198,7 +211,11 @@ describeWithDatabase("history store: postgres", () => {
       const saved = await store.append({ ...newEntry(0), excerpt: excerptOf("a\u0000b") });
       expect(saved.excerpt).toBe("a\uFFFDb");
       const later = new Date(Date.UTC(2026, 11, 10, 9, 0, 3));
-      const merged = await store.mergeLatest(CANVAS, saved.id, later, excerptOf("\u0000c"));
+      const merged = await store.mergeLatest(CANVAS, saved.id, {
+        at: later,
+        stickyKind: saved.stickyKind,
+        excerpt: excerptOf("\u0000c"),
+      });
       expect(merged?.excerpt).toBe("\uFFFDc");
       expect((await store.page(CANVAS, undefined, 50)).entries.map((entry) => entry.excerpt)).toEqual(["\uFFFDc"]);
     });

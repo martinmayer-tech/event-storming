@@ -59,6 +59,13 @@ export interface NewHistoryEntry {
   excerpt: string;
 }
 
+/** What a merged update writes to an entry (ADR-0105). */
+export interface MergeChange {
+  at: Date;
+  stickyKind: string;
+  excerpt: string;
+}
+
 /** One page of history, newest first. `next` is the `before` of the older page, or null. */
 export interface HistoryPage {
   entries: HistoryEntry[];
@@ -68,8 +75,8 @@ export interface HistoryPage {
 export interface HistoryStore {
   /** Inserts an entry. A canvas never keeps more than HISTORY_CAP entries. */
   append: (entry: NewHistoryEntry) => Promise<HistoryEntry>;
-  /** Sets the time and excerpt of an entry. Returns null when the entry is gone. */
-  mergeLatest: (canvasId: string, id: string, at: Date, excerpt: string) => Promise<HistoryEntry | null>;
+  /** Sets the time, kind, and excerpt of an entry (ADR-0105). Returns null when the entry is gone. */
+  mergeLatest: (canvasId: string, id: string, change: MergeChange) => Promise<HistoryEntry | null>;
   /** Reads up to `limit` entries with an id below `before`, newest first. */
   page: (canvasId: string, before: string | undefined, limit: number) => Promise<HistoryPage>;
 }
@@ -109,10 +116,11 @@ export function createMemoryHistoryStore(): HistoryStore {
       canvases.set(input.canvasId, entries);
       return copy(entry);
     },
-    async mergeLatest(canvasId, id, at, excerpt) {
+    async mergeLatest(canvasId, id, { at, stickyKind, excerpt }) {
       const entry = canvases.get(canvasId)?.find((candidate) => candidate.id === id);
       if (!entry) return null;
       entry.at = at.toISOString();
+      entry.stickyKind = stickyKind;
       entry.excerpt = excerpt;
       return copy(entry);
     },
@@ -208,12 +216,12 @@ export function createPostgresHistoryStore(options: { pool: pg.Pool; log: Logger
         client.release();
       }
     },
-    async mergeLatest(canvasId, id, at, excerpt) {
+    async mergeLatest(canvasId, id, { at, stickyKind, excerpt }) {
       const result = await pool.query<HistoryRow>(
-        `update canvas_history set at = $3, excerpt = $4
+        `update canvas_history set at = $3, sticky_kind = $4, excerpt = $5
          where canvas_id = $1 and entry_id = $2
          returning ${ROW_COLUMNS}`,
-        [canvasId, id, at, excerpt],
+        [canvasId, id, at, stickyKind, excerpt],
       );
       const row = result.rows[0];
       return row ? entryOf(row) : null;
@@ -370,7 +378,11 @@ export function createHistoryRecorder(options: HistoryRecorderOptions): HistoryR
         const previous = latest.get(key);
         const mergeable = previous !== undefined && previous.action !== "delete";
         if (entry.action === "update" && mergeable && decideAt.getTime() - previous.at < MERGE_WINDOW_MS) {
-          const merged = await store.mergeLatest(entry.canvasId, previous.id, entry.at, entry.excerpt);
+          const merged = await store.mergeLatest(entry.canvasId, previous.id, {
+            at: entry.at,
+            stickyKind: entry.stickyKind,
+            excerpt: entry.excerpt,
+          });
           if (merged) {
             latest.set(key, { id: merged.id, at: entry.at.getTime(), action: previous.action });
             publish(entry.canvasId, merged);

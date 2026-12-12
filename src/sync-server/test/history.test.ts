@@ -347,9 +347,45 @@ describe("history recorder", () => {
         excerpt: "old",
       });
       const later = new Date(START.getTime() + 1000);
-      const merged = await memory.mergeLatest(CANVAS, entry.id, later, "new");
+      const merged = await memory.mergeLatest(CANVAS, entry.id, { at: later, stickyKind: "command", excerpt: "new" });
       expect(merged).toEqual({ ...entry, at: later.toISOString(), excerpt: "new" });
-      expect(await memory.mergeLatest(CANVAS, "999999", later, "x")).toBeNull();
+      expect(await memory.mergeLatest(CANVAS, "999999", { at: later, stickyKind: "command", excerpt: "x" })).toBeNull();
+    });
+
+    it("0000089 REQ-001 AC-2: a merge sets the kind in the memory store (ADR-0105)", async () => {
+      const memory = createMemoryHistoryStore();
+      const entry = await memory.append({
+        canvasId: CANVAS,
+        at: START,
+        actor: { kind: "human", id: "ada-sub", name: "ada" },
+        action: "update",
+        stickyId: "s",
+        stickyKind: "command",
+        excerpt: "old",
+      });
+      const later = new Date(START.getTime() + 300);
+      const merged = await memory.mergeLatest(CANVAS, entry.id, { at: later, stickyKind: "policy", excerpt: "new" });
+      expect(merged).toEqual({ ...entry, at: later.toISOString(), stickyKind: "policy", excerpt: "new" });
+      expect((await memory.page(CANVAS, undefined, 10)).entries).toEqual([merged]);
+    });
+  });
+
+  describe("0000089 REQ-001 history merge kind (ADR-0105)", () => {
+    it("AC-1: a kind change within 5 s gives the merged entry the later kind", async () => {
+      let id = "";
+      document.transact(() => {
+        id = addSticky(document, { kind: "domain-event", text: "A", x: 0, y: 0 }).id;
+      }, ada);
+      await all();
+      vi.advanceTimersByTime(300);
+      document.transact(() => updateSticky(document, id, { kind: "command", text: "A2" }), ada);
+      expect(await all()).toEqual([expect.objectContaining({ action: "add", stickyKind: "command", excerpt: "A2" })]);
+
+      vi.advanceTimersByTime(300);
+      document.transact(() => updateSticky(document, id, { kind: "policy" }), ada);
+      const entries = await all();
+      expect(entries).toEqual([expect.objectContaining({ action: "add", stickyKind: "policy", excerpt: "A2" })]);
+      expect(pushed.at(-1)).toEqual(entries[0]);
     });
   });
 });
