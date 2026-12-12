@@ -72,6 +72,7 @@
 | [ADR-0064](adr/0064-sync-server-config-manifest.md) | Sync server configuration in its manifest | accepted |
 | [ADR-0065](adr/0065-event-stream-expiry-test.md) | Event stream expiry test | accepted |
 | [ADR-0066](adr/0066-stopped-session-status.md) | Stopped session status | accepted |
+| [ADR-0067](adr/0067-chat-spec-position-race.md) | Chat spec position race | proposed |
 
 ## Status key
 

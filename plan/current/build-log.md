@@ -81,3 +81,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T07:47:30Z)
 - Done: U1 (code, inline, none, 2026-12-12T07:47:30Z)
 - Tests run: REQ-001: the RED probe with a 4 s renderer delay failed. The GREEN probe passed. chat.spec.ts and voice.spec.ts passed 10 of 10 with --repeat-each 5 (2026-12-12T07:47:33Z)
+- RED: U2 (2026-12-12T07:47:37Z)
