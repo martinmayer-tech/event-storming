@@ -1,7 +1,7 @@
 ---
 title: "ADR 0072: Import status announcement"
 summary: "A live region waits in the Canvas file group from the first render. Each successful import adds its result line inside it."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.11"
 ---
