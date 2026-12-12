@@ -38,3 +38,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: started in a clean clone with install and a local PostgreSQL 16, output in the scratchpad as baseline-0000031.txt (2026-12-12T01:15:34Z)
 - Backlog: 0000034 left. It serves CI stability, not this row (2026-12-12T01:15:34Z)
 - Adoption mode: standard-iterative, signal `plan/_archive/` holds 0000001 to 0000030 (2026-12-12T01:15:34Z)
+- P0 exchange (what): Q: which actions must survive a reload? / A: the step events (`invite-sent`, `history-opened`, `chat-sent`) and the heard state. Canvas steps already compare against the saved start snapshot, and `people` comes from live presence. [source: discovery, ADR-0040, ADR-0043] (2026-12-12T01:15:49Z)
+- P0 exchange (shape): Q: how does progress hold them? / A: version 3 adds `events`, the distinct event names since the step began, and `heard`. A set of names suits the checks, which only test membership, and caps the record at three names. [source: agent] (2026-12-12T01:15:49Z)
+- P0 exchange (heard): Q: does a step change reset the stored heard state? / A: no. The page keeps the first heard state for its life (ADR-0043), so the stored state keeps it across steps too. [source: ADR-0043] (2026-12-12T01:15:49Z)
+- P0 exchange (old records): Q: what happens to version 1 and 2 records? / A: they load with no events and heard false, so no learner loses a step. [source: ADR-0039] (2026-12-12T01:15:49Z)
+- P0 exchange (save): Q: when does the panel save? / A: on each step change, as today, and when a new event name or the heard state arrives. [source: agent] (2026-12-12T01:15:49Z)
+- P0 exchange (size): Q: does the row fit one release? / A: yes. canvas-web M 2, e2e S 1, docs S 1. 4 of 14 points. [source: agent] (2026-12-12T01:15:49Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.22.0. The stored format gains fields and still reads older records. [source: p0-start-version-bump] (2026-12-12T01:15:49Z)
+- Scope Lock (happy path): the learner opens History at the history step and reloads. The step still shows "Step complete". [source: agent]
+- Scope Lock (first-run path): a learner with no saved progress starts at the welcome step with no events, as today. [source: agent]
+- Scope Lock (error path): a broken or foreign record loads as no progress, and a full storage keeps the step in memory only. [source: agent]
+- Scope Lock (cross-session continuity): a reload or a new tab on the same browser restores the step, its events, and the heard state. Sign-out still clears them. Another browser waits for row 0000032. [source: agent]
+Scope Lock complete. All four scenario paths captured.
