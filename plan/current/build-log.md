@@ -103,3 +103,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: 10 docs, 1 cycle, 9 edits, then 3 fact fixes by the agent, prose-check exit 0 (2026-12-12T04:41:47Z)
+- Rework: REQ-001 (U1): an unknown canvas answered cursor 0 and broke the cursor test (2026-12-12T04:42:36Z)
+- Tests run: Playwright: 40 passed (2026-12-12T04:42:36Z)
