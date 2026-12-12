@@ -1,7 +1,7 @@
 ---
 title: "ADR 0089: Share panel refresh after refusal"
 summary: "A refused change in the Share panel reloads its list, then shows the refusal."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.23"
 ---
