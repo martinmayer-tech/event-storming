@@ -437,7 +437,7 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
       const fields = { id, kind: "domain-event", text: "a", x: 0, y: 0, createdAt: 1, note: "" };
       browser.document.getMap("stickies").set(id, new Y.Map<unknown>(Object.entries(fields)));
       const added = await stream.next((m) => m.type === "sticky.added");
-      const sticky = (added.message as { sticky: Record<string, unknown> }).sticky;
+      const sticky = added.message.sticky as Record<string, unknown>;
       expect("note" in sticky).toBe(false);
       const read = await call("GET", `/api/v1/canvases/${canvasId}/stickies/${id}`, reader.token);
       expect(read.status).toBe(200);
@@ -454,7 +454,7 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
 
       const sticky = addSticky(browser.document, { text: "b", kind: "command", x: 1, y: 2, note: "Kafka" });
       const added = await stream.next((m) => m.type === "sticky.added");
-      expect((added.message as { sticky: Sticky }).sticky).toEqual(sticky);
+      expect(added.message.sticky).toEqual(sticky);
       expect(sticky.note).toBe("Kafka");
     });
   });
