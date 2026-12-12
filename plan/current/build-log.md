@@ -70,3 +70,22 @@ Scope Lock complete. All four scenario paths captured.
 | Notes | `none` |
 - Consistency check: clean (2026-12-12T01:17:26Z)
 - Complete: P1 (2026-12-12T01:17:26Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T01:17:29Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-12T01:17:44Z)
+- GREEN: U1 (2026-12-12T01:18:07Z)
+- Done: U1 (code, inline, none, 2026-12-12T01:18:07Z)
+- Tests run: REQ-001, REQ-002: src/canvas-web/test/tutorial-progress.test.ts, 11 passed. TutorialPanel type errors remain until U2. (2026-12-12T01:18:07Z)

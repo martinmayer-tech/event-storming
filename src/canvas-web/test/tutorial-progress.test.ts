@@ -47,6 +47,8 @@ const PROGRESS: TutorialProgress = {
     phase: "big-picture",
     stickies: [{ id: "a", kind: "domain-event", x: 10, y: 20, note: false }],
   },
+  events: [],
+  heard: false,
 };
 
 describe("req-004-saved-progress: progress in localStorage", () => {
@@ -117,15 +119,17 @@ describe("req-004-saved-progress: progress in localStorage", () => {
 describe("0000027 req-004-stable-progress: progress by step id", () => {
   const key = `${TUTORIAL_KEY_PREFIX}user-1:canvas-1`;
 
-  it("AC-1: version 2 stores and loads the step id", () => {
+  it("AC-1: the store saves and loads the step id", () => {
     const storage = memoryStorage();
     const progress: TutorialProgress = {
       stepId: "commands",
       start: { phase: "process-modelling", stickies: [{ id: "b", kind: "command", x: 1, y: 2, note: true }] },
+      events: [],
+      heard: false,
     };
     createTutorialProgress("user-1", "canvas-1", storage).save(progress);
 
-    expect(JSON.parse(storage.getItem(key) ?? "{}")).toMatchObject({ version: 2, stepId: "commands" });
+    expect(JSON.parse(storage.getItem(key) ?? "{}")).toMatchObject({ version: 3, stepId: "commands" });
     expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual(progress);
   });
 
@@ -142,6 +146,8 @@ describe("0000027 req-004-stable-progress: progress by step id", () => {
     expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual({
       stepId: "finish",
       start: { phase: "big-picture", stickies: [{ id: "a", kind: "domain-event", x: 0, y: 0, note: false }] },
+      events: [],
+      heard: false,
     });
     storage.setItem(key, JSON.stringify({ version: 1, step: 4, start: { phase: "big-picture", stickies: [] } }));
     expect(createTutorialProgress("user-1", "canvas-1", storage).load()?.stepId).toBe("timeline");
@@ -153,5 +159,68 @@ describe("0000027 req-004-stable-progress: progress by step id", () => {
     const storage = memoryStorage();
     storage.setItem(key, JSON.stringify({ version: 2, stepId: "nope", start: { phase: "big-picture", stickies: [] } }));
     expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toBeNull();
+  });
+});
+
+describe("0000031 tutorial actions in saved progress", () => {
+  const key = `${TUTORIAL_KEY_PREFIX}user-1:canvas-1`;
+  const start = { phase: "big-picture" as const, stickies: [] };
+
+  it("req-001-saved-step-actions AC-1: events and heard round-trip", () => {
+    const storage = memoryStorage();
+    const progress: TutorialProgress = { stepId: "history", start, events: ["invite-sent", "history-opened"], heard: true };
+    createTutorialProgress("user-1", "canvas-1", storage).save(progress);
+    expect(JSON.parse(storage.getItem(key) ?? "{}")).toEqual({ version: 3, ...progress });
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual(progress);
+  });
+
+  it("req-002-older-records AC-1: version 2 loads with no actions", () => {
+    const storage = memoryStorage();
+    storage.setItem(key, JSON.stringify({ version: 2, stepId: "history", start }));
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual({
+      stepId: "history",
+      start,
+      events: [],
+      heard: false,
+    });
+  });
+
+  it("req-002-older-records AC-2: version 1 loads with no actions", () => {
+    const storage = memoryStorage();
+    storage.setItem(key, JSON.stringify({ version: 1, step: 4, start }));
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual({
+      stepId: "timeline",
+      start,
+      events: [],
+      heard: false,
+    });
+  });
+
+  it("req-002-older-records AC-3: bad action values degrade to known names and false", () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      key,
+      JSON.stringify({
+        version: 3,
+        stepId: "history",
+        start,
+        events: ["history-opened", "evil", 7, "history-opened", null],
+        heard: "yes",
+        extra: "dropped",
+      }),
+    );
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual({
+      stepId: "history",
+      start,
+      events: ["history-opened"],
+      heard: false,
+    });
+    storage.setItem(key, JSON.stringify({ version: 3, stepId: "history", start, events: "chat-sent" }));
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual({
+      stepId: "history",
+      start,
+      events: [],
+      heard: false,
+    });
   });
 });

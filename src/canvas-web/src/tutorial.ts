@@ -23,7 +23,13 @@ export type CanvasSnapshot = {
 };
 
 /** A learner action outside the canvas document. It holds a name only, never an email or text (ADR-0040). */
-export type TutorialEvent = "invite-sent" | "history-opened" | "chat-sent";
+export const TUTORIAL_EVENTS = ["invite-sent", "history-opened", "chat-sent"] as const;
+export type TutorialEvent = (typeof TUTORIAL_EVENTS)[number];
+
+/** True for a known tutorial event name. */
+export function isTutorialEvent(value: unknown): value is TutorialEvent {
+  return (TUTORIAL_EVENTS as readonly unknown[]).includes(value);
+}
 
 /** What a check reads beside the snapshots (ADR-0040). */
 export type TutorialActivity = {
