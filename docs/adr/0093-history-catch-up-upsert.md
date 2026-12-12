@@ -1,7 +1,7 @@
 ---
 title: "ADR 0093: History catch-up upsert"
 summary: "The History catch-up takes the server version of each entry in the page, in id order."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.26"
 ---
