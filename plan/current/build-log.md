@@ -111,3 +111,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 1 subagent, 6 edits in 4 docs, 1 cycle, prose-check exit 0. The agent set the e2e coverage doc version to 0.24.2. (2026-12-12T10:28:44Z)
