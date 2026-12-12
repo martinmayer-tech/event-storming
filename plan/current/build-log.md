@@ -26,12 +26,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T17:58:08Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T17:58:42Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `34` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: empty, nothing to pull in (2026-12-12T17:58:41Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000071 (2026-12-12T17:58:42Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: an update never merges into a delete entry. [source: agent, roadmap row 0000072] (2026-12-12T17:58:42Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: a recorder test, then a probe on a running server. [source: agent] (2026-12-12T17:58:42Z)
+- P0 exchange (version): Q: version bump? / A: patch on sync-server. The product follows to 0.24.27. [source: p0-start-version-bump] (2026-12-12T17:58:42Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T17:58:42Z)
+- Design confirmed: agent (2026-12-12T17:58:42Z)
+- Run speed: standard (2026-12-12T17:58:42Z)
+- Complete: P0 (2026-12-12T17:58:42Z)
