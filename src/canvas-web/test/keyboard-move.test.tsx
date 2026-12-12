@@ -168,3 +168,55 @@ describe("0000064 REQ-002 move clamp (ADR-0080)", () => {
     expect(position()).toEqual({ x: 1e8 - 10, y: -1e8 });
   });
 });
+
+describe("0000067 move target per axis (ADR-0083)", () => {
+  /** Puts the sticky where an older canvas held it, past the range (ADR-0080). */
+  function setFar(session: CanvasSession, id: string, x: number, y: number): void {
+    act(() => {
+      const map = session.doc.getMap<Y.Map<unknown>>("stickies").get(id);
+      session.doc.transact(() => {
+        map?.set("x", x);
+        map?.set("y", y);
+      });
+    });
+  }
+
+  function startMove(): HTMLElement {
+    const move = screen.getByRole("button", { name: MOVE_NAME });
+    move.focus();
+    fireEvent.click(move);
+    return move;
+  }
+
+  it("REQ-001 AC-1: an edge nudge reads the edge, not the position the key asked for", () => {
+    const { session, sticky, position } = setup();
+    act(() => {
+      updateSticky(session.doc, sticky.id, { x: 1e8, y: 0 });
+    });
+    const move = startMove();
+    fireEvent.keyDown(move, { key: "ArrowRight" });
+    expect(position()).toEqual({ x: 1e8, y: 0 });
+    expect(liveRegion().textContent).toBe("Command Place order at x 100000000, y 0");
+  });
+
+  it("REQ-002 AC-1: a far sticky never moves against the key", () => {
+    const { session, sticky, position } = setup();
+    setFar(session, sticky.id, 2e8, 0);
+    const move = startMove();
+    expect(fireEvent.keyDown(move, { key: "ArrowRight" })).toBe(false);
+    expect(position()).toEqual({ x: 2e8, y: 0 });
+    expect(liveRegion().textContent).toBe("Command Place order at x 200000000, y 0");
+    fireEvent.keyDown(move, { key: "ArrowLeft" });
+    expect(position()).toEqual({ x: 1e8, y: 0 });
+    expect(liveRegion().textContent).toBe("Command Place order at x 100000000, y 0");
+  });
+
+  it("REQ-002 AC-2: a nudge leaves a far value on the other axis alone", () => {
+    const { session, sticky, position } = setup();
+    setFar(session, sticky.id, 40, 2e8);
+    const move = startMove();
+    fireEvent.keyDown(move, { key: "ArrowRight" });
+    expect(position()).toEqual({ x: 50, y: 2e8 });
+    expect(liveRegion().textContent).toBe("Command Place order at x 50, y 200000000");
+  });
+});
