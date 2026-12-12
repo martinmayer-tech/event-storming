@@ -30,12 +30,12 @@ flowchart LR
 
 | From | To | Kind | Detail |
 |------|----|------|--------|
-| `canvas-web` | `board-model` | import | Calls sticky operations (ADR-0078), `isStickyKind`, canvas JSON functions (ADR-0012, ADR-0082), `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, text, note, and chat limits, and sticky and phase types. |
+| `canvas-web` | `board-model` | import | Calls sticky operations (ADR-0078, ADR-0083), `isStickyKind`, canvas JSON functions (ADR-0012, ADR-0082), `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, text, note, and chat limits, and sticky and phase types. |
 | `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas until sign-out (ADR-0066). Calls sharing (ADR-0071), agent token, history, chat (ADR-0076), ICE, and tutorial progress routes. Reads pushes. Retries a progress 429 (ADR-0049). |
 | `canvas-web` | Other browsers | network | WebRTC voice (ADR-0069). The tutorial reads link stats (ADR-0043). |
 | `canvas-web` | Keycloak | network | PKCE sign-in, sign-out, and retried renewal through `oidc-client-ts` (ADR-0062, ADR-0073) |
 | `sync-server` | Keycloak | network | Fetches the token-checking key set (ADR-0013) |
-| `e2e` | Keycloak | network | Signs in through the login page, and takes Node test tokens from the `e2e-cli` client |
+| `e2e` | Keycloak | network | Signs in through the login page and takes Node test tokens from the `e2e-cli` client |
 | `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. REST routes (ADR-0077) call body parsers, the sticky operations, canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls its checks (ADR-0035). |
 | `e2e` | Compose files | file | Reads `docker-compose.yml` and `deploy/coturn/` (ADR-0046, ADR-0057) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
@@ -46,7 +46,7 @@ flowchart LR
 | `e2e` | `sync-server` | package, dev only | Latency tests start a server and sign tokens |
 | `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017). localStorage: full tutorial progress (ADR-0038, ADR-0050) |
 | Agent | `sync-server` | network | Calls REST, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
-| `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and the text, note, and chat limits (ADR-0079). The change feed reads `Sticky` and `StickyPatch` |
+| `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and text, note, and chat limits (ADR-0079). The change feed reads `Sticky` and `StickyPatch` |
 | `agent-mcp` | `sync-server` | network | Calls sticky, phase, export, import, presence, history, and chat routes, and holds the event stream open, with one token (ADR-0022, ADR-0029, ADR-0030, ADR-0051) |
 | `agent-mcp` | `sync-server` | package, dev only | Tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
 | `agent-mcp` | Keycloak | network | Renews the token with a refresh token (ADR-0034, ADR-0074) |
