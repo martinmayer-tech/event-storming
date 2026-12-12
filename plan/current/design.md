@@ -53,7 +53,7 @@
 - Ctrl+Z on the page clashes with text undo in a field: likelihood medium, impact medium. Mitigation: the page ignores the keys inside an input, a textarea, a select, or editable text.
 
 ## Dependencies
-- Upstream: row 0000003 (edit, move, and delete)
+- Upstream: row 0000002 (edit, move, and delete)
 - Downstream: none
 - Approved dependencies: none new. `yjs` is already a dependency.
 
