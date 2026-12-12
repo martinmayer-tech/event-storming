@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T02:47:45Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T02:49:15Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `90` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -45,3 +45,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T02:48:56Z)
 - Design confirmed: agent (2026-12-12T02:49:15Z)
 - Run speed: standard (2026-12-12T02:49:15Z)
+- Complete: P0 (2026-12-12T02:49:15Z)
