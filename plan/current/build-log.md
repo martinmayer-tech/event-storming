@@ -35,3 +35,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone, output in the scratchpad as 0000044/baseline.txt (2026-12-12T05:42:27Z)
+- Track: light (one state reset in canvas-web) (2026-12-12T05:42:27Z)
+- Backlog: empty, nothing to pull in (2026-12-12T05:42:27Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000043 (2026-12-12T05:42:27Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: Load older works after any close and reopen of History. [source: agent, ADR-0023] (2026-12-12T05:42:27Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: a panel test closes during a load and reopens. A browser run does the same. [source: agent] (2026-12-12T05:42:27Z)
+- P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.2, a fix. The product goes to 0.24.2. [source: p0-start-version-bump] (2026-12-12T05:42:27Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T05:42:27Z)
