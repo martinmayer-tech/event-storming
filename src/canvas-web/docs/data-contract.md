@@ -80,7 +80,7 @@ canvas-web keeps one localStorage entry per subject and canvas for the tutorial 
 - `note` is true when the sticky holds a technology note. The entry never holds the note.
 - `events` holds each tutorial event name since the step began, at most once: `invite-sent`, `history-opened`, or `chat-sent`. A step change empties it (ADR-0044).
 - `heard` holds true once a nearby browser heard the learner in voice. A step change keeps it (ADR-0043, ADR-0044).
-- A version 2 entry has no `events` or `heard`. The page reads them as empty and false.
+- A version 1 or 2 entry has no `events` or `heard`. The page reads them as empty and false.
 - A version 1 entry holds `step`, an index into the six steps of 0000026. The page maps it to a step id and reads a missing `note` as false.
 - `start` is the canvas snapshot taken when the step began. It holds no sticky text.
 - A value that fails the shape check loads as no progress. The page drops unknown event names and reads a non-boolean `heard` as false.

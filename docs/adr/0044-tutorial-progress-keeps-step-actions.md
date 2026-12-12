@@ -13,7 +13,7 @@ version: "0.22.0"
 
 ## Context
 
-Tutorial progress stores the step id and the start snapshot in localStorage (ADR-0038, ADR-0039). Canvas steps compare against that snapshot, so they survive a reload. The share, history, chat, and voice steps read page events and the heard state (ADR-0040, ADR-0043). Both live in page memory, so a reload clears them. Row 0000032 moves the record to the sync server (ADR-0042).
+Tutorial progress stores the step id and the start snapshot in localStorage (ADR-0038, ADR-0039). Canvas steps compare against that snapshot, so they survive a reload. The share, history, chat, and voice steps read page events and the heard state (ADR-0040, ADR-0043). Both live in page memory, so a reload clears them. Planned row 0000032 stores the record on the sync server (ADR-0042).
 
 ## Decision
 
@@ -21,14 +21,14 @@ Tutorial progress stores the step id and the start snapshot in localStorage (ADR
 - `events` holds the distinct `TutorialEvent` names since the step began. A step change empties it.
 - `heard` holds true once a nearby browser heard the learner. A step change keeps it, as the page does (ADR-0043).
 - The panel saves on each step change, and when a new event name or the heard state arrives.
-- The step activity reads the stored names plus the page events since the step began, and the heard prop or the stored heard state.
+- The step activity reads the stored names plus the page events since the step began. It reads `heard` from the prop or the stored state.
 - Version 1 and 2 records load with `events: []` and `heard: false`. The loader drops unknown names and keeps only known fields.
 
 ## Alternatives Considered
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Store every event in order | Keeps counts | The list grows with each repeat, and no check counts | Names are enough for every check |
+| Store every event in order | Keeps counts | The list grows with each repeat, and no check counts repeats | Names are enough for every check |
 | Store a done flag per step | One boolean | The panel would store check results, not facts | A changed check could not re-read the facts |
 | Keep events in sessionStorage | No format change | A new tab loses them, and sign-out does not clear them | localStorage already holds progress |
 
