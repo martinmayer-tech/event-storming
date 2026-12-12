@@ -82,3 +82,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T14:51:20Z)
 - Done: U1 (code, inline, none, 2026-12-12T14:51:20Z)
 - Tests run: REQ-001: src/canvas-web/test/delete-undo.test.tsx (2026-12-12T14:51:20Z)
+- RED: U2 (2026-12-12T14:51:39Z)
+- GREEN: U2 (2026-12-12T14:51:58Z)
+- Done: U2 (content, inline, none, 2026-12-12T14:51:58Z)
+- Docs check: ship ok after the overview, registry, and graph gained ADR-0078 (2026-12-12T14:52:04Z)
