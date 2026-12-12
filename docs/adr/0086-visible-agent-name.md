@@ -1,7 +1,7 @@
 ---
 title: "ADR 0086: Visible agent name"
 summary: "An agent token name needs at least one visible character."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.9"
 ---
