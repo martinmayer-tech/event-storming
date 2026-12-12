@@ -35,6 +35,7 @@
 
 ## Component Paths
 - src/canvas-web/
+- src/e2e/tests-verify/ (scratch browser verification in P3, deleted before ship)
 - docs/
 - product.yml
 
