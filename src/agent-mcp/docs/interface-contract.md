@@ -58,7 +58,7 @@ The server registers 14 tools.
 Input schemas in `src/schemas.ts`:
 
 - `id` matches the UUID pattern, case-insensitive.
-- `text` holds 0 to `MAX_STICKY_TEXT_LENGTH` (500) UTF-16 code units, as board-model counts them. Most emoji count as 2 (ADR-0097).
+- `text` holds 0 to `MAX_STICKY_TEXT_LENGTH` (500) UTF-16 code units, as board-model counts them. A code point above U+FFFF, as in most emoji, counts as 2 (ADR-0097).
 - `note` holds 0 to `MAX_STICKY_NOTE_LENGTH` (500) UTF-16 code units. The SDK refuses a longer note and never cuts it.
 - `phase` is one of `PHASES` from `board-model`.
 - `kind` is one of `STICKY_KINDS` from `board-model`.

@@ -46,8 +46,8 @@ flowchart LR
 | `e2e` | `sync-server` | package, dev only | Latency tests start servers and sign tokens |
 | `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017). localStorage: full tutorial progress (ADR-0038, ADR-0050) |
 | Agent | `sync-server` | network | Calls REST, opens the event stream, or joins through Yjs with an agent token (ADR-0021, ADR-0086) |
-| `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and text, note, and chat limits (ADR-0079). The change feed reads `Sticky` and `StickyPatch` |
-| `agent-mcp` | `sync-server` | network | Calls sticky, phase, export, import, presence, history, and chat routes with one token. Holds event streams open (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090, ADR-0094, ADR-0097) |
+| `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and text, note, and chat limits (ADR-0079, ADR-0097). The change feed reads `Sticky` and `StickyPatch` |
+| `agent-mcp` | `sync-server` | network | With one token, calls sticky, phase, export, import, presence, history, and chat routes and opens event streams (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090, ADR-0094) |
 | `agent-mcp` | `sync-server` | package, dev only | Tests use `createSyncServer` for a server and `createTestKeys` for tokens |
 | `agent-mcp` | Keycloak | network | Renews tokens with a refresh token (ADR-0034, ADR-0074) |
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio. The SDK loads after the config check (ADR-0048) |
