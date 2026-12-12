@@ -1,7 +1,7 @@
 ---
 title: "ADR 0087: Yjs socket cap"
 summary: "The Yjs WebSocket reads messages of up to 16 MiB, so an offline diff syncs on reconnect."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.10"
 ---
