@@ -1,7 +1,7 @@
 ---
 title: "ADR 0066: Stopped session status"
 summary: "A destroyed canvas session reports a stopped link state, and the status line shows Not syncing."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.6"
 ---
