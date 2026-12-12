@@ -398,8 +398,8 @@ describe("0000077 REQ-001 history catch-up upsert (ADR-0093)", () => {
   }
 
   it("AC-1: a merged entry shows the server's current text after the catch-up", async () => {
-    const before = entry(6, { action: "edit", excerpt: "Order pl", at: new Date(NOW - 3 * 60_000).toISOString() });
-    const after = entry(6, { action: "edit", excerpt: "Order placed and paid", at: new Date(NOW - 60_000).toISOString() });
+    const before = entry(6, { action: "update", excerpt: "Order pl", at: new Date(NOW - 3 * 60_000).toISOString() });
+    const after = entry(6, { action: "update", excerpt: "Order placed and paid", at: new Date(NOW - 60_000).toISOString() });
     await catchUpWith([
       { entries: [before], next: null },
       { entries: [after], next: null },
