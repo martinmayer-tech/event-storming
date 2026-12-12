@@ -105,3 +105,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Deviation: design Component Paths gains src/e2e/tests-verify/ for a scratch P3 browser check, deleted before ship (2026-12-12T03:15:00Z)
