@@ -26,11 +26,35 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T20:43:43Z` |
+| End | `2026-12-12T20:44:29Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `46` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Backlog: empty, nothing to pull in (2026-12-12T20:44:29Z) (2026-12-12T20:44:29Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000081 (2026-12-12T20:44:29Z) (2026-12-12T20:44:29Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the chat route accepts any 500-code-point message, however the JSON escapes it. [source: agent, roadmap row 0000082] (2026-12-12T20:44:29Z) (2026-12-12T20:44:29Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: route tests, then a probe against a real server. [source: agent] (2026-12-12T20:44:29Z) (2026-12-12T20:44:29Z)
+- P0 exchange (version): Q: version bump? / A: patch on sync-server. The product follows to 0.24.37. [source: p0-start-version-bump] (2026-12-12T20:44:29Z) (2026-12-12T20:44:29Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T20:44:29Z) (2026-12-12T20:44:29Z)
+- Design confirmed: agent (2026-12-12T20:44:29Z) (2026-12-12T20:44:29Z)
+- Run speed: standard (2026-12-12T20:44:29Z) (2026-12-12T20:44:29Z)
+- Complete: P0 (2026-12-12T20:44:29Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T20:44:29Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
