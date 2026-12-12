@@ -15,7 +15,7 @@ version: "0.24.5"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-001 | technical | A browser revokes nothing early, yet starts the download after 40 s | low | low | 40 s matches common download helpers. A retry exports again. | open |
+| R-001 | technical | A browser starts the download after the 40 s URL lifetime ends | low | low | 40 s matches common download helpers. A retry exports again. | open |
 | R-002 | security | A 15 MiB file costs memory to read before the character check | low | low | The bound stays finite. The parse frees the text. | open |
 
 ## Assumptions
