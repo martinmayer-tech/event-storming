@@ -93,7 +93,7 @@ Read from `origin/main` at `d02037c`.
 | `src/canvas-web/src/main.tsx` | bc7de23 | U3 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | new | U3 |
 | `src/e2e/tests/tutorial.spec.ts` | d02037c | U4 |
-| `docs/agent-api.md` | b6fa8f4 | U5 |
+| `docs/agent-api.md` | b6fa8f4 | U2 |
 | `src/sync-server/component.yml` | b6fa8f4 | U5 |
 | `src/sync-server/docs/data-contract.md` | b6fa8f4 | U5 |
 | `src/sync-server/docs/interface-contract.md` | b6fa8f4 | U5 |
@@ -134,7 +134,7 @@ Each test goes RED before its code goes GREEN.
 
 ### U5 - Living docs
 
-- The three component manifests and docs, `docs/agent-api.md`, `docs/decisions-index.md`, `docs/architecture-overview.md`, and `README.md`.
+- The three component manifests and docs, `docs/decisions-index.md`, `docs/architecture-overview.md`, and `README.md`.
 - `product.yml` moves to 0.23.0 in P4 ship.
 
 ## Concurrency plan
