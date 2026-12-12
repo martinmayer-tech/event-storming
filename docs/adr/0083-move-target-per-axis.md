@@ -1,7 +1,7 @@
 ---
 title: "ADR 0083: Move target per axis"
 summary: "A nudge or drag clamps each axis on its own, never against the move, and announces the written position."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.22"
 ---
