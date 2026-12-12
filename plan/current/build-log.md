@@ -35,3 +35,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000051/baseline.txt (2026-12-12T07:42:59Z)
+- Track: light (one wait in two browser specs) (2026-12-12T07:42:59Z)
+- Backlog: empty, nothing to pull in (2026-12-12T07:42:59Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000050 (2026-12-12T07:42:59Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the far browser pans only after its scene starts, so every pan lands. [source: agent, ADR-0035, ADR-0036] (2026-12-12T07:42:59Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: repeated chat and voice spec runs pass, and a probe shows keys before the scene start drop. [source: agent] (2026-12-12T07:42:59Z)
+- P0 exchange (version): Q: version bump? / A: none, a test fix. e2e stays at 0.24.1 and the product at 0.24.6. [source: p0-start-version-bump, 0000049 deviation] (2026-12-12T07:42:59Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T07:42:59Z)
