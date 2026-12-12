@@ -15,6 +15,7 @@ import {
 import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createCanvasApiHandler } from "./canvasApi";
+import { createMemoryTutorialProgressStore, createPostgresTutorialProgressStore } from "./tutorialProgress";
 import { createChatStore, type ChatMessage } from "./chat";
 import { createVoiceRoster, parseVoiceMessage, type VoiceDropReason, type VoicePush } from "./voice";
 import type { TurnConfig } from "./iceServers";
@@ -233,6 +234,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     (storage
       ? createPostgresAgentTokenStore({ pool: storage.pool, log })
       : createMemoryAgentTokenStore({ log }));
+  const tutorialProgressStore = storage
+    ? createPostgresTutorialProgressStore({ pool: storage.pool })
+    : createMemoryTutorialProgressStore();
   const historyStore =
     options.historyStore ??
     (storage ? createPostgresHistoryStore({ pool: storage.pool }) : createMemoryHistoryStore());
@@ -361,6 +365,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       listPresence: (canvasId) => presence.list(canvasId),
       historyStore,
       chatStore,
+      tutorialProgressStore,
       onChat: pushChat,
       ...(options.turn ? { turn: options.turn } : {}),
       ...(options.now ? { now: options.now } : {}),

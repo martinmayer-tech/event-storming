@@ -93,3 +93,8 @@ Scope Lock complete. All four scenario paths captured.
 - Done: U1 (code, inline, none, 2026-12-12T01:43:24Z)
 - Tests run: REQ-002: src/sync-server/test/tutorial-progress-store.test.ts, storage.test.ts, history-store.test.ts (2026-12-12T01:43:24Z)
 - Deviation: U1 also edits src/sync-server/test/pg.ts, so the database reset drops tutorial_progress before canvases (2026-12-12T01:43:24Z)
+- RED: U2 (2026-12-12T01:44:00Z)
+- GREEN: U2 (2026-12-12T01:44:46Z)
+- Done: U2 (code, inline, none, 2026-12-12T01:44:46Z)
+- Tests run: REQ-002: src/sync-server/test/tutorial-progress-api.test.ts, canvas-api.test.ts, agent-mcp docs.test.ts (2026-12-12T01:44:46Z)
+- Deviation: an oversized body gets 400 body-too-large, as every other route answers, not 413. The plan, ADR-0045, and REQ-002 now say 400. (2026-12-12T01:44:46Z)
