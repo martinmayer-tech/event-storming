@@ -1,7 +1,7 @@
 ---
 title: "ADR 0094: MCP history before bound"
 summary: "get_history refuses a before above the server bound in its schema."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.7"
 ---
