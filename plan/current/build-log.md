@@ -35,3 +35,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000050/baseline.txt (2026-12-12T07:25:33Z)
+- Track: light (one session state and its label in canvas-web) (2026-12-12T07:25:33Z)
+- Backlog: empty, nothing to pull in (2026-12-12T07:25:33Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000049 (2026-12-12T07:25:33Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: once sign-out stops the session, the status line reads Not syncing. [source: agent, ADR-0062] (2026-12-12T07:25:33Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: link-state and page tests, and a browser run with a failed sign-out. [source: agent] (2026-12-12T07:25:33Z)
+- P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.6, a fix. The product goes to 0.24.6. [source: p0-start-version-bump] (2026-12-12T07:25:33Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T07:25:33Z)
