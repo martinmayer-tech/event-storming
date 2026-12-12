@@ -13,7 +13,7 @@ version: "0.16.3"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 258 |
+| Unit | 260 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -21,14 +21,14 @@ version: "0.16.3"
 |------|-------|
 | `src/board-model/test/board-model.test.ts` | 7 |
 | `src/board-model/test/sticky-kinds.test.ts` | 11 |
-| `src/board-model/test/canvas-json.test.ts` | 55 |
+| `src/board-model/test/canvas-json.test.ts` | 57 |
 | `src/board-model/test/convergence.test.ts` | 100, one per seed |
 | `src/board-model/test/schema.test.ts` | 34 |
 | `src/board-model/test/phases.test.ts` | 18 |
 | `src/board-model/test/sticky-note.test.ts` | 25 |
 | `src/board-model/test/chat.test.ts` | 4 |
 | `src/board-model/test/voice.test.ts` | 4 |
-| Total | 258 |
+| Total | 260 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -108,6 +108,7 @@ version: "0.16.3"
 | REQ-004 merge | Import merges into a canvas that holds other stickies. A worst-case file of 10,000 stickies emits 40 updates, each under 1 MiB. |
 | REQ-004 sync | Imported stickies reach a second document |
 | 0000061 REQ-001 | An upper-case id parses and imports in lower case. Two cases of one id in a file fail as a duplicate. A stored upper-case key makes the import skip the lower-case id (ADR-0077). |
+| 0000088 REQ-001 | A case-variant pair exports its first sticky only, and the file imports again. Ids that differ beyond case all export (ADR-0104). |
 
 ## Cases: convergence.test.ts (REQ-004 of 0000006)
 
