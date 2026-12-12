@@ -18,7 +18,8 @@ export const describeWithDatabase = testDatabaseUrl ? describe : describe.skip;
 export async function resetDatabase(url: string): Promise<void> {
   const pool = new pg.Pool({ connectionString: url });
   try {
-    // canvas_history references canvases, so it goes first.
+    // canvas_history and tutorial_progress reference canvases, so they go first.
+    await pool.query("drop table if exists tutorial_progress");
     await pool.query("drop table if exists canvas_history");
     await pool.query("drop table if exists agent_tokens");
     await pool.query("drop table if exists canvas_invites");

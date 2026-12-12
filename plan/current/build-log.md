@@ -88,3 +88,8 @@ Scope Lock complete. All four scenario paths captured.
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T01:42:37Z)
+- GREEN: U1 (2026-12-12T01:43:24Z)
+- Done: U1 (code, inline, none, 2026-12-12T01:43:24Z)
+- Tests run: REQ-002: src/sync-server/test/tutorial-progress-store.test.ts, storage.test.ts, history-store.test.ts (2026-12-12T01:43:24Z)
+- Deviation: U1 also edits src/sync-server/test/pg.ts, so the database reset drops tutorial_progress before canvases (2026-12-12T01:43:24Z)

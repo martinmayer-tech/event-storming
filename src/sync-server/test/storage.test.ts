@@ -105,7 +105,13 @@ describeWithDatabase("storage", () => {
       await stopServer(second);
       const applied = logs.filter((e) => e.event === "migrations-applied");
       expect(applied.map((e) => e.versions)).toEqual([
-        ["001_canvas_documents", "002_canvas_access", "003_agent_tokens", "004_canvas_history"],
+        [
+          "001_canvas_documents",
+          "002_canvas_access",
+          "003_agent_tokens",
+          "004_canvas_history",
+          "005_tutorial_progress",
+        ],
         [],
       ]);
       const rows = await pool.query("select version from schema_migrations order by version");
@@ -114,6 +120,7 @@ describeWithDatabase("storage", () => {
         { version: "002_canvas_access" },
         { version: "003_agent_tokens" },
         { version: "004_canvas_history" },
+        { version: "005_tutorial_progress" },
       ]);
     });
 
@@ -129,6 +136,7 @@ describeWithDatabase("storage", () => {
         "002_canvas_access",
         "003_agent_tokens",
         "004_canvas_history",
+        "005_tutorial_progress",
       ]);
     });
   });
