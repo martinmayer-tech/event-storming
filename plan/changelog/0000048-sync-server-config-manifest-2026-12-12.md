@@ -2,7 +2,7 @@
 
 **Feature:** Sync server configuration in its manifest
 **Version:** 0.24.5 (sync-server 0.18.3)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#50](https://github.com/martinmayer-tech/event-storming/pull/50). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
