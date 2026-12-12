@@ -13,7 +13,7 @@ version: "0.24.2"
 
 ## Context
 
-The History panel stays mounted while closed. Each open bumps a generation, so a late answer for a closed open changes nothing (ADR-0023). `loadOlder` sets `loadingOlder` before its request. Both of its callbacks return on a stale generation before they clear the flag. The open effect resets the other state but not this flag. A close during an older page load leaves **Load older** disabled until a reload.
+The History panel stays mounted while closed. Each open bumps a generation, so a late answer for a closed open changes nothing (ADR-0023). `loadOlder` sets `loadingOlder` before its request. Both of its callbacks return on a stale generation before they clear the flag. The open effect resets the rest of the panel state but not this flag. A close during an older page load leaves **Load older** disabled until a reload.
 
 ## Decision
 
