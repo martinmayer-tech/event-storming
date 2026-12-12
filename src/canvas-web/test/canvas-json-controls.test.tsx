@@ -218,3 +218,31 @@ describe("0000047 REQ-001 canvas file round trip (ADR-0063)", () => {
     expect(file.text).toHaveBeenCalled();
   });
 });
+
+describe("0000056 REQ-001 import status in the accessibility tree (ADR-0072)", () => {
+  function liveRegion(): HTMLElement {
+    const group = screen.getByRole("group", { name: "Canvas file" });
+    const region = group.querySelector<HTMLElement>("[aria-live='polite']");
+    if (!region) throw new Error("no live region");
+    return region;
+  }
+
+  it("AC-1: before any import an empty live region waits in the group, not hidden", () => {
+    render(<CanvasJsonControls doc={new Y.Doc()} canvasId="shop" />);
+    const region = liveRegion();
+    expect(region.closest("[hidden]")).toBeNull();
+    expect(region.textContent).toBe("");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("AC-2: an import adds the result line inside the same live region", async () => {
+    render(<CanvasJsonControls doc={new Y.Doc()} canvasId="shop" />);
+    const region = liveRegion();
+    await chooseFile(makeFile(serialiseCanvas(exportCanvas(seededDoc(), "shop"))));
+    const line = await screen.findByRole("status");
+    expect(line.textContent).toBe("Imported 2 stickies. Skipped 0.");
+    expect(region.contains(line)).toBe(true);
+    expect(liveRegion()).toBe(region);
+    expect(line.closest("[hidden]")).toBeNull();
+  });
+});

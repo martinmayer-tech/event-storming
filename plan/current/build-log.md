@@ -77,3 +77,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T09:19:48Z)
+- Rework: REQ-001 (U1): an always-present role status line broke the one-status rule that many tests use, so a live region holds the line (2026-12-12T09:20:47Z)
+- Deviation: design, requirement, ADR-0072, scope, glossary, risks, and execution plan now name a live region in place of an always-present status line (2026-12-12T09:20:47Z)
+- GREEN: U1 (2026-12-12T09:21:01Z)
+- Done: U1 (code, inline, none, 2026-12-12T09:21:01Z)
+- Tests run: REQ-001: src/canvas-web/test/canvas-json-controls.test.tsx and canvas-page.test.tsx, 28 passed (2026-12-12T09:21:01Z)

@@ -115,14 +115,14 @@ export function CanvasJsonControls({
           />
         </>
       )}
-      <p
-        role="status"
-        aria-live="polite"
-        className="canvas-json-message"
-        hidden={message?.kind !== "status"}
-      >
-        {message?.kind === "status" ? message.text : ""}
-      </p>
+      {/* The live region stays in the accessibility tree, so each result line added to it announces (ADR-0072). */}
+      <div aria-live="polite" className="canvas-json-live">
+        {message?.kind === "status" && (
+          <p role="status" className="canvas-json-message">
+            {message.text}
+          </p>
+        )}
+      </div>
       {message?.kind === "alert" && (
         <p role="alert" className="canvas-json-message">
           {message.text}
