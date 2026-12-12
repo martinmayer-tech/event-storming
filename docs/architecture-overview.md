@@ -12,7 +12,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema and its check, sticky kinds, phases, operations (ADR-0080), and canvas JSON format (ADR-0077, ADR-0082) | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves sharing and agent APIs (ADR-0029, ADR-0064, ADR-0084, ADR-0086) | active |
-| `canvas-web` | microfrontend | Renders canvases: editing (ADR-0083, ADR-0091), undo (ADR-0078), phases, pain points, pan, zoom, and JSON exchange (ADR-0072). Offers presence, history (ADR-0093, ADR-0095), chat (ADR-0076, ADR-0096), voice (ADR-0069), sharing, sign-out (ADR-0068), and tutorial | active |
+| `canvas-web` | microfrontend | Renders canvases: editing (ADR-0083, ADR-0091), undo (ADR-0078), phases, pain points, pan, zoom, and JSON exchange (ADR-0072). Offers presence, history (ADR-0093, ADR-0095), chat (ADR-0076, ADR-0096, ADR-0101), voice (ADR-0069), sharing, sign-out (ADR-0068), and tutorial | active |
 | `e2e` | component-pack | Runs Playwright, performance, and Vitest suites | active |
 | `agent-mcp` | component-pack | Serves per-canvas MCP tools through the agent API (ADR-0079, ADR-0090, ADR-0094, ADR-0097) | active |
 
@@ -60,7 +60,7 @@ flowchart LR
 ## Phases and notes
 
 - A `canvas` Yjs root holds the phase: Big Picture, Process Modelling, or Software Design (ADR-0024).
-- The phase guides only the palette and legend. It never refuses writes.
+- The phase guides only palette and legend. It never refuses writes.
 - Each sticky holds an optional technology note of up to 500 characters.
 
 ## View and Rendering

@@ -25,7 +25,7 @@ import {
   DEFAULT_VIEWPORT,
   centreOn,
   panBy,
-  screenToWorld,
+  viewCentre,
   visibleRect,
   zoomAt,
   type Viewport,
@@ -449,7 +449,7 @@ function createControls(scene: Scene): SceneNavigation {
     },
     viewCentre() {
       const { width, height } = scene.app.screen;
-      return screenToWorld(scene.view, { x: width / 2, y: height / 2 });
+      return viewCentre(scene.view, width, height);
     },
   };
 }

@@ -1,3 +1,4 @@
+import { CHAT_COORDINATE_LIMIT, isChatPoint } from "@event-storming/board-model";
 import { describe, expect, it } from "vitest";
 import { createDragHandler, type Point } from "../src/dragHandler";
 import {
@@ -8,6 +9,7 @@ import {
   centreOn,
   panBy,
   screenToWorld,
+  viewCentre,
   visibleRect,
   worldToScreen,
   zoomAt,
@@ -146,5 +148,24 @@ describe("0000011 REQ-001 keyboard pan steps", () => {
     for (const key of ["a", "Enter", " ", "Tab", "+"]) {
       expect(viewKeyPan(key, false)).toBeNull();
     }
+  });
+});
+
+describe("0000085 REQ-001 view centre chat limit (ADR-0101)", () => {
+  it("AC-1: at minimum zoom with the pan at either limit, the centre is a valid chat point", () => {
+    // A pan of -MAX_OFFSET puts the centre past +1e10. The other side stays inside by half a screen.
+    const far = { x: -MAX_OFFSET, y: -MAX_OFFSET, scale: MIN_SCALE };
+    expect(screenToWorld(far, { x: 640, y: 360 }).x).toBeGreaterThan(CHAT_COORDINATE_LIMIT);
+    expect(viewCentre(far, 1280, 720)).toEqual({ x: CHAT_COORDINATE_LIMIT, y: CHAT_COORDINATE_LIMIT });
+    for (const offset of [MAX_OFFSET, -MAX_OFFSET]) {
+      const centre = viewCentre({ x: offset, y: offset, scale: MIN_SCALE }, 1280, 720);
+      expect(isChatPoint(centre.x, centre.y)).toBe(true);
+    }
+  });
+
+  it("AC-2: within the limit, the centre equals the canvas point at the screen centre", () => {
+    const view = { x: -250, y: 80, scale: 2 };
+    expect(viewCentre(view, 1280, 720)).toEqual(screenToWorld(view, { x: 640, y: 360 }));
+    expect(viewCentre(DEFAULT_VIEWPORT, 800, 600)).toEqual({ x: 400, y: 300 });
   });
 });

@@ -2,7 +2,7 @@
 
 **Feature:** Lone surrogate storage
 **Version:** 0.24.39 (sync-server 0.18.14)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#86](https://github.com/martinmayer-tech/event-storming/pull/86). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
