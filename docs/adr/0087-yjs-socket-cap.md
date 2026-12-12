@@ -13,7 +13,7 @@ version: "0.18.10"
 
 ## Context
 
-The Yjs WebSocket read at most 1 MiB per message. On reconnect a provider sends all its offline changes as one SyncStep2. An offline import of a few thousand stickies passed 1 MiB, so the server closed each attempt with 1009. The page then looped in reconnecting, and the changes never reached the server. A local copy that holds a whole canvas meets the same cap (ADR-0017).
+The Yjs WebSocket read at most 1 MiB per message. On reconnect a provider sends all its offline changes as one SyncStep2. An offline import of a few thousand stickies passed 1 MiB, so the server closed each attempt with 1009. The page then kept reconnecting, and the changes never reached the server. A restored local copy of a whole canvas hits the same cap (ADR-0017).
 
 ## Decision
 
