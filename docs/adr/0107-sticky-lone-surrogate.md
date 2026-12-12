@@ -1,7 +1,7 @@
 ---
 title: "ADR 0107: Sticky lone surrogate"
 summary: "Sticky text and note checks refuse a lone surrogate, as ADR-0100 did for progress and token names."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.16.5"
 ---

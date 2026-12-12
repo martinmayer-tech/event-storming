@@ -112,7 +112,7 @@
 | [ADR-0104](adr/0104-export-case-variant-ids.md) | Export case-variant ids | accepted |
 | [ADR-0105](adr/0105-history-merge-kind.md) | History merge kind | accepted |
 | [ADR-0106](adr/0106-mcp-sticky-id-schema-case.md) | MCP sticky id schema case | accepted |
-| [ADR-0107](adr/0107-sticky-lone-surrogate.md) | Sticky lone surrogate | proposed |
+| [ADR-0107](adr/0107-sticky-lone-surrogate.md) | Sticky lone surrogate | accepted |
 
 ## Status key
 
