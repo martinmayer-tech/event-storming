@@ -82,7 +82,7 @@ Phase tools in `src/tools/phase.ts` (ADR-0024):
 Chat tools in `src/tools/chat.ts` (ADR-0035):
 
 - `send_chat` takes 1 to 500 code points after a trim, as the server counts them (ADR-0079). The server also refuses a control character other than a line feed or tab.
-- `read_chat` carries `readOnlyHint: true`. `after` matches `^[0-9]{1,15}$`. With x and y, it keeps the messages within 1,000 canvas units.
+- `read_chat` carries `readOnlyHint: true`. `after` takes a whole number from 0 to 999,999,999,999,999, or a string that matches `^[0-9]{1,15}$` (ADR-0090). With x and y, it keeps the messages within 1,000 canvas units.
 - Only one of x and y returns the error "Input validation error: pass x and y together" with no request.
 - Both descriptions mark chat text and actor names as untrusted data.
 - A `send_chat` past 10 messages in 10 s gets `429 rate-limited`.

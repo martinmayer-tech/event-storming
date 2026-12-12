@@ -194,4 +194,29 @@ describe("0000024 REQ-004 chat tools over the stub API (ADR-0035)", () => {
     expect(resultText(result)).toBe("429 rate-limited");
     expect(logs.at(-1)).toMatchObject({ event: "tool-error", tool: "send_chat", code: "rate-limited", status: 429 });
   });
+  it("0000074 REQ-001 AC-1: read_chat takes its own numeric cursor as after (ADR-0090)", async () => {
+    const call = await link();
+    await call("send_chat", { text: "first", x: 0, y: 0 });
+    const first = await call("read_chat");
+    const cursor = (first.structuredContent as { cursor: unknown }).cursor;
+    expect(typeof cursor).toBe("number");
+    await call("send_chat", { text: "second", x: 0, y: 0 });
+    const next = await call("read_chat", { after: cursor });
+    expect(next.isError).toBeFalsy();
+    expect(chatRequests().at(-1)?.query).toEqual({ after: String(cursor) });
+    expect((next.structuredContent as { messages: { text: string }[] }).messages.map((m) => m.text)).toEqual(["second"]);
+    const zero = await call("read_chat", { after: 0 });
+    expect(zero.isError).toBeFalsy();
+    expect(chatRequests().at(-1)?.query).toEqual({ after: "0" });
+  });
+
+  it("0000074 REQ-001 AC-2: a bad numeric cursor stays local (ADR-0090)", async () => {
+    const call = await link();
+    for (const after of [-1, 1.5, 1_000_000_000_000_000]) {
+      const before = chatRequests().length;
+      const result = await call("read_chat", { after });
+      expect(result.isError).toBe(true);
+      expect(chatRequests().length).toBe(before);
+    }
+  });
 });

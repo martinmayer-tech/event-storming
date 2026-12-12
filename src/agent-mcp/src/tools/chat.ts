@@ -15,10 +15,13 @@ const coordinate = (axis: "x" | "y") =>
     .max(CHAT_COORDINATE_LIMIT)
     .describe(`The ${axis} of the canvas point, in canvas units.`);
 
+/** The largest cursor of 15 digits, the bound the server reads. */
+const MAX_CHAT_CURSOR = 999_999_999_999_999;
+
 /** Builds the chat query from the fields the agent gave, and only those. */
-function chatQuery(after: string | undefined, x: number | undefined, y: number | undefined): string {
+function chatQuery(after: number | string | undefined, x: number | undefined, y: number | undefined): string {
   const params = new URLSearchParams();
-  if (after !== undefined) params.set("after", after);
+  if (after !== undefined) params.set("after", String(after));
   if (x !== undefined && y !== undefined) {
     params.set("x", String(x));
     params.set("y", String(y));
@@ -68,11 +71,11 @@ export function registerChatTools(server: McpServer, ctx: ToolContext): Disposer
         UNTRUSTED,
       annotations: { readOnlyHint: true, openWorldHint: false },
       inputSchema: {
+        // The tool returns cursor as a number, so after takes that number or a digit string (ADR-0090).
         after: z
-          .string()
-          .regex(/^[0-9]{1,15}$/)
+          .union([z.number().int().min(0).max(MAX_CHAT_CURSOR), z.string().regex(/^[0-9]{1,15}$/)])
           .optional()
-          .describe("Return messages with a higher seq, 1 to 15 digits. Omit it to read from the start."),
+          .describe("Return messages with a higher seq: the returned cursor, up to 15 digits. Omit it to read from the start."),
         x: coordinate("x").optional(),
         y: coordinate("y").optional(),
       },

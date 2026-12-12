@@ -47,8 +47,8 @@ flowchart LR
 | `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017). localStorage: full tutorial progress (ADR-0038, ADR-0050) |
 | Agent | `sync-server` | network | Calls REST, opens the event stream, or joins through Yjs with an agent token (ADR-0021, ADR-0086) |
 | `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and text, note, and chat limits (ADR-0079). The change feed reads `Sticky` and `StickyPatch` |
-| `agent-mcp` | `sync-server` | network | Calls sticky, phase, export, import, presence, history, and chat routes, and holds event streams open, with one token (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084) |
-| `agent-mcp` | `sync-server` | package, dev only | Tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
+| `agent-mcp` | `sync-server` | network | Calls sticky, phase, export, import, presence, history, and chat routes, and holds event streams open, with one token (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090) |
+| `agent-mcp` | `sync-server` | package, dev only | Tests use `createSyncServer` for a server and `createTestKeys` for tokens |
 | `agent-mcp` | Keycloak | network | Renews tokens with a refresh token (ADR-0034, ADR-0074) |
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio. The SDK loads after the config check (ADR-0048) |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio with the MCP SDK client |

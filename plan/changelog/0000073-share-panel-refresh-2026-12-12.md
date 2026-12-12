@@ -2,7 +2,7 @@
 
 **Feature:** Share panel refresh
 **Version:** 0.24.28 (canvas-web 0.24.23)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#75](https://github.com/martinmayer-tech/event-storming/pull/75). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
