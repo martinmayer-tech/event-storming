@@ -99,7 +99,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 85 | 0000088-export-case-variant-ids | Export case-variant ids | Every export imports again, also for a canvas that holds two sticky ids that differ only in case. | shipped | [#90](https://github.com/martinmayer-tech/event-storming/pull/90) |
 | 86 | 0000089-history-merge-kind | History merge kind | A merged history entry takes the later sticky kind, as the interface contract states. | shipped | [#91](https://github.com/martinmayer-tech/event-storming/pull/91) |
 | 87 | 0000090-mcp-sticky-id-schema-case | MCP sticky id schema case | The MCP tool schemas accept the upper-case sticky ids that the tools return. | shipped | [#92](https://github.com/martinmayer-tech/event-storming/pull/92) |
-| 88 | 0000091-sticky-lone-surrogate | Sticky lone surrogate | Sticky routes, import, and MCP refuse a lone surrogate in text or a note, so each answer matches the stored sticky. | planned | - |
+| 88 | 0000091-sticky-lone-surrogate | Sticky lone surrogate | Sticky routes, import, and MCP refuse a lone surrogate in text or a note, so each answer matches the stored sticky. | active | - |
 | 89 | 0000092-progress-stickies-shape | Progress stickies shape | Tutorial progress refuses a start sticky list that holds a non-object, as the OpenAPI schema states. | planned | - |
 | 90 | 0000093-progress-length-unit | Progress length unit | Tutorial progress length limits use the unit the OpenAPI schema states. | planned | - |
 | 91 | 0000094-memory-invite-order | Memory invite order | The memory access store lists invites in the order they were sent, as PostgreSQL does. | planned | - |
@@ -341,3 +341,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T23:24:13Z: 0000093-progress-length-unit added as planned (hunt pass 8 reproduced it).
 - 2026-12-12T23:24:13Z: 0000094-memory-invite-order added as planned (hunt pass 8 reproduced it).
 - 2026-12-12T23:24:13Z: 0000095-mcp-doc-tool-count added as planned (hunt pass 8 reproduced it).
+- 2026-12-12T23:24:31Z: 0000091-sticky-lone-surrogate set to active (first planned row).
