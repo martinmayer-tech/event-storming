@@ -83,3 +83,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-12T02:51:27Z)
 - Deviation: agent-mcp version is 0.16.1, not 0.10.1. The component version lives in component.yml (0.16.0), not package.json. (2026-12-12T02:51:37Z)
 - RED: U2 (2026-12-12T02:52:31Z)
+- GREEN: U2 (2026-12-12T02:53:06Z)
+- Done: U2 (content, inline, none, 2026-12-12T02:53:06Z)
