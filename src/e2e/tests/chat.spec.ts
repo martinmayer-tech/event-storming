@@ -8,6 +8,8 @@ const SYNC_HTTP = "http://127.0.0.1:1234";
 const AGENT_SECRET = /^esa_[A-Za-z0-9_-]{43}$/;
 /** NFR-001: a chat push reaches a near browser within this time on a local run. */
 const PUSH_TO_BROWSER_MS = 2000;
+/** Six Shift+ArrowRight presses of 200 screen pixels each, at zoom 1. */
+const FAR_PAN_UNITS = 1200;
 /** The WCAG rule sets of 0000011 REQ-005. */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
@@ -73,6 +75,8 @@ test.describe("0000024 proximity chat in the browser", () => {
     await signIn(page, user, `/c/${canvasId}`);
     await expect(page.getByRole("status")).toHaveText("Connected");
     await expect(page.getByRole("button", { name: "Add sticky" })).toBeVisible();
+    // Reset view turns on once the canvas scene runs. Before that, the Canvas view drops pan keys (ADR-0067).
+    await expect(page.getByRole("button", { name: "Reset view" })).toBeEnabled();
     return page;
   }
 
@@ -131,6 +135,15 @@ test.describe("0000024 proximity chat in the browser", () => {
     await chatPanel(carol).getByRole("button", { name: "Send" }).click();
     await expect(chatRows(carol)).toHaveCount(1);
     await expect(chatRows(alice)).toHaveCount(2);
+
+    // AC-1 of 0000051: every pan landed, so Carol's point lies 1,200 units right of Alice's.
+    const listed = await request.get(`${SYNC_HTTP}/api/v1/canvases/${canvasId}/chat`, {
+      headers: { Authorization: `Bearer ${secret}` },
+    });
+    expect(listed.status()).toBe(200);
+    const { messages } = (await listed.json()) as { messages: { text: string; x: number; y: number }[] };
+    const pointX = (text: string) => messages.find((message) => message.text === text)?.x ?? Number.NaN;
+    expect(pointX("Anyone over here?") - pointX("Is this the payment flow?")).toBeCloseTo(FAR_PAN_UNITS);
 
     expect(await blockingViolations(bob)).toEqual([]);
   });
