@@ -35,3 +35,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with install and a local PostgreSQL 16, output in the scratchpad as baseline-0000033.txt (2026-12-12T02:05:56Z)
+- Backlog: 0000034 left. It serves CI stability, not this row (2026-12-12T02:05:56Z)
+- Adoption mode: standard-iterative, signal `plan/_archive/` holds 0000001 to 0000032 (2026-12-12T02:05:56Z)
+- P0 exchange (what): Q: what does a production coturn need? / A: its own secret, a TLS certificate, a public address, a realm, and a blocklist of private peer ranges. [source: README limits, ADR-0036] (2026-12-12T02:05:56Z)
+- P0 exchange (shape): Q: how does a deployment supply them? / A: a Compose override file, `deploy/coturn/compose.production.yml`, read with `-f` after the base file. Each setting comes from the environment. [source: agent] (2026-12-12T02:05:56Z)
+- P0 exchange (missing): Q: what happens when a setting is missing? / A: Compose refuses to start, through `${VAR:?}`. No default secret reaches production. [source: agent] (2026-12-12T02:05:56Z)
+- P0 exchange (ports): Q: which ports? / A: 3478 UDP and TCP, 5349 TCP for TLS, and the relay range, bound on all addresses. The override replaces the loopback bindings. [source: agent] (2026-12-12T02:05:56Z)
+- P0 exchange (sync server): Q: does the sync server change? / A: no code. The override makes `TURN_URLS` and `TURN_SECRET` required for it too. [source: ADR-0036] (2026-12-12T02:05:56Z)
+- P0 exchange (size): Q: does the row fit one release? / A: yes. Compose override S 1, e2e test S 1, docs S 1. 3 of 14 points. [source: agent] (2026-12-12T02:05:56Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.24.0. A new deployment option, and no change to local use. [source: p0-start-version-bump] (2026-12-12T02:05:56Z)
+- Scope Lock (happy path): an operator sets the TURN settings and starts Compose with the override. The relay then serves TLS on 5349. The sync server hands out `turns:` URLs. [source: agent]
+- Scope Lock (first-run path): a developer runs Compose without the override, and local voice works as today. [source: agent]
+- Scope Lock (error path): a missing setting stops Compose before any container starts, with a message that names the setting. [source: agent]
+- Scope Lock (cross-session continuity): coturn keeps no state. A restart reads the same settings and certificate. [source: agent]
+Scope Lock complete. All four scenario paths captured.
