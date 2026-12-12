@@ -35,3 +35,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with install and a local PostgreSQL 16, output in the scratchpad as baseline-0000032.txt (2026-12-12T01:39:37Z)
+- Backlog: 0000034 left. It serves CI stability, not this row (2026-12-12T01:39:37Z)
+- Adoption mode: standard-iterative, signal `plan/_archive/` holds 0000001 to 0000031 (2026-12-12T01:39:37Z)
+- P0 exchange (what): Q: what moves to the server? / A: the version 3 progress record of ADR-0044, one per person and canvas. The browser keeps its localStorage copy as a cache. [source: ADR-0042, ADR-0044] (2026-12-12T01:39:37Z)
+- P0 exchange (route): Q: which routes? / A: `GET` and `PUT /api/v1/canvases/{canvasId}/tutorial-progress`. The caller reads and writes only the record of its own subject. [source: agent] (2026-12-12T01:39:37Z)
+- P0 exchange (who): Q: who may call them? / A: any member of the canvas, viewers too, since progress never changes the canvas. Agents get 403, as with voice. [source: ADR-0035, ADR-0036] (2026-12-12T01:39:37Z)
+- P0 exchange (storage): Q: where does the server keep it? / A: a new table `tutorial_progress` in migration 005, keyed by canvas and subject. It adds a table and changes none, so the agent decides it under Hard Limit 3. [source: CLAUDE.md] (2026-12-12T01:39:37Z)
+- P0 exchange (load): Q: how does the panel get the server record, given a synchronous store? / A: the page start fetches it beside `openCanvas` and writes it to localStorage. The panel then loads it as today. [source: agent] (2026-12-12T01:39:37Z)
+- P0 exchange (conflict): Q: which record wins at page start? / A: the server record. With none on the server, the browser uploads its own record, so existing progress moves up once. [source: agent] (2026-12-12T01:39:37Z)
+- P0 exchange (sign-out): Q: does sign-out delete the server record? / A: no. It clears the browser copy as ADR-0038 sets, and the server record follows the person. [source: ADR-0038, roadmap row] (2026-12-12T01:39:37Z)
+- P0 exchange (size): Q: does the row fit one release? / A: yes. sync-server M 3, canvas-web M 2, e2e S 1, docs S 1. 7 of 14 points. [source: agent] (2026-12-12T01:39:37Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.23.0. The server gains routes and a table, and no stored format breaks. [source: p0-start-version-bump] (2026-12-12T01:39:37Z)
+- Scope Lock (happy path): the learner reaches the history step in one browser, then opens the canvas in another browser. The panel shows the history step. [source: agent]
+- Scope Lock (first-run path): a person with no record on the server and none in the browser starts at the welcome step, as today. [source: agent]
+- Scope Lock (error path): a failed or slow server call leaves the browser copy in charge. A record over the size cap gets 413, and the browser keeps it locally. [source: agent]
+- Scope Lock (cross-session continuity): a new browser or a sign-out and sign-in restores the step, its actions, and the heard state from the server. [source: agent]
+Scope Lock complete. All four scenario paths captured.
