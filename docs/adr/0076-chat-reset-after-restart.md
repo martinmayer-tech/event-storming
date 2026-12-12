@@ -20,7 +20,7 @@ The sync server keeps chat in memory (ADR-0035). After a restart, each canvas st
 - A message marks a server reset when it shares a shown `seq` but differs in `at` or sender id.
 - A message also marks a reset when its `seq` sits below the newest shown one while its `at` is later.
 - A list page with a reset message replaces the shown rows.
-- A push with a reset message replaces the shown rows, and the panel lists chat again.
+- A push or a sent message that marks a reset shows alone, and the panel lists chat again.
 
 ## Alternatives Considered
 
