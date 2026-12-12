@@ -82,3 +82,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-12T06:15:55Z)
 - Rework: REQ-001 (U1): the new tests lacked cleanup between renders and used jest-dom matchers the suite lacks (2026-12-12T06:15:55Z)
 - Tests run: REQ-001: src/canvas-web/test/auth.test.tsx (2026-12-12T06:15:55Z)
+- RED: U2 (2026-12-12T06:16:01Z)
+- GREEN: U2 (2026-12-12T06:16:32Z)
+- Done: U2 (content, inline, none, 2026-12-12T06:16:32Z)
