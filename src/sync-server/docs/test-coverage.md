@@ -23,7 +23,7 @@ version: "0.18.15"
 | `src/sync-server/test/agent-tokens.test.ts` | 33 | 14 run on the memory store or need nothing. 19 run on PostgreSQL, and 1 of them skips by design. |
 | `src/sync-server/test/agent-api.test.ts` | 21 | 19 run on the memory store. 2 run on PostgreSQL. |
 | `src/sync-server/test/update-check.test.ts` | 33 | 22 need nothing. 11 run on PostgreSQL. |
-| `src/sync-server/test/canvas-api.test.ts` | 22 | 21 run on the memory store. 1 runs on PostgreSQL. |
+| `src/sync-server/test/canvas-api.test.ts` | 23 | 22 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/events.test.ts` | 21 | Nothing. Each test opens streams with `ws`. |
 | `src/sync-server/test/presence.test.ts` | 16 | Nothing. 9 test the registry and the names with fake timers. 7 start a server. |
 | `src/sync-server/test/history.test.ts` | 19 | Nothing. The recorder runs on Yjs documents and the memory store. |
@@ -42,7 +42,7 @@ version: "0.18.15"
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
-| Total | 369 | 70 need PostgreSQL |
+| Total | 370 | 70 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -55,7 +55,7 @@ version: "0.18.15"
 | Kind | Cases |
 |------|-------|
 | Unit | 99 |
-| Integration | 270 |
+| Integration | 271 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
 The unit cases are the 13 token verifier cases, the 18 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
@@ -167,6 +167,7 @@ The unit cases are the 13 token verifier cases, the 18 memory store cases, `isVa
 | REQ-001 AC-2 (0000087) | integration | `test/sync-server.test.ts`: a new memory-mode canvas loads empty with one `canvas-loaded` log of 0 bytes (ADR-0103). |
 | REQ-001 AC-1 (0000089) | unit | `test/history.test.ts`: a kind change by the same actor within 5 s gives the merged entry the later kind, in the store and the push (ADR-0105). |
 | REQ-001 AC-2 (0000089) | unit, integration | `test/history.test.ts` and `test/history-store.test.ts`: a merge sets the kind in the memory store and in PostgreSQL (ADR-0105). |
+| REQ-001 AC-1 (0000091) | integration | `test/canvas-api.test.ts`: a post or patch with a lone surrogate gets `invalid-sticky`, and the canvas holds no change (ADR-0107). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

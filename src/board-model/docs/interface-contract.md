@@ -46,15 +46,16 @@ version: "0.16.3"
 | `CanvasJsonError` | class | Extends `Error`. The name is `CanvasJsonError` and the message holds a short reason. |
 | `exportCanvas(doc, canvasId, now?)` | function | Returns a `CanvasJson` for `doc`. `now` defaults to the current time. |
 | `serialiseCanvas(data)` | function | Returns the JSON text with a 2-space indent and a trailing newline |
-| `parseCanvasJson(text)` | function | Validates a whole file and returns a fresh `CanvasJson`. Throws `CanvasJsonError`. |
+| `parseCanvasJson(text)` | function | Validates a whole file and returns a fresh `CanvasJson`. Refuses text or a note with a lone surrogate (ADR-0107). Throws `CanvasJsonError`. |
 | `importCanvas(doc, data)` | function | Merges stickies into `doc` and sets the phase when `data` names one. Returns `{ added, skipped }`. |
 | `STICKIES_ROOT` | constant | `"stickies"`, the root that holds the stickies |
 | `checkStickyValue(key, value)` | function | Checks one sticky map against its key. Returns null for a pass, or a short reason. |
 | `checkRoots(doc, roots?)` | function | Refuses any root name other than `stickies` and `canvas`. Reads every root of `doc` by default. |
 | `checkCanvasRoot(doc)` | function | Refuses a `canvas` root that is not a map, holds a key other than `phase`, or holds a phase outside `PHASES`. A document with no `canvas` root passes. |
 | `checkChangedStickies(doc, keys, roots?)` | function | Checks the roots, then the `canvas` root when the roots name it, then only the given sticky keys. A key the map no longer holds passes. Returns the first reason, or null. |
+| `hasLoneSurrogate(text)` | function | True when `text` holds a surrogate code unit without its pair. Yjs would store it as U+FFFD (ADR-0107). |
 | `StickyInputError` | class | Extends `Error`. Its `reason` names the broken rule. The sync server maps it to 400 `invalid-sticky`. |
-| `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, an optional `kind`, and an optional `note`, with no other key. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
+| `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, an optional `kind`, and an optional `note`, with no other key. Refuses an `x` or `y` past `MAX_COORDINATE`. Refuses text or a note with a lone surrogate (ADR-0107). Throws `StickyInputError`. |
 | `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, and `y`, with no other key. A `note` of "" clears the note. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
 
 `STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. The display names, fills, and sizes live in `canvas-web` (ADR-0006).
