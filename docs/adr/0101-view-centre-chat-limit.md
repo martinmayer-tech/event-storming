@@ -1,7 +1,7 @@
 ---
 title: "ADR 0101: View centre chat limit"
 summary: "The view centre clamps each coordinate to the chat limit, so chat works at every view."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.29"
 ---
