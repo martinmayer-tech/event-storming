@@ -75,7 +75,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 61 | 0000064-far-sticky-centre | Far sticky centring | Sticky coordinates stay within the range the view can centre, so every hotspot stays reachable. | shipped | [#66](https://github.com/martinmayer-tech/event-storming/pull/66) |
 | 62 | 0000065-nul-text-refused | NUL text in stored records | History records sticky text that holds a NUL character, and a progress body with one gets 400, not 500. | shipped | [#67](https://github.com/martinmayer-tech/event-storming/pull/67) |
 | 63 | 0000066-far-sticky-export | Far sticky export | An export of a canvas with an older far sticky imports again in full. | shipped | [#68](https://github.com/martinmayer-tech/event-storming/pull/68) |
-| 64 | 0000067-nudge-clamped-position | Nudge clamped position | A keyboard nudge announces the written position and never moves a sticky against the key. | planned | - |
+| 64 | 0000067-nudge-clamped-position | Nudge clamped position | A keyboard nudge announces the written position and never moves a sticky against the key. | active | - |
 
 ## Change log
 
@@ -237,3 +237,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T16:10:10Z: 0000065-nul-text-refused set to shipped (PR 67 squashed into main).
 - 2026-12-12T16:10:17Z: 0000066-far-sticky-export set to active (first planned row).
 - 2026-12-12T16:24:07Z: 0000066-far-sticky-export set to shipped (PR 68 squashed into main).
+- 2026-12-12T16:24:15Z: 0000067-nudge-clamped-position set to active (first planned row).
