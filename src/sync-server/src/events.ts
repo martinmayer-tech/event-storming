@@ -302,7 +302,9 @@ export function createEventStreams(options: EventStreamOptions): EventStreams {
     }
   }
 
-  const removeCloseListener = options.onConnectionsClosed((canvasId, subject) => {
+  const removeCloseListener = options.onConnectionsClosed((canvasId, subject, cause) => {
+    // Both member roles read the stream the same way, so a role change keeps it open (ADR-0084).
+    if (cause === "role-changed") return;
     for (const stream of streams) {
       if (stream.canvasId === canvasId && stream.subject === subject) {
         closeStream(stream, STREAM_CLOSE_CODE, "access-changed");

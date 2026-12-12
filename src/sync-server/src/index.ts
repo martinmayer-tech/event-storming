@@ -115,8 +115,14 @@ export interface SyncServerOptions {
   now?: () => number;
 }
 
+/**
+ * Why closeConnections runs (ADR-0084). `access-lost` follows a revocation or a removal.
+ * `role-changed` follows a new role, which leaves stream access as it was.
+ */
+export type CloseCause = "access-lost" | "role-changed";
+
 /** Hears every closeConnections call, such as a token revocation or a member removal. */
-export type ConnectionsClosedListener = (canvasId: string, subject: string) => void;
+export type ConnectionsClosedListener = (canvasId: string, subject: string, cause: CloseCause) => void;
 
 export interface SyncServer {
   port: number;
@@ -131,7 +137,7 @@ export interface SyncServer {
    * Closes every open connection of `subject` on `canvasId` at once, so the client reconnects
    * and meets its new role or a refusal. Returns the number of connections closed.
    */
-  closeConnections: (canvasId: string, subject: string) => number;
+  closeConnections: (canvasId: string, subject: string, cause?: CloseCause) => number;
   /**
    * Calls `listener` on every closeConnections call, so other connection kinds such as event
    * streams close on the same signal. Returns a function that removes the listener.
@@ -328,7 +334,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
 
   const closeListeners = new Set<ConnectionsClosedListener>();
 
-  function closeConnections(canvasId: string, subject: string): number {
+  function closeConnections(canvasId: string, subject: string, cause: CloseCause = "access-lost"): number {
     const key = accessKey(canvasId, subject);
     accessVersions.set(key, (accessVersions.get(key) ?? 0) + 1);
     let closed = 0;
@@ -340,7 +346,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     }
     for (const listener of closeListeners) {
       try {
-        listener(canvasId, subject);
+        listener(canvasId, subject, cause);
       } catch {
         // One failing listener must not keep the others from closing their connections.
         log({ event: "close-listener-error", canvasId });
