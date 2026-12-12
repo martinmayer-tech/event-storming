@@ -287,6 +287,28 @@ describe("req-004 json import: parse validation", () => {
     expect(parseObject(file({ stickies: [sticky(ID_A, { x: 1e8, y: -1e8 })] })).stickies).toHaveLength(1);
   });
 
+  it("0000066 REQ-001: an export of a stored far sticky clamps it and imports again in full (ADR-0082)", () => {
+    const doc = new Y.Doc();
+    // The stored-document check keeps a far sticky from before ADR-0080.
+    stickiesOf(doc).set(
+      ID_A,
+      new Y.Map<unknown>(Object.entries({ id: ID_A, kind: "hotspot", text: "far", x: 2e8, y: -3e8, createdAt: 1 })),
+    );
+    addSticky(doc, { text: "near", x: 5, y: 6 });
+
+    const data = exportCanvas(doc, "c1");
+    expect(data.stickies.find((entry) => entry.id === ID_A)).toMatchObject({ x: 1e8, y: -1e8 });
+    expect(stickiesOf(doc).get(ID_A)?.get("x")).toBe(2e8);
+    expect(stickiesOf(doc).get(ID_A)?.get("y")).toBe(-3e8);
+
+    const target = new Y.Doc();
+    expect(importCanvas(target, parseCanvasJson(serialiseCanvas(data)))).toEqual({ added: 2, skipped: 0 });
+    expect(listStickies(target).map(({ text, x, y }) => [text, x, y]).sort()).toEqual([
+      ["far", 1e8, -1e8],
+      ["near", 5, 6],
+    ]);
+  });
+
   it.each([[-1], ["5"], [null]])("rejects createdAt %j", (createdAt) => {
     expectRejected(
       JSON.stringify(file({ stickies: [sticky(ID_A, { createdAt })] })),

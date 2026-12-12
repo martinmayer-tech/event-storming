@@ -2,7 +2,7 @@
 title: "Test Coverage: Board Model"
 summary: "The tests that cover the board model."
 status: "active"
-version: "0.16.2"
+version: "0.16.3"
 ---
 # Test Coverage - Board Model
 
@@ -13,7 +13,7 @@ version: "0.16.2"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 257 |
+| Unit | 258 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -21,14 +21,14 @@ version: "0.16.2"
 |------|-------|
 | `src/board-model/test/board-model.test.ts` | 7 |
 | `src/board-model/test/sticky-kinds.test.ts` | 11 |
-| `src/board-model/test/canvas-json.test.ts` | 54 |
+| `src/board-model/test/canvas-json.test.ts` | 55 |
 | `src/board-model/test/convergence.test.ts` | 100, one per seed |
 | `src/board-model/test/schema.test.ts` | 34 |
 | `src/board-model/test/phases.test.ts` | 18 |
 | `src/board-model/test/sticky-note.test.ts` | 25 |
 | `src/board-model/test/chat.test.ts` | 4 |
 | `src/board-model/test/voice.test.ts` | 4 |
-| Total | 257 |
+| Total | 258 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -97,6 +97,7 @@ version: "0.16.2"
 | Export purity | Export writes nothing, and the timestamp defaults to the current time |
 | Serialise | 2-space indent, a trailing newline, and a round trip through parse |
 | Range (0000064) | A sticky at x 1e9 fails with "invalid coordinates". A sticky at the edge parses (ADR-0080). |
+| Round trip (0000066) | An export clamps a stored sticky at x 2e8 and y -3e8 to the edge. The document keeps the stored values, and the file imports in full (ADR-0082). |
 | Parse limits | Text over 5 MB fails. More than 10,000 stickies fail, and exactly 10,000 pass. |
 | Parse header | Invalid JSON, a wrong format, version 3, a bad `exportedAt`, and a bad `stickies` value fail |
 | Parse sticky | A bad entry, id, duplicate id, kind, text, coordinate, or `createdAt` fails. An upper-case UUID passes. |

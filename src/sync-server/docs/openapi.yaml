@@ -1192,6 +1192,7 @@ components:
         The canvas file format (ADR-0012). Export writes version 2. Import accepts version 1 or 2.
         Version 2 adds an optional top-level `phase` and an optional `note` per sticky (ADR-0024).
         Import refuses a sticky whose x or y lies past 100,000,000 either way (ADR-0080).
+        Export clamps each x and y into that range, so every export imports again (ADR-0082).
       type: object
       required: [format, version, canvasId, exportedAt, stickies]
       properties:

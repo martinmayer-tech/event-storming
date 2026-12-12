@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import {
+  MAX_COORDINATE,
   MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
   isPhase,
@@ -43,7 +44,15 @@ export class CanvasJsonError extends Error {
   }
 }
 
-/** Reads the canvas without writing to the document. */
+/** Keeps a stored coordinate within the range that import accepts (ADR-0082). */
+function clampCoordinate(value: number): number {
+  return Math.min(MAX_COORDINATE, Math.max(-MAX_COORDINATE, value));
+}
+
+/**
+ * Reads the canvas without writing to the document. Clamps each coordinate into the range,
+ * so a far sticky from before ADR-0080 still imports again (ADR-0082).
+ */
 export function exportCanvas(
   doc: Y.Doc,
   canvasId: string,
@@ -60,8 +69,8 @@ export function exportCanvas(
         id,
         kind,
         text,
-        x,
-        y,
+        x: clampCoordinate(x),
+        y: clampCoordinate(y),
         createdAt,
         ...(note === undefined ? {} : { note }),
       }),

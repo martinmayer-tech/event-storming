@@ -2,7 +2,7 @@
 title: "Interface Contract: Board Model"
 summary: "The exports of the board model package."
 status: "active"
-version: "0.10.0"
+version: "0.16.3"
 ---
 # Interface Contract - Board Model
 
@@ -135,6 +135,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 
 - Input: a `Y.Doc`, a canvas id, and an optional `Date`.
 - Output: a `CanvasJson` with `format`, `version` 2, `phase` from `phaseOf`, `canvasId`, `exportedAt` (ISO 8601), and the stickies in `listStickies` order. Each sticky holds six keys, plus `note` when it holds one. An empty canvas gives an empty list.
+- Coordinates: each `x` and `y` clamps to within `MAX_COORDINATE` either way. An older far sticky imports again at the range edge (ADR-0082).
 - Effect: none. It reads the document and writes nothing.
 
 ## serialiseCanvas
