@@ -789,6 +789,7 @@ paths:
         Persons only, viewers included (ADR-0045). The body replaces the caller's record.
         The server checks the outer shape. canvas-web checks each field again when it loads the record.
         A body over 262144 bytes returns 400 `body-too-large`. Any other bad body returns 400 `invalid-body`.
+        A body with U+0000 in any string or key, or one nested 32 levels or more, is a bad body (ADR-0081).
         A person may store progress 20 times per canvas in any 10 s. The next call returns 429 `rate-limited` and stores nothing (ADR-0049).
       security:
         - bearerAuth: []
@@ -1376,7 +1377,7 @@ components:
         stickyKind:
           $ref: "#/components/schemas/StickyKind"
         excerpt:
-          description: The first 80 characters of the sticky text after the change. On delete, the text before it.
+          description: The first 80 characters of the sticky text after the change. On delete, the text before it. Each U+0000 reads as U+FFFD (ADR-0081).
           type: string
           maxLength: 80
     HistoryPage:

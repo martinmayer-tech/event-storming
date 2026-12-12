@@ -146,6 +146,11 @@ describe("history recorder", () => {
       expect([...excerptOf("\u{1F600}".repeat(100))]).toHaveLength(80);
       expect(excerptOf("short")).toBe("short");
     });
+
+    it("0000065 REQ-001 AC-1: swaps each NUL for U+FFFD and keeps the 80 code point cap", () => {
+      expect(excerptOf("a\u0000b")).toBe("a\uFFFDb");
+      expect([...excerptOf("\u0000".repeat(100))]).toEqual(Array(80).fill("\uFFFD"));
+    });
   });
 
   describe("req-003 AC-2 the merge window and the cap bound the table", () => {

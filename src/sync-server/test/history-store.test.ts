@@ -1,6 +1,6 @@
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { HISTORY_CAP, HISTORY_TRIM_EVERY, createPostgresHistoryStore, type HistoryEntry, type NewHistoryEntry } from "../src/history";
+import { HISTORY_CAP, HISTORY_TRIM_EVERY, createPostgresHistoryStore, excerptOf, type HistoryEntry, type NewHistoryEntry } from "../src/history";
 import { createSyncServer } from "../src/index";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys } from "./tokens";
@@ -186,6 +186,21 @@ describeWithDatabase("history store: postgres", () => {
       const merged = await store.mergeLatest(CANVAS, ids[1] ?? "", later, "merged text");
       expect(merged).toMatchObject({ id: ids[1], action: "add", at: later.toISOString(), excerpt: "merged text" });
       expect(await store.mergeLatest(CANVAS, "999999999", later, "x")).toBeNull();
+    });
+  });
+
+  describe("0000065 REQ-001 AC-2 a NUL in the sticky text", () => {
+    it("stores the entry and its merge with U+FFFD in the excerpt", async () => {
+      await start();
+      const pool = openPool();
+      await addCanvas(pool, CANVAS);
+      const store = createPostgresHistoryStore({ pool, log: () => undefined });
+      const saved = await store.append({ ...newEntry(0), excerpt: excerptOf("a\u0000b") });
+      expect(saved.excerpt).toBe("a\uFFFDb");
+      const later = new Date(Date.UTC(2026, 11, 10, 9, 0, 3));
+      const merged = await store.mergeLatest(CANVAS, saved.id, later, excerptOf("\u0000c"));
+      expect(merged?.excerpt).toBe("\uFFFDc");
+      expect((await store.page(CANVAS, undefined, 50)).entries.map((entry) => entry.excerpt)).toEqual(["\uFFFDc"]);
     });
   });
 });

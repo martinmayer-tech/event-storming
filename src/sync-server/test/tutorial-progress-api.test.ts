@@ -124,6 +124,30 @@ describe("0000032 REQ-002 tutorial progress routes (ADR-0045)", () => {
     await expectError(await call("GET", progressPath(fresh("progress-none"))), 404, "canvas-not-found");
   });
 
+  it("0000065 REQ-002 AC-1: a NUL in any string or key, or a deep body, gets 400 invalid-body and stores nothing", async () => {
+    const canvasId = await canvasWithViewer("progress-nul");
+    const bodies = [
+      { ...RECORD, start: { phase: "big\u0000picture", stickies: [] } },
+      { ...RECORD, stepId: "a\u0000" },
+      { ...RECORD, start: { phase: "big-picture", stickies: [{ id: "s\u0000" }] } },
+      { ...RECORD, start: { phase: "big-picture", stickies: [{ ["k\u0000"]: 1 }] } },
+    ];
+    for (const body of bodies) {
+      await expectError(await call("PUT", progressPath(canvasId), { body }), 400, "invalid-body");
+    }
+    expect((await call("GET", progressPath(canvasId))).status).toBe(204);
+    // A body nested past the depth limit gets the same refusal, not a stack overflow.
+    const deep = JSON.stringify({ ...RECORD, start: { phase: "big-picture", stickies: [] } }).replace(
+      '"stickies":[]',
+      `"stickies":${"[".repeat(100000)}${"]".repeat(100000)}`,
+    );
+    await expectError(await call("PUT", progressPath(canvasId), { rawBody: deep }), 400, "invalid-body");
+    expect((await call("GET", progressPath(canvasId))).status).toBe(204);
+    // A backslash and the letters u0000 are plain text, not a NUL.
+    const escaped = { ...RECORD, start: { phase: "big-picture", stickies: ["\\u0000"] } };
+    expect((await call("PUT", progressPath(canvasId), { body: escaped })).status).toBe(204);
+  });
+
   it("0000035 REQ-001 AC-1: the 21st write in 10 s gets 429 rate-limited and stores nothing", async () => {
     const canvasId = await canvasWithViewer("progress-limit");
     for (let n = 1; n <= 20; n += 1) {
