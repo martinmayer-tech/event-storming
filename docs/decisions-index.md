@@ -110,7 +110,7 @@
 | [ADR-0102](adr/0102-stream-empty-note.md) | Stream empty note | accepted |
 | [ADR-0103](adr/0103-memory-canvas-unload.md) | Memory canvas unload | accepted |
 | [ADR-0104](adr/0104-export-case-variant-ids.md) | Export case-variant ids | accepted |
-| [ADR-0105](adr/0105-history-merge-kind.md) | History merge kind | proposed |
+| [ADR-0105](adr/0105-history-merge-kind.md) | History merge kind | accepted |
 
 ## Status key
 

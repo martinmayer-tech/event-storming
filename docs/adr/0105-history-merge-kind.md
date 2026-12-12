@@ -1,7 +1,7 @@
 ---
 title: "ADR 0105: History merge kind"
 summary: "A merged history entry takes the later sticky kind, as queued coalescing does."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.17"
 ---
