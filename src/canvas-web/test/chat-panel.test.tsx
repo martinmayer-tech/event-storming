@@ -199,3 +199,51 @@ describe("0000029 req-002-chat-step: the send event", () => {
     expect(onSend).toHaveBeenCalledWith();
   });
 });
+
+describe("0000039 REQ-001 chat length counter (ADR-0053)", () => {
+  function setUp() {
+    const { api, requests } = fakeRoute({ messages: [], cursor: 0 }, () => jsonResponse(500, {}));
+    render(<ChatPanel api={api} viewCentre={() => ({ x: 0, y: 0 })} />);
+    const panel = openPanel();
+    const box = within(panel).getByLabelText("Message") as HTMLTextAreaElement;
+    const describedBy = () =>
+      (box.getAttribute("aria-describedby") ?? "")
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent ?? "");
+    return { panel, box, describedBy, requests };
+  }
+
+  it("AC-1: counts code points of the trimmed draft", () => {
+    const { panel, box, describedBy } = setUp();
+    expect(within(panel).getByText("500 characters left")).toBeTruthy();
+    // 496 letters, two emoji of two code units each, and outer spaces: 498 code points after the trim.
+    fireEvent.change(box, { target: { value: `  ${"a".repeat(496)}😀🎉  ` } });
+    expect(within(panel).getByText("2 characters left")).toBeTruthy();
+    expect(box.getAttribute("aria-invalid")).toBe("false");
+    expect(box.hasAttribute("maxlength")).toBe(false);
+    expect(describedBy()).toContain("2 characters left");
+  });
+
+  it("AC-2: a draft over the limit reads invalid", () => {
+    const { panel, box } = setUp();
+    fireEvent.change(box, { target: { value: "b".repeat(501) } });
+    expect(within(panel).getByText("1 character over")).toBeTruthy();
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(box, { target: { value: "b".repeat(499) } });
+    expect(within(panel).getByText("1 character left")).toBeTruthy();
+    expect(box.getAttribute("aria-invalid")).toBe("false");
+  });
+
+  it("AC-3: the error links to the field, and Send makes no request", () => {
+    const { panel, box, describedBy, requests } = setUp();
+    fireEvent.change(box, { target: { value: "c".repeat(510) } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    expect(within(panel).getByRole("alert").textContent).toBe("Message is empty or too long");
+    expect(describedBy()).toEqual([
+      "Everyone on this canvas can read chat. This panel shows messages sent near your view.",
+      "10 characters over",
+      "Message is empty or too long",
+    ]);
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(0);
+  });
+});
