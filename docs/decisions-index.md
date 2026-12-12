@@ -66,7 +66,7 @@
 | [ADR-0058](adr/0058-sixth-goal-second-review.md) | Sixth goal second review order | accepted |
 | [ADR-0059](adr/0059-remote-delete-edit-focus.md) | Edit focus after a remote delete | accepted |
 | [ADR-0060](adr/0060-history-load-older-reset.md) | History load older reset on open | accepted |
-| [ADR-0061](adr/0061-share-panel-fresh-list.md) | Share panel fresh list | proposed |
+| [ADR-0061](adr/0061-share-panel-fresh-list.md) | Share panel fresh list | accepted |
 
 ## Status key
 

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0061: Share panel fresh list"
 summary: "The Share panel clears its access list on open and drops stale answers, so an owner never acts on an old list."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.3"
 ---
