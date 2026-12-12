@@ -88,3 +88,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2 (code, inline, none, 2026-12-12T10:56:44Z)
 - Tests run: REQ-002: src/sync-server/test/canvas-api.test.ts, sync-server 336 passed. (2026-12-12T10:56:44Z)
 - Self-correction: the REST test first planted a sticky with an invalid kind, which the update check refused. Fixed. (2026-12-12T10:56:44Z)
+- Correction: the REQ-002 line above should read sync-server 335 passed, 1 skipped, of 336. (2026-12-12T14:32:12Z)
+- RED: U3 (2026-12-12T14:32:12Z)
