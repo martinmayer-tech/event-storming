@@ -74,11 +74,15 @@ export interface HistoryStore {
   page: (canvasId: string, before: string | undefined, limit: number) => Promise<HistoryPage>;
 }
 
-/** Cuts text to its first 80 characters, counting code points as PostgreSQL does. */
+/**
+ * Cuts text to its first 80 characters, counting code points as PostgreSQL does.
+ * Swaps each U+0000 for U+FFFD, because PostgreSQL text refuses it (ADR-0081).
+ */
 export function excerptOf(text: unknown): string {
   if (typeof text !== "string") return "";
   const points = Array.from(text);
-  return points.length <= EXCERPT_LENGTH ? text : points.slice(0, EXCERPT_LENGTH).join("");
+  const cut = points.length <= EXCERPT_LENGTH ? text : points.slice(0, EXCERPT_LENGTH).join("");
+  return cut.replaceAll("\u0000", "\uFFFD");
 }
 
 /** Keeps history entries in memory. Tests and `SYNC_STORAGE=memory` use it. */
