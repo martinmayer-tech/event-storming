@@ -38,8 +38,9 @@ version: "0.8.0"
 | `src/sync-server/test/voice-signalling.test.ts` | 3 | Nothing. Each test starts a server on the memory store. |
 | `src/sync-server/test/ice-servers.test.ts` | 3 | Nothing. Each test starts a server on the memory store with a fixed clock. |
 | `src/sync-server/test/tutorial-progress-store.test.ts` | 17 | PostgreSQL for the 1 table case. The rest need nothing. |
-| `src/sync-server/test/tutorial-progress-api.test.ts` | 3 | Nothing. Each test runs on the memory store. |
-| Total | 316 | 63 need PostgreSQL |
+| `src/sync-server/test/tutorial-progress-api.test.ts` | 5 | Nothing. Each test runs on the memory store. |
+| `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
+| Total | 323 | 63 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
