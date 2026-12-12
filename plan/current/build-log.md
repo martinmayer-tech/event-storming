@@ -103,3 +103,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 3 docs, 1 cycle inline (under 30 lines), 0 edits, prose-check exit 0. (2026-12-12T07:18:17Z)
+- Playwright: first run 39 passed, 1 failed (chat.spec.ts:125, row 0000051). Three reruns: 40 passed. Archetype gates: none installed. (2026-12-12T07:18:17Z)
