@@ -83,3 +83,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-12T18:16:43Z)
 - GREEN: U2 (2026-12-12T18:16:44Z)
 - Done: U2 (content, inline, none, 2026-12-12T18:16:44Z)
+- Rework: REQ-001 (U2): the ship check named 3 living docs after the GREEN mark (2026-12-12T18:17:20Z)
