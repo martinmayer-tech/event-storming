@@ -78,3 +78,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T10:37:00Z)
+- GREEN: U1 (2026-12-12T10:37:59Z)
+- Done: U1 (code, inline, none, 2026-12-12T10:37:59Z)
+- Tests run: REQ-001: src/canvas-web/test/chat-panel.test.tsx, 16 passed. canvas-web 351 passed. (2026-12-12T10:37:59Z)
+- Self-correction: the lower-seq test first reused a shown seq, so it tested a clash. Fixed to use free numbers. (2026-12-12T10:37:59Z)
