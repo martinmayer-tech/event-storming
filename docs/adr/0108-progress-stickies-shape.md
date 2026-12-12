@@ -13,7 +13,7 @@ version: "0.18.18"
 
 ## Context
 
-The `TutorialProgress` schema says each `start.stickies` item is an object. `isProgressRecord` checked only that the list is an array. A PUT with `[1, "x", null]` answered 200 and stored the record. canvas-web then dropped the record on load (ADR-0044).
+The `TutorialProgress` schema says each `start.stickies` item is an object. `isProgressRecord` checked only that the list is an array. A PUT with `[1, "x", null]` answered 204 and stored the record. canvas-web then dropped the record on load (ADR-0044).
 
 ## Decision
 
