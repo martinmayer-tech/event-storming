@@ -87,3 +87,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2 (code, inline, none, 2026-12-12T08:26:23Z)
 - Tests run: REQ-002: src/canvas-web/test/voice-manager.test.ts (2026-12-12T08:26:23Z)
 - RED: U3 (2026-12-12T08:26:28Z)
+- GREEN: U3 (2026-12-12T08:26:51Z)
+- Done: U3 (content, inline, none, 2026-12-12T08:26:51Z)
