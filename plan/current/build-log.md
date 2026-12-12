@@ -106,3 +106,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Deviation: design Component Paths gains src/e2e/tests-verify/ for a scratch P3 browser check, deleted before ship (2026-12-12T03:15:00Z)
+- Docs edit pass: 2 edits in ADR-0049 by a fresh-context subagent, 1 cycle, prose-check exit 0 (2026-12-12T03:16:54Z)

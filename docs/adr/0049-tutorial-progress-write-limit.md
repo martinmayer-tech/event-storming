@@ -19,7 +19,7 @@ version: "0.18.0"
 
 - A sliding-window limiter in `src/rateLimit.ts` allows 20 progress writes per person and canvas in 10 s.
 - The route checks it before it reads the body. Past the limit it answers 429 `rate-limited` and writes nothing.
-- The limiter keys on the canvas id and the verified token subject, and drops a key with no write in its window.
+- The limiter keys on the canvas id and the verified token subject. It drops a key with no write in its window.
 - After a 429 the browser waits 10 s, then sends the latest record.
 
 ## Alternatives Considered
@@ -33,7 +33,7 @@ version: "0.18.0"
 ## Consequences
 
 **Positive:**
-- One member can write at most 2 progress records per second on a canvas.
+- One person can store at most 20 progress records on a canvas in any 10 s.
 
 **Negative:**
 - Several server processes would each allow the full limit.
