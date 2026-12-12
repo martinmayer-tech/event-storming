@@ -77,3 +77,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T06:15:07Z)
+- GREEN: U1 (2026-12-12T06:15:55Z)
+- Done: U1 (code, inline, none, 2026-12-12T06:15:55Z)
+- Rework: REQ-001 (U1): the new tests lacked cleanup between renders and used jest-dom matchers the suite lacks (2026-12-12T06:15:55Z)
+- Tests run: REQ-001: src/canvas-web/test/auth.test.tsx (2026-12-12T06:15:55Z)

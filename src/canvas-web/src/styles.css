@@ -167,7 +167,8 @@ button {
   white-space: nowrap;
 }
 
-.canvas-json-message {
+.canvas-json-message,
+.user-menu-message {
   margin: 0;
 }
 
@@ -177,6 +178,7 @@ button {
   align-items: center;
   justify-content: flex-end;
   padding: 0.25rem 1rem;
+  flex-wrap: wrap;
 }
 
 .view-only-badge {
