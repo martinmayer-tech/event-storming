@@ -219,6 +219,22 @@ describe("req-004-sharing: REST API", () => {
     expect(list.members).toEqual([{ subject: owner.sub, email: owner.email, role: "owner" }]);
   });
 
+  it("0000068 REQ-001 AC-2: a re-invite with the same role answers 200 and closes nothing", async () => {
+    const { canvasId, member } = await withEditor("same-role");
+    let closed = false;
+    member.on("close", () => {
+      closed = true;
+    });
+
+    const put = await call("PUT", invitePath(canvasId, "EDITOR@example.com"), {
+      body: { role: "editor" },
+    });
+    expect(put.status).toBe(200);
+    expect(await put.json()).toEqual({ kind: "member", subject: editor.sub, email: editor.email, role: "editor" });
+    expect(await waitFor(() => closed, 500)).toBe(false);
+    expect(logs).not.toContainEqual(expect.objectContaining({ event: "role-changed", canvasId }));
+  });
+
   it("a role change closes the member's connection, which reconnects read-only", async () => {
     const { canvasId, member } = await withEditor("role");
     let closed = false;
