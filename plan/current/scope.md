@@ -16,7 +16,7 @@ version: "0.24.39"
 
 ## Out of Scope
 
-- Sticky text. Hunt pass 6 found no failure there, since the Yjs document stores it as binary.
+- Sticky text. Hunt pass 6 probed it and found no failure.
 
 ## Deferred
 
