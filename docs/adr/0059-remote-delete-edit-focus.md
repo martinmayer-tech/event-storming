@@ -1,7 +1,7 @@
 ---
 title: "ADR 0059: Edit focus after a remote delete"
 summary: "When another client deletes the sticky under edit, the page closes the form, names the sticky, and moves focus from the page body as a local delete does."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.1"
 ---
