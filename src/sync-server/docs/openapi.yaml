@@ -602,7 +602,7 @@ paths:
         - name: before
           in: query
           required: false
-          description: Return entries older than this entry id. Omit it for the newest page.
+          description: Return entries older than this entry id, at most 9223372036854775807. A larger value gets 400 invalid-query. Omit it for the newest page.
           schema:
             type: string
             pattern: "^[0-9]{1,19}$"
