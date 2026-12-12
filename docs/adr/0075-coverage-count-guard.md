@@ -19,7 +19,7 @@ Each component keeps its test counts in `docs/test-coverage.md`. Four of the fiv
 
 - A new e2e Vitest file, `repo/coverage-counts.test.ts`, reads every `src/*/docs/test-coverage.md`.
 - It checks that each table's file rows sum to its Total row.
-- It checks that Unit plus Integration equals the doc's first Total, where both rows exist.
+- It checks that Unit plus Integration equals the doc's first Total, where the doc gives both.
 - It checks that every test file under the component has a row.
 - It reads the docs only and writes nothing.
 - In `sync-server`, every case outside the prose unit list counts as integration.
@@ -34,7 +34,7 @@ Each component keeps its test counts in `docs/test-coverage.md`. Four of the fiv
 
 ## Consequences
 
-- A new test file or a stale total fails the e2e Vitest suite.
+- A test file with no row or a stale total fails the e2e Vitest suite.
 - A per-file count can still drift while the sums match.
 - e2e moves to 0.24.2.
 

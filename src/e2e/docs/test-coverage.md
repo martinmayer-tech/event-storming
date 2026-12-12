@@ -2,7 +2,7 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.24.1"
+version: "0.24.2"
 ---
 # Test Coverage - E2E and Performance Suites
 
@@ -18,8 +18,8 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/perf/gate.test.ts` | 3 | Passes at 1.10x, fails at 1.11x, passes at 0.8x, and rejects a bad baseline. The 1 ms sync floor absorbs a small rise. A floor of 0 gates on the ratio alone. |
 | `src/e2e/perf/syncLatency.test.ts` | 3 | Returns one finite latency per sample between two Node clients, and rejects a bad sample count or canvas id with a `RangeError` |
 | `src/e2e/perf/report.test.ts` | 8 | Median, trimmed mean, p95, mean fps, a software renderer that fails the report, and an escaped table cell. REQ-002 of the paired CI report: the head and base medians with the paired ratio, or the reason no paired run took place. |
-| `src/e2e/perf/pairedGate.test.ts` | 11 | The paired frame-time ratio passes at 1.10x and fails above it. A slow runner fails the stored check but passes the paired one. A real regression fails both. The paired check never rescues sync latency. The run order alternates head and base in ABBA blocks. 0000022: 5 head and 5 base scenarios with a base build, and 9 head scenarios without one (ADR-0033). |
-| `src/e2e/repo/coverage-counts.test.ts` | 6 | 0000059 REQ-002: each component coverage doc adds up. File rows sum to their Total, Unit plus Integration equals the first Total, and every test file has a row (ADR-0075). |
+| `src/e2e/perf/pairedGate.test.ts` | 11 | The paired frame-time ratio passes at 1.10x and fails above it. A slow runner fails the stored check but passes the paired one. A real regression fails both. The paired check never rescues sync latency. The run order alternates head and base in ABBA blocks. A bad base median throws. 0000022: 5 head and 5 base scenarios with a base build, and 9 head scenarios without one. A failed base tops the head side up to 9 runs (ADR-0033). |
+| `src/e2e/repo/coverage-counts.test.ts` | 6 | 0000059 REQ-002: five sample docs fail with a message per broken rule. Every component doc passes. Its file rows sum to their Total, and Unit plus Integration equals the first Total. Every test file has a row (ADR-0075). |
 | `src/e2e/auth/realm.test.ts` | 9 | REQ-001: the `eventstorming` realm, `canvas-web` as a public client with the code flow and PKCE only, the password grant on `e2e-cli` only, three users with verified emails, Keycloak 26.4 from Docker Hub with the realm import, a loopback-only port, the sync server's issuer, key set, and origins in Compose, brute-force protection off, and coturn on loopback ports with the shared secret |
 | `src/e2e/auth/tokens.test.ts` | 3 | REQ-002: the token source asks `e2e-cli` for a password grant, reuses a token until 30 s before expiry, and reports a refusal with its status |
 | `src/e2e/perf/scaleLatency.test.ts` | 9 | REQ-003 of 0000006: the proxy adds 50 ms per hop in each direction, keeps chunk order, and closes cleanly. A sample ends only when all other clients hold the sticky, the round check confirms each sticky through `listStickies`, and a sample times out when one client never sees it. The gate fails at 200 ms in either mode, and the report names the mode, p95, and sample count. 20 clients through the proxy stay below 200 ms in both modes. |
