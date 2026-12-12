@@ -2,7 +2,7 @@
 
 **Feature:** Undo sticky delete
 **Version:** 0.24.0 (canvas-web 0.24.0)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#43](https://github.com/martinmayer-tech/event-storming/pull/43). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
