@@ -1,4 +1,4 @@
-import { addSticky, deleteSticky, updateSticky } from "@event-storming/board-model";
+import { addSticky, deleteSticky, importCanvas, parseCanvasJson, updateSticky } from "@event-storming/board-model";
 import * as Y from "yjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -211,6 +211,37 @@ describe("history recorder", () => {
       }, ada);
       document.transact(() => deleteSticky(document, id), ada);
       expect((await all()).map((entry) => entry.action)).toEqual(["delete", "add"]);
+    });
+
+    it("0000072 REQ-001 AC-1: an update after the same actor's delete gets its own entry", async () => {
+      let id = "";
+      document.transact(() => {
+        id = addSticky(document, { text: "gone", x: 0, y: 0 }).id;
+      }, ada);
+      vi.setSystemTime(new Date(START.getTime() + 6000));
+      document.transact(() => deleteSticky(document, id), ada);
+      const deletedAt = new Date(START.getTime() + 6000).toISOString();
+      vi.setSystemTime(new Date(START.getTime() + 6500));
+      const file = parseCanvasJson(
+        JSON.stringify({
+          format: "eventstorming-canvas",
+          version: 1,
+          canvasId: CANVAS,
+          exportedAt: START.toISOString(),
+          stickies: [{ id, kind: "domain-event", text: "restored", x: 0, y: 0, createdAt: 0 }],
+        }),
+      );
+      document.transact(() => importCanvas(document, file), summariser);
+      vi.setSystemTime(new Date(START.getTime() + 7000));
+      document.transact(() => updateSticky(document, id, { text: "edited by ada" }), ada);
+      const entries = await all();
+      expect(entries.map((entry) => [entry.action, entry.actor.name, entry.excerpt])).toEqual([
+        ["update", "ada", "edited by ada"],
+        ["add", "Summariser", "restored"],
+        ["delete", "ada", "gone"],
+        ["add", "ada", "gone"],
+      ]);
+      expect(entries[2]?.at).toBe(deletedAt);
     });
 
     it("keeps the newest 10,000 entries per canvas in the memory store", async () => {
