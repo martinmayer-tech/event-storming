@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.7"
+version: "0.24.8"
 ---
 # Test Coverage - Canvas Web
 
@@ -36,13 +36,13 @@ version: "0.24.7"
 | `src/canvas-web/test/viewport.test.ts` | 12 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
 | `src/canvas-web/test/chat-panel.test.tsx` | 10 |
-| `src/canvas-web/test/voice-manager.test.ts` | 15 |
+| `src/canvas-web/test/voice-manager.test.ts` | 18 |
 | `src/canvas-web/test/voice-panel.test.tsx` | 3 |
 | `src/canvas-web/test/tutorial.test.ts` | 25 |
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 325 |
+| Total | 328 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -52,7 +52,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 242 |
+| Unit | 245 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -175,6 +175,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000047) | unit | `test/canvas-json-controls.test.tsx`: export clicks a link inside the document and revokes the URL 40 s later. Import reads a file over 5 MiB in bytes and adds its stickies (ADR-0063). |
 | REQ-001 (0000050) | unit | `test/link-state.test.ts`: `destroy` tells each status listener `stopped`, and a late provider event keeps that status. `test/canvas-page.test.tsx`: the status line reads "Not syncing" (ADR-0066). |
 | REQ-001 (0000052) | unit | `test/canvas-page.test.tsx`: a stopped page shows no add, edit, move, delete, or import control, and disables the phase select. Export and the sticky text stay, with no "View only" badge (ADR-0068). |
+| REQ-001 and REQ-002 (0000053) | unit | `test/voice-manager.test.ts`: a return to `connected` sends `voice-join` with the view centre. A repeat roster with the same `self` keeps the link. A new `self` closes the old link and opens a new one. A stop ends voice with `unavailable`. It stops each track, closes each link, and blocks a later join (ADR-0069). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |

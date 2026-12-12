@@ -3,7 +3,7 @@
  * WebRTC. The sync server only relays the roster and the signals, and never sees the audio.
  */
 import { chooseVoiceLinks, isChatPoint, isVoiceOfferer, MAX_VOICE_LINKS, type ChatPoint } from "@event-storming/board-model";
-import type { VoiceClientMessage, VoicePeer, VoicePush } from "./session";
+import type { ConnectionStatus, VoiceClientMessage, VoicePeer, VoicePush } from "./session";
 import type { IceServer } from "./voiceApi";
 
 export type { VoiceClientMessage, VoicePush } from "./session";
@@ -38,6 +38,8 @@ export interface VoicePeerConnection {
 export interface VoiceTransport {
   onVoice(listener: (push: VoicePush) => void): () => void;
   sendVoice(message: VoiceClientMessage): void;
+  /** Each change of the canvas link status. A return to `connected` rejoins, and `stopped` ends voice (ADR-0069). */
+  onStatus?(listener: (status: ConnectionStatus) => void): () => void;
 }
 
 export interface VoiceManagerOptions {
@@ -180,6 +182,8 @@ export function createVoiceManager(options: VoiceManagerOptions): VoiceManager {
   let polling = false;
   // Each join or leave starts a new generation, so a late microphone answer is dropped.
   let generation = 0;
+  // A stopped session sends nothing more, so voice cannot start again (ADR-0069).
+  let stopped = false;
 
   function setState(next: VoiceState): void {
     current = next;
@@ -345,6 +349,11 @@ export function createVoiceManager(options: VoiceManagerOptions): VoiceManager {
   function handlePush(push: VoicePush): void {
     if (current.phase !== "joined") return;
     if (push.type === "voice-roster") {
+      // A new peer id means the server dropped this browser and added it again.
+      // The far sides closed their links, so each old link is dead (ADR-0069).
+      if (self !== "" && push.self !== self) {
+        for (const peerId of [...links.keys()]) closeLink(peerId);
+      }
       self = push.self;
       roster = push.peers;
       relink();
@@ -364,9 +373,29 @@ export function createVoiceManager(options: VoiceManagerOptions): VoiceManager {
     relink();
   }
 
+  function handleStatus(status: ConnectionStatus): void {
+    if (status === "stopped") {
+      stopped = true;
+      if (current.phase === "joining" || current.phase === "joined") {
+        teardown();
+        setState({ phase: "error", error: "unavailable" });
+      }
+    } else if (status === "connected" && current.phase === "joined") {
+      // A reconnect may have dropped this browser from the roster. A repeat join only moves a member.
+      sentCentre = centre();
+      transport.sendVoice({ type: "voice-join", x: sentCentre.x, y: sentCentre.y });
+    }
+  }
+
+  transport.onStatus?.(handleStatus);
+
   return {
     async join() {
       if (current.phase === "joining" || current.phase === "joined") return;
+      if (stopped) {
+        setState({ phase: "error", error: "unavailable" });
+        return;
+      }
       const mine = ++generation;
       setState({ phase: "joining" });
       let stream: MediaStream;
