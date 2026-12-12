@@ -207,7 +207,7 @@ The tutorial teaches an EventStorming session by doing each step on a real canva
 - Work by any collaborator counts.
 - The Collaboration steps count invites and **History** openings in this browser tab. The chat step counts sent messages there. The voice step reads the WebRTC stats of each voice link. Each count covers only actions since its step began. The browser saves them with your step, so a reload keeps a finished step finished. Only the canvas owner can invite, so others skip that step.
 - **Next** moves on once a step is complete. **Skip step** passes a step that is not complete. **Back** returns one step, and **Restart** returns to the first.
-- The browser keeps your step for each canvas, so a reload resumes it. Sign-out clears it.
+- The sync server keeps your step for each canvas, so another browser resumes it too. The browser keeps a copy, which works when the server does not answer. Sign-out clears the browser copy only.
 - A viewer reads the steps but needs a canvas they can edit to do them.
 
 ## Agent API

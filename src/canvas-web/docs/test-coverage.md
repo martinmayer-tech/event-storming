@@ -37,7 +37,8 @@ version: "0.7.0"
 | `src/canvas-web/test/chat-panel.test.tsx` | 6 |
 | `src/canvas-web/test/voice-manager.test.ts` | 8 |
 | `src/canvas-web/test/voice-panel.test.tsx` | 3 |
-| Total | 224 |
+| `src/canvas-web/test/tutorial-progress-sync.test.ts` | 10 |
+| Total | 234 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -158,6 +159,8 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 to REQ-003 (0000029) | unit | `test/tutorial.test.ts`: three Proximity steps before the finish, and each check reads its event. `test/chat-panel.test.tsx`: an accepted message calls `onSend`, and a refused one does not. |
 | REQ-001 and REQ-002 (0000030) | unit | `test/voice-manager.test.ts`: an audio receiver report on a connected link sets `heard`. No report, a video report, a failed stats call, or Mute keeps it false. Leave stops the poll. `onceVoiceHeard` fires once and survives Leave voice. `test/tutorial.test.ts` and `test/tutorial-panel.test.tsx`: the voice step completes only on `heard`. |
 | REQ-001 and REQ-002 (0000031) | unit | `test/tutorial-progress.test.ts`: version 3 round-trips `events` and `heard`. Versions 1 and 2 load with no actions, and bad values fall back to known names and false. `test/tutorial-panel.test.tsx`: saved actions restore a finished step, a new name or heard saves once, and a step change empties the events and keeps heard. |
+| REQ-001 to REQ-003 (0000032) | unit | `test/tutorial-progress-sync.test.ts`: the client calls `GET` and `PUT` with the bearer token. The pull writes the server record, or uploads the browser record once. Saves go one call at a time, the latest last. A slow server stops the pull at 2 s, and a failing server leaves the browser copy. |
+| E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |
 | E2E 0000027 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a peer's hotspot completes the learner's step, then the Process Modelling and command steps complete |
