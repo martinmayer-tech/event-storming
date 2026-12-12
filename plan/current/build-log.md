@@ -92,9 +92,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T04:08:29Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T04:10:46Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `137` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -103,3 +103,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Docs edit pass: 9 docs, 1 cycle, 5 edits, prose-check exit 0 (2026-12-12T04:10:19Z)
 - Tests run: Playwright: 40 passed (2026-12-12T04:10:45Z)
+- Complete: P3 (2026-12-12T04:10:46Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T04:10:46Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
