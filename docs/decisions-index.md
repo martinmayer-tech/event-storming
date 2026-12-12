@@ -61,6 +61,7 @@
 | [ADR-0053](adr/0053-chat-length-counter.md) | Chat length counter | accepted |
 | [ADR-0054](adr/0054-chat-store-pruning.md) | Chat store pruning | accepted |
 | [ADR-0055](adr/0055-decisions-index-word-limit.md) | Decisions index word limit | accepted |
+| [ADR-0056](adr/0056-undo-sticky-delete.md) | Undo sticky delete | proposed |
 
 ## Status key
 
