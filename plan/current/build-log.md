@@ -87,8 +87,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U3 (2026-12-12T16:48:42Z)
 - GREEN: U3 (2026-12-12T16:50:39Z)
 - Done: U3 (content, inline, none, 2026-12-12T16:50:39Z)
-- Tests run: REQ-001, REQ-002: access.test.ts, api.test.ts, events.test.ts (2026-12-12T16:54:14Z) (2026-12-12T16:54:14Z)
-- Tests run: full suite: 1134 passed, 0 failed, 1 skipped (2026-12-12T16:54:14Z) (2026-12-12T16:54:14Z)
+- Tests run: REQ-001, REQ-002: access.test.ts, api.test.ts, events.test.ts (2026-12-12T16:54:14Z)
+- Tests run: full suite: 1134 passed, 0 failed, 1 skipped (2026-12-12T16:54:14Z)
 - Complete: P2 (2026-12-12T16:54:14Z)
 
 ### P3: Validate and Accept
