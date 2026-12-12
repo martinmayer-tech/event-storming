@@ -90,3 +90,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-correction: the REST test first planted a sticky with an invalid kind, which the update check refused. Fixed. (2026-12-12T10:56:44Z)
 - Correction: the REQ-002 line above should read sync-server 335 passed, 1 skipped, of 336. (2026-12-12T14:32:12Z)
 - RED: U3 (2026-12-12T14:32:12Z)
+- GREEN: U3 (2026-12-12T14:33:03Z)
+- Done: U3 (content, inline, none, 2026-12-12T14:33:03Z)
+- Self-correction: the index and graph edits ran over their word limits. Trimmed to fit. (2026-12-12T14:33:03Z)
+- Deviation: docs-check ship also required docs/agent-api.md and docs/api-index.md, which the plan did not list. (2026-12-12T14:33:03Z)
