@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T06:47:15Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T06:47:56Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `41` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -43,3 +43,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (acceptance check): Q: how does the run prove it? / A: a test compares the names in src/ with the manifest and the contract table. [source: agent] (2026-12-12T06:47:55Z)
 - P0 exchange (version): Q: version bump? / A: patch, sync-server 0.18.3. The product stays at 0.24.5. [source: p0-start-version-bump] (2026-12-12T06:47:55Z)
 - Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T06:47:55Z)
+- Design confirmed: agent (2026-12-12T06:47:56Z)
+- Run speed: standard (2026-12-12T06:47:56Z)
+- Complete: P0 (2026-12-12T06:47:56Z)
