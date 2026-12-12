@@ -86,7 +86,11 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 72 | 0000075-fractional-coordinate-save | Fractional coordinate save | The Edit form saves a sticky whose x or y holds a fraction, such as after a drag at 125% zoom. | shipped | [#77](https://github.com/martinmayer-tech/event-storming/pull/77) |
 | 73 | 0000076-catch-up-token | Catch-up token | Chat and History catch up after an outage with a fresh token, so no message or entry goes missing. | shipped | [#78](https://github.com/martinmayer-tech/event-storming/pull/78) |
 | 74 | 0000077-history-catch-up-upsert | History catch-up upsert | History catch-up replaces known rows with the server version, so a merged entry shows its current text. | shipped | [#79](https://github.com/martinmayer-tech/event-storming/pull/79) |
-| 75 | 0000078-mcp-history-before-bound | MCP history before bound | The MCP `get_history` tool refuses a `before` above the server bound with no request. | active | - |
+| 75 | 0000078-mcp-history-before-bound | MCP history before bound | The MCP `get_history` tool refuses a `before` above the server bound with no request. | shipped | [#80](https://github.com/martinmayer-tech/event-storming/pull/80) |
+| 76 | 0000079-history-catch-up-gap | History catch-up gap | History catch-up pages back to the newest shown entry, so more than 50 changes in an outage all show. | active | - |
+| 77 | 0000080-chat-restart-catch-up | Chat restart catch-up | The Chat catch-up detects a server restart even when the new run passes the shown sequence number. | planned | - |
+| 78 | 0000081-sticky-text-length-unit | Sticky text length unit | The MCP tools, the OpenAPI spec, and the server count sticky text and notes in the same unit. | planned | - |
+| 79 | 0000082-chat-body-cap | Chat body cap | The chat route accepts any message within 500 code points, however the JSON escapes it. | planned | - |
 
 ## Change log
 
@@ -282,3 +286,9 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T19:18:03Z: 0000077-history-catch-up-upsert set to active (first planned row).
 - 2026-12-12T19:32:31Z: 0000077-history-catch-up-upsert set to shipped (PR 79 squashed into main).
 - 2026-12-12T19:32:39Z: 0000078-mcp-history-before-bound set to active (first planned row).
+- 2026-12-12T19:46:57Z: 0000078-mcp-history-before-bound set to shipped (PR 80 squashed into main).
+- 2026-12-12T19:53:27Z: 0000079-history-catch-up-gap added as planned (hunt pass 5 reproduced it).
+- 2026-12-12T19:53:27Z: 0000080-chat-restart-catch-up added as planned (hunt pass 5 reproduced it).
+- 2026-12-12T19:53:27Z: 0000081-sticky-text-length-unit added as planned (hunt pass 5 reproduced it).
+- 2026-12-12T19:53:27Z: 0000082-chat-body-cap added as planned (hunt pass 5 reproduced it).
+- 2026-12-12T19:53:32Z: 0000079-history-catch-up-gap set to active (first planned row).

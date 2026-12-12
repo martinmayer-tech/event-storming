@@ -100,6 +100,7 @@
 | [ADR-0092](adr/0092-rest-token-renewal.md) | REST token renewal | accepted |
 | [ADR-0093](adr/0093-history-catch-up-upsert.md) | History catch-up upsert | accepted |
 | [ADR-0094](adr/0094-mcp-history-before-bound.md) | MCP history before bound | accepted |
+| [ADR-0095](adr/0095-history-catch-up-gap.md) | History catch-up gap | accepted |
 
 ## Status key
 

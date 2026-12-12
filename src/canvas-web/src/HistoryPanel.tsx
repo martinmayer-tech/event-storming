@@ -1,5 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { HISTORY_PAGE_SIZE, type HistoryAction, type HistoryApi, type HistoryEntry } from "./historyApi";
+import {
+  HISTORY_PAGE_SIZE,
+  type HistoryAction,
+  type HistoryApi,
+  type HistoryEntry,
+} from "./historyApi";
 import { AgentBadge } from "./PresenceList";
 import type { ConnectionStatus } from "./session";
 import { usePanelFocus } from "./usePanelFocus";
@@ -57,7 +62,10 @@ function upsert(entries: HistoryEntry[], entry: HistoryEntry): HistoryEntry[] {
  * Merges the newest page into the rows (ADR-0093). The page's version of each entry wins,
  * because the server may have merged later edits into it. Rows follow id order, newest first.
  */
-function catchUp(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry[] {
+function catchUp(
+  entries: HistoryEntry[],
+  page: HistoryEntry[],
+): HistoryEntry[] {
   if (page.length === 0) return entries;
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   for (const entry of page) byId.set(entry.id, entry);
@@ -68,14 +76,49 @@ function catchUp(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry[] 
   });
 }
 
+/** The most pages one catch-up reads before it resets the rows (ADR-0095). */
+export const MAX_CATCH_UP_PAGES = 4;
+
+function newestId(entries: HistoryEntry[]): bigint | null {
+  let newest: bigint | null = null;
+  for (const entry of entries) {
+    const id = BigInt(entry.id);
+    if (newest === null || id > newest) newest = id;
+  }
+  return newest;
+}
+
+/**
+ * Keeps the rows newer than the catch-up pages, then adds the pages (ADR-0095).
+ * A push that arrived during the catch-up stays.
+ */
+function resetTo(
+  entries: HistoryEntry[],
+  pages: HistoryEntry[],
+): HistoryEntry[] {
+  const newest = newestId(pages);
+  const newer =
+    newest === null ? [] : entries.filter((entry) => BigInt(entry.id) > newest);
+  return catchUp(newer, pages);
+}
+
 /** Appends an older page. A row already shown came from a push, so it wins. */
-function appendPage(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry[] {
+function appendPage(
+  entries: HistoryEntry[],
+  page: HistoryEntry[],
+): HistoryEntry[] {
   const known = new Set(entries.map((entry) => entry.id));
   return [...entries, ...page.filter((entry) => !known.has(entry.id))];
 }
 
 /** The History button and the panel it opens (REQ-002). Excerpts render as text, never as HTML. */
-export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus }: HistoryPanelProps) {
+export function HistoryPanel({
+  api,
+  onHistory,
+  now = Date.now,
+  onOpen,
+  onStatus,
+}: HistoryPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
@@ -90,6 +133,9 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus 
   const clockSource = useRef(now);
   clockSource.current = now;
   const list = useRef<HTMLUListElement>(null);
+  // The catch-up reads the shown rows when the link returns, outside a state update.
+  const shown = useRef(entries);
+  shown.current = entries;
   // Each opening gets a new generation, so a late answer for a closed panel changes nothing.
   const generation = useRef(0);
 
@@ -117,21 +163,49 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus 
         setState("failed");
       },
     );
-    const unsubscribe = onHistory?.((entry) => setEntries((shown) => upsert(shown, entry)));
-    // The server never replays a push the link missed, so a return to connected lists the newest page (ADR-0070).
-    // Load older keeps its cursor, because the missed entries are newer than every shown row.
+    const unsubscribe = onHistory?.((entry) =>
+      setEntries((shown) => upsert(shown, entry)),
+    );
+    // The server never replays a push the link missed, so a return to connected reads the newest pages (ADR-0070).
+    // It reads back to the newest shown row, for at most 4 pages (ADR-0095).
+    const runCatchUp = async (): Promise<void> => {
+      const known = newestId(shown.current);
+      const pages: HistoryEntry[] = [];
+      let before: string | undefined;
+      let next: string | null = null;
+      for (let read = 0; read < MAX_CATCH_UP_PAGES; read += 1) {
+        const page = await api.listHistory(
+          before === undefined
+            ? { limit: HISTORY_PAGE_SIZE }
+            : { before, limit: HISTORY_PAGE_SIZE },
+        );
+        if (generation.current !== current) return;
+        pages.push(...page.entries);
+        next = page.next;
+        const reached =
+          known !== null &&
+          page.entries.some((entry) => BigInt(entry.id) <= known);
+        if (reached) {
+          setEntries((rows) => catchUp(rows, pages));
+          return;
+        }
+        // An empty panel has no gap to close, so one page and its cursor suffice.
+        if (next === null || known === null) break;
+        before = next;
+      }
+      // The pages never reached the shown rows, so a gap would remain. Load older continues from the last page.
+      setEntries((rows) => resetTo(rows, pages));
+      setNext(next);
+    };
     const stopCatchUp = onStatus?.((status) => {
       if (status !== "connected") return;
-      api.listHistory({ limit: HISTORY_PAGE_SIZE }).then(
-        (page) => {
-          if (generation.current !== current) return;
-          setEntries((shown) => catchUp(shown, page.entries));
-        },
-        // A failed catch-up keeps the shown rows. The next reconnect tries again.
-        () => undefined,
-      );
+      // A failed catch-up keeps the shown rows. The next reconnect tries again.
+      runCatchUp().catch(() => undefined);
     });
-    const tick = setInterval(() => setClock(clockSource.current()), CLOCK_TICK_MS);
+    const tick = setInterval(
+      () => setClock(clockSource.current()),
+      CLOCK_TICK_MS,
+    );
     return () => {
       generation.current += 1;
       unsubscribe?.();
@@ -195,14 +269,29 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus 
           {state === "loading" && <p role="status">Loading history</p>}
           {state === "failed" && <p role="alert">History is unavailable</p>}
           {state === "ready" && entries.length === 0 && <p>No changes yet</p>}
-          <ul ref={list} tabIndex={-1} aria-label="History entries" className="history-list">
+          <ul
+            ref={list}
+            tabIndex={-1}
+            aria-label="History entries"
+            className="history-list"
+          >
             {entries.map((entry) => (
-              <li key={entry.id} data-entry-id={entry.id} className="history-row">
+              <li
+                key={entry.id}
+                data-entry-id={entry.id}
+                className="history-row"
+              >
                 <span className="history-actor">{entry.actor.name}</span>
                 {entry.actor.kind === "agent" && <AgentBadge />}
-                <span className="history-action">{ACTION_WORDS[entry.action]}</span>
+                <span className="history-action">
+                  {ACTION_WORDS[entry.action]}
+                </span>
                 <span className="history-excerpt">{entry.excerpt}</span>
-                <time className="history-time" dateTime={entry.at} title={entry.at}>
+                <time
+                  className="history-time"
+                  dateTime={entry.at}
+                  title={entry.at}
+                >
                   {relativeTime(entry.at, clock)}
                 </time>
               </li>
