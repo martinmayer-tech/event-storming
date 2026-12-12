@@ -63,7 +63,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 49 | 0000052-stopped-canvas-edits | Stopped canvas edits | A stopped canvas turns off its edit controls, so nobody makes edits that can never sync. | shipped | [#54](https://github.com/martinmayer-tech/event-storming/pull/54) |
 | 50 | 0000053-voice-rejoin-after-reconnect | Voice rejoin after reconnect | Voice joins again after each link reconnect and stops when the session stops, so a person in voice never talks to nobody while the panel says joined. | shipped | [#55](https://github.com/martinmayer-tech/event-storming/pull/55) |
 | 51 | 0000054-panel-catch-up-after-reconnect | Chat and History catch up after reconnect | An open Chat or History panel fetches what it missed once the link returns, so no message or change goes unseen. | shipped | [#56](https://github.com/martinmayer-tech/event-storming/pull/56) |
-| 52 | 0000055-agent-add-single-submit | Single submit for Add agent and Invite | Add agent and Invite run one request at a time, so a double click never issues an unseen agent token. | active | - |
+| 52 | 0000055-agent-add-single-submit | Single submit for Add agent and Invite | Add agent and Invite run one request at a time, so a double click never issues an unseen agent token. | shipped | [#57](https://github.com/martinmayer-tech/event-storming/pull/57) |
 | 53 | 0000056-import-status-announcement | Import status announcement | The canvas file status line stays in the page, so screen readers announce each import result. | planned | - |
 | 54 | 0000057-silent-renewal-retry | Silent renewal retry | A failed token renewal while online retries before the page gives up, so a short identity provider outage never hides the canvas. | planned | - |
 | 55 | 0000058-mcp-feed-renewal-retry | MCP change feed renewal retry | The MCP change feed retries a renewal after a network failure, so a short identity provider outage never ends an agent's access. | planned | - |
@@ -207,3 +207,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T09:02:14Z: 0000063-text-length-code-points added as planned at order 60 (edge-case hunt: client limits count UTF-16 units and refuse valid emoji text).
 - 2026-12-12T09:02:14Z: 0000064-far-sticky-centre added as planned at order 61 (edge-case hunt: a sticky beyond 1e9 cannot be centred and the page gives no feedback).
 - 2026-12-12T09:02:25Z: 0000055-agent-add-single-submit set to active (first planned row).
+- 2026-12-12T09:18:44Z: 0000055-agent-add-single-submit set to shipped (PR 57 squashed into main).
