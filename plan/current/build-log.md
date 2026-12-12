@@ -98,3 +98,7 @@ Scope Lock complete. All four scenario paths captured.
 - Done: U2 (code, inline, none, 2026-12-12T01:44:46Z)
 - Tests run: REQ-002: src/sync-server/test/tutorial-progress-api.test.ts, canvas-api.test.ts, agent-mcp docs.test.ts (2026-12-12T01:44:46Z)
 - Deviation: an oversized body gets 400 body-too-large, as every other route answers, not 413. The plan, ADR-0045, and REQ-002 now say 400. (2026-12-12T01:44:46Z)
+- RED: U3 (2026-12-12T01:45:41Z)
+- GREEN: U3 (2026-12-12T01:46:28Z)
+- Done: U3 (code, inline, none, 2026-12-12T01:46:28Z)
+- Tests run: REQ-001, REQ-003: src/canvas-web/test/tutorial-progress-sync.test.ts, tutorial-progress.test.ts (2026-12-12T01:46:28Z)

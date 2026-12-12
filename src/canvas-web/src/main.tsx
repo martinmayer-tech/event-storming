@@ -9,7 +9,13 @@ import { clearLocalCopies, createLocalStore, signOutInOrder, subjectFromToken } 
 import { createOidcClient } from "./oidcClient";
 import { apiBaseFromSyncUrl, createShareApi } from "./shareApi";
 import { openCanvas } from "./session";
-import { clearAllTutorialProgress, createTutorialProgress } from "./tutorialProgress";
+import {
+  clearAllTutorialProgress,
+  createSyncedTutorialProgress,
+  createTutorialProgress,
+  pullTutorialProgress,
+} from "./tutorialProgress";
+import { createTutorialProgressApi } from "./tutorialProgressApi";
 import { UserMenu } from "./UserMenu";
 import "./styles.css";
 
@@ -54,7 +60,14 @@ async function boot(): Promise<void> {
   const subject = subjectFromToken(auth.currentAccessToken());
   // Without a subject or IndexedDB, the page runs without a local copy (ADR-0017).
   const store = subject ? createLocalStore(subject, canvasId) : null;
-  const session = await openCanvas(canvasId, syncUrl, (options) => auth.getAccessToken(options), store);
+  const apiBase = import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl);
+  const localProgress = subject ? createTutorialProgress(subject, canvasId) : undefined;
+  const progressApi = createTutorialProgressApi(apiBase, canvasId, () => auth.currentAccessToken());
+  // The server record reaches the browser copy before the panel reads it (ADR-0045).
+  const [session] = await Promise.all([
+    openCanvas(canvasId, syncUrl, (options) => auth.getAccessToken(options), store),
+    localProgress ? pullTutorialProgress(localProgress, progressApi) : undefined,
+  ]);
   // Sign-out stops the session, then deletes every local copy before the page leaves for the identity provider.
   const account: AuthSession = {
     username: auth.username,
@@ -74,22 +87,22 @@ async function boot(): Promise<void> {
     },
   };
   const shareApi = createShareApi(
-    import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl),
+    apiBase,
     canvasId,
     () => auth.currentAccessToken(),
   );
   const historyApi = createHistoryApi(
-    import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl),
+    apiBase,
     canvasId,
     () => auth.currentAccessToken(),
   );
   const chatApi = createChatApi(
-    import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl),
+    apiBase,
     canvasId,
     () => auth.currentAccessToken(),
   );
   const voiceApi = createVoiceApi(
-    import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl),
+    apiBase,
     canvasId,
     () => auth.currentAccessToken(),
   );
@@ -103,7 +116,7 @@ async function boot(): Promise<void> {
         historyApi={historyApi}
         chatApi={chatApi}
         voiceApi={voiceApi}
-        tutorialProgress={subject ? createTutorialProgress(subject, canvasId) : undefined}
+        tutorialProgress={localProgress ? createSyncedTutorialProgress(localProgress, progressApi) : undefined}
       />
     </StrictMode>,
   );
