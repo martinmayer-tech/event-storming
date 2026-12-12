@@ -2,7 +2,7 @@ import { performance } from "node:perf_hooks";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { addSticky, deleteSticky, updateSticky, type Sticky } from "@event-storming/board-model";
 import WebSocket from "ws";
-import type * as Y from "yjs";
+import * as Y from "yjs";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
@@ -421,6 +421,41 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
       console.info(`U6 write to event stream over 100 writes: p50 ${p50.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms`);
       expect(samples).toHaveLength(100);
       expect(p95).toBeLessThan(200);
+    });
+  });
+
+  describe("0000086 REQ-001 stream empty note (ADR-0102)", () => {
+    it("AC-1: a sticky written with an empty note arrives with no note, as the sticky route reads it", async () => {
+      const canvasId = fresh("empty-note");
+      await claim(canvasId);
+      const browser = await addMember(canvasId, editor, "editor");
+      const reader = await issue(canvasId, "viewer");
+      const stream = await openStream(canvasId, { token: reader.token, via: "header" });
+      await stream.next((m) => m.type === "snapshot");
+
+      const id = "22222222-2222-4222-8222-222222222222";
+      const fields = { id, kind: "domain-event", text: "a", x: 0, y: 0, createdAt: 1, note: "" };
+      browser.document.getMap("stickies").set(id, new Y.Map<unknown>(Object.entries(fields)));
+      const added = await stream.next((m) => m.type === "sticky.added");
+      const sticky = (added.message as { sticky: Record<string, unknown> }).sticky;
+      expect("note" in sticky).toBe(false);
+      const read = await call("GET", `/api/v1/canvases/${canvasId}/stickies/${id}`, reader.token);
+      expect(read.status).toBe(200);
+      expect(sticky).toEqual(await read.json());
+    });
+
+    it("AC-2: a sticky with a note arrives with that note", async () => {
+      const canvasId = fresh("real-note");
+      await claim(canvasId);
+      const browser = await addMember(canvasId, editor, "editor");
+      const reader = await issue(canvasId, "viewer");
+      const stream = await openStream(canvasId, { token: reader.token, via: "header" });
+      await stream.next((m) => m.type === "snapshot");
+
+      const sticky = addSticky(browser.document, { text: "b", kind: "command", x: 1, y: 2, note: "Kafka" });
+      const added = await stream.next((m) => m.type === "sticky.added");
+      expect((added.message as { sticky: Sticky }).sticky).toEqual(sticky);
+      expect(sticky.note).toBe("Kafka");
     });
   });
 
