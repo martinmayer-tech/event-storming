@@ -171,7 +171,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000043) | unit | `test/edit-move-delete.test.tsx`: when another client deletes the sticky under edit, the form closes and the live region names it. Lost focus moves to the next **Edit** button, or to **Sticky text**. Focus on another control stays (ADR-0059). |
 | REQ-001 (0000044) | unit | `test/history-panel.test.tsx`: after a close during an older page load, a reopen offers **Load older**, and a press loads the next page once (ADR-0060). |
 | REQ-001 (0000045) | unit | `test/share-panel.test.tsx`: a reopen shows "Loading members" and no old list or **Remove** button. A failed load shows the error with no list. A late answer never replaces the newer list (ADR-0061). |
-| REQ-001 (0000046) | unit | `test/auth.test.tsx`: a failed sign-out shows the alert and enables **Sign out**. A running sign-out reads "Signing out" and takes no press. A retry clears the alert (ADR-0062). |
+| REQ-001 (0000046) | unit | `test/auth.test.tsx`: a failed sign-out shows the alert and enables **Sign out**. During sign-out, the button reads "Signing out" and takes no press. A retry clears the alert and signs out again (ADR-0062). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |
