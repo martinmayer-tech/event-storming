@@ -208,7 +208,7 @@ export function CanvasPage({
     const { onVoice, sendVoice } = session;
     if (!voiceApi || !onVoice || !sendVoice) return null;
     return createVoiceManager({
-      transport: { onVoice, sendVoice },
+      transport: { onVoice, sendVoice, onStatus: (listener) => session.onStatus(listener) },
       iceServers: () => voiceApi.iceServers(),
       viewCentre: () => controlsRef.current?.viewCentre() ?? null,
     });

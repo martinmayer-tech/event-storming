@@ -77,3 +77,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T08:25:06Z)
+- GREEN: U1 (2026-12-12T08:26:19Z)
+- Done: U1 (code, inline, none, 2026-12-12T08:26:19Z)
+- Tests run: REQ-001: src/canvas-web/test/voice-manager.test.ts, then the canvas-web suite with 328 passed (2026-12-12T08:26:19Z)
+- Deviation: the U1 edit to voice.ts also carried the REQ-002 stop handling. The REQ-002 test failed in the U1 RED run first. (2026-12-12T08:26:19Z)

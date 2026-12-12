@@ -13,7 +13,7 @@ import {
   type VoicePush,
   type VoiceManager,
 } from "../src/voice";
-import { parseStatelessMessage } from "../src/session";
+import { parseStatelessMessage, type ConnectionStatus } from "../src/session";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -81,6 +81,7 @@ class FakePeer implements VoicePeerConnection {
 function harness(options: { centre?: { x: number; y: number }; media?: () => Promise<MediaStream> } = {}) {
   const sent: VoiceClientMessage[] = [];
   const listeners = new Set<(push: VoicePush) => void>();
+  const statusListeners = new Set<(status: ConnectionStatus) => void>();
   const peers: FakePeer[] = [];
   const stream = fakeStream();
   let centre = options.centre ?? { x: 0, y: 0 };
@@ -92,6 +93,10 @@ function harness(options: { centre?: { x: number; y: number }; media?: () => Pro
         return () => listeners.delete(listener);
       },
       sendVoice: (message) => sent.push(message),
+      onStatus: (listener) => {
+        statusListeners.add(listener);
+        return () => statusListeners.delete(listener);
+      },
     },
     iceServers: async () => [{ urls: ["stun:localhost:3478"] }],
     getUserMedia,
@@ -112,6 +117,9 @@ function harness(options: { centre?: { x: number; y: number }; media?: () => Pro
       for (const listener of listeners) listener(push);
     },
     listeners,
+    setStatus: (status: ConnectionStatus) => {
+      for (const listener of [...statusListeners]) listener(status);
+    },
     moveTo: (next: { x: number; y: number }) => {
       centre = next;
     },
@@ -402,5 +410,60 @@ describe("0000030 req-002-voice-step-check: onceVoiceHeard", () => {
     stop();
     fake.set({ phase: "joined", muted: false, talking: [], heard: true });
     expect(later).not.toHaveBeenCalled();
+  });
+});
+
+describe("0000053 voice after a reconnect or a stop (ADR-0069)", () => {
+  const near = { type: "voice-roster" as const, peers: [{ peerId: "b", name: "bob", x: 1, y: 1 }] };
+
+  it("REQ-001 AC-1: a return to connected sends voice-join with the view centre", async () => {
+    const h = harness({ centre: { x: 10, y: 20 } });
+    await h.manager.join();
+    h.moveTo({ x: 30, y: 40 });
+    h.setStatus("reconnecting");
+    expect(h.sent.filter((message) => message.type === "voice-join")).toHaveLength(1);
+    h.setStatus("connected");
+    expect(h.sent.at(-1)).toEqual({ type: "voice-join", x: 30, y: 40 });
+    expect(h.manager.state()).toMatchObject({ phase: "joined" });
+    h.manager.leave();
+  });
+
+  it("REQ-001 AC-2: a roster with a new self rebuilds the links, and the same self keeps them", async () => {
+    const h = harness();
+    await h.manager.join();
+    h.push({ ...near, self: "a" });
+    await flush();
+    expect(h.peers).toHaveLength(1);
+    h.push({ ...near, self: "a" });
+    await flush();
+    expect(h.peers).toHaveLength(1);
+    expect(h.peers[0]?.closed).toBe(false);
+
+    h.setStatus("reconnecting");
+    h.setStatus("connected");
+    h.push({ ...near, self: "c" });
+    await flush();
+    expect(h.peers[0]?.closed).toBe(true);
+    expect(h.peers).toHaveLength(2);
+    expect(h.peers[1]?.closed).toBe(false);
+    h.manager.leave();
+  });
+
+  it("REQ-002 AC-1: a stop ends voice, stops each track, and closes each link", async () => {
+    const h = harness();
+    await h.manager.join();
+    h.push({ ...near, self: "a" });
+    await flush();
+    h.setStatus("stopped");
+    expect(h.manager.state()).toEqual({ phase: "error", error: "unavailable" });
+    expect(h.stream.tracks[0]?.stopped).toBe(true);
+    expect(h.peers[0]?.closed).toBe(true);
+    expect(h.listeners.size).toBe(0);
+
+    // A later join on the stopped session opens no microphone.
+    h.getUserMedia.mockClear();
+    await h.manager.join();
+    expect(h.getUserMedia).not.toHaveBeenCalled();
+    expect(h.manager.state()).toEqual({ phase: "error", error: "unavailable" });
   });
 });
