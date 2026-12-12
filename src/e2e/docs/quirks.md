@@ -29,6 +29,7 @@ version: "0.6.0"
 | Q-15 | `offline.spec.ts` waits on `localCopyState` before it cuts the link | The page creates the local copy first and writes the role and state later. A cut before those writes loses them on a slow runner (0000016). | `src/e2e/tests/offline.spec.ts` |
 | Q-16 | `a11y.spec.ts` never scans the Keycloak sign-in page | The identity provider serves that page, and this repo does not own it | `src/e2e/tests/a11y.spec.ts` |
 | Q-17 | The CI suite drives the base commit's app with the head commit's scenario code | Only the head commit holds the paired-gate code. If a PR changes the perf hooks, the base run breaks. The gate then falls back to the stored baseline and names the reason (ADR-0027). | `src/e2e/perf/ci.perf.ts`, `.github/workflows/ci.yml` |
+| Q-18 | `chat.spec.ts` and `voice.spec.ts` wait for **Reset view** to turn on before the far browser pans | The Canvas view drops pan keys until the PixiJS scene starts, and **Add sticky** shows before that (ADR-0067) | `src/e2e/tests/chat.spec.ts`, `src/e2e/tests/voice.spec.ts` |
 
 ## Effect on change
 
@@ -39,3 +40,4 @@ version: "0.6.0"
 - Keep brute-force protection off in the test realm only. Never copy that setting to a shared realm.
 - Keep the latency sample oracle on the map entry, and keep the `listStickies` check after each round.
 - Keep the `localCopyState` wait before each cut in `offline.spec.ts`. The database alone does not prove the copy holds its data.
+- Keep the **Reset view** wait before the far browser pans in both proximity specs.

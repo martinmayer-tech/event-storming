@@ -62,6 +62,8 @@ test.describe("0000025 proximity voice in the browser", () => {
     await signIn(page, user, `/c/${canvasId}`);
     await expect(page.getByRole("status")).toHaveText("Connected");
     await expect(page.getByRole("button", { name: "Add sticky" })).toBeVisible();
+    // Reset view turns on once the canvas scene runs. Before that, the Canvas view drops pan keys (ADR-0067).
+    await expect(page.getByRole("button", { name: "Reset view" })).toBeEnabled();
     return page;
   }
 
