@@ -89,6 +89,7 @@
 | [ADR-0081](adr/0081-nul-in-stored-text.md) | NUL in stored text | accepted |
 | [ADR-0082](adr/0082-export-clamps-coordinates.md) | Export clamps coordinates | accepted |
 | [ADR-0083](adr/0083-move-target-per-axis.md) | Move target per axis | accepted |
+| [ADR-0084](adr/0084-close-cause.md) | Close cause | proposed |
 
 ## Status key
 
