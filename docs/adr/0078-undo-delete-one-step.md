@@ -1,6 +1,6 @@
 ---
 title: "ADR 0078: Undo delete one step"
-summary: "Each undo answers the sticky id from the stack item it applied, not from a parallel list."
+summary: "Each undo returns the sticky id from the stack item it applied, not from a parallel list."
 status: "proposed"
 component: "canvas-web"
 version: "0.24.17"
@@ -18,7 +18,7 @@ ADR-0056 keeps the page's own sticky deletes on a Y.UndoManager stack. A paralle
 ## Decision
 
 - `remove` stores the sticky id in the meta of the stack item it adds.
-- `undo` answers the id from the item that the `stack-item-popped` event names.
+- `undo` returns the id from the item that the `stack-item-popped` event names.
 - The parallel array goes.
 
 ## Alternatives Considered

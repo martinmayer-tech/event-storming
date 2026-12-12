@@ -59,7 +59,7 @@ export function useDeleteUndo(doc: Y.Doc): DeleteUndo {
     manager.on("stack-item-added", update);
     manager.on("stack-item-popped", update);
     // Yjs skips an item whose undo changes nothing and pops the next one. Only the applied
-    // item fires this event, so its meta names the sticky that came back (ADR-0078).
+    // item fires this event, so its meta names the restored sticky (ADR-0078).
     manager.on("stack-item-popped", (event: { stackItem: { meta: Map<string, unknown> } }) => {
       const id = event.stackItem.meta.get(STICKY_ID);
       if (state.current) state.current.restored = typeof id === "string" ? id : null;

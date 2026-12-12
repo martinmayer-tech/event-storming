@@ -261,7 +261,7 @@ Undo delete:
 - Ctrl+Z or Cmd+Z, without Shift or Alt, acts as "Undo delete" (ADR-0056).
 - The keys do nothing in an input, a textarea, a select, or editable text, which keep their own undo.
 - Only this page's deletes enter the stack. Edits, moves, and other people's changes never do.
-- A delete whose sticky came back by import or from another client changes nothing on undo. The undo skips it and restores the next delete. The live region and focus name the sticky that came back (ADR-0078).
+- A delete whose sticky came back by import or from another client changes nothing on undo. Undo skips that delete and restores the sticky deleted before it. The live region and focus name the restored sticky (ADR-0078).
 
 Remote delete of the sticky under edit:
 
