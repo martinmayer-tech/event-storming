@@ -2,7 +2,7 @@
 
 **Feature:** History delete merge
 **Version:** 0.24.27 (sync-server 0.18.11)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#74](https://github.com/martinmayer-tech/event-storming/pull/74). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

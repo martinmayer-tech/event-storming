@@ -2,7 +2,7 @@
 title: "Interface Contract: Canvas Web"
 summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
-version: "0.24.22"
+version: "0.24.23"
 ---
 # Interface Contract - Canvas Web
 
@@ -181,7 +181,7 @@ The History panel:
 - The owner sees "Remove {name}" on each member except the owner, and "Withdraw {email}" on each invite.
 - An editor or a viewer sees both lists with no controls.
 - A refused call shows "The server refused the change ({status})." in a role `alert` line. A network failure shows "The server could not be reached."
-- After each change the panel reloads the list.
+- After each change the panel reloads the list. After a refused change, the refusal shows once the reload ends (ADR-0089).
 - Each open clears the lists. A role `status` line reads "Loading members" until the fresh list or an error arrives (ADR-0061).
 - A close or a newer request makes an older answer stale. A stale answer sets neither the list nor the error.
 - One invite, remove, or withdraw runs at a time. A submit or click during a running request sends nothing (ADR-0071).
@@ -195,6 +195,7 @@ The owner also sees an **Agents** section (ADR-0019). A member who is not the ow
 - After an issue, the "New agent token" box shows the secret once, with "Copy it now. The token will not show again." and the "Copy" and "Done" buttons. "Done" drops the secret, and closing the panel unmounts it.
 - "Revoke {name}" calls `DELETE .../agent-tokens/{tokenId}` and shows "Revoked {name}."
 - One add or revoke runs at a time. A submit or click during a running request sends nothing, so a double click issues one token. The section sets `aria-busy` while a request runs (ADR-0071).
+- After a refused add or revoke, the section reloads the token list. The refusal shows once the reload ends (ADR-0089).
 - The section shows the codes `token-limit`, `invalid-body`, and `token-not-found` as plain text, and any other refusal with the generic text.
 
 ## Phases and notes

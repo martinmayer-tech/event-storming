@@ -558,3 +558,47 @@ describe("0000063 REQ-002 agent name in code points (ADR-0079)", () => {
     expect(api.calls.length).toBe(before);
   });
 });
+
+describe("0000073 REQ-001 refresh after a refused change (ADR-0089)", () => {
+  it("AC-1: a refused withdraw reloads the access list and shows the refusal", async () => {
+    let view: CanvasAccessList = OWNER_VIEW;
+    const api = fakeApi(OWNER_VIEW);
+    api.listAccess = vi.fn(async () => view);
+    api.deleteInvite = vi.fn(async () => {
+      throw new ShareApiError(404, "invite-not-found");
+    });
+    render(<SharePanel api={api} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    const withdraw = await screen.findByRole("button", { name: "Withdraw carol@example.test" });
+    // Carol accepts in her own browser, so the server holds her as a member and no invite.
+    view = {
+      ...OWNER_VIEW,
+      members: [...OWNER_VIEW.members, { subject: "sub-carol", email: "carol@example.test", role: "viewer" }],
+      invites: [],
+    };
+    fireEvent.click(withdraw);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Withdraw carol@example.test" })).toBeNull());
+    expect(within(screen.getByLabelText("Members")).getByText("carol@example.test")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).not.toBe("");
+    expect(api.listAccess).toHaveBeenCalledTimes(2);
+  });
+
+  it("AC-2: a refused revoke reloads the token list and shows the refusal", async () => {
+    const api = fakeApi(OWNER_VIEW, [SUMMARISER]);
+    let tokens: AgentToken[] = [SUMMARISER];
+    api.listAgentTokens = vi.fn(async () => [...tokens]);
+    api.revokeAgentToken = vi.fn(async () => {
+      throw new ShareApiError(404, "token-not-found");
+    });
+    render(<SharePanel api={api} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    const agents = await screen.findByRole("region", { name: "Agents" });
+    const revoke = await within(agents).findByRole("button", { name: "Revoke Summariser" });
+    // Another owner session revoked the token first.
+    tokens = [];
+    fireEvent.click(revoke);
+    expect(await within(agents).findByText("No agent has a token for this canvas.")).toBeTruthy();
+    expect(within(agents).getByRole("alert").textContent).not.toBe("");
+    expect(api.listAgentTokens).toHaveBeenCalledTimes(2);
+  });
+});
