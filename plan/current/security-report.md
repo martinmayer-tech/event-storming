@@ -9,7 +9,7 @@ summary: "Security review of the stopped session status."
 | Finding | Location | Severity | Mitigation |
 |---------|----------|----------|------------|
 | Before the fix, a stopped canvas showed "Connected" | `src/canvas-web/src/session.ts:407` | Low | Mitigated. The status line reads "Not syncing". |
-| Edit controls stay active on a stopped canvas | `src/canvas-web/src/CanvasPage.tsx` | Low | Not mitigated. Edits stay local and never reach the server. The status line names the stop. |
+| Edit controls stay active on a stopped canvas | `src/canvas-web/src/CanvasPage.tsx` | Low | Not mitigated. Edits stay local and never reach the server. Roadmap row 0000052 covers it. |
 
 ## Areas checked
 

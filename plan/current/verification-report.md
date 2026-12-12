@@ -24,4 +24,4 @@ summary: "What the agent ran to verify each acceptance criterion, and what it ob
 
 ## Observation outside the criteria
 
-- On a stopped canvas, **Add sticky** and the other edit controls stay active. Their edits never sync. The next review weighs a row for it.
+- On a stopped canvas, **Add sticky** and the other edit controls stay active. Their edits never sync. Roadmap row 0000052 covers it.
