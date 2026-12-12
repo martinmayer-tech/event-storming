@@ -42,7 +42,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 28 | 0000031-tutorial-reload-events | Tutorial actions survive a reload | The actions done in the current step stay with the saved progress, so a reload never asks the learner to repeat them. | shipped | [#32](https://github.com/martinmayer-tech/event-storming/pull/32) |
 | 29 | 0000032-tutorial-progress-sync | Tutorial progress across browsers | The sync server keeps each person's tutorial progress per canvas, so it follows them to any browser. | shipped | [#33](https://github.com/martinmayer-tech/event-storming/pull/33) |
 | 30 | 0000033-turn-production | Production voice relay | coturn takes its secret, TLS certificate, and public address from deployment settings, so a shared deployment runs voice safely. | shipped | [#34](https://github.com/martinmayer-tech/event-storming/pull/34) |
-| 31 | 0000034-mcp-start-timing-flake | MCP start test timing | The MCP start test measures the start path the 2 s criterion names, so a cold transform no longer fails CI. | planned | |
+| 31 | 0000034-mcp-start-timing-flake | MCP start test timing | The MCP start test measures the start path the 2 s criterion names, so a cold transform no longer fails CI. | active | |
 | 32 | 0000035-tutorial-progress-rate-limit | Tutorial progress rate limit | The progress route answers 429 past a per-person rate, so one member cannot flood the database. | planned | |
 | 33 | 0000036-tutorial-progress-snapshot-size | Progress on large canvases | The progress record stays under the body cap on canvases of 10,000 stickies, so progress syncs on any board. | planned | |
 | 34 | 0000037-mcp-request-timeout | MCP request timeout | Each MCP call to the sync server ends within a set time, so a stalled server never blocks an agent tool call. | planned | |
@@ -125,3 +125,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T02:05:04Z: 0000033-turn-production set to active (first planned row).
 - 2026-12-12T02:38:11Z: 0000033-turn-production set to shipped (PR 34 squashed into main).
 - 2026-12-12T02:47:28Z: 0000034 to 0000042 added as planned at orders 31 to 39 (the human set the sixth goal, ADR-0047).
+- 2026-12-12T02:47:45Z: 0000034-mcp-start-timing-flake set to active (first planned row).
