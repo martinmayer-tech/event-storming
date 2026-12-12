@@ -145,3 +145,64 @@ describe("0000023 REQ-001 token source (ADR-0034)", () => {
     );
   });
 });
+
+describe("0000058 REQ-001 renewal result (ADR-0074)", () => {
+  type Reply = { status: number; body: object } | "throw";
+
+  /** A source whose token replies may throw, as a fetch does when the provider is unreachable. */
+  function resultSource(replies: Reply[]) {
+    const logs: LogEvent[] = [];
+    const fetchStub = (async (input: string | URL) => {
+      const url = String(input);
+      if (url === `${ISSUER}/.well-known/openid-configuration`) {
+        return new Response(JSON.stringify({ issuer: ISSUER, token_endpoint: TOKEN_ENDPOINT }), { status: 200 });
+      }
+      const reply = replies.shift() ?? "throw";
+      if (reply === "throw") throw new TypeError("fetch failed");
+      return new Response(JSON.stringify(reply.body), { status: reply.status });
+    }) as typeof fetch;
+    const tokens = createRefreshingTokenSource({
+      token: jwt(1000 + 600),
+      issuer: ISSUER,
+      clientId: "e2e-cli",
+      refreshToken: "refresh-1",
+      canvas: "team-board",
+      log: (event) => logs.push(event),
+      fetch: fetchStub,
+      now: () => 1_000_000,
+    });
+    return { tokens, logs };
+  }
+
+  it("AC-1: a 400 invalid_grant reads refused and logs refused true", async () => {
+    const { tokens, logs } = resultSource([{ status: 400, body: { error: "invalid_grant" } }]);
+    expect(await tokens.renewResult()).toBe("refused");
+    expect(logs).toContainEqual(expect.objectContaining({ event: "token-renewal-failed", status: 400, refused: true }));
+  });
+
+  it("AC-1: a 401 reads refused", async () => {
+    const { tokens } = resultSource([{ status: 401, body: { error: "invalid_client" } }]);
+    expect(await tokens.renewResult()).toBe("refused");
+  });
+
+  it("AC-2: a fetch that throws reads unreachable, and a later success reads renewed", async () => {
+    const { tokens, logs } = resultSource([
+      "throw",
+      { status: 200, body: { access_token: jwt(1000 + 900, "b"), expires_in: 300 } },
+    ]);
+    expect(await tokens.renewResult()).toBe("unreachable");
+    expect(logs).toContainEqual(expect.objectContaining({ event: "token-renewal-failed", status: 0, refused: false }));
+    expect(await tokens.renewResult()).toBe("renewed");
+    expect(await tokens.renew()).toBe(false);
+  });
+
+  it("AC-2: a 503 reads unreachable, and renew() still resolves false", async () => {
+    const { tokens } = resultSource([{ status: 503, body: {} }, { status: 503, body: {} }]);
+    expect(await tokens.renewResult()).toBe("unreachable");
+    expect(await tokens.renew()).toBe(false);
+  });
+
+  it("AC-2: a static source reads refused, so the feed never waits on it", async () => {
+    expect(await staticTokenSource("agent-token").renewResult()).toBe("refused");
+  });
+});

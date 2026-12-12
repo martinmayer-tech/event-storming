@@ -5,6 +5,12 @@ export const RENEW_BEFORE_MS = 60_000;
 /** A provider call that takes longer fails. */
 const PROVIDER_TIMEOUT_MS = 10_000;
 
+/**
+ * The outcome of one renewal (ADR-0074). `refused` means the provider answered the grant with 400 or 401,
+ * so only a new refresh token helps. `unreachable` means it did not answer the grant, so a later try may pass.
+ */
+export type RenewResult = "renewed" | "refused" | "unreachable";
+
 /** Hands out the access token. A refreshing source renews it before expiry and on demand. */
 export interface TokenSource {
   /** True when the source can renew the token. */
@@ -13,11 +19,13 @@ export interface TokenSource {
   current: () => Promise<string>;
   /** Renews now. Resolves true on success. Parallel calls share one request. */
   renew: () => Promise<boolean>;
+  /** Renews now and tells why a renewal failed. Shares its request with `renew`. */
+  renewResult: () => Promise<RenewResult>;
 }
 
 /** A source for an agent token or a token with no renewal settings. */
 export function staticTokenSource(token: string): TokenSource {
-  return { renewable: false, current: async () => token, renew: async () => false };
+  return { renewable: false, current: async () => token, renew: async () => false, renewResult: async () => "refused" };
 }
 
 export interface RefreshingTokenSourceOptions {
@@ -55,7 +63,7 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
   let refreshToken = options.refreshToken;
   let expiresAt = jwtExpiry(token);
   let tokenEndpoint: string | undefined;
-  let pending: Promise<boolean> | undefined;
+  let pending: Promise<RenewResult> | undefined;
 
   async function post(url: string, body?: URLSearchParams): Promise<Response> {
     return send(url, {
@@ -75,7 +83,7 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
     return tokenEndpoint;
   }
 
-  async function renewOnce(): Promise<boolean> {
+  async function renewOnce(): Promise<RenewResult> {
     let status = 0;
     try {
       const response = await post(
@@ -89,15 +97,17 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
       if (typeof body.refresh_token === "string") refreshToken = body.refresh_token;
       expiresAt = typeof body.expires_in === "number" ? now() + body.expires_in * 1000 : jwtExpiry(token);
       log({ event: "token-renewed", canvas });
-      return true;
+      return "renewed";
     } catch {
+      // A 400 or 401 answers the grant itself. Any other failure leaves the refresh token untested.
+      const refused = status === 400 || status === 401;
       // The log names the status only. A provider body can echo the refresh token.
-      log({ event: "token-renewal-failed", canvas, status });
-      return false;
+      log({ event: "token-renewal-failed", canvas, status, refused });
+      return refused ? "refused" : "unreachable";
     }
   }
 
-  function renew(): Promise<boolean> {
+  function renewResult(): Promise<RenewResult> {
     pending ??= renewOnce().finally(() => {
       pending = undefined;
     });
@@ -107,9 +117,10 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
   return {
     renewable: true,
     async current() {
-      if (expiresAt !== undefined && expiresAt - now() <= RENEW_BEFORE_MS) await renew();
+      if (expiresAt !== undefined && expiresAt - now() <= RENEW_BEFORE_MS) await renewResult();
       return token;
     },
-    renew,
+    renew: async () => (await renewResult()) === "renewed",
+    renewResult,
   };
 }
