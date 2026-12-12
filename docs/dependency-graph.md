@@ -33,10 +33,10 @@ flowchart LR
 | `canvas-web` | `board-model` | import | Calls the sticky operations, `isStickyKind`, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, the text, note, and chat limits (ADR-0053), and the sticky and phase types. |
 | `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas. Calls the sharing, agent token, history, chat, ICE, and tutorial progress routes, and reads pushes. Retries a progress 429 (ADR-0049). |
 | `canvas-web` | Other browsers | network | WebRTC voice. The tutorial reads the link stats (ADR-0043). |
-| `canvas-web` | Keycloak | network | Signs the user in with PKCE through `oidc-client-ts` |
+| `canvas-web` | Keycloak | network | Signs the user in with the PKCE code flow through `oidc-client-ts` |
 | `sync-server` | Keycloak | network | Fetches the token-checking key set (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page, and takes Node test tokens from the `e2e-cli` client |
-| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. The REST routes call the body parsers, the sticky operations, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls the chat checks (ADR-0054). |
+| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. The REST routes call the body parsers, the sticky operations, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls its checks (ADR-0035). |
 | `e2e` | Compose files | file | Reads `docker-compose.yml` and the coturn override (ADR-0046) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Stores each canvas and applies migrations at start-up (ADR-0011, ADR-0052) |

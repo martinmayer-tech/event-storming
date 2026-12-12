@@ -140,7 +140,7 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 | REQ-001 (0000019) | integration | A sticky with 500 text and 500 note characters, each escaped as `\uXXXX`, posts with 201 and patches with 200. A sticky body of 8,193 bytes gets `body-too-large`. A token body of 4,097 bytes also gets `body-too-large`. |
 | REQ-001 AC-1 (0000038) | unit | A failed progress `get` or `put`, or a failed history `page`, logs one `storage-error` line with the pg code and throws the same error |
 | REQ-001 AC-2 (0000038) | unit | That line holds only `event`, `canvasId`, and `code`, and never the subject, the record, or the message |
-| REQ-001 (0000040) | unit | One sweep drops 1,000 expired canvases and keeps a live one. Idle senders leave, and the send limit holds. A cursor from a dropped canvas finds the next message (ADR-0054). |
+| REQ-001 (0000040) | unit | One sweep drops 1,000 expired canvases and keeps a live one. Idle senders leave memory, and the send limit holds. A cursor from a dropped canvas finds the next message (ADR-0054). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

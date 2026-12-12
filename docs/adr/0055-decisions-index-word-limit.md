@@ -13,7 +13,7 @@ version: "0.18.2"
 
 ## Context
 
-`docs/decisions-index.md` lists every ADR, one row each. Its manifest capped it at 400 words. Runs 0000038 and 0000039 trimmed the status key to fit new rows. With ADR-0054 the index reached 405 words, and the status key has no more words to give.
+`docs/decisions-index.md` lists every ADR, one row each. Its manifest capped it at 400 words. Runs 0000038 and 0000039 trimmed the status key to fit new rows. With ADR-0054 the index reached 405 words, and the status key has no words left to cut.
 
 ## Decision
 
@@ -34,7 +34,7 @@ version: "0.18.2"
 - About 80 more ADRs fit before the limit binds again.
 
 **Negative:**
-- The limit grows with the list, so it checks prose creep less tightly.
+- A higher limit checks prose creep less tightly.
 
 ## Related ADRs
 
