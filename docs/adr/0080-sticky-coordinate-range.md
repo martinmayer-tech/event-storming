@@ -19,8 +19,9 @@ The view clamps each pan offset to 1e9 screen pixels (0000003). At scale 4 it ca
 
 - board-model exports `MAX_COORDINATE`, 1e8. At the largest scale, that stays inside the pan reach with room for the screen.
 - `addSticky`, `updateSticky`, the REST body parsers, and `parseCanvasJson` refuse a coordinate past it.
-- The stored-document check keeps finite only. A canvas that already holds a far sticky keeps syncing, and any edit to it still passes.
-- The page clamps a drag or nudge into the range. The MCP schema states the range.
+- The stored-document check still accepts any finite value. A canvas that already holds a far sticky keeps syncing, and an edit that keeps its coordinates still passes.
+- The page clamps a drag or Move-mode nudge into the range. The edit form turns **Save** off for a far X or Y.
+- The MCP schema states the range.
 - This bounds inputs only, with no change to stored data.
 
 ## Alternatives Considered

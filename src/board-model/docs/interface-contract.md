@@ -101,7 +101,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 - `checkRoots` refuses a root other than `stickies` and `canvas` with the reason `root {name} is not allowed`.
 - `checkCanvasRoot` refuses with `canvas root is not a map`, `canvas key {name} is not allowed`, or `phase is not one of PHASES`.
 - `checkChangedStickies` reads only the keys it gets, so old stored data that breaks a rule still loads.
-- The check keeps finite `x` and `y` with no range, so a canvas that already holds a far sticky keeps syncing (ADR-0080).
+- The check accepts any finite `x` and `y`, so a canvas that already holds a far sticky keeps syncing (ADR-0080).
 - A sticky map needs every field in its first update. A writer that adds one field per transaction fails. `addSticky` writes the whole map in one transaction.
 
 ## addSticky
