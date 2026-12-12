@@ -123,4 +123,27 @@ describe("0000032 REQ-002 tutorial progress routes (ADR-0045)", () => {
   it("AC-2: a missing canvas answers 404", async () => {
     await expectError(await call("GET", progressPath(fresh("progress-none"))), 404, "canvas-not-found");
   });
+
+  it("0000035 REQ-001 AC-1: the 21st write in 10 s gets 429 rate-limited and stores nothing", async () => {
+    const canvasId = await canvasWithViewer("progress-limit");
+    for (let n = 1; n <= 20; n += 1) {
+      const put = await call("PUT", progressPath(canvasId), { body: { ...RECORD, stepId: `step-${n}` } });
+      expect(put.status).toBe(204);
+    }
+    await expectError(await call("PUT", progressPath(canvasId), { body: { ...RECORD, stepId: "step-21" } }), 429, "rate-limited");
+    expect(await (await call("GET", progressPath(canvasId))).json()).toEqual({ ...RECORD, stepId: "step-20" });
+  });
+
+  it("0000035 REQ-001 AC-2: the limit counts per person and canvas", async () => {
+    const canvasA = await canvasWithViewer("progress-limit-a");
+    const canvasB = await canvasWithViewer("progress-limit-b");
+    for (let n = 1; n <= 20; n += 1) {
+      expect((await call("PUT", progressPath(canvasA), { body: RECORD })).status).toBe(204);
+    }
+    expect((await call("PUT", progressPath(canvasA), { body: RECORD })).status).toBe(429);
+    expect((await call("PUT", progressPath(canvasB), { body: RECORD })).status).toBe(204);
+    expect((await call("PUT", progressPath(canvasA), { user: viewer, body: RECORD })).status).toBe(204);
+    // A refused write still reads back the stored record.
+    expect((await call("GET", progressPath(canvasA))).status).toBe(200);
+  });
 });

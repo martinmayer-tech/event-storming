@@ -38,6 +38,7 @@ import {
 import { InvalidTokenError } from "./auth";
 import type { ChatInput, ChatMessage, ChatStore } from "./chat";
 import { iceServersFor, type TurnConfig } from "./iceServers";
+import type { RateLimiter } from "./rateLimit";
 import {
   MAX_PROGRESS_BODY_BYTES,
   isProgressRecord,
@@ -171,6 +172,8 @@ export interface CanvasApiHandlerOptions {
   turn?: TurnConfig;
   /** Serves the tutorial progress routes (ADR-0045). */
   tutorialProgressStore?: TutorialProgressStore;
+  /** Limits progress writes per canvas and person (ADR-0049). */
+  progressLimiter?: RateLimiter;
   /** The clock for TURN credentials. Defaults to `Date.now`. */
   now?: () => number;
   log: Logger;
@@ -511,6 +514,10 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       case "putTutorialProgress": {
         if (context.kind !== "human") throw new ApiError(403, "forbidden");
         if (!options.tutorialProgressStore) throw new Error("tutorial progress store missing");
+        // The check runs before the body read, so a refused write costs no parse and no query (ADR-0049).
+        if (options.progressLimiter && !options.progressLimiter.take(`${canvasId}\n${context.subject}`)) {
+          throw new ApiError(429, "rate-limited");
+        }
         const record = await readProgressBody(request);
         // The subject comes from the verified token. No path or body names one.
         await options.tutorialProgressStore.put(canvasId, context.subject, record);
