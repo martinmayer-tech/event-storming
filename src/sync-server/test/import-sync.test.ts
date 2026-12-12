@@ -98,6 +98,8 @@ describe("req-004 import of a large file through the sync server", () => {
     try {
       await waitFor(() => offline.isSynced, "the first sync");
       offline.disconnect();
+      // connect() does nothing until the first socket has closed.
+      await waitFor(() => closes.length > 0, "the socket to close");
       expect(importCanvas(offline.document, data).added).toBe(3000);
       await offline.connect();
       await waitFor(() => offline.isSynced && offline.unsyncedChanges === 0, "the offline diff to sync");
