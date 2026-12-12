@@ -81,3 +81,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T15:55:46Z)
 - Done: U1 (code, inline, none, 2026-12-12T15:55:46Z)
 - Tests run: REQ-001: src/sync-server/test/history.test.ts, src/sync-server/test/history-store.test.ts (2026-12-12T15:55:46Z)
+- RED: U2 (2026-12-12T15:56:03Z)
+- Deviation: REQ-002 (U2) gains a depth limit of 32. A probe showed a deeply nested body overflowed JSON.stringify and the route answered 500. REQ-002 and ADR-0081 updated (2026-12-12T15:56:46Z)
+- GREEN: U2 (2026-12-12T15:56:46Z)
+- Done: U2 (code, inline, none, 2026-12-12T15:56:46Z)
+- Tests run: REQ-002: src/sync-server/test/tutorial-progress-api.test.ts, src/sync-server/test/tutorial-progress-store.test.ts, src/sync-server/test/storage-error.test.ts (2026-12-12T15:56:46Z)

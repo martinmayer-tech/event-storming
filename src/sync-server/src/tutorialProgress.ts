@@ -36,9 +36,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** True for a version 3 record with a bounded step id and at most three short event names. */
+/** A record nests far less deep than this. A deeper body would overflow the stack in a walk. */
+const MAX_DEPTH = 32;
+
+/**
+ * True when a string or object key in the value holds U+0000, which jsonb refuses (ADR-0081).
+ * Also true past MAX_DEPTH, so no walk overflows the stack.
+ */
+function unstorable(value: unknown, depth = 0): boolean {
+  if (typeof value === "string") return value.includes("\u0000");
+  if (typeof value !== "object" || value === null) return false;
+  if (depth >= MAX_DEPTH) return true;
+  if (Array.isArray(value)) return value.some((item) => unstorable(item, depth + 1));
+  return Object.entries(value).some(([key, item]) => key.includes("\u0000") || unstorable(item, depth + 1));
+}
+
+/** True for a version 3 record with a bounded step id, at most three short event names, and nothing jsonb refuses. */
 export function isProgressRecord(value: unknown): value is ProgressRecord {
-  if (!isRecord(value) || value.version !== PROGRESS_VERSION) return false;
+  if (!isRecord(value) || value.version !== PROGRESS_VERSION || unstorable(value)) return false;
   const { stepId, start, events, heard } = value;
   return (
     typeof stepId === "string" &&

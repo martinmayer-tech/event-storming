@@ -17,6 +17,7 @@ As an API client, a progress body that holds a NUL character gets 400 `invalid-b
 ## Functional Requirements
 - Component: sync-server (ADR-0081).
 - `isProgressRecord` returns false when any string or object key in the body holds U+0000.
+- `isProgressRecord` also returns false for a body nested 32 levels or more, so no walk overflows the stack.
 - `PUT /tutorial-progress` then answers 400 `invalid-body`, as for any other bad body.
 
 ## Acceptance Criteria
@@ -32,7 +33,7 @@ As an API client, a progress body that holds a NUL character gets 400 `invalid-b
 ## Input Validation
 
 - [ ] Input source: `PUT /api/v1/canvases/{canvasId}/tutorial-progress`
-- [ ] Allowed character pattern: JSON with no U+0000 in any string or key
+- [ ] Allowed character pattern: JSON with no U+0000 in any string or key, nested under 32 levels
 - [ ] maximum length: 262144 bytes, unchanged
 - [ ] Failure behaviour: 400 `invalid-body`
 - [ ] Logging policy: unchanged

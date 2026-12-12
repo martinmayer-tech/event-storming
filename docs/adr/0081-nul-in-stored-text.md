@@ -19,6 +19,7 @@ PostgreSQL text and jsonb refuse U+0000. The sticky text check bounds the length
 
 - `excerptOf` swaps each U+0000 for U+FFFD after the 80 code point cut.
 - `isProgressRecord` refuses a body with U+0000 in any string or key, so the route answers 400 `invalid-body`.
+- `isProgressRecord` also refuses a body nested 32 levels or more. Before, such a body overflowed the stack in `JSON.stringify` and the route answered 500.
 - A new PostgreSQL text column that takes client text follows the same rule: swap or refuse U+0000 before the write.
 
 ## Alternatives Considered
