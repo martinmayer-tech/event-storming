@@ -394,7 +394,7 @@ The `./testing` export points at `test/tokens.ts`. Its `createTestKeys()` makes 
 
 Port 0 asks the system for a free port. `url` reads `ws://127.0.0.1:{port}`. `stop()` destroys the server.
 
-With `databaseUrl`, `createSyncServer` runs the migrations, then listens. It rejects when the database refuses. The server stores a canvas 500 ms after its last change and when the last client leaves. A store comes at most 2,000 ms after the first unsaved change. `stop()` stores every loaded canvas, then closes the connection pool. Without `databaseUrl`, canvases, access data, agent tokens, and history stay in memory until a restart. A memory document store keeps each canvas state with the same store timing, so a canvas survives its unload (ADR-0103).
+With `databaseUrl`, `createSyncServer` runs the migrations, then listens. It rejects when the database refuses. The server stores a canvas 500 ms after its last change and when the last client leaves. A store comes at most 2,000 ms after the first unsaved change. `stop()` stores every loaded canvas, then closes the connection pool. Without `databaseUrl`, canvases, access data, agent tokens, and history stay in memory until a restart. A memory document store keeps each canvas state, so a canvas survives its unload (ADR-0103). The memory store follows the PostgreSQL store timing.
 
 ## Process
 

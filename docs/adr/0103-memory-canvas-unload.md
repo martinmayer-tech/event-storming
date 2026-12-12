@@ -18,7 +18,7 @@ With `SYNC_STORAGE=memory`, Hocuspocus had no store. A canvas lost its stickies 
 ## Decision
 
 - Without `databaseUrl`, a memory document store gives Hocuspocus the load and store hooks.
-- It keeps the full Yjs state per canvas until a restart.
+- The store keeps the full Yjs state per canvas until a restart.
 - Both modes use the same store timing and the same `canvas-loaded` and `canvas-stored` logs.
 
 ## Alternatives Considered

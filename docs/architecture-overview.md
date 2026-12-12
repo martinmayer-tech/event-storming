@@ -36,7 +36,7 @@ flowchart LR
     B1 <-->|WebRTC audio| B2
 ```
 
-- The sync server relays updates and stores the canvas within 2 s of a change (ADR-0011, ADR-0103).
+- The sync server relays updates and stores each canvas within 2 s of a change (ADR-0011, ADR-0103).
 - Agents call REST, read JSON event streams, or join through Yjs (ADR-0021, ADR-0102).
 - Each canvas's MCP host runs `agent-mcp`, which calls REST and renews tokens (ADR-0022, ADR-0034, ADR-0048, ADR-0051, ADR-0074).
 - The sync server checks updates against the schema (ADR-0020).
