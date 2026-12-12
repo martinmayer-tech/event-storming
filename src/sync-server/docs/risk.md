@@ -13,7 +13,7 @@ version: "0.7.0"
 
 | ID | Description | Likelihood | Impact | Mitigation |
 |----|-------------|------------|--------|------------|
-| R-004 | Large or malformed messages exhaust server memory | low | medium | 1 MiB message cap and canvas id checks |
+| R-004 | Large or malformed messages exhaust server memory | low | medium | A 16 MiB Yjs message cap (ADR-0087), a 1 MiB event stream cap, and canvas id checks |
 | SS-R1 | A crash, not a graceful stop, loses up to 2 s of edits on the server | low | low | Clients keep their state and resend it on reconnect. A graceful stop stores every canvas (ADR-0011). |
 | SS-R2 | Closed. The server checks every update against the canvas schema (ADR-0020). | none | none | The update check on a shadow document |
 | SS-R3 | The hook workarounds Q-1, Q-2, Q-7, Q-8, Q-17, and Q-23 in `quirks.md` depend on Hocuspocus internals | low | medium | The lockfile pins Hocuspocus. Integration tests cover each path. |

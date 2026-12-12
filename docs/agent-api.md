@@ -457,7 +457,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Token and other request bodies | 4,096 bytes |
 | Import body | 5 MiB |
 | Event stream client message | 1 MiB |
-| Yjs message | 1 MiB |
+| Yjs message | 16 MiB (ADR-0087) |
 | Sticky text | 500 characters |
 | Technology note | 500 characters |
 | Concurrent collaborators per canvas | No cap. The tests cover 20, people and agents together. |
