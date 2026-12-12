@@ -1,7 +1,7 @@
 ---
 title: "ADR 0099: Email lowercase length"
 summary: "The server checks an email's 254-character limit after lower-casing it."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.13"
 ---

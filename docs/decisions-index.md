@@ -104,7 +104,7 @@
 | [ADR-0096](adr/0096-chat-restart-catch-up.md) | Chat restart catch-up | accepted |
 | [ADR-0097](adr/0097-sticky-text-length-unit.md) | Sticky text length unit | accepted |
 | [ADR-0098](adr/0098-chat-body-cap.md) | Chat body cap | accepted |
-| [ADR-0099](adr/0099-email-lowercase-length.md) | Email lowercase length | proposed |
+| [ADR-0099](adr/0099-email-lowercase-length.md) | Email lowercase length | accepted |
 
 ## Status key
 
