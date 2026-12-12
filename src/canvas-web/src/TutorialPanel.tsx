@@ -7,7 +7,7 @@ import {
   type CanvasSnapshot,
   type TutorialEvent,
 } from "./tutorial";
-import type { TutorialProgress, TutorialProgressStore } from "./tutorialProgress";
+import { distinctEvents, type TutorialProgress, type TutorialProgressStore } from "./tutorialProgress";
 import { usePanelFocus } from "./usePanelFocus";
 
 type TutorialPanelProps = {
@@ -45,7 +45,7 @@ export function TutorialPanel({
   const [open, setOpen] = useState(false);
   const focus = usePanelFocus(open, () => setOpen(false));
   const [state, setState] = useState<TutorialProgress>(
-    () => progress?.load() ?? { stepId: TUTORIAL_STEPS[0]!.id, start: snapshotCanvas(doc) },
+    () => progress?.load() ?? { stepId: TUTORIAL_STEPS[0]!.id, start: snapshotCanvas(doc), events: [], heard: false },
   );
   const [current, setCurrent] = useState<CanvasSnapshot>(() => snapshotCanvas(doc));
   // Events stay in page memory, so a step counts only those after it began (ADR-0040).
@@ -72,11 +72,24 @@ export function TutorialPanel({
   );
   const step = TUTORIAL_STEPS[stepIndex]!;
   const checked = step.check !== undefined;
+  // The saved actions plus the page events since the step began, so a reload keeps a finished step (ADR-0044).
+  const stepEvents = distinctEvents([...state.events, ...events.slice(eventStart)]);
+  const heardNow = heard || state.heard;
   const complete = isStepComplete(step, current, state.start, {
     people,
-    events: events.slice(eventStart),
-    heard,
+    events: stepEvents,
+    heard: heardNow,
   });
+
+  // Names and heard only grow within a step, so a longer list or a new heard state is a change to save.
+  useEffect(() => {
+    if (stepEvents.length === state.events.length && heardNow === state.heard) {
+      return;
+    }
+    const next = { ...state, events: stepEvents, heard: heardNow };
+    setState(next);
+    progress?.save(next);
+  }, [stepEvents, heardNow, state, progress]);
 
   useEffect(() => {
     if (complete && announcedStep.current !== stepIndex) {
@@ -94,7 +107,7 @@ export function TutorialPanel({
 
   function goTo(index: number): void {
     const target = TUTORIAL_STEPS[Math.min(Math.max(index, 0), LAST_STEP)]!;
-    const next = { stepId: target.id, start: snapshotCanvas(doc) };
+    const next = { stepId: target.id, start: snapshotCanvas(doc), events: [], heard: heardNow };
     announcedStep.current = null;
     focusTitle.current = true;
     setState(next);

@@ -57,7 +57,7 @@ flowchart LR
 
 | Cause | Test | Unit |
 |-------|------|------|
-| Public interface change: `TutorialProgress` gains `events` and `heard` | `src/canvas-web/test/tutorial-progress.test.ts:44` builds `PROGRESS`. `:120` to `:150` compare loaded values. `src/canvas-web/test/tutorial-panel.test.tsx:166`, `:192`, `:205`, `:216`, `:262`, and `:277` build progress literals. | U1, U2 |
+| Public interface change: `TutorialProgress` gains `events` and `heard` | `src/canvas-web/test/tutorial-progress.test.ts:44` builds `PROGRESS`. `:120` to `:150` compare loaded values. `src/canvas-web/test/tutorial-panel.test.tsx:166`, `:192`, `:205`, `:216`, `:262`, and `:277` build progress literals. `src/canvas-web/test/history-panel.test.tsx:293` builds one too (found in P2). | U1, U2 |
 | Schema change: stored version 2 becomes version 3 | `src/canvas-web/test/tutorial-progress.test.ts:128` expects `version: 2` on save | U1 |
 | Output change: the history step survives a reload | `src/e2e/tests/tutorial.spec.ts` gains a reload check. `:111` already reloads in the 0000026 test, which stays valid. | U3 |
 | Output change: `docs/`, `README.md`, `product.yml` | none found in the test folders | U4 |
@@ -115,7 +115,7 @@ Each test goes RED before its code goes GREEN.
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | `src/canvas-web/src/tutorialProgress.ts`, `src/canvas-web/test/tutorial-progress.test.ts` | 1 | U2 reads the new record type | none |
-| U2 | U1 | `src/canvas-web/src/TutorialPanel.tsx`, `src/canvas-web/test/tutorial-panel.test.tsx` | 2 | Needs the U1 record type | none |
+| U2 | U1 | `src/canvas-web/src/TutorialPanel.tsx`, `src/canvas-web/test/tutorial-panel.test.tsx`, `src/canvas-web/test/history-panel.test.tsx` | 2 | Needs the U1 record type | none |
 | U3 | U2 | `src/e2e/tests/tutorial.spec.ts` | 3 | none | port:1234, port:5173, port:8080 |
 | U4 | U2 | `README.md`, `docs/decisions-index.md`, `src/canvas-web/component.yml`, `src/canvas-web/docs/interface-contract.md`, `src/canvas-web/docs/test-coverage.md`, `src/canvas-web/docs/data-contract.md`, `src/e2e/component.yml`, `src/e2e/docs/test-coverage.md` (living docs unit) | 3 | none | none |
 
