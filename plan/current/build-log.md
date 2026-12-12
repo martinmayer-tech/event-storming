@@ -78,3 +78,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-12T21:43:33Z)
 - Rework: REQ-001 (U1): the test assumed both pan limits pass the chat limit, but only one side does (2026-12-12T21:44:05Z)
+- GREEN: U1 (2026-12-12T21:44:25Z)
+- Done: U1 (code, inline, none, 2026-12-12T21:44:25Z)
+- Tests run: REQ-001: src/canvas-web/test/viewport.test.ts (2026-12-12T21:44:25Z)
+- RED: U2 (2026-12-12T21:44:25Z)
+- GREEN: U2 (2026-12-12T21:45:35Z)
+- Done: U2 (content, inline, none, 2026-12-12T21:45:35Z)
