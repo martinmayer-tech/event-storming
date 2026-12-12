@@ -102,10 +102,12 @@ export function StickyEditForm({ sticky, phaseKinds, onSave, onCancel }: StickyE
         maxLength={MAX_STICKY_NOTE_LENGTH}
         onChange={(event) => setNote(event.target.value)}
       />
+      {/* A drag or an agent can set a fraction, so the browser must not snap to whole steps (ADR-0091). */}
       <label htmlFor={`${id}-x`}>X</label>
       <input
         id={`${id}-x`}
         type="number"
+        step="any"
         min={Math.min(-MAX_COORDINATE, opened.x)}
         max={Math.max(MAX_COORDINATE, opened.x)}
         value={x}
@@ -115,6 +117,7 @@ export function StickyEditForm({ sticky, phaseKinds, onSave, onCancel }: StickyE
       <input
         id={`${id}-y`}
         type="number"
+        step="any"
         min={Math.min(-MAX_COORDINATE, opened.y)}
         max={Math.max(MAX_COORDINATE, opened.y)}
         value={y}
