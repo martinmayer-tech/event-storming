@@ -104,15 +104,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T14:39:10Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T14:41:25Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `135` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: 1 subagent, 4 edits in 4 docs, 1 cycle, prose-check exit 0 (2026-12-12T14:41:02Z)
 - Verify: live memory sync server. New code stored the lower-case id, skipped the re-import, and get, patch, and delete passed. Old code stored the upper-case id, imported a duplicate, and left the upper-case sticky. (2026-12-12T14:41:02Z)
 - Playwright: 40 passed (2026-12-12T14:41:25Z)
+- Complete: P3 (2026-12-12T14:41:25Z)
