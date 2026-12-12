@@ -58,7 +58,7 @@ version: "0.18.6"
 | Integration | 248 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 15 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
+The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 16 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -146,8 +146,8 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 | REQ-001 (0000049) | integration | `test/events.test.ts`: the expiry test signs 900 ms into a clock second with a 2 s token. It checks the token has over 900 ms of life, then expects the 4401 close (ADR-0065). |
 | REQ-002 (0000061) | integration | `test/canvas-api.test.ts`: a sticky stored under an upper-case key answers get, patch, and delete by its id in either case. The get answer carries the stored key (ADR-0077). |
 | REQ-001 (0000064) | integration | `test/canvas-api.test.ts`: a post at the edge answers 201. A post or patch past 1e8 gets `invalid-sticky`, and a far import gets `invalid-canvas-file` (ADR-0080). |
-| REQ-001 (0000065) | unit, integration | `test/history.test.ts`: `excerptOf` swaps each U+0000 for U+FFFD within 80 code points. `test/history-store.test.ts`: the PostgreSQL store appends and merges such an excerpt (ADR-0081). |
-| REQ-002 (0000065) | integration | `test/tutorial-progress-api.test.ts`: a progress body with U+0000 in a string or key, or nested past 32 levels, gets `invalid-body` and stores nothing (ADR-0081). |
+| REQ-001 (0000065) | unit, integration | `test/history.test.ts`: `excerptOf` cuts at 80 code points, then swaps each U+0000 for U+FFFD. `test/history-store.test.ts`: the PostgreSQL store appends and merges such an excerpt (ADR-0081). |
+| REQ-002 (0000065) | integration | `test/tutorial-progress-api.test.ts`: a progress body with U+0000 in a string or key, or nested 32 levels or more, gets `invalid-body` and stores nothing (ADR-0081). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps
