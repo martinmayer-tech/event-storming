@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.14"
+version: "0.18.15"
 ---
 # Interface Contract - Sync Server
 
@@ -196,7 +196,7 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 - The token comes from the `Authorization: Bearer` header, or else from `?token=`. A token over 8,192 characters fails.
 - The server checks the origin, the canvas id, the token, the canvas, and then the role. A refusal answers a plain HTTP status with `{"error": code}`: 400 `invalid-body`, 401 `invalid-token`, 403 `origin` or `forbidden`, 404 `canvas-not-found`, or 500 `server-error`.
 - The first message is `{"type": "snapshot", "stickies": [...]}`. Later messages are `sticky.added`, `sticky.updated` with the edited fields under `changes`, and `sticky.deleted`. Each carries `stickyId` and `actor: {kind, id}`.
-- The snapshot and `sticky.added` carry a sticky `note` when it has one. `changes` names `text`, `kind`, `note`, `x`, and `y`. A cleared note reads as `""`.
+- The snapshot and `sticky.added` carry a sticky `note` only when it is not empty, as `GET /stickies` does (ADR-0102). `changes` names `text`, `kind`, `note`, `x`, and `y`. A cleared note reads as `""`.
 - A phase change sends no message. A reader calls `GET /phase` instead.
 - One direct connection per canvas keeps the canvas loaded for its streams. An `observeDeep` listener on the sticky map feeds every stream.
 - The stream answers `{"type": "ping"}` with `{"type": "pong"}` and ignores every other client message. `ws` answers protocol pings.
