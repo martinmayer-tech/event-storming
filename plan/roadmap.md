@@ -77,7 +77,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 63 | 0000066-far-sticky-export | Far sticky export | An export of a canvas with an older far sticky imports again in full. | shipped | [#68](https://github.com/martinmayer-tech/event-storming/pull/68) |
 | 64 | 0000067-nudge-clamped-position | Nudge clamped position | A keyboard nudge announces the written position and never moves a sticky against the key. | shipped | [#69](https://github.com/martinmayer-tech/event-storming/pull/69) |
 | 65 | 0000068-reinvite-keeps-streams | Re-invite keeps streams | A re-invite with the same role closes nothing, and a role change does not end an agent's change feed. | shipped | [#70](https://github.com/martinmayer-tech/event-storming/pull/70) |
-| 66 | 0000069-owner-email-refresh | Owner email refresh | A member row takes the verified email, so the owner's own address returns 409. | active | - |
+| 66 | 0000069-owner-email-refresh | Owner email refresh | A member row takes the verified email, so the owner's own address returns 409. | shipped | [#71](https://github.com/martinmayer-tech/event-storming/pull/71) |
 | 67 | 0000070-blank-agent-name | Blank agent name | The server refuses an agent name made only of spaces, so every panel shows one name. | planned | - |
 
 ## Change log
@@ -248,3 +248,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T16:45:15Z: 0000068-reinvite-keeps-streams set to active (first planned row).
 - 2026-12-12T17:03:54Z: 0000068-reinvite-keeps-streams set to shipped (PR 70 squashed into main).
 - 2026-12-12T17:04:02Z: 0000069-owner-email-refresh set to active (first planned row).
+- 2026-12-12T17:20:58Z: 0000069-owner-email-refresh set to shipped (PR 71 squashed into main).

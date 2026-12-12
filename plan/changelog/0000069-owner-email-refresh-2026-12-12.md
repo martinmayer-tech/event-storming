@@ -2,7 +2,7 @@
 
 **Feature:** Owner email refresh
 **Version:** 0.24.24 (sync-server 0.18.8)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#71](https://github.com/martinmayer-tech/event-storming/pull/71). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
