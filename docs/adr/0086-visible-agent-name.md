@@ -13,11 +13,11 @@ version: "0.18.9"
 
 ## Context
 
-`NAME_PATTERN` refused control characters only. A name of spaces or zero-width characters issued a token. Presence and chat then showed a blank name. History trims a blank name and shows the ADR-0023 fallback, so the panels disagreed.
+`NAME_PATTERN` refused control characters only. The server issued a token for a name of only spaces or zero-width characters. Presence and chat then showed a blank name. History treats a name of only whitespace as absent and shows the ADR-0023 fallback, so the panels disagreed.
 
 ## Decision
 
-- `checkInput` refuses a name with no visible character, with `invalid-input` and so 400 `invalid-body`.
+- `checkInput` refuses a name with no visible character. The store answers `invalid-input`, and the route answers 400 `invalid-body`.
 - Whitespace, separators, format characters, and combining marks do not count as visible.
 - The Hangul fillers U+115F, U+1160, U+3164, and U+FFA0 and the blank Braille pattern U+2800 do not count either.
 - The server keeps the name as sent. It trims nothing.

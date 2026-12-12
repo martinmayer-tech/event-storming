@@ -1024,7 +1024,7 @@ components:
           type: string
           description: A short machine-readable reason, such as `invalid-token` or `not-owner`.
     AgentTokenName:
-      description: 1 to 64 printable Unicode characters, with no control characters. At least one is visible, not a space, separator, format character, or combining mark (ADR-0086).
+      description: 1 to 64 Unicode characters, with no control characters. At least one is visible. Whitespace, separators, format characters, combining marks, Hangul fillers, and the blank Braille pattern do not count (ADR-0086).
       type: string
       minLength: 1
       maxLength: 64
