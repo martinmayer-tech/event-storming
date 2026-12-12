@@ -67,9 +67,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T21:24:56Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T21:30:30Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `334` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -84,3 +84,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-001 (U2): two ADR cites pushed docs/api-index.md to 402 words, so the agent dropped one and trimmed a word (2026-12-12T21:26:25Z)
 - GREEN: U2 (2026-12-12T21:27:12Z)
 - Done: U2 (content, inline, none, 2026-12-12T21:27:12Z)
+- Tests run: full suite: 1176 passed, 0 failed, 1 skipped (2026-12-12T21:30:30Z)
+- Complete: P2 (2026-12-12T21:30:30Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T21:30:30Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
