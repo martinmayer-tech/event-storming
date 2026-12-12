@@ -96,6 +96,7 @@
 | [ADR-0088](adr/0088-history-merge-target.md) | History merge target | accepted |
 | [ADR-0089](adr/0089-share-panel-refresh.md) | Share panel refresh after refusal | accepted |
 | [ADR-0090](adr/0090-mcp-chat-cursor.md) | MCP chat cursor type | accepted |
+| [ADR-0091](adr/0091-coordinate-input-step.md) | Coordinate input step | accepted |
 
 ## Status key
 
