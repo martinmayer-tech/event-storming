@@ -295,6 +295,8 @@ function factsOf(entry: unknown): StickyFacts | undefined {
 interface LatestEntry {
   id: string;
   at: number;
+  /** An update merges only into an add or an update (ADR-0088). */
+  action: HistoryAction;
 }
 
 /** A queued update that later updates of the same actor and sticky fold into (ADR-0028). */
@@ -366,16 +368,17 @@ export function createHistoryRecorder(options: HistoryRecorderOptions): HistoryR
       const key = keyOf(entry);
       try {
         const previous = latest.get(key);
-        if (entry.action === "update" && previous && decideAt.getTime() - previous.at < MERGE_WINDOW_MS) {
+        const mergeable = previous !== undefined && previous.action !== "delete";
+        if (entry.action === "update" && mergeable && decideAt.getTime() - previous.at < MERGE_WINDOW_MS) {
           const merged = await store.mergeLatest(entry.canvasId, previous.id, entry.at, entry.excerpt);
           if (merged) {
-            latest.set(key, { id: merged.id, at: entry.at.getTime() });
+            latest.set(key, { id: merged.id, at: entry.at.getTime(), action: previous.action });
             publish(entry.canvasId, merged);
             return;
           }
         }
         const saved = await store.append(entry);
-        latest.set(key, { id: saved.id, at: entry.at.getTime() });
+        latest.set(key, { id: saved.id, at: entry.at.getTime(), action: entry.action });
         publish(entry.canvasId, saved);
       } catch (error) {
         // The canvas id and code only. The message and the entry may hold text or a name.
