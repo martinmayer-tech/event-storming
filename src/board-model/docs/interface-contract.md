@@ -16,6 +16,8 @@ version: "0.10.0"
 |--------|------|----------|
 | `MAX_STICKY_TEXT_LENGTH` | constant | `500` |
 | `MAX_STICKY_NOTE_LENGTH` | constant | `500`, the longest technology note (ADR-0024) |
+| `MAX_COORDINATE` | constant | `1e8`, the largest absolute `x` or `y` of a new or moved sticky (ADR-0080) |
+| `isStickyCoordinate(value)` | function | True for a finite number within `MAX_COORDINATE` either way |
 | `STICKY_KINDS` | constant | The eight kind ids in legend order (ADR-0006) |
 | `DEFAULT_STICKY_KIND` | constant | `"domain-event"` |
 | `StickyKind` | type | One id from `STICKY_KINDS` |
@@ -52,8 +54,8 @@ version: "0.10.0"
 | `checkCanvasRoot(doc)` | function | Refuses a `canvas` root that is not a map, holds a key other than `phase`, or holds a phase outside `PHASES`. A document with no `canvas` root passes. |
 | `checkChangedStickies(doc, keys, roots?)` | function | Checks the roots, then the `canvas` root when the roots name it, then only the given sticky keys. A key the map no longer holds passes. Returns the first reason, or null. |
 | `StickyInputError` | class | Extends `Error`. Its `reason` names the broken rule. The sync server maps it to 400 `invalid-sticky`. |
-| `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, an optional `kind`, and an optional `note`, with no other key. Throws `StickyInputError`. |
-| `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, and `y`, with no other key. A `note` of "" clears the note. Throws `StickyInputError`. |
+| `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, an optional `kind`, and an optional `note`, with no other key. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
+| `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, and `y`, with no other key. A `note` of "" clears the note. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
 
 `STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. The display names, fills, and sizes live in `canvas-web` (ADR-0006).
 
@@ -75,6 +77,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 - A `text` over 500 characters throws `RangeError`.
 - A `note` over 500 characters throws `RangeError`.
 - An `x` or `y` that is not a finite number throws `RangeError`.
+- An `x` or `y` past `MAX_COORDINATE` either way throws `RangeError` (ADR-0080).
 - On error the function writes nothing.
 
 ## Schema check
@@ -98,6 +101,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 - `checkRoots` refuses a root other than `stickies` and `canvas` with the reason `root {name} is not allowed`.
 - `checkCanvasRoot` refuses with `canvas root is not a map`, `canvas key {name} is not allowed`, or `phase is not one of PHASES`.
 - `checkChangedStickies` reads only the keys it gets, so old stored data that breaks a rule still loads.
+- The check accepts any finite `x` and `y`, so a canvas that already holds a far sticky keeps syncing (ADR-0080).
 - A sticky map needs every field in its first update. A writer that adds one field per transaction fails. `addSticky` writes the whole map in one transaction.
 
 ## addSticky
@@ -160,7 +164,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 | Two stickies share an id, ignoring case | "duplicate sticky id" |
 | A sticky `kind` is not in `STICKY_KINDS` | "sticky N has an unknown kind" |
 | A sticky `text` is not a string of 500 characters or fewer | "sticky N has invalid text" |
-| A sticky `x` or `y` is not finite | "sticky N has invalid coordinates" |
+| A sticky `x` or `y` is not finite, or lies past `MAX_COORDINATE` (ADR-0080) | "sticky N has invalid coordinates" |
 | A sticky `createdAt` is not finite, or is below 0 | "sticky N has an invalid createdAt" |
 | A version 2 sticky `note` is present and not a string of 500 characters or fewer | "sticky N has an invalid note" |
 

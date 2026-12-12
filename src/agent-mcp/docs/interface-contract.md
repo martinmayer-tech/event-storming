@@ -62,7 +62,7 @@ Input schemas in `src/schemas.ts`:
 - `note` holds 0 to `MAX_STICKY_NOTE_LENGTH` (500) characters. The SDK refuses a longer note and never cuts it.
 - `phase` is one of `PHASES` from `board-model`.
 - `kind` is one of `STICKY_KINDS` from `board-model`.
-- `x` and `y` are finite numbers.
+- `x` and `y` are finite numbers from -100,000,000 to 100,000,000 (ADR-0080).
 - `after` is an integer of 0 or more. `waitMs` is an integer from 0 to 30,000.
 
 Input schemas in `src/tools/activity.ts` (ADR-0023):

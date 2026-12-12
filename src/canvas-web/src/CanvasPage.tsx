@@ -1,5 +1,6 @@
 import {
   DEFAULT_STICKY_KIND,
+  MAX_COORDINATE,
   MAX_STICKY_TEXT_LENGTH,
   PHASE_KINDS,
   addSticky,
@@ -132,6 +133,11 @@ function nextPosition(count: number): { x: number; y: number } {
     x: 40 + (count % 5) * 240,
     y: 40 + Math.floor(count / 5) * 200,
   };
+}
+
+/** Keeps a coordinate within MAX_COORDINATE either way. */
+function clampCoordinate(value: number): number {
+  return Math.min(MAX_COORDINATE, Math.max(-MAX_COORDINATE, value));
 }
 
 export function CanvasPage({
@@ -273,7 +279,8 @@ export function CanvasPage({
   }, [stickies]);
 
   function handleMove(id: string, position: Point): void {
-    updateSticky(session.doc, id, position);
+    // A drag or nudge stops at the edge of the range the view can centre (ADR-0080).
+    updateSticky(session.doc, id, { x: clampCoordinate(position.x), y: clampCoordinate(position.y) });
   }
 
   /** Nudges the sticky in move mode, or ends move mode on Enter or Escape. */

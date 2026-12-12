@@ -1,9 +1,11 @@
 import * as Y from "yjs";
 import {
   CANVAS_ROOT,
+  MAX_COORDINATE,
   MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
   isPhase,
+  isStickyCoordinate,
   isStickyKind,
   stickiesOf,
   type StickyInput,
@@ -55,6 +57,14 @@ function noteReason(note: unknown): string | null {
 
 function coordinateReason(name: "x" | "y", value: unknown): string | null {
   return isFiniteNumber(value) ? null : `${name} is not a finite number`;
+}
+
+/** The body parsers also bound the range. The document check above does not (ADR-0080). */
+function inputCoordinateReason(name: "x" | "y", value: unknown): string | null {
+  return (
+    coordinateReason(name, value) ??
+    (isStickyCoordinate(value) ? null : `${name} is outside ${MAX_COORDINATE} either way`)
+  );
 }
 
 /** The only fields a sticky map may hold (ADR-0003, ADR-0024). */
@@ -220,8 +230,8 @@ export function parseStickyInput(body: unknown): StickyInput {
   if ("kind" in fields) {
     fail(kindReason(kind));
   }
-  fail(coordinateReason("x", x));
-  fail(coordinateReason("y", y));
+  fail(inputCoordinateReason("x", x));
+  fail(inputCoordinateReason("y", y));
   const input: StickyInput = {
     text: text as string,
     x: x as number,
@@ -258,7 +268,7 @@ export function parseStickyPatch(body: unknown): StickyPatch {
   }
   for (const name of ["x", "y"] as const) {
     if (name in fields) {
-      fail(coordinateReason(name, fields[name]));
+      fail(inputCoordinateReason(name, fields[name]));
       patch[name] = fields[name] as number;
     }
   }

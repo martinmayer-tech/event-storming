@@ -445,6 +445,37 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       expect(logs.filter((e) => e.canvasId === canvasId && JSON.stringify(e).includes("a".repeat(50)))).toEqual([]);
     });
 
+    it("0000064 REQ-001 AC-2: a coordinate past 1e8 gets invalid-sticky or invalid-canvas-file (ADR-0080)", async () => {
+      const canvasId = fresh("range");
+      const client = await claim(canvasId);
+      const { token } = await issue(canvasId, "editor");
+      const edge = await call("POST", stickiesPath(canvasId), { token, body: { text: "edge", x: 1e8, y: -1e8 } });
+      expect(edge.status).toBe(201);
+      const sticky = (await edge.json()) as Sticky;
+      await waitFor(() => listStickies(client.document).length === 1);
+
+      await expectError(
+        await call("POST", stickiesPath(canvasId), { token, body: { text: "far", x: 0, y: -1e8 - 1 } }),
+        400,
+        "invalid-sticky",
+      );
+      await expectError(
+        await call("PATCH", stickyPath(canvasId, sticky.id), { token, body: { x: 1e9 } }),
+        400,
+        "invalid-sticky",
+      );
+      const exported = (await (await call("GET", `/api/v1/canvases/${canvasId}/export`, { token })).json()) as {
+        stickies: Record<string, unknown>[];
+      };
+      const far = { ...exported, stickies: [{ ...exported.stickies[0], id: UNKNOWN_STICKY, x: 1e9 }] };
+      await expectError(
+        await call("POST", `/api/v1/canvases/${canvasId}/import`, { token, body: far }),
+        400,
+        "invalid-canvas-file",
+      );
+      expect(await (await call("GET", stickiesPath(canvasId), { token })).json()).toEqual([sticky]);
+    });
+
     it("AC-1: an unknown sticky id gets sticky-not-found on read, patch, and delete, and a malformed one gets invalid-body", async () => {
       const canvasId = fresh("unknown");
       await claim(canvasId);

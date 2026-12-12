@@ -1,7 +1,9 @@
 import {
+  MAX_COORDINATE,
   MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
   STICKY_KINDS,
+  isStickyCoordinate,
   type Sticky,
   type StickyKind,
   type StickyPatch,
@@ -17,13 +19,16 @@ type StickyEditFormProps = {
   onCancel(): void;
 };
 
-/** Reads a coordinate field. Blank or non-finite input gives null. */
-function parseCoordinate(value: string): number | null {
+/**
+ * Reads a coordinate field. Blank or non-finite input gives null, and so does a value past
+ * MAX_COORDINATE. An unchanged value passes, so a far sticky of an older canvas keeps its other edits (ADR-0080).
+ */
+function parseCoordinate(value: string, opened: number): number | null {
   if (value.trim() === "") {
     return null;
   }
   const number = Number(value);
-  return Number.isFinite(number) ? number : null;
+  return isStickyCoordinate(number) || number === opened ? number : null;
 }
 
 /**
@@ -44,8 +49,8 @@ export function StickyEditForm({ sticky, phaseKinds, onSave, onCancel }: StickyE
   const kinds = STICKY_KINDS.filter(
     (option) => phaseKinds.includes(option) || option === opened.kind,
   );
-  const parsedX = parseCoordinate(x);
-  const parsedY = parseCoordinate(y);
+  const parsedX = parseCoordinate(x, opened.x);
+  const parsedY = parseCoordinate(y, opened.y);
   const valid = parsedX !== null && parsedY !== null;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -101,6 +106,8 @@ export function StickyEditForm({ sticky, phaseKinds, onSave, onCancel }: StickyE
       <input
         id={`${id}-x`}
         type="number"
+        min={Math.min(-MAX_COORDINATE, opened.x)}
+        max={Math.max(MAX_COORDINATE, opened.x)}
         value={x}
         onChange={(event) => setX(event.target.value)}
       />
@@ -108,6 +115,8 @@ export function StickyEditForm({ sticky, phaseKinds, onSave, onCancel }: StickyE
       <input
         id={`${id}-y`}
         type="number"
+        min={Math.min(-MAX_COORDINATE, opened.y)}
+        max={Math.max(MAX_COORDINATE, opened.y)}
         value={y}
         onChange={(event) => setY(event.target.value)}
       />
