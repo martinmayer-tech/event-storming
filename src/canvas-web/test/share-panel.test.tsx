@@ -424,3 +424,72 @@ describe("0000045 REQ-001 Share panel fresh list (ADR-0061)", () => {
     expect(screen.queryByText("bob@example.test")).toBeNull();
   });
 });
+
+describe("0000055 REQ-001 agent single submit (ADR-0071)", () => {
+  /** Holds each issue request until the test settles it. */
+  function heldIssue() {
+    const api = fakeApi(OWNER_VIEW);
+    const settle: Array<() => void> = [];
+    const issue = api.issueAgentToken;
+    api.issueAgentToken = vi.fn(
+      (request: Parameters<ShareApi["issueAgentToken"]>[0]) =>
+        new Promise<IssuedAgentToken>((resolve, reject) => {
+          settle.push(() => {
+            issue(request).then(resolve, reject);
+          });
+        }),
+    );
+    return { api, settle };
+  }
+
+  async function fillAgent(api: ShareApi): Promise<HTMLElement> {
+    render(<SharePanel api={api} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    const agents = await screen.findByRole("region", { name: "Agents" });
+    await within(agents).findByText("No agent has a token for this canvas.");
+    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "Summariser" } });
+    return agents;
+  }
+
+  it("AC-1: a double submit sends one issue request and shows its secret", async () => {
+    const { api, settle } = heldIssue();
+    const agents = await fillAgent(api);
+    const add = within(agents).getByRole("button", { name: "Add agent" });
+    fireEvent.click(add);
+    fireEvent.click(add);
+    expect(api.issueAgentToken).toHaveBeenCalledTimes(1);
+    expect(agents.getAttribute("aria-busy")).toBe("true");
+
+    settle[0]!();
+    const secret = (await within(agents).findByLabelText("New agent token")) as HTMLInputElement;
+    expect(secret.value).toBe(SECRET);
+    await waitFor(() => expect(agents.getAttribute("aria-busy")).toBe("false"));
+    expect(api.issueAgentToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-2: a submit after the request settles sends a second request", async () => {
+    const { api, settle } = heldIssue();
+    const agents = await fillAgent(api);
+    fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
+    settle[0]!();
+    await within(agents).findByLabelText("New agent token");
+    await waitFor(() => expect(agents.getAttribute("aria-busy")).toBe("false"));
+
+    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "Reviewer" } });
+    fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
+    expect(api.issueAgentToken).toHaveBeenCalledTimes(2);
+  });
+
+  it("AC-2: a failed request frees the section for the next submit", async () => {
+    const api = fakeApi(OWNER_VIEW);
+    api.issueAgentToken = vi.fn(async () => {
+      throw new ShareApiError(503);
+    });
+    const agents = await fillAgent(api);
+    fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
+    await within(agents).findByRole("alert");
+    await waitFor(() => expect(agents.getAttribute("aria-busy")).toBe("false"));
+    fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
+    expect(api.issueAgentToken).toHaveBeenCalledTimes(2);
+  });
+});

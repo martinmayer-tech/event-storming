@@ -45,6 +45,9 @@ function AgentsSection({ api }: { api: ShareApi }) {
   const [issued, setIssued] = useState<IssuedAgentToken | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  // One add or revoke runs at a time, so a double click issues one token (ADR-0071).
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   async function refresh(): Promise<void> {
     try {
@@ -71,6 +74,9 @@ function AgentsSection({ api }: { api: ShareApi }) {
   }, [api]);
 
   async function change(action: () => Promise<void>): Promise<void> {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
     setError(null);
     setNotice("");
     try {
@@ -78,6 +84,9 @@ function AgentsSection({ api }: { api: ShareApi }) {
       await refresh();
     } catch (caught) {
       setError(agentErrorText(caught));
+    } finally {
+      running.current = false;
+      setBusy(false);
     }
   }
 
@@ -112,7 +121,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
   }
 
   return (
-    <section className="share-agents" aria-labelledby="share-agents-heading">
+    <section className="share-agents" aria-labelledby="share-agents-heading" aria-busy={busy}>
       <h2 id="share-agents-heading">Agents</h2>
       <form className="share-invite" onSubmit={handleAdd}>
         <label htmlFor="share-agent-name">Agent name</label>
