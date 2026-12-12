@@ -2,7 +2,7 @@
 
 **Feature:** Memory canvas unload
 **Version:** 0.24.42 (sync-server 0.18.16)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#89](https://github.com/martinmayer-tech/event-storming/pull/89). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

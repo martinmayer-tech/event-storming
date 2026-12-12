@@ -49,9 +49,21 @@ function clampCoordinate(value: number): number {
   return Math.min(MAX_COORDINATE, Math.max(-MAX_COORDINATE, value));
 }
 
+/** Keeps the first sticky per case-folded id, the one the REST routes reach (ADR-0104). */
+function firstPerFoldedId(stickies: Sticky[]): Sticky[] {
+  const seen = new Set<string>();
+  return stickies.filter(({ id }) => {
+    const folded = id.toLowerCase();
+    if (seen.has(folded)) return false;
+    seen.add(folded);
+    return true;
+  });
+}
+
 /**
  * Reads the canvas without writing to the document. Clamps each coordinate into the range,
- * so a far sticky from before ADR-0080 still imports again (ADR-0082).
+ * so a far sticky from before ADR-0080 still imports again (ADR-0082). Writes one sticky per
+ * case-folded id, since import refuses case variants as duplicates (ADR-0104).
  */
 export function exportCanvas(
   doc: Y.Doc,
@@ -64,7 +76,7 @@ export function exportCanvas(
     phase: phaseOf(doc),
     canvasId,
     exportedAt: now.toISOString(),
-    stickies: listStickies(doc).map(
+    stickies: firstPerFoldedId(listStickies(doc)).map(
       ({ id, kind, text, x, y, createdAt, note }): Sticky => ({
         id,
         kind,
