@@ -105,3 +105,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 3 edits in 2 files by a fresh-context subagent, 1 cycle, prose-check exit 0 (2026-12-12T03:36:49Z)

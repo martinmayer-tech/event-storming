@@ -17,7 +17,7 @@ The start snapshot holds every sticky on the canvas, at about 106 bytes each (AD
 
 ## Decision
 
-- Over 262,144 bytes, the writer sends `start` as `{phase, stickies: [], trimmed: true}`. The step id, events, and heard state stay.
+- When a record passes 262,144 bytes, the writer sends `start` as `{phase, stickies: [], trimmed: true}`. The step id, events, and heard state stay.
 - The browser copy keeps the full start.
 - The pull keeps the browser start when a trimmed server record names the same step.
 - When the panel opens on a trimmed start, it takes a fresh snapshot as the start and saves it.
@@ -37,7 +37,7 @@ The start snapshot holds every sticky on the canvas, at about 106 bytes each (AD
 - The step follows the person on any canvas up to the import cap.
 
 **Negative:**
-- In another browser, a trimmed step counts actions from when the panel opens, not from when the step began.
+- In another browser, a trimmed step counts canvas changes from when the panel opens, not from when the step began.
 
 ## Related ADRs
 

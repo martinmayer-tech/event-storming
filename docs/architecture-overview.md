@@ -96,7 +96,7 @@ flowchart LR
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, in browser IndexedDB | `canvas-web` | `canvas-web` |
-| Tutorial progress, table `tutorial_progress` (ADR-0045, ADR-0049) | `sync-server` | `canvas-web` through its routes (ADR-0050) |
+| Tutorial progress, table `tutorial_progress` (ADR-0045, ADR-0049) | `sync-server` | `canvas-web` through the routes (ADR-0050) |
 | Tutorial progress copy, localStorage | `canvas-web` | itself |
 | Performance baseline file | `e2e` | `e2e` (ADR-0027, ADR-0033) |
 
