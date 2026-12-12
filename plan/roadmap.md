@@ -95,7 +95,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 81 | 0000084-lone-surrogate-storage | Lone surrogate storage | Tutorial progress and agent token names refuse a lone surrogate with 400, so PostgreSQL never refuses or alters them. | shipped | [#86](https://github.com/martinmayer-tech/event-storming/pull/86) |
 | 82 | 0000085-view-centre-chat-limit | View centre chat limit | Every view centre the canvas allows is a valid chat and voice point. | shipped | [#87](https://github.com/martinmayer-tech/event-storming/pull/87) |
 | 83 | 0000086-stream-empty-note | Stream empty note | Stream events omit an empty note, as the sticky routes and export do. | shipped | [#88](https://github.com/martinmayer-tech/event-storming/pull/88) |
-| 84 | 0000087-memory-canvas-unload | Memory canvas unload | In memory mode, a canvas keeps its stickies and phase after its last client leaves, until a restart. | planned | |
+| 84 | 0000087-memory-canvas-unload | Memory canvas unload | In memory mode, a canvas keeps its stickies and phase after its last client leaves, until a restart. | active | |
 | 85 | 0000088-export-case-variant-ids | Export case-variant ids | Every export imports again, also for a canvas that holds two sticky ids that differ only in case. | planned | |
 | 86 | 0000089-history-merge-kind | History merge kind | A merged history entry takes the later sticky kind, as the interface contract states. | planned | |
 | 87 | 0000090-mcp-sticky-id-schema-case | MCP sticky id schema case | The MCP tool schemas accept the upper-case sticky ids that the tools return. | planned | |
@@ -323,3 +323,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T22:18:06Z: 0000088-export-case-variant-ids added as planned (hunt pass 7 reproduced it).
 - 2026-12-12T22:18:06Z: 0000089-history-merge-kind added as planned (hunt pass 7 reproduced it).
 - 2026-12-12T22:18:06Z: 0000090-mcp-sticky-id-schema-case added as planned (hunt pass 7 reproduced it).
+- 2026-12-12T22:18:19Z: 0000087-memory-canvas-unload set to active (first planned row).
