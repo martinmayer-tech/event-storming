@@ -46,7 +46,7 @@ The create body:
 
 | Field | Rule |
 |-------|------|
-| `name` | 1 to 64 characters, with no control characters and at least one visible character (ADR-0086) |
+| `name` | 1 to 64 characters, with no control characters, no lone surrogate, and at least one visible character (ADR-0086, ADR-0100) |
 | `role` | `editor` or `viewer` |
 | `expiresInDays` | Optional. An integer from 1 to 365. The default is 90. |
 
