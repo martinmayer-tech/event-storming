@@ -85,3 +85,7 @@ Scope Lock complete. All four scenario paths captured.
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T02:07:33Z)
+- GREEN: U1 (2026-12-12T02:07:52Z)
+- Done: U1 (code, inline, none, 2026-12-12T02:07:52Z)
+- Tests run: REQ-001, REQ-002: src/e2e/deploy/turn-production.test.ts, plus docker compose config with and without TURN_SECRET (2026-12-12T02:07:52Z)
