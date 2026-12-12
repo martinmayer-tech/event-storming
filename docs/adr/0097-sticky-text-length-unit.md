@@ -1,7 +1,7 @@
 ---
 title: "ADR 0097: Sticky text length unit"
 summary: "The MCP sticky tools and the spec count sticky text and notes in UTF-16 code units, as the server does."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.8"
 ---

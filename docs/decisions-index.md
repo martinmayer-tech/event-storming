@@ -102,7 +102,7 @@
 | [ADR-0094](adr/0094-mcp-history-before-bound.md) | MCP history before bound | accepted |
 | [ADR-0095](adr/0095-history-catch-up-gap.md) | History catch-up gap | accepted |
 | [ADR-0096](adr/0096-chat-restart-catch-up.md) | Chat restart catch-up | accepted |
-| [ADR-0097](adr/0097-sticky-text-length-unit.md) | Sticky text length unit | proposed |
+| [ADR-0097](adr/0097-sticky-text-length-unit.md) | Sticky text length unit | accepted |
 
 ## Status key
 
