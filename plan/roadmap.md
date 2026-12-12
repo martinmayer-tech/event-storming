@@ -91,7 +91,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 77 | 0000080-chat-restart-catch-up | Chat restart catch-up | The Chat catch-up detects a server restart even when the new run passes the shown sequence number. | shipped | [#82](https://github.com/martinmayer-tech/event-storming/pull/82) |
 | 78 | 0000081-sticky-text-length-unit | Sticky text length unit | The MCP tools, the OpenAPI spec, and the server count sticky text and notes in the same unit. | shipped | [#83](https://github.com/martinmayer-tech/event-storming/pull/83) |
 | 79 | 0000082-chat-body-cap | Chat body cap | The chat route accepts any message within 500 code points, however the JSON escapes it. | shipped | [#84](https://github.com/martinmayer-tech/event-storming/pull/84) |
-| 80 | 0000083-email-lowercase-length | Email lowercase length | An email that passes the length check stays within it after lower-casing, so PostgreSQL never refuses it. | planned | - |
+| 80 | 0000083-email-lowercase-length | Email lowercase length | An email that passes the length check stays within it after lower-casing, so PostgreSQL never refuses it. | active | - |
 | 81 | 0000084-lone-surrogate-storage | Lone surrogate storage | Tutorial progress and agent token names refuse a lone surrogate with 400, so PostgreSQL never refuses or alters them. | planned | - |
 | 82 | 0000085-view-centre-chat-limit | View centre chat limit | Every view centre the canvas allows is a valid chat and voice point. | planned | - |
 | 83 | 0000086-stream-empty-note | Stream empty note | Stream events omit an empty note, as the sticky routes and export do. | planned | - |
@@ -307,3 +307,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T21:07:19Z: 0000084-lone-surrogate-storage added as planned (hunt pass 6 reproduced it).
 - 2026-12-12T21:07:19Z: 0000085-view-centre-chat-limit added as planned (hunt pass 6 reproduced it).
 - 2026-12-12T21:07:19Z: 0000086-stream-empty-note added as planned (hunt pass 6 reproduced it).
+- 2026-12-12T21:07:24Z: 0000083-email-lowercase-length set to active (first planned row).
