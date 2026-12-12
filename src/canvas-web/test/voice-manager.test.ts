@@ -3,13 +3,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createVoiceApi, VoiceApiError } from "../src/voiceApi";
 import {
   createVoiceManager,
-  onVoiceJoined,
+  isVoiceHeard,
+  onceVoiceHeard,
+  type VoiceState,
+  VOICE_HEARD_INTERVAL_MS,
   VOICE_MOVE_INTERVAL_MS,
   type VoiceClientMessage,
   type VoicePeerConnection,
   type VoicePush,
   type VoiceManager,
-  type VoiceState,
 } from "../src/voice";
 import { parseStatelessMessage } from "../src/session";
 
@@ -39,7 +41,15 @@ class FakePeer implements VoicePeerConnection {
   tracks: unknown[] = [];
   candidates: RTCIceCandidateInit[] = [];
   closed = false;
+  /** The stats records `getStats` returns. Null makes the call reject. */
+  stats: Record<string, unknown>[] | null = [];
+  statsCalls = 0;
   constructor(readonly config: RTCConfiguration) {}
+  async getStats(): Promise<RTCStatsReport> {
+    this.statsCalls += 1;
+    if (this.stats === null) throw new Error("stats failed");
+    return new Map(this.stats.map((record, index) => [String(index), record])) as unknown as RTCStatsReport;
+  }
   addTrack(track: MediaStreamTrack): void {
     this.tracks.push(track);
   }
@@ -259,9 +269,94 @@ describe("ICE client (REQ-003)", () => {
   });
 });
 
-describe("0000029 req-003-voice-step: onVoiceJoined", () => {
-  function fakeManager() {
-    let state: VoiceState = { phase: "idle" };
+describe("0000030 req-001-heard-state: the heard state from link stats", () => {
+  const RECEIVER_REPORT = { type: "remote-inbound-rtp", kind: "audio", roundTripTime: 0.01 };
+
+  async function linked() {
+    vi.useFakeTimers();
+    const h = harness();
+    await h.manager.join();
+    h.push({ type: "voice-roster", self: "a", peers: [{ peerId: "b", name: "bob", x: 100, y: 0 }] });
+    await vi.advanceTimersByTimeAsync(0);
+    const peer = h.peers[0]!;
+    peer.connect();
+    return { h, peer };
+  }
+
+  const heard = (manager: VoiceManager) => {
+    const state = manager.state();
+    return state.phase === "joined" ? state.heard : undefined;
+  };
+
+  it("AC-1: a receiver report on a connected link sets heard", async () => {
+    const { h, peer } = await linked();
+    expect(heard(h.manager)).toBe(false);
+    peer.stats = [{ type: "outbound-rtp", kind: "audio" }, RECEIVER_REPORT];
+    await vi.advanceTimersByTimeAsync(VOICE_HEARD_INTERVAL_MS);
+    expect(heard(h.manager)).toBe(true);
+    const listener = vi.fn();
+    h.manager.subscribe(listener);
+    await vi.advanceTimersByTimeAsync(VOICE_HEARD_INTERVAL_MS);
+    expect(listener).not.toHaveBeenCalled();
+    peer.stats = [];
+    await vi.advanceTimersByTimeAsync(VOICE_HEARD_INTERVAL_MS);
+    expect(heard(h.manager)).toBe(false);
+    h.manager.leave();
+  });
+
+  it("AC-2: no report, a video report, a failed call, or Mute keeps heard false", async () => {
+    const { h, peer } = await linked();
+    peer.stats = [{ type: "outbound-rtp", kind: "audio" }, { type: "remote-inbound-rtp", kind: "video" }];
+    await vi.advanceTimersByTimeAsync(VOICE_HEARD_INTERVAL_MS);
+    expect(heard(h.manager)).toBe(false);
+    peer.stats = null;
+    await vi.advanceTimersByTimeAsync(VOICE_HEARD_INTERVAL_MS);
+    expect(heard(h.manager)).toBe(false);
+    peer.stats = [RECEIVER_REPORT];
+    h.manager.setMuted(true);
+    await vi.advanceTimersByTimeAsync(VOICE_HEARD_INTERVAL_MS);
+    expect(heard(h.manager)).toBe(false);
+    h.manager.setMuted(false);
+    await vi.advanceTimersByTimeAsync(VOICE_HEARD_INTERVAL_MS);
+    expect(heard(h.manager)).toBe(true);
+    h.manager.setMuted(true);
+    expect(heard(h.manager)).toBe(false);
+    h.manager.leave();
+  });
+
+  it("AC-2: a link that is not connected is never polled", async () => {
+    vi.useFakeTimers();
+    const h = harness();
+    await h.manager.join();
+    h.push({ type: "voice-roster", self: "a", peers: [{ peerId: "b", name: "bob", x: 100, y: 0 }] });
+    await vi.advanceTimersByTimeAsync(VOICE_HEARD_INTERVAL_MS);
+    expect(h.peers[0]!.statsCalls).toBe(0);
+    expect(heard(h.manager)).toBe(false);
+    h.manager.leave();
+  });
+
+  it("AC-3: leave stops the poll", async () => {
+    const { h, peer } = await linked();
+    await vi.advanceTimersByTimeAsync(VOICE_HEARD_INTERVAL_MS);
+    expect(peer.statsCalls).toBe(1);
+    h.manager.leave();
+    await vi.advanceTimersByTimeAsync(VOICE_HEARD_INTERVAL_MS * 3);
+    expect(peer.statsCalls).toBe(1);
+  });
+});
+
+describe("0000030 req-002-voice-step-check: isVoiceHeard", () => {
+  it("AC-1 and AC-2: only a joined state with heard reads true", () => {
+    expect(isVoiceHeard({ phase: "idle" })).toBe(false);
+    expect(isVoiceHeard({ phase: "error", error: "microphone-blocked" })).toBe(false);
+    expect(isVoiceHeard({ phase: "joined", muted: false, talking: [], heard: false })).toBe(false);
+    expect(isVoiceHeard({ phase: "joined", muted: false, talking: [], heard: true })).toBe(true);
+  });
+});
+
+describe("0000030 req-002-voice-step-check: onceVoiceHeard", () => {
+  function fakeManager(initial: VoiceState = { phase: "idle" }) {
+    let state = initial;
     const listeners = new Set<() => void>();
     return {
       manager: {
@@ -282,21 +377,30 @@ describe("0000029 req-003-voice-step: onVoiceJoined", () => {
     };
   }
 
-  it("AC-1 and AC-2: each move into joined calls the listener, and an error does not", () => {
+  it("AC-2: the first heard state calls the listener once, and leaving voice does not undo it", () => {
     const fake = fakeManager();
-    const joined = vi.fn();
-    const stop = onVoiceJoined(fake.manager, joined);
-    fake.set({ phase: "joining" });
-    fake.set({ phase: "error", error: "microphone-blocked" });
-    expect(joined).not.toHaveBeenCalled();
-    fake.set({ phase: "joining" });
-    fake.set({ phase: "joined", muted: false, talking: [] });
-    fake.set({ phase: "joined", muted: true, talking: [] });
-    expect(joined).toHaveBeenCalledTimes(1);
-    fake.set({ phase: "idle" });
-    fake.set({ phase: "joined", muted: false, talking: [] });
-    expect(joined).toHaveBeenCalledTimes(2);
-    stop();
+    const heard = vi.fn();
+    onceVoiceHeard(fake.manager, heard);
+    fake.set({ phase: "joined", muted: false, talking: [], heard: false });
+    expect(heard).not.toHaveBeenCalled();
+    fake.set({ phase: "joined", muted: false, talking: [], heard: true });
+    expect(heard).toHaveBeenCalledTimes(1);
     expect(fake.size()).toBe(0);
+    fake.set({ phase: "idle" });
+    fake.set({ phase: "joined", muted: false, talking: [], heard: true });
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-2: a state already heard calls the listener at once, and unsubscribe stops a waiting listener", () => {
+    const heardNow = vi.fn();
+    onceVoiceHeard(fakeManager({ phase: "joined", muted: false, talking: [], heard: true }).manager, heardNow);
+    expect(heardNow).toHaveBeenCalledTimes(1);
+
+    const fake = fakeManager();
+    const later = vi.fn();
+    const stop = onceVoiceHeard(fake.manager, later);
+    stop();
+    fake.set({ phase: "joined", muted: false, talking: [], heard: true });
+    expect(later).not.toHaveBeenCalled();
   });
 });

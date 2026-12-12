@@ -207,13 +207,26 @@ test.describe("0000026 tutorial in the browser", () => {
   });
 });
 
+/** 0000030 NFR-001: the voice step completes within this time of a second person joining near. */
+const HEARD_TIMEOUT = 10_000;
+
 test.describe("0000029 proximity tutorial in the browser", () => {
-  test("req-003-voice-step AC-1: the learner sends a chat message and joins voice", async ({ browser }) => {
-    const context = await browser.newContext({ permissions: ["microphone"] });
-    const page = await context.newPage();
-    await signIn(page, "alice", `/c/${randomCanvasId()}`);
+  test("0000030 req-002-voice-step-check AC-3: the voice step completes once a second person hears the learner", async ({
+    browser,
+  }) => {
+    const canvasId = randomCanvasId();
+    const learnerContext = await browser.newContext({ permissions: ["microphone"] });
+    const page = await learnerContext.newPage();
+    await signIn(page, "alice", `/c/${canvasId}`);
     await expect(page.getByRole("status")).toHaveText("Connected");
     const panel = page.getByRole("region", { name: "Tutorial" });
+
+    const sharing = page.getByRole("region", { name: "Sharing" });
+    await sharing.getByRole("button", { name: "Share" }).click();
+    await sharing.getByLabel("Email").fill("bob@example.test");
+    await sharing.getByLabel("Role").selectOption("editor");
+    await sharing.getByRole("button", { name: "Invite" }).click();
+    await expect(sharing.getByRole("list", { name: "Pending invites" })).toContainText("bob@example.test");
 
     await page.getByRole("button", { name: "Tutorial" }).click();
     await panel.getByRole("button", { name: "Start" }).click();
@@ -232,18 +245,34 @@ test.describe("0000029 proximity tutorial in the browser", () => {
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
     await panel.getByRole("button", { name: "Next" }).click();
 
+    // AC-1: joining voice alone leaves the step open.
     await expect(panel).toContainText("Join voice");
-    await expect(panel).toContainText("Not done yet");
-    await page.getByRole("button", { name: "Voice", exact: true }).click();
+    await expect(panel).toContainText("second person");
     const voice = page.getByRole("region", { name: "Voice" });
+    await page.getByRole("button", { name: "Voice", exact: true }).click();
     await voice.getByRole("button", { name: "Join voice" }).click();
     await expect(voice.getByRole("button", { name: "Leave voice" })).toBeVisible();
-    await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+    await page.waitForTimeout(2_000);
+    await expect(panel).toContainText("Not done yet");
+    await expect(panel.getByRole("button", { name: "Skip step" })).toBeVisible();
+
+    // AC-3: a second person joins voice near the learner, and their browser receives the audio.
+    const listenerContext = await browser.newContext({ permissions: ["microphone"] });
+    const listener = await listenerContext.newPage();
+    await signIn(listener, "bob", `/c/${canvasId}`);
+    await expect(listener.getByRole("status")).toHaveText("Connected");
+    const listenerVoice = listener.getByRole("region", { name: "Voice" });
+    await listener.getByRole("button", { name: "Voice", exact: true }).click();
+    await listenerVoice.getByRole("button", { name: "Join voice" }).click();
+    await expect(listenerVoice.getByRole("button", { name: "Leave voice" })).toBeVisible();
+    await expect(panel).toContainText("Step complete", { timeout: HEARD_TIMEOUT });
     expect(await blockingIssues(page)).toEqual([]);
+
     await voice.getByRole("button", { name: "Leave voice" }).click();
     await panel.getByRole("button", { name: "Next" }).click();
     await expect(panel).toContainText("Step 23 of 23");
 
-    await context.close();
+    await listenerContext.close();
+    await learnerContext.close();
   });
 });

@@ -12,6 +12,8 @@ export type { VoiceClientMessage, VoicePush } from "./session";
 export const VOICE_MOVE_INTERVAL_MS = 500;
 /** The manager sends `voice-move` once the centre moved this many canvas units. */
 export const VOICE_MOVE_MIN_DISTANCE = 50;
+/** The manager reads the stats of each connected link this often while in voice (0000030 REQ-001, ADR-0043). */
+export const VOICE_HEARD_INTERVAL_MS = 1_000;
 
 /** The view centre before the scene reports one. */
 const ORIGIN: ChatPoint = { x: 0, y: 0 };
@@ -28,6 +30,7 @@ export interface VoicePeerConnection {
   setLocalDescription(description: RTCSessionDescriptionInit): Promise<void>;
   setRemoteDescription(description: RTCSessionDescriptionInit): Promise<void>;
   addIceCandidate(candidate: RTCIceCandidateInit): Promise<void>;
+  getStats(): Promise<RTCStatsReport>;
   close(): void;
 }
 
@@ -58,7 +61,13 @@ export type VoiceError = "microphone-blocked" | "voice-full" | "unavailable";
 export type VoiceState =
   | { phase: "idle" }
   | { phase: "joining" }
-  | { phase: "joined"; muted: boolean; talking: VoiceTalker[] }
+  | {
+      phase: "joined";
+      muted: boolean;
+      talking: VoiceTalker[];
+      /** True when Mute is off and a nearby browser reports that it receives this audio (ADR-0043). */
+      heard: boolean;
+    }
   | { phase: "error"; error: VoiceError };
 
 export interface VoiceManager {
@@ -72,17 +81,27 @@ export interface VoiceManager {
   subscribe(listener: () => void): () => void;
 }
 
+/** True when the state is joined and a nearby browser hears the learner (0000030 REQ-002, ADR-0043). */
+export function isVoiceHeard(state: VoiceState): boolean {
+  return state.phase === "joined" && state.heard;
+}
+
 /**
- * Calls the listener each time the manager state moves into `joined` (0000029 REQ-003, ADR-0041).
- * It only reads the state, so it never opens the microphone. Returns the unsubscribe.
+ * Calls the listener once, the first time a nearby browser hears the learner, then stops listening.
+ * The page keeps the result, so leaving voice never undoes a finished voice step (ADR-0043).
+ * Returns the unsubscribe.
  */
-export function onVoiceJoined(manager: VoiceManager, listener: () => void): () => void {
-  let wasJoined = manager.state().phase === "joined";
-  return manager.subscribe(() => {
-    const joined = manager.state().phase === "joined";
-    if (joined && !wasJoined) listener();
-    wasJoined = joined;
+export function onceVoiceHeard(manager: VoiceManager, listener: () => void): () => void {
+  if (isVoiceHeard(manager.state())) {
+    listener();
+    return () => {};
+  }
+  const unsubscribe = manager.subscribe(() => {
+    if (!isVoiceHeard(manager.state())) return;
+    unsubscribe();
+    listener();
   });
+  return unsubscribe;
 }
 
 interface Link {
@@ -120,6 +139,17 @@ function readCandidate(signal: Record<string, unknown>): RTCIceCandidateInit | n
   return result;
 }
 
+/**
+ * True when the report holds a receiver report for audio. A browser lists it once the other side
+ * reports the audio it got, so a nearby person receives this microphone (ADR-0043).
+ */
+export function hasAudioReceiverReport(report: RTCStatsReport): boolean {
+  for (const record of report.values() as Iterable<unknown>) {
+    if (isRecord(record) && record.type === "remote-inbound-rtp" && record.kind === "audio") return true;
+  }
+  return false;
+}
+
 function browserGetUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream> {
   return navigator.mediaDevices.getUserMedia(constraints);
 }
@@ -144,6 +174,10 @@ export function createVoiceManager(options: VoiceManagerOptions): VoiceManager {
   let sentCentre: ChatPoint = ORIGIN;
   let unsubscribe: (() => void) | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let heardTimer: ReturnType<typeof setInterval> | null = null;
+  // The last stats poll found a receiver report on a connected link. Mute hides it.
+  let reported = false;
+  let polling = false;
   // Each join or leave starts a new generation, so a late microphone answer is dropped.
   let generation = 0;
 
@@ -162,7 +196,24 @@ export function createVoiceManager(options: VoiceManagerOptions): VoiceManager {
         talking.push({ peerId, name, stream: link.stream });
       }
     }
-    setState({ phase: "joined", muted, talking });
+    setState({ phase: "joined", muted, talking, heard: reported && !muted });
+  }
+
+  /** Reads the stats of each connected link. A failed call counts as no report. */
+  async function pollHeard(): Promise<void> {
+    if (polling || current.phase !== "joined") return;
+    polling = true;
+    const mine = generation;
+    const connected = [...links.values()].filter((link) => link.peer.connectionState === "connected");
+    const found = await Promise.all(
+      connected.map((link) => link.peer.getStats().then(hasAudioReceiverReport, () => false)),
+    );
+    polling = false;
+    if (generation !== mine || current.phase !== "joined") return;
+    const next = found.some(Boolean);
+    if (next === reported) return;
+    reported = next;
+    publish();
   }
 
   function centre(): ChatPoint {
@@ -278,6 +329,10 @@ export function createVoiceManager(options: VoiceManagerOptions): VoiceManager {
     generation += 1;
     if (timer) clearInterval(timer);
     timer = null;
+    if (heardTimer) clearInterval(heardTimer);
+    heardTimer = null;
+    reported = false;
+    polling = false;
     unsubscribe?.();
     unsubscribe = null;
     for (const peerId of [...links.keys()]) closeLink(peerId);
@@ -337,11 +392,12 @@ export function createVoiceManager(options: VoiceManagerOptions): VoiceManager {
       }
       if (generation !== mine) return;
       muted = false;
-      setState({ phase: "joined", muted, talking: [] });
+      setState({ phase: "joined", muted, talking: [], heard: false });
       unsubscribe = transport.onVoice(handlePush);
       sentCentre = centre();
       transport.sendVoice({ type: "voice-join", x: sentCentre.x, y: sentCentre.y });
       timer = setInterval(tick, VOICE_MOVE_INTERVAL_MS);
+      heardTimer = setInterval(() => void pollHeard(), VOICE_HEARD_INTERVAL_MS);
     },
     setMuted(next) {
       if (current.phase !== "joined") return;

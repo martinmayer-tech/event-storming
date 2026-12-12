@@ -269,3 +269,23 @@ describe("0000028 req-003-presence-step: the person count on the page", () => {
     expect(panelText()).toContain("Step complete");
   });
 });
+
+describe("0000030 req-002-voice-step-check: the heard prop", () => {
+  it("AC-1 and AC-2: the voice step completes only while someone hears the learner", () => {
+    const doc = new Y.Doc();
+    const start = { phase: "big-picture" as const, stickies: [] };
+    const progress = memoryProgress({ stepId: "voice-nearby", start });
+    const announce = vi.fn();
+    const props = { doc, readOnly: false, progress, announce, people: 2 };
+    const { rerender } = render(<TutorialPanel {...props} />);
+    openTutorial();
+
+    expect(panelText()).toContain("Join voice");
+    expect(panelText()).toContain("Not done yet");
+    rerender(<TutorialPanel {...props} heard={false} />);
+    expect(panelText()).toContain("Not done yet");
+    rerender(<TutorialPanel {...props} heard />);
+    expect(panelText()).toContain("Step complete");
+    expect(announce).toHaveBeenCalledWith("Step complete: Join voice");
+  });
+});

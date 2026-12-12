@@ -25,6 +25,9 @@ class FakePeer implements VoicePeerConnection {
   async setLocalDescription() {}
   async setRemoteDescription() {}
   async addIceCandidate() {}
+  async getStats() {
+    return new Map() as unknown as RTCStatsReport;
+  }
   close(): void {}
 }
 

@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000029-tutorial-proximity"
-version: "0.20.0"
+feature: "0000030-tutorial-voice-listener"
+version: "0.21.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -38,6 +38,7 @@ responsibilities:
   - "Show the Tutorial panel, check each step of an EventStorming session against the canvas, and keep progress by step id in localStorage until sign-out (ADR-0038, ADR-0039)"
   - "Teach sharing, presence, and history in the tutorial from page events and the person count, kept in memory only (ADR-0040)"
   - "Teach proximity chat and voice in the tutorial from a sent message and a voice join, never opening the microphone itself (ADR-0041)"
+  - "Complete the tutorial voice step only once link stats show that a nearby browser receives the learner's audio (ADR-0043)"
 
 exceptions:
   - "Owning canonical canvas data"
@@ -190,7 +191,7 @@ risk:
 
 quality:
   testCoverage:
-    unit: 249
+    unit: 258
     integration: 4
     e2e: 28
   techDebt: []
@@ -225,6 +226,7 @@ quality:
     - "Q-28: the page reads invalid-update from onClose and ignores the close code, which the provider rewrites to 1000"
     - "Q-29: after invalid-update the page keeps the socket and the local copy but sends no further sync message"
     - "Q-32: the phase guides the palette and legend only, so a sticky of a kind outside the phase still renders and keeps its kind on save"
+    - "Q-33: the page keeps the first heard state until reload, so Leave voice and Mute never undo a finished voice step (ADR-0043)"
     - "Q-31: the T note marker hides with the labels below 50% zoom"
     - "Q-30: only the owner sees the Agents section, and the panel unmounts it on close, which drops the secret"
     - "Q-33: the Canvas view keys act only while the region holds focus. The canvas inside keeps aria-hidden."

@@ -201,11 +201,11 @@ The tutorial teaches an EventStorming session by doing each step on a real canva
   - **Software Design:** choose the phase, then add an aggregate.
   - **Technology:** add a technology note to a sticky.
   - **Collaboration:** invite a person with **Share**, see them in the list of people, and open **History**.
-  - **Proximity:** send a message with **Chat**, then open **Voice** and select **Join voice**. Both reach only people within 1,000 canvas units of your view centre.
+  - **Proximity:** send a message with **Chat**, then open **Voice** and select **Join voice**. Both reach only people within 1,000 canvas units of your view centre. The voice step completes once a second person in voice near you receives your voice with Mute off. If you are alone in voice, select **Skip step**.
   - **Wrap-up:** review the finished canvas.
 - Each step that adds, moves, or notes stickies counts only work done since the step began. The tutorial therefore works on a canvas that already holds stickies.
 - Work by any collaborator counts.
-- The Collaboration steps count invites and **History** openings in this browser tab. The Proximity steps count sent messages and voice joins there. Each step counts only actions since it began. A reload clears them. Only the canvas owner can invite, so others skip that step.
+- The Collaboration steps count invites and **History** openings in this browser tab. The chat step counts sent messages there. The voice step reads the WebRTC stats of each voice link. Each count covers only actions since its step began. A reload clears them. Only the canvas owner can invite, so others skip that step.
 - **Next** moves on once a step is complete. **Skip step** passes a step that is not complete. **Back** returns one step, and **Restart** returns to the first.
 - The browser keeps your step for each canvas, so a reload resumes it. Sign-out clears it.
 - A viewer reads the steps but needs a canvas they can edit to do them.

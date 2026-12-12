@@ -307,7 +307,7 @@ describe("0000028 req-001-collaboration-section: the activity input", () => {
   it("AC-3: a check with no activity reads no events and no people", () => {
     const doc = new Y.Doc();
     const start = snapshotCanvas(doc);
-    expect(NO_ACTIVITY).toEqual({ people: 0, events: [] });
+    expect(NO_ACTIVITY).toEqual({ people: 0, events: [], heard: false });
     for (const id of ["share-canvas", "presence", "history"]) {
       expect(isStepComplete(stepById(id), snapshotCanvas(doc), start)).toBe(false);
     }
@@ -321,19 +321,19 @@ describe("0000028 collaboration step checks", () => {
     isStepComplete(stepById(id), snapshot, snapshot, activity);
 
   it("req-002-share-step AC-1: a sent invite completes the share step", () => {
-    expect(check("share-canvas", { people: 1, events: [] })).toBe(false);
-    expect(check("share-canvas", { people: 1, events: ["history-opened"] })).toBe(false);
-    expect(check("share-canvas", { people: 1, events: ["invite-sent"] })).toBe(true);
+    expect(check("share-canvas", { people: 1, events: [], heard: false })).toBe(false);
+    expect(check("share-canvas", { people: 1, events: ["history-opened"], heard: false })).toBe(false);
+    expect(check("share-canvas", { people: 1, events: ["invite-sent"], heard: false })).toBe(true);
   });
 
   it("req-003-presence-step AC-1 and AC-2: two persons complete the presence step", () => {
-    expect(check("presence", { people: 1, events: [] })).toBe(false);
-    expect(check("presence", { people: 2, events: [] })).toBe(true);
+    expect(check("presence", { people: 1, events: [], heard: false })).toBe(false);
+    expect(check("presence", { people: 2, events: [], heard: false })).toBe(true);
   });
 
   it("req-004-history-step AC-1: opening History completes the history step", () => {
-    expect(check("history", { people: 1, events: ["invite-sent"] })).toBe(false);
-    expect(check("history", { people: 1, events: ["history-opened"] })).toBe(true);
+    expect(check("history", { people: 1, events: ["invite-sent"], heard: false })).toBe(false);
+    expect(check("history", { people: 1, events: ["history-opened"], heard: false })).toBe(true);
   });
 });
 
@@ -356,12 +356,30 @@ describe("0000029 proximity steps", () => {
   });
 
   it("req-002-chat-step AC-1: a sent message completes the chat step", () => {
-    expect(check("chat-nearby", { people: 2, events: ["invite-sent", "history-opened"] })).toBe(false);
-    expect(check("chat-nearby", { people: 1, events: ["chat-sent"] })).toBe(true);
+    expect(check("chat-nearby", { people: 2, events: ["invite-sent", "history-opened"], heard: false })).toBe(false);
+    expect(check("chat-nearby", { people: 1, events: ["chat-sent"], heard: false })).toBe(true);
   });
 
-  it("req-003-voice-step AC-1: joining voice completes the voice step", () => {
-    expect(check("voice-nearby", { people: 2, events: ["chat-sent"] })).toBe(false);
-    expect(check("voice-nearby", { people: 1, events: ["voice-joined"] })).toBe(true);
+});
+
+describe("0000030 req-002-voice-step-check: the voice step needs a listener", () => {
+  const doc = new Y.Doc();
+  const snapshot = snapshotCanvas(doc);
+  const check = (activity: TutorialActivity) => isStepComplete(stepById("voice-nearby"), snapshot, snapshot, activity);
+
+  it("AC-1: joining voice alone does not complete the step", () => {
+    expect(check({ people: 2, events: ["chat-sent", "invite-sent", "history-opened"], heard: false })).toBe(false);
+    expect(check(NO_ACTIVITY)).toBe(false);
+  });
+
+  it("AC-2: a listener completes the step", () => {
+    expect(check({ people: 2, events: [], heard: true })).toBe(true);
+  });
+
+  it("AC-1: the step text asks for a second person near with Mute off", () => {
+    const { body } = stepById("voice-nearby");
+    expect(body).toMatch(/second person/);
+    expect(body).toContain("Mute");
+    expect(body).toContain("Skip step");
   });
 });

@@ -22,6 +22,8 @@ type TutorialPanelProps = {
   people?: number;
   /** Every tutorial event of this page, oldest first. The panel counts those after the step began. */
   events?: readonly TutorialEvent[];
+  /** True once a nearby browser received the learner's audio on this page (ADR-0043). */
+  heard?: boolean;
 };
 
 const NO_EVENTS: readonly TutorialEvent[] = [];
@@ -36,6 +38,7 @@ export function TutorialPanel({
   announce,
   people = 0,
   events = NO_EVENTS,
+  heard = false,
 }: TutorialPanelProps) {
   const panelId = useId();
   const headingId = useId();
@@ -72,6 +75,7 @@ export function TutorialPanel({
   const complete = isStepComplete(step, current, state.start, {
     people,
     events: events.slice(eventStart),
+    heard,
   });
 
   useEffect(() => {

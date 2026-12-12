@@ -45,3 +45,7 @@ ADR-0040 gave step checks an activity input with page events. Proximity chat (AD
 - ADR-0040 - related-to
 - ADR-0035 - related-to
 - ADR-0036 - related-to
+
+## Revision
+
+- 2026-12-12, feature 0000030-tutorial-voice-listener: ADR-0043 supersedes part of this decision. The voice step now completes when link stats show a listener, and `voice-joined` leaves `TutorialEvent`.
