@@ -1,7 +1,7 @@
 ---
 title: "ADR 0071: Share panel single submit"
 summary: "Each Share panel action runs one request at a time. A submit during a running request does nothing."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.10"
 ---
