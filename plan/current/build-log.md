@@ -45,3 +45,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Design confirmed: agent (2026-12-12T05:25:38Z)
 - Run speed: standard (2026-12-12T05:25:38Z)
 - Complete: P0 (2026-12-12T05:25:38Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T05:25:39Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- P0 exchange (expected behaviour, late record): Q: what should hold? / A: after a remote delete of the sticky under edit, the form closes and the live region names it. Focus lands where a local delete puts it. [source: agent, ADR-0025] (2026-12-12T05:25:46Z)
