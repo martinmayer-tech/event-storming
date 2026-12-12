@@ -918,6 +918,7 @@ components:
       type: string
       format: email
       maxLength: 254
+      description: At most 254 characters after lower-casing (ADR-0099)
     Subject:
       type: string
       minLength: 1

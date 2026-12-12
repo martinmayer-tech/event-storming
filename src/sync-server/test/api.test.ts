@@ -422,6 +422,21 @@ describe("req-004-sharing: REST API", () => {
     expect(list.invites).toEqual([]);
   });
 
+  it("0000083 REQ-001 AC-1: an email over 254 characters once lower-cased gets invalid-email (ADR-0099)", async () => {
+    const canvasId = fresh("lower-email");
+    await claim(canvasId);
+    const email = `${"\u0130".repeat(10)}@${"b".repeat(243)}`;
+    expect(email.length).toBe(254);
+    expect(email.toLowerCase().length).toBe(264);
+    const response = await call("PUT", invitePath(canvasId, email), { body: { role: "editor" } });
+    expect({ status: response.status, body: await response.json() }).toEqual({
+      status: 400,
+      body: { error: "invalid-email" },
+    });
+    const list = (await (await call("GET", `${base(canvasId)}/members`)).json()) as { invites: unknown[] };
+    expect(list.invites).toEqual([]);
+  });
+
   it("answers 400 to a body over 4096 bytes", async () => {
     const canvasId = fresh("big-body");
     await claim(canvasId);

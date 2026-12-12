@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.18.12"
+version: "0.18.13"
 ---
 # Test Coverage - Sync Server
 
@@ -12,12 +12,12 @@ version: "0.18.12"
 | File | Tests | Needs |
 |------|-------|-------|
 | `src/sync-server/test/auth.test.ts` | 13 | Nothing |
-| `src/sync-server/test/access.test.ts` | 36 | 17 run on the memory store. 19 run on PostgreSQL. |
+| `src/sync-server/test/access.test.ts` | 38 | 18 run on the memory store. 20 run on PostgreSQL. |
 | `src/sync-server/test/sync-server.test.ts` | 21 | Nothing |
 | `src/sync-server/test/main.test.ts` | 7 | Nothing. It starts `src/main.ts` as a process. |
 | `src/sync-server/test/storage.test.ts` | 9 | PostgreSQL |
 | `src/sync-server/test/import-sync.test.ts` | 3 | Nothing. It imports 10,000 stickies on one client and checks that a second client receives them all. It syncs an offline import and checks the 16 MiB cap. |
-| `src/sync-server/test/api.test.ts` | 19 | 18 run on the memory store. 1 runs on PostgreSQL. |
+| `src/sync-server/test/api.test.ts` | 20 | 19 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/access-race.test.ts` | 1 | Nothing. It delays the role lookup and removes the member during it. |
 | `src/sync-server/test/offline.test.ts` | 3 | Nothing. A TCP relay in the test cuts and restores the link between providers and the server. |
 | `src/sync-server/test/agent-tokens.test.ts` | 31 | 13 run on the memory store or need nothing. 18 run on PostgreSQL, and 1 of them skips by design. |
@@ -42,7 +42,7 @@ version: "0.18.12"
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
-| Total | 357 | 68 need PostgreSQL |
+| Total | 360 | 69 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -54,11 +54,11 @@ version: "0.18.12"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 96 |
-| Integration | 261 |
+| Unit | 97 |
+| Integration | 263 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 13 token verifier cases, the 17 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 17 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
+The unit cases are the 13 token verifier cases, the 18 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 17 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -157,6 +157,8 @@ The unit cases are the 13 token verifier cases, the 17 memory store cases, `isVa
 | REQ-001 (0000072) | unit | `test/history.test.ts`: after another actor restores a deleted sticky, the deleter's edit gets its own `update`. The delete keeps its excerpt and time (ADR-0088). |
 | REQ-001 AC-1 (0000082) | integration | `test/chat-api.test.ts`: 500 emoji escaped as `\uXXXX` take over 6,000 bytes, and the route answers 201 (ADR-0098). |
 | REQ-001 AC-2 (0000082) | integration | `test/chat-api.test.ts`: a chat body over 8,192 bytes gets 400 `body-too-large` (ADR-0098). |
+| REQ-001 AC-1 (0000083) | integration | `test/api.test.ts`: an invite email of 254 characters that lower-cases to 264 gets 400 `invalid-email` (ADR-0099). |
+| REQ-001 AC-2 (0000083) | unit, integration | `test/access.test.ts`: on both stores, a verified email that lower-cases past 254 characters claims the canvas with no stored email (ADR-0099). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

@@ -175,6 +175,14 @@ function accessContract(harness: Harness): void {
       expect((await store.listAccess("long")).members[0]?.email).toBeNull();
     });
 
+    it("0000083 REQ-001 AC-2: an email over 254 characters once lower-cased counts as none (ADR-0099)", async () => {
+      const store = harness.store();
+      const email = `${"\u0130".repeat(10)}@${"b".repeat(243)}`;
+      expect(email.length).toBe(254);
+      expect(await store.resolveRole("lower", { ...alice, email })).toBe("owner");
+      expect((await store.listAccess("lower")).members[0]?.email).toBeNull();
+    });
+
     it("AC-3: an invite for the owner's email changes nothing", async () => {
       const store = harness.store();
       await store.resolveRole("self", alice);

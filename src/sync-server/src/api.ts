@@ -187,10 +187,12 @@ function matchRoute(method: string, path: string): Route | null {
   if (kind === "list-members") return { kind, canvasId };
   const target = decode(rawTarget ?? "");
   if (kind === "invite") {
-    if (target.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(target)) {
+    // Lower case first: a few characters, such as U+0130, grow (ADR-0099).
+    const email = target.toLowerCase();
+    if (email.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email)) {
       throw new ApiError(400, "invalid-email");
     }
-    return { kind, canvasId, email: target.toLowerCase() };
+    return { kind, canvasId, email };
   }
   if (target.length === 0 || target.length > MAX_SUBJECT_LENGTH) {
     throw new ApiError(400, "invalid-subject");
