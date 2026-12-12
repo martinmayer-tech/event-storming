@@ -2,7 +2,7 @@
 
 **Feature:** Nudge clamped position
 **Version:** 0.24.22 (canvas-web 0.24.22)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#69](https://github.com/martinmayer-tech/event-storming/pull/69). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
