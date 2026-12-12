@@ -68,9 +68,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T04:49:56Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T04:57:05Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `429` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -84,3 +84,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-12T04:51:26Z)
 - GREEN: U2 (2026-12-12T04:53:10Z)
 - Done: U2 (content, inline, none, 2026-12-12T04:53:10Z)
+- Tests run: REQ-001: delete-undo.test.tsx, canvas-page tests, and docs-check ship (2026-12-12T04:57:05Z)
+- Tests run: full suite: 1047 passed, 0 failed, 1 skipped (2026-12-12T04:57:05Z)
+- Lint: ok. Typecheck: ok. (2026-12-12T04:57:05Z)
+- Complete: P2 (2026-12-12T04:57:05Z)
