@@ -78,3 +78,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-12T17:42:22Z)
 - Rework: REQ-001 (U1): the test reconnected before the first close ended, so it waits for the close now (2026-12-12T17:44:10Z)
+- GREEN: U1 (2026-12-12T17:44:34Z)
+- Done: U1 (code, inline, none, 2026-12-12T17:44:34Z)
+- RED: U2 (2026-12-12T17:44:34Z)
+- GREEN: U2 (2026-12-12T17:45:52Z)
+- Done: U2 (content, inline, none, 2026-12-12T17:45:52Z)
+- Tests run: REQ-001: import-sync.test.ts, sync-server.test.ts, offline.test.ts (2026-12-12T17:45:52Z)
