@@ -102,9 +102,9 @@ The server lists 12 tools. Each tool input holds a JSON Schema that the host sho
 The input rules mirror the sticky rules of the sync server:
 
 - `id` is a UUID.
-- `text` holds 0 to 500 characters.
+- `text` holds 0 to 500 UTF-16 code units. Most emoji count as 2 (ADR-0097).
 - `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. `add_sticky` uses `domain-event` when `kind` is absent. `list_stickies` sends it as the `kind` query.
-- `note` holds 0 to 500 characters. An empty `note` stores no note, and on `update_sticky` it clears the note.
+- `note` holds 0 to 500 UTF-16 code units. An empty `note` stores no note, and on `update_sticky` it clears the note.
 - `phase` is one of `big-picture`, `process-modelling`, and `software-design`.
 - `x` and `y` are finite numbers from -100,000,000 to 100,000,000 (ADR-0080).
 - `file` is a JSON object, not a string or an array. The sync server checks the canvas file format.

@@ -1,7 +1,7 @@
 id: "agent-mcp"
 name: "Agent MCP Server"
-feature: "0000078-mcp-history-before-bound"
-version: "0.16.7"
+feature: "0000081-sticky-text-length-unit"
+version: "0.16.8"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -11,7 +11,7 @@ systemContext: "An MCP host starts it as a child process. It calls the sync-serv
 responsibilities:
   - "Serve the MCP protocol over stdio with @modelcontextprotocol/sdk 1.32.2"
   - "Read EVENT_STORMING_URL, EVENT_STORMING_CANVAS, and EVENT_STORMING_TOKEN at start and exit with code 1 on a missing or bad value, before it loads the server modules (ADR-0048)"
-  - "Serve list_stickies, get_sticky, add_sticky, update_sticky, and delete_sticky over the sticky routes"
+  - "Serve list_stickies, get_sticky, add_sticky, update_sticky, and delete_sticky over the sticky routes. Count sticky text and notes in UTF-16 code units, as the server does (ADR-0097)."
   - "Serve export_canvas and import_canvas over the export and import routes"
   - "Check every tool input with zod schemas that mirror the board-model limits"
   - "Return the API JSON as structured content, and each API error as {status} {error code}"
@@ -55,7 +55,7 @@ contract:
   inputs:
     - name: "MCP tools over stdio"
       type: "event"
-      description: "JSON-RPC on stdin. Tools list_stickies, get_sticky, add_sticky, update_sticky, delete_sticky, export_canvas, import_canvas, get_changes, list_presence, get_history, get_phase, set_phase, send_chat, and read_chat. Inputs hold text of 0 to 500 characters, a note of 0 to 500 characters, finite x and y, and one of the 8 kinds. list_stickies takes an optional kind. set_phase takes one of the 3 phases. An update_sticky note of an empty string clears the note. get_history takes before of 1 to 19 digits and limit of 1 to 100."
+      description: "JSON-RPC on stdin. Tools list_stickies, get_sticky, add_sticky, update_sticky, delete_sticky, export_canvas, import_canvas, get_changes, list_presence, get_history, get_phase, set_phase, send_chat, and read_chat. Inputs hold text of 0 to 500 UTF-16 code units, a note of 0 to 500 UTF-16 code units, finite x and y, and one of the 8 kinds. list_stickies takes an optional kind. set_phase takes one of the 3 phases. An update_sticky note of an empty string clears the note. get_history takes before of 1 to 19 digits and limit of 1 to 100."
     - name: "Environment"
       type: "event"
       description: "EVENT_STORMING_URL (default http://localhost:1234), EVENT_STORMING_CANVAS (^[a-z0-9-]{1,64}$, required), EVENT_STORMING_TOKEN (required), and optionally EVENT_STORMING_OIDC_ISSUER, EVENT_STORMING_OIDC_CLIENT_ID, and EVENT_STORMING_REFRESH_TOKEN, all or none (ADR-0034)."
