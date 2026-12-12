@@ -50,3 +50,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): a broken or foreign record loads as no progress, and a full storage keeps the step in memory only. [source: agent]
 - Scope Lock (cross-session continuity): a reload or a new tab on the same browser restores the step, its events, and the heard state. Sign-out still clears them. Another browser waits for row 0000032. [source: agent]
 Scope Lock complete. All four scenario paths captured.
+- Design confirmed: agent (2026-12-12T01:16:11Z)
+- Run speed: standard (2026-12-12T01:16:11Z)
