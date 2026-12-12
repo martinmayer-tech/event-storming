@@ -77,9 +77,13 @@ export interface AccessStoreOptions {
   log: Logger;
 }
 
-/** The email kept on a member row: only a verified address, in lower case. */
+/** The longest email that `canvas_members.email` holds. */
+const MAX_EMAIL_LENGTH = 254;
+
+/** The email kept on a member row: only a verified address of at most 254 characters, in lower case. */
 function verifiedEmail(user: AccessUser): string | null {
-  return user.emailVerified && user.email ? user.email.toLowerCase() : null;
+  if (!user.emailVerified || !user.email || user.email.length > MAX_EMAIL_LENGTH) return null;
+  return user.email.toLowerCase();
 }
 
 interface MemoryCanvas {
@@ -110,7 +114,11 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
         return "owner";
       }
       const member = canvas.members.get(user.subject);
-      if (member) return member.role;
+      if (member) {
+        // The row takes the latest verified email, so the owner match in putInvite holds (ADR-0085).
+        if (email && member.email !== email) member.email = email;
+        return member.role;
+      }
       const invite = email ? canvas.invites.get(email) : undefined;
       if (!email || !invite) return null;
       canvas.invites.delete(email);
@@ -205,13 +213,24 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
 
   return {
     async resolveRole(canvasId, user) {
-      const member = await query<{ role: Role }>(
+      const email = verifiedEmail(user);
+      const member = await query<{ role: Role; email: string | null }>(
         canvasId,
-        "select role from canvas_members where canvas_id = $1 and subject = $2",
+        "select role, email from canvas_members where canvas_id = $1 and subject = $2",
         [canvasId, user.subject],
       );
-      if (member.rows[0]) return member.rows[0].role;
-      const email = verifiedEmail(user);
+      const found = member.rows[0];
+      if (found) {
+        // The row takes the latest verified email, so the owner match in putInvite holds (ADR-0085).
+        if (email && found.email !== email) {
+          await query(
+            canvasId,
+            "update canvas_members set email = $3 where canvas_id = $1 and subject = $2",
+            [canvasId, user.subject, email],
+          );
+        }
+        return found.role;
+      }
 
       const outcome = await transaction(canvasId, async (client) => {
         // The insert that wins the canvases row decides a race between first openers.
