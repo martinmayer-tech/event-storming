@@ -58,7 +58,7 @@
 | [ADR-0050](adr/0050-trimmed-tutorial-progress.md) | Trimmed tutorial progress on large canvases | accepted |
 | [ADR-0051](adr/0051-mcp-request-timeout.md) | MCP request timeout | accepted |
 | [ADR-0052](adr/0052-storage-error-codes.md) | Storage error codes | accepted |
-| [ADR-0053](adr/0053-chat-length-counter.md) | Chat length counter | proposed |
+| [ADR-0053](adr/0053-chat-length-counter.md) | Chat length counter | accepted |
 
 ## Status key
 

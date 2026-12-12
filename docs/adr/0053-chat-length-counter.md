@@ -1,7 +1,7 @@
 ---
 title: "ADR 0053: Chat length counter"
 summary: "The chat field counts code points against the 500 limit, marks an over-long draft invalid, and sets no maxLength."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.23.3"
 ---
