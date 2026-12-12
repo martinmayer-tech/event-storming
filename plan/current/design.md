@@ -51,7 +51,7 @@
 - A request that never settles leaves the panel busy: likelihood low, impact low. Mitigation: the fetch fails on a network error, and closing the panel unmounts the section.
 
 ## Dependencies
-- Upstream: rows 0000010 (sharing) and 0000014 (agent tokens)
+- Upstream: row 0000045 (Share panel fresh list), with sharing from ADR-0015 and agent tokens from ADR-0019
 - Downstream: none
 - Approved dependencies: none new
 
