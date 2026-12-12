@@ -92,12 +92,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T21:49:08Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T21:51:04Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `116` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Rework: REQ-001 (U2): the docs pass removed the registry cite, so the agent cited ADR-0101 on the view state (2026-12-12T21:51:04Z)
+- Docs edit pass: 3 edits in 1 cycle(s), prose-check exit 0 (2026-12-12T21:51:04Z)
+- Tests run: Playwright: 40 passed (2026-12-12T21:51:04Z)
+- Complete: P3 (2026-12-12T21:51:04Z)
