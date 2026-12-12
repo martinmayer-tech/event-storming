@@ -1504,6 +1504,7 @@ components:
           type: integer
           const: 3
         stepId:
+          description: 1 to 64 code points (ADR-0109).
           type: string
           minLength: 1
           maxLength: 64
@@ -1520,7 +1521,7 @@ components:
               items:
                 type: object
         events:
-          description: The distinct tutorial event names since the step began.
+          description: The distinct tutorial event names since the step began. Each holds at most 32 code points (ADR-0109).
           type: array
           maxItems: 3
           items:

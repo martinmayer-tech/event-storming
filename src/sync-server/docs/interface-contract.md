@@ -293,7 +293,7 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 `src/tutorialProgress.ts` keeps one progress record per person and canvas (ADR-0045).
 
 - The subject comes from the verified token. No path or body names one, so a caller reaches only their own record.
-- `PUT` replaces the record. The body must hold version 3, a step id of 1 to 64 characters, and a snapshot. It may hold at most 3 event names of at most 32 characters, and needs a boolean `heard`.
+- `PUT` replaces the record. The body must hold version 3, a step id of 1 to 64 code points, and a snapshot. It may hold at most 3 event names of at most 32 code points (ADR-0109), and needs a boolean `heard`.
 - A bad body answers 400 `invalid-body`. A body over 262,144 bytes answers 400 `body-too-large`.
 - A body with U+0000 in any string or key counts as bad, because jsonb refuses it. So does a body nested 32 levels or more (ADR-0081).
 - A lone surrogate in any string or key also counts as bad, since jsonb refuses it too (ADR-0100).
