@@ -90,7 +90,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 76 | 0000079-history-catch-up-gap | History catch-up gap | History catch-up pages back to the newest shown entry, so more than 50 changes in an outage all show. | shipped | [#81](https://github.com/martinmayer-tech/event-storming/pull/81) |
 | 77 | 0000080-chat-restart-catch-up | Chat restart catch-up | The Chat catch-up detects a server restart even when the new run passes the shown sequence number. | shipped | [#82](https://github.com/martinmayer-tech/event-storming/pull/82) |
 | 78 | 0000081-sticky-text-length-unit | Sticky text length unit | The MCP tools, the OpenAPI spec, and the server count sticky text and notes in the same unit. | shipped | [#83](https://github.com/martinmayer-tech/event-storming/pull/83) |
-| 79 | 0000082-chat-body-cap | Chat body cap | The chat route accepts any message within 500 code points, however the JSON escapes it. | active | - |
+| 79 | 0000082-chat-body-cap | Chat body cap | The chat route accepts any message within 500 code points, however the JSON escapes it. | shipped | [#84](https://github.com/martinmayer-tech/event-storming/pull/84) |
 
 ## Change log
 
@@ -298,3 +298,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T20:26:57Z: 0000081-sticky-text-length-unit set to active (first planned row).
 - 2026-12-12T20:42:45Z: 0000081-sticky-text-length-unit set to shipped (PR 83 squashed into main).
 - 2026-12-12T20:43:43Z: 0000082-chat-body-cap set to active (first planned row).
+- 2026-12-12T20:59:48Z: 0000082-chat-body-cap set to shipped (PR 84 squashed into main).
