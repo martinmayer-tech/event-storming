@@ -1,11 +1,11 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000025-proximity-voice"
-version: "0.16.0"
+feature: "0000032-tutorial-progress-sync"
+version: "0.17.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
-summary: "Relays canvas documents between signed-in members and agents, checks each update, stores each canvas in PostgreSQL, controls access to it, and tracks its presence, history, and chat."
+summary: "Relays canvas documents between signed-in members and agents, checks each update, stores each canvas in PostgreSQL, controls access to it, and tracks its presence, history, and chat. It keeps each person's tutorial progress per canvas."
 systemContext: "The Hocuspocus hub between canvas-web clients and agents."
 
 responsibilities:
@@ -27,6 +27,7 @@ responsibilities:
   - "Serve GET and PUT /phase, the kind filter on GET /stickies, and sticky notes under /api/v1 (ADR-0024)"
   - "Keep chat in memory, 200 messages and 24 hours per canvas, serve POST and GET /chat, and push each message (ADR-0035)"
   - "Keep the voice roster in memory, relay voice signals between persons, and serve GET /voice/ice-servers with a 1-hour TURN credential (ADR-0036)"
+  - "Keep one tutorial progress record per person and canvas in tutorial_progress, and serve GET and PUT /tutorial-progress (ADR-0045)"
 
 exceptions:
   - "Rendering"
@@ -111,6 +112,12 @@ contract:
     - name: "GET /api/v1/canvases/{canvasId}/voice/ice-servers"
       type: "http"
       description: "A person token with canvas access reads {iceServers, ttl}. With TURN_SECRET set, each entry holds a username and an HMAC-SHA1 credential for 3,600 s. An agent token answers 403 forbidden (ADR-0036)."
+    - name: "GET /api/v1/canvases/{canvasId}/tutorial-progress"
+      type: "http"
+      description: "A person token with canvas access reads its own progress record with 200, or 204 with none. An agent token answers 403 forbidden (ADR-0045)."
+    - name: "PUT /api/v1/canvases/{canvasId}/tutorial-progress"
+      type: "http"
+      description: "A person token with canvas access, viewers included, replaces its own record and gets 204. A bad record answers 400 invalid-body, and a body over 256 KiB 400 body-too-large (ADR-0045)."
   outputs:
     - name: "Presence push"
       type: "event"
@@ -173,7 +180,8 @@ data:
     - "canvas_invites"
     - "agent_tokens"
     - "canvas_history"
-  schemaVersion: "0.7.0"
+    - "tutorial_progress"
+  schemaVersion: "0.8.0"
   migrationPath: "src/sync-server/docs/migrations/"
 
 scope:
@@ -193,6 +201,7 @@ scope:
     - "The phase routes, the kind filter, and sticky notes in the REST bodies (ADR-0024)"
     - "Proximity text chat in memory, its routes, and its push (ADR-0035)"
     - "Proximity voice signalling, the ICE route, and coturn in Compose (ADR-0036)"
+    - "Tutorial progress per person and canvas, and its routes (ADR-0045)"
   outOfScope:
     - "Rendering and client code"
     - "The MCP server (roadmap row 0000008)"
@@ -229,8 +238,8 @@ risk:
 
 quality:
   testCoverage:
-    unit: 53
-    integration: 213
+    unit: 79
+    integration: 237
     e2e: 28
   techDebt: []
   quirks:

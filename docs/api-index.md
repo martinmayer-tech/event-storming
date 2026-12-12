@@ -7,15 +7,15 @@
 | Method | Path | Component | Description | Auth |
 |--------|------|-----------|-------------|------|
 | GET | `/health` | `sync-server` | Answers 200 `{"status":"ok"}` | none |
-| WebSocket | `/` | `sync-server` | Hocuspocus sync of the canvas document. A viewer connects read-only. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
+| WebSocket | `/` | `sync-server` | Syncs the canvas, read-only for a viewer. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members and invites | OIDC token, any member |
-| PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email, or changes a member's role | OIDC token, owner |
+| PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email, or sets a role | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes a member | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active agent tokens | OIDC token, owner |
 | POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues an agent token | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `sync-server` | Revokes an agent token | OIDC token, owner |
-| GET | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Lists stickies, or one `kind` | any token, any role |
+| GET | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Lists stickies | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Adds a sticky (ADR-0029) | any token, editor |
 | GET | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Reads one sticky | any token, any role |
 | PATCH | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Changes a sticky | any token, editor |
@@ -30,8 +30,9 @@
 | POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/voice/ice-servers` | `sync-server` | Gets voice ICE servers | OIDC token, any role |
+| GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Caller's own tutorial progress (ADR-0045) | OIDC token, any role |
 
-The browser exports and imports JSON itself (ADR-0012). The sync server listens on port 1234, which Compose binds to `127.0.0.1`. Messages over 1 MiB close the WebSocket.
+The browser handles JSON files itself (ADR-0012). The sync server listens on port 1234, which Compose binds to `127.0.0.1`. Messages over 1 MiB close the WebSocket.
 
 Every route but `/health` needs a token. The server refuses a web origin outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) and [`agent-mcp.md`](agent-mcp.md) explain agent use.
 
@@ -43,4 +44,4 @@ REST routes carry the `/api/v1` prefix. A breaking change moves to `/api/v2`. Th
 
 | Component | OpenAPI Spec |
 |-----------|-------------|
-| `sync-server` | [`src/sync-server/docs/openapi.yaml`](../src/sync-server/docs/openapi.yaml) covers every HTTP route and the event stream. The Yjs WebSocket has none. |
+| `sync-server` | [`src/sync-server/docs/openapi.yaml`](../src/sync-server/docs/openapi.yaml) covers every HTTP route and the event stream. |

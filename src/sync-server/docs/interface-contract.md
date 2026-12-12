@@ -1,8 +1,8 @@
 ---
 title: "Interface Contract: Sync Server"
-summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, update check, and module interfaces of the sync server."
+summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.7.0"
+version: "0.8.0"
 ---
 # Interface Contract - Sync Server
 
@@ -22,6 +22,7 @@ version: "0.7.0"
 | Presence and history | `GET /presence` and `GET /history` under each canvas, and stateless pushes over the Yjs WebSocket. See "Presence and history" below. |
 | Chat | `POST /chat` and `GET /chat` under each canvas, and a stateless push over the Yjs WebSocket. See "Chat" below. |
 | Voice | `GET /voice/ice-servers` under each canvas, and stateless voice messages over the Yjs WebSocket. See "Voice" below. |
+| Tutorial progress | `GET` and `PUT /tutorial-progress` under each canvas. See "Tutorial progress" below. |
 | Port | `PORT` environment variable, default 1234 |
 | Bind address | `0.0.0.0` from `src/main.ts`. `127.0.0.1` by default from `createSyncServer`. |
 | Message cap | 1 MiB per WebSocket message (`maxPayload`) |
@@ -159,6 +160,8 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | `POST /api/v1/canvases/{canvasId}/chat` | Any member or token | 201 with the message |
 | `GET /api/v1/canvases/{canvasId}/chat` | Any member or token | 200 with `{"messages", "cursor"}` |
 | `GET /api/v1/canvases/{canvasId}/voice/ice-servers` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 200 with `{"iceServers", "ttl"}` |
+| `GET /api/v1/canvases/{canvasId}/tutorial-progress` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 200 with the caller's record, or 204 |
+| `PUT /api/v1/canvases/{canvasId}/tutorial-progress` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 204 |
 
 - A read opens a direct connection, reads, and disconnects with `{ unloadImmediately: false }`.
 - A write builds its change on a replica of the live state and checks the diff with `checkUpdate`. It then applies the diff to the live document in one transaction. No await sits between the check and the apply.
@@ -276,6 +279,16 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 - Each connection may send 100 voice messages per 10 s. A signal holds at most 16 KiB.
 - A refused message logs `voice-dropped` with `canvasId` and `reason` only. A closed connection leaves voice.
 - `GET /voice/ice-servers` answers `{"iceServers", "ttl"}` from `TURN_URLS`. With `TURN_SECRET`, each entry holds `username` `{expiry}:{subject}` and `credential`, the base64 HMAC-SHA1 of the username. The credential lasts 3,600 s.
+
+## Tutorial progress
+
+`src/tutorialProgress.ts` keeps one progress record per person and canvas (ADR-0045).
+
+- The subject comes from the verified token. No path or body names one, so a caller reaches only their own record.
+- `PUT` replaces the record. The body must hold version 3, a step id of 1 to 64 characters, and a snapshot. It may hold at most 3 event names of at most 32 characters, and needs a boolean `heard`.
+- A bad body answers 400 `invalid-body`. A body over 262,144 bytes answers 400 `body-too-large`.
+- canvas-web owns the record format (ADR-0044) and checks each field again when it loads a record.
+- No log line holds a record.
 
 ## Update check
 

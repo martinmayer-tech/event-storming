@@ -1,15 +1,15 @@
 ---
 title: "Data Contract: Sync Server"
-summary: "Defines the PostgreSQL tables, the access, agent token, and history tables, the in-memory chat store and voice roster, and the canvas document schema, with its phase and notes, that the sync server owns."
+summary: "Defines the PostgreSQL tables, the access, agent token, history, and tutorial progress tables, the in-memory chat store and voice roster, and the canvas document schema, with its phase and notes, that the sync server owns."
 status: "active"
-version: "0.7.0"
+version: "0.8.0"
 ---
 # Data Contract - Sync Server
 
 **Component:** sync-server
 **Feature:** 0000007-agent-api
 **Owner:** sync-server
-**Schema Version:** 0.7.0
+**Schema Version:** 0.8.0
 
 ## Tables
 
@@ -150,6 +150,29 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 - No log line holds a name or an excerpt. A failed write logs the canvas id and the error code only.
 - Data classification: internal, with personal data.
 
+### tutorial_progress
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| canvas_id | `text` | no | none | References `canvases (canvas_id)` with `on delete cascade` |
+| subject | `text` | no | none | The `sub` claim of the person, from the verified token |
+| record | `jsonb` | no | none | The version 3 progress record of ADR-0044. canvas-web owns its format. |
+| updated_at | `timestamptz` | no | `now()` | Time of the last write |
+
+**Indexes:**
+- The primary key on `(canvas_id, subject)`. The read and the upsert use it.
+
+**Relationships:**
+- At most one row per person and canvas (ADR-0045).
+
+**Ownership and retention:**
+- `sync-server` owns the table. Only `createPostgresTutorialProgressStore` reads or writes it, for `GET` and `PUT /tutorial-progress`.
+- A write replaces the record. The cascade deletes the rows when their canvas goes. Sign-out keeps them.
+- The server checks the outer shape: version 3, a step id of 1 to 64 characters, a snapshot, and at most 3 event names. It caps a body at 256 KiB.
+- The record holds sticky ids, kinds, positions, the phase, event names, and a boolean. It holds no sticky text, email, or name.
+- No log line holds a record. A refusal logs the route, the canvas id, and the code.
+- Data classification: internal.
+
 ### Presence registry
 
 The presence registry lives in sync-server memory only. It keeps one map per canvas, with one entry per present actor. Each entry holds `kind`, `id`, `name`, and `lastSeenAt`. No table stores it, so a restart clears it. It holds the same display names as `canvas_history`.
@@ -201,7 +224,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 - `board-model` rejects an unknown kind with a `RangeError` and writes nothing.
 - A delete wins over a concurrent field update of the same sticky.
 - A canvas id matches `^[a-z0-9-]{1,64}$`. The table check repeats the rule.
-- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, `canvas_invites`, `agent_tokens`, and `canvas_history`. No other component reads or writes them.
+- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, `canvas_invites`, `agent_tokens`, `canvas_history`, and `tutorial_progress`. No other component reads or writes them.
 - A display name comes from verified token data only, never from client awareness state or an email.
 - The history recorder records every writer, with or without an open event stream. It skips a transaction with no known actor.
 - The server checks every Yjs update and every REST write against the sticky rules before the live document changes (ADR-0020). It checks only the stickies that an update touches, so old stored data still loads.
@@ -227,6 +250,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | M-005 | 0.7.0 | Create `agent_tokens` | applied | no |
 | M-006 | 0.9.0 | Create `canvas_history` | applied | no |
 | M-007 | 0.10.0 | Add canvas phase and sticky note | applied | no |
+| M-008 | 0.11.0 | Create `tutorial_progress` | applied | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -240,4 +264,6 @@ M-006 is additive (ADR-0023). The file `src/sync-server/migrations/004_canvas_hi
 
 M-007 is additive (ADR-0024). It changes no table. The `board-model` code adds the optional sticky `note` and the `canvas` root with its `phase`. It reads a missing phase as `big-picture` and a missing note as no note. No step rewrites stored data. The proposal is `migrations/proposed-phase-and-notes.md`.
 
-With `SYNC_STORAGE=memory`, `createMemoryAccessStore`, `createMemoryAgentTokenStore`, and `createMemoryHistoryStore` keep the same data in memory under the same rules. A restart loses it.
+M-008 is additive (ADR-0045). The file `src/sync-server/migrations/005_tutorial_progress.sql` creates `tutorial_progress` and changes no existing table. The proposal is `migrations/proposed-tutorial-progress.md`.
+
+With `SYNC_STORAGE=memory`, `createMemoryAccessStore`, `createMemoryAgentTokenStore`, `createMemoryHistoryStore`, and `createMemoryTutorialProgressStore` keep the same data in memory under the same rules. A restart loses it.

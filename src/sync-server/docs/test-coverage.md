@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.7.0"
+version: "0.8.0"
 ---
 # Test Coverage - Sync Server
 
@@ -37,11 +37,13 @@ version: "0.7.0"
 | `src/sync-server/test/voice-roster.test.ts` | 5 | Nothing. A fake clock drives the roster. |
 | `src/sync-server/test/voice-signalling.test.ts` | 3 | Nothing. Each test starts a server on the memory store. |
 | `src/sync-server/test/ice-servers.test.ts` | 3 | Nothing. Each test starts a server on the memory store with a fixed clock. |
-| Total | 296 | 62 need PostgreSQL |
+| `src/sync-server/test/tutorial-progress-store.test.ts` | 17 | PostgreSQL for the 1 table case. The rest need nothing. |
+| `src/sync-server/test/tutorial-progress-api.test.ts` | 3 | Nothing. Each test runs on the memory store. |
+| Total | 316 | 63 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
-`test/pg.ts` reads `TEST_DATABASE_URL`. Without it, the database suites skip and log a warning. When the `CI` variable exists and `TEST_DATABASE_URL` is missing, the suite throws, so CI cannot skip it. `resetDatabase` drops all seven tables, so point the variable at a throwaway database.
+`test/pg.ts` reads `TEST_DATABASE_URL`. Without it, the database suites skip and log a warning. When the `CI` variable exists and `TEST_DATABASE_URL` is missing, the suite throws, so CI cannot skip it. `resetDatabase` drops all eight tables, so point the variable at a throwaway database.
 
 `vitest.config.ts` sets `fileParallelism: false`. Several files reset the one test database, so the files run one at a time.
 
@@ -49,11 +51,11 @@ version: "0.7.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 63 |
-| Integration | 233 |
+| Unit | 79 |
+| Integration | 237 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases and the 15 history recorder cases and the 5 chat store cases. The 5 voice roster cases count as unit cases too.
+The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases and the 15 history recorder cases and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too.
 
 ## Cases
 
