@@ -219,4 +219,20 @@ describe("req-005-presence-history-mcp: activity tools over the stub API", () =>
       expect(logs).toContainEqual(expect.objectContaining({ canvas: CANVAS, tool: name, code: "invalid-token", status: 401 }));
     }
   });
+
+  it("0000078 REQ-001 AC-1: get_history refuses a before above the server bound with no request (ADR-0094)", async () => {
+    const call = await link();
+    const before = toolRequests().length;
+    const result = await call("get_history", { before: "9223372036854775808" });
+    expect(result.isError).toBe(true);
+    expect(resultText(result)).toContain("Input validation error");
+    expect(toolRequests().length).toBe(before);
+  });
+
+  it("0000078 REQ-001 AC-2: get_history sends a before at the server bound (ADR-0094)", async () => {
+    const call = await link();
+    const result = await call("get_history", { before: "9223372036854775807" });
+    expect(result.isError).toBeFalsy();
+    expect(historyRequests().at(-1)?.query).toEqual({ before: "9223372036854775807" });
+  });
 });
