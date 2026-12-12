@@ -35,3 +35,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000052/baseline.txt (2026-12-12T08:02:47Z)
+- Track: light (one condition in the canvas page) (2026-12-12T08:02:47Z)
+- Backlog: empty, nothing to pull in (2026-12-12T08:02:47Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000051 (2026-12-12T08:02:47Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: a stopped canvas offers no edit control. [source: agent, ADR-0014, ADR-0066] (2026-12-12T08:02:47Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: a page test and a browser sign-out failure show no add form or edit buttons. [source: agent] (2026-12-12T08:02:47Z)
+- P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.7, a fix in shipped code. The product follows to 0.24.7. [source: p0-start-version-bump] (2026-12-12T08:02:47Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T08:02:47Z)
