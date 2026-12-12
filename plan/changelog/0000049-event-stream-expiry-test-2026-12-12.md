@@ -2,7 +2,7 @@
 
 **Feature:** Event stream expiry test
 **Version:** 0.24.5 (sync-server 0.18.3, unchanged)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#51](https://github.com/martinmayer-tech/event-storming/pull/51). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
