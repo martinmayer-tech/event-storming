@@ -18,6 +18,21 @@ const stranger: TestUser = { sub: "stranger-sub", email: "stranger@example.com",
 
 const ONE_MIB = 1024 * 1024;
 
+/** How far into a clock second the expiry test signs, the worst case for token life (ADR-0065). */
+const LATE_IN_SECOND_MS = 900;
+
+/** Waits until at least `LATE_IN_SECOND_MS` into the current clock second. */
+async function lateInSecond(): Promise<void> {
+  const into = Date.now() % 1000;
+  if (into < LATE_IN_SECOND_MS) await new Promise((resolve) => setTimeout(resolve, LATE_IN_SECOND_MS - into));
+}
+
+/** The milliseconds from now until the token's exp claim. */
+function lifeLeftMs(token: string): number {
+  const payload = JSON.parse(Buffer.from(token.split(".")[1] as string, "base64url").toString("utf8")) as { exp: number };
+  return payload.exp * 1000 - Date.now();
+}
+
 async function waitFor(condition: () => boolean, timeoutMs = 3000): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -443,7 +458,12 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
     it("AC-3: an expired OIDC token closes the stream with 4401", async () => {
       const canvasId = fresh("expiry");
       await claim(canvasId);
-      const stream = await openStream(canvasId, { token: await keys.sign(owner, { expiresIn: 1 }), via: "header" });
+      // Signing late in a clock second meets the worst case on every run (ADR-0065).
+      await lateInSecond();
+      const token = await keys.sign(owner, { expiresIn: 2 });
+      // The token keeps close to 1 s of life, so the stream opens before it expires.
+      expect(lifeLeftMs(token)).toBeGreaterThan(LATE_IN_SECOND_MS);
+      const stream = await openStream(canvasId, { token, via: "header" });
       await stream.next((m) => m.type === "snapshot");
 
       const closed = await stream.closed;
