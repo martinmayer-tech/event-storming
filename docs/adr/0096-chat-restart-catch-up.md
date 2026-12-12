@@ -1,7 +1,7 @@
 ---
 title: "ADR 0096: Chat restart catch-up"
 summary: "The Chat catch-up lists with no after cursor, so the reset check sees a restart."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.28"
 ---
