@@ -2,7 +2,7 @@
 title: "Interface Contract: Canvas Web"
 summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
-version: "0.24.26"
+version: "0.24.27"
 ---
 # Interface Contract - Canvas Web
 
@@ -168,7 +168,7 @@ The History panel:
 - The `time` element reads the age, such as "2 min ago", "3 h ago", or "1 d ago". An age under 60 s reads `just now`. Its `dateTime` and `title` hold the ISO time. The ages refresh every 30 s.
 - A pushed entry with a new id goes to the top. One with a known id, from a merge, replaces its row in place.
 - "Load older" reads the next 50 entries with `before`. It shows while `next` is not null. If a push already shows a row, the row keeps its pushed form. When the last page arrives, focus moves to the list. Each open resets the older page load state, so a close during a load leaves "Load older" usable (ADR-0060).
-- While the panel is open, each return of the link to `connected` reads the newest 50 entries again. The panel adds each missed entry and replaces each known one with the server version. Rows follow id order, newest first (ADR-0093). "Load older" keeps its cursor (ADR-0070).
+- While the panel is open, each return of the link to `connected` reads the newest 50 entries again. It reads older pages until one reaches the newest shown row, for at most `MAX_CATCH_UP_PAGES` (4) pages (ADR-0095). The panel adds each missed entry and replaces each known one with the server version. Rows follow id order, newest first (ADR-0093). If the pages reach the shown rows, "Load older" keeps its cursor (ADR-0070). Otherwise the panel keeps only rows newer than the pages, and "Load older" continues from the last page.
 - A late answer for a closed panel changes nothing.
 
 ## Share panel
@@ -351,7 +351,7 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 |--------|------|----------|
 | `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, optional `chatApi`, and optional `voiceApi`. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
 | `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Prop `actors` (`PresenceActor[]`). Renders the "People on this canvas" list. `AgentBadge` renders the "Agent" text badge. |
-| `HistoryPanel`, `relativeTime(iso, now)` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, optional `now` clock, optional `onOpen()`, called on each opening (ADR-0040), and optional `onStatus(listener)` (ADR-0070). Renders the "History" button and panel. `relativeTime` words the age of an ISO time. |
+| `HistoryPanel`, `relativeTime(iso, now)`, `MAX_CATCH_UP_PAGES` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, optional `now` clock, optional `onOpen()`, called on each opening (ADR-0040), and optional `onStatus(listener)` (ADR-0070). Renders the "History" button and panel. `relativeTime` words the age of an ISO time. `MAX_CATCH_UP_PAGES` caps the pages of one catch-up (ADR-0095). |
 | `ChatPanel` | `src/ChatPanel.tsx` | Props `api` (`ChatApi`), `onChat(listener)`, `viewCentre()`, optional `now` clock, optional `onSend()`, called with no text after an accepted message (ADR-0041), and optional `onStatus(listener)` (ADR-0070). Renders the "Chat" button and panel. |
 | `VoicePanel` | `src/VoicePanel.tsx` | Prop `manager` (`VoiceManager`). Renders the "Voice" button and panel, and the remote `audio` elements. |
 | `createVoiceManager(options)` | `src/voice.ts` | Takes `transport` with an optional `onStatus`, `iceServers()`, `viewCentre()`, and optional `getUserMedia` and `createPeer` factories. Returns `join()`, `setMuted(muted)`, `leave()`, `state()`, and `subscribe(listener)`. The joined state holds `muted`, `talking`, and `heard`. `heard` holds true when Mute is off and a connected link lists an audio `remote-inbound-rtp` record. The manager polls each connected link every `VOICE_HEARD_INTERVAL_MS`, 1,000 ms. `isVoiceHeard(state)` reads `heard`. `onceVoiceHeard(manager, listener)` calls the listener the first time `heard` holds true, and returns the unsubscribe (ADR-0043). |
