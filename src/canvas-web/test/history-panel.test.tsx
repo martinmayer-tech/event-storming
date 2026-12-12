@@ -4,7 +4,7 @@ import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import { HistoryPanel, relativeTime } from "../src/HistoryPanel";
 import { createHistoryApi, HistoryApiError, type HistoryApi, type HistoryEntry, type HistoryPage } from "../src/historyApi";
-import type { CanvasSession } from "../src/session";
+import type { CanvasSession, ConnectionStatus } from "../src/session";
 import type { TutorialProgress } from "../src/tutorialProgress";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
@@ -347,5 +347,35 @@ describe("0000044 REQ-001 Load older after a close during a load (ADR-0060)", ()
     const ids = rows().map((row) => row.dataset.entryId);
     expect(new Set(ids).size).toBe(100);
     expect(calls).toEqual([undefined, "71", undefined, "71"]);
+  });
+});
+
+describe("0000054 REQ-002 history catch-up after a reconnect (ADR-0070)", () => {
+  it("AC-1: an open panel lists the newest page and adds each missed entry above the known ones", async () => {
+    const older = entry(1, { at: new Date(NOW - 5 * 60_000).toISOString() });
+    const missed = entry(2, { at: new Date(NOW - 60_000).toISOString(), excerpt: "Sticky in the gap" });
+    const pages: HistoryPage[] = [
+      { entries: [older], next: null },
+      { entries: [missed, older], next: null },
+    ];
+    const listHistory = vi.fn(async () => pages.shift() ?? { entries: [], next: null });
+    const listeners = new Set<(status: ConnectionStatus) => void>();
+    const onStatus = (listener: (status: ConnectionStatus) => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    };
+    render(<HistoryPanel api={{ listHistory }} onStatus={onStatus} now={() => NOW} />);
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+
+    act(() => {
+      for (const listener of [...listeners]) listener("connected");
+    });
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(listHistory).toHaveBeenLastCalledWith({ limit: 50 });
+    expect(rows().map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Sticky in the gap"),
+      expect.stringContaining("Sticky 1"),
+    ]);
   });
 });

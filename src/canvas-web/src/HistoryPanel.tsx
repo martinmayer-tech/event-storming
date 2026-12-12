@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { HISTORY_PAGE_SIZE, type HistoryAction, type HistoryApi, type HistoryEntry } from "./historyApi";
 import { AgentBadge } from "./PresenceList";
+import type { ConnectionStatus } from "./session";
 import { usePanelFocus } from "./usePanelFocus";
 
 type HistoryPanelProps = {
@@ -11,6 +12,8 @@ type HistoryPanelProps = {
   now?: () => number;
   /** Hears each opening of the panel (ADR-0040). */
   onOpen?: () => void;
+  /** Each change of the canvas link status. An open panel catches up on a return to `connected` (ADR-0070). */
+  onStatus?: (listener: (status: ConnectionStatus) => void) => () => void;
 };
 
 type LoadState = "loading" | "ready" | "failed";
@@ -50,6 +53,14 @@ function upsert(entries: HistoryEntry[], entry: HistoryEntry): HistoryEntry[] {
   return entries.map((known, position) => (position === index ? entry : known));
 }
 
+/** Adds the entries of the newest page that the panel lacks, newest first, above the known rows. */
+function catchUp(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry[] {
+  const known = new Set(entries.map((entry) => entry.id));
+  const missed = page.filter((entry) => !known.has(entry.id));
+  if (missed.length === 0) return entries;
+  return [...missed, ...entries].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
 /** Appends an older page. A row already shown came from a push, so it wins. */
 function appendPage(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry[] {
   const known = new Set(entries.map((entry) => entry.id));
@@ -57,7 +68,7 @@ function appendPage(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry
 }
 
 /** The History button and the panel it opens (REQ-002). Excerpts render as text, never as HTML. */
-export function HistoryPanel({ api, onHistory, now = Date.now, onOpen }: HistoryPanelProps) {
+export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus }: HistoryPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
@@ -100,13 +111,27 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen }: History
       },
     );
     const unsubscribe = onHistory?.((entry) => setEntries((shown) => upsert(shown, entry)));
+    // The server never replays a push the link missed, so a return to connected lists the newest page (ADR-0070).
+    // Load older keeps its cursor, because the missed entries are newer than every shown row.
+    const stopCatchUp = onStatus?.((status) => {
+      if (status !== "connected") return;
+      api.listHistory({ limit: HISTORY_PAGE_SIZE }).then(
+        (page) => {
+          if (generation.current !== current) return;
+          setEntries((shown) => catchUp(shown, page.entries));
+        },
+        // A failed catch-up keeps the shown rows. The next reconnect tries again.
+        () => undefined,
+      );
+    });
     const tick = setInterval(() => setClock(clockSource.current()), CLOCK_TICK_MS);
     return () => {
       generation.current += 1;
       unsubscribe?.();
+      stopCatchUp?.();
       clearInterval(tick);
     };
-  }, [open, api, onHistory]);
+  }, [open, api, onHistory, onStatus]);
 
   function loadOlder(): void {
     if (next === null || loadingOlder) {
