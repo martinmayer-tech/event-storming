@@ -8,6 +8,7 @@ import {
   type ShareApi,
 } from "./shareApi";
 import { usePanelFocus } from "./usePanelFocus";
+import { codePointLength } from "./historyApi";
 
 export interface SharePanelProps {
   api: ShareApi;
@@ -31,7 +32,7 @@ function agentErrorText(error: unknown): string {
   return (code && AGENT_ERRORS[code]) ?? errorText(error);
 }
 
-/** The longest agent name the server accepts (REQ-001). */
+/** The most code points the server accepts in an agent name (REQ-001, ADR-0079). */
 const MAX_AGENT_NAME_LENGTH = 64;
 
 /**
@@ -93,6 +94,11 @@ function AgentsSection({ api }: { api: ShareApi }) {
   function handleAdd(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     const agentName = name.trim();
+    // HTML maxLength counts UTF-16 units, so the page counts code points as the server does.
+    if (codePointLength(agentName) > MAX_AGENT_NAME_LENGTH) {
+      setError(`Use at most ${MAX_AGENT_NAME_LENGTH} characters for the agent name.`);
+      return;
+    }
     void change(async () => {
       setIssued(await api.issueAgentToken({ name: agentName, role }));
       setName("");
@@ -129,7 +135,6 @@ function AgentsSection({ api }: { api: ShareApi }) {
           id="share-agent-name"
           type="text"
           required
-          maxLength={MAX_AGENT_NAME_LENGTH}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />

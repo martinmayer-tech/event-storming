@@ -524,3 +524,37 @@ describe("0000055 REQ-002 share single submit (ADR-0071)", () => {
     await waitFor(() => expect(api.deleteInvite).toHaveBeenCalledTimes(1));
   });
 });
+
+describe("0000063 REQ-002 agent name in code points (ADR-0079)", () => {
+  async function openAgents(api: ShareApi): Promise<HTMLElement> {
+    render(<SharePanel api={api} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    return screen.findByRole("region", { name: "Agents" });
+  }
+
+  it("AC-1: a name of 40 emoji issues a token whole", async () => {
+    const api = fakeApi(OWNER_VIEW);
+    const agents = await openAgents(api);
+    const field = within(agents).getByLabelText("Agent name") as HTMLInputElement;
+    // HTML maxLength counts UTF-16 units, so the field must not set it.
+    expect(field.hasAttribute("maxlength")).toBe(false);
+    const emoji = "\u{1F916}".repeat(40);
+    fireEvent.change(field, { target: { value: ` ${emoji} ` } });
+    fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
+    await waitFor(() => expect(api.calls).toContain(`issue ${emoji} editor`));
+  });
+
+  it("AC-2: a name of 65 code points shows the limit and sends nothing", async () => {
+    const api = fakeApi(OWNER_VIEW);
+    const agents = await openAgents(api);
+    await within(agents).findByText("No agent has a token for this canvas.");
+    const before = api.calls.length;
+    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "\u{1F916}".repeat(65) } });
+    fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
+    expect(await within(agents).findByRole("alert")).toHaveProperty(
+      "textContent",
+      "Use at most 64 characters for the agent name.",
+    );
+    expect(api.calls.length).toBe(before);
+  });
+});
