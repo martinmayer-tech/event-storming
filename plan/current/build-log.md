@@ -92,3 +92,4 @@ Scope Lock complete. All four scenario paths captured.
 - RED: U2 (2026-12-12T02:07:55Z)
 - GREEN: U2 (2026-12-12T02:08:30Z)
 - Done: U2 (content, inline, none, 2026-12-12T02:08:30Z)
+- Baseline: 1007 passed, 1 skipped, 0 failed in the clean clone (2026-12-12T02:08:46Z)
