@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T07:24:46Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T07:25:33Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `47` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -43,3 +43,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (acceptance check): Q: how does the run prove it? / A: link-state and page tests, and a browser run with a failed sign-out. [source: agent] (2026-12-12T07:25:33Z)
 - P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.6, a fix. The product goes to 0.24.6. [source: p0-start-version-bump] (2026-12-12T07:25:33Z)
 - Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T07:25:33Z)
+- Design confirmed: agent (2026-12-12T07:25:33Z)
+- Run speed: standard (2026-12-12T07:25:33Z)
+- Complete: P0 (2026-12-12T07:25:33Z)
