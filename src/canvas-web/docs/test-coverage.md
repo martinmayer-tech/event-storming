@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.11"
+version: "0.24.12"
 ---
 # Test Coverage - Canvas Web
 
@@ -11,7 +11,7 @@ version: "0.24.11"
 
 | File | Tests |
 |------|-------|
-| `src/canvas-web/test/auth.test.tsx` | 17 |
+| `src/canvas-web/test/auth.test.tsx` | 23 |
 | `src/canvas-web/test/canvas-json-controls.test.tsx` | 12 |
 | `src/canvas-web/test/canvas-page.test.tsx` | 16 |
 | `src/canvas-web/test/canvas-view-keys.test.tsx` | 5 |
@@ -20,7 +20,7 @@ version: "0.24.11"
 | `src/canvas-web/test/edit-move-delete.test.tsx` | 14 |
 | `src/canvas-web/test/history-panel.test.tsx` | 16 |
 | `src/canvas-web/test/keyboard-move.test.tsx` | 8 |
-| `src/canvas-web/test/link-state.test.ts` | 16 |
+| `src/canvas-web/test/link-state.test.ts` | 20 |
 | `src/canvas-web/test/local-store.test.ts` | 20 |
 | `src/canvas-web/test/pain-points-panel.test.tsx` | 6 |
 | `src/canvas-web/test/palette-legend.test.tsx` | 5 |
@@ -42,7 +42,7 @@ version: "0.24.11"
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 337 |
+| Total | 347 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -52,7 +52,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 254 |
+| Unit | 264 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -179,6 +179,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 and REQ-002 (0000054) | unit | `test/chat-panel.test.tsx`: an open panel lists chat after its highest `seq` near the view centre on a return to `connected`, and shows the missed messages in order. A closed panel sends no request. `test/history-panel.test.tsx`: an open panel reads the newest page and shows the missed entry above the known one (ADR-0070). |
 | REQ-001 and REQ-002 (0000055) | unit | `test/share-panel.test.tsx`: a double **Add agent** sends one issue request and shows its secret. After the request settles or fails, a later submit sends a second request. A double **Invite** sends one request and blocks **Withdraw** until it settles (ADR-0071). |
 | REQ-001 (0000056) | unit | `test/canvas-json-controls.test.tsx`: an empty live region waits in the Canvas file group before any import. An import adds the result line inside that region (ADR-0072). |
+| REQ-001 and REQ-002 (0000057) | unit | `test/link-state.test.ts`: a renewal that has not ended keeps the canvas and reads "Offline". Retries follow after 1 s and 2 s, the wait caps at 30 s, and `destroy` stops them. `test/auth.test.tsx`: four OAuth codes end the session, while a network error and `temporarily_unavailable` do not (ADR-0073). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |
