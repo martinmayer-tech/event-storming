@@ -1,7 +1,7 @@
 ---
 title: "ADR 0050: Trimmed tutorial progress on large canvases"
 summary: "A progress record over 256 KiB goes to the server without its start stickies, and the panel takes a fresh start on resume."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.23.2"
 ---
