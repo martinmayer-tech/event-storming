@@ -52,7 +52,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 38 | 0000041-undo-sticky-delete | Undo sticky delete | A person can undo their own sticky delete, so a misclick never loses a collaborator's work. | shipped | [#43](https://github.com/martinmayer-tech/event-storming/pull/43) |
 | 39 | 0000042-coturn-start-argument | coturn start argument | coturn starts with no empty argument error, so its log shows only real faults. | shipped | [#44](https://github.com/martinmayer-tech/event-storming/pull/44) |
 | 40 | 0000043-remote-delete-edit-focus | Edit focus after a remote delete | When another person deletes the sticky being edited, focus moves to a known place and the page says why, so a keyboard user never loses their place. | shipped | [#45](https://github.com/martinmayer-tech/event-storming/pull/45) |
-| 41 | 0000044-history-load-older-reset | History load older reset | Load older works after the History panel closes during a load, so older changes stay reachable without a reload. | planned | - |
+| 41 | 0000044-history-load-older-reset | History load older reset | Load older works after the History panel closes during a load, so older changes stay reachable without a reload. | active | - |
 | 42 | 0000045-share-panel-fresh-list | Share panel fresh list | The Share panel never shows a stale member list or lets an older response replace a newer one, so the owner acts on current access. | planned | - |
 | 43 | 0000046-sign-out-failure | Sign-out failure message | A failed sign-out shows a message and lets the person retry, so nobody stays on a dead canvas without knowing. | planned | - |
 | 44 | 0000047-canvas-file-round-trip | Canvas file round trip | Export works in every browser and import accepts any file that export writes, so a canvas file always round trips. | planned | - |
@@ -152,3 +152,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T05:24:41Z: 0000043 to 0000048 added as planned at orders 40 to 45 (review after the last sixth-goal row, ADR-0058).
 - 2026-12-12T05:25:04Z: 0000043-remote-delete-edit-focus set to active (first planned row).
 - 2026-12-12T05:41:55Z: 0000043-remote-delete-edit-focus set to shipped (PR 45 squashed into main).
+- 2026-12-12T05:42:03Z: 0000044-history-load-older-reset set to active (first planned row).
