@@ -376,3 +376,37 @@ describe("0000060 REQ-001 chat reset after a server restart (ADR-0076)", () => {
     expect(listChat).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("0000076 REQ-001 AC-2: chat catch-up after the token expires (ADR-0092)", () => {
+  it("the catch-up awaits the renewed token, and the panel shows the missed message", async () => {
+    // The server refuses the expired token, as the sync server does after a long outage.
+    let valid = "token-1";
+    const doFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const after = new URL(String(input)).searchParams.get("after");
+      if (new Headers(init?.headers).get("Authorization") !== `Bearer ${valid}`) {
+        return jsonResponse(401, { error: "invalid-token" });
+      }
+      return after === null
+        ? jsonResponse(200, { messages: [message(1, { text: "before the outage" })], cursor: 1 })
+        : jsonResponse(200, { messages: [message(2, { text: "sent during the outage" })], cursor: 2 });
+    });
+    let current = "token-1";
+    // As getAccessToken does: the source renews an expired token before it answers.
+    const source = async () => {
+      if (current !== valid) current = valid;
+      return current;
+    };
+    const api = createChatApi("http://sync.test", "canvas-a", source, doFetch);
+    const status = fakeStatus();
+    render(<ChatPanel api={api} onStatus={status.onStatus} viewCentre={() => ({ x: 0, y: 0 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("before the outage")).toBeTruthy());
+
+    act(() => status.set("reconnecting"));
+    valid = "token-2";
+    act(() => status.set("connected"));
+    await waitFor(() => expect(within(panel).getByText("sent during the outage")).toBeTruthy());
+    expect(new Headers(doFetch.mock.calls.at(-1)?.[1]?.headers).get("Authorization")).toBe("Bearer token-2");
+  });
+});
+
