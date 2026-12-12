@@ -62,7 +62,7 @@ async function boot(): Promise<void> {
   const store = subject ? createLocalStore(subject, canvasId) : null;
   const apiBase = import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl);
   const localProgress = subject ? createTutorialProgress(subject, canvasId) : undefined;
-  const progressApi = createTutorialProgressApi(apiBase, canvasId, () => auth.currentAccessToken());
+  const progressApi = createTutorialProgressApi(apiBase, canvasId, () => auth.getAccessToken());
   // The server record reaches the browser copy before the panel reads it (ADR-0045).
   const [session] = await Promise.all([
     openCanvas(canvasId, syncUrl, (options) => auth.getAccessToken(options), store),
@@ -89,22 +89,22 @@ async function boot(): Promise<void> {
   const shareApi = createShareApi(
     apiBase,
     canvasId,
-    () => auth.currentAccessToken(),
+    () => auth.getAccessToken(),
   );
   const historyApi = createHistoryApi(
     apiBase,
     canvasId,
-    () => auth.currentAccessToken(),
+    () => auth.getAccessToken(),
   );
   const chatApi = createChatApi(
     apiBase,
     canvasId,
-    () => auth.currentAccessToken(),
+    () => auth.getAccessToken(),
   );
   const voiceApi = createVoiceApi(
     apiBase,
     canvasId,
-    () => auth.currentAccessToken(),
+    () => auth.getAccessToken(),
   );
   root.render(
     <StrictMode>

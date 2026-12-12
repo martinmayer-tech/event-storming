@@ -1,3 +1,4 @@
+import type { BearerSource } from "./auth";
 /** Client for the ICE server route of proximity voice (ADR-0036, src/sync-server/docs/openapi.yaml). */
 
 /** One STUN or TURN entry, as `RTCPeerConnection` takes it. */
@@ -54,7 +55,7 @@ function cleanIceServer({ urls, username, credential }: IceServer): IceServer {
 export function createVoiceApi(
   baseUrl: string,
   canvasId: string,
-  getToken: () => string,
+  getToken: BearerSource,
   doFetch: typeof fetch = (input, init) => fetch(input, init),
 ): VoiceApi {
   const path = `${baseUrl}/api/v1/canvases/${encodeURIComponent(canvasId)}/voice/ice-servers`;
@@ -62,7 +63,7 @@ export function createVoiceApi(
     async iceServers() {
       const response = await doFetch(path, {
         method: "GET",
-        headers: new Headers({ Authorization: `Bearer ${getToken()}` }),
+        headers: new Headers({ Authorization: `Bearer ${await getToken()}` }),
       });
       if (!response.ok) throw new VoiceApiError(response.status);
       let body: unknown;

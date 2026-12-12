@@ -97,6 +97,7 @@
 | [ADR-0089](adr/0089-share-panel-refresh.md) | Share panel refresh after refusal | accepted |
 | [ADR-0090](adr/0090-mcp-chat-cursor.md) | MCP chat cursor type | accepted |
 | [ADR-0091](adr/0091-coordinate-input-step.md) | Coordinate input step | accepted |
+| [ADR-0092](adr/0092-rest-token-renewal.md) | REST token renewal | accepted |
 
 ## Status key
 

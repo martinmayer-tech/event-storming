@@ -1,3 +1,4 @@
+import type { BearerSource } from "./auth";
 /** Client for the sharing API (ADR-0015, src/sync-server/docs/openapi.yaml). */
 export type MemberRole = "owner" | "editor" | "viewer";
 export type InviteRole = "editor" | "viewer";
@@ -81,13 +82,13 @@ export function apiBaseFromSyncUrl(syncUrl: string): string {
 export function createShareApi(
   baseUrl: string,
   canvasId: string,
-  getToken: () => string,
+  getToken: BearerSource,
   doFetch: typeof fetch = (input, init) => fetch(input, init),
 ): ShareApi {
   const canvasPath = `${baseUrl}/api/v1/canvases/${encodeURIComponent(canvasId)}`;
 
   async function call(method: string, path: string, body?: unknown): Promise<Response> {
-    const headers = new Headers({ Authorization: `Bearer ${getToken()}` });
+    const headers = new Headers({ Authorization: `Bearer ${await getToken()}` });
     if (body !== undefined) {
       headers.set("Content-Type", "application/json");
     }

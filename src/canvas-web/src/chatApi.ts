@@ -1,4 +1,5 @@
 /** Client for the proximity chat routes (ADR-0035, src/sync-server/docs/openapi.yaml). */
+import type { BearerSource } from "./auth";
 import { isChatPoint, normaliseChatText, type ChatPoint } from "@event-storming/board-model";
 import { codePointLength, isActorKind, type ActorKind } from "./historyApi";
 
@@ -106,7 +107,7 @@ async function errorCode(response: Response): Promise<string | undefined> {
 export function createChatApi(
   baseUrl: string,
   canvasId: string,
-  getToken: () => string,
+  getToken: BearerSource,
   doFetch: typeof fetch = (input, init) => fetch(input, init),
 ): ChatApi {
   const chatPath = `${baseUrl}/api/v1/canvases/${encodeURIComponent(canvasId)}/chat`;
@@ -115,7 +116,7 @@ export function createChatApi(
     async sendChat(text, point) {
       const response = await doFetch(chatPath, {
         method: "POST",
-        headers: new Headers({ Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json" }),
+        headers: new Headers({ Authorization: `Bearer ${await getToken()}`, "Content-Type": "application/json" }),
         body: JSON.stringify({ text, x: point.x, y: point.y }),
       });
       if (!response.ok) throw new ChatApiError(response.status, await errorCode(response));
@@ -133,7 +134,7 @@ export function createChatApi(
       const query = params.toString();
       const response = await doFetch(query ? `${chatPath}?${query}` : chatPath, {
         method: "GET",
-        headers: new Headers({ Authorization: `Bearer ${getToken()}` }),
+        headers: new Headers({ Authorization: `Bearer ${await getToken()}` }),
       });
       if (!response.ok) throw new ChatApiError(response.status, await errorCode(response));
       const body: unknown = await response.json();
