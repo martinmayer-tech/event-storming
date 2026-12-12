@@ -35,3 +35,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000054/baseline.txt (2026-12-12T08:44:58Z)
+- Track: light (two panel changes in canvas-web) (2026-12-12T08:44:58Z)
+- Backlog: empty, nothing to pull in (2026-12-12T08:44:58Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000053 (2026-12-12T08:44:58Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: an open panel shows what others did while the link was down. [source: agent, ADR-0023, ADR-0035] (2026-12-12T08:44:58Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: panel tests drive a status change, and a browser check closes a link on the server. [source: agent] (2026-12-12T08:44:58Z)
+- P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.9, a fix in shipped code. The product follows to 0.24.9. [source: p0-start-version-bump] (2026-12-12T08:44:58Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T08:44:58Z)
