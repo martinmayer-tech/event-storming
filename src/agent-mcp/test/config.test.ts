@@ -1,4 +1,7 @@
 import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -38,10 +41,13 @@ interface Exit {
   elapsedMs: number;
 }
 
-function runMain(env: Record<string, string>): Promise<Exit> {
+const PROBE_PATH = new URL("./fixtures/module-probe.mjs", import.meta.url).href;
+
+function runMain(env: Record<string, string>, imports: string[] = []): Promise<Exit> {
   const started = Date.now();
+  const preload = imports.flatMap((specifier) => ["--import", specifier]);
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ["--import", "tsx", MAIN_PATH], {
+    const child = spawn(process.execPath, [...preload, "--import", "tsx", MAIN_PATH], {
       cwd: PACKAGE_DIR,
       env: childEnv(env),
       stdio: "pipe",
@@ -121,10 +127,28 @@ describe("req-001-mcp-sticky-tools: AC-3 config errors stop the start and the to
 
   beforeAll(async () => {
     h = await startHarness();
+    // 0000034 REQ-002: one untimed start fills the tsx transform cache, so the 2 s checks time a warm start (ADR-0048).
+    const warm = await runMain({ EVENT_STORMING_CANVAS: "team-board" });
+    expect(warm.code).toBe(1);
   });
 
   afterAll(async () => {
     await h?.stop();
+  });
+
+  it("0000034 REQ-001 AC-1: a config error loads no MCP SDK or server module", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mcp-probe-"));
+    const file = join(dir, "modules.txt");
+    try {
+      const exit = await runMain({ EVENT_STORMING_CANVAS: "team-board", MODULE_PROBE_FILE: file }, [PROBE_PATH]);
+      expect(exit.code).toBe(1);
+      const loaded = readFileSync(file, "utf8").split("\n").filter(Boolean);
+      expect(loaded.some((url) => url.endsWith("/src/config.ts"))).toBe(true);
+      expect(loaded.filter((url) => url.includes("@modelcontextprotocol"))).toEqual([]);
+      expect(loaded.filter((url) => /\/src\/(server|apiClient|tokenSource|log)\.ts$/.test(url))).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("AC-3: a missing token exits with code 1 within 2 s and stderr names the variable", async () => {
