@@ -33,7 +33,7 @@ flowchart LR
 | `canvas-web` | `board-model` | import | Calls sticky operations (ADR-0056, ADR-0059), `isStickyKind`, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, the text, note, and chat limits (ADR-0053), and the sticky and phase types. |
 | `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas. Calls sharing (ADR-0061), agent token, history, chat, ICE, and tutorial progress routes, and reads pushes. Retries a progress 429 (ADR-0049). |
 | `canvas-web` | Other browsers | network | WebRTC voice. The tutorial reads the link stats (ADR-0043). |
-| `canvas-web` | Keycloak | network | Signs the user in with the PKCE code flow through `oidc-client-ts` |
+| `canvas-web` | Keycloak | network | Signs users in with PKCE, and out, through `oidc-client-ts` (ADR-0062) |
 | `sync-server` | Keycloak | network | Fetches the token-checking key set (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page, and takes Node test tokens from the `e2e-cli` client |
 | `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. The REST routes call the body parsers, the sticky operations, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls its checks (ADR-0035). |

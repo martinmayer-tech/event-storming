@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000045-share-panel-fresh-list"
-version: "0.24.3"
+feature: "0000046-sign-out-failure"
+version: "0.24.4"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -48,6 +48,7 @@ responsibilities:
   - "Close the edit form when another client deletes its sticky, announce it, and move lost focus as a local delete does (ADR-0059)"
   - "Reset the History panel's older page load on each open, so Load older works after a close during a load (ADR-0060)"
   - "Show only the latest access list in the Share panel: clear it on open and drop stale answers (ADR-0061)"
+  - "Show a pending state while sign-out runs, and an alert with a retry when it fails (ADR-0062)"
 
 exceptions:
   - "Owning canonical canvas data"

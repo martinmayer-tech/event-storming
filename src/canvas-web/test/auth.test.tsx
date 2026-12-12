@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CALLBACK_PATH,
   RENEWAL_MARGIN_MS,
@@ -7,10 +7,13 @@ import {
   safeReturnPath,
   SignInError,
   startAuth,
+  type AuthSession,
   type AuthUser,
   type IdentityClient,
 } from "../src/auth";
 import { UserMenu } from "../src/UserMenu";
+
+afterEach(cleanup);
 
 const NOW = 1_000_000;
 
@@ -196,5 +199,53 @@ describe("req-001 token renewal before connect", () => {
     expect(session.currentAccessToken()).toBe("token-a");
     client.emit(user({ accessToken: "token-b" }));
     expect(session.currentAccessToken()).toBe("token-b");
+  });
+});
+
+describe("0000046 REQ-001 sign-out failure (ADR-0062)", () => {
+  /** A session whose sign-out waits until the test settles it. */
+  function heldSession() {
+    const runs: { resolve: () => void; reject: (error: Error) => void }[] = [];
+    const session: AuthSession = {
+      username: "alice",
+      getAccessToken: async () => "token-a",
+      currentAccessToken: () => "token-a",
+      signOut: vi.fn(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            runs.push({ resolve, reject });
+          }),
+      ),
+    };
+    return { session, runs };
+  }
+
+  it("AC-1: a failed sign-out shows an alert and enables the button", async () => {
+    const { session, runs } = heldSession();
+    render(<UserMenu session={session} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await act(async () => runs[0]?.reject(new Error("identity provider down")));
+    expect(screen.getByRole("alert").textContent).toBe("Sign-out did not finish. Try again.");
+    expect((screen.getByRole("button", { name: "Sign out" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("AC-2: a running sign-out shows Signing out and takes no second press", () => {
+    const { session } = heldSession();
+    render(<UserMenu session={session} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    const button = screen.getByRole("button", { name: "Signing out" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button);
+    expect(session.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-2: a retry after a failure clears the alert and signs out again", async () => {
+    const { session, runs } = heldSession();
+    render(<UserMenu session={session} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await act(async () => runs[0]?.reject(new Error("identity provider down")));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(session.signOut).toHaveBeenCalledTimes(2);
   });
 });
