@@ -82,3 +82,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T15:05:30Z)
 - Done: U1 (code, inline, none, 2026-12-12T15:05:30Z)
 - Tests run: REQ-001: src/agent-mcp/test/chat-tools.test.ts (2026-12-12T15:05:30Z)
+- RED: U2 (2026-12-12T15:05:40Z)
+- Rework: REQ-002 (U2): the first RED came from a helper scoped to another describe block, so the test gained its own helper (2026-12-12T15:06:18Z)
+- GREEN: U2 (2026-12-12T15:06:18Z)
+- Done: U2 (code, inline, none, 2026-12-12T15:06:18Z)
+- Tests run: REQ-002: src/canvas-web/test/share-panel.test.tsx (2026-12-12T15:06:18Z)
