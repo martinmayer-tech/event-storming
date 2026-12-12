@@ -94,12 +94,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T14:55:21Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T14:57:48Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `147` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 1 subagent, 1 cycle, 4 edits, prose-check exit 0 (2026-12-12T14:57:48Z)
+- Self-correction: the docs pass found that the contract named the imported sticky, not the restored one. Fixed. (2026-12-12T14:57:48Z)
+- Complete: P3 (2026-12-12T14:57:48Z)
