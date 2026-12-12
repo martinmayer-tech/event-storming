@@ -76,3 +76,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T17:59:29Z)
+- GREEN: U1 (2026-12-12T17:59:45Z)
+- Done: U1 (code, inline, none, 2026-12-12T17:59:45Z)
+- RED: U2 (2026-12-12T17:59:45Z)
+- GREEN: U2 (2026-12-12T18:00:19Z)
+- Done: U2 (content, inline, none, 2026-12-12T18:00:19Z)
+- Tests run: REQ-001: history.test.ts, history-wiring.test.ts, presence-history-api.test.ts, history-bounded.test.ts (2026-12-12T18:01:39Z)
