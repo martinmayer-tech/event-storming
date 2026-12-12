@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.10"
+version: "0.18.11"
 ---
 # Interface Contract - Sync Server
 
@@ -231,7 +231,7 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 
 - `afterLoadDocument` attaches the recorder to the sticky map of each loaded canvas, and `afterUnloadDocument` detaches it. It records every writer, with or without an event stream.
 - Each `sticky.added`, `sticky.updated`, and `sticky.deleted` change gives one entry with action `add`, `update`, or `delete`. A move or a kind change counts as `update`.
-- An `update` by the same actor to the same sticky within 5 s (`MERGE_WINDOW_MS`) merges into that actor's latest entry. The merge sets `at` and `excerpt` again and keeps the id.
+- An `update` by the same actor to the same sticky within 5 s (`MERGE_WINDOW_MS`) merges into that actor's latest entry. A `delete` entry never takes a merge (ADR-0088). The merge sets `at` and `excerpt` again and keeps the id.
 - The excerpt holds the first 80 code points of the sticky text. A delete keeps the kind and the text from before it.
 - The excerpt swaps each U+0000 for U+FFFD, because PostgreSQL text refuses it (ADR-0081).
 - One write queue per canvas keeps the entries in change order. `stop()` waits for the queues to settle.
