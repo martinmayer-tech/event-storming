@@ -1,6 +1,6 @@
 ---
 title: "ADR 0108: Progress stickies shape"
-summary: "The progress record check refuses a start sticky that is not an object, as the OpenAPI schema states."
+summary: "The progress record check refuses a `start.stickies` item that is not an object, as the OpenAPI schema states."
 status: "proposed"
 component: "sync-server"
 version: "0.18.18"
@@ -17,7 +17,7 @@ The `TutorialProgress` schema says each `start.stickies` item is an object. `isP
 
 ## Decision
 
-- `isProgressRecord` refuses a record whose start sticky list holds a value that is not a plain object.
+- `isProgressRecord` refuses a record whose `start.stickies` list holds a value that is not a plain object.
 - The server still leaves the fields of each sticky to canvas-web.
 
 ## Alternatives Considered

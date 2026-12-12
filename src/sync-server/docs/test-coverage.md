@@ -168,7 +168,7 @@ The unit cases are the 13 token verifier cases, the 18 memory store cases, `isVa
 | REQ-001 AC-1 (0000089) | unit | `test/history.test.ts`: a kind change by the same actor within 5 s gives the merged entry the later kind, in the store and the push (ADR-0105). |
 | REQ-001 AC-2 (0000089) | unit, integration | `test/history.test.ts` and `test/history-store.test.ts`: a merge sets the kind in the memory store and in PostgreSQL (ADR-0105). |
 | REQ-001 AC-1 (0000091) | integration | `test/canvas-api.test.ts`: a post or patch with a lone surrogate gets `invalid-sticky`, and the canvas holds no change (ADR-0107). |
-| REQ-001 AC-1 (0000092) | integration | `test/tutorial-progress-api.test.ts`: a start sticky that is not an object gets `invalid-body` and stores nothing. Objects save (ADR-0108). |
+| REQ-001 AC-1 (0000092) | integration | `test/tutorial-progress-api.test.ts`: a `start.stickies` item that is not an object gets `invalid-body` and stores nothing. A list of objects saves (ADR-0108). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps
