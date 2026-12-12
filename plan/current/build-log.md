@@ -97,9 +97,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T08:52:05Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T08:55:54Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `229` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `1` |
@@ -108,3 +108,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Docs edit pass: 7 docs, 1 review cycle by a subagent, 6 edits, prose-check exit 0. (2026-12-12T08:55:45Z)
 - Playwright: 40 passed. The catch-up probe passed on the new code and failed on the old code. Archetype gates: none installed. (2026-12-12T08:55:45Z)
+- Complete: P3 (2026-12-12T08:55:54Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T08:55:56Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
