@@ -1,6 +1,6 @@
 ---
 title: "Data Contract: Sync Server"
-summary: "Defines the PostgreSQL tables, the access, agent token, history, and tutorial progress tables, the in-memory chat store and voice roster, and the canvas document schema, with its phase and notes, that the sync server owns."
+summary: "Defines the PostgreSQL tables the sync server owns, among them the access, agent token, history, and tutorial progress tables. Also covers the in-memory chat store, the voice roster, and the canvas document schema with its phase and notes."
 status: "active"
 version: "0.8.0"
 ---

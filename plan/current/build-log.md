@@ -126,3 +126,4 @@ Scope Lock complete. All four scenario paths captured.
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: subagent, 1 cycle, 5 edits, prose-check exit 0 (2026-12-12T01:59:05Z)
