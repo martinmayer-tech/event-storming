@@ -190,6 +190,28 @@ People near each other on the canvas talk by voice (ADR-0036).
 - When no direct route exists, coturn relays the audio. The sync server gives each person a TURN credential that lasts 1 hour.
 - A canvas holds at most 50 people in voice. Agents cannot join voice.
 
+### Production voice relay
+
+The Compose coturn suits one machine. A shared deployment adds `deploy/coturn/compose.production.yml` (ADR-0046).
+
+```sh
+docker compose -f docker-compose.yml -f deploy/coturn/compose.production.yml up -d
+```
+
+Set these first. The override has no defaults, so Compose stops and names any missing one.
+
+| Variable | Effect |
+|----------|--------|
+| `TURN_SECRET` | Random shared secret of at least 16 characters |
+| `TURN_EXTERNAL_IP` | Public IPv4 address of the host |
+| `TURN_REALM` | TURN host name, such as `turn.example.com` |
+| `TURN_TLS_DIR` | Folder with `cert.pem` and `key.pem` for that host name. coturn mounts it read-only. |
+| `TURN_URLS` | Public URLs for browsers, such as `turns:turn.example.com:5349?transport=tcp,turn:turn.example.com:3478?transport=udp` |
+
+- coturn serves TLS on 5349 and plain TURN on 3478. It relays on UDP ports 49160 to 49200. Open these ports in the firewall.
+- coturn refuses relays to private, loopback, link-local, and shared address ranges.
+- Renew the certificate before it expires, then run `docker compose restart coturn`.
+
 ## Tutorial
 
 The tutorial teaches an EventStorming session by doing each step on a real canvas (ADR-0038).
@@ -308,4 +330,4 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 - No eviction runs on local copies. Copies of canvases a user no longer opens stay until sign-out.
 - A sticky holds one technology note. The event stream sends no message for a phase change.
 - Voice links each pair of browsers directly, with no media server. In a large group near one spot, each browser links to at most 6 people.
-- The Compose coturn suits one machine. A shared deployment needs a public coturn address, TLS, a blocklist of private peer ranges, and its own `TURN_SECRET`.
+- The app neither issues nor renews the coturn certificate.
