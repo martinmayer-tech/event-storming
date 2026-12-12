@@ -98,15 +98,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:03:28Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:06:55Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `207` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: 1 subagent, 6 edits in 5 docs, 2 cycles, prose-check exit 0 (2026-12-12T10:06:06Z)
 - Self-correction: the docs pass pushed the registry row past 25 words. Fixed. (2026-12-12T10:06:55Z)
 - Verify: live Keycloak check, refused 400, unreachable 0, renewed. Playwright 40 passed (2026-12-12T10:06:55Z)
+- Complete: P3 (2026-12-12T10:06:55Z)
