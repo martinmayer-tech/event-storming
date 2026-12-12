@@ -26,11 +26,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T04:32:17Z` |
+| End | `2026-12-12T04:33:00Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `43` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: started in a clean clone, output in the scratchpad as 0000040/baseline.txt (2026-12-12T04:32:40Z)
+- Track: light (one in-memory store in sync-server) (2026-12-12T04:32:40Z)
+- Backlog: empty, nothing to pull in (2026-12-12T04:32:40Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000039 (2026-12-12T04:32:40Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the chat store drops a canvas once its messages expire, and drops a sender once its sends leave the window. A reader cursor still finds new messages after a drop. [source: agent, ADR-0035, ADR-0049] (2026-12-12T04:32:40Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: unit tests with a fake clock count canvases and senders before and after the age cap. A live run sends on many canvases, waits past a short age cap, and reads the counts. [source: agent] (2026-12-12T04:32:40Z)
+- P0 exchange (version): Q: version bump? / A: patch, sync-server 0.18.2. The product stays 0.24.0. [source: p0-start-version-bump] (2026-12-12T04:32:41Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T04:32:41Z)
+- Design confirmed: agent (2026-12-12T04:33:00Z)
+- Run speed: standard (2026-12-12T04:33:00Z)
+- Complete: P0 (2026-12-12T04:33:00Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T04:33:00Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
