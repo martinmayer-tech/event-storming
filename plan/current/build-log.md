@@ -70,3 +70,4 @@ Scope Lock complete. All four scenario paths captured.
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: 977 passed, 1 skipped, 0 failed in the clean clone (2026-12-12T01:41:07Z)
