@@ -75,7 +75,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Zoom level | `output`, role `note`, label "Zoom level" | The scale as a rounded percentage, such as "100%". The role keeps the readout out of the `status` role. |
 | List | role `list`, label "Stickies" | One item per sticky, in `listStickies` order. Each item holds a label that reads "{kind name}: {text}", such as "Command: Place order". A sticky with a note adds "Technology note: {note}". Then come a "Move" button, an "Edit" button, and a "Delete" button. A viewer sees none of the three. |
 | Move button | button, accessible name "Move {kind name}: {text}", with `aria-pressed` | Starts and ends Move mode for its sticky. See "Keyboard access". |
-| Move live region | `aria-live="polite"`, no role, class `visually-hidden` | After each nudge: "{kind name} {text} at x {x}, y {y}". After a delete: "Deleted {kind name}: {text}". After an undo: "Restored {kind name}: {text}". It never reads the note. |
+| Move live region | `aria-live="polite"`, no role, class `visually-hidden` | After each nudge: "{kind name} {text} at x {x}, y {y}". After a delete: "Deleted {kind name}: {text}". After an undo: "Restored {kind name}: {text}". After another client deletes the sticky under edit: "Another person deleted {kind name}: {text}" (ADR-0059). It never reads the note. |
 | Edit button | button, accessible name "Edit {kind name}: {text}" | Opens the edit form in its item. One form opens at a time. Carries `aria-expanded`. |
 | Delete button | button, accessible name "Delete {kind name}: {text}" | Calls `deleteSticky` in a transaction with the page's delete origin. Focus moves to the "Edit" button of the next item, or to the "Sticky text" box when no item follows. |
 | Undo delete | button "Undo delete", before the list | Shows to an editor while the page holds a delete to undo. Restores the latest sticky this page deleted, with its id, kind, text, note, and position. Focus moves to that sticky's "Edit" button (ADR-0056). |
@@ -91,7 +91,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Canvas view | role `region`, label "Canvas view", `tabIndex` 0 | Wraps the scene and takes the view keys. See "Keyboard access". |
 | Scene | class `sticky-scene`, `aria-hidden` | The PixiJS canvas. A primary-button drag on a sticky moves it. A primary-button drag on empty canvas pans the view. |
 
-The edit form closes when its sticky goes, in this client or another.
+The open edit form hides "Delete". The form closes when another client or an agent deletes its sticky (ADR-0059).
 
 ## Access states
 
@@ -254,6 +254,12 @@ Undo delete:
 - Ctrl+Z or Cmd+Z, without Shift or Alt, acts as "Undo delete" (ADR-0056).
 - The keys do nothing in an input, a textarea, a select, or editable text, which keep their own undo.
 - Only this page's deletes enter the stack. Edits, moves, and other people's changes never do.
+
+Remote delete of the sticky under edit:
+
+- The edit form closes, and the live region names the sticky (ADR-0059).
+- If focus fell to the page body, it moves to the next sticky's "Edit" button, or to "Sticky text" when none follows.
+- Focus on any other control stays there.
 
 Panel focus:
 

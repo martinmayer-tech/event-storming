@@ -50,7 +50,13 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 36 | 0000039-chat-length-counter | Chat length counter | The chat field stops at 500 characters and shows the characters left, so people learn the limit before they send. | shipped | [#41](https://github.com/martinmayer-tech/event-storming/pull/41) |
 | 37 | 0000040-chat-store-pruning | Chat store pruning | The chat store drops empty canvases and stale send records, so server memory stays bounded. | shipped | [#42](https://github.com/martinmayer-tech/event-storming/pull/42) |
 | 38 | 0000041-undo-sticky-delete | Undo sticky delete | A person can undo their own sticky delete, so a misclick never loses a collaborator's work. | shipped | [#43](https://github.com/martinmayer-tech/event-storming/pull/43) |
-| 39 | 0000042-coturn-start-argument | coturn start argument | coturn starts with no empty argument error, so its log shows only real faults. | active | - |
+| 39 | 0000042-coturn-start-argument | coturn start argument | coturn starts with no empty argument error, so its log shows only real faults. | shipped | [#44](https://github.com/martinmayer-tech/event-storming/pull/44) |
+| 40 | 0000043-remote-delete-edit-focus | Edit focus after a remote delete | When another person deletes the sticky being edited, focus moves to a known place and the page says why, so a keyboard user never loses their place. | active | - |
+| 41 | 0000044-history-load-older-reset | History load older reset | Load older works after the History panel closes during a load, so older changes stay reachable without a reload. | planned | - |
+| 42 | 0000045-share-panel-fresh-list | Share panel fresh list | The Share panel never shows a stale member list or lets an older response replace a newer one, so the owner acts on current access. | planned | - |
+| 43 | 0000046-sign-out-failure | Sign-out failure message | A failed sign-out shows a message and lets the person retry, so nobody stays on a dead canvas without knowing. | planned | - |
+| 44 | 0000047-canvas-file-round-trip | Canvas file round trip | Export works in every browser and import accepts any file that export writes, so a canvas file always round trips. | planned | - |
+| 45 | 0000048-sync-server-config-manifest | Sync server configuration in its manifest | The sync-server manifest lists every environment variable the code reads, so operators find each setting in one place. | planned | - |
 
 ## Change log
 
@@ -142,3 +148,6 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T04:48:10Z: 0000041-undo-sticky-delete set to active (first planned row).
 - 2026-12-12T05:05:37Z: 0000041-undo-sticky-delete set to shipped (PR 43 squashed into main).
 - 2026-12-12T05:06:43Z: 0000042-coturn-start-argument set to active (first planned row).
+- 2026-12-12T05:22:48Z: 0000042-coturn-start-argument set to shipped (PR 44 squashed into main).
+- 2026-12-12T05:24:41Z: 0000043 to 0000048 added as planned at orders 40 to 45 (review after the last sixth-goal row, ADR-0058).
+- 2026-12-12T05:25:04Z: 0000043-remote-delete-edit-focus set to active (first planned row).

@@ -276,3 +276,66 @@ describe("req-003-edit-move-delete", () => {
     expect(document.activeElement).toBe(editButton);
   });
 });
+
+/** Deletes a sticky in a second document, then applies that update here, as another client would. */
+function deleteFromOtherClient(session: CanvasSession, id: string): void {
+  const other = new Y.Doc();
+  Y.applyUpdate(other, Y.encodeStateAsUpdate(session.doc));
+  const before = Y.encodeStateVector(session.doc);
+  deleteSticky(other, id);
+  act(() => {
+    Y.applyUpdate(session.doc, Y.encodeStateAsUpdate(other, before), "remote");
+  });
+  other.destroy();
+}
+
+function liveRegion(): string {
+  return document.querySelector('[aria-live="polite"].visually-hidden')?.textContent ?? "";
+}
+
+describe("0000043 REQ-001 edit focus after a remote delete (ADR-0059)", () => {
+  it("AC-1: the form closes, focus moves to the next Edit button, and the page names the sticky", () => {
+    const { session, added } = renderWith(
+      { text: "Order placed", x: 40, y: 40 },
+      { text: "Order shipped", x: 80, y: 40 },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
+    field("Text").focus();
+
+    deleteFromOtherClient(session, added[0]!.id);
+
+    expect(screen.queryByRole("form", { name: "Edit sticky" })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Edit Domain event: Order shipped" }),
+    );
+    expect(liveRegion()).toBe("Another person deleted Domain event: Order placed");
+  });
+
+  it("AC-2: with no next sticky, focus moves to Sticky text", () => {
+    const { session, added } = renderWith({ text: "Order placed", x: 40, y: 40 });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
+    field("Text").focus();
+
+    deleteFromOtherClient(session, added[0]!.id);
+
+    expect(document.activeElement).toBe(screen.getByLabelText("Sticky text"));
+    expect(liveRegion()).toBe("Another person deleted Domain event: Order placed");
+  });
+
+  it("AC-2: focus on another control stays there, and a later edit form opens", () => {
+    const { session, added } = renderWith(
+      { text: "Order placed", x: 40, y: 40 },
+      { text: "Order shipped", x: 80, y: 40 },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
+    const kindSelect = screen.getByLabelText("Sticky kind");
+    kindSelect.focus();
+
+    deleteFromOtherClient(session, added[0]!.id);
+
+    expect(document.activeElement).toBe(kindSelect);
+    expect(liveRegion()).toBe("Another person deleted Domain event: Order placed");
+    fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order shipped" }));
+    expect(field("Text").value).toBe("Order shipped");
+  });
+});

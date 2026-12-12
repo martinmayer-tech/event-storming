@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000041-undo-sticky-delete"
-version: "0.24.0"
+feature: "0000043-remote-delete-edit-focus"
+version: "0.24.1"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -45,6 +45,7 @@ responsibilities:
   - "Send a progress record over 256 KiB without its start stickies, and take a fresh start when the panel opens on such a record (ADR-0050)"
   - "Show the characters left on the chat field, and mark a draft over 500 code points invalid (ADR-0053)"
   - "Undo the page's own sticky deletes with an Undo delete button or Ctrl or Cmd+Z (ADR-0056)"
+  - "Close the edit form when another client deletes its sticky, announce it, and move lost focus as a local delete does (ADR-0059)"
 
 exceptions:
   - "Owning canonical canvas data"

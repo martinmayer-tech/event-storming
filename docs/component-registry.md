@@ -8,7 +8,7 @@
 |-----------|------|--------|-----------|-------------|
 | `board-model` | component-pack | active | yes, the canvas JSON format, version 2 | [purpose](../src/board-model/docs/purpose.md) |
 | `sync-server` | microservice | active | yes. PostgreSQL holds canvas documents, with the phase and notes, canvas access, agent tokens, canvas history, and tutorial progress (ADR-0045). History keeps at most 10,000 entries per canvas. Memory holds presence, chat (ADR-0035, ADR-0054), the voice roster (ADR-0036), progress write counts (ADR-0049), and a bounded history write queue. The sticky write routes accept bodies up to 8,192 bytes (ADR-0029). Each failed query logs its PostgreSQL error code (ADR-0052). | [purpose](../src/sync-server/docs/purpose.md) |
-| `canvas-web` | microfrontend | active | yes, the local canvas copies in browser IndexedDB and the full tutorial progress in localStorage (ADR-0050). The chat draft, its length count, and the delete undo stack stay in memory (ADR-0053, ADR-0056). | [purpose](../src/canvas-web/docs/purpose.md) |
+| `canvas-web` | microfrontend | active | yes, the local canvas copies in browser IndexedDB and the full tutorial progress in localStorage (ADR-0050). The chat draft, its length count, the delete undo stack, and the open edit form stay in memory (ADR-0053, ADR-0056, ADR-0059). | [purpose](../src/canvas-web/docs/purpose.md) |
 | `e2e` | component-pack | active | yes, the performance baseline | [purpose](../src/e2e/docs/purpose.md) |
 | `agent-mcp` | component-pack | active | no | [purpose](../src/agent-mcp/docs/purpose.md) |
 

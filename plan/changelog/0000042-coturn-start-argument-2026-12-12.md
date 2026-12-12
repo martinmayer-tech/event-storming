@@ -2,7 +2,7 @@
 
 **Feature:** coturn start argument
 **Version:** 0.24.1 (e2e 0.24.1)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#44](https://github.com/martinmayer-tech/event-storming/pull/44). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
