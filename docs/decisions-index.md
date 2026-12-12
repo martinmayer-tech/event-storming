@@ -109,7 +109,7 @@
 | [ADR-0101](adr/0101-view-centre-chat-limit.md) | View centre chat limit | accepted |
 | [ADR-0102](adr/0102-stream-empty-note.md) | Stream empty note | accepted |
 | [ADR-0103](adr/0103-memory-canvas-unload.md) | Memory canvas unload | accepted |
-| [ADR-0104](adr/0104-export-case-variant-ids.md) | Export case-variant ids | proposed |
+| [ADR-0104](adr/0104-export-case-variant-ids.md) | Export case-variant ids | accepted |
 
 ## Status key
 

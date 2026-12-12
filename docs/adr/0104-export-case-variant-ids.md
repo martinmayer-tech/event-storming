@@ -1,7 +1,7 @@
 ---
 title: "ADR 0104: Export case-variant ids"
 summary: "Export writes one sticky per case-folded id, so every export imports again."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.16.4"
 ---
