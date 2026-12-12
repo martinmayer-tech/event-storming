@@ -46,3 +46,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Design confirmed: agent (2026-12-12T15:04:12Z)
 - Run speed: standard (2026-12-12T15:04:12Z)
 - Complete: P0 (2026-12-12T15:04:12Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T15:04:12Z` |
+| End | `2026-12-12T15:05:02Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `50` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Consistency check: clean (2026-12-12T15:05:02Z)
+- Complete: P1 (2026-12-12T15:05:02Z)
