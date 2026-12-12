@@ -2,7 +2,7 @@
 
 **Feature:** Progress on large canvases
 **Version:** 0.24.0 (canvas-web 0.23.2)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#38](https://github.com/martinmayer-tech/event-storming/pull/38). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
