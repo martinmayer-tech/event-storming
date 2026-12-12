@@ -69,9 +69,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T15:24:36Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:37:39Z` |
+| Wall clock | `13` |
+| Wall clock (s) | `783` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -104,3 +104,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U6 (code, inline, none, 2026-12-12T15:33:50Z)
 - Rework: REQ-002 (U6): the native max on X blocked Save for an older far sticky, so the bounds now include the opened value (2026-12-12T15:33:50Z)
 - Tests run: REQ-002: src/canvas-web/test/edit-move-delete.test.tsx (2026-12-12T15:33:50Z)
+- Tests run: full suite: 1123 passed, 0 failed, 1 skipped (2026-12-12T15:37:39Z)
+- Complete: P2 (2026-12-12T15:37:39Z)
