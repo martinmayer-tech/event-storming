@@ -26,12 +26,24 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:12:36Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:18:03Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `327` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000059/baseline.txt (2026-12-12T10:18:02Z)
+- Track: light (coverage doc counts and one guard test) (2026-12-12T10:18:02Z)
+- Backlog: empty, nothing to pull in (2026-12-12T10:18:02Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000058 (2026-12-12T10:18:02Z)
+- Scope change: the row named canvas-web. Board-model, sync-server, and e2e docs drift too, so the run fixes all four. (2026-12-12T10:18:02Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: each coverage doc total matches its rows and its suite. A test fails on drift. [source: agent, ADR-0064] (2026-12-12T10:18:02Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: the Vitest JSON reporter counts each suite, and the guard test fails on the old docs. [source: agent] (2026-12-12T10:18:02Z)
+- P0 exchange (version): Q: version bump? / A: patch, e2e 0.24.2 for the new test. The product follows to 0.24.14. [source: p0-start-version-bump] (2026-12-12T10:18:02Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T10:18:02Z)
+- Design confirmed: agent (2026-12-12T10:18:02Z)
+- Run speed: standard (2026-12-12T10:18:02Z)
+- Complete: P0 (2026-12-12T10:18:03Z)
