@@ -1,3 +1,5 @@
+import { CHAT_COORDINATE_LIMIT } from "@event-storming/board-model";
+
 /** The pan and zoom of the canvas. A canvas point p shows at (p.x * scale + x, p.y * scale + y). */
 export type Viewport = { x: number; y: number; scale: number };
 
@@ -32,6 +34,16 @@ function clampOffset(value: number): number {
 
 function assertView(view: Viewport): void {
   assertFinite(view.x, view.y, view.scale);
+}
+
+/**
+ * The canvas point at the middle of a screen of this size. Each coordinate clamps to the chat limit,
+ * since a far pan at minimum zoom passes it, and chat and voice send from this point (ADR-0101).
+ */
+export function viewCentre(view: Viewport, width: number, height: number): ViewPoint {
+  const centre = screenToWorld(view, { x: width / 2, y: height / 2 });
+  const clamp = (value: number) => Math.min(CHAT_COORDINATE_LIMIT, Math.max(-CHAT_COORDINATE_LIMIT, value));
+  return { x: clamp(centre.x), y: clamp(centre.y) };
 }
 
 /** Converts a screen point to the canvas point it shows. */

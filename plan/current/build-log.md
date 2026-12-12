@@ -76,3 +76,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T21:43:33Z)
+- Rework: REQ-001 (U1): the test assumed both pan limits pass the chat limit, but only one side does (2026-12-12T21:44:05Z)
