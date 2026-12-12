@@ -27,6 +27,6 @@ summary: "Raw findings before the self-check for the sign-out failure message."
 - A second press runs every step again. Each step tolerates a repeat: `close` swallows its own error.
 - A press during a slow sign-out starts a second run at once.
 - Tests: `src/canvas-web/test/auth.test.tsx` renders `UserMenu` with a fake OIDC client.
-- Constraining ADRs: ADR-0005 (sign-in), ADR-0017 (local copies), ADR-0025 (keyboard access).
+- Constraining ADRs: ADR-0013 (sign-in), ADR-0017 (local copies), ADR-0025 (keyboard access).
 - Backlog: empty.
 - Repo instructions: none.

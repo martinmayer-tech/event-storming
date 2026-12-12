@@ -11,7 +11,7 @@
 - User stories:
   - US-001: As a signed-in person, I learn when sign-out fails and can try again, so I never think I left when I did not.
 - Acceptance criteria confirmed: 2 criteria at brief level. P1 expands the story.
-- Constraints: ADR-0005, ADR-0017, ADR-0025
+- Constraints: ADR-0013, ADR-0017, ADR-0025
 - Integrations: none
 
 ## Architecture Layer

@@ -39,10 +39,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Track: light (one menu change in canvas-web) (2026-12-12T06:14:00Z)
 - Backlog: empty, nothing to pull in (2026-12-12T06:14:00Z)
 - Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000045 (2026-12-12T06:14:00Z)
-- P0 exchange (expected behaviour): Q: what should hold? / A: a failed sign-out shows an alert and lets the person retry. [source: agent, ADR-0005] (2026-12-12T06:14:00Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: a failed sign-out shows an alert and lets the person retry. [source: agent, ADR-0013] (2026-12-12T06:14:00Z)
 - P0 exchange (acceptance check): Q: how does the run prove it? / A: menu tests with a failing sign-out. A browser run blocks the identity provider. [source: agent] (2026-12-12T06:14:00Z)
 - P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.4, a fix. The product goes to 0.24.4. [source: p0-start-version-bump] (2026-12-12T06:14:00Z)
 - Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T06:14:00Z)
 - Design confirmed: agent (2026-12-12T06:14:00Z)
 - Run speed: standard (2026-12-12T06:14:00Z)
 - Complete: P0 (2026-12-12T06:14:00Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T06:14:03Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
