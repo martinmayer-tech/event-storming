@@ -25,6 +25,8 @@ Fifth goal, set by the human on 2026-12-12: deliver a roadmap of the candidates 
 
 Sixth goal, set by the human on 2026-12-12: make continual improvement. Keep looking for fixes and improvements to make the app better.
 
+Seventh goal, set by the human on 2026-12-12: test everything and explore edge cases for bugs. Loop until it's perfect.
+
 ## Limits
 
 - Do not end the turn while a `planned` or `active` roadmap row remains.
