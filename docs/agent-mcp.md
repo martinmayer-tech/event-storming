@@ -240,7 +240,9 @@ A lost stream reconnects after 1 s. Each failed try doubles the wait, up to 30 s
 
 With token renewal, the process renews the token once after a 4401 close or a refused upgrade with `401 invalid-token`. It then reconnects. After the reconnect, `get_changes` returns `gap: true` for earlier cursors.
 
-Without renewal, or when renewal fails, the close or refusal ends access for good. The feed stops reconnecting, and each `get_changes` call returns `401 access-lost`. The other tools then get `401 invalid-token` from the API. The process keeps running until the host stops it. Restart it with a valid token.
+If the renewal cannot reach the provider, the feed waits on its reconnect backoff. It then connects and renews again (ADR-0074).
+
+Without renewal, or when the provider refuses the refresh token with 400 or 401, the close or refusal ends access for good. The feed stops reconnecting, and each `get_changes` call returns `401 access-lost`. The other tools then get `401 invalid-token` from the API. The process keeps running until the host stops it. Restart it with a valid token.
 
 ```json
 { "name": "get_changes", "arguments": { "after": 0, "waitMs": 5000 } }
@@ -274,7 +276,7 @@ Stdout carries the MCP protocol only. The server writes one JSON line per event 
 | `stream-refused` | `status`, `code` | The sync server refused the upgrade |
 | `access-lost` | `code` | A 4401 close or a 401 refusal ended access |
 | `token-renewed` | none | The process renewed the access token |
-| `token-renewal-failed` | `status` | The provider refused the renewal, or did not answer. A status of 0 means no answer. |
+| `token-renewal-failed` | `status`, `refused` | The provider refused the renewal, or did not answer. A status of 0 means no answer. `refused` is true for a 400 or 401 answer. |
 | `bad-message` | none | A stream message held no valid JSON |
 | `tool-error` | `tool`, `code`, `status` | A tool call failed. `file-too-large` holds no `status`. |
 
