@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.11"
+version: "0.18.12"
 ---
 # Interface Contract - Sync Server
 
@@ -264,7 +264,7 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 
 `src/chat.ts` keeps the chat store in memory (ADR-0035).
 
-- `POST /chat` takes `{"text", "x", "y"}` with no other key, at most 4,096 bytes. Text holds 1 to 500 code points after a trim.
+- `POST /chat` takes `{"text", "x", "y"}` with no other key, at most 8,192 bytes, so 500 escaped emoji fit (ADR-0098). Text holds 1 to 500 code points after a trim.
 - A control character other than a line feed or tab, a bad point, an extra key, or bad JSON gets 400 `invalid-body`.
 - Each actor may send 10 messages in 10 s per canvas. The next one gets 429 `rate-limited`.
 - A message holds `seq`, `at`, `actor`, `text`, `x`, and `y`. `actor` holds `kind`, `id`, and `name`, never an email.

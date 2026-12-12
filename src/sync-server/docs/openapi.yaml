@@ -27,6 +27,7 @@ info:
 
     Request bodies: JSON only, at most 4096 bytes. A larger body returns 400. The sticky create and
     update routes take at most 8192 bytes, so a full sticky sent as escaped JSON fits (ADR-0029).
+    The chat send route also takes 8192 bytes, so 500 escaped emoji fit (ADR-0098).
     The import route takes at most 5 MiB.
 
     A known path called with another method returns 404 `not-found`. A store failure
@@ -643,6 +644,7 @@ paths:
         verified data, as presence does. It keeps at most 200 messages per canvas for at most 24 hours, in memory.
         Each actor may send 10 messages per 10 s on one canvas. The server pushes each new message to every
         browser of the canvas as the stateless message `{"type": "chat", "message": ChatMessage}`.
+        The body holds at most 8192 bytes. A larger body returns 400 `body-too-large` (ADR-0098).
       security:
         - bearerAuth: []
         - agentToken: []
