@@ -1,7 +1,7 @@
 ---
 title: "ADR 0102: Stream empty note"
 summary: "The event stream drops an empty note from an added sticky, as the sticky routes do."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.15"
 ---
