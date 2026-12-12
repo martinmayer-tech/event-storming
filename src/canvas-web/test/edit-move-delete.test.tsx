@@ -372,3 +372,20 @@ describe("0000064 REQ-002 edit form range (ADR-0080)", () => {
     expect(listStickies(session.doc).map((s) => [s.text, s.x])).toEqual([["Order paid", 2e9]]);
   });
 });
+
+describe("0000075 REQ-001 fractional position save (ADR-0091)", () => {
+  it("AC-1: a sticky at x 123.5 passes the form checks and saves a text edit", () => {
+    const { session } = renderWith({ text: "Order placed", x: 123.5, y: 40.25 });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
+    const form = editForm() as HTMLFormElement;
+    // The browser blocks a submit on a step mismatch, so the fields must accept any fraction.
+    expect(field("X").validity.stepMismatch).toBe(false);
+    expect(field("Y").validity.stepMismatch).toBe(false);
+    fireEvent.change(field("X"), { target: { value: "120.80000000000001" } });
+    expect(field("X").validity.stepMismatch).toBe(false);
+    expect(form.checkValidity()).toBe(true);
+    fireEvent.change(field("Text"), { target: { value: "Order paid" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    expect(listStickies(session.doc).map((s) => [s.text, s.x, s.y])).toEqual([["Order paid", 120.80000000000001, 40.25]]);
+  });
+});
