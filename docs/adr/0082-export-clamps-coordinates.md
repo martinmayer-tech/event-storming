@@ -24,7 +24,7 @@ ADR-0080 bounds new and moved stickies to 1e8 either way but keeps older far sti
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Import clamps instead of refusing | Files from other tools import too | Reverses the import rule of ADR-0080 a run after it shipped | The export is the only source of such files in the app |
+| Import clamps instead of refusing | Files from other tools import too | Reverses the import rule of ADR-0080 one feature after it shipped | The export is the only source of such files in the app |
 | Skip far stickies on export | No moved position | Loses stickies from the copy | A copy should hold every sticky |
 | Leave the export as it is | No change | Every such export fails its import | Breaks the round trip |
 
