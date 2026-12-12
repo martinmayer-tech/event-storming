@@ -67,9 +67,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T17:59:14Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T18:05:08Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `354` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -83,3 +83,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-12T18:00:19Z)
 - Done: U2 (content, inline, none, 2026-12-12T18:00:19Z)
 - Tests run: REQ-001: history.test.ts, history-wiring.test.ts, presence-history-api.test.ts, history-bounded.test.ts (2026-12-12T18:01:39Z)
+- Tests run: full suite: 1145 passed, 0 failed, 1 skipped (2026-12-12T18:05:08Z)
+- Complete: P2 (2026-12-12T18:05:08Z)
