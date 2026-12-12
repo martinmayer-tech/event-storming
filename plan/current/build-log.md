@@ -71,3 +71,22 @@ Scope Lock complete. All four scenario paths captured.
 - Baseline: 962 passed, 1 skipped, 0 failed in the clean clone (2026-12-12T00:41:50Z) (2026-12-12T00:41:50Z)
 - Consistency check: clean (2026-12-12T00:41:50Z) (2026-12-12T00:41:50Z)
 - Complete: P1 (2026-12-12T00:41:50Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T00:41:53Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-12T00:42:25Z)
+- GREEN: U1 (2026-12-12T00:43:01Z)
+- Done: U1 (code, inline, none, 2026-12-12T00:43:01Z)
+- Tests run: REQ-001: src/canvas-web/test/voice-manager.test.ts, src/canvas-web/test/voice-panel.test.tsx, 17 passed (2026-12-12T00:43:01Z)
