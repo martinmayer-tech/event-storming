@@ -2,7 +2,7 @@
 
 **Feature:** Stopped session status
 **Version:** 0.24.6 (canvas-web 0.24.6)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#52](https://github.com/martinmayer-tech/event-storming/pull/52). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
