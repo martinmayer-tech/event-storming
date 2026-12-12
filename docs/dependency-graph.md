@@ -31,12 +31,12 @@ flowchart LR
 | From | To | Kind | Detail |
 |------|----|------|--------|
 | `canvas-web` | `board-model` | import | Calls sticky operations (ADR-0078, ADR-0083), `isStickyKind`, JSON functions (ADR-0012, ADR-0082), `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, text, note, coordinate, and chat limits, and sticky and phase types. |
-| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas until sign-out (ADR-0066, ADR-0087). Calls sharing (ADR-0071, ADR-0089), agent-token, history (ADR-0088, ADR-0093, ADR-0095), chat (ADR-0076), ICE, and tutorial-progress routes. Reads pushes. Retries progress 429s (ADR-0049). |
+| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas until sign-out (ADR-0066, ADR-0087). Calls sharing (ADR-0071, ADR-0089), agent-token, history (ADR-0088, ADR-0093, ADR-0095), chat (ADR-0076, ADR-0096), ICE, and tutorial-progress routes. Reads pushes. Retries progress 429s (ADR-0049). |
 | `canvas-web` | Other browsers | network | WebRTC voice (ADR-0069). The tutorial reads link stats (ADR-0043). |
 | `canvas-web` | Keycloak | network | PKCE sign-in, sign-out, and retried renewal through `oidc-client-ts` (ADR-0062, ADR-0073, ADR-0092) |
 | `sync-server` | Keycloak | network | Fetches the token-checking key set (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page and takes Node test tokens from the `e2e-cli` client |
-| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. REST routes (ADR-0077) call body parsers, the sticky operations, canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls its checks (ADR-0035). |
+| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. REST routes (ADR-0077) call body parsers, sticky operations, canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls its checks (ADR-0035). |
 | `e2e` | Compose files | file | Reads `docker-compose.yml` and `deploy/coturn/` (ADR-0046, ADR-0057) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085) |

@@ -2,7 +2,7 @@
 title: "Interface Contract: Canvas Web"
 summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
-version: "0.24.27"
+version: "0.24.28"
 ---
 # Interface Contract - Canvas Web
 
@@ -322,7 +322,7 @@ The **Chat** button opens the chat panel (ADR-0035).
 - The field's `aria-describedby` names the note, the counter, and any error.
 - A refusal shows "Message is empty or too long", "Too many messages. Wait a moment.", or "Chat is unavailable".
 - The panel renders text as text, never as HTML.
-- While the panel is open, each return of the link to `connected` lists chat near the view centre. If the panel shows a message, the request asks only for messages after the highest `seq`. The panel adds each missed message in order (ADR-0070).
+- While the panel is open, each return of the link to `connected` lists chat near the view centre again (ADR-0070). The request carries no `after` cursor. After a restart, the new run's low `seq` values then reveal the reset (ADR-0096). The panel adds each missed message in order.
 - A restart of the sync server empties chat and starts `seq` at 1 again. The panel spots a new-run message by a shown `seq` with a different `at` or sender. A lower `seq` with a later `at` than the newest row also counts (ADR-0076).
 - A list page with such a message replaces the shown rows. A push or a sent message from the new run shows alone, and the panel lists chat again.
 

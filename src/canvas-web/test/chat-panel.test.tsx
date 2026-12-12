@@ -263,7 +263,7 @@ function fakeStatus() {
 }
 
 describe("0000054 REQ-001 chat catch-up after a reconnect (ADR-0070)", () => {
-  it("AC-1: an open panel lists after its highest seq near the view centre, and adds the missed messages", async () => {
+  it("AC-1: an open panel lists near the view centre again, and adds the missed messages", async () => {
     const pages: ChatPage[] = [
       { messages: [message(1, { text: "before the gap" })], cursor: 1 },
       { messages: [message(2, { text: "in the gap" }), message(3, { text: "also in the gap" })], cursor: 3 },
@@ -279,7 +279,8 @@ describe("0000054 REQ-001 chat catch-up after a reconnect (ADR-0070)", () => {
     expect(listChat).toHaveBeenCalledTimes(1);
     act(() => status.set("connected"));
     await waitFor(() => expect(within(panel).getByText("also in the gap")).toBeTruthy());
-    expect(listChat).toHaveBeenLastCalledWith({ after: 1, near: { x: 5, y: 6 } });
+    // ADR-0096: the catch-up lists with no after cursor, so the reset check can see a restart.
+    expect(listChat).toHaveBeenLastCalledWith({ near: { x: 5, y: 6 } });
     expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
       expect.stringContaining("before the gap"),
       expect.stringContaining("in the gap"),
@@ -381,14 +382,16 @@ describe("0000076 REQ-001 AC-2: chat catch-up after the token expires (ADR-0092)
   it("the catch-up awaits the renewed token, and the panel shows the missed message", async () => {
     // The server refuses the expired token, as the sync server does after a long outage.
     let valid = "token-1";
-    const doFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const after = new URL(String(input)).searchParams.get("after");
+    // The route holds the outage message once the outage starts. Each list reads from the start (ADR-0096).
+    let outage = false;
+    const doFetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       if (new Headers(init?.headers).get("Authorization") !== `Bearer ${valid}`) {
         return jsonResponse(401, { error: "invalid-token" });
       }
-      return after === null
-        ? jsonResponse(200, { messages: [message(1, { text: "before the outage" })], cursor: 1 })
-        : jsonResponse(200, { messages: [message(2, { text: "sent during the outage" })], cursor: 2 });
+      const before = message(1, { text: "before the outage" });
+      return outage
+        ? jsonResponse(200, { messages: [before, message(2, { text: "sent during the outage" })], cursor: 2 })
+        : jsonResponse(200, { messages: [before], cursor: 1 });
     });
     let current = "token-1";
     // As getAccessToken does: the source renews an expired token before it answers.
@@ -403,6 +406,7 @@ describe("0000076 REQ-001 AC-2: chat catch-up after the token expires (ADR-0092)
     await waitFor(() => expect(within(panel).getByText("before the outage")).toBeTruthy());
 
     act(() => status.set("reconnecting"));
+    outage = true;
     valid = "token-2";
     act(() => status.set("connected"));
     await waitFor(() => expect(within(panel).getByText("sent during the outage")).toBeTruthy());
@@ -410,3 +414,55 @@ describe("0000076 REQ-001 AC-2: chat catch-up after the token expires (ADR-0092)
   });
 });
 
+
+describe("0000080 REQ-001 chat catch-up after a server restart (ADR-0096)", () => {
+  const LATER = "2026-12-11T11:00:00.000Z";
+
+  /** A chat route with server semantics: `after` above the last seq reads from the start. */
+  function route(state: { messages: ChatMessage[] }) {
+    return vi.fn(async ({ after }: { after?: number; near?: { x: number; y: number } }) => {
+      const last = state.messages.at(-1)?.seq ?? 0;
+      const from = after === undefined || after > last ? 0 : after;
+      return { messages: state.messages.filter((row) => row.seq > from), cursor: last };
+    });
+  }
+
+  it("AC-1: after a restart whose run passes the shown seq, the panel shows only the new run", async () => {
+    const state = { messages: [message(1, { text: "old one" }), message(2, { text: "old two" })] };
+    const listChat = route(state);
+    const status = fakeStatus();
+    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onStatus={status.onStatus} viewCentre={() => ({ x: 0, y: 0 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("old two")).toBeTruthy());
+
+    act(() => status.set("reconnecting"));
+    state.messages = [
+      message(1, { at: LATER, text: "new one" }),
+      message(2, { at: LATER, text: "new two" }),
+      message(3, { at: LATER, text: "new three" }),
+    ];
+    act(() => status.set("connected"));
+    await waitFor(() => expect(within(panel).getByText("new one")).toBeTruthy());
+    expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      expect.stringContaining("new one"),
+      expect.stringContaining("new two"),
+      expect.stringContaining("new three"),
+    ]);
+  });
+
+  it("AC-2: within one run, the catch-up adds the missed messages with one request and no after", async () => {
+    const state = { messages: [message(1, { text: "first" })] };
+    const listChat = route(state);
+    const status = fakeStatus();
+    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onStatus={status.onStatus} viewCentre={() => ({ x: 0, y: 0 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("first")).toBeTruthy());
+
+    state.messages = [...state.messages, message(2, { text: "second" }), message(3, { text: "third" })];
+    act(() => status.set("connected"));
+    await waitFor(() => expect(within(panel).getByText("third")).toBeTruthy());
+    expect(listChat).toHaveBeenCalledTimes(2);
+    expect(listChat).toHaveBeenLastCalledWith({ near: { x: 0, y: 0 } });
+    expect(within(panel).getAllByRole("listitem")).toHaveLength(3);
+  });
+});

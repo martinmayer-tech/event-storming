@@ -127,12 +127,11 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend, onS
       if (marksReset(shown.current, message)) reset.current(message, current);
       else setMessages((known) => insert(known, message));
     });
-    // The server never replays a push the link missed, so a return to connected lists the gap (ADR-0070).
+    // The server never replays a push the link missed, so a return to connected lists chat again (ADR-0070).
+    // The list takes no after cursor: a restart starts seq at 1, and only low seq values reveal it (ADR-0096).
     const stopCatchUp = onStatus?.((status) => {
       if (status !== "connected") return;
-      const last = shown.current.at(-1)?.seq;
-      const near = centre.current() ?? ORIGIN;
-      api.listChat(last === undefined ? { near } : { after: last, near }).then(
+      api.listChat({ near: centre.current() ?? ORIGIN }).then(
         (page) => {
           if (generation.current !== current) return;
           setMessages((known) => merge(known, page.messages));
