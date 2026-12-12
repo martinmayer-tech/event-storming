@@ -91,6 +91,7 @@
 | [ADR-0083](adr/0083-move-target-per-axis.md) | Move target per axis | accepted |
 | [ADR-0084](adr/0084-close-cause.md) | Close cause | accepted |
 | [ADR-0085](adr/0085-member-email-refresh.md) | Member email refresh | accepted |
+| [ADR-0086](adr/0086-visible-agent-name.md) | Visible agent name | proposed |
 
 ## Status key
 
