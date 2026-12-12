@@ -302,6 +302,26 @@ export function CanvasPage({
 
   // The form closes when its sticky goes, here or in another client.
   const editing = stickies.find((sticky) => sticky.id === editingId);
+
+  // The open form hides Delete, so a sticky under edit can only leave through another client.
+  // The page names it, and moves focus from the page body as a local delete does (ADR-0059).
+  const shownStickies = useRef<Sticky[]>([]);
+  useEffect(() => {
+    const before = shownStickies.current;
+    shownStickies.current = stickies;
+    if (editingId === null || stickies.some((sticky) => sticky.id === editingId)) return;
+    setEditingId(null);
+    const index = before.findIndex((sticky) => sticky.id === editingId);
+    if (index === -1) return;
+    setLiveMessage(`Another person deleted ${stickyLabel(before[index])}`);
+    const active = document.activeElement;
+    if (active !== null && active !== document.body) return;
+    const next = before
+      .slice(index + 1)
+      .find((sticky) => editButtons.current.has(sticky.id));
+    const nextButton = next ? editButtons.current.get(next.id) : undefined;
+    (nextButton ?? textInput.current)?.focus();
+  }, [stickies, editingId]);
   // Until the server answers, the page offers no edits. The server enforces the role anyway.
   const readOnly = access.state !== "granted" || access.readOnly;
 

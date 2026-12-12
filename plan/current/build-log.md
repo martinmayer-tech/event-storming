@@ -77,3 +77,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T05:26:42Z)
+- Rework: REQ-001 (U1): the test read the first polite live region, which belongs to the JSON controls (2026-12-12T05:27:11Z)
+- GREEN: U1 (2026-12-12T05:27:32Z)
+- Done: U1 (code, inline, none, 2026-12-12T05:27:32Z)
+- Tests run: REQ-001: edit-move-delete, canvas-page, delete-undo, keyboard-move, and panel-focus tests, 46 passed (2026-12-12T05:27:32Z)
