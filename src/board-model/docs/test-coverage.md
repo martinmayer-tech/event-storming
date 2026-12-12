@@ -110,7 +110,7 @@ version: "0.16.3"
 | REQ-004 sync | Imported stickies reach a second document |
 | 0000061 REQ-001 | An upper-case id parses and imports in lower case. Two cases of one id in a file fail as a duplicate. A stored upper-case key makes the import skip the lower-case id (ADR-0077). |
 | 0000088 REQ-001 | A case-variant pair exports its first sticky only, and the file imports again. Ids that differ beyond case all export (ADR-0104). |
-| 0000091 REQ-001 | A lone surrogate in text or a note fails the file. An emoji in both parses (ADR-0107). |
+| 0000091 REQ-001 | A lone surrogate in text or a note fails the file. An emoji in text and in a note parses (ADR-0107). |
 
 ## Cases: convergence.test.ts (REQ-004 of 0000006)
 

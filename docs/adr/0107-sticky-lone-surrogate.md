@@ -13,12 +13,12 @@ version: "0.16.5"
 
 ## Context
 
-Yjs encodes text as UTF-8, so a lone surrogate reaches the canvas as U+FFFD. The sticky routes answered from the REST replica, which kept the surrogate. So the answer differed from the stored sticky. ADR-0100 refused lone surrogates in tutorial progress and agent token names for this reason.
+Yjs encodes text as UTF-8, so a lone surrogate reaches the canvas as U+FFFD. The sticky routes answered from the REST replica, which kept the surrogate. The answer then differed from the stored sticky. ADR-0100 refused lone surrogates in tutorial progress and agent token names for this reason.
 
 ## Decision
 
 - `textReason` and `noteReason` refuse a lone surrogate. The sticky routes answer 400 `invalid-sticky`.
-- `parseCanvasJson` refuses one in text or a note.
+- `parseCanvasJson` refuses a lone surrogate in text or a note.
 - A surrogate pair stays valid.
 
 ## Alternatives Considered
@@ -26,12 +26,12 @@ Yjs encodes text as UTF-8, so a lone surrogate reaches the canvas as U+FFFD. The
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Answer with the stored text | Accepts more input | The client never learns its text changed | Hides a change |
-| Swap each lone surrogate for U+FFFD | Accepts more input | Changes data without a word | ADR-0100 refused the same |
+| Swap each lone surrogate for U+FFFD | Accepts more input | Changes data and tells no one | ADR-0100 refused this swap |
 
 ## Consequences
 
 - Each sticky route answer matches the stored sticky.
-- An import of such a file fails as a whole, as any invalid sticky does.
+- An import of a file with a lone surrogate fails as a whole, as any invalid sticky does.
 - board-model moves to 0.16.5.
 
 ## Related ADRs
