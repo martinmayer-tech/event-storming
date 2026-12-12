@@ -89,3 +89,6 @@ Scope Lock complete. All four scenario paths captured.
 - GREEN: U1 (2026-12-12T02:07:52Z)
 - Done: U1 (code, inline, none, 2026-12-12T02:07:52Z)
 - Tests run: REQ-001, REQ-002: src/e2e/deploy/turn-production.test.ts, plus docker compose config with and without TURN_SECRET (2026-12-12T02:07:52Z)
+- RED: U2 (2026-12-12T02:07:55Z)
+- GREEN: U2 (2026-12-12T02:08:30Z)
+- Done: U2 (content, inline, none, 2026-12-12T02:08:30Z)
