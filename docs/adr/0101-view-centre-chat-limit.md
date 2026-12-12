@@ -13,7 +13,7 @@ version: "0.24.29"
 
 ## Context
 
-Chat points stop at 1e10 canvas units (ADR-0035). The view allows a pan of 1e9 screen pixels at a scale of 0.1. So the view centre can pass 1e10, and the server then refused each chat send and list with 400.
+Chat points stop at 1e10 canvas units (ADR-0035). The view allows a pan of 1e9 screen pixels at a scale of 0.1. So the view centre can pass 1e10, and the server then refuses each chat send and list with 400.
 
 ## Decision
 
