@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.3"
+version: "0.24.4"
 ---
 # Test Coverage - Canvas Web
 
@@ -11,7 +11,7 @@ version: "0.24.3"
 
 | File | Tests |
 |------|-------|
-| `src/canvas-web/test/auth.test.tsx` | 14 |
+| `src/canvas-web/test/auth.test.tsx` | 17 |
 | `src/canvas-web/test/canvas-json-controls.test.tsx` | 8 |
 | `src/canvas-web/test/canvas-page.test.tsx` | 14 |
 | `src/canvas-web/test/canvas-view-keys.test.tsx` | 5 |
@@ -42,7 +42,7 @@ version: "0.24.3"
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 317 |
+| Total | 320 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -52,7 +52,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 234 |
+| Unit | 237 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -171,6 +171,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000043) | unit | `test/edit-move-delete.test.tsx`: when another client deletes the sticky under edit, the form closes and the live region names it. Lost focus moves to the next **Edit** button, or to **Sticky text**. Focus on another control stays (ADR-0059). |
 | REQ-001 (0000044) | unit | `test/history-panel.test.tsx`: after a close during an older page load, a reopen offers **Load older**, and a press loads the next page once (ADR-0060). |
 | REQ-001 (0000045) | unit | `test/share-panel.test.tsx`: a reopen shows "Loading members" and no old list or **Remove** button. A failed load shows the error with no list. A late answer never replaces the newer list (ADR-0061). |
+| REQ-001 (0000046) | unit | `test/auth.test.tsx`: a failed sign-out shows the alert and enables **Sign out**. A running sign-out reads "Signing out" and takes no press. A retry clears the alert (ADR-0062). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |

@@ -67,6 +67,7 @@
 | [ADR-0059](adr/0059-remote-delete-edit-focus.md) | Edit focus after a remote delete | accepted |
 | [ADR-0060](adr/0060-history-load-older-reset.md) | History load older reset on open | accepted |
 | [ADR-0061](adr/0061-share-panel-fresh-list.md) | Share panel fresh list | accepted |
+| [ADR-0062](adr/0062-sign-out-failure.md) | Sign-out failure | proposed |
 
 ## Status key
 

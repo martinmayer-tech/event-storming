@@ -36,6 +36,7 @@ nginx sends every path to `index.html`.
 - The sign-in carries the requested path and query as its `state`. After the callback, `safeReturnPath` accepts only a path that starts with one `/`. It turns a path under `/auth/callback` into `/`.
 - A failed callback shows "Sign-in failed." with a **Sign in again** link to `/`. Any other start-up failure shows "The app could not start." with the same link.
 - **Sign out** first closes the local copy and deletes every IndexedDB database whose name starts with `es-canvas:`. It then calls the end-session endpoint. Keycloak sends the browser back to `/`, which asks for sign-in again.
+- While sign-out runs, the button reads "Signing out" and takes no press. If a step rejects, the menu shows the alert "Sign-out did not finish. Try again." and enables the button for a retry (ADR-0062).
 
 ## Settings
 
