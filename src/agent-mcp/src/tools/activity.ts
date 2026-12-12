@@ -10,6 +10,9 @@ const UNTRUSTED =
 /** The most history entries in one page, as in openapi.yaml. */
 export const MAX_HISTORY_LIMIT = 100;
 
+/** The largest entry id the server accepts as `before`, the PostgreSQL bigint maximum (ADR-0094). */
+export const MAX_HISTORY_BEFORE = 9223372036854775807n;
+
 /** Builds the history query from the fields the agent gave, and only those. */
 function historyQuery(before: string | undefined, limit: number | undefined): string {
   const params = new URLSearchParams();
@@ -48,8 +51,13 @@ export function registerActivityTools(server: McpServer, ctx: ToolContext): Disp
         before: z
           .string()
           .regex(/^[0-9]{1,19}$/)
+          .refine((value) => !/^[0-9]{1,19}$/.test(value) || BigInt(value) <= MAX_HISTORY_BEFORE, {
+            message: `before must be at most ${MAX_HISTORY_BEFORE}`,
+          })
           .optional()
-          .describe("Return entries older than this entry id, 1 to 19 digits. Omit it for the newest page."),
+          .describe(
+            `Return entries older than this entry id, 1 to 19 digits, at most ${MAX_HISTORY_BEFORE}. Omit it for the newest page.`,
+          ),
         limit: z
           .number()
           .int()
