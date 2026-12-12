@@ -11,7 +11,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 | Component | Type | Purpose | Status |
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds, phases, operations (ADR-0080), and canvas JSON format (ADR-0077) | active |
-| `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029, ADR-0064) | active |
+| `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves sharing and agent APIs (ADR-0029, ADR-0064) | active |
 | `canvas-web` | microfrontend | Renders canvases: editing, undo (ADR-0078), phases, pain points, pan, zoom, JSON exchange (ADR-0072), presence, history, chat (ADR-0076), voice (ADR-0069), sharing, sign-out (ADR-0068), and a tutorial | active |
 | `e2e` | component-pack | Runs Playwright, performance, and Vitest suites | active |
 | `agent-mcp` | component-pack | Serves MCP tools for one canvas through the agent API (ADR-0079) | active |
@@ -40,7 +40,7 @@ flowchart LR
 - Agents call REST, read a JSON event stream, or join through Yjs (ADR-0021).
 - Each canvas's MCP host runs `agent-mcp`, which calls REST and renews tokens (ADR-0022, ADR-0034, ADR-0048, ADR-0051, ADR-0074).
 - The sync server checks updates against the schema (ADR-0020).
-- The sync server records changes in `canvas_history` (ADR-0023, ADR-0028).
+- The sync server records changes in `canvas_history` (ADR-0023, ADR-0028, ADR-0081).
 - Voice audio flows between browsers over WebRTC, and the tutorial reads its stats (ADR-0036, ADR-0043).
 
 ## Access Control
