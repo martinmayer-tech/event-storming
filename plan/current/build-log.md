@@ -81,3 +81,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-12T19:55:58Z)
 - Tests run: REQ-001: src/canvas-web/test/history-panel.test.tsx (2026-12-12T19:55:58Z)
 - RED: U2 (2026-12-12T19:55:58Z)
+- GREEN: U2 (2026-12-12T19:56:32Z)
+- Done: U2 (content, inline, none, 2026-12-12T19:56:32Z)
+- Rework: REQ-001 (U1): an empty panel read 4 pages, so the catch-up stops after one page and AC-3 covers it (2026-12-12T19:56:32Z)
