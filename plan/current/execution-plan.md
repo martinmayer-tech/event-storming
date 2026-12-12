@@ -72,8 +72,8 @@ Read from `origin/main` at `aa1e2e8`.
 |------|-------------|------|
 | `src/canvas-web/src/HistoryPanel.tsx` | c83cf95 | U1 |
 | `src/canvas-web/test/history-panel.test.tsx` | c83cf95 | U1 |
-| `src/canvas-web/component.yml` | aa1e2e8 | U2 |
-| `src/canvas-web/docs/interface-contract.md` | aa1e2e8 | U2 |
+| `src/canvas-web/component.yml` | c83cf95 | U2 |
+| `src/canvas-web/docs/interface-contract.md` | c83cf95 | U2 |
 | `src/canvas-web/docs/test-coverage.md` | aa1e2e8 | U2 |
 
 ## Units
