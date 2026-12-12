@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.4"
+version: "0.18.6"
 ---
 # Interface Contract - Sync Server
 
@@ -230,6 +230,7 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 - Each `sticky.added`, `sticky.updated`, and `sticky.deleted` change gives one entry with action `add`, `update`, or `delete`. A move or a kind change counts as `update`.
 - An `update` by the same actor to the same sticky within 5 s (`MERGE_WINDOW_MS`) merges into that actor's latest entry. The merge sets `at` and `excerpt` again and keeps the id.
 - The excerpt holds the first 80 code points of the sticky text. A delete keeps the kind and the text from before it.
+- The excerpt swaps each U+0000 for U+FFFD, because PostgreSQL text refuses it (ADR-0081).
 - One write queue per canvas keeps the entries in change order. `stop()` waits for the queues to settle.
 - A queued `update` absorbs a later `update` by the same actor to the same sticky that comes within 5 s of it. It takes the later time, kind, and excerpt. The stored entries match the result with no coalescing (ADR-0028).
 - An `add` or `delete` ends coalescing for that actor and sticky.
@@ -291,6 +292,7 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 - The subject comes from the verified token. No path or body names one, so a caller reaches only their own record.
 - `PUT` replaces the record. The body must hold version 3, a step id of 1 to 64 characters, and a snapshot. It may hold at most 3 event names of at most 32 characters, and needs a boolean `heard`.
 - A bad body answers 400 `invalid-body`. A body over 262,144 bytes answers 400 `body-too-large`.
+- A body with U+0000 in any string or key counts as bad, because jsonb refuses it. So does a body nested 32 levels or more (ADR-0081).
 - canvas-web owns the record format (ADR-0044) and checks each field again when it loads a record.
 - No log line holds a record.
 

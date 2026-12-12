@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.18.5"
+version: "0.18.6"
 ---
 # Test Coverage - Sync Server
 
@@ -26,8 +26,8 @@ version: "0.18.5"
 | `src/sync-server/test/canvas-api.test.ts` | 22 | 21 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/events.test.ts` | 18 | Nothing. Each test opens streams with `ws`. |
 | `src/sync-server/test/presence.test.ts` | 16 | Nothing. 9 test the registry and the names with fake timers. 7 start a server. |
-| `src/sync-server/test/history.test.ts` | 15 | Nothing. The recorder runs on Yjs documents and the memory store. |
-| `src/sync-server/test/history-store.test.ts` | 4 | PostgreSQL |
+| `src/sync-server/test/history.test.ts` | 16 | Nothing. The recorder runs on Yjs documents and the memory store. |
+| `src/sync-server/test/history-store.test.ts` | 5 | PostgreSQL |
 | `src/sync-server/test/history-wiring.test.ts` | 4 | 3 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/presence-history-api.test.ts` | 3 | Nothing |
 | `src/sync-server/test/phase-notes-api.test.ts` | 7 | Nothing. Each test runs on the memory store. |
@@ -38,11 +38,11 @@ version: "0.18.5"
 | `src/sync-server/test/voice-signalling.test.ts` | 3 | Nothing. Each test starts a server on the memory store. |
 | `src/sync-server/test/ice-servers.test.ts` | 3 | Nothing. Each test starts a server on the memory store with a fixed clock. |
 | `src/sync-server/test/tutorial-progress-store.test.ts` | 17 | PostgreSQL for the 1 table case. The rest need nothing. |
-| `src/sync-server/test/tutorial-progress-api.test.ts` | 5 | Nothing. Each test runs on the memory store. |
+| `src/sync-server/test/tutorial-progress-api.test.ts` | 6 | Nothing. Each test runs on the memory store. |
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
-| Total | 337 | 63 need PostgreSQL |
+| Total | 340 | 64 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -54,8 +54,8 @@ version: "0.18.5"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 91 |
-| Integration | 246 |
+| Unit | 92 |
+| Integration | 248 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
 The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 15 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
@@ -146,6 +146,8 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 | REQ-001 (0000049) | integration | `test/events.test.ts`: the expiry test signs 900 ms into a clock second with a 2 s token. It checks the token has over 900 ms of life, then expects the 4401 close (ADR-0065). |
 | REQ-002 (0000061) | integration | `test/canvas-api.test.ts`: a sticky stored under an upper-case key answers get, patch, and delete by its id in either case. The get answer carries the stored key (ADR-0077). |
 | REQ-001 (0000064) | integration | `test/canvas-api.test.ts`: a post at the edge answers 201. A post or patch past 1e8 gets `invalid-sticky`, and a far import gets `invalid-canvas-file` (ADR-0080). |
+| REQ-001 (0000065) | unit, integration | `test/history.test.ts`: `excerptOf` swaps each U+0000 for U+FFFD within 80 code points. `test/history-store.test.ts`: the PostgreSQL store appends and merges such an excerpt (ADR-0081). |
+| REQ-002 (0000065) | integration | `test/tutorial-progress-api.test.ts`: a progress body with U+0000 in a string or key, or nested past 32 levels, gets `invalid-body` and stores nothing (ADR-0081). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps
