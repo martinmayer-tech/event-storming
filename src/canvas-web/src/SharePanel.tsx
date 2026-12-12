@@ -84,6 +84,8 @@ function AgentsSection({ api }: { api: ShareApi }) {
       await action();
       await refresh();
     } catch (caught) {
+      // A refusal can come from a stale list, so the list reloads before the refusal shows (ADR-0089).
+      await refresh();
       setError(agentErrorText(caught));
     } finally {
       running.current = false;
@@ -226,6 +228,8 @@ export function SharePanel({ api, onInvite }: SharePanelProps) {
       await action();
       await refresh();
     } catch (caught) {
+      // A refusal can come from a stale list, so the list reloads before the refusal shows (ADR-0089).
+      await refresh();
       setError(errorText(caught));
     } finally {
       running.current = false;
