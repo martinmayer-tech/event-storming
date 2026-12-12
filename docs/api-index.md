@@ -13,7 +13,7 @@
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes a member | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active agent tokens | OIDC token, owner |
-| POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues an agent token | OIDC token, owner |
+| POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues agent tokens (ADR-0086) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `sync-server` | Revokes an agent token | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Lists stickies | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Adds a sticky (ADR-0029) | any token, editor |
