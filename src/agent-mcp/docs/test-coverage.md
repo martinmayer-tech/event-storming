@@ -42,4 +42,4 @@ version: "0.16.2"
 
 `config.test.ts` covers 0000034. A module probe, `test/fixtures/module-probe.mjs`, records each module a start resolves. A config error loads `src/config.ts` and no MCP SDK or server module. The block runs one untimed start before the two 2 s checks, so they time a warm start (ADR-0048).
 
-`api-client.test.ts` covers 0000037. A server that never answers, and a body that stops part way, each end the call with `0 timeout` at the limit. A refused connection keeps `0 unreachable` (ADR-0051).
+`api-client.test.ts` covers 0000037. A server that never answers ends the call with `0 timeout` at the limit. A body that stops part way does the same. A refused connection keeps `0 unreachable` (ADR-0051).
