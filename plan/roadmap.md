@@ -59,6 +59,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 45 | 0000048-sync-server-config-manifest | Sync server configuration in its manifest | The sync-server manifest lists every environment variable the code reads, so operators find each setting in one place. | shipped | [#50](https://github.com/martinmayer-tech/event-storming/pull/50) |
 | 46 | 0000049-event-stream-expiry-test | Event stream expiry test | The expired-token stream test gives its token a margin, so it fails only when the server misbehaves. | active | - |
 | 47 | 0000050-stopped-session-status | Stopped session status | After sign-out stops the session, the page says the canvas no longer syncs, so a failed sign-out never shows "Connected". | planned | - |
+| 48 | 0000051-chat-spec-position-race | Chat spec position race | The proximity chat spec waits until the server knows the far browser has moved, so the far browser never counts as near. | planned | - |
 
 ## Change log
 
@@ -167,3 +168,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T06:47:15Z: 0000048-sync-server-config-manifest set to active (first planned row).
 - 2026-12-12T07:02:44Z: 0000048-sync-server-config-manifest set to shipped (PR 50 squashed into main).
 - 2026-12-12T07:02:53Z: 0000049-event-stream-expiry-test set to active (first planned row).
+- 2026-12-12T07:17:58Z: 0000051-chat-spec-position-race added as planned at order 48 (the 0000049 Playwright run failed the far browser check once).
