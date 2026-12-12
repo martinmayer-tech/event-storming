@@ -167,7 +167,7 @@ The History panel:
 - The `time` element reads the age, such as "2 min ago", "3 h ago", or "1 d ago". An age under 60 s reads `just now`. Its `dateTime` and `title` hold the ISO time. The ages refresh every 30 s.
 - A pushed entry with a new id goes to the top. One with a known id, from a merge, replaces its row in place.
 - "Load older" reads the next 50 entries with `before`. It shows while `next` is not null. If a push already shows a row, the row keeps its pushed form. When the last page arrives, focus moves to the list. Each open resets the older page load state, so a close during a load leaves "Load older" usable (ADR-0060).
-- While the panel is open, each return of the link to `connected` reads the newest 50 entries again. The panel adds each missed entry, newest first, and "Load older" keeps its cursor (ADR-0070).
+- While the panel is open, each return of the link to `connected` reads the newest 50 entries again. The panel adds each missed entry and keeps the rows newest first. "Load older" keeps its cursor (ADR-0070).
 - A late answer for a closed panel changes nothing.
 
 ## Share panel
@@ -314,7 +314,7 @@ The **Chat** button opens the chat panel (ADR-0035).
 - The field's `aria-describedby` names the note, the counter, and any error.
 - A refusal shows "Message is empty or too long", "Too many messages. Wait a moment.", or "Chat is unavailable".
 - The panel renders text as text, never as HTML.
-- While the panel is open, each return of the link to `connected` lists chat after the highest `seq` shown. The panel adds each missed message in order (ADR-0070).
+- While the panel is open, each return of the link to `connected` lists chat near the view centre. If the panel shows a message, the request asks only for messages after the highest `seq`. The panel adds each missed message in order (ADR-0070).
 
 ## Voice
 

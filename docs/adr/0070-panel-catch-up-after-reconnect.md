@@ -1,6 +1,6 @@
 ---
 title: "ADR 0070: Panel catch-up after reconnect"
-summary: "An open Chat or History panel lists what it missed once the canvas link returns to connected, and merges the rows it lacks."
+summary: "An open Chat or History panel lists what it missed each time the canvas link returns to connected. It adds the rows it lacks."
 status: "proposed"
 component: "canvas-web"
 version: "0.24.9"
@@ -18,7 +18,7 @@ The Chat and History panels list once when they open, then read pushes. The serv
 ## Decision
 
 - Both panels take an optional `onStatus`. `CanvasPage` passes `session.onStatus`.
-- While open, the chat panel lists chat after its highest `seq` on each return to `connected`.
+- While open, the Chat panel lists chat near the view centre after its highest `seq` on each return to `connected`.
 - While open, the History panel lists its newest page on each return to `connected`.
 - Each panel adds only the rows it lacks.
 
