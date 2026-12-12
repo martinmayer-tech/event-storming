@@ -82,3 +82,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-12T05:09:00Z)
 - Tests run: REQ-001: src/e2e/deploy/coturn-start.test.ts, src/e2e/deploy/turn-production.test.ts, src/e2e/auth/realm.test.ts, 15 passed (2026-12-12T05:09:00Z)
 - RED: U2 (2026-12-12T05:09:06Z)
+- GREEN: U2 (2026-12-12T05:09:34Z)
+- Done: U2 (content, inline, none, 2026-12-12T05:09:34Z)
