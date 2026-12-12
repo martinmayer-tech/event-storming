@@ -1,6 +1,10 @@
 import type pg from "pg";
 
 /** A `PUT /tutorial-progress` body holds at most this many bytes (ADR-0045). */
+/** A person may store progress this many times per canvas in each window (ADR-0049). */
+export const PROGRESS_RATE_LIMIT = 20;
+/** The sliding window of the progress write limit. */
+export const PROGRESS_RATE_WINDOW_MS = 10_000;
 export const MAX_PROGRESS_BODY_BYTES = 256 * 1024;
 /** The progress record version that canvas-web writes (ADR-0044). */
 const PROGRESS_VERSION = 3;

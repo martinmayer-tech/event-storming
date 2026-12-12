@@ -15,7 +15,13 @@ import {
 import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createCanvasApiHandler } from "./canvasApi";
-import { createMemoryTutorialProgressStore, createPostgresTutorialProgressStore } from "./tutorialProgress";
+import { createRateLimiter } from "./rateLimit";
+import {
+  createMemoryTutorialProgressStore,
+  createPostgresTutorialProgressStore,
+  PROGRESS_RATE_LIMIT,
+  PROGRESS_RATE_WINDOW_MS,
+} from "./tutorialProgress";
 import { createChatStore, type ChatMessage } from "./chat";
 import { createVoiceRoster, parseVoiceMessage, type VoiceDropReason, type VoicePush } from "./voice";
 import type { TurnConfig } from "./iceServers";
@@ -366,6 +372,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       historyStore,
       chatStore,
       tutorialProgressStore,
+      progressLimiter: createRateLimiter({ limit: PROGRESS_RATE_LIMIT, windowMs: PROGRESS_RATE_WINDOW_MS }),
       onChat: pushChat,
       ...(options.turn ? { turn: options.turn } : {}),
       ...(options.now ? { now: options.now } : {}),

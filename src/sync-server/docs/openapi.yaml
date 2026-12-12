@@ -2,7 +2,7 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: sync-server
-  version: 0.16.0
+  version: 0.18.0
   description: |
     HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
     The sharing API lives under `/api/v1` and runs inside the Hocuspocus `onRequest` hook (ADR-0015).
@@ -789,6 +789,7 @@ paths:
         Persons only, viewers included (ADR-0045). The body replaces the caller's record.
         The server checks the outer shape. canvas-web checks each field again when it loads the record.
         A body over 262144 bytes returns 400 `body-too-large`. Any other bad body returns 400 `invalid-body`.
+        A person may store progress 20 times per canvas in any 10 s. The next call returns 429 `rate-limited` and stores nothing (ADR-0049).
       security:
         - bearerAuth: []
       requestBody:
@@ -808,6 +809,8 @@ paths:
           $ref: "#/components/responses/CanvasForbidden"
         "404":
           $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/ProgressRateLimited"
         "500":
           $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/events:
@@ -1637,6 +1640,12 @@ components:
             $ref: "#/components/schemas/Error"
     RateLimited:
       description: The caller sent 10 chat messages on this canvas in the last 10 s. The error reads `rate-limited`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ProgressRateLimited:
+      description: The caller stored progress 20 times on this canvas in the last 10 s. The error reads `rate-limited`.
       content:
         application/json:
           schema:

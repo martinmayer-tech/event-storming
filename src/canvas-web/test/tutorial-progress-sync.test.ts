@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createSyncedTutorialProgress,
   createTutorialProgress,
+  TUTORIAL_PROGRESS_RETRY_MS,
   pullTutorialProgress,
   type TutorialProgress,
 } from "../src/tutorialProgress";
@@ -204,5 +205,53 @@ describe("REQ-003 local fallback", () => {
     synced.save(HISTORY);
     synced.clear();
     expect(local.load()).toBeNull();
+  });
+});
+
+describe("0000035 REQ-002 retry after a refusal (ADR-0049)", () => {
+  /** An API whose first save answers 429 and later saves succeed. */
+  function limitedApi() {
+    const sent: unknown[] = [];
+    let refuse = true;
+    const api: TutorialProgressApi = {
+      load: vi.fn(async () => null),
+      save: vi.fn(async (record: unknown) => {
+        sent.push(record);
+        if (refuse) {
+          refuse = false;
+          throw new TutorialProgressApiError(429);
+        }
+      }),
+    };
+    return { api, sent };
+  }
+
+  it("AC-1: a refused record goes again after 10 s", async () => {
+    vi.useFakeTimers();
+    const { api, sent } = limitedApi();
+    const synced = createSyncedTutorialProgress(createTutorialProgress("ada", "c1", memoryStorage()), api);
+    synced.save(HISTORY);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent).toEqual([recordOf(HISTORY)]);
+    await vi.advanceTimersByTimeAsync(TUTORIAL_PROGRESS_RETRY_MS - 1);
+    expect(sent).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sent).toEqual([recordOf(HISTORY), recordOf(HISTORY)]);
+    await vi.advanceTimersByTimeAsync(TUTORIAL_PROGRESS_RETRY_MS * 3);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("AC-2: saves during the wait send only the latest record when it ends", async () => {
+    vi.useFakeTimers();
+    const { api, sent } = limitedApi();
+    const synced = createSyncedTutorialProgress(createTutorialProgress("ada", "c1", memoryStorage()), api);
+    synced.save(WELCOME);
+    await vi.advanceTimersByTimeAsync(0);
+    synced.save({ ...WELCOME, stepId: "big-picture" });
+    synced.save(HISTORY);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sent).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(TUTORIAL_PROGRESS_RETRY_MS);
+    expect(sent).toEqual([recordOf(WELCOME), recordOf(HISTORY)]);
   });
 });

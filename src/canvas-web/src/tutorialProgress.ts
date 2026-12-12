@@ -1,6 +1,6 @@
 import { STICKY_KINDS, isPhase } from "@event-storming/board-model";
 import { TUTORIAL_STEPS, isTutorialEvent, type CanvasSnapshot, type SnapshotSticky, type TutorialEvent } from "./tutorial";
-import type { TutorialProgressApi } from "./tutorialProgressApi";
+import { TutorialProgressApiError, type TutorialProgressApi } from "./tutorialProgressApi";
 
 /** Every tutorial key starts with this prefix, so sign-out can remove them all (ADR-0038). */
 export const TUTORIAL_KEY_PREFIX = "event-storming:tutorial:";
@@ -238,10 +238,14 @@ export async function pullTutorialProgress(
   }
 }
 
+/** The wait after a 429 before the latest record goes again. It matches the server window (ADR-0049). */
+export const TUTORIAL_PROGRESS_RETRY_MS = 10_000;
+
 /**
  * Wraps the browser store so each save also reaches the server (ADR-0045).
  * One call runs at a time. A save during a call waits, and only the latest waiting record goes next.
  * A failed call leaves the browser copy saved, and the next save tries again.
+ * After a 429 the writer waits, then sends the latest record, so the limit never loses a step (ADR-0049).
  */
 export function createSyncedTutorialProgress(
   local: TutorialProgressStore,
@@ -256,8 +260,12 @@ export function createSyncedTutorialProgress(
       waiting = null;
       try {
         await api.save(next);
-      } catch {
+      } catch (error) {
         // The browser copy holds the record.
+        if (error instanceof TutorialProgressApiError && error.status === 429) {
+          waiting ??= next;
+          await new Promise((resolve) => setTimeout(resolve, TUTORIAL_PROGRESS_RETRY_MS));
+        }
       }
     }
     sending = false;

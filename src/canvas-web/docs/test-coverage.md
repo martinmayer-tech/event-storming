@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.7.0"
+version: "0.23.1"
 ---
 # Test Coverage - Canvas Web
 
@@ -17,7 +17,7 @@ version: "0.7.0"
 | `src/canvas-web/test/canvas-view-keys.test.tsx` | 5 |
 | `src/canvas-web/test/drag-handler.test.ts` | 5 |
 | `src/canvas-web/test/edit-move-delete.test.tsx` | 11 |
-| `src/canvas-web/test/history-panel.test.tsx` | 12 |
+| `src/canvas-web/test/history-panel.test.tsx` | 14 |
 | `src/canvas-web/test/keyboard-move.test.tsx` | 8 |
 | `src/canvas-web/test/link-state.test.ts` | 15 |
 | `src/canvas-web/test/local-store.test.ts` | 20 |
@@ -28,17 +28,20 @@ version: "0.7.0"
 | `src/canvas-web/test/presence-list.test.tsx` | 9 |
 | `src/canvas-web/test/scene-culling.test.ts` | 4 |
 | `src/canvas-web/test/session-access.test.ts` | 4 |
-| `src/canvas-web/test/share-panel.test.tsx` | 21 |
+| `src/canvas-web/test/share-panel.test.tsx` | 24 |
 | `src/canvas-web/test/sticky-styles.test.ts` | 7 |
 | `src/canvas-web/test/sync-link.test.ts` | 4 |
 | `src/canvas-web/test/technology-note.test.tsx` | 6 |
 | `src/canvas-web/test/viewport.test.ts` | 12 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
-| `src/canvas-web/test/chat-panel.test.tsx` | 6 |
-| `src/canvas-web/test/voice-manager.test.ts` | 8 |
+| `src/canvas-web/test/chat-panel.test.tsx` | 7 |
+| `src/canvas-web/test/voice-manager.test.ts` | 15 |
 | `src/canvas-web/test/voice-panel.test.tsx` | 3 |
-| `src/canvas-web/test/tutorial-progress-sync.test.ts` | 10 |
-| Total | 234 |
+| `src/canvas-web/test/tutorial.test.ts` | 25 |
+| `src/canvas-web/test/tutorial-panel.test.tsx` | 12 |
+| `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
+| `src/canvas-web/test/tutorial-progress-sync.test.ts` | 12 |
+| Total | 297 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -160,6 +163,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 and REQ-002 (0000030) | unit | `test/voice-manager.test.ts`: an audio receiver report on a connected link sets `heard`. No report, a video report, a failed stats call, or Mute keeps it false. Leave stops the poll. `onceVoiceHeard` fires once and survives Leave voice. `test/tutorial.test.ts` and `test/tutorial-panel.test.tsx`: the voice step completes only on `heard`. |
 | REQ-001 and REQ-002 (0000031) | unit | `test/tutorial-progress.test.ts`: version 3 round-trips `events` and `heard`. Versions 1 and 2 load with no actions, and bad values fall back to known names and false. `test/tutorial-panel.test.tsx`: saved actions restore a finished step, a new name or heard saves once, and a step change empties the events and keeps heard. |
 | REQ-001 to REQ-003 (0000032) | unit | `test/tutorial-progress-sync.test.ts`: the client calls `GET` and `PUT` with the bearer token. The pull writes the server record, or uploads the browser record once. Saves send one call at a time, with the latest record last. A slow server stops the pull at 2 s, and a failing server leaves the browser copy. |
+| REQ-002 (0000035) | unit | `test/tutorial-progress-sync.test.ts`: after a 429 the writer waits 10 s and sends the refused record once. Saves during the wait send only the latest record (ADR-0049). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |
