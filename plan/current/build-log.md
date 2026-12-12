@@ -26,11 +26,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T03:23:00Z` |
+| End | `2026-12-12T03:24:17Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `77` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: started in a clean clone, output in the scratchpad as 0000036/baseline.txt (2026-12-12T03:24:02Z)
+- Track: light (a client change in canvas-web) (2026-12-12T03:24:02Z)
+- Backlog: empty, nothing to pull in (2026-12-12T03:24:02Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000035 (2026-12-12T03:24:02Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: a record over 256 KiB goes to the server with an empty start snapshot and a trimmed flag. The step, events, and heard state still sync. A browser that loads a trimmed record keeps its own start for the same step, or takes a fresh start when the panel opens. [source: agent, ADR-0045] (2026-12-12T03:24:02Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: unit tests at 3,000 stickies show a body under 256 KiB with the trimmed flag. Panel tests show a fresh start on open. A live run syncs a step across two browsers on a canvas of 3,000 stickies. [source: agent] (2026-12-12T03:24:02Z)
+- P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.23.2. The product stays 0.24.0. [source: p0-start-version-bump] (2026-12-12T03:24:02Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T03:24:02Z)
+- Design confirmed: agent (2026-12-12T03:24:17Z)
+- Run speed: standard (2026-12-12T03:24:17Z)
+- Complete: P0 (2026-12-12T03:24:17Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T03:24:17Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
