@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T02:05:04Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T02:06:24Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `80` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -50,3 +50,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): a missing setting stops Compose before any container starts, with a message that names the setting. [source: agent]
 - Scope Lock (cross-session continuity): coturn keeps no state. A restart reads the same settings and certificate. [source: agent]
 Scope Lock complete. All four scenario paths captured.
+- Design confirmed: agent (2026-12-12T02:06:23Z)
+- Run speed: standard (2026-12-12T02:06:23Z)
+- Complete: P0 (2026-12-12T02:06:24Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T02:06:24Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
