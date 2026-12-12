@@ -98,8 +98,8 @@ paths:
       summary: Share a canvas by email, or change a member's role
       description: |
         Owner only. The server compares the email with the verified email of each current member, case-insensitively.
-        On a match it changes that member's role and closes the member's open connections, which then reconnect
-        with the new role. Otherwise it creates the invite or updates its role. An invite turns into membership
+        On a match with a new role it changes that member's role and closes the member's Yjs connections, which then
+        reconnect with the new role. Event streams stay open. A match with the current role changes and closes nothing. Otherwise it creates the invite or updates its role. An invite turns into membership
         when a user with that verified email opens the canvas. The owner's own email returns 409.
       requestBody:
         required: true
@@ -831,7 +831,7 @@ paths:
         The server ignores every other client message.
         An inbound message over 1 MiB closes the socket with code 1009.
         The server closes the stream with code 4401 when the token expires (reason `token-expired`),
-        or when the token is revoked or the caller loses the member role (reason `access-changed`).
+        or when the token is revoked or the caller loses membership (reason `access-changed`). A role change keeps it open.
         It closes the stream with code 1001 (reason `server-stop`) when the server stops,
         and with code 1011 (reason `canvas-unavailable`) when the canvas cannot load.
         A refused upgrade gets an HTTP status with an `Error` body and no upgrade:
