@@ -17,7 +17,7 @@ A chat message holds at most 500 code points after a trim (ADR-0035). The chat f
 
 ## Decision
 
-- A counter under the field shows "N characters left", with code points of the trimmed draft.
+- A counter under the field shows "N characters left", counted in code points of the trimmed draft.
 - Past the limit, it reads "N characters over", and the field sets `aria-invalid`.
 - The field's `aria-describedby` names the note, the counter, and any error.
 - The field sets no `maxLength`, and Send keeps its check.
@@ -28,7 +28,7 @@ A chat message holds at most 500 code points after a trim (ADR-0035). The chat f
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | `maxLength={500}` | The field stops input at once | Counts code units, so it refuses a valid message of 300 emoji. It also cuts a paste without notice. | It disagrees with the server limit |
-| Disable Send past the limit | No failed send | A disabled button gives no reason | The counter and the error explain more |
+| Disable Send past the limit | No failed send | A disabled button gives no reason | The counter and the error give the reason |
 | Announce the counter in a live region | A screen reader hears each change | One announcement per key press | The field's description reads it on focus |
 
 ## Consequences
