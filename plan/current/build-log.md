@@ -35,3 +35,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone, output in the scratchpad as 0000043/baseline.txt (2026-12-12T05:25:38Z)
+- Track: light (one page change in canvas-web) (2026-12-12T05:25:38Z)
+- Backlog: empty, nothing to pull in (2026-12-12T05:25:38Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000042 (2026-12-12T05:25:38Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: page tests delete the sticky from a second Y.Doc. A two-browser run deletes it in one browser while the other edits it. [source: agent] (2026-12-12T05:25:38Z)
+- P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.1, a fix. The product stays 0.24.1. [source: p0-start-version-bump] (2026-12-12T05:25:38Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T05:25:38Z)
