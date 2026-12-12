@@ -493,3 +493,34 @@ describe("0000055 REQ-001 agent single submit (ADR-0071)", () => {
     expect(api.issueAgentToken).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("0000055 REQ-002 share single submit (ADR-0071)", () => {
+  it("AC-1: a double submit sends one invite request", async () => {
+    const api = fakeApi(OWNER_VIEW);
+    const settle: Array<() => void> = [];
+    api.putInvite = vi.fn(
+      (email: string) =>
+        new Promise<void>((resolve) => {
+          settle.push(() => {
+            api.calls.push(`put ${email}`);
+            resolve();
+          });
+        }),
+    );
+    render(<SharePanel api={api} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await screen.findByText("bob@example.test");
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "dave@example.test" } });
+    const invite = screen.getByRole("button", { name: "Invite" });
+    fireEvent.click(invite);
+    fireEvent.click(invite);
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw carol@example.test" }));
+    expect(api.putInvite).toHaveBeenCalledTimes(1);
+    expect(api.deleteInvite).not.toHaveBeenCalled();
+
+    settle[0]!();
+    await waitFor(() => expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe(""));
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw carol@example.test" }));
+    await waitFor(() => expect(api.deleteInvite).toHaveBeenCalledTimes(1));
+  });
+});
