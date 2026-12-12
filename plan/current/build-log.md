@@ -80,3 +80,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T18:31:08Z)
 - Done: U1 (code, inline, none, 2026-12-12T18:31:08Z)
 - Tests run: REQ-001: src/agent-mcp/test/chat-tools.test.ts (2026-12-12T18:31:08Z)
+- RED: U2 (2026-12-12T18:31:22Z)
+- GREEN: U2 (2026-12-12T18:31:55Z)
+- Done: U2 (content, inline, none, 2026-12-12T18:31:55Z)
