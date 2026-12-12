@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -22,6 +22,8 @@ Fifth goal, set by the human on 2026-12-12: deliver a roadmap of the candidates 
 - Tutorial actions that survive a reload.
 - Tutorial progress that follows the person across browsers.
 - A production setup for the coturn voice relay.
+
+Sixth goal, set by the human on 2026-12-12: make continual improvement. Keep looking for fixes and improvements to make the app better.
 
 ## Limits
 
