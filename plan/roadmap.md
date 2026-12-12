@@ -50,7 +50,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 36 | 0000039-chat-length-counter | Chat length counter | The chat field stops at 500 characters and shows the characters left, so people learn the limit before they send. | shipped | [#41](https://github.com/martinmayer-tech/event-storming/pull/41) |
 | 37 | 0000040-chat-store-pruning | Chat store pruning | The chat store drops empty canvases and stale send records, so server memory stays bounded. | shipped | [#42](https://github.com/martinmayer-tech/event-storming/pull/42) |
 | 38 | 0000041-undo-sticky-delete | Undo sticky delete | A person can undo their own sticky delete, so a misclick never loses a collaborator's work. | shipped | [#43](https://github.com/martinmayer-tech/event-storming/pull/43) |
-| 39 | 0000042-coturn-start-argument | coturn start argument | coturn starts with no empty argument error, so its log shows only real faults. | active | - |
+| 39 | 0000042-coturn-start-argument | coturn start argument | coturn starts with no empty argument error, so its log shows only real faults. | shipped | [#44](https://github.com/martinmayer-tech/event-storming/pull/44) |
 
 ## Change log
 
@@ -142,3 +142,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T04:48:10Z: 0000041-undo-sticky-delete set to active (first planned row).
 - 2026-12-12T05:05:37Z: 0000041-undo-sticky-delete set to shipped (PR 43 squashed into main).
 - 2026-12-12T05:06:43Z: 0000042-coturn-start-argument set to active (first planned row).
+- 2026-12-12T05:22:48Z: 0000042-coturn-start-argument set to shipped (PR 44 squashed into main).
