@@ -24,7 +24,7 @@
 
 | ID | Category | Requirement | Target | Measurement |
 |----|----------|------------|--------|-------------|
-| NFR-001 | Size | Largest stored record | 256 KiB, then 413 | REQ-002 AC-2 integration test |
+| NFR-001 | Size | Largest stored record | 256 KiB, then 400 `body-too-large` | REQ-002 AC-2 integration test |
 | NFR-002 | Performance | Longest wait for the server record at page start | 2 s | REQ-003 AC-1 unit test with fake timers |
 | NFR-003 | Security | Records a caller can read or write | its own subject's only | REQ-002 AC-1 integration test |
 
@@ -64,7 +64,7 @@ flowchart LR
 | Cause | Test | Unit |
 |-------|------|------|
 | Route table change | `src/sync-server/test/canvas-api.test.ts:672` and `:705` check each route against `openapi.yaml` and `docs/agent-api.md` | U2, U5 |
-| Schema change: migration 005 | `src/sync-server/test/storage.test.ts:108`, `:116`, and `:131` list the applied migrations | U1 |
+| Schema change: migration 005 | `src/sync-server/test/storage.test.ts:108`, `:116`, and `:131` list the applied migrations. `src/sync-server/test/pg.ts:21` drops the tables in order (found in P2). | U1 |
 | Public interface change: new exports in `tutorialProgress.ts` | `src/canvas-web/test/tutorial-progress.test.ts`, `tutorial-panel.test.tsx`, and `history-panel.test.tsx` import the store. Additive exports break none. | U3 |
 | Output change: `docs/agent-api.md` gains two rows | `src/agent-mcp/test/docs.test.ts:64` checks named routes against `openapi.yaml` | U5 |
 | Output change: the tutorial resumes in a second browser | `src/e2e/tests/tutorial.spec.ts` gains one test | U4 |
@@ -84,6 +84,7 @@ Read from `origin/main` at `d02037c`.
 | `src/sync-server/src/tutorialProgress.ts` | new | U1 |
 | `src/sync-server/test/tutorial-progress-store.test.ts` | new | U1 |
 | `src/sync-server/test/storage.test.ts` | 723a004 | U1 |
+| `src/sync-server/test/pg.ts` | 723a004 | U1 (found in P2) |
 | `src/sync-server/src/canvasApi.ts` | b6fa8f4 | U2 |
 | `src/sync-server/src/index.ts` | b6fa8f4 | U2 |
 | `src/sync-server/docs/openapi.yaml` | b6fa8f4 | U2 |
@@ -141,7 +142,7 @@ Each test goes RED before its code goes GREEN.
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 | none | `src/sync-server/migrations/005_tutorial_progress.sql`, `src/sync-server/src/tutorialProgress.ts`, `src/sync-server/test/tutorial-progress-store.test.ts`, `src/sync-server/test/storage.test.ts` | 1 | U2 reads the store | port:5432 |
+| U1 | none | `src/sync-server/migrations/005_tutorial_progress.sql`, `src/sync-server/src/tutorialProgress.ts`, `src/sync-server/test/tutorial-progress-store.test.ts`, `src/sync-server/test/storage.test.ts`, `src/sync-server/test/pg.ts` | 1 | U2 reads the store | port:5432 |
 | U2 | U1 | `src/sync-server/src/canvasApi.ts`, `src/sync-server/src/index.ts`, `src/sync-server/docs/openapi.yaml`, `src/sync-server/test/tutorial-progress-api.test.ts`, `docs/agent-api.md` | 2 | Needs the U1 store | none |
 | U3 | U2 | `src/canvas-web/src/tutorialProgressApi.ts`, `src/canvas-web/src/tutorialProgress.ts`, `src/canvas-web/src/main.tsx`, `src/canvas-web/test/tutorial-progress-sync.test.ts` | 3 | Calls the U2 routes | none |
 | U4 | U3 | `src/e2e/tests/tutorial.spec.ts` | 4 | none | port:1234, port:5173, port:8080 |

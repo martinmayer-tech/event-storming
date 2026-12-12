@@ -21,7 +21,7 @@ As a canvas member, I read and write only my own progress record, so that no one
 - `PUT /tutorial-progress` stores the body as the caller's record and answers 204.
 - The subject comes from the verified token only.
 - Both routes need canvas membership, any role. An agent gets 403 `forbidden`.
-- A body that fails the record check gets 400 `invalid-body`. A body over 256 KiB gets 413 `body-too-large`.
+- A body that fails the record check gets 400 `invalid-body`. A body over 256 KiB gets 400 `body-too-large`.
 - A memory store serves the memory storage mode, and a Postgres store serves the database mode.
 
 ## Acceptance Criteria
@@ -32,7 +32,7 @@ As a canvas member, I read and write only my own progress record, so that no one
 - [ ] AC-2: Refusals
   - Given an agent token, a non-member, a bad record, and a 300 KiB body
   - When each calls the routes
-  - Then they get 403, 403, 400, and 413, and no row changes
+  - Then they get 403, 403, 400, and 400, and no row changes
 - [ ] AC-3: Postgres store
   - Given the Postgres store after migration 005
   - When a record goes in twice for one subject and canvas, and the canvas goes away
@@ -50,5 +50,5 @@ As a canvas member, I read and write only my own progress record, so that no one
   - at most 3 event strings of at most 32 characters
   - a boolean heard
 - [ ] maximum length: 256 KiB
-- [ ] Failure behaviour: 400 `invalid-body` or 413 `body-too-large`, with no write
+- [ ] Failure behaviour: 400 `invalid-body` or 400 `body-too-large`, with no write
 - [ ] Logging policy: raw value not logged

@@ -38,7 +38,7 @@
   - sync-server:
     - `migrations/005_tutorial_progress.sql`: table `tutorial_progress` with `canvas_id` (references `canvases`, cascade), `subject`, `record` jsonb, and `updated_at`. Primary key on canvas and subject. Proposal M-008.
     - `tutorialProgress.ts`: `isProgressRecord`, `createMemoryTutorialProgressStore`, and `createPostgresTutorialProgressStore` with `get` and `put`.
-    - `canvasApi.ts`: `GET /tutorial-progress` answers 200 with the record, or 204 with none. `PUT /tutorial-progress` stores the body and answers 204. A bad record gets 400 `invalid-body`, and an oversized one gets 413.
+    - `canvasApi.ts`: `GET /tutorial-progress` answers 200 with the record, or 204 with none. `PUT /tutorial-progress` stores the body and answers 204. A bad record gets 400 `invalid-body`, and an oversized one gets 400 `body-too-large`.
     - `index.ts`: builds the store by storage mode and passes it to the handler.
     - `openapi.yaml`: both operations and the `TutorialProgress` schema.
   - canvas-web:

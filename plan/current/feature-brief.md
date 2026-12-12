@@ -64,7 +64,7 @@ No new library.
 
 | NFR | Target | Measurement |
 |-----|--------|-------------|
-| Size | The server refuses a record over 256 KiB with 413 | Integration test |
+| Size | The server refuses a record over 256 KiB with 400 `body-too-large` | Integration test |
 | Latency | The page start waits at most 2 s for the server record | Unit test with a fake clock |
 | Isolation | A caller reads and writes only its own subject's record | Integration test |
 
