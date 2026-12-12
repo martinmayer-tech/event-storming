@@ -93,9 +93,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T04:40:21Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T04:42:37Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `136` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -105,3 +105,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: 10 docs, 1 cycle, 9 edits, then 3 fact fixes by the agent, prose-check exit 0 (2026-12-12T04:41:47Z)
 - Rework: REQ-001 (U1): an unknown canvas answered cursor 0 and broke the cursor test (2026-12-12T04:42:36Z)
 - Tests run: Playwright: 40 passed (2026-12-12T04:42:36Z)
+- Complete: P3 (2026-12-12T04:42:37Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T04:42:37Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
