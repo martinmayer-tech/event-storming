@@ -65,6 +65,16 @@ export function TutorialPanel({
     return () => doc.off("update", refresh);
   }, [open, doc]);
 
+  // A trimmed server record holds no start stickies, so the step starts again from the canvas as it is now (ADR-0050).
+  useEffect(() => {
+    if (!open || !state.startTrimmed) {
+      return;
+    }
+    const next = { stepId: state.stepId, start: snapshotCanvas(doc), events: state.events, heard: state.heard };
+    setState(next);
+    progress?.save(next);
+  }, [open, state, doc, progress]);
+
   // Progress holds a step id, so new steps never move a saved step (ADR-0039).
   const stepIndex = Math.max(
     0,
@@ -75,11 +85,13 @@ export function TutorialPanel({
   // The saved actions plus the page events since the step began, so a reload keeps a finished step (ADR-0044).
   const stepEvents = distinctEvents([...state.events, ...events.slice(eventStart)]);
   const heardNow = heard || state.heard;
-  const complete = isStepComplete(step, current, state.start, {
-    people,
-    events: stepEvents,
-    heard: heardNow,
-  });
+  const complete =
+    !state.startTrimmed &&
+    isStepComplete(step, current, state.start, {
+      people,
+      events: stepEvents,
+      heard: heardNow,
+    });
 
   // Names and heard only grow within a step, so a longer list or a new heard state is a change to save.
   useEffect(() => {
