@@ -108,6 +108,7 @@
 | [ADR-0100](adr/0100-lone-surrogate-storage.md) | Lone surrogate storage | accepted |
 | [ADR-0101](adr/0101-view-centre-chat-limit.md) | View centre chat limit | accepted |
 | [ADR-0102](adr/0102-stream-empty-note.md) | Stream empty note | accepted |
+| [ADR-0103](adr/0103-memory-canvas-unload.md) | Memory canvas unload | proposed |
 
 ## Status key
 
