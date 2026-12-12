@@ -67,9 +67,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T23:55:03Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T23:59:47Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `284` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -81,3 +81,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-12T23:55:26Z)
 - Tests run: REQ-001: src/sync-server/test/tutorial-progress-api.test.ts, tutorial-progress-store.test.ts (2026-12-12T23:55:26Z)
 - RED: U2 (2026-12-12T23:55:26Z)
+- Tests run: full suite: 1194 passed, 0 failed (2026-12-12T23:59:47Z)
+- Complete: P2 (2026-12-12T23:59:47Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T23:59:47Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
