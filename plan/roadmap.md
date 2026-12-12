@@ -73,6 +73,9 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 59 | 0000062-undo-delete-one-step | Undo delete one step | One Ctrl+Z restores one delete and announces the sticky it restored. | shipped | [#64](https://github.com/martinmayer-tech/event-storming/pull/64) |
 | 60 | 0000063-text-length-code-points | Text limits in code points | Clients count text limits in code points as the server does, so valid emoji text passes. | shipped | [#65](https://github.com/martinmayer-tech/event-storming/pull/65) |
 | 61 | 0000064-far-sticky-centre | Far sticky centring | Sticky coordinates stay within the range the view can centre, so every hotspot stays reachable. | shipped | [#66](https://github.com/martinmayer-tech/event-storming/pull/66) |
+| 62 | 0000065-nul-text-refused | NUL text refused | Sticky and note text with a NUL character fails validation, so history and tutorial progress always save. | planned | - |
+| 63 | 0000066-far-sticky-export | Far sticky export | An export of a canvas with an older far sticky imports again in full. | planned | - |
+| 64 | 0000067-nudge-clamped-position | Nudge clamped position | A keyboard nudge announces the written position and never moves a sticky against the key. | planned | - |
 
 ## Change log
 
@@ -226,3 +229,6 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T15:21:28Z: 0000063-text-length-code-points set to shipped (PR 65 squashed into main).
 - 2026-12-12T15:21:36Z: 0000064-far-sticky-centre set to active (first planned row).
 - 2026-12-12T15:48:04Z: 0000064-far-sticky-centre set to shipped (PR 66 squashed into main).
+- 2026-12-12T15:51:56Z: 0000065-nul-text-refused added as planned at order 62 (edge-case hunt: text with U+0000 drops every history entry and fails tutorial progress).
+- 2026-12-12T15:51:56Z: 0000066-far-sticky-export added as planned at order 63 (edge-case hunt: an export holding an older far sticky fails its own import).
+- 2026-12-12T15:51:56Z: 0000067-nudge-clamped-position added as planned at order 64 (edge-case hunt: a nudge at the range edge announces an unclamped position).
