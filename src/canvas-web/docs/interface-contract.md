@@ -291,6 +291,9 @@ The **Chat** button opens the chat panel (ADR-0035).
 - The panel notes that everyone on the canvas can read chat.
 - It lists the messages within 1,000 canvas units of the view centre, oldest first, in a log region.
 - Enter sends the message from the view centre. Shift+Enter adds a line.
+- Under the field, a counter shows "N characters left" of 500 code points, counted after a trim (ADR-0053).
+- Past 500, the counter shows "N characters over", and the field sets `aria-invalid`.
+- The field's `aria-describedby` names the note, the counter, and any error.
 - A refusal shows "Message is empty or too long", "Too many messages. Wait a moment.", or "Chat is unavailable".
 - The panel renders text as text, never as HTML.
 

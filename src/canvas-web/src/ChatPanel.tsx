@@ -1,4 +1,4 @@
-import { isNearChat, normaliseChatText, type ChatPoint } from "@event-storming/board-model";
+import { MAX_CHAT_TEXT_LENGTH, isNearChat, normaliseChatText, type ChatPoint } from "@event-storming/board-model";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ChatApiError, type ChatApi, type ChatMessage } from "./chatApi";
 import { relativeTime } from "./HistoryPanel";
@@ -33,6 +33,14 @@ function insert(messages: ChatMessage[], message: ChatMessage): ChatMessage[] {
   return next.length > MAX_SHOWN ? next.slice(next.length - MAX_SHOWN) : next;
 }
 
+/** The length counter under the field, in code points of the trimmed draft, as the server counts (ADR-0053). */
+function lengthCounter(draft: string): { text: string; over: boolean } {
+  const left = MAX_CHAT_TEXT_LENGTH - Array.from(draft.trim()).length;
+  const count = Math.abs(left);
+  const unit = count === 1 ? "character" : "characters";
+  return left < 0 ? { text: `${count} ${unit} over`, over: true } : { text: `${count} ${unit} left`, over: false };
+}
+
 function sendError(error: unknown): string {
   if (error instanceof ChatApiError && error.status === 429) return TOO_MANY;
   if (error instanceof ChatApiError && error.status === 400) return EMPTY_OR_LONG;
@@ -47,6 +55,8 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend }: C
   const panelId = useId();
   const headingId = useId();
   const noteId = useId();
+  const counterId = useId();
+  const errorId = useId();
   const [open, setOpen] = useState(false);
   const focus = usePanelFocus(open, () => setOpen(false));
   const [loaded, setLoaded] = useState(false);
@@ -121,6 +131,7 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend }: C
   }
 
   const clock = now();
+  const counter = lengthCounter(draft);
   return (
     <div className="chat">
       <button
@@ -156,7 +167,11 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend }: C
             </ul>
           </div>
           {loaded && messages.length === 0 && <p>No messages nearby</p>}
-          {error !== null && <p role="alert">{error}</p>}
+          {error !== null && (
+            <p id={errorId} role="alert">
+              {error}
+            </p>
+          )}
           <form
             className="chat-form"
             onSubmit={(event) => {
@@ -169,10 +184,14 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend }: C
               id={`${panelId}-message`}
               value={draft}
               rows={2}
-              aria-describedby={noteId}
+              aria-describedby={error === null ? `${noteId} ${counterId}` : `${noteId} ${counterId} ${errorId}`}
+              aria-invalid={counter.over}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={handleKeyDown}
             />
+            <p id={counterId} className={counter.over ? "chat-counter chat-counter-over" : "chat-counter"}>
+              {counter.text}
+            </p>
             <button type="submit" disabled={sending}>
               Send
             </button>

@@ -426,6 +426,18 @@ button {
   font: inherit;
 }
 
+/* The chat length counter takes its own row under the field (0000039, ADR-0053). */
+.chat-counter {
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.chat-counter-over {
+  font-weight: 600;
+}
+
 /* The phase select sits in the toolbar with its label on the same row (0000010 REQ-001). */
 .phase-select {
   display: flex;

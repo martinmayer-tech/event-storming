@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000036-tutorial-progress-snapshot-size"
-version: "0.23.2"
+feature: "0000039-chat-length-counter"
+version: "0.23.3"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -43,6 +43,7 @@ responsibilities:
   - "Pull the sync server's tutorial progress into localStorage at page start, and send each save to the server, so progress follows the person (ADR-0045)"
   - "Wait 10 s after a 429 from the progress route, then send the latest progress record (ADR-0049)"
   - "Send a progress record over 256 KiB without its start stickies, and take a fresh start when the panel opens on such a record (ADR-0050)"
+  - "Show the characters left on the chat field, and mark a draft over 500 code points invalid (ADR-0053)"
 
 exceptions:
   - "Owning canonical canvas data"
