@@ -26,12 +26,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T09:18:47Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T09:19:09Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `22` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000056/baseline.txt (2026-12-12T09:19:09Z)
+- Track: light (one control change in canvas-web) (2026-12-12T09:19:09Z)
+- Backlog: empty, nothing to pull in (2026-12-12T09:19:09Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000055 (2026-12-12T09:19:09Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the status line stays in the accessibility tree, and only its text changes. [source: agent, north star accessibility bar] (2026-12-12T09:19:09Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: a control test reads the line before an import, and a browser check reads the accessibility tree. [source: agent] (2026-12-12T09:19:09Z)
+- P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.11, a fix in shipped code. The product follows to 0.24.11. [source: p0-start-version-bump] (2026-12-12T09:19:09Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T09:19:09Z)
+- Design confirmed: agent (2026-12-12T09:19:09Z)
+- Run speed: standard (2026-12-12T09:19:09Z)
+- Complete: P0 (2026-12-12T09:19:09Z)
