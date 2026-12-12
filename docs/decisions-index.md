@@ -48,6 +48,7 @@
 | [ADR-0040](adr/0040-tutorial-activity-signals.md) | Tutorial activity signals for collaboration steps | accepted |
 | [ADR-0041](adr/0041-tutorial-proximity-steps.md) | Tutorial proximity steps from chat and voice events | accepted |
 | [ADR-0042](adr/0042-fifth-goal-roadmap-order.md) | Fifth goal roadmap order | accepted |
+| [ADR-0043](adr/0043-voice-step-heard-from-link-stats.md) | Voice step completes when link stats show a listener | proposed |
 
 ## Status key
 
