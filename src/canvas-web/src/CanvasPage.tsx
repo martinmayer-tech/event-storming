@@ -140,6 +140,16 @@ function clampCoordinate(value: number): number {
   return Math.min(MAX_COORDINATE, Math.max(-MAX_COORDINATE, value));
 }
 
+/**
+ * The value one axis takes after a move (ADR-0083). An axis the move leaves alone keeps its value,
+ * even past the range. A clamp that would go against the move keeps the value too.
+ */
+function moveTarget(current: number, proposed: number): number {
+  if (proposed === current) return current;
+  const target = clampCoordinate(proposed);
+  return Math.sign(target - current) === Math.sign(proposed - current) ? target : current;
+}
+
 export function CanvasPage({
   canvasId,
   session,
@@ -278,9 +288,17 @@ export function CanvasPage({
     button.focus();
   }, [stickies]);
 
-  function handleMove(id: string, position: Point): void {
-    // A drag or nudge stops at the edge of the range the view can centre (ADR-0080).
-    updateSticky(session.doc, id, { x: clampCoordinate(position.x), y: clampCoordinate(position.y) });
+  /** Writes the axes a move changes and returns the position the sticky ends up at. */
+  function handleMove(id: string, position: Point): Point {
+    const current = listStickies(session.doc).find((sticky) => sticky.id === id);
+    if (!current) return position;
+    // A drag or nudge stops at the edge of the range the view can centre (ADR-0080, ADR-0083).
+    const target = { x: moveTarget(current.x, position.x), y: moveTarget(current.y, position.y) };
+    updateSticky(session.doc, id, {
+      ...(target.x === current.x ? {} : { x: target.x }),
+      ...(target.y === current.y ? {} : { y: target.y }),
+    });
+    return target;
   }
 
   /** Nudges the sticky in move mode, or ends move mode on Enter or Escape. */
@@ -304,8 +322,7 @@ export function CanvasPage({
     event.preventDefault();
     const position = { x: sticky.x + offset.x, y: sticky.y + offset.y };
     // The same board-model write as the end of a drag.
-    handleMove(sticky.id, position);
-    setLiveMessage(positionMessage(sticky, position));
+    setLiveMessage(positionMessage(sticky, handleMove(sticky.id, position)));
   }
 
   // The form closes when its sticky goes, here or in another client.
