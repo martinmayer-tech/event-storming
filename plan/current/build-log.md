@@ -26,11 +26,35 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T19:53:32Z` |
+| End | `2026-12-12T19:54:08Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `36` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Backlog: empty, nothing to pull in (2026-12-12T19:54:07Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000078 (2026-12-12T19:54:07Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: every History entry from an outage shows or stays reachable through Load older. [source: agent, roadmap row 0000079] (2026-12-12T19:54:07Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: panel tests, then the hunt probe. [source: agent] (2026-12-12T19:54:07Z)
+- P0 exchange (version): Q: version bump? / A: patch on canvas-web. The product follows to 0.24.34. [source: p0-start-version-bump] (2026-12-12T19:54:07Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T19:54:07Z)
+- Design confirmed: agent (2026-12-12T19:54:07Z)
+- Run speed: standard (2026-12-12T19:54:08Z)
+- Complete: P0 (2026-12-12T19:54:08Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T19:54:08Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
