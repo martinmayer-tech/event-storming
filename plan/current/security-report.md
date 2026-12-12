@@ -9,7 +9,7 @@ summary: "Security review of the Share panel single submit fix."
 | Finding | Location | Severity | Mitigation |
 |---------|----------|----------|------------|
 | Fixed: a double click issued an agent token whose secret nobody saw. That token stayed valid until revoked. | `src/canvas-web/src/SharePanel.tsx:78` | Medium | Mitigated. One issue request runs at a time. |
-| A client that skips this page can still issue two tokens. The server caps a canvas at 20 tokens. | `src/canvas-web/src/SharePanel.tsx:218` | Low | Not mitigated. The owner can revoke tokens in the list. |
+| A client that skips this page can still issue two tokens. The server caps a canvas at 20 tokens. | The guard sits in the client only, at `src/canvas-web/src/SharePanel.tsx:78` | Low | Not mitigated. The owner can revoke tokens in the list. |
 
 ## Areas checked
 
