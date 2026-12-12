@@ -36,13 +36,12 @@ flowchart LR
     B1 <-->|WebRTC audio| B2
 ```
 
-- The sync server relays each update.
-- The sync server stores a canvas in PostgreSQL at most 2 s after a change (ADR-0011).
+- The sync server relays each update and stores the canvas at most 2 s after a change (ADR-0011).
 - Agents call REST routes, read a JSON event stream, or join through Yjs (ADR-0021).
 - Per canvas, an MCP host runs `agent-mcp`, which calls REST and renews tokens (ADR-0022, ADR-0034).
 - The sync server checks updates against the schema (ADR-0020).
 - The sync server records changes in `canvas_history` (ADR-0023, ADR-0028).
-- Voice audio flows between browsers over WebRTC, and the tutorial reads its stats (ADR-0036, ADR-0043). The server relays only signalling.
+- Voice audio flows between browsers over WebRTC, and the tutorial reads its stats (ADR-0036, ADR-0043).
 
 ## Access Control
 
@@ -56,14 +55,13 @@ flowchart LR
 
 - `canvas-web` keeps editing through a lost link, and shows the link state and unsynced changes (ADR-0016).
 - `canvas-web` keeps a local copy of each canvas in IndexedDB. Sign-out and a `forbidden` refusal clear it (ADR-0017).
-- Yjs merges copies on reconnect. A delete beats a concurrent edit.
+- Yjs merges copies on reconnect.
 
 ## Phases and notes
 
 - A `canvas` Yjs root holds the phase: Big Picture, Process Modelling, or Software Design (ADR-0024).
 - The phase guides only the palette and legend, and never refuses a write.
 - Each sticky holds an optional technology note of at most 500 characters.
-- The pain points panel lists hotspots.
 
 ## View and Rendering
 
@@ -98,7 +96,8 @@ flowchart LR
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, in browser IndexedDB | `canvas-web` | `canvas-web` |
-| Tutorial progress, localStorage | `canvas-web` | `canvas-web` |
+| Tutorial progress, in table `tutorial_progress` (ADR-0045) | `sync-server` | `canvas-web` through the progress routes |
+| Tutorial progress copy, localStorage | `canvas-web` | itself |
 | Performance baseline file | `e2e` | `e2e` (ADR-0027, ADR-0033) |
 
 `board-model` and `agent-mcp` store nothing. Data contracts live in `src/{component-id}/docs/data-contract.md`.

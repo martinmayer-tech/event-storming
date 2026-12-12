@@ -753,6 +753,63 @@ paths:
           $ref: "#/components/responses/CanvasNotFound"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/tutorial-progress:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: getTutorialProgress
+      summary: Get the caller's tutorial progress on a canvas
+      description: |
+        Persons only, with an OpenID Connect access token and canvas access, viewers included (ADR-0045).
+        The server reads the subject from the token, so a caller reads only their own record.
+        An agent token gets 403 `forbidden`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The caller's progress record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TutorialProgress"
+        "204":
+          description: The caller has no progress record on this canvas.
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    put:
+      operationId: putTutorialProgress
+      summary: Store the caller's tutorial progress on a canvas
+      description: |
+        Persons only, viewers included (ADR-0045). The body replaces the caller's record.
+        The server checks the outer shape. canvas-web checks each field again when it loads the record.
+        A body over 262144 bytes returns 400 `body-too-large`. Any other bad body returns 400 `invalid-body`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TutorialProgress"
+      responses:
+        "204":
+          description: The server stored the record.
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/events:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -1413,6 +1470,38 @@ components:
           description: The credential lifetime in seconds.
           type: integer
           const: 3600
+    TutorialProgress:
+      description: The version 3 tutorial progress record of ADR-0044. canvas-web owns the format.
+      type: object
+      required: [version, stepId, start, events, heard]
+      properties:
+        version:
+          type: integer
+          const: 3
+        stepId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        start:
+          description: The canvas snapshot taken when the step began.
+          type: object
+          required: [phase, stickies]
+          properties:
+            phase:
+              type: string
+            stickies:
+              type: array
+              items:
+                type: object
+        events:
+          description: The distinct tutorial event names since the step began.
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            maxLength: 32
+        heard:
+          type: boolean
     ChatPage:
       type: object
       required: [messages, cursor]

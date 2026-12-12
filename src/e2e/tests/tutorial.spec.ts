@@ -302,3 +302,35 @@ test.describe("0000031 tutorial actions survive a reload", () => {
     await context.close();
   });
 });
+
+test.describe("0000032 tutorial progress on the sync server", () => {
+  test("req-001-server-progress AC-3: a second browser resumes at the saved step", async ({ browser }) => {
+    const canvasId = randomCanvasId();
+    const first = await openCanvas(browser, canvasId);
+    const panel = first.page.getByRole("region", { name: "Tutorial" });
+
+    await first.page.getByRole("button", { name: "Tutorial" }).click();
+    await panel.getByRole("button", { name: "Start" }).click();
+    while (!((await panel.textContent()) ?? "").includes("Read the history")) {
+      const skip = panel.getByRole("button", { name: "Skip step" });
+      await ((await skip.count()) > 0 ? skip : panel.getByRole("button", { name: "Next" })).click();
+    }
+    // The save after the History action reaches the server before the second browser starts.
+    const saved = first.page.waitForResponse(
+      (response) => response.url().endsWith("/tutorial-progress") && response.request().method() === "PUT",
+    );
+    await first.page.getByRole("button", { name: "History" }).click();
+    await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+    expect((await saved).status()).toBe(204);
+
+    // A new context holds no localStorage, so the step comes from the server.
+    const second = await openCanvas(browser, canvasId);
+    const secondPanel = second.page.getByRole("region", { name: "Tutorial" });
+    await second.page.getByRole("button", { name: "Tutorial" }).click();
+    await expect(secondPanel).toContainText("Read the history");
+    await expect(secondPanel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+
+    await second.context.close();
+    await first.context.close();
+  });
+});

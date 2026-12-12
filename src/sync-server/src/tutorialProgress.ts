@@ -1,0 +1,88 @@
+import type pg from "pg";
+
+/** A `PUT /tutorial-progress` body holds at most this many bytes (ADR-0045). */
+export const MAX_PROGRESS_BODY_BYTES = 256 * 1024;
+/** The progress record version that canvas-web writes (ADR-0044). */
+const PROGRESS_VERSION = 3;
+const MAX_STEP_ID_LENGTH = 64;
+const MAX_EVENTS = 3;
+const MAX_EVENT_LENGTH = 32;
+
+/**
+ * The tutorial progress record of ADR-0044. The server checks its outer shape only.
+ * canvas-web owns the format and checks each field again when it loads the record.
+ */
+export interface ProgressRecord {
+  version: 3;
+  stepId: string;
+  start: { phase: string; stickies: unknown[] };
+  events: string[];
+  heard: boolean;
+}
+
+/** Keeps one tutorial progress record per canvas and subject (ADR-0045). */
+export interface TutorialProgressStore {
+  get(canvasId: string, subject: string): Promise<ProgressRecord | null>;
+  put(canvasId: string, subject: string, record: ProgressRecord): Promise<void>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** True for a version 3 record with a bounded step id and at most three short event names. */
+export function isProgressRecord(value: unknown): value is ProgressRecord {
+  if (!isRecord(value) || value.version !== PROGRESS_VERSION) return false;
+  const { stepId, start, events, heard } = value;
+  return (
+    typeof stepId === "string" &&
+    stepId.length >= 1 &&
+    stepId.length <= MAX_STEP_ID_LENGTH &&
+    isRecord(start) &&
+    typeof start.phase === "string" &&
+    Array.isArray(start.stickies) &&
+    Array.isArray(events) &&
+    events.length <= MAX_EVENTS &&
+    events.every((name) => typeof name === "string" && name.length <= MAX_EVENT_LENGTH) &&
+    typeof heard === "boolean"
+  );
+}
+
+/** Keeps records in memory, for the memory storage mode. */
+export function createMemoryTutorialProgressStore(): TutorialProgressStore {
+  const records = new Map<string, string>();
+  // A JSON key keeps a canvas id and a subject apart whatever characters they hold.
+  const keyOf = (canvasId: string, subject: string) => JSON.stringify([canvasId, subject]);
+  return {
+    async get(canvasId, subject) {
+      const text = records.get(keyOf(canvasId, subject));
+      return text === undefined ? null : (JSON.parse(text) as ProgressRecord);
+    },
+    async put(canvasId, subject, record) {
+      records.set(keyOf(canvasId, subject), JSON.stringify(record));
+    },
+  };
+}
+
+/** Keeps records in the `tutorial_progress` table of migration 005. */
+export function createPostgresTutorialProgressStore(options: { pool: pg.Pool }): TutorialProgressStore {
+  const { pool } = options;
+  return {
+    async get(canvasId, subject) {
+      const result = await pool.query<{ record: ProgressRecord }>(
+        "select record from tutorial_progress where canvas_id = $1 and subject = $2",
+        [canvasId, subject],
+      );
+      return result.rows[0]?.record ?? null;
+    },
+    async put(canvasId, subject, record) {
+      await pool.query(
+        `insert into tutorial_progress (canvas_id, subject, record)
+         values ($1, $2, $3::jsonb)
+         on conflict (canvas_id, subject)
+         do update set record = excluded.record, updated_at = now()`,
+        [canvasId, subject, JSON.stringify(record)],
+      );
+    },
+  };
+}

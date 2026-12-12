@@ -1,5 +1,6 @@
 import { STICKY_KINDS, isPhase } from "@event-storming/board-model";
 import { TUTORIAL_STEPS, isTutorialEvent, type CanvasSnapshot, type SnapshotSticky, type TutorialEvent } from "./tutorial";
+import type { TutorialProgressApi } from "./tutorialProgressApi";
 
 /** Every tutorial key starts with this prefix, so sign-out can remove them all (ADR-0038). */
 export const TUTORIAL_KEY_PREFIX = "event-storming:tutorial:";
@@ -107,6 +108,11 @@ function parseProgress(raw: string | null): TutorialProgress | null {
   } catch {
     return null;
   }
+  return parseProgressRecord(value);
+}
+
+/** Reads a parsed record, such as a server record, or null when it fails the shape check (ADR-0045). */
+export function parseProgressRecord(value: unknown): TutorialProgress | null {
   if (!isRecord(value) || !isSnapshot(value.start)) {
     return null;
   }
@@ -132,6 +138,11 @@ function parseProgress(raw: string | null): TutorialProgress | null {
   };
 }
 
+/** The stored form of progress, with its version. */
+function recordOf(progress: TutorialProgress): Record<string, unknown> {
+  return { version: PROGRESS_VERSION, ...progress };
+}
+
 /**
  * Creates the progress store for one subject and canvas.
  * With no storage, or a storage that throws, every call does nothing.
@@ -152,7 +163,7 @@ export function createTutorialProgress(
     },
     save(progress) {
       try {
-        storage?.setItem(key, JSON.stringify({ version: PROGRESS_VERSION, ...progress }));
+        storage?.setItem(key, JSON.stringify(recordOf(progress)));
       } catch {
         // A full or denied storage leaves the tutorial without saved progress.
       }
@@ -186,4 +197,83 @@ export function clearAllTutorialProgress(storage: Storage | null = browserStorag
   } catch {
     // A denied storage holds no tutorial key.
   }
+}
+
+/** The page start waits at most this long for the server record (ADR-0045). */
+export const PULL_TIMEOUT_MS = 2_000;
+
+/**
+ * Writes the server record to the browser copy at page start (ADR-0045).
+ * With no usable server record, it uploads the browser record, if one exists, without waiting.
+ * A failure or a timeout leaves the browser copy as it was. The promise never rejects.
+ */
+export async function pullTutorialProgress(
+  local: TutorialProgressStore,
+  api: TutorialProgressApi,
+  timeoutMs = PULL_TIMEOUT_MS,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), timeoutMs);
+  });
+  try {
+    const remote = await Promise.race([api.load(), timeout]);
+    if (remote === "timeout") {
+      return;
+    }
+    const progress = remote === null ? null : parseProgressRecord(remote);
+    if (progress) {
+      local.save(progress);
+      return;
+    }
+    const own = local.load();
+    if (own) {
+      // The first upload moves progress from before 0000032 to the server.
+      api.save(recordOf(own)).catch(() => undefined);
+    }
+  } catch {
+    // The browser copy stays in charge.
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Wraps the browser store so each save also reaches the server (ADR-0045).
+ * One call runs at a time. A save during a call waits, and only the latest waiting record goes next.
+ * A failed call leaves the browser copy saved, and the next save tries again.
+ */
+export function createSyncedTutorialProgress(
+  local: TutorialProgressStore,
+  api: TutorialProgressApi,
+): TutorialProgressStore {
+  let waiting: Record<string, unknown> | null = null;
+  let sending = false;
+
+  async function drain(): Promise<void> {
+    while (waiting !== null) {
+      const next = waiting;
+      waiting = null;
+      try {
+        await api.save(next);
+      } catch {
+        // The browser copy holds the record.
+      }
+    }
+    sending = false;
+  }
+
+  return {
+    load: () => local.load(),
+    save(progress) {
+      local.save(progress);
+      waiting = recordOf(progress);
+      if (!sending) {
+        sending = true;
+        void drain();
+      }
+    },
+    // Sign-out clears browser copies only. The server record follows the person (ADR-0045).
+    clear: () => local.clear(),
+  };
 }

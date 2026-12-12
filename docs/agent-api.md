@@ -294,8 +294,10 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `DELETE /api/v1/canvases/{canvasId}/invites/{email}` | Withdraws an invite |
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Removes a member |
 | `GET /api/v1/canvases/{canvasId}/voice/ice-servers` | Gives a browser its STUN and TURN servers for proximity voice |
+| `GET /api/v1/canvases/{canvasId}/tutorial-progress` | Reads the caller's own tutorial progress |
+| `PUT /api/v1/canvases/{canvasId}/tutorial-progress` | Stores the caller's own tutorial progress |
 
-An agent token on the ICE servers route gets 403 `forbidden`, because agents do not join voice (ADR-0036).
+An agent token on the ICE servers route gets 403 `forbidden`, because agents do not join voice (ADR-0036). The tutorial progress routes answer an agent the same way (ADR-0045).
 
 ## Errors
 

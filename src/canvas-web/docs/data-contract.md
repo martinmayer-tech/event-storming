@@ -2,7 +2,7 @@
 title: "Data Contract: Canvas Web"
 summary: "The local canvas copies in browser IndexedDB and the tutorial progress in localStorage."
 status: "active"
-version: "0.9.0"
+version: "0.10.0"
 ---
 # Data Contract - Canvas Web
 
@@ -86,3 +86,7 @@ canvas-web keeps one localStorage entry per subject and canvas for the tutorial 
 - A value that fails the shape check loads as no progress. The page drops unknown event names and reads a non-boolean `heard` as false.
 - Sign-out removes every key that starts with `event-storming:tutorial:`. **Restart** in the panel overwrites the entry.
 - Without a subject or a working localStorage, progress lives in page memory only.
+- The entry is the browser copy. `sync-server` owns the server record in `tutorial_progress` (ADR-0045).
+- At page start the page pulls the server record and writes it over the entry. With no server record, it uploads the entry once.
+- Each save writes the entry, then sends the record to the server. A failed or slow call leaves the entry in charge.
+- Sign-out removes the browser entries only. The server record follows the person to another browser.

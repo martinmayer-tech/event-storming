@@ -1,0 +1,208 @@
+// 0000032 REQ-001 and REQ-003: the progress client, the pull at page start, and the ordered push (ADR-0045).
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  createSyncedTutorialProgress,
+  createTutorialProgress,
+  pullTutorialProgress,
+  type TutorialProgress,
+} from "../src/tutorialProgress";
+import { TutorialProgressApiError, createTutorialProgressApi, type TutorialProgressApi } from "../src/tutorialProgressApi";
+
+function memoryStorage(): Storage {
+  const values = new Map<string, string>();
+  return {
+    get length() {
+      return values.size;
+    },
+    key: (index: number) => Array.from(values.keys())[index] ?? null,
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, String(value));
+    },
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
+    clear: () => values.clear(),
+  };
+}
+
+const WELCOME: TutorialProgress = {
+  stepId: "welcome",
+  start: { phase: "big-picture", stickies: [] },
+  events: [],
+  heard: false,
+};
+const HISTORY: TutorialProgress = {
+  stepId: "history",
+  start: { phase: "big-picture", stickies: [{ id: "a", kind: "domain-event", x: 1, y: 2, note: false }] },
+  events: ["history-opened"],
+  heard: true,
+};
+const recordOf = (progress: TutorialProgress) => ({ version: 3, ...progress });
+
+/** A fake server API that records each saved body. */
+function fakeApi(remote: unknown | null, options: { fail?: boolean } = {}) {
+  const saved: unknown[] = [];
+  const api: TutorialProgressApi = {
+    load: vi.fn(async () => {
+      if (options.fail) throw new TutorialProgressApiError(500);
+      return remote;
+    }),
+    save: vi.fn(async (record: unknown) => {
+      if (options.fail) throw new TutorialProgressApiError(500);
+      saved.push(record);
+    }),
+  };
+  return { api, saved };
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("REQ-001 progress client", () => {
+  it("calls GET and PUT on the canvas route with the bearer token", async () => {
+    const calls: { url: string; init: RequestInit | undefined }[] = [];
+    const responses = [
+      new Response(JSON.stringify(recordOf(HISTORY)), { status: 200, headers: { "Content-Type": "application/json" } }),
+      new Response(null, { status: 204 }),
+      new Response(null, { status: 204 }),
+    ];
+    const doFetch = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return responses.shift() as Response;
+    }) as typeof fetch;
+    const api = createTutorialProgressApi("https://api.example", "canvas 1", () => "tok", doFetch);
+
+    expect(await api.load()).toEqual(recordOf(HISTORY));
+    expect(await api.load()).toBeNull();
+    await api.save(recordOf(WELCOME));
+
+    expect(calls.map((c) => [c.init?.method, c.url])).toEqual([
+      ["GET", "https://api.example/api/v1/canvases/canvas%201/tutorial-progress"],
+      ["GET", "https://api.example/api/v1/canvases/canvas%201/tutorial-progress"],
+      ["PUT", "https://api.example/api/v1/canvases/canvas%201/tutorial-progress"],
+    ]);
+    const headers = new Headers(calls[2]?.init?.headers);
+    expect(headers.get("Authorization")).toBe("Bearer tok");
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(JSON.parse(String(calls[2]?.init?.body))).toEqual(recordOf(WELCOME));
+  });
+
+  it("throws on a refusal", async () => {
+    const doFetch = (async () => new Response(JSON.stringify({ error: "forbidden" }), { status: 403 })) as typeof fetch;
+    const api = createTutorialProgressApi("", "c", () => "tok", doFetch);
+    await expect(api.load()).rejects.toEqual(new TutorialProgressApiError(403));
+    await expect(api.save({})).rejects.toEqual(new TutorialProgressApiError(403));
+  });
+});
+
+describe("REQ-001 pull and push", () => {
+  it("AC-1: the pull writes the server record to the browser", async () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    local.save(WELCOME);
+    const { api, saved } = fakeApi(recordOf(HISTORY));
+    await pullTutorialProgress(local, api);
+    expect(local.load()).toEqual(HISTORY);
+    expect(saved).toEqual([]);
+  });
+
+  it("uploads the browser record once when the server holds none", async () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    local.save(HISTORY);
+    const { api, saved } = fakeApi(null);
+    await pullTutorialProgress(local, api);
+    await vi.waitFor(() => expect(saved).toEqual([recordOf(HISTORY)]));
+    expect(local.load()).toEqual(HISTORY);
+  });
+
+  it("treats a server record that fails the loader as none", async () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    local.save(HISTORY);
+    const { api, saved } = fakeApi({ ...recordOf(WELCOME), stepId: "no-such-step" });
+    await pullTutorialProgress(local, api);
+    expect(local.load()).toEqual(HISTORY);
+    await vi.waitFor(() => expect(saved).toEqual([recordOf(HISTORY)]));
+  });
+
+  it("uploads nothing when neither side holds a record", async () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    const { api, saved } = fakeApi(null);
+    await pullTutorialProgress(local, api);
+    expect(local.load()).toBeNull();
+    expect(saved).toEqual([]);
+  });
+
+  it("AC-2: saves reach the server in order, one call at a time, the latest last", async () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    const sent: unknown[] = [];
+    const releases: (() => void)[] = [];
+    const api: TutorialProgressApi = {
+      load: async () => null,
+      save: (record) =>
+        new Promise<void>((resolve) => {
+          sent.push(record);
+          releases.push(resolve);
+        }),
+    };
+    const synced = createSyncedTutorialProgress(local, api);
+    synced.save(WELCOME);
+    synced.save({ ...WELCOME, stepId: "big-picture" });
+    synced.save(HISTORY);
+    // The browser copy holds the latest save at once.
+    expect(synced.load()).toEqual(HISTORY);
+    expect(sent).toEqual([recordOf(WELCOME)]);
+
+    releases.shift()?.();
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toEqual(recordOf(HISTORY));
+    releases.shift()?.();
+    await Promise.resolve();
+    expect(sent).toHaveLength(2);
+  });
+});
+
+describe("REQ-003 local fallback", () => {
+  it("AC-1: the pull stops after 2 s and leaves the browser copy", async () => {
+    vi.useFakeTimers();
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    local.save(WELCOME);
+    const api: TutorialProgressApi = { load: () => new Promise(() => undefined), save: vi.fn(async () => undefined) };
+    let done = false;
+    const pull = pullTutorialProgress(local, api).then(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await pull;
+    expect(done).toBe(true);
+    expect(local.load()).toEqual(WELCOME);
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("AC-2: a failing server leaves the browser copy saved and no error escapes", async () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    local.save(WELCOME);
+    const { api } = fakeApi(null, { fail: true });
+    await expect(pullTutorialProgress(local, api)).resolves.toBeUndefined();
+    expect(local.load()).toEqual(WELCOME);
+
+    const synced = createSyncedTutorialProgress(local, api);
+    synced.save(HISTORY);
+    await vi.waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
+    expect(local.load()).toEqual(HISTORY);
+    // The next save tries the server again.
+    synced.save(WELCOME);
+    await vi.waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+  });
+
+  it("clear empties the browser copy only", () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    const { api } = fakeApi(null);
+    const synced = createSyncedTutorialProgress(local, api);
+    synced.save(HISTORY);
+    synced.clear();
+    expect(local.load()).toBeNull();
+  });
+});

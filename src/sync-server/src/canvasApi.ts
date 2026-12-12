@@ -38,6 +38,12 @@ import {
 import { InvalidTokenError } from "./auth";
 import type { ChatInput, ChatMessage, ChatStore } from "./chat";
 import { iceServersFor, type TurnConfig } from "./iceServers";
+import {
+  MAX_PROGRESS_BODY_BYTES,
+  isProgressRecord,
+  type ProgressRecord,
+  type TutorialProgressStore,
+} from "./tutorialProgress";
 import type { HistoryStore } from "./history";
 import type { Logger, RequestHandler } from "./index";
 import { callerName, type PresenceEntry } from "./presence";
@@ -68,6 +74,7 @@ const HISTORY = "/api/v1/canvases/{canvasId}/history";
 const PHASE = "/api/v1/canvases/{canvasId}/phase";
 const CHAT = "/api/v1/canvases/{canvasId}/chat";
 const ICE_SERVERS = "/api/v1/canvases/{canvasId}/voice/ice-servers";
+const TUTORIAL_PROGRESS = "/api/v1/canvases/{canvasId}/tutorial-progress";
 
 /** A history page holds this many entries when the query names no limit. */
 export const DEFAULT_HISTORY_LIMIT = 50;
@@ -101,6 +108,9 @@ export const CANVAS_API_ROUTES = [
   { method: "POST", path: CHAT, operation: "sendChat", write: false },
   { method: "GET", path: CHAT, operation: "listChat", write: false },
   { method: "GET", path: ICE_SERVERS, operation: "getIceServers", write: false },
+  // Progress never changes the canvas, so viewers may keep their own (ADR-0045).
+  { method: "GET", path: TUTORIAL_PROGRESS, operation: "getTutorialProgress", write: false },
+  { method: "PUT", path: TUTORIAL_PROGRESS, operation: "putTutorialProgress", write: false },
 ] as const;
 
 type CanvasRoute = (typeof CANVAS_API_ROUTES)[number];
@@ -159,6 +169,8 @@ export interface CanvasApiHandlerOptions {
   onChat?: (canvasId: string, message: ChatMessage) => void;
   /** The STUN and TURN settings for `GET /voice/ice-servers` (ADR-0036). */
   turn?: TurnConfig;
+  /** Serves the tutorial progress routes (ADR-0045). */
+  tutorialProgressStore?: TutorialProgressStore;
   /** The clock for TURN credentials. Defaults to `Date.now`. */
   now?: () => number;
   log: Logger;
@@ -188,6 +200,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "phase" && rawStickyId === undefined) template = PHASE;
   else if (collection === "chat" && rawStickyId === undefined) template = CHAT;
   else if (collection === "voice" && rawStickyId === "ice-servers") template = ICE_SERVERS;
+  else if (collection === "tutorial-progress" && rawStickyId === undefined) template = TUTORIAL_PROGRESS;
   else return null;
   const route = CANVAS_API_ROUTES.find((r) => r.method === method && r.path === template);
   if (!route) return null;
@@ -323,6 +336,24 @@ async function readCanvasFile(request: IncomingMessage): Promise<string> {
     chunks.push(chunk);
   }
   return Buffer.concat(chunks).toString("utf8");
+}
+
+/**
+ * Reads a `PUT /tutorial-progress` body of at most MAX_PROGRESS_BODY_BYTES (ADR-0045).
+ * Any body that fails the record check gets 400 `invalid-body`.
+ */
+async function readProgressBody(request: IncomingMessage): Promise<ProgressRecord> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request, MAX_PROGRESS_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") {
+      throw new ApiError(400, "invalid-body");
+    }
+    throw error;
+  }
+  if (!isProgressRecord(body)) throw new ApiError(400, "invalid-body");
+  return body;
 }
 
 /**
@@ -469,6 +500,21 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         // Agents hold no audio device and never join voice (ADR-0036).
         if (context.kind !== "human") throw new ApiError(403, "forbidden");
         return { status: 200, body: iceServersFor(context.subject, options.turn, (options.now ?? Date.now)()) };
+      }
+      case "getTutorialProgress": {
+        // Each person keeps their own progress. Agents follow no tutorial (ADR-0045).
+        if (context.kind !== "human") throw new ApiError(403, "forbidden");
+        if (!options.tutorialProgressStore) throw new Error("tutorial progress store missing");
+        const record = await options.tutorialProgressStore.get(canvasId, context.subject);
+        return record === null ? { status: 204 } : { status: 200, body: record };
+      }
+      case "putTutorialProgress": {
+        if (context.kind !== "human") throw new ApiError(403, "forbidden");
+        if (!options.tutorialProgressStore) throw new Error("tutorial progress store missing");
+        const record = await readProgressBody(request);
+        // The subject comes from the verified token. No path or body names one.
+        await options.tutorialProgressStore.put(canvasId, context.subject, record);
+        return { status: 204 };
       }
       case "listChat": {
         if (!options.chatStore || !chatQuery) throw new Error("chat store missing");
