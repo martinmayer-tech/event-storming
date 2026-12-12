@@ -28,7 +28,7 @@ The sync server closes each link when its token expires, about every 5 minutes. 
 |-------------|------|------|-------------|
 | Close every link on each reconnect | No need to compare peer ids | A status change without a socket drop cuts live audio | Breaks links that still work |
 | Keep the roster entry on the server across a reconnect | No client change | Needs a grace period and an identity across sockets | A larger server change for the same result |
-| Leave voice on a reconnect and ask the person to join again | Clear state | Each token renewal ends the conversation | Fails the north star's live session goal |
+| Leave voice on a reconnect and ask the person to join again | Clear state | Each token renewal ends the conversation | Voice would fail in any session over 5 minutes |
 
 ## Consequences
 
