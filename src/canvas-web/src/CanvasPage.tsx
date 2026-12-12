@@ -85,6 +85,7 @@ const STATUS_LABELS: Record<ConnectionStatus, string> = {
   connected: "Connected",
   reconnecting: "Reconnecting",
   offline: "Offline",
+  stopped: "Not syncing",
 };
 
 function unsyncedLabel(count: number): string {
