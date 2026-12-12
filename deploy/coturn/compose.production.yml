@@ -11,7 +11,9 @@ services:
 
   coturn:
     command:
-      - -n
+      # An empty configuration file, so every setting comes from this list (ADR-0057).
+      - -c
+      - /dev/null
       - --log-file=stdout
       - --listening-port=3478
       - --tls-listening-port=5349
