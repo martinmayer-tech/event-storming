@@ -76,3 +76,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T23:05:33Z)
+- GREEN: U1 (2026-12-12T23:05:52Z)
+- Done: U1 (code, inline, none, 2026-12-12T23:05:52Z)
+- Tests run: REQ-001: src/agent-mcp/test/sticky-tools.test.ts, bin.test.ts (2026-12-12T23:05:52Z)
