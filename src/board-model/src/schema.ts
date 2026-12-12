@@ -35,12 +35,23 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** A surrogate code unit without its pair. UTF-8 cannot hold one, so Yjs writes U+FFFD (ADR-0107). */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+/** True when the text holds a lone surrogate, which the canvas would store as U+FFFD (ADR-0107). */
+export function hasLoneSurrogate(text: string): boolean {
+  return LONE_SURROGATE.test(text);
+}
+
 function textReason(text: unknown): string | null {
   if (typeof text !== "string") {
     return "text is not a string";
   }
   if (text.length > MAX_STICKY_TEXT_LENGTH) {
     return `text exceeds ${MAX_STICKY_TEXT_LENGTH} characters`;
+  }
+  if (hasLoneSurrogate(text)) {
+    return "text holds a lone surrogate";
   }
   return null;
 }
@@ -51,6 +62,9 @@ function noteReason(note: unknown): string | null {
   }
   if (note.length > MAX_STICKY_NOTE_LENGTH) {
     return `note exceeds ${MAX_STICKY_NOTE_LENGTH} characters`;
+  }
+  if (hasLoneSurrogate(note)) {
+    return "note holds a lone surrogate";
   }
   return null;
 }

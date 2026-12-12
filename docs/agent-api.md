@@ -133,8 +133,8 @@ A sticky holds these fields:
 |-------|------|
 | `id` | A UUID. The server sets it. |
 | `kind` | One of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`. A missing kind reads as `domain-event`. |
-| `text` | A string of at most 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2 (ADR-0097). |
-| `note` | Optional. A technology note of at most 500 UTF-16 code units. An answer holds `note` only when the sticky has one. |
+| `text` | A string of at most 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2 (ADR-0097). Text with a lone surrogate gets 400 `invalid-sticky` (ADR-0107). |
+| `note` | Optional. A technology note of at most 500 UTF-16 code units, with no lone surrogate. An answer holds `note` only when the sticky has one. |
 | `x`, `y` | Finite numbers. A write takes -100,000,000 to 100,000,000 (ADR-0080). Export clamps an older far value into that range (ADR-0082). |
 | `createdAt` | Milliseconds after the Unix epoch. The server sets it. |
 

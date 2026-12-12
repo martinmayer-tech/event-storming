@@ -330,3 +330,20 @@ describe("0000064 REQ-001 coordinate range in the body parsers (ADR-0080)", () =
     expect(checkStickyValue(ID_A, stickyMap({ x: 1e12 }))).toBeNull();
   });
 });
+
+describe("0000091 REQ-001 sticky lone surrogate (ADR-0107)", () => {
+  it("AC-1: parseStickyInput and parseStickyPatch refuse a lone surrogate in text or a note", () => {
+    expectInputError(() => parseStickyInput({ text: "a\uD800b", x: 0, y: 0 }), /surrogate/);
+    expectInputError(() => parseStickyInput({ text: "a", note: "\uDC00", x: 0, y: 0 }), /surrogate/);
+    expectInputError(() => parseStickyPatch({ text: "\uDC00x" }), /surrogate/);
+    expectInputError(() => parseStickyPatch({ note: "x\uD83D" }), /surrogate/);
+  });
+
+  it("AC-1: a surrogate pair stays valid", () => {
+    expect(parseStickyInput({ text: "Paid \u{1F600}", note: "\u{1F4A1}", x: 0, y: 0 })).toMatchObject({
+      text: "Paid \u{1F600}",
+      note: "\u{1F4A1}",
+    });
+    expect(parseStickyPatch({ text: "\u{1F600}" })).toEqual({ text: "\u{1F600}" });
+  });
+});

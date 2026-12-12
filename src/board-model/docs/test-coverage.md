@@ -13,7 +13,7 @@ version: "0.16.3"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 260 |
+| Unit | 263 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -21,14 +21,14 @@ version: "0.16.3"
 |------|-------|
 | `src/board-model/test/board-model.test.ts` | 7 |
 | `src/board-model/test/sticky-kinds.test.ts` | 11 |
-| `src/board-model/test/canvas-json.test.ts` | 57 |
+| `src/board-model/test/canvas-json.test.ts` | 58 |
 | `src/board-model/test/convergence.test.ts` | 100, one per seed |
-| `src/board-model/test/schema.test.ts` | 34 |
+| `src/board-model/test/schema.test.ts` | 36 |
 | `src/board-model/test/phases.test.ts` | 18 |
 | `src/board-model/test/sticky-note.test.ts` | 25 |
 | `src/board-model/test/chat.test.ts` | 4 |
 | `src/board-model/test/voice.test.ts` | 4 |
-| Total | 260 |
+| Total | 263 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -58,6 +58,7 @@ version: "0.16.3"
 | `parseStickyInput` | It accepts text, x, y, and kind, and refuses a non-object, an extra key, and a bad field |
 | `parseStickyPatch` | It accepts any non-empty subset, and refuses an empty body, an extra key, and a bad field |
 | Range (0000064) | Both parsers refuse a coordinate past `MAX_COORDINATE`. `checkStickyValue` still passes a stored far sticky (ADR-0080). |
+| 0000091 REQ-001 | `parseStickyInput` and `parseStickyPatch` refuse a lone surrogate in text or a note. A surrogate pair stays valid (ADR-0107). |
 
 ## Cases: board-model.test.ts
 
@@ -109,6 +110,7 @@ version: "0.16.3"
 | REQ-004 sync | Imported stickies reach a second document |
 | 0000061 REQ-001 | An upper-case id parses and imports in lower case. Two cases of one id in a file fail as a duplicate. A stored upper-case key makes the import skip the lower-case id (ADR-0077). |
 | 0000088 REQ-001 | A case-variant pair exports its first sticky only, and the file imports again. Ids that differ beyond case all export (ADR-0104). |
+| 0000091 REQ-001 | A lone surrogate in text or a note fails the file. An emoji in text and in a note parses (ADR-0107). |
 
 ## Cases: convergence.test.ts (REQ-004 of 0000006)
 

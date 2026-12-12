@@ -445,6 +445,28 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       expect(logs.filter((e) => e.canvasId === canvasId && JSON.stringify(e).includes("a".repeat(50)))).toEqual([]);
     });
 
+    it("0000091 REQ-001 AC-1: a lone surrogate in text or a note gets invalid-sticky and no change (ADR-0107)", async () => {
+      const canvasId = fresh("surrogate");
+      const client = await claim(canvasId);
+      const { token } = await issue(canvasId, "editor");
+      const kept = await call("POST", stickiesPath(canvasId), { token, body: { text: "kept \u{1F600}", x: 0, y: 0 } });
+      expect(kept.status).toBe(201);
+      const sticky = (await kept.json()) as Sticky;
+      await waitFor(() => listStickies(client.document).length === 1);
+
+      await expectError(
+        await call("POST", stickiesPath(canvasId), { token, body: { text: "a\uD800b", x: 0, y: 0 } }),
+        400,
+        "invalid-sticky",
+      );
+      await expectError(
+        await call("PATCH", stickyPath(canvasId, sticky.id), { token, body: { note: "\uDC00x" } }),
+        400,
+        "invalid-sticky",
+      );
+      expect(listStickies(client.document)).toEqual([sticky]);
+    });
+
     it("0000064 REQ-001 AC-2: a coordinate past 1e8 gets invalid-sticky or invalid-canvas-file (ADR-0080)", async () => {
       const canvasId = fresh("range");
       const client = await claim(canvasId);
