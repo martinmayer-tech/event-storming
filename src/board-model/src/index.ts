@@ -5,6 +5,17 @@ export const MAX_STICKY_TEXT_LENGTH = 500;
 /** The longest technology note a sticky may hold (ADR-0024). */
 export const MAX_STICKY_NOTE_LENGTH = 500;
 
+/**
+ * The largest absolute x or y of a new or moved sticky (ADR-0080). At the largest zoom, the view
+ * can still centre a sticky this far out. Stored stickies past it still pass the document check.
+ */
+export const MAX_COORDINATE = 1e8;
+
+/** Holds for a finite number within MAX_COORDINATE either way. */
+export function isStickyCoordinate(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_COORDINATE;
+}
+
 /** The eight sticky kind ids, in legend order (ADR-0006). */
 export const STICKY_KINDS = [
   "domain-event",
@@ -156,6 +167,9 @@ function assertValidFields(patch: StickyPatch): void {
   for (const coordinate of [patch.x, patch.y]) {
     if (coordinate !== undefined && !Number.isFinite(coordinate)) {
       throw new RangeError("Sticky coordinates must be finite numbers");
+    }
+    if (coordinate !== undefined && !isStickyCoordinate(coordinate)) {
+      throw new RangeError(`Sticky coordinates must lie within ${MAX_COORDINATE} either way`);
     }
   }
 }

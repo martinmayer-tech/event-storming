@@ -35,7 +35,7 @@ As a participant, every new or moved sticky stays where the view can centre it.
 - [ ] AC-3: Import refuses a far coordinate
   - Given a canvas file with one sticky at x 1e9
   - When the file imports
-  - Then the import fails with a message that names the sticky's x, and adds nothing
+  - Then the import fails with "sticky 1 has invalid coordinates", and adds nothing
 
 ## Dependencies
 - None

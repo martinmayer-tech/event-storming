@@ -282,6 +282,11 @@ describe("req-004 json import: parse validation", () => {
     );
   });
 
+  it("0000064 REQ-001 AC-3: rejects a coordinate past MAX_COORDINATE (ADR-0080)", () => {
+    expectRejected(JSON.stringify(file({ stickies: [sticky(ID_A, { x: 1e9 })] })), /invalid coordinates/);
+    expect(parseObject(file({ stickies: [sticky(ID_A, { x: 1e8, y: -1e8 })] })).stickies).toHaveLength(1);
+  });
+
   it.each([[-1], ["5"], [null]])("rejects createdAt %j", (createdAt) => {
     expectRejected(
       JSON.stringify(file({ stickies: [sticky(ID_A, { createdAt })] })),

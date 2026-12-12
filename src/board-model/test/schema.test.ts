@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import {
+  MAX_COORDINATE,
   MAX_STICKY_TEXT_LENGTH,
   STICKY_KINDS,
   StickyInputError,
@@ -315,5 +316,17 @@ describe("req-002 rest input: parseStickyPatch (U1)", () => {
     expectInputError(() => parseStickyPatch({ kind: "banana" }), /kind/);
     expectInputError(() => parseStickyPatch({ x: Number.NaN }), /x/);
     expectInputError(() => parseStickyPatch({ y: null }), /y/);
+  });
+});
+
+describe("0000064 REQ-001 coordinate range in the body parsers (ADR-0080)", () => {
+  it("AC-2: the parsers refuse a coordinate past MAX_COORDINATE", () => {
+    expect(parseStickyInput({ text: "a", x: MAX_COORDINATE, y: -MAX_COORDINATE })).toMatchObject({ x: 1e8, y: -1e8 });
+    expectInputError(() => parseStickyInput({ text: "a", x: 0, y: -1e8 - 1 }), /y is outside/);
+    expectInputError(() => parseStickyPatch({ x: 1e9 }), /x is outside/);
+  });
+
+  it("the stored-document check still accepts a far sticky, so older canvases keep syncing", () => {
+    expect(checkStickyValue(ID_A, stickyMap({ x: 1e12 }))).toBeNull();
   });
 });

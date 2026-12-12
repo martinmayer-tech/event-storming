@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { addSticky, listStickies, type Sticky } from "../src/index";
+import { MAX_COORDINATE, addSticky, listStickies, updateSticky, type Sticky } from "../src/index";
 
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -119,5 +119,20 @@ describe("req-001-board-model", () => {
       "b-id",
       "c-id",
     ]);
+  });
+});
+
+describe("0000064 REQ-001 coordinate range (ADR-0080)", () => {
+  it("AC-1: add and update refuse a coordinate past MAX_COORDINATE and write nothing", () => {
+    expect(MAX_COORDINATE).toBe(1e8);
+    const doc = new Y.Doc();
+    const edge = addSticky(doc, { text: "edge", x: 1e8, y: -1e8 });
+    expect(edge).toMatchObject({ x: 1e8, y: -1e8 });
+    const updates = captureUpdates(doc);
+    expect(() => addSticky(doc, { text: "far", x: 1e8 + 1, y: 0 })).toThrow(RangeError);
+    expect(() => addSticky(doc, { text: "far", x: 0, y: -1e8 - 1 })).toThrow(RangeError);
+    expect(() => updateSticky(doc, edge.id, { x: 1e9 })).toThrow(RangeError);
+    expect(updates).toHaveLength(0);
+    expect(listStickies(doc)).toEqual([edge]);
   });
 });
