@@ -67,9 +67,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T19:20:03Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T19:24:50Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `287` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -84,3 +84,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-12T19:21:08Z)
 - Done: U2 (content, inline, none, 2026-12-12T19:21:08Z)
 - Rework: REQ-001 (U1): test used an action name outside HistoryAction (2026-12-12T19:21:22Z)
+- Tests run: full suite: 1159 passed, 0 failed, 1 skipped (2026-12-12T19:24:50Z)
+- Complete: P2 (2026-12-12T19:24:50Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T19:24:50Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
