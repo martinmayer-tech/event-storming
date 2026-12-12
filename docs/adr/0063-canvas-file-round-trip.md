@@ -1,7 +1,7 @@
 ---
 title: "ADR 0063: Canvas file round trip"
 summary: "Export keeps its download URL for 40 s, and import bounds a file in bytes by 3 times the character limit."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.5"
 ---
