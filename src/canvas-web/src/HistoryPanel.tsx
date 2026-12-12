@@ -53,12 +53,19 @@ function upsert(entries: HistoryEntry[], entry: HistoryEntry): HistoryEntry[] {
   return entries.map((known, position) => (position === index ? entry : known));
 }
 
-/** Adds the entries of the newest page that the panel lacks, newest first, above the known rows. */
+/**
+ * Merges the newest page into the rows (ADR-0093). The page's version of each entry wins,
+ * because the server may have merged later edits into it. Rows follow id order, newest first.
+ */
 function catchUp(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry[] {
-  const known = new Set(entries.map((entry) => entry.id));
-  const missed = page.filter((entry) => !known.has(entry.id));
-  if (missed.length === 0) return entries;
-  return [...missed, ...entries].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  if (page.length === 0) return entries;
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  for (const entry of page) byId.set(entry.id, entry);
+  return [...byId.values()].sort((a, b) => {
+    const left = BigInt(a.id);
+    const right = BigInt(b.id);
+    return left === right ? 0 : left < right ? 1 : -1;
+  });
 }
 
 /** Appends an older page. A row already shown came from a push, so it wins. */
