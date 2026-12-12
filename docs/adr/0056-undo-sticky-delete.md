@@ -1,7 +1,7 @@
 ---
 title: "ADR 0056: Undo sticky delete"
 summary: "A Y.UndoManager that tracks only the page's own delete origin restores deleted stickies by button or by Ctrl+Z or Cmd+Z."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.0"
 ---
