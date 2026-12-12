@@ -124,3 +124,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: 1 subagent, 2 cycles, 5 edits, prose-check exit 0 (2026-12-12T15:40:37Z)
 - Self-correction: the first probe runs at some distances printed nothing, because the drag skipped the scroll step. The probe gained it. (2026-12-12T15:40:37Z)
 - Complete: P3 (2026-12-12T15:40:37Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T15:40:38Z` |
+| End | `2026-12-12T15:40:48Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `10` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 3 (2026-12-12T15:40:48Z)
+- Complete: P4 (2026-12-12T15:40:48Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `19` |
+| Total wall clock (s) | `1152` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |
