@@ -88,3 +88,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U3 (2026-12-12T09:58:46Z)
 - GREEN: U3 (2026-12-12T09:59:05Z)
 - Done: U3 (content, inline, none, 2026-12-12T09:59:05Z)
+- Deviation: U3 also updated docs/agent-mcp.md, which docs-check ship requires for a change feed edit. The execution plan now lists it. (2026-12-12T09:59:22Z)

@@ -81,6 +81,7 @@ Read from `origin/main` at `a2acf4a`.
 | `docs/decisions-index.md` | a2acf4a | U3 |
 | `docs/component-registry.md` | a2acf4a | U3 |
 | `docs/architecture-overview.md` | a2acf4a | U3 |
+| `docs/agent-mcp.md` | 6ee8bc1 | U3 |
 | `docs/dependency-graph.md` | a2acf4a | U3 |
 
 ## Units
@@ -97,7 +98,7 @@ Each test goes RED before its code goes GREEN.
 
 ### U3 - Living docs
 
-- The agent-mcp manifest, contract, and coverage, the registry, the overview, the graph, and the decisions index.
+- The agent-mcp manifest, contract, and coverage, the MCP reference, the registry, the overview, the graph, and the decisions index.
 
 ## Concurrency plan
 
@@ -105,7 +106,7 @@ Each test goes RED before its code goes GREEN.
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | `src/agent-mcp/src/tokenSource.ts`, `src/agent-mcp/test/token-source.test.ts` | 1 | U2 needs `renewResult` | none |
 | U2 | U1 | `src/agent-mcp/src/changeFeed.ts`, `src/agent-mcp/test/token-renewal.test.ts` | 2 | Needs U1 | none |
-| U3 | U2 | `src/agent-mcp/component.yml`, `src/agent-mcp/docs/interface-contract.md`, `src/agent-mcp/docs/test-coverage.md`, `docs/decisions-index.md`, `docs/component-registry.md`, `docs/architecture-overview.md`, `docs/dependency-graph.md` (living docs unit) | 3 | Needs U1 and U2 | none |
+| U3 | U2 | `src/agent-mcp/component.yml`, `src/agent-mcp/docs/interface-contract.md`, `src/agent-mcp/docs/test-coverage.md`, `docs/decisions-index.md`, `docs/component-registry.md`, `docs/architecture-overview.md`, `docs/dependency-graph.md`, `docs/agent-mcp.md` (living docs unit) | 3 | Needs U1 and U2 | none |
 
 - `pnpm-lock.yaml`: no unit changes it.
 
