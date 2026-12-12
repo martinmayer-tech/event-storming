@@ -35,3 +35,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with install and a local PostgreSQL 16, output in the scratchpad as baseline-0000031.txt (2026-12-12T01:15:34Z)
+- Backlog: 0000034 left. It serves CI stability, not this row (2026-12-12T01:15:34Z)
+- Adoption mode: standard-iterative, signal `plan/_archive/` holds 0000001 to 0000030 (2026-12-12T01:15:34Z)
