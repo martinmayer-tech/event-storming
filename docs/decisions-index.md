@@ -51,7 +51,7 @@
 | [ADR-0043](adr/0043-voice-step-heard-from-link-stats.md) | Voice step completes when link stats show a listener | accepted |
 | [ADR-0044](adr/0044-tutorial-progress-keeps-step-actions.md) | Tutorial progress keeps the actions of the current step | accepted |
 | [ADR-0045](adr/0045-tutorial-progress-on-sync-server.md) | Tutorial progress on the sync server | accepted |
-| [ADR-0046](adr/0046-production-coturn-override.md) | Production coturn through a Compose override | proposed |
+| [ADR-0046](adr/0046-production-coturn-override.md) | Production coturn through a Compose override | accepted |
 
 ## Status key
 

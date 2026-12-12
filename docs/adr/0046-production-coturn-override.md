@@ -1,7 +1,7 @@
 ---
 title: "ADR 0046: Production coturn through a Compose override"
 summary: "A Compose override runs coturn with the deployment's secret, TLS certificate, public address, and private peer blocklist. It refuses to start without them."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.24.0"
 ---
