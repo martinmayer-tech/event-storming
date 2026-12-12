@@ -105,3 +105,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Deviation: the design gains src/e2e/tests-verify/ for the P3 browser probe, after the scope hook blocked it. (2026-12-12T10:43:08Z)
+- Verify: real sync server restart in a browser. Old code kept 3 stale rows and dropped the new message. New code showed the new message alone. (2026-12-12T10:43:34Z)
