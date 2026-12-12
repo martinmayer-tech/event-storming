@@ -67,9 +67,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T17:41:47Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T17:49:27Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `460` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -84,3 +84,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-12T17:45:52Z)
 - Done: U2 (content, inline, none, 2026-12-12T17:45:52Z)
 - Tests run: REQ-001: import-sync.test.ts, sync-server.test.ts, offline.test.ts (2026-12-12T17:45:52Z)
+- Tests run: full suite: 1144 passed, 0 failed, 1 skipped (2026-12-12T17:49:27Z)
+- Complete: P2 (2026-12-12T17:49:27Z)
