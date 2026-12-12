@@ -1,7 +1,7 @@
 ---
 title: "ADR 0052: Storage error codes"
 summary: "The tutorial progress store and the history page read log storage-error with the pg code, through one shared helper."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.1"
 ---

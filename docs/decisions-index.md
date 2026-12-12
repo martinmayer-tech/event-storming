@@ -57,7 +57,7 @@
 | [ADR-0049](adr/0049-tutorial-progress-write-limit.md) | Tutorial progress write limit | accepted |
 | [ADR-0050](adr/0050-trimmed-tutorial-progress.md) | Trimmed tutorial progress on large canvases | accepted |
 | [ADR-0051](adr/0051-mcp-request-timeout.md) | MCP request timeout | accepted |
-| [ADR-0052](adr/0052-storage-error-codes.md) | Storage error codes | proposed |
+| [ADR-0052](adr/0052-storage-error-codes.md) | Storage error codes | accepted |
 
 ## Status key
 
