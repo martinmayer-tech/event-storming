@@ -2,7 +2,7 @@
 
 **Feature:** Stopped canvas edits
 **Version:** 0.24.7 (canvas-web 0.24.7)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#54](https://github.com/martinmayer-tech/event-storming/pull/54). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
