@@ -105,6 +105,7 @@
 | [ADR-0097](adr/0097-sticky-text-length-unit.md) | Sticky text length unit | accepted |
 | [ADR-0098](adr/0098-chat-body-cap.md) | Chat body cap | accepted |
 | [ADR-0099](adr/0099-email-lowercase-length.md) | Email lowercase length | accepted |
+| [ADR-0100](adr/0100-lone-surrogate-storage.md) | Lone surrogate storage | proposed |
 
 ## Status key
 
