@@ -1,7 +1,7 @@
 ---
 title: "ADR 0088: History merge target"
 summary: "An update merges only into an add or an update, never into a delete."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.11"
 ---
