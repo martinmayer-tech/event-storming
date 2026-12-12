@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T07:41:11Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T07:43:00Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `109` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -43,3 +43,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (acceptance check): Q: how does the run prove it? / A: repeated chat and voice spec runs pass, and a probe shows keys before the scene start drop. [source: agent] (2026-12-12T07:42:59Z)
 - P0 exchange (version): Q: version bump? / A: none, a test fix. e2e stays at 0.24.1 and the product at 0.24.6. [source: p0-start-version-bump, 0000049 deviation] (2026-12-12T07:42:59Z)
 - Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T07:42:59Z)
+- Design confirmed: agent (2026-12-12T07:43:00Z)
+- Run speed: standard (2026-12-12T07:43:00Z)
+- Complete: P0 (2026-12-12T07:43:00Z)
