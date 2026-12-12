@@ -12,7 +12,7 @@
   - US-001: As a canvas owner, I get 400 `invalid-email` for an invite email that is too long once lower-cased.
   - US-002: As a member with such a verified email, I still open canvases, with no stored email.
 - Acceptance criteria confirmed: 2 criteria at brief level. P1 expands the stories.
-- Constraints: ADR-0014
+- Constraints: ADR-0014, ADR-0085
 - Integrations: the invite route and the Yjs sign-in
 
 ## Architecture Layer
@@ -50,7 +50,7 @@
 - The memory store now drops an email it kept before: likelihood low, impact low. Mitigation: both stores now match.
 
 ## Dependencies
-- Upstream: ADR-0014
+- Upstream: ADR-0014, ADR-0085
 - Downstream: canvas-web share panel
 - Approved dependencies: none new
 

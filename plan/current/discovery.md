@@ -27,6 +27,6 @@ summary: "Raw findings before the self-check for the email lowercase length."
 - U+0130 lower-cases to 2 code points. A probe (hunt pass 6, `pgemail.mts`) lower-cased a 253-character email to 263.
 - On PostgreSQL the invite got 500, and `resolveRole` threw 23514. That member could not open any canvas.
 - The memory store kept the 263-character email, so the two stores differ.
-- Constraining ADRs: ADR-0014 (roles), ADR-0069 era email rule from 0000069 (an over-long email leaves the stored email alone).
+- Constraining ADRs: ADR-0014 (roles), ADR-0085 (an over-long email leaves the stored email alone).
 - Backlog: empty.
 - Repo instructions: none.
