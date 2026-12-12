@@ -114,6 +114,7 @@
 | [ADR-0106](adr/0106-mcp-sticky-id-schema-case.md) | MCP sticky id schema case | accepted |
 | [ADR-0107](adr/0107-sticky-lone-surrogate.md) | Sticky lone surrogate | accepted |
 | [ADR-0108](adr/0108-progress-stickies-shape.md) | Progress stickies shape | accepted |
+| [ADR-0109](adr/0109-progress-length-unit.md) | Progress length unit | proposed |
 
 ## Status key
 
