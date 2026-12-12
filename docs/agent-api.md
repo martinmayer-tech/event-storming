@@ -387,7 +387,7 @@ Close codes:
 
 | Code | Reason | Meaning |
 |------|--------|---------|
-| 4401 | `access-changed` | The owner revoked the token, or the person lost the member role |
+| 4401 | `access-changed` | The owner revoked the token, or the person lost membership. A role change keeps the stream open (ADR-0084). |
 | 4401 | `token-expired` | The token expired |
 | 1009 | none | A client message exceeded 1 MiB |
 | 1001 | `server-stop` | The server stopped |

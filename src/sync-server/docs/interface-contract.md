@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.6"
+version: "0.18.7"
 ---
 # Interface Contract - Sync Server
 
@@ -100,7 +100,8 @@ The routes follow `openapi.yaml` (ADR-0015). Each call needs `Authorization: Bea
 - The server reads at most 4,096 body bytes. A larger body gets 400 `body-too-large` and `Connection: close`.
 - The server compares emails in lower case.
 - An API call never claims a canvas and never accepts an invite. Only a WebSocket connection does.
-- A role change or a removal closes the member's connections on that canvas at once.
+- A role change or a removal closes the member's Yjs connections on that canvas at once. A role change keeps the member's event streams open (ADR-0084).
+- A re-invite with the member's current role answers 200, closes nothing, and writes no `role-changed` log line (ADR-0084).
 
 Each error carries a JSON body `{"error":"{code}"}`.
 
@@ -200,7 +201,7 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 
 | Close code | Reason | When |
 |------------|--------|------|
-| 4401 | `access-changed` | `closeConnections` runs for the subject: revocation, role change, or removal |
+| 4401 | `access-changed` | `closeConnections` runs for the subject: revocation or removal. A role change keeps the stream open (ADR-0084). |
 | 4401 | `token-expired` | The token reaches its expiry |
 | 1009 | none | A client message exceeds 1 MiB (`maxPayload`) |
 | 1001 | `server-stop` | `stop()` runs |

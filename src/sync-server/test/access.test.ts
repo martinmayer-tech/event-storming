@@ -138,6 +138,19 @@ function accessContract(harness: Harness): void {
       expect((await store.listAccess("promote")).invites).toEqual([]);
     });
 
+    it("0000068 REQ-001 AC-1: an invite with the member's current role reports unchanged", async () => {
+      const store = harness.store();
+      await store.resolveRole("same", alice);
+      await store.putInvite("same", "bob@example.com", "editor", alice.subject);
+      expect(await store.resolveRole("same", bob)).toBe("editor");
+      expect(await store.putInvite("same", "BOB@example.com", "editor", alice.subject)).toEqual({
+        outcome: "unchanged",
+        subject: "bob-sub",
+      });
+      expect(await store.resolveRole("same", bob)).toBe("editor");
+      expect((await store.listAccess("same")).invites).toEqual([]);
+    });
+
     it("AC-3: an invite for the owner's email changes nothing", async () => {
       const store = harness.store();
       await store.resolveRole("self", alice);

@@ -8,7 +8,7 @@ import {
   type AgentTokenStore,
 } from "./agentTokens";
 import { InvalidTokenError, type TokenVerifier, type VerifiedToken } from "./auth";
-import type { Logger, RequestHandler } from "./index";
+import type { CloseCause, Logger, RequestHandler } from "./index";
 
 /** The sharing API reads at most this many body bytes (ADR-0015). */
 export const MAX_BODY_BYTES = 4096;
@@ -112,7 +112,7 @@ export interface ApiHandlerOptions {
   allowedOrigins: readonly string[];
   isAllowedOrigin: (origin: string | undefined, allowed: readonly string[]) => boolean;
   /** Closes a member's open connections after a role change or a removal. */
-  closeConnections: (canvasId: string, subject: string) => number;
+  closeConnections: (canvasId: string, subject: string, cause?: CloseCause) => number;
   log: Logger;
 }
 
@@ -432,9 +432,16 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
         throw new ApiError(404, "canvas-not-found");
       case "is-owner":
         throw new ApiError(409, "is-owner");
+      case "unchanged":
+        // The member holds the role already, so no connection needs to meet a new one (ADR-0084).
+        return {
+          status: 200,
+          body: { kind: "member", subject: result.subject, email: route.email, role: inviteRole },
+        };
       case "role-changed":
         log({ event: "role-changed", canvasId, actor });
-        closeConnections(canvasId, result.subject);
+        // The Yjs connections reconnect with the new role. Event streams stay open (ADR-0084).
+        closeConnections(canvasId, result.subject, "role-changed");
         return {
           status: 200,
           body: { kind: "member", subject: result.subject, email: route.email, role: inviteRole },

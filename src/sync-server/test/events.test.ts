@@ -455,6 +455,32 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
       expect(humanMs).toBeLessThan(1000);
     });
 
+    it("0000068 REQ-002 AC-1: a role change keeps the member's stream open, and a removal still closes it", async () => {
+      const canvasId = fresh("role-stream");
+      await claim(canvasId);
+      await addMember(canvasId, viewer, "viewer");
+      const stream = await openStream(canvasId, { token: await keys.sign(viewer), via: "header" });
+      await stream.next((m) => m.type === "snapshot");
+      let closed = false;
+      stream.socket.on("close", () => {
+        closed = true;
+      });
+
+      const ownerToken = await keys.sign(owner);
+      const promoted = await call("PUT", `/api/v1/canvases/${canvasId}/invites/${viewer.email ?? ""}`, ownerToken, {
+        role: "editor",
+      });
+      expect(promoted.status).toBe(200);
+      expect(await waitFor(() => closed, 300)).toBe(false);
+      const added = await call("POST", `/api/v1/canvases/${canvasId}/stickies`, ownerToken, { text: "after", x: 0, y: 0 });
+      expect(added.status).toBe(201);
+      await stream.next((m) => m.type === "sticky.added");
+
+      const removed = await call("DELETE", `/api/v1/canvases/${canvasId}/members/${viewer.sub}`, ownerToken);
+      expect(removed.status).toBe(204);
+      expect((await stream.closed).code).toBe(4401);
+    });
+
     it("AC-3: an expired OIDC token closes the stream with 4401", async () => {
       const canvasId = fresh("expiry");
       await claim(canvasId);

@@ -41,6 +41,8 @@ export type PutInviteResult =
   | { outcome: "invited" }
   /** The email belongs to a member, whose role changed. Close that member's connections. */
   | { outcome: "role-changed"; subject: string }
+  /** The email belongs to a member who already holds the role. Nothing changed (ADR-0084). */
+  | { outcome: "unchanged"; subject: string }
   /** The email belongs to the owner. Nothing changed. */
   | { outcome: "is-owner" }
   /** No such canvas. Nothing changed. */
@@ -137,6 +139,7 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
       const email = rawEmail.toLowerCase();
       const member = memberByEmail(canvas, email);
       if (member?.role === "owner") return { outcome: "is-owner" };
+      if (member?.role === role) return { outcome: "unchanged", subject: member.subject };
       if (member) {
         member.role = role;
         return { outcome: "role-changed", subject: member.subject };
@@ -325,6 +328,7 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
         );
         const found = member.rows[0];
         if (found?.role === "owner") return { outcome: "is-owner" };
+        if (found?.role === role) return { outcome: "unchanged", subject: found.subject };
         if (found) {
           await client.query(
             "update canvas_members set role = $3 where canvas_id = $1 and subject = $2",
