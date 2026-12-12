@@ -102,7 +102,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Wall clock (s) | `pending` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 7 docs, 1 review cycle by a subagent, 7 edits, prose-check exit 0. (2026-12-12T09:48:59Z)
+- Playwright: 40 passed. The renewal probe passed on the new code and failed on the old code. Archetype gates: none installed. (2026-12-12T09:48:59Z)
