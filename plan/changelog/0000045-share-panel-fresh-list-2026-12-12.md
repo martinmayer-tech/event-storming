@@ -2,7 +2,7 @@
 
 **Feature:** Share panel fresh list
 **Version:** 0.24.3 (canvas-web 0.24.3)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#47](https://github.com/martinmayer-tech/event-storming/pull/47). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
