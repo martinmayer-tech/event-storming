@@ -1,7 +1,7 @@
 ---
 title: "ADR 0067: Chat spec position race"
 summary: "The chat and voice specs wait for Reset view to turn on before they pan, so every pan key reaches a running scene."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.24.1"
 ---
