@@ -87,6 +87,7 @@
 | [ADR-0079](adr/0079-text-limits-in-code-points.md) | Text limits in code points | accepted |
 | [ADR-0080](adr/0080-sticky-coordinate-range.md) | Sticky coordinate range | accepted |
 | [ADR-0081](adr/0081-nul-in-stored-text.md) | NUL in stored text | accepted |
+| [ADR-0082](adr/0082-export-clamps-coordinates.md) | Export clamps coordinates | proposed |
 
 ## Status key
 
