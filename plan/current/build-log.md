@@ -99,13 +99,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T15:10:38Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:15:57Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `319` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Deviation: the P3 probe showed zod 4.6 counts code points, so emoji chat text already passed. The MCP defect was the untrimmed count. Discovery, design, ADR-0079, and REQ-001 now say so. (2026-12-12T15:13:40Z)
+- Docs edit pass: 1 subagent, 2 cycles, 5 edits, prose-check exit 0 (2026-12-12T15:15:57Z)
+- Self-correction: the old-code probe first stopped on a missing alert, so the probe gained an old-code path (2026-12-12T15:15:57Z)
+- Complete: P3 (2026-12-12T15:15:57Z)
