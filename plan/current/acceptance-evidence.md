@@ -16,7 +16,7 @@ summary: "The checks, security findings, and run evidence behind the agent's acc
 | Tests, clean clone | 1170 passed, 1 skipped, 0 failed. Baseline: 1168 passed, 1 skipped. |
 | Playwright | 40 passed |
 | Archetype gates | none installed |
-| Self-corrections | 2 |
+| Self-corrections | 3 |
 
 ## Security
 
