@@ -3,6 +3,7 @@ import {
   addSticky,
   exportCanvas,
   listStickies,
+  MAX_CANVAS_FILE_CHARS,
   parseCanvasJson,
   serialiseCanvas,
 } from "@event-storming/board-model";
@@ -72,7 +73,8 @@ describe("req-003 JSON export", () => {
     const parsed = parseCanvasJson(await blobs[0]!.text());
     expect(parsed.canvasId).toBe("shop");
     expect(parsed.stickies).toEqual(listStickies(doc).map(({ id, kind, text, x, y, createdAt }) => ({ id, kind, text, x, y, createdAt })));
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:test");
+    // The URL outlives the click, so a late download start still reads it (ADR-0063).
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   });
 });
 
@@ -135,8 +137,8 @@ describe("req-004 JSON import", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
-  it("rejects a file over 5 MB without reading it", async () => {
-    const file = makeFile(valid, "big.json", 5 * 1024 * 1024 + 1);
+  it("rejects a file over 15 MiB without reading it", async () => {
+    const file = makeFile(valid, "big.json", 3 * MAX_CANVAS_FILE_CHARS + 1);
     render(<CanvasJsonControls doc={new Y.Doc()} canvasId="shop" />);
     await chooseFile(file);
     const alert = await screen.findByRole("alert");
@@ -175,5 +177,44 @@ describe("req-004 JSON import", () => {
     expect(anchor).toHaveBeenCalledTimes(1);
     fireEvent.click(importButton);
     expect(pick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("0000047 REQ-001 canvas file round trip (ADR-0063)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("AC-1: export clicks a link inside the document and revokes the URL 40 s later", () => {
+    vi.useFakeTimers();
+    URL.createObjectURL = vi.fn(() => "blob:late");
+    URL.revokeObjectURL = vi.fn();
+    const connected: boolean[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      connected.push(this.isConnected);
+    });
+    render(<CanvasJsonControls doc={seededDoc()} canvasId="shop" />);
+    fireEvent.click(screen.getByRole("button", { name: "Export JSON" }));
+
+    expect(connected).toEqual([true]);
+    expect(document.querySelector('a[download="shop.json"]')).toBeNull();
+    vi.advanceTimersByTime(39_999);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:late");
+  });
+
+  it("AC-2: import reads a file over 5 MiB in bytes and adds its stickies", async () => {
+    const valid = serialiseCanvas(exportCanvas(seededDoc(), "shop"));
+    const file = makeFile(valid, "wide.json", MAX_CANVAS_FILE_CHARS + 1);
+    const doc = new Y.Doc();
+    render(<CanvasJsonControls doc={doc} canvasId="shop" />);
+    await chooseFile(file);
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("Imported 2 stickies. Skipped 0."),
+    );
+    expect(file.text).toHaveBeenCalled();
   });
 });

@@ -210,7 +210,8 @@ The phase, the pain points panel, and the technology note follow ADR-0024.
 `CanvasJsonControls` runs in the browser and calls `board-model` (ADR-0012).
 
 - Export calls `exportCanvas`, then `serialiseCanvas`. The file is version 2, with the phase and each note. It saves the text as a download named `{canvasId}.json` with type `application/json`.
-- Import checks the file size first. A file over 5 MB fails with "Import failed: the file is too large", and the page does not read it.
+- Export adds the download link to the document, clicks it, and removes it. It revokes the object URL 40 s later, so a browser that starts the download late can still read it (ADR-0063).
+- Import checks the file size in bytes first. A file over 15 MiB fails with "Import failed: the file is too large", and the page does not read it. The limit allows 3 bytes per character (ADR-0063).
 - Import then calls `parseCanvasJson` and `importCanvas`. It reads versions 1 and 2, and sets the phase when the file names one. A failure in parse leaves the document unchanged and shows the alert.
 - The singular "sticky" appears when the added count is 1.
 - A new attempt clears the previous message.
