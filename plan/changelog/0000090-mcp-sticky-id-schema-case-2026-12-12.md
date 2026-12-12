@@ -2,7 +2,7 @@
 
 **Feature:** MCP sticky id schema case
 **Version:** 0.24.45 (agent-mcp 0.16.9)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#92](https://github.com/martinmayer-tech/event-storming/pull/92). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
