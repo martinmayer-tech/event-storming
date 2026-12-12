@@ -96,12 +96,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T16:54:14Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T16:57:51Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `217` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 10 changed docs, 1 subagent, 1 cycle, 5 edits, 1 api-index row restored after it. prose-check exit 0 on markdown. (2026-12-12T16:57:40Z)
+- Tests run: Playwright: 40 passed (2026-12-12T16:57:51Z)
+- Complete: P3 (2026-12-12T16:57:51Z)
