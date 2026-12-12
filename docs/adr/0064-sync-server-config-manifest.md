@@ -13,7 +13,7 @@ version: "0.18.3"
 
 ## Context
 
-The sync-server code reads 9 environment variables. Its manifest names none of them, though the interface contract has a table. Nothing checks either list against the code. The agent-mcp manifest already lists its variables as an `Environment` input (ADR-0034).
+The sync-server code reads 9 environment variables. Its manifest names only `ALLOWED_ORIGINS` and `TURN_SECRET`, in passing. The interface contract has a table of all 9. Nothing checks either list against the code. The agent-mcp manifest already lists its variables as an `Environment` input (ADR-0034).
 
 ## Decision
 
@@ -24,7 +24,7 @@ The sync-server code reads 9 environment variables. Its manifest names none of t
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Add the list with no test | Smallest change | The list drifts when code adds a setting | The drift caused this row |
+| Add the list with no test | Smallest change | The list drifts when code adds a setting | Drift caused this feature |
 | Read settings from one typed config module | One source in code | Moves code that works, with no change for operators | Larger than the need |
 | Link the manifest to the contract table only | No repeated list | The manifest still names no setting | Operators read the manifest first |
 
