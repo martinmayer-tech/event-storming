@@ -2,7 +2,7 @@
 
 **Feature:** Single submit for Add agent and Invite
 **Version:** 0.24.10 (canvas-web 0.24.10)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#57](https://github.com/martinmayer-tech/event-storming/pull/57). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

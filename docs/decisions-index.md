@@ -77,6 +77,7 @@
 | [ADR-0069](adr/0069-voice-rejoin-after-reconnect.md) | Voice rejoin after reconnect | accepted |
 | [ADR-0070](adr/0070-panel-catch-up-after-reconnect.md) | Panel catch-up after reconnect | accepted |
 | [ADR-0071](adr/0071-share-panel-single-submit.md) | Share panel single submit | accepted |
+| [ADR-0072](adr/0072-import-status-announcement.md) | Import status announcement | accepted |
 
 ## Status key
 

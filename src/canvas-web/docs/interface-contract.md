@@ -83,11 +83,11 @@ The end-to-end suite and assistive technology rely on these elements.
 | Edit form | role `form`, label "Edit sticky" | Fields "Text" (up to 500 characters), "Kind" (the kinds of the current phase plus the kind of the sticky), "Technology note" (a textarea of up to 500 characters), "X", and "Y" (number inputs), then "Save" and "Cancel". The fields start with the values of the sticky, and "Text" takes focus. |
 | Save | button in the edit form | Disabled while "X" or "Y" holds no finite number. Calls `updateSticky` with the fields changed since the form opened. Save sends an emptied note as "", which clears it. Save then closes the form, and returns focus to the "Edit" button. |
 | Cancel | button in the edit form | Closes the form, writes nothing, and returns focus to the "Edit" button. Escape anywhere in the form does the same. |
-| Canvas file group | role `group`, label "Canvas file" | The two buttons, the hidden file input, and the message line |
+| Canvas file group | role `group`, label "Canvas file" | The two buttons, the hidden file input, the live region, and the alert line |
 | Export JSON | button "Export JSON" | Downloads `{canvasId}.json` with the canvas as JSON. Writes nothing to the document. |
 | Import JSON | button "Import JSON" | Opens the file picker through the hidden input |
 | File input | file input, label "Canvas JSON file" | Accepts `.json` and `application/json`. Hidden visually and out of the tab order. It resets after each file, so the same file can load again. |
-| Import status | role `status` | "Imported {n} sticky. Skipped {m}." or "Imported {n} stickies. Skipped {m}." The line stays hidden until an import succeeds. The page holds this and the connection line as `status` elements, so tests filter by text. |
+| Import status | role `status` | "Imported {n} sticky. Skipped {m}." or "Imported {n} stickies. Skipped {m}." The line renders inside the group's `aria-live` region. The region waits empty from the first render (ADR-0072). The page holds this and the connection line as `status` elements, so tests filter by text. |
 | Import alert | role `alert` | "Import failed: {reason}". The reason comes from `CanvasJsonError`, or reads "the file is too large" or "the file could not be read". |
 | Canvas view | role `region`, label "Canvas view", `tabIndex` 0 | Wraps the scene and takes the view keys. See "Keyboard access". |
 | Scene | class `sticky-scene`, `aria-hidden` | The PixiJS canvas. A primary-button drag on a sticky moves it. A primary-button drag on empty canvas pans the view. |
