@@ -107,3 +107,5 @@ Scope Lock complete. All four scenario paths captured.
 - Done: U4 (code, inline, none, 2026-12-12T01:48:18Z)
 - Tests run: REQ-001: src/e2e/tests/tutorial.spec.ts, with the whole Playwright suite at 40 passed. The U4 test ran after U3 landed, so no run observed its RED. (2026-12-12T01:48:18Z)
 - RED: U5 (2026-12-12T01:48:21Z)
+- GREEN: U5 (2026-12-12T01:50:39Z)
+- Done: U5 (content, inline, none, 2026-12-12T01:50:39Z)
