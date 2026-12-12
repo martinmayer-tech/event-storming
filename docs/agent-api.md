@@ -133,8 +133,8 @@ A sticky holds these fields:
 |-------|------|
 | `id` | A UUID. The server sets it. |
 | `kind` | One of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`. A missing kind reads as `domain-event`. |
-| `text` | A string of at most 500 characters |
-| `note` | Optional. A technology note of at most 500 characters. An answer holds `note` only when the sticky has one. |
+| `text` | A string of at most 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2 (ADR-0097). |
+| `note` | Optional. A technology note of at most 500 UTF-16 code units. An answer holds `note` only when the sticky has one. |
 | `x`, `y` | Finite numbers. A write takes -100,000,000 to 100,000,000 (ADR-0080). Export clamps an older far value into that range (ADR-0082). |
 | `createdAt` | Milliseconds after the Unix epoch. The server sets it. |
 
@@ -435,8 +435,8 @@ The rules for each sticky that an update touches:
 - The `canvas` map holds only `phase`, one of the three phases.
 - Each sticky is a Yjs map. Its key is a UUID, and its `id` field equals the key.
 - `kind` is one of the eight kinds. A sticky with no `kind` passes and reads as `domain-event`.
-- `text` is a string of at most 500 characters.
-- `note`, when present, is a string of at most 500 characters.
+- `text` is a string of at most 500 UTF-16 code units.
+- `note`, when present, is a string of at most 500 UTF-16 code units.
 - `x` and `y` are finite numbers.
 - `createdAt` is a finite number of 0 or more.
 - The map holds no other field.

@@ -158,6 +158,35 @@ describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
     expect(h.requestCount()).toBe(count);
   });
 
+  it("0000081 REQ-001 AC-1: the sticky tools refuse text or a note over 500 UTF-16 units with no request (ADR-0097)", async () => {
+    const canvas = h.fresh("units-over");
+    await h.claim(canvas);
+    const editor = await h.link({ canvas, token: await h.issue(canvas, "editor") });
+    const added = await editor.call("add_sticky", { text: "Seed", x: 0, y: 0 });
+    expect(added.isError).toBeFalsy();
+    const count = h.requestCount();
+    const over = [
+      await editor.call("add_sticky", { text: "\u{1F600}".repeat(251), x: 0, y: 0 }),
+      await editor.call("update_sticky", { id: (added.structuredContent as Sticky).id, note: "\u{1F600}".repeat(251) }),
+    ];
+    for (const result of over) {
+      expect(result.isError).toBe(true);
+      expect(resultText(result)).toMatch(/Input validation error/);
+      expect(resultText(result)).toMatch(/UTF-16/);
+    }
+    expect(h.requestCount()).toBe(count);
+  });
+
+  it("0000081 REQ-001 AC-2: the server stores 250 emoji and a note of 500 letters (ADR-0097)", async () => {
+    const canvas = h.fresh("units-edge");
+    await h.claim(canvas);
+    const editor = await h.link({ canvas, token: await h.issue(canvas, "editor") });
+    const text = "\u{1F600}".repeat(250);
+    const result = await editor.call("add_sticky", { text, note: "n".repeat(500), x: 0, y: 0 });
+    expect(result.isError).toBeFalsy();
+    expect((result.structuredContent as Sticky).text).toBe(text);
+  });
+
   it("security finding S-001: every tool carries hints, and each tool that returns canvas text warns of it", async () => {
     const mcp = await h.link({ canvas: h.fresh("hints"), token: "unused" });
     const { tools } = await mcp.client.listTools();

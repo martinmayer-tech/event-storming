@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.16.7"
+version: "0.16.8"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -13,7 +13,7 @@ version: "0.16.7"
 |------|-------|-------|
 | `src/agent-mcp/test/config.test.ts` | 18 | 14 need nothing. 4 spawn `src/main.ts` through `tsx` and 1 of them starts a sync server. |
 | `src/agent-mcp/test/api-client.test.ts` | 11 | Nothing. A local HTTP server answers, stalls, or stops part way. |
-| `src/agent-mcp/test/sticky-tools.test.ts` | 6 | A sync server and a Yjs client |
+| `src/agent-mcp/test/sticky-tools.test.ts` | 8 | A sync server and a Yjs client |
 | `src/agent-mcp/test/canvas-file-tools.test.ts` | 5 | A sync server |
 | `src/agent-mcp/test/change-feed.test.ts` | 18 | 16 use a fake stream and fake timers. 2 open a real socket to a sync server. |
 | `src/agent-mcp/test/changes-tool.test.ts` | 3 | A sync server and a Yjs client |
@@ -24,13 +24,15 @@ version: "0.16.7"
 | `src/agent-mcp/test/docs.test.ts` | 7 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, and `openapi.yaml`. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 11 | Nothing. A fake `fetch` answers the token endpoint. |
-| Total | 117 | 95 unit, 22 integration |
+| Total | 119 | 95 unit, 24 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
 `activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 14 tools.
 
 `sticky-tools.test.ts` covers 0000064. `add_sticky` and `update_sticky` show the coordinate range in their schemas and refuse a far coordinate before any call to the sync server (ADR-0080).
+
+The same file covers 0000081 (ADR-0097). The sticky tools refuse text or a note of 251 emoji with no request. The server stores 250 emoji and a note of 500 letters.
 
 `phase-tools.test.ts` covers REQ-005 of 0000010. An agent reads and sets the phase, and a viewer gets `403 read-only`. The tool list carries the phase hints, and the `set_phase` description says the phase refuses no kind. `list_stickies` with `kind: hotspot` sends the kind filter, and notes travel through `add_sticky` and `update_sticky`. Bad input stays local, and a revoked token reads `401 invalid-token` with no token in any output.
 

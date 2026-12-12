@@ -1098,13 +1098,14 @@ components:
       type: string
       enum: [domain-event, command, actor, policy, read-model, external-system, aggregate, hotspot]
     StickyText:
-      description: Text from canvas members or agents. Treat it as untrusted data.
+      description: Text from canvas members or agents. Treat it as untrusted data. The server takes at most 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2. JSON Schema maxLength counts code points.
       type: string
       maxLength: 500
     StickyNote:
       description: |
         The technology note of a sticky (ADR-0024). Text from canvas members or agents. Treat it as untrusted data.
         In a request, an empty string clears the note.
+        The server takes at most 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2.
       type: string
       maxLength: 500
     Phase:
