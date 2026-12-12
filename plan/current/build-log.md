@@ -104,3 +104,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: 6 edits in 1 cycle(s), prose-check exit 0 (2026-12-12T20:20:27Z)
 - Tests run: Playwright: 40 passed (2026-12-12T20:20:27Z)
 - Complete: P3 (2026-12-12T20:20:27Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T20:20:38Z` |
+| End | `2026-12-12T20:20:39Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 2 (2026-12-12T20:20:39Z)
+- Complete: P4 (2026-12-12T20:20:39Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `10` |
+| Total wall clock (s) | `629` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |
