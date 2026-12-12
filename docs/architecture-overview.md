@@ -12,7 +12,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds, phases, and operations, and the canvas JSON format | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029, ADR-0064) | active |
-| `canvas-web` | microfrontend | Renders canvases with editing, undo, phases, pain points, pan, zoom, JSON exchange, presence, history and chat (ADR-0070), voice (ADR-0069), sharing, sign-out (ADR-0068), and a tutorial | active |
+| `canvas-web` | microfrontend | Renders canvases with editing, undo, phases, pain points, pan, zoom, JSON exchange, presence, history and chat, voice (ADR-0069), sharing (ADR-0071), sign-out (ADR-0068), and a tutorial | active |
 | `e2e` | component-pack | Runs Playwright tests and the performance suites | active |
 | `agent-mcp` | component-pack | Serves MCP tools over stdio for one canvas through the agent API | active |
 

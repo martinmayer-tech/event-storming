@@ -184,6 +184,7 @@ The History panel:
 - After each change the panel reloads the list.
 - Each open clears the lists. A role `status` line reads "Loading members" until the fresh list or an error arrives (ADR-0061).
 - A close or a newer request makes an older answer stale. A stale answer sets neither the list nor the error.
+- One invite, remove, or withdraw runs at a time. A submit or click during a running request sends nothing (ADR-0071).
 
 The owner also sees an **Agents** section (ADR-0019). A member who is not the owner never sees it.
 
@@ -192,6 +193,7 @@ The owner also sees an **Agents** section (ADR-0019). A member who is not the ow
 - A form with "Agent name" (at most 64 characters), "Agent permission" ("Editor" or "Viewer"), and "Add agent" issues a token with `POST`.
 - After an issue, the "New agent token" box shows the secret once, with "Copy it now. The token will not show again." and the "Copy" and "Done" buttons. "Done" drops the secret, and closing the panel unmounts it.
 - "Revoke {name}" calls `DELETE .../agent-tokens/{tokenId}` and shows "Revoked {name}."
+- One add or revoke runs at a time. A submit or click during a running request sends nothing, so a double click issues one token. The section sets `aria-busy` while a request runs (ADR-0071).
 - The section shows the codes `token-limit`, `invalid-body`, and `token-not-found` as plain text, and any other refusal with the generic text.
 
 ## Phases and notes
