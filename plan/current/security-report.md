@@ -28,5 +28,5 @@ Low. No critical or high finding.
 
 ## Risk register cross-check
 
-- R-001: mitigated. A grep for pan keys found only the chat and voice specs.
+- R-001: mitigated. A grep for pan keys found one more, in `keyboard.spec.ts:275`. That spec pans after earlier steps use the running scene.
 - R-002: open. A runner without WebGL fails the wait and names **Reset view**.
