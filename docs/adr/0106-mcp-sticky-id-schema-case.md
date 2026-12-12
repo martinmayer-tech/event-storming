@@ -1,7 +1,7 @@
 ---
 title: "ADR 0106: MCP sticky id schema case"
 summary: "The MCP sticky id pattern lists both hex cases, since JSON Schema patterns carry no flags."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.9"
 ---
