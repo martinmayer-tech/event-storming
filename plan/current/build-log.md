@@ -76,3 +76,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T22:36:15Z)
+- GREEN: U1 (2026-12-12T22:37:25Z)
+- Done: U1 (code, inline, none, 2026-12-12T22:37:25Z)
+- Tests run: REQ-001: src/board-model/test/*.test.ts, sync-server canvas-api and phase-notes-api (2026-12-12T22:37:25Z)

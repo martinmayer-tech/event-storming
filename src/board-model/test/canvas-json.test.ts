@@ -448,3 +448,34 @@ describe("0000061 REQ-001 import id case (ADR-0077)", () => {
     expect(stickiesOf(doc).size).toBe(1);
   });
 });
+
+describe("0000088 REQ-001 export case-variant ids (ADR-0104)", () => {
+  const UPPER = "0B0E5C1D-AAAA-4BBB-8CCC-DDDDEEEEFFFF";
+  const LOWER = UPPER.toLowerCase();
+
+  function storeRaw(doc: Y.Doc, id: string, text: string): void {
+    stickiesOf(doc).set(id, new Y.Map<unknown>(Object.entries({ ...sticky(id), text })));
+  }
+
+  it("AC-1: a case-variant pair exports the first sticky and imports again", () => {
+    const doc = new Y.Doc();
+    storeRaw(doc, UPPER, "upper");
+    storeRaw(doc, LOWER, "lower");
+    const first = listStickies(doc)[0];
+    const data = exportCanvas(doc, "workshop-1", NOW);
+    expect(data.stickies.map((entry) => entry.id)).toEqual([first?.id]);
+
+    const parsed = parseCanvasJson(serialiseCanvas(data));
+    const target = new Y.Doc();
+    expect(importCanvas(target, parsed)).toEqual({ added: 1, skipped: 0 });
+    expect(listStickies(target)[0]?.text).toBe(first?.text);
+  });
+
+  it("AC-2: ids that differ beyond case all export", () => {
+    const doc = new Y.Doc();
+    storeRaw(doc, ID_A, "a");
+    storeRaw(doc, ID_B, "b");
+    storeRaw(doc, UPPER, "upper");
+    expect(exportCanvas(doc, "workshop-1", NOW).stickies).toHaveLength(3);
+  });
+});
