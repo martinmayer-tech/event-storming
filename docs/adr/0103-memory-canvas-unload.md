@@ -1,7 +1,7 @@
 ---
 title: "ADR 0103: Memory canvas unload"
 summary: "Memory mode keeps each canvas state in a map, so a canvas survives its unload."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.16"
 ---
