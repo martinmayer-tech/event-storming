@@ -13,7 +13,7 @@ version: "0.18.13"
 
 ## Context
 
-PostgreSQL holds emails of at most 254 characters. The invite route and `verifiedEmail` checked the length, then lower-cased the email. U+0130 lower-cases to 2 characters, so a 253-character email became 263. PostgreSQL refused the row. The invite got 500, and that member could not open any canvas.
+PostgreSQL holds emails of at most 254 characters. The invite route and `verifiedEmail` checked the length, then lower-cased the email. U+0130 lower-cases to 2 characters, so a 253-character email became 263. PostgreSQL refused the row. The invite got 500. A member with such a verified email could not open any canvas.
 
 ## Decision
 

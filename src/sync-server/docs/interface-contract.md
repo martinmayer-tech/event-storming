@@ -98,9 +98,9 @@ The routes follow `openapi.yaml` (ADR-0015). Each call needs `Authorization: Bea
 
 - The `PUT` body is `{"role":"editor"}` or `{"role":"viewer"}` with `Content-Type: application/json`, and no other key.
 - The server reads at most 4,096 body bytes. A larger body gets 400 `body-too-large` and `Connection: close`.
-- The server compares emails in lower case. It checks the 254-character limit after lower-casing, since a few characters grow (ADR-0099).
+- The server compares emails in lower case. It checks the 254-character limit after lower-casing, since a few characters, such as U+0130, grow (ADR-0099).
 - An invite to the caller's own verified email gets 409 `is-owner`, even when their member row holds no email (ADR-0085).
-- A WebSocket connection with a verified email of at most 254 characters in lower case stores it on the member row (ADR-0085).
+- A WebSocket connection with a verified email of at most 254 characters in lower case updates the member row when it differs (ADR-0085, ADR-0099).
 - An API call never claims a canvas and never accepts an invite. Only a WebSocket connection does.
 - A role change or a removal closes the member's Yjs connections on that canvas at once. A role change keeps the member's event streams open (ADR-0084).
 - A re-invite with the member's current role answers 200, closes nothing, and writes no `role-changed` log line (ADR-0084).
