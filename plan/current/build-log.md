@@ -26,12 +26,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T14:47:58Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T14:49:51Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `113` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000062/baseline.txt (2026-12-12T14:49:50Z)
+- Track: light (undo answer in one hook) (2026-12-12T14:49:50Z)
+- Backlog: empty, nothing to pull in (2026-12-12T14:49:50Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000061 (2026-12-12T14:49:50Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: one undo answers the id of the sticky it restored, read from the popped stack item. [source: agent, ADR-0056] (2026-12-12T14:49:50Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: hook tests, then a browser check with an import that re-adds a deleted sticky. [source: agent] (2026-12-12T14:49:50Z)
+- P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.17. The product follows to 0.24.17. [source: p0-start-version-bump] (2026-12-12T14:49:50Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T14:49:51Z)
+- Design confirmed: agent (2026-12-12T14:49:51Z)
+- Run speed: standard (2026-12-12T14:49:51Z)
+- Complete: P0 (2026-12-12T14:49:51Z)
