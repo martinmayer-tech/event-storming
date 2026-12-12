@@ -1,7 +1,7 @@
 ---
 title: "ADR 0084: Close cause"
 summary: "A same-role re-invite closes nothing, and a role change closes Yjs connections but not event streams."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.7"
 ---
