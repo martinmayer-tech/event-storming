@@ -77,9 +77,9 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T00:41:53Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T00:52:07Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `614` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement,ravintio-test-writer,ravintio-implementer,ravintio-refactor |
 | Agents spawned | `0` |
@@ -104,3 +104,5 @@ Scope Lock complete. All four scenario paths captured.
 - RED: U4 (2026-12-12T00:47:35Z)
 - GREEN: U4 (2026-12-12T00:48:06Z)
 - Done: U4 (content, inline, none, 2026-12-12T00:48:06Z)
+- Tests run: full suite: 971 passed, 0 failed, 1 skipped in the clean clone (2026-12-12T00:52:07Z)
+- Complete: P2 (2026-12-12T00:52:07Z)
