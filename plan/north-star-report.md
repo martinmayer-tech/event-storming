@@ -4,12 +4,16 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-11T23:17:55Z
+**Achieved:** 2026-12-12T02:38:36Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.20.0. People sign in through Keycloak, and agents use scoped tokens, a REST API, an event stream, and an MCP server. The canvas syncs through Yjs, works offline, persists in PostgreSQL, and passes axe-core and keyboard checks. People near each other on the canvas chat in text and talk by voice over WebRTC. The fourth goal added an in-app tutorial of 23 steps. It teaches an eventstorming.com session from Big Picture to technology notes, then sharing, presence, history, proximity chat, and proximity voice. Each checked step completes only when the learner, or a collaborator, does the work on the real canvas.
+The product is a real-time EventStorming canvas for people and agents, at version 0.24.0. People sign in through Keycloak, and agents use scoped tokens, a REST API, an event stream, and an MCP server. The canvas syncs through Yjs, works offline, persists in PostgreSQL, and supports proximity chat and voice. An in-app tutorial of 23 steps teaches an eventstorming.com session and the collaboration features by doing each step on a real canvas. The fifth goal made the tutorial sturdier and voice deployable:
+- The voice step completes only when a second person hears the learner.
+- A reload keeps the actions of the current step.
+- The sync server keeps each person's progress, so it follows them to any browser.
+- A Compose override runs coturn with the deployment's own secret, TLS certificate, and public address.
 
 ## Shipped features
 
@@ -41,6 +45,10 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 24 | 0000027-tutorial-eventstorming | EventStorming session tutorial | [#27](https://github.com/martinmayer-tech/event-storming/pull/27) | 0.18.0 |
 | 25 | 0000028-tutorial-collaboration | Collaboration tutorial | [#28](https://github.com/martinmayer-tech/event-storming/pull/28) | 0.19.0 |
 | 26 | 0000029-tutorial-proximity | Proximity chat and voice tutorial | [#29](https://github.com/martinmayer-tech/event-storming/pull/29) | 0.20.0 |
+| 27 | 0000030-tutorial-voice-listener | Voice step with a listener | [#31](https://github.com/martinmayer-tech/event-storming/pull/31) | 0.21.0 |
+| 28 | 0000031-tutorial-reload-events | Tutorial actions survive a reload | [#32](https://github.com/martinmayer-tech/event-storming/pull/32) | 0.22.0 |
+| 29 | 0000032-tutorial-progress-sync | Tutorial progress across browsers | [#33](https://github.com/martinmayer-tech/event-storming/pull/33) | 0.23.0 |
+| 30 | 0000033-turn-production | Production voice relay | [#34](https://github.com/martinmayer-tech/event-storming/pull/34) | 0.24.0 |
 
 ## Decisions
 
@@ -87,16 +95,22 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0039](../docs/adr/0039-tutorial-session-steps.md) | Tutorial session steps and progress by step id | agent |
 | [ADR-0040](../docs/adr/0040-tutorial-activity-signals.md) | Tutorial activity signals for collaboration steps | agent |
 | [ADR-0041](../docs/adr/0041-tutorial-proximity-steps.md) | Tutorial proximity steps from chat and voice events | agent |
+| [ADR-0042](../docs/adr/0042-fifth-goal-roadmap-order.md) | Fifth goal roadmap order | agent |
+| [ADR-0043](../docs/adr/0043-voice-step-heard-from-link-stats.md) | Voice step completes when link stats show a listener | agent |
+| [ADR-0044](../docs/adr/0044-tutorial-progress-keeps-step-actions.md) | Tutorial progress keeps the actions of the current step | agent |
+| [ADR-0045](../docs/adr/0045-tutorial-progress-on-sync-server.md) | Tutorial progress on the sync server | agent |
+| [ADR-0046](../docs/adr/0046-production-coturn-override.md) | Production coturn through a Compose override | agent |
 
 ## Stops
 
 | Feature id | Stop | Resolution |
 |-----------|------|-----------|
 | 0000021-branch-reset-push | North-star conflict: the PR changed the pack, so CI ran the pack suite, and 5 inherited pack tests failed against ADR-0005 | The human chose to fix the 5 pack tests in this project and added WebRTC to the stack |
+| 0000033-turn-production | GitHub access dropped during the CI wait for PR #34 | The human reconnected GitHub, and the merge went ahead |
 
 ## Open items
 
-None. `plan/backlog/` holds no open entry, and the roadmap dropped no row.
-
-- Tutorial events live in page memory, so a reload clears the events of the current step. The learner repeats the action (ADR-0040).
-- coturn in Compose uses the local default secret `TURN_SECRET`. A shared deployment needs its own secret, TLS, and a public address.
+- 0000034 (backlog, open): an `agent-mcp` start test measured 2,023 ms against its 2,000 ms limit once in CI.
+- The tutorial progress route sets no per-person rate limit. One row per person and canvas and a 256 KiB cap bound it (ADR-0045).
+- The operator issues and renews the coturn certificate outside the app (ADR-0046).
+- The coturn image logs an empty "Unknown argument" error at start, with or without the override. coturn runs all the same.
