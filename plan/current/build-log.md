@@ -112,14 +112,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T15:37:39Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:40:37Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `178` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: 1 subagent, 2 cycles, 5 edits, prose-check exit 0 (2026-12-12T15:40:37Z)
 - Self-correction: the first probe runs at some distances printed nothing, because the drag skipped the scroll step. The probe gained it. (2026-12-12T15:40:37Z)
+- Complete: P3 (2026-12-12T15:40:37Z)
