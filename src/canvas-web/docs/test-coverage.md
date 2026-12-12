@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.28"
+version: "0.24.29"
 ---
 # Test Coverage - Canvas Web
 
@@ -33,7 +33,7 @@ version: "0.24.28"
 | `src/canvas-web/test/sticky-styles.test.ts` | 7 |
 | `src/canvas-web/test/sync-link.test.ts` | 4 |
 | `src/canvas-web/test/technology-note.test.tsx` | 6 |
-| `src/canvas-web/test/viewport.test.ts` | 12 |
+| `src/canvas-web/test/viewport.test.ts` | 14 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
 | `src/canvas-web/test/chat-panel.test.tsx` | 19 |
 | `src/canvas-web/test/rest-token.test.ts` | 6 |
@@ -43,7 +43,7 @@ version: "0.24.28"
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 377 |
+| Total | 379 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -53,7 +53,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 373 |
+| Unit | 375 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -95,7 +95,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-004 message reset | unit | A new attempt clears the previous message |
 | REQ-004 size cap | unit | A file over 15 MiB fails without a read (ADR-0063) |
 | REQ-003 keyboard | unit | The buttons work from the keyboard |
-| Viewport, culling, and zoom | unit | The 20 cases in `viewport.test.ts`, `scene-culling.test.ts`, and `zoom-controls.test.tsx`, plus the disabled zoom buttons on the canvas page (row 3) |
+| Viewport, culling, and zoom | unit | The 22 cases in `viewport.test.ts`, `scene-culling.test.ts`, and `zoom-controls.test.tsx`, plus the disabled zoom buttons on the canvas page (row 3) |
 | REQ-001 AC-1 (0000005) | unit | A visitor with no session, or with an expired token, goes to the identity provider. The callback returns to the canvas. |
 | REQ-001 return path | unit | `safeReturnPath` refuses a path that leaves the site |
 | REQ-001 failed callback | unit | A failed callback throws `SignInError` |
@@ -192,6 +192,8 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000077) | unit | `test/history-panel.test.tsx`: after a merge during an outage, the catch-up shows the server text of the known entry. Rows follow id order when a newer id holds an earlier time (ADR-0093). |
 | REQ-001 (0000079) | unit | `test/history-panel.test.tsx`: with 3 rows shown, 60 entries in an outage make the catch-up read 2 pages and show all 63. After 250, it shows the newest 200, and **Load older** reads the rest. An empty panel reads one page and offers **Load older** (ADR-0095). |
 | REQ-001 (0000080) | unit | `test/chat-panel.test.tsx`: after a restart whose run passes the shown `seq`, the catch-up shows only the new run. Within one run, it adds the missed messages with one request and no `after` (ADR-0096). |
+| REQ-001 AC-1 (0000085) | unit | `test/viewport.test.ts`: at minimum zoom with the pan at either limit, the view centre is a valid chat point. Past +1e10 it clamps to the limit (ADR-0101). |
+| REQ-001 AC-2 (0000085) | unit | `test/viewport.test.ts`: within the limit, the view centre equals the canvas point at the screen centre (ADR-0101). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |

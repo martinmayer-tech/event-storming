@@ -2,7 +2,7 @@
 title: "Interface Contract: Canvas Web"
 summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
-version: "0.24.28"
+version: "0.24.29"
 ---
 # Interface Contract - Canvas Web
 
@@ -317,6 +317,7 @@ The **Chat** button opens the chat panel (ADR-0035).
 - The panel notes that everyone on the canvas can read chat.
 - It lists the messages within 1,000 canvas units of the view centre, oldest first, in a log region.
 - Enter sends the message from the view centre. Shift+Enter adds a line.
+- The view centre clamps each coordinate to 1e10, so a far pan at minimum zoom still sends a valid point (ADR-0101).
 - Under the field, a counter shows "N characters left" of 500 code points, counted after a trim (ADR-0053).
 - Past 500, the counter shows "N characters over", and the field sets `aria-invalid`.
 - The field's `aria-describedby` names the note, the counter, and any error.
@@ -376,7 +377,7 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `NOTE_MARKER_LABEL`, `noteMarkerRect(style)` | `src/StickyScene.tsx` | `"T"`, and the 16 px square of the tag in the node's own pixels, in the top-right corner of the label area |
 | `CanvasJsonControls` | `src/CanvasJsonControls.tsx` | Props `doc`, `canvasId`, and optional `readOnly`. Renders the "Canvas file" group, runs export and import, and shows the status or alert. With `readOnly` it offers export only. |
 | `ZoomControls` | `src/ZoomControls.tsx` | Props `scale`, `ready`, `onZoomIn`, `onZoomOut`, and `onReset`. Renders the "Zoom" group and the "Zoom level" output. Buttons stay disabled while `ready` is false. |
-| `viewport` functions | `src/viewport.ts` | `screenToWorld`, `worldToScreen`, `panBy`, `zoomAt`, `visibleRect`, and `centreOn(view, point, width, height)`, which keeps the scale. Constants `MIN_SCALE` (0.1), `MAX_SCALE` (4), and `DEFAULT_VIEWPORT`. No PixiJS or DOM dependency. |
+| `viewport` functions | `src/viewport.ts` | `screenToWorld`, `worldToScreen`, `panBy`, `zoomAt`, `visibleRect`, and `centreOn(view, point, width, height)`, which keeps the scale. `viewCentre(view, width, height)` clamps each coordinate to the chat limit, 1e10 (ADR-0101). Constants `MIN_SCALE` (0.1), `MAX_SCALE` (4), and `DEFAULT_VIEWPORT`. No PixiJS or DOM dependency. |
 | `isVisible`, `labelsVisible`, `CULL_MARGIN`, `LABEL_MIN_SCALE` | `src/sceneCulling.ts` | `isVisible(rect, bounds, scale)` tests overlap with a margin of 100 screen pixels. `labelsVisible(scale)` is true at or above 0.5. No PixiJS dependency. |
 | `StickyEditForm` | `src/StickyEditForm.tsx` | Props `sticky`, `phaseKinds`, `onSave(patch)`, and `onCancel()`. Renders the "Edit sticky" form. `patch` is a `StickyPatch` that holds only the changed fields. |
 | `KindSelect` | `src/KindSelect.tsx` | Props `id`, `value`, `kinds`, and `onChange(kind)`. A `select` of the given kind names in legend order. The palette and the edit form use it. |
