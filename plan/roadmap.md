@@ -82,7 +82,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 68 | 0000071-offline-diff-sync | Offline diff sync | Offline edits of any canvas size reach the server on reconnect, so the page never loops on a 1009 close. | shipped | [#73](https://github.com/martinmayer-tech/event-storming/pull/73) |
 | 69 | 0000072-history-delete-merge | History delete merge | An edit after a delete gets its own history entry, so the delete entry keeps its text and time. | shipped | [#74](https://github.com/martinmayer-tech/event-storming/pull/74) |
 | 70 | 0000073-share-panel-refresh | Share panel refresh | The Share panel reloads its lists after a refused change, so a stale invite or token never stays listed. | shipped | [#75](https://github.com/martinmayer-tech/event-storming/pull/75) |
-| 71 | 0000074-mcp-chat-cursor | MCP chat cursor | The MCP `read_chat` tool takes its own numeric cursor as `after`. | active | - |
+| 71 | 0000074-mcp-chat-cursor | MCP chat cursor | The MCP `read_chat` tool takes its own numeric cursor as `after`. | shipped | [#76](https://github.com/martinmayer-tech/event-storming/pull/76) |
 
 ## Change log
 
@@ -266,3 +266,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T18:14:27Z: 0000073-share-panel-refresh set to active (first planned row).
 - 2026-12-12T18:29:06Z: 0000073-share-panel-refresh set to shipped (PR 75 squashed into main).
 - 2026-12-12T18:29:11Z: 0000074-mcp-chat-cursor set to active (first planned row).
+- 2026-12-12T18:43:13Z: 0000074-mcp-chat-cursor set to shipped (PR 76 squashed into main).
