@@ -164,7 +164,8 @@ export interface ConnectionContext {
 
 const MAX_CANVAS_ID_LENGTH = 64;
 const CANVAS_ID_PATTERN = new RegExp(`^[a-z0-9-]{1,${MAX_CANVAS_ID_LENGTH}}$`);
-const MAX_MESSAGE_BYTES = 1024 * 1024;
+/** A provider sends all its offline changes as one message on reconnect, so the cap leaves room for them (ADR-0087). */
+const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 /** WebSocket close code for a connection the server ends on purpose. */
 const CLOSE_CODE = 4401;
 
