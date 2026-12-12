@@ -75,7 +75,7 @@ Read from `origin/main` at `6254806`.
 | `src/canvas-web/src/shareApi.ts` | b395882 | U1 |
 | `src/canvas-web/src/voiceApi.ts` | b6fa8f4 | U1 |
 | `src/canvas-web/src/tutorialProgressApi.ts` | 25acfe4 | U1 |
-| `src/canvas-web/src/auth.ts` | 25acfe4 | U1 |
+| `src/canvas-web/src/auth.ts` | a2acf4a | U1 |
 | `src/canvas-web/test/chat-panel.test.tsx` | ac70afd | U1 |
 | `src/canvas-web/test/rest-token.test.ts` | new | U1 |
 | `src/canvas-web/component.yml` | 6254806 | U2 |
