@@ -1,7 +1,7 @@
 ---
 title: "ADR 0100: Lone surrogate storage"
 summary: "Tutorial progress and agent token names refuse a lone surrogate, as progress refuses U+0000."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.14"
 ---
