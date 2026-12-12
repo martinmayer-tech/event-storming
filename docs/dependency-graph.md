@@ -53,7 +53,7 @@ flowchart LR
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio. The SDK loads after the config check (ADR-0048) |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio with the MCP SDK client |
 
-No component depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph holds no cycles. Dev-only edges reach no runtime bundle.
+Nothing depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph holds no cycles. Dev-only edges and doc reads (ADR-0075) skip bundles.
 
 ## External packages
 
