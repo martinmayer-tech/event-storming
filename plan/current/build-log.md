@@ -26,12 +26,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T15:03:19Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:04:12Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `53` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000063/baseline.txt (2026-12-12T15:04:12Z)
+- Track: light (two client length checks) (2026-12-12T15:04:12Z)
+- Backlog: empty, nothing to pull in (2026-12-12T15:04:12Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000062 (2026-12-12T15:04:12Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: each client counts the same code points after a trim as the server. [source: agent, ADR-0053] (2026-12-12T15:04:12Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: tool and form tests, then an MCP call and a browser check against a live server. [source: agent] (2026-12-12T15:04:12Z)
+- P0 exchange (version): Q: version bump? / A: patch, agent-mcp 0.16.4 and canvas-web 0.24.18. The product follows to 0.24.18. [source: p0-start-version-bump] (2026-12-12T15:04:12Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T15:04:12Z)
+- Design confirmed: agent (2026-12-12T15:04:12Z)
+- Run speed: standard (2026-12-12T15:04:12Z)
+- Complete: P0 (2026-12-12T15:04:12Z)
