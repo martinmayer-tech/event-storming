@@ -8,7 +8,7 @@ summary: "What the agent ran to verify each acceptance criterion, and what it ob
 
 - A scratch tsx probe rendered the real `HistoryPanel` in jsdom with a fake history route and link status.
 - The route held entry 5, "Order". A push then added entry 6, "Order pl".
-- During a simulated outage, the route merged later edits into entry 6, as the server does within 5 s (ADR-0028).
+- During a simulated outage, the route merged later edits into entry 6, as the server does within 5 s (ADR-0023).
 
 ## Run
 

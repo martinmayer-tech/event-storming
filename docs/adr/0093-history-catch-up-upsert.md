@@ -13,7 +13,7 @@ version: "0.24.26"
 
 ## Context
 
-After a reconnect, the History panel reads the newest page (ADR-0070). It added only the ids it lacked and sorted by time. The server merges an actor's edits of one sticky within 5 s into one entry id, and changes its excerpt and time (ADR-0028). An entry merged during an outage kept its old text in the panel.
+After a reconnect, the History panel reads the newest page (ADR-0070). It added only the ids it lacked and sorted by time. The server merges an actor's edits of one sticky within 5 s into one entry id, and changes its excerpt and time (ADR-0023). An entry merged during an outage kept its old text in the panel.
 
 ## Decision
 
@@ -37,4 +37,4 @@ After a reconnect, the History panel reads the newest page (ADR-0070). It added 
 ## Related ADRs
 
 - ADR-0070 - related-to
-- ADR-0028 - related-to
+- ADR-0023 - related-to
