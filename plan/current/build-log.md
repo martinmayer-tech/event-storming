@@ -81,3 +81,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T09:38:11Z)
 - Done: U1 (code, inline, none, 2026-12-12T09:38:11Z)
 - Tests run: REQ-001: src/canvas-web/test/link-state.test.ts, canvas-page.test.tsx, and auth.test.tsx, 53 passed (2026-12-12T09:38:11Z)
+- RED: U2 (2026-12-12T09:38:12Z)
+- GREEN: U2 (2026-12-12T09:38:39Z)
+- Done: U2 (code, inline, none, 2026-12-12T09:38:39Z)
+- Tests run: REQ-002: src/canvas-web/test/auth.test.tsx, link-state.test.ts, and canvas-page.test.tsx, 59 passed (2026-12-12T09:38:39Z)

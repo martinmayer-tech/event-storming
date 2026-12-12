@@ -59,6 +59,15 @@ export class RenewalError extends Error {
   }
 }
 
+/** OAuth error codes that mean the sign-in session has ended, so a later renewal cannot pass. */
+const SESSION_END_CODES = new Set(["invalid_grant", "login_required", "interaction_required", "consent_required"]);
+
+/** Tells whether a renewal failure carries a session-ending OAuth code, as an `oidc-client-ts` ErrorResponse does. */
+export function endsSession(error: unknown): boolean {
+  const code = typeof error === "object" && error !== null ? (error as { error?: unknown }).error : undefined;
+  return typeof code === "string" && SESSION_END_CODES.has(code);
+}
+
 export class SignInError extends Error {
   constructor() {
     super("Sign-in failed");
@@ -109,8 +118,8 @@ function sessionFor(
     });
     try {
       current = await renewal;
-    } catch {
-      throw new RenewalError(!isOnline());
+    } catch (error) {
+      throw new RenewalError(!isOnline(), endsSession(error));
     }
     return current.accessToken;
   }
