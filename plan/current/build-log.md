@@ -89,3 +89,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-12T10:21:18Z)
 - Done: U2 (content, inline, none, 2026-12-12T10:21:18Z)
 - Tests run: REQ-001: the guard reads all five coverage docs, 6 passed (2026-12-12T10:21:18Z)
+- RED: U3 (2026-12-12T10:21:21Z)
+- GREEN: U3 (2026-12-12T10:21:59Z)
+- Done: U3 (content, inline, none, 2026-12-12T10:21:59Z)
+- Self-correction: the overview and graph edits ran over their word limits. Trimmed to fit. (2026-12-12T10:21:59Z)
