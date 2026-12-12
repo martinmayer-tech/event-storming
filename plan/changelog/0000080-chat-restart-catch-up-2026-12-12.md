@@ -2,7 +2,7 @@
 
 **Feature:** Chat restart catch-up
 **Version:** 0.24.35 (canvas-web 0.24.28)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#82](https://github.com/martinmayer-tech/event-storming/pull/82). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
