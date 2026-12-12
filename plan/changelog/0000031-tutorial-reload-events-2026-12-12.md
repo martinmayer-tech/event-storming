@@ -2,7 +2,7 @@
 
 **Feature:** Tutorial actions survive a reload
 **Version:** 0.22.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#32](https://github.com/martinmayer-tech/event-storming/pull/32). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

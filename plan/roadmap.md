@@ -39,7 +39,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 25 | 0000028-tutorial-collaboration | Collaboration tutorial | The tutorial teaches sharing a canvas, the presence list, and the edit history by doing each step. | shipped | [#28](https://github.com/martinmayer-tech/event-storming/pull/28) |
 | 26 | 0000029-tutorial-proximity | Proximity chat and voice tutorial | The tutorial teaches proximity text chat and proximity voice by doing each step. | shipped | [#29](https://github.com/martinmayer-tech/event-storming/pull/29) |
 | 27 | 0000030-tutorial-voice-listener | Voice step with a listener | The voice step completes only when a second person hears the learner, so the tutorial proves proximity voice works. | shipped | [#31](https://github.com/martinmayer-tech/event-storming/pull/31) |
-| 28 | 0000031-tutorial-reload-events | Tutorial actions survive a reload | The actions done in the current step stay with the saved progress, so a reload never asks the learner to repeat them. | active | - |
+| 28 | 0000031-tutorial-reload-events | Tutorial actions survive a reload | The actions done in the current step stay with the saved progress, so a reload never asks the learner to repeat them. | shipped | [#32](https://github.com/martinmayer-tech/event-storming/pull/32) |
 | 29 | 0000032-tutorial-progress-sync | Tutorial progress across browsers | The sync server keeps each person's tutorial progress per canvas, so it follows them to any browser. | planned | - |
 | 30 | 0000033-turn-production | Production voice relay | coturn takes its secret, TLS certificate, and public address from deployment settings, so a shared deployment runs voice safely. | planned | - |
 
@@ -110,3 +110,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T00:36:29Z: 0000030-tutorial-voice-listener set to active (first planned row).
 - 2026-12-12T01:14:43Z: 0000030-tutorial-voice-listener set to shipped (PR 31 squashed into main).
 - 2026-12-12T01:15:05Z: 0000031-tutorial-reload-events set to active (first planned row).
+- 2026-12-12T01:37:07Z: 0000031-tutorial-reload-events set to shipped (PR 32 squashed into main).
