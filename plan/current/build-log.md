@@ -82,3 +82,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T05:27:32Z)
 - Done: U1 (code, inline, none, 2026-12-12T05:27:32Z)
 - Tests run: REQ-001: edit-move-delete, canvas-page, delete-undo, keyboard-move, and panel-focus tests, 46 passed (2026-12-12T05:27:32Z)
+- Rework: REQ-001 (U1): typecheck refused an index read that may be undefined in CanvasPage.tsx and the new tests (2026-12-12T05:28:37Z)

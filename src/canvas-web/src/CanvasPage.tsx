@@ -312,8 +312,9 @@ export function CanvasPage({
     if (editingId === null || stickies.some((sticky) => sticky.id === editingId)) return;
     setEditingId(null);
     const index = before.findIndex((sticky) => sticky.id === editingId);
-    if (index === -1) return;
-    setLiveMessage(`Another person deleted ${stickyLabel(before[index])}`);
+    const gone = before[index];
+    if (!gone) return;
+    setLiveMessage(`Another person deleted ${stickyLabel(gone)}`);
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
     const next = before

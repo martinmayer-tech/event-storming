@@ -302,7 +302,7 @@ describe("0000043 REQ-001 edit focus after a remote delete (ADR-0059)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
     field("Text").focus();
 
-    deleteFromOtherClient(session, added[0].id);
+    deleteFromOtherClient(session, added[0]!.id);
 
     expect(screen.queryByRole("form", { name: "Edit sticky" })).toBeNull();
     expect(document.activeElement).toBe(
@@ -316,7 +316,7 @@ describe("0000043 REQ-001 edit focus after a remote delete (ADR-0059)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
     field("Text").focus();
 
-    deleteFromOtherClient(session, added[0].id);
+    deleteFromOtherClient(session, added[0]!.id);
 
     expect(document.activeElement).toBe(screen.getByLabelText("Sticky text"));
     expect(liveRegion()).toBe("Another person deleted Domain event: Order placed");
@@ -331,7 +331,7 @@ describe("0000043 REQ-001 edit focus after a remote delete (ADR-0059)", () => {
     const kindSelect = screen.getByLabelText("Sticky kind");
     kindSelect.focus();
 
-    deleteFromOtherClient(session, added[0].id);
+    deleteFromOtherClient(session, added[0]!.id);
 
     expect(document.activeElement).toBe(kindSelect);
     expect(liveRegion()).toBe("Another person deleted Domain event: Order placed");
