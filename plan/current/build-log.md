@@ -110,14 +110,16 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T01:24:40Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T01:31:24Z` |
+| Wall clock | `6` |
+| Wall clock (s) | `404` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: 1 cycle, subagent at the primary tier over 10 changed docs. 7 edits in ADR-0044, the canvas-web interface and data contracts, and both coverage docs. prose-check exit 0, docs-check exit 0. (2026-12-12T01:30:55Z)
 - Checks: lint, typecheck, build, and audit pass. Archetype gates: none installed. Clean clone: 977 passed, 1 skipped, 0 failed, no new failures. Playwright: 39 passed. Self-correction cycles: 0. (2026-12-12T01:30:55Z)
+- Accepted: 6 of 6 criteria verified or covered, no open critical or high finding (2026-12-12T01:31:24Z)
+- Complete: P3 (2026-12-12T01:31:24Z)
