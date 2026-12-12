@@ -31,7 +31,7 @@ An import before ADR-0077 could store one sticky id in two cases. The Yjs schema
 ## Consequences
 
 - Every export imports again.
-- The later twin stays in the canvas but leaves the file, as it stays out of REST and MCP.
+- The later twin stays in the canvas but not in the file. REST and MCP do not reach it either.
 - board-model moves to 0.16.4.
 
 ## Related ADRs
