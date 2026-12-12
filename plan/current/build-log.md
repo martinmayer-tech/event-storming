@@ -108,3 +108,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Playwright: 40 passed. Archetype gates: none installed. (2026-12-12T06:23:05Z)
 - Deviation: the P3 block opened after the P3 reports, because the agent missed the open step. (2026-12-12T06:23:05Z)
 - Complete: P3 (2026-12-12T06:23:05Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T06:23:05Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
