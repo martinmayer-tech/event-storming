@@ -89,5 +89,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 1059 passed, 0 failed, 1 skipped (2026-12-12T06:20:36Z)
 - Lint: ok. Typecheck: ok. (2026-12-12T06:20:36Z)
 - Complete: P2 (2026-12-12T06:20:36Z)
-- Docs edit pass: 7 docs, 1 cycle, 2 edits, prose-check exit 0. (2026-12-12T06:22:50Z)
-- Playwright: 40 passed. Archetype gates: none installed. (2026-12-12T06:22:50Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T06:23:04Z` |
+| End | `2026-12-12T06:23:05Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Docs edit pass: 7 docs, 1 cycle, 2 edits, prose-check exit 0. (2026-12-12T06:23:04Z)
+- Playwright: 40 passed. Archetype gates: none installed. (2026-12-12T06:23:05Z)
+- Deviation: the P3 block opened after the P3 reports, because the agent missed the open step. (2026-12-12T06:23:05Z)
+- Complete: P3 (2026-12-12T06:23:05Z)
