@@ -13,12 +13,12 @@ version: "0.24.24"
 
 ## Context
 
-The Edit form X and Y inputs set `min` and `max` (ADR-0080) but no `step`. The browser then accepts only whole steps from `min`. A drag at any zoom but 100% commits a fractional position, and agents can set one too. The browser blocked **Save** for such a sticky, so the text edit went nowhere.
+The Edit form X and Y inputs set `min` and `max` (ADR-0080) but no `step`. The browser then accepts only whole steps from `min`. A drag at a zoom other than 100% can commit a fractional position, and agents can set one too. The browser then blocks **Save** for such a sticky, so a text edit cannot save.
 
 ## Decision
 
 - Both inputs set `step="any"`.
-- `parseCoordinate` stays the only value check.
+- The inputs keep `min` and `max`, and `parseCoordinate` still checks each value.
 
 ## Alternatives Considered
 

@@ -186,7 +186,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000056) | unit | `test/canvas-json-controls.test.tsx`: an empty live region waits in the Canvas file group before any import. An import adds the result line inside that region (ADR-0072). |
 | REQ-001 and REQ-002 (0000057) | unit | `test/link-state.test.ts`: a renewal failure that does not end the session keeps the canvas and reads "Offline". Retries follow after 1 s, then 2 s, up to 30 s apart. `destroy` stops them. A refused renewal asks for a reload. `test/auth.test.tsx`: four OAuth codes end the session. A network error and `temporarily_unavailable` do not (ADR-0073). |
 | REQ-001 (0000073) | unit | `test/share-panel.test.tsx`: a refused **Withdraw** reloads the access list and lists the new member. A refused **Revoke** reloads the token list. Both show the refusal (ADR-0089). |
-| REQ-001 (0000075) | unit | `test/edit-move-delete.test.tsx`: a sticky at x 123.5 passes the form checks with no step mismatch. A text edit then saves at the fractional position (ADR-0091). |
+| REQ-001 (0000075) | unit | `test/edit-move-delete.test.tsx`: a sticky at x 123.5 passes the form checks with no step mismatch. A text edit then saves with a new fractional X (ADR-0091). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |
