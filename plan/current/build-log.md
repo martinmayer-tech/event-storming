@@ -38,3 +38,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: first clean-clone run failed with `vitest: not found` (no install). Restarted with `pnpm install --frozen-lockfile` and a local PostgreSQL 16, output in the scratchpad as baseline-0000030.txt (2026-12-12T00:38:39Z)
 - Backlog: empty, nothing to pick up (2026-12-12T00:38:39Z)
 - Adoption mode: standard-iterative, signal `plan/_archive/` holds 0000001 to 0000029 (2026-12-12T00:38:39Z)
+- P0 exchange (signal): Q: how does the learner's browser know a second person hears it? / A: from WebRTC stats. A receiver sends RTCP receiver reports for the audio it gets. The sender then holds an audio `remote-inbound-rtp` record. A Chromium spike with fake media showed the record about 3 s after `connected`. [source: agent, spike] (2026-12-12T00:39:21Z)
+- P0 exchange (options): Q: stats, a listener acknowledgement signal, or a connected link? / A: stats. A connected link proves no audio arrived. An acknowledgement needs a new signal shape that any peer can forge. Stats need no protocol or server change. [source: agent, ADR-0036] (2026-12-12T00:39:21Z)
+- P0 exchange (muted): Q: does a muted learner count as heard? / A: no. A muted track still sends silence, so the check also needs the learner unmuted. [source: agent] (2026-12-12T00:39:21Z)
+- P0 exchange (state): Q: event or current state? / A: current state. Events slice from the step start, so a listener found before the step would be lost. `TutorialActivity` gains `heard` beside `people`, which is already current state. The `voice-joined` event and `onVoiceJoined` go, because nothing else reads them. [source: ADR-0040, agent] (2026-12-12T00:39:21Z)
+- P0 exchange (alone): Q: can a lone learner finish? / A: yes, with **Skip step**, which every checked step keeps. The step text asks the learner to bring a second person near. [source: 0000029 design, agent] (2026-12-12T00:39:21Z)
+- P0 exchange (size): Q: does the row fit one release? / A: yes. canvas-web M 2, e2e S 1, docs S 1. 4 of 14 points. [source: agent] (2026-12-12T00:39:21Z)
+- P0 exchange (version): Q: version bump? / A: minor, 0.21.0. The step check changes and no API or stored format changes. [source: p0-start-version-bump] (2026-12-12T00:39:21Z)
+- Scope Lock (happy path): two people join voice within 1,000 units with the learner unmuted. The voice step shows "Step complete" once the other browser reports the audio. [source: agent]
+- Scope Lock (first-run path): a learner alone in voice sees "Not done yet" and the hint to bring a second person near. **Skip step** stays. [source: agent]
+- Scope Lock (error path): a blocked microphone, a failed stats call, or a muted learner leaves the step incomplete with no error. The voice panel keeps its own error text. [source: agent]
+- Scope Lock (cross-session continuity): a reload restores the step from saved progress. The learner joins voice again, because the heard state lives in page memory only. Row 0000031 covers stored actions. [source: agent]
+Scope Lock complete. All four scenario paths captured.
