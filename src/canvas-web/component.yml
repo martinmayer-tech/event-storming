@@ -14,7 +14,7 @@ responsibilities:
   - "Cull stickies outside the view and hide text labels below 50% zoom"
   - "Add, edit, move, and delete stickies through board-model"
   - "Show the link state Connected, Reconnecting, Offline, or Not syncing after a stop (ADR-0066), with the count of unsynced changes. Drop the edit controls on a stopped page (ADR-0068)."
-  - "Renew the access token before each connect, and reconnect within 5 s of a lost link (ADR-0016). Retry a renewal the provider did not refuse, from 1 s up to 30 s apart (ADR-0073)."
+  - "Renew the access token before each connect, and reconnect within 5 s of a lost link (ADR-0016). While online, retry a renewal the provider did not refuse, from 1 s up to 30 s apart (ADR-0073)."
   - "Keep a local copy of each canvas in IndexedDB, and clear it on sign-out and on a forbidden refusal (ADR-0017)"
   - "Expose the zoom buttons and the zoom level readout"
   - "Export the canvas to a JSON file and import stickies from any file that export writes, through board-model (ADR-0063). Announce each successful import through a live region (ADR-0072)."

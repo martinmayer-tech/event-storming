@@ -1,6 +1,6 @@
 ---
 title: "ADR 0073: Silent renewal retry"
-summary: "A renewal that fails for a network reason keeps the canvas and retries with a backoff. Only a refused renewal asks for a reload."
+summary: "A renewal that the provider does not refuse keeps the canvas and retries with a backoff. Only a refused renewal asks for a reload."
 status: "proposed"
 component: "canvas-web"
 version: "0.24.12"
@@ -27,7 +27,7 @@ ADR-0016 kept the canvas through a renewal that failed offline. Any other failed
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Retry a fixed number of times, then stop | Bounded | A longer outage still ends the canvas | The provider's session decides, not a count |
-| Treat every failure as offline and wait for the `online` event | No timer | The browser never fires `online` while it stays online | The canvas would wait for good |
+| Treat every failure as offline and wait for the `online` event | No timer | The browser never fires `online` while it stays online | The canvas would never try again |
 
 ## Consequences
 

@@ -356,7 +356,7 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `UserMenu` | `src/UserMenu.tsx` | Prop `session` (`AuthSession`). Renders the "Account" menu. |
 | `SharePanel` | `src/SharePanel.tsx` | Prop `api` (`ShareApi`) and optional `onInvite()`, called with no email after an accepted invite (ADR-0040). Renders the "Sharing" section. |
 | `startAuth(client, location, replacePath, now?, isOnline?)` | `src/auth.ts` | Resolves an `AuthSession` (`username`, `getAccessToken(options?)`, `currentAccessToken()`, `signOut()`), or null when the page leaves for the identity provider. Throws `SignInError` when the callback fails. |
-| `RenewalError`, `TokenOptions`, `RENEWAL_MARGIN_MS` | `src/auth.ts` | A failed renewal with its `offline` and `ended` flags, the `forceRenewal` option, and the 30,000 ms margin. `endsSession(error)` reads the OAuth code. |
+| `RenewalError`, `endsSession(error)`, `TokenOptions`, `RENEWAL_MARGIN_MS` | `src/auth.ts` | A failed renewal with its `offline` and `ended` flags, the session-ending code check, the `forceRenewal` option, and the 30,000 ms margin |
 | `safeReturnPath(value)`, `displayName(username)`, `CALLBACK_PATH` | `src/auth.ts` | The return path check, the 64-character name cut, and `/auth/callback` |
 | `IdentityClient`, `AuthUser`, `AuthSession` | `src/auth.ts` | The seam between `startAuth` and `oidc-client-ts`. `IdentityClient.renew()` fetches a fresh token. Tests stub `IdentityClient`. |
 | `createOidcClient(config)` | `src/oidcClient.ts` | Config `authority`, `clientId`, and `origin`. Returns an `IdentityClient` on a `UserManager`. |
