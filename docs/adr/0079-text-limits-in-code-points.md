@@ -13,7 +13,7 @@ version: "0.16.4"
 
 ## Context
 
-The server counts a chat text in code points after a trim (ADR-0053). It counts an agent name in code points. The MCP `send_chat` tool used zod `.max(500)`, and the **Agent name** field used `maxLength={64}`. Both count UTF-16 units on the raw text. So they refused emoji text that the server accepts.
+The server counts a chat text in code points after a trim (ADR-0053). It counts an agent name in code points. The MCP `send_chat` tool used zod `.max(500)` on the raw text. So it refused 500 characters with spaces around them. Zod 4.6 already counts code points. The **Agent name** field used `maxLength={64}`, which counts UTF-16 units. So it stopped a name at 32 emoji.
 
 ## Decision
 

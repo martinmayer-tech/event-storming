@@ -1,7 +1,7 @@
 # Design - 0000063-text-length-code-points
 
 ## Feature
-- Problem: the MCP chat tool and the agent name field count UTF-16 units, so they refuse text the server accepts.
+- Problem: the MCP chat tool counts untrimmed text, and the agent name field counts UTF-16 units. Both refuse text the server accepts.
 - Adoption mode: standard-iterative (signal: archives of 0000001 to 0000062)
 - Feature ID: 0000063-text-length-code-points
 - Discovery: see `plan/current/discovery.md`

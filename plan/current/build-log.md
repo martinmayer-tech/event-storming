@@ -93,3 +93,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs check: ship ok after the overview, registry, and graph gained ADR-0079 (2026-12-12T15:07:10Z)
 - Tests run: full suite: 1114 passed, 0 failed, 1 skipped (2026-12-12T15:10:37Z)
 - Complete: P2 (2026-12-12T15:10:37Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T15:10:38Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Deviation: the P3 probe showed zod 4.6 counts code points, so emoji chat text already passed. The MCP defect was the untrimmed count. Discovery, design, ADR-0079, and REQ-001 now say so. (2026-12-12T15:13:40Z)

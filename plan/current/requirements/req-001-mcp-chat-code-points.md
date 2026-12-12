@@ -21,7 +21,7 @@ As an agent, I can send any chat text the server accepts, emoji included.
 
 ## Acceptance Criteria
 - [ ] AC-1: Emoji text passes
-  - Given a text of 300 emoji, which is 600 UTF-16 units
+  - Given a text of 300 emoji, which is 600 UTF-16 units. Zod 4.6 passed it before this run too.
   - When an agent calls `send_chat`
   - Then the tool posts the text, and the server stores it
 - [ ] AC-2: Over-limit text fails in the tool
