@@ -15,7 +15,7 @@ version: "0.24.11"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-001 | technical | An empty status line adds space to the toolbar | low | low | The style sets `margin: 0`, so an empty paragraph has no height. | open |
+| R-001 | technical | An empty live region adds space to the toolbar | low | low | An empty `div` with no padding has no height. | open |
 
 ## Assumptions
 

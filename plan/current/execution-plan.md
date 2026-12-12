@@ -16,7 +16,7 @@
 
 | File | Requirement |
 |------|------------|
-| [req-001-import-status-in-tree.md](requirements/req-001-import-status-in-tree.md) | The import status line stays in the accessibility tree |
+| [req-001-import-status-in-tree.md](requirements/req-001-import-status-in-tree.md) | A live region holds each import result |
 
 ## Non-Functional Requirements
 
@@ -45,8 +45,8 @@ No data change.
 ```mermaid
 flowchart LR
   File[Chosen file] --> Import[handleFile]
-  Import -->|text| Status[Status line in the tree]
-  Status --> Reader[Screen reader]
+  Import -->|adds the result line| Live[Live region in the tree]
+  Live --> Reader[Screen reader]
 ```
 
 ## Test impact
@@ -83,7 +83,7 @@ Each test goes RED before its code goes GREEN.
 
 ### U1 - Status line in the tree (canvas-web, REQ-001)
 
-- A control test for the empty line and the same element after an import, then the attribute change.
+- Control tests for the empty live region and the result line inside it, then the region.
 
 ### U2 - Living docs
 

@@ -1,6 +1,6 @@
 ---
 title: "Requirement: REQ-001 - Import status in the accessibility tree"
-summary: "The import status line stays in the accessibility tree from the first render, so screen readers announce each result."
+summary: "A live region waits in the Canvas file group from the first render, so screen readers announce each import result."
 status: "active"
 version: "0.24.11"
 ---
@@ -16,18 +16,18 @@ As a screen reader user, I hear the result of each import, so I know what the im
 
 ## Functional Requirements
 - Component: canvas-web.
-- `CanvasJsonControls` renders the role `status` line with no `hidden` attribute (ADR-0072).
-- Before any import the line holds no text. An import result changes only its text.
+- `CanvasJsonControls` renders an empty `aria-live="polite"` region from the first render, with no `hidden` attribute (ADR-0072).
+- An import result adds the role `status` line inside that region. At rest the page keeps one role `status` element, the connection line.
 
 ## Acceptance Criteria
-- [ ] AC-1: The line waits in the tree
+- [ ] AC-1: The live region waits in the tree
   - Given the Canvas file group before any import
   - When a screen reader reads the page
-  - Then it finds an empty role `status` line with no `hidden` attribute
-- [ ] AC-2: A result changes the text of the same line
-  - Given the empty status line
+  - Then it finds an empty live region with no `hidden` attribute
+- [ ] AC-2: A result lands inside the same region
+  - Given the empty live region
   - When an import succeeds
-  - Then the same element holds "Imported {n} stickies. Skipped {m}."
+  - Then a role `status` line inside that region holds "Imported {n} stickies. Skipped {m}."
 
 ## Dependencies
 - None
@@ -37,5 +37,5 @@ As a screen reader user, I hear the result of each import, so I know what the im
 - [ ] Input source: the canvas JSON file, unchanged
 - [ ] Allowed character pattern: unchanged
 - [ ] maximum length: unchanged
-- [ ] Failure behaviour: a failed import empties the status line and shows the alert
+- [ ] Failure behaviour: a failed import empties the live region and shows the alert
 - [ ] Logging policy: unchanged

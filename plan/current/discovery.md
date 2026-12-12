@@ -24,6 +24,7 @@ summary: "Raw findings before the self-check for the import status announcement 
 - `CanvasJsonControls.tsx` renders the `role="status"` line with `hidden` until a status message exists.
 - A `hidden` element sits outside the accessibility tree. The line enters the tree with its text already set, so many screen readers announce nothing.
 - The style `.canvas-json-message` sets `margin: 0`, so an empty line takes no height.
+- Many unit and Playwright tests read `getByRole("status")` and expect one element, the connection line.
 - `handleFile` clears the message before each import, so a repeat result changes the text and announces again.
 - Tests: `test/canvas-json-controls.test.tsx` reads the status text.
 - Constraining ADRs: ADR-0012 (canvas JSON format and merge import).

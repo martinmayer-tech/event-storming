@@ -27,7 +27,7 @@
 - Stack: TypeScript / React / Vitest / Playwright / GitHub Actions
 - Build target: docker (canvas-web ships as a container in Docker Compose)
 - Components:
-  - canvas-web: the status line in `CanvasJsonControls` stays in the accessibility tree from the first render. Only its text changes.
+  - canvas-web: `CanvasJsonControls` holds a permanent `aria-live="polite"` region. A result adds the role `status` line inside it. The page keeps one role `status` element at rest, the connection line.
 - Dependency order: the control change, then docs.
 - Data ownership: none. No stored data changes.
 - Deployment: unchanged
@@ -47,7 +47,7 @@
 - None.
 
 ## Risks
-- An empty status line adds space to the toolbar: likelihood low, impact low. Mitigation: the style sets `margin: 0`, so an empty paragraph has no height.
+- An empty live region adds space to the toolbar: likelihood low, impact low. Mitigation: an empty `div` with no padding has no height.
 
 ## Dependencies
 - Upstream: ADR-0012 (canvas JSON import)

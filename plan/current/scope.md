@@ -11,7 +11,7 @@ version: "0.24.11"
 
 ## In Scope
 
-- The status line in `src/canvas-web/src/CanvasJsonControls.tsx` (REQ-001, ADR-0072).
+- The live region and status line in `src/canvas-web/src/CanvasJsonControls.tsx` (REQ-001, ADR-0072).
 - Its tests and the canvas-web docs.
 
 ## Out of Scope

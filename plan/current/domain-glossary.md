@@ -13,4 +13,4 @@ version: "0.24.11"
 
 | Term | Definition | Aliases | Used In |
 |------|-----------|---------|---------|
-| Live region | An element whose text changes a screen reader announces, here the role `status` line | none | canvas-web |
+| Live region | An element with `aria-live` whose changes a screen reader announces | none | canvas-web |
