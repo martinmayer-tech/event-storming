@@ -2,7 +2,7 @@
 
 **Feature:** MCP feed renewal retry
 **Version:** 0.24.13 (agent-mcp 0.16.3)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#60](https://github.com/martinmayer-tech/event-storming/pull/60). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
