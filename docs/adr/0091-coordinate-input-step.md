@@ -1,7 +1,7 @@
 ---
 title: "ADR 0091: Coordinate input step"
 summary: "The Edit form X and Y inputs take any number, fractions included."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.24"
 ---
