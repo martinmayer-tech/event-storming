@@ -96,9 +96,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T03:14:01Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T03:16:54Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `173` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -107,3 +107,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Deviation: design Component Paths gains src/e2e/tests-verify/ for a scratch P3 browser check, deleted before ship (2026-12-12T03:15:00Z)
 - Docs edit pass: 2 edits in ADR-0049 by a fresh-context subagent, 1 cycle, prose-check exit 0 (2026-12-12T03:16:54Z)
+- Complete: P3 (2026-12-12T03:16:54Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T03:16:54Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
