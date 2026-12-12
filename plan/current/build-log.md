@@ -46,7 +46,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Design confirmed: agent (2026-12-12T10:51:42Z)
 - Run speed: standard (2026-12-12T10:51:42Z)
 - Complete: P0 (2026-12-12T10:51:42Z)
-- Consistency check: clean (2026-12-12T10:52:31Z)
 
 ### P1: Plan
 
@@ -79,3 +78,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Self-correction: the agent wrote P1 artifacts before it opened the P1 block. It opened the block and moved the stray line. (2026-12-12T10:52:40Z)
