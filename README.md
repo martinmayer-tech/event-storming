@@ -198,7 +198,7 @@ The Compose coturn suits one machine. A shared deployment adds `deploy/coturn/co
 docker compose -f docker-compose.yml -f deploy/coturn/compose.production.yml up -d
 ```
 
-Set these first. The override has no defaults, so Compose stops and names any missing one.
+Set these variables first. The override has no defaults, so Compose stops and names any missing one.
 
 | Variable | Effect |
 |----------|--------|

@@ -1,6 +1,6 @@
 ---
 title: "ADR 0046: Production coturn through a Compose override"
-summary: "A Compose override file runs coturn with the deployment's secret, TLS certificate, public address, and a private peer blocklist, and refuses to start without them."
+summary: "A Compose override runs coturn with the deployment's secret, TLS certificate, public address, and private peer blocklist. It refuses to start without them."
 status: "proposed"
 component: "e2e"
 version: "0.24.0"
@@ -19,7 +19,7 @@ ADR-0036 runs coturn in Compose for one machine: loopback ports, no TLS, and a d
 
 - `deploy/coturn/compose.production.yml` overrides the base file. An operator runs `docker compose -f docker-compose.yml -f deploy/coturn/compose.production.yml up -d`.
 - It requires `TURN_SECRET`, `TURN_EXTERNAL_IP`, `TURN_REALM`, `TURN_TLS_DIR`, and `TURN_URLS` through `${VAR:?}`. Compose stops when one is missing.
-- coturn mounts the certificate folder read-only and serves TLS on 5349. The base `--no-tls` and `--no-dtls` flags go.
+- coturn mounts the certificate folder read-only and serves TLS on 5349. The override drops the base `--no-tls` and `--no-dtls` flags.
 - coturn refuses relays to private, loopback, link-local, and shared IPv4 and IPv6 ranges.
 - `!override` replaces the base loopback ports with bindings on all addresses.
 - The base file stays as it is, so local voice works as today.
@@ -35,7 +35,7 @@ ADR-0036 runs coturn in Compose for one machine: loopback ports, no TLS, and a d
 ## Consequences
 
 **Positive:**
-- A shared deployment runs voice with its own secret, TLS, and a peer blocklist. A missing setting stops the start.
+- A shared deployment runs voice with its own secret, TLS, and a peer blocklist. Compose refuses to start when a setting is missing.
 
 **Negative:**
 - The operator issues and renews the certificate outside the app.
