@@ -18,7 +18,7 @@ version: "0.16.7"
 ## Decision
 
 - The schema refines `before` to refuse a value above 9223372036854775807.
-- The refused call sends no request, as for other bad input (ADR-0023).
+- The refused call sends no request, as for other bad input.
 - The OpenAPI text for `before` states the bound.
 
 ## Alternatives Considered
