@@ -92,12 +92,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T22:03:39Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T22:05:26Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `107` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Rework: REQ-001 (U2): the ship check flagged docs/api-index.md, so the agent cited ADR-0102 on the events route (2026-12-12T22:05:26Z)
+- Docs edit pass: 0 edits in 1 cycle(s), prose-check exit 0 (2026-12-12T22:05:26Z)
+- Tests run: Playwright: 40 passed (2026-12-12T22:05:26Z)
+- Complete: P3 (2026-12-12T22:05:26Z)
