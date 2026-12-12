@@ -231,7 +231,7 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 
 - `afterLoadDocument` attaches the recorder to the sticky map of each loaded canvas, and `afterUnloadDocument` detaches it. It records every writer, with or without an event stream.
 - Each `sticky.added`, `sticky.updated`, and `sticky.deleted` change gives one entry with action `add`, `update`, or `delete`. A move or a kind change counts as `update`.
-- An `update` by the same actor to the same sticky within 5 s (`MERGE_WINDOW_MS`) merges into that actor's latest entry. That entry must be an `add` or `update` (ADR-0088). The merge sets `at` and `excerpt` again and keeps the id.
+- An `update` by the same actor to the same sticky within 5 s (`MERGE_WINDOW_MS`) merges into that actor's latest entry. That entry must be an `add` or `update` (ADR-0088). The merge sets `at`, the sticky kind, and `excerpt` again and keeps the id (ADR-0105).
 - The excerpt holds the first 80 code points of the sticky text. A delete keeps the kind and the text from before it.
 - The excerpt swaps each U+0000 for U+FFFD, because PostgreSQL text refuses it (ADR-0081).
 - One write queue per canvas keeps the entries in change order. `stop()` waits for the queues to settle.
