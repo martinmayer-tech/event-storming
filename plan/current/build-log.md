@@ -82,3 +82,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-12T05:43:57Z)
 - Tests run: REQ-001: history-panel and panel-focus tests, 21 passed (2026-12-12T05:43:57Z)
 - RED: U2 (2026-12-12T05:44:00Z)
+- GREEN: U2 (2026-12-12T05:44:28Z)
+- Done: U2 (content, inline, none, 2026-12-12T05:44:28Z)
