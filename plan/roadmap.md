@@ -68,7 +68,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 54 | 0000057-silent-renewal-retry | Silent renewal retry | A failed token renewal while online retries before the page gives up, so a short identity provider outage never hides the canvas. | shipped | [#59](https://github.com/martinmayer-tech/event-storming/pull/59) |
 | 55 | 0000058-mcp-feed-renewal-retry | MCP change feed renewal retry | The MCP change feed retries a renewal after a network failure, so a short identity provider outage never ends an agent's access. | shipped | [#60](https://github.com/martinmayer-tech/event-storming/pull/60) |
 | 56 | 0000059-canvas-web-coverage-counts | Canvas web coverage counts | The canvas-web coverage counts add up to the suite total, so the doc reports real coverage. | shipped | [#61](https://github.com/martinmayer-tech/event-storming/pull/61) |
-| 57 | 0000060-chat-seq-reset-after-restart | Chat after a server restart | An open Chat panel notices a server chat reset and reloads, so new messages never vanish after a restart. | active | - |
+| 57 | 0000060-chat-seq-reset-after-restart | Chat after a server restart | An open Chat panel notices a server chat reset and reloads, so new messages never vanish after a restart. | shipped | [#62](https://github.com/martinmayer-tech/event-storming/pull/62) |
 | 58 | 0000061-sticky-id-case | Sticky id case | Sticky ids match without regard to case, so an imported upper-case id stays reachable through REST and MCP. | planned | - |
 | 59 | 0000062-undo-delete-one-step | Undo delete one step | One Ctrl+Z restores one delete and announces the sticky it restored. | planned | - |
 | 60 | 0000063-text-length-code-points | Text limits in code points | Clients count text limits in code points as the server does, so valid emoji text passes. | planned | - |
@@ -217,3 +217,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T10:12:36Z: 0000059-canvas-web-coverage-counts set to active (first planned row).
 - 2026-12-12T10:34:43Z: 0000059-canvas-web-coverage-counts set to shipped (PR 61 squashed into main).
 - 2026-12-12T10:34:49Z: 0000060-chat-seq-reset-after-restart set to active (first planned row).
+- 2026-12-12T10:50:34Z: 0000060-chat-seq-reset-after-restart set to shipped (PR 62 squashed into main).
