@@ -19,7 +19,7 @@ The rows that ADR-0047 added all shipped by PR #44. ADR-0047 calls for a review 
 
 The agent adds six rows, 0000043 to 0000048, in this order:
 
-1. 0000043 keeps focus in place when another person deletes the sticky being edited. Today focus falls to the page body with no message.
+1. 0000043 moves focus to a known control when another person deletes the sticky under edit. Today focus falls to the page body with no message.
 2. 0000044 resets the History panel's **Load older** state on each open. Today a close during a load leaves the button disabled until a reload.
 3. 0000045 clears the Share panel's member list on open and drops stale responses. Today the owner can act on an old list.
 4. 0000046 shows a message when sign-out fails. Today the page stays on a canvas that no longer syncs.

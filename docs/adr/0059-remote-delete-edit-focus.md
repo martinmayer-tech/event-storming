@@ -13,7 +13,7 @@ version: "0.24.1"
 
 ## Context
 
-The edit form renders inside its sticky's list item. When another client deletes that sticky, the item unmounts with the form. Focus falls to the page body, and nothing tells the person why. ADR-0025 asks that every action keeps keyboard focus in a known place.
+The edit form renders inside its sticky's list item. The open form hides **Delete**, so only another client or an agent can remove that sticky. When another client deletes that sticky, the item unmounts with the form. Focus falls to the page body, and nothing tells the person why. ADR-0025 asks that every action keeps keyboard focus in a known place.
 
 ## Decision
 

@@ -91,7 +91,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Canvas view | role `region`, label "Canvas view", `tabIndex` 0 | Wraps the scene and takes the view keys. See "Keyboard access". |
 | Scene | class `sticky-scene`, `aria-hidden` | The PixiJS canvas. A primary-button drag on a sticky moves it. A primary-button drag on empty canvas pans the view. |
 
-The edit form closes when its sticky goes, in this client or another.
+The open edit form hides "Delete". The form closes when another client or an agent deletes its sticky (ADR-0059).
 
 ## Access states
 
