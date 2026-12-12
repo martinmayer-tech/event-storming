@@ -102,15 +102,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:26:57Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:29:01Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `124` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: 1 subagent, 6 edits in 4 docs, 1 cycle, prose-check exit 0. The agent set the e2e coverage doc version to 0.24.2. (2026-12-12T10:28:44Z)
 - Self-correction: the baseline shared the test database with a count run, and the agent reran it alone. (2026-12-12T10:29:00Z)
 - Verify: guard failed on old docs with 6 problems, passed on new. Playwright 40 passed (2026-12-12T10:29:00Z)
+- Complete: P3 (2026-12-12T10:29:01Z)
