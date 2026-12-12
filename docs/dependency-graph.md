@@ -31,7 +31,7 @@ flowchart LR
 | From | To | Kind | Detail |
 |------|----|------|--------|
 | `canvas-web` | `board-model` | import | Calls the sticky operations, `isStickyKind`, the canvas JSON functions, `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, the text and note limits, and the sticky and phase types. |
-| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas with a token. Calls the sharing, agent token, history, chat, and ICE routes under `/api/v1`, and reads the server pushes. |
+| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas with a token. Calls the sharing, agent token, history, chat, ICE, and tutorial progress routes, and reads pushes. |
 | `canvas-web` | Other browsers | network | WebRTC voice. The tutorial reads the link stats (ADR-0043). |
 | `canvas-web` | Keycloak | network | Signs the user in with the code flow and PKCE through `oidc-client-ts` |
 | `sync-server` | Keycloak | network | Fetches the key set that checks each token (ADR-0013) |
@@ -43,7 +43,7 @@ flowchart LR
 | `e2e` | `canvas-web` | process | Playwright starts and drives the built page. In CI it starts the base commit page on port 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts a real server with `createSyncServer` and signs tokens with `@event-storming/sync-server/testing` |
 | `e2e` | `sync-server` | package, dev only | The latency tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
-| `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017). localStorage: tutorial progress (ADR-0038, ADR-0044) |
+| `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017). localStorage: a tutorial progress copy (ADR-0038, ADR-0045) |
 | Agent | `sync-server` | network | Calls the REST routes, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
 | `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, and the text and note limits, and the change feed reads the `Sticky` and `StickyPatch` types |
 | `agent-mcp` | `sync-server` | network | Calls the sticky, phase, export, import, presence, history, and chat routes, and holds the event stream open, with one token (ADR-0022, ADR-0029, ADR-0030) |
