@@ -61,7 +61,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 47 | 0000050-stopped-session-status | Stopped session status | After sign-out stops the session, the page says the canvas no longer syncs, so a failed sign-out never shows "Connected". | shipped | [#52](https://github.com/martinmayer-tech/event-storming/pull/52) |
 | 48 | 0000051-chat-spec-position-race | Chat spec position race | The proximity chat spec waits until the server knows the far browser has moved, so the far browser never counts as near. | shipped | [#53](https://github.com/martinmayer-tech/event-storming/pull/53) |
 | 49 | 0000052-stopped-canvas-edits | Stopped canvas edits | A stopped canvas turns off its edit controls, so nobody makes edits that can never sync. | shipped | [#54](https://github.com/martinmayer-tech/event-storming/pull/54) |
-| 50 | 0000053-voice-rejoin-after-reconnect | Voice rejoin after reconnect | Voice joins again after each link reconnect and stops when the session stops, so a person in voice never talks to nobody while the panel says joined. | planned | |
+| 50 | 0000053-voice-rejoin-after-reconnect | Voice rejoin after reconnect | Voice joins again after each link reconnect and stops when the session stops, so a person in voice never talks to nobody while the panel says joined. | active | |
 | 51 | 0000054-panel-catch-up-after-reconnect | Chat and History catch up after reconnect | An open Chat or History panel fetches what it missed once the link returns, so no message or change goes unseen. | planned | |
 | 52 | 0000055-agent-add-single-submit | Single submit for Add agent and Invite | Add agent and Invite run one request at a time, so a double click never issues an unseen agent token. | planned | |
 | 53 | 0000056-import-status-announcement | Import status announcement | The canvas file status line stays in the page, so screen readers announce each import result. | planned | |
@@ -190,3 +190,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T08:22:56Z: 0000056-import-status-announcement added as planned at order 53 (app review: the status region appears with its text, so screen readers miss it).
 - 2026-12-12T08:22:56Z: 0000057-silent-renewal-retry added as planned at order 54 (app review: one failed renewal online replaces the canvas with the sign-in expired message).
 - 2026-12-12T08:22:56Z: 0000058-mcp-feed-renewal-retry added as planned at order 55 (app review: one network failure during renewal makes get_changes refuse until a restart).
+- 2026-12-12T08:23:07Z: 0000053-voice-rejoin-after-reconnect set to active (first planned row).
