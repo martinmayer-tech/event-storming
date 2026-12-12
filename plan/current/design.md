@@ -5,7 +5,7 @@
 - Adoption mode: standard-iterative (signal: archives of 0000001 to 0000066)
 - Feature ID: 0000067-nudge-clamped-position
 - Discovery: see `plan/current/discovery.md`
-- Version: patch. canvas-web 0.24.20, and the product 0.24.22.
+- Version: patch. canvas-web 0.24.22, in step with the product 0.24.22.
 
 ## Product Layer
 - User stories:
