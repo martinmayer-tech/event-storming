@@ -107,3 +107,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 9 docs, 1 review cycle by a subagent, 8 edits, prose-check exit 0. (2026-12-12T08:38:21Z)
+- Playwright: 40 passed. The voice probe passed on the new code and failed on the old code. Archetype gates: none installed. (2026-12-12T08:38:21Z)
