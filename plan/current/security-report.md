@@ -8,7 +8,7 @@ summary: "Security review of the chat spec position race fix."
 
 | Finding | Location | Severity | Mitigation |
 |---------|----------|----------|------------|
-| None. The change touches two browser specs and no shipped code. | `src/e2e/tests/chat.spec.ts:80`, `src/e2e/tests/voice.spec.ts` | Low | Not applicable |
+| None. The change touches two browser specs and no shipped code. | `src/e2e/tests/chat.spec.ts:79`, `src/e2e/tests/voice.spec.ts:66` | Low | Not applicable |
 
 ## Areas checked
 
