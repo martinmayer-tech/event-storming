@@ -48,9 +48,9 @@ flowchart LR
 | Agent | `sync-server` | network | Calls the REST routes, opens the event stream, or joins through Yjs with an agent token (ADR-0021) |
 | `agent-mcp` | `board-model` | import | The tool schemas read `STICKY_KINDS`, `PHASES`, and the text and note limits, and the change feed reads the `Sticky` and `StickyPatch` types |
 | `agent-mcp` | `sync-server` | network | Calls the sticky, phase, export, import, presence, history, and chat routes, and holds the event stream open, with one token (ADR-0022, ADR-0029, ADR-0030) |
-| `agent-mcp` | `sync-server` | package, dev only | Tests start a server and sign tokens with `createSyncServer` and `createTestKeys` |
+| `agent-mcp` | `sync-server` | package, dev only | Tests start a server with `createSyncServer` and sign tokens with `createTestKeys` |
 | `agent-mcp` | Keycloak | network | Renews the token with a refresh token (ADR-0034) |
-| MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio., and loads the SDK after the config check (ADR-0048) |
+| MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio. The SDK loads after the config check (ADR-0048) |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio with the MCP SDK client |
 
 No component depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph holds no cycles. Dev-only edges reach no runtime bundle.

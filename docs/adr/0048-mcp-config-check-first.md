@@ -26,13 +26,13 @@ The agent-mcp start test expects a config error to exit within 2 s. It took 2,02
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Raise the limit to 3 s | One-line change | Weakens the req-001 criterion of 0000008 | The pipeline never weakens a test |
-| Build agent-mcp with `tsc` and time the build | Removes `tsx` from the timed path | `board-model` exports TypeScript source | ADR-0022 rules out a plain build |
+| Build agent-mcp with `tsc` and time the built bin | Removes `tsx` from the timed path | `board-model` exports TypeScript source | ADR-0022 rules out a plain build |
 | Warm start alone | Test-only change | Users still pay for the server modules on a config error | The order change also helps users |
 
 ## Consequences
 
 **Positive:**
-- A config error exits after loading one module, so it fails faster for users and in CI.
+- A config error exits before the SDK and server modules load, so it fails faster for users and in CI.
 
 **Negative:**
 - `main.ts` reads less plainly with dynamic imports.

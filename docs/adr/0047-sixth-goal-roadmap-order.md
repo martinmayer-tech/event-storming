@@ -36,7 +36,7 @@ The agent adds further rows as each feature teaches it something. A review of th
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Undo first | Largest user-facing gain | Largest change, while CI still flakes | Small fixes ship value sooner with less risk |
-| One row for all chat fixes | Fewer PRs | Mixes a server change and a client change | Thin slices ship a visible outcome each |
+| One row for all chat fixes | Fewer PRs | Mixes a server change and a client change | Each thin slice ships a visible outcome |
 | Order by review rank alone | Follows the review | Leaves the CI flake behind other rows | A flaky CI slows every later row |
 
 ## Consequences

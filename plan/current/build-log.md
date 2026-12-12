@@ -79,13 +79,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-12T02:50:43Z)
 - GREEN: U1 (2026-12-12T02:51:22Z)
-- Tests run: REQ-001, REQ-002: src/agent-mcp/test/*.test.ts, 100 passed (2026-12-12T02:51:26Z) (2026-12-12T02:51:27Z)
+- Tests run: REQ-001, REQ-002: src/agent-mcp/test/*.test.ts, 100 passed (2026-12-12T02:51:26Z)
 - Done: U1 (code, inline, none, 2026-12-12T02:51:27Z)
 - Deviation: agent-mcp version is 0.16.1, not 0.10.1. The component version lives in component.yml (0.16.0), not package.json. (2026-12-12T02:51:37Z)
 - RED: U2 (2026-12-12T02:52:31Z)
 - GREEN: U2 (2026-12-12T02:53:06Z)
 - Done: U2 (content, inline, none, 2026-12-12T02:53:06Z)
-- Tests run: full suite: 1012 passed, 0 failed, 1 skipped (2026-12-12T02:57:01Z) (2026-12-12T02:57:01Z)
+- Tests run: full suite: 1012 passed, 0 failed, 1 skipped (2026-12-12T02:57:01Z)
 - Complete: P2 (2026-12-12T02:57:01Z)
 
 ### P3: Validate and Accept
@@ -102,3 +102,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 6 edits in 5 files by a fresh-context subagent, 1 cycle, prose-check exit 0 (2026-12-12T02:58:20Z)

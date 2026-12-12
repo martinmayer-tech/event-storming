@@ -20,4 +20,4 @@ version: "0.16.1"
 | Q-6 | `get_changes` with an `after` above the highest `seq` returns `gap: true` and a `cursor` that drops to the highest `seq` | A cursor from an earlier process does not fit the sequence of this one | `src/changeFeed.ts`, `page` |
 | Q-7 | Without the renewal variables, the process keeps an OpenID Connect token as it is | The sync server refuses it at expiry, and the feed reports `401 access-lost`. The renewal variables fix this (ADR-0034). | `src/config.ts`, `src/tokenSource.ts` |
 | Q-8 | A long poll can arm its timer more than once | A Node timer can fire a fraction of a millisecond early. `wait` then arms it again for the remaining time (ADR-0030). | `src/changeFeed.ts`, `wait` |
-| Q-9 | `main.ts` loads the MCP SDK and the server modules with dynamic imports | A config error then exits after loading one module (ADR-0048) | `src/main.ts` |
+| Q-9 | `main.ts` loads the MCP SDK and the server modules with dynamic imports | A config error then exits before the SDK and server modules load (ADR-0048) | `src/main.ts` |
