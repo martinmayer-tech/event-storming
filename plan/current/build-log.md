@@ -53,3 +53,21 @@ Scope Lock complete. All four scenario paths captured.
 - Design confirmed: agent (2026-12-12T00:39:54Z)
 - Run speed: standard (2026-12-12T00:39:54Z)
 - Complete: P0 (2026-12-12T00:40:01Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T00:40:03Z` |
+| End | `2026-12-12T00:41:50Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `107` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: 962 passed, 1 skipped, 0 failed in the clean clone (2026-12-12T00:41:50Z) (2026-12-12T00:41:50Z)
+- Consistency check: clean (2026-12-12T00:41:50Z) (2026-12-12T00:41:50Z)
+- Complete: P1 (2026-12-12T00:41:50Z)
