@@ -111,6 +111,7 @@
 | [ADR-0103](adr/0103-memory-canvas-unload.md) | Memory canvas unload | accepted |
 | [ADR-0104](adr/0104-export-case-variant-ids.md) | Export case-variant ids | accepted |
 | [ADR-0105](adr/0105-history-merge-kind.md) | History merge kind | accepted |
+| [ADR-0106](adr/0106-mcp-sticky-id-schema-case.md) | MCP sticky id schema case | accepted |
 
 ## Status key
 

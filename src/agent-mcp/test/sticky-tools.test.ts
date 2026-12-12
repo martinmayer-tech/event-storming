@@ -1,6 +1,7 @@
 import { performance } from "node:perf_hooks";
 import { listStickies, stickiesOf, type Sticky } from "@event-storming/board-model";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import * as Y from "yjs";
 import { percentile, resultText, startHarness, type Harness } from "./harness";
 
 describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
@@ -218,5 +219,42 @@ describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
     for (const name of [...carriesText, "add_sticky", "update_sticky"]) {
       expect(byName.get(name)?.description, name).toMatch(/untrusted/i);
     }
+  });
+
+  describe("0000090 REQ-001 MCP sticky id schema case (ADR-0106)", () => {
+    const UPPER = "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA";
+
+    it("AC-1: the advertised id pattern accepts either case and refuses a non-hex letter", async () => {
+      const mcp = await h.link({ canvas: h.fresh("id-case"), token: "unused" });
+      const { tools } = await mcp.client.listTools();
+      for (const name of ["get_sticky", "update_sticky", "delete_sticky"]) {
+        const schema = tools.find((tool) => tool.name === name)?.inputSchema as {
+          properties: Record<string, { pattern?: string }>;
+        };
+        // A JSON Schema pattern carries no flags, so the host reads it as it stands.
+        const pattern = new RegExp(schema.properties.id?.pattern ?? "(?!)");
+        expect(pattern.test(UPPER), name).toBe(true);
+        expect(pattern.test(UPPER.toLowerCase()), name).toBe(true);
+        expect(pattern.test(UPPER.replace("A", "G")), name).toBe(false);
+      }
+    });
+
+    it("AC-2: get_sticky reads a sticky stored under an upper-case id", async () => {
+      const canvas = h.fresh("id-case-read");
+      const browser = await h.claim(canvas);
+      browser.document.transact(() => {
+        stickiesOf(browser.document).set(
+          UPPER,
+          new Y.Map<unknown>(Object.entries({ id: UPPER, kind: "command", text: "Upper", x: 0, y: 0, createdAt: 1 })),
+        );
+      });
+      const mcp = await h.link({ canvas, token: await h.issue(canvas, "editor") });
+      const listed = await mcp.call("list_stickies");
+      const id = (listed.structuredContent as { stickies: Sticky[] }).stickies[0]?.id ?? "";
+      expect(id).toBe(UPPER);
+      const read = await mcp.call("get_sticky", { id });
+      expect(read.isError).toBeFalsy();
+      expect(read.structuredContent).toMatchObject({ id: UPPER, text: "Upper" });
+    });
   });
 });

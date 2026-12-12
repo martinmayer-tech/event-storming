@@ -7,8 +7,11 @@ import {
 } from "@event-storming/board-model";
 import { z } from "zod";
 
-/** The sticky id pattern the sync server checks. */
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * The sticky id pattern the sync server checks, in either case. It lists both cases and carries no
+ * flag, because the JSON Schema that tools/list sends drops regex flags (ADR-0106).
+ */
+const UUID_PATTERN = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 export const stickyIdSchema = z.string().regex(UUID_PATTERN).describe("The sticky id, a UUID");
 /**
