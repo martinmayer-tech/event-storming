@@ -67,7 +67,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 53 | 0000056-import-status-announcement | Import status announcement | The canvas file status line stays in the page, so screen readers announce each import result. | shipped | [#58](https://github.com/martinmayer-tech/event-storming/pull/58) |
 | 54 | 0000057-silent-renewal-retry | Silent renewal retry | A failed token renewal while online retries before the page gives up, so a short identity provider outage never hides the canvas. | shipped | [#59](https://github.com/martinmayer-tech/event-storming/pull/59) |
 | 55 | 0000058-mcp-feed-renewal-retry | MCP change feed renewal retry | The MCP change feed retries a renewal after a network failure, so a short identity provider outage never ends an agent's access. | shipped | [#60](https://github.com/martinmayer-tech/event-storming/pull/60) |
-| 56 | 0000059-canvas-web-coverage-counts | Canvas web coverage counts | The canvas-web coverage counts add up to the suite total, so the doc reports real coverage. | planned | - |
+| 56 | 0000059-canvas-web-coverage-counts | Canvas web coverage counts | The canvas-web coverage counts add up to the suite total, so the doc reports real coverage. | active | - |
 | 57 | 0000060-chat-seq-reset-after-restart | Chat after a server restart | An open Chat panel notices a server chat reset and reloads, so new messages never vanish after a restart. | planned | - |
 | 58 | 0000061-sticky-id-case | Sticky id case | Sticky ids match without regard to case, so an imported upper-case id stays reachable through REST and MCP. | planned | - |
 | 59 | 0000062-undo-delete-one-step | Undo delete one step | One Ctrl+Z restores one delete and announces the sticky it restored. | planned | - |
@@ -214,3 +214,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T09:55:13Z: 0000057-silent-renewal-retry set to shipped (PR 59 squashed into main).
 - 2026-12-12T09:55:15Z: 0000058-mcp-feed-renewal-retry set to active (first planned row).
 - 2026-12-12T10:12:28Z: 0000058-mcp-feed-renewal-retry set to shipped (PR 60 squashed into main).
+- 2026-12-12T10:12:36Z: 0000059-canvas-web-coverage-counts set to active (first planned row).
