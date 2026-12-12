@@ -1,7 +1,7 @@
 ---
 title: "ADR 0051: MCP request timeout"
 summary: "A REST call of the MCP API client that runs past 30 s fails with the tool error 0 timeout."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.2"
 ---
