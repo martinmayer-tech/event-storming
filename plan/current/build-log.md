@@ -77,3 +77,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T05:58:57Z)
+- Rework: REQ-001 (U1): SharePanel.tsx used useRef without its import (2026-12-12T05:59:34Z)
+- GREEN: U1 (2026-12-12T05:59:34Z)
+- Done: U1 (code, inline, none, 2026-12-12T05:59:34Z)
+- Tests run: REQ-001: share-panel, panel-focus, and canvas-page tests, 47 passed (2026-12-12T05:59:34Z)

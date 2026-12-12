@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ShareApiError,
   type AgentToken,
@@ -189,11 +189,16 @@ export function SharePanel({ api, onInvite }: SharePanelProps) {
   const [role, setRole] = useState<InviteRole>("editor");
   const [error, setError] = useState<string | null>(null);
 
+  // Each access request takes the next number. A close or a newer request makes an older answer stale (ADR-0061).
+  const request = useRef(0);
+
   async function refresh(): Promise<void> {
+    const current = ++request.current;
     try {
-      setAccess(await api.listAccess());
+      const list = await api.listAccess();
+      if (request.current === current) setAccess(list);
     } catch (caught) {
-      setError(errorText(caught));
+      if (request.current === current) setError(errorText(caught));
     }
   }
 
@@ -210,7 +215,10 @@ export function SharePanel({ api, onInvite }: SharePanelProps) {
   function toggle(): void {
     const next = !open;
     setOpen(next);
+    request.current += 1;
     if (next) {
+      // The panel never shows the list of an earlier open.
+      setAccess(null);
       setError(null);
       void refresh();
     }
@@ -262,6 +270,7 @@ export function SharePanel({ api, onInvite }: SharePanelProps) {
             </form>
           )}
           {error && <p role="alert">{error}</p>}
+          {!access && !error && <p role="status">Loading members</p>}
           {access && (
             <>
               <ul aria-label="Members" className="share-list">
