@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T03:04:16Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T03:05:14Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `58` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -36,3 +36,28 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: started in a clean clone, output in the scratchpad as 0000035/baseline.txt (2026-12-12T03:04:20Z)
+- Track: light (a limit on one route and a retry in its client) (2026-12-12T03:04:58Z)
+- Backlog: empty, nothing to pull in (2026-12-12T03:04:58Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000034 (2026-12-12T03:04:58Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: a person may PUT their progress 20 times per 10 s per canvas. Past that the route answers 429 rate-limited and stores nothing. The browser sends the latest record again after the window. [source: ADR-0035 pattern, agent] (2026-12-12T03:04:58Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: an API test sends 21 PUTs and sees 20 times 204 and then 429. A browser test sees a retry after a 429. A live run against the server shows both. [source: agent] (2026-12-12T03:04:58Z)
+- P0 exchange (version): Q: version bump? / A: sync-server 0.18.0 for a new response, canvas-web 0.23.1 for the retry. The product stays 0.24.0 under max-component-version. [source: p0-start-version-bump] (2026-12-12T03:04:59Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T03:04:59Z)
+- Design confirmed: agent (2026-12-12T03:05:14Z)
+- Run speed: standard (2026-12-12T03:05:14Z)
+- Complete: P0 (2026-12-12T03:05:14Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T03:05:14Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
