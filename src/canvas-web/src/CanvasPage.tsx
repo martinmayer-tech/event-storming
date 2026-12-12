@@ -381,7 +381,7 @@ export function CanvasPage({
           <HistoryPanel api={historyApi} onHistory={session.onHistory} onOpen={recordHistoryOpen} />
         )}
         {chatApi && access.state === "granted" && (
-          <ChatPanel api={chatApi} onChat={session.onChat} viewCentre={() => controls?.viewCentre() ?? null} onSend={recordChat} />
+          <ChatPanel api={chatApi} onChat={session.onChat} onStatus={session.onStatus} viewCentre={() => controls?.viewCentre() ?? null} onSend={recordChat} />
         )}
         {voice && access.state === "granted" && <VoicePanel manager={voice} />}
         {shareApi && access.state === "granted" && (
