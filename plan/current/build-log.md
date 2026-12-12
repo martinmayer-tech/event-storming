@@ -81,3 +81,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-12T20:28:55Z)
 - Tests run: REQ-001: src/agent-mcp/test/sticky-tools.test.ts (2026-12-12T20:28:55Z)
 - RED: U2 (2026-12-12T20:28:55Z)
+- GREEN: U2 (2026-12-12T20:30:02Z)
+- Done: U2 (content, inline, none, 2026-12-12T20:30:03Z)
+- Rework: REQ-001 (U2): a living-docs cite pushed a dependency-graph sentence to 26 words, so the agent split it (2026-12-12T20:30:03Z)
