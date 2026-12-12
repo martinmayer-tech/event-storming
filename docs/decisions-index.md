@@ -86,7 +86,7 @@
 | [ADR-0078](adr/0078-undo-delete-one-step.md) | Undo delete one step | accepted |
 | [ADR-0079](adr/0079-text-limits-in-code-points.md) | Text limits in code points | accepted |
 | [ADR-0080](adr/0080-sticky-coordinate-range.md) | Sticky coordinate range | accepted |
-| [ADR-0081](adr/0081-nul-in-stored-text.md) | NUL in stored text | proposed |
+| [ADR-0081](adr/0081-nul-in-stored-text.md) | NUL in stored text | accepted |
 
 ## Status key
 

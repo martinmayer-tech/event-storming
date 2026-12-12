@@ -1,7 +1,7 @@
 ---
 title: "ADR 0081: NUL in stored text"
 summary: "History excerpts swap U+0000 for U+FFFD, and a progress body with U+0000 fails validation."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.6"
 ---
