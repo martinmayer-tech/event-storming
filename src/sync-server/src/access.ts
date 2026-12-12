@@ -80,10 +80,14 @@ export interface AccessStoreOptions {
 /** The longest email that `canvas_members.email` holds. */
 const MAX_EMAIL_LENGTH = 254;
 
-/** The email kept on a member row: only a verified address of at most 254 characters, in lower case. */
+/**
+ * The email kept on a member row: only a verified address of at most 254 characters in lower case.
+ * The check runs after lower-casing, since a few characters, such as U+0130, grow (ADR-0099).
+ */
 function verifiedEmail(user: AccessUser): string | null {
-  if (!user.emailVerified || !user.email || user.email.length > MAX_EMAIL_LENGTH) return null;
-  return user.email.toLowerCase();
+  if (!user.emailVerified || !user.email) return null;
+  const email = user.email.toLowerCase();
+  return email.length > MAX_EMAIL_LENGTH ? null : email;
 }
 
 interface MemoryCanvas {
