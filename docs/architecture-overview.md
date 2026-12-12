@@ -12,7 +12,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds, phases, and operations, and the canvas JSON format | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029, ADR-0052) | active |
-| `canvas-web` | microfrontend | Renders canvases with editing (ADR-0059), delete undo, phases, pain points, pan, zoom, JSON exchange, presence, history, chat (ADR-0053), voice, sharing, and a tutorial | active |
+| `canvas-web` | microfrontend | Renders canvases with editing (ADR-0059), delete undo, phases, pain points, pan, zoom, JSON exchange, presence, history (ADR-0060), chat (ADR-0053), voice, sharing, and a tutorial | active |
 | `e2e` | component-pack | Runs Playwright tests and the performance suites | active |
 | `agent-mcp` | component-pack | Serves MCP tools over stdio for one canvas through the agent API | active |
 
@@ -46,7 +46,7 @@ flowchart LR
 ## Access Control
 
 - canvas-web signs the user in through OpenID Connect with PKCE (ADR-0013).
-- The sync server checks tokens and closes connections at expiry.
+- The sync server checks tokens and closes expired connections.
 - The first signed-in opener owns a canvas and invites editors and viewers by email (ADR-0014).
 - The sync server refuses web origins outside `ALLOWED_ORIGINS` (ADR-0015).
 - The owner issues agent tokens, each bound to one canvas and one role (ADR-0019).

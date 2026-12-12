@@ -2,7 +2,7 @@
 
 **Feature:** Edit focus after a remote delete
 **Version:** 0.24.1 (canvas-web 0.24.1)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#45](https://github.com/martinmayer-tech/event-storming/pull/45). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
