@@ -26,11 +26,35 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T20:26:57Z` |
+| End | `2026-12-12T20:27:35Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `38` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Backlog: empty, nothing to pull in (2026-12-12T20:27:35Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000080 (2026-12-12T20:27:35Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the MCP sticky tools refuse text or a note over 500 UTF-16 units with no request, and the docs name the unit. [source: agent, roadmap row 0000081] (2026-12-12T20:27:35Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: tool tests, then a probe against a real server. [source: agent] (2026-12-12T20:27:35Z)
+- P0 exchange (version): Q: version bump? / A: patch on agent-mcp. The product follows to 0.24.36. [source: p0-start-version-bump] (2026-12-12T20:27:35Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T20:27:35Z)
+- Design confirmed: agent (2026-12-12T20:27:35Z)
+- Run speed: standard (2026-12-12T20:27:35Z)
+- Complete: P0 (2026-12-12T20:27:35Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T20:27:35Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
