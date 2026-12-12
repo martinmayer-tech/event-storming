@@ -81,3 +81,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-12T20:13:05Z)
 - Rework: REQ-001 (U1): prettier with no repo config rewrapped the chat files, so the agent restored them and reapplied the change (2026-12-12T20:13:05Z)
 - Tests run: REQ-001: src/canvas-web/test/chat-panel.test.tsx (2026-12-12T20:13:05Z)
+- RED: U2 (2026-12-12T20:13:53Z)
+- GREEN: U2 (2026-12-12T20:14:28Z)
+- Done: U2 (content, inline, none, 2026-12-12T20:14:28Z)
