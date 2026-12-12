@@ -35,9 +35,12 @@ export function isUndoKey(event: KeyboardEvent): boolean {
 interface UndoState {
   manager: Y.UndoManager;
   origin: object;
-  /** One sticky id per undo step, in the same order. Only `remove` writes with the origin. */
-  ids: string[];
+  /** The sticky id of the stack item the last undo applied, or null. */
+  restored: string | null;
 }
+
+/** The meta key that holds the sticky id on each stack item (ADR-0078). */
+const STICKY_ID = "stickyId";
 
 export function useDeleteUndo(doc: Y.Doc): DeleteUndo {
   const state = useRef<UndoState | null>(null);
@@ -55,7 +58,13 @@ export function useDeleteUndo(doc: Y.Doc): DeleteUndo {
     const update = () => setCanUndo(manager.undoStack.length > 0);
     manager.on("stack-item-added", update);
     manager.on("stack-item-popped", update);
-    state.current = { manager, origin, ids: [] };
+    // Yjs skips an item whose undo changes nothing and pops the next one. Only the applied
+    // item fires this event, so its meta names the sticky that came back (ADR-0078).
+    manager.on("stack-item-popped", (event: { stackItem: { meta: Map<string, unknown> } }) => {
+      const id = event.stackItem.meta.get(STICKY_ID);
+      if (state.current) state.current.restored = typeof id === "string" ? id : null;
+    });
+    state.current = { manager, origin, restored: null };
     setCanUndo(false);
     return () => {
       state.current = null;
@@ -71,13 +80,16 @@ export function useDeleteUndo(doc: Y.Doc): DeleteUndo {
       doc.transact(() => {
         removed = deleteSticky(doc, id);
       }, current?.origin ?? null);
-      if (removed) current?.ids.push(id);
+      // The delete added one stack item: it carries the sticky id from here on.
+      if (removed) current?.manager.undoStack.at(-1)?.meta.set(STICKY_ID, id);
       return removed;
     },
     undo() {
       const current = state.current;
-      if (!current || current.manager.undo() === null) return null;
-      return current.ids.pop() ?? null;
+      if (!current) return null;
+      current.restored = null;
+      if (current.manager.undo() === null) return null;
+      return current.restored;
     },
   };
 }

@@ -1,5 +1,12 @@
 // 0000041 REQ-001: an editor undoes their own sticky delete (ADR-0056).
-import { addSticky, listStickies, updateSticky, type Sticky } from "@event-storming/board-model";
+import {
+  addSticky,
+  exportCanvas,
+  importCanvas,
+  listStickies,
+  updateSticky,
+  type Sticky,
+} from "@event-storming/board-model";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
@@ -99,6 +106,32 @@ describe("0000041 REQ-001 undo sticky delete (ADR-0056)", () => {
     expect(undoButton()).toBeNull();
     fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
     expect(listStickies(session.doc).map((s) => [s.text, s.x])).toEqual([["Order placed", 500]]);
+  });
+
+  it("0000062 REQ-001: one undo names the sticky it restored after an import re-adds a delete (ADR-0078)", () => {
+    const { session } = renderWith();
+    const saved = exportCanvas(session.doc, "undo-canvas");
+    fireEvent.click(screen.getByRole("button", { name: "Delete Domain event: Order placed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Command: Payment taken" }));
+    // The import writes with no tracked origin, so "Payment taken" returns outside the stack.
+    act(() => {
+      importCanvas(session.doc, { ...saved, stickies: saved.stickies.filter((s) => s.text === "Payment taken") });
+    });
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+
+    // AC-1: the top stack item changes nothing, so Yjs skips it and restores "Order placed".
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    expect(listStickies(session.doc).map((s) => s.text)).toEqual(["Order placed", "Payment taken"]);
+    expect(liveRegion()).toBe("Restored Domain event: Order placed");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
+    expect(undoButton()).toBeNull();
+
+    // AC-2: the next delete and undo stay in step.
+    fireEvent.click(screen.getByRole("button", { name: "Delete Domain event: Order placed" }));
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    expect(listStickies(session.doc).map((s) => s.text)).toEqual(["Order placed", "Payment taken"]);
+    expect(liveRegion()).toBe("Restored Domain event: Order placed");
   });
 
   it("a viewer sees no Undo delete, and the keys do nothing", () => {
