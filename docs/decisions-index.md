@@ -80,6 +80,7 @@
 | [ADR-0072](adr/0072-import-status-announcement.md) | Import status announcement | accepted |
 | [ADR-0073](adr/0073-silent-renewal-retry.md) | Silent renewal retry | accepted |
 | [ADR-0074](adr/0074-mcp-feed-renewal-retry.md) | MCP change feed renewal retry | accepted |
+| [ADR-0075](adr/0075-coverage-count-guard.md) | Coverage count guard | proposed |
 
 ## Status key
 
