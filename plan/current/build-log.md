@@ -26,12 +26,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T15:21:36Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:23:24Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `108` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000064/baseline.txt (2026-12-12T15:23:24Z)
+- Track: light (one bound on each sticky input path) (2026-12-12T15:23:24Z)
+- Backlog: empty, nothing to pull in (2026-12-12T15:23:24Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000063 (2026-12-12T15:23:24Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: every new or moved sticky stays within 1e8, which the view can centre at any scale. [source: agent, roadmap row 0000064] (2026-12-12T15:23:24Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: model, route, tool, and page tests, then a REST call and a browser check. [source: agent] (2026-12-12T15:23:24Z)
+- P0 exchange (version): Q: version bump? / A: patch on four components. The product follows to 0.24.19. [source: p0-start-version-bump] (2026-12-12T15:23:24Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T15:23:24Z)
+- Design confirmed: agent (2026-12-12T15:23:24Z)
+- Run speed: standard (2026-12-12T15:23:24Z)
+- Complete: P0 (2026-12-12T15:23:24Z)
