@@ -1,7 +1,7 @@
 ---
 title: "ADR 0049: Tutorial progress write limit"
 summary: "The sync server allows 20 progress writes per person and canvas in 10 s, and the browser retries the latest record."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.0"
 ---
