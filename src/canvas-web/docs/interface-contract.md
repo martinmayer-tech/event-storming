@@ -2,7 +2,7 @@
 title: "Interface Contract: Canvas Web"
 summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
-version: "0.24.24"
+version: "0.24.25"
 ---
 # Interface Contract - Canvas Web
 
@@ -31,7 +31,8 @@ nginx sends every path to `index.html`.
 - `automaticSilentRenew` renews the access token before expiry while the link is up.
 - `getAccessToken(options?)` is async. It returns the current token when it has 30 s or more left (`RENEWAL_MARGIN_MS`). Otherwise, or with `forceRenewal: true`, it renews through `signinSilent` first. Concurrent calls share one renewal (ADR-0016).
 - A failed renewal rejects with `RenewalError`. Its `offline` field tells whether the browser had no network. Its `ended` field tells whether the provider refused the renewal with `invalid_grant`, `login_required`, `interaction_required`, or `consent_required` (ADR-0073). The session stays, so the next call tries again.
-- `currentAccessToken()` returns the last token with no renewal. The sharing API uses it.
+- `currentAccessToken()` returns the last token with no renewal. The page reads the subject from it.
+- Each REST client takes a `BearerSource` as `getToken` and awaits it before each request. The page passes `getAccessToken`, so a call after a long outage carries a renewed token (ADR-0092).
 - On load, a stored user whose token has expired goes to the identity provider. A page with no network then cannot start, even with a local copy.
 - The sign-in carries the requested path and query as its `state`. After the callback, `safeReturnPath` accepts only a path that starts with one `/`. It turns a path under `/auth/callback` into `/`.
 - A failed callback shows "Sign-in failed." with a **Sign in again** link to `/`. Any other start-up failure shows "The app could not start." with the same link.
