@@ -79,3 +79,22 @@ export function createPostgresStorage(options: PostgresStorageOptions): Postgres
     stop: () => pool.end(),
   };
 }
+
+/**
+ * Keeps each canvas as one full Yjs state in memory until a restart (ADR-0103).
+ * Memory mode uses it, so a canvas survives its unload.
+ */
+export function createMemoryDocumentStore(log: Logger): Database {
+  const states = new Map<string, Uint8Array>();
+  return new Database({
+    async fetch({ documentName }) {
+      const state = states.get(documentName) ?? null;
+      log({ event: "canvas-loaded", canvasId: documentName, bytes: state?.length ?? 0 });
+      return state;
+    },
+    async store({ documentName, state }) {
+      states.set(documentName, Uint8Array.from(state));
+      log({ event: "canvas-stored", canvasId: documentName, bytes: state.length });
+    },
+  });
+}
