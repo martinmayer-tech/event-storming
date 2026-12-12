@@ -14,6 +14,7 @@ import {
   listStickies,
   parseCanvasJson,
   serialiseCanvas,
+  stickiesOf,
   updateSticky,
   type CanvasJson,
 } from "../src/index";
@@ -393,5 +394,30 @@ describe("req-004 json import: merge", () => {
     Y.applyUpdate(docB, Y.encodeStateAsUpdate(docA));
     expect(listStickies(docB)).toEqual(listStickies(docA));
     expect(listStickies(docB)).toHaveLength(2);
+  });
+});
+
+describe("0000061 REQ-001 import id case (ADR-0077)", () => {
+  const UPPER = "0B0E5C1D-AAAA-4BBB-8CCC-DDDDEEEEFFFF";
+  const LOWER = UPPER.toLowerCase();
+
+  it("AC-1: an upper-case id parses and imports in lower case", () => {
+    const data = parseObject(file({ stickies: [sticky(UPPER)] }));
+    expect(data.stickies[0]?.id).toBe(LOWER);
+    const doc = new Y.Doc();
+    importCanvas(doc, data);
+    expect([...stickiesOf(doc).keys()]).toEqual([LOWER]);
+  });
+
+  it("AC-2: two cases of one id in a file fail as a duplicate", () => {
+    expectRejected(JSON.stringify(file({ stickies: [sticky(UPPER), sticky(LOWER)] })), /duplicate sticky id/);
+  });
+
+  it("AC-2: a canvas that holds an upper-case key skips the lower-case id", () => {
+    const doc = new Y.Doc();
+    stickiesOf(doc).set(UPPER, new Y.Map<unknown>(Object.entries({ ...sticky(UPPER), id: UPPER })));
+    const result = importCanvas(doc, parseObject(file({ stickies: [sticky(LOWER)] })));
+    expect(result).toEqual({ added: 0, skipped: 1 });
+    expect(stickiesOf(doc).size).toBe(1);
   });
 });

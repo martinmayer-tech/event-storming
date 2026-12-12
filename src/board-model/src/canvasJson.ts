@@ -90,10 +90,12 @@ function parseSticky(
   if (!isPlainObject(entry)) {
     throw new CanvasJsonError(`${label} is not an object`);
   }
-  const { id, kind, text, x, y, createdAt } = entry;
-  if (typeof id !== "string" || !UUID_PATTERN.test(id)) {
+  const { id: rawId, kind, text, x, y, createdAt } = entry;
+  if (typeof rawId !== "string" || !UUID_PATTERN.test(rawId)) {
     throw new CanvasJsonError(`${label} has an invalid id`);
   }
+  // addSticky writes lower case, so an import does too. Case variants are one id (ADR-0077).
+  const id = rawId.toLowerCase();
   if (seen.has(id)) {
     throw new CanvasJsonError("duplicate sticky id");
   }
@@ -199,6 +201,8 @@ export function importCanvas(
   let added = 0;
   let skipped = 0;
   const stickies = stickiesOf(doc);
+  // A canvas may hold an upper-case key from an import before ADR-0077.
+  const held = new Set([...stickies.keys()].map((key) => key.toLowerCase()));
   const batches = Math.max(1, Math.ceil(data.stickies.length / IMPORT_BATCH_SIZE));
   for (let index = 0; index < batches; index += 1) {
     const start = index * IMPORT_BATCH_SIZE;
@@ -208,11 +212,13 @@ export function importCanvas(
         setPhase(doc, data.phase);
       }
       for (const sticky of batch) {
-        if (stickies.has(sticky.id)) {
+        const key = sticky.id.toLowerCase();
+        if (held.has(key)) {
           skipped += 1;
           continue;
         }
-        stickies.set(sticky.id, new Y.Map<unknown>(Object.entries(sticky)));
+        held.add(key);
+        stickies.set(key, new Y.Map<unknown>(Object.entries({ ...sticky, id: key })));
         added += 1;
       }
     });

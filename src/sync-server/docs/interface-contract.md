@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.3"
+version: "0.18.4"
 ---
 # Interface Contract - Sync Server
 
@@ -164,6 +164,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | `PUT /api/v1/canvases/{canvasId}/tutorial-progress` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 204 |
 
 - A read opens a direct connection, reads, and disconnects with `{ unloadImmediately: false }`.
+- The sticky routes match `{stickyId}` in any case. An import before ADR-0077 may have stored an upper-case key. The answer carries the key as stored.
 - A write builds its change on a replica of the live state and checks the diff with `checkUpdate`. It then applies the diff to the live document in one transaction. No await sits between the check and the apply.
 - The transaction origin carries a `RestContext` with the actor, so the event stream names the writer.
 - REST writes share one Yjs client id per server.

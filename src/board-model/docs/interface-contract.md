@@ -157,7 +157,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 | More than 10,000 stickies | "more than 10,000 stickies" |
 | A sticky is not an object | "sticky N is not an object" |
 | A sticky `id` is not a UUID | "sticky N has an invalid id" |
-| Two stickies share an id | "duplicate sticky id" |
+| Two stickies share an id, ignoring case | "duplicate sticky id" |
 | A sticky `kind` is not in `STICKY_KINDS` | "sticky N has an unknown kind" |
 | A sticky `text` is not a string of 500 characters or fewer | "sticky N has invalid text" |
 | A sticky `x` or `y` is not finite | "sticky N has invalid coordinates" |

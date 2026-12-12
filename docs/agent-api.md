@@ -123,6 +123,8 @@ Each route accepts an agent token or a member's access token. The token role or 
 
 `listStickies` order sorts by `createdAt`, then by `id`.
 
+`{stickyId}` matches in any case. An import before ADR-0077 may have stored an upper-case id. The answer carries the id as stored. An import now stores ids in lower case.
+
 Pass `?kind=hotspot` to list the hotspots only. Any kind from the table below works. An unknown kind, an empty kind, or a repeated `kind` gets 400 `invalid-query`.
 
 A sticky holds these fields:

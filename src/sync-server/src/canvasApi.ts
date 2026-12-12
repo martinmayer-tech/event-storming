@@ -383,8 +383,12 @@ function parseSticky<T>(parse: (body: unknown) => T, body: unknown): T {
   }
 }
 
+/**
+ * Finds a sticky by its lower-case path id. An import before ADR-0077 may have stored the key in
+ * upper case, so the match ignores case. The answer carries the stored key.
+ */
 function findSticky(doc: Y.Doc, id: string): Sticky | undefined {
-  return listStickies(doc).find((sticky) => sticky.id === id);
+  return listStickies(doc).find((sticky) => sticky.id.toLowerCase() === id);
 }
 
 interface Reply {
@@ -553,14 +557,16 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       case "updateSticky": {
         const patch = parseSticky(parseStickyPatch, await readStickyBody(request));
         const sticky = await write(canvasId, context, "invalid-sticky", (doc) => {
-          if (!updateSticky(doc, id, patch)) throw new ApiError(404, "sticky-not-found");
+          const key = findSticky(doc, id)?.id;
+          if (key === undefined || !updateSticky(doc, key, patch)) throw new ApiError(404, "sticky-not-found");
           return findSticky(doc, id);
         });
         return { status: 200, body: sticky };
       }
       case "deleteSticky":
         await write(canvasId, context, "invalid-sticky", (doc) => {
-          if (!deleteSticky(doc, id)) throw new ApiError(404, "sticky-not-found");
+          const key = findSticky(doc, id)?.id;
+          if (key === undefined || !deleteSticky(doc, key)) throw new ApiError(404, "sticky-not-found");
         });
         return { status: 204 };
       case "exportCanvas":

@@ -82,6 +82,7 @@
 | [ADR-0074](adr/0074-mcp-feed-renewal-retry.md) | MCP change feed renewal retry | accepted |
 | [ADR-0075](adr/0075-coverage-count-guard.md) | Coverage count guard | accepted |
 | [ADR-0076](adr/0076-chat-reset-after-restart.md) | Chat reset after a restart | accepted |
+| [ADR-0077](adr/0077-sticky-id-case.md) | Sticky id case | accepted |
 
 ## Status key
 
