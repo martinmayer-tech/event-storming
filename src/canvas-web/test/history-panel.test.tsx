@@ -421,3 +421,61 @@ describe("0000077 REQ-001 history catch-up upsert (ADR-0093)", () => {
     expect(rows().map((row) => row.dataset.entryId)).toEqual(["3", "2", "1"]);
   });
 });
+
+describe("0000079 REQ-001 history catch-up gap (ADR-0095)", () => {
+  /** A history route whose entry count grows during an outage. Ids run 1 to `state.total`. */
+  function growingRoute(state: { total: number }) {
+    const calls: (string | undefined)[] = [];
+    const listHistory = vi.fn(async ({ before, limit = 50 }: { before?: string; limit?: number }) => {
+      calls.push(before);
+      const top = before === undefined ? state.total : Number(before) - 1;
+      const ids: number[] = [];
+      for (let id = top; id >= 1 && ids.length < limit; id -= 1) ids.push(id);
+      const last = ids[ids.length - 1];
+      return { entries: ids.map((id) => entry(id)), next: last !== undefined && last > 1 ? String(last) : null };
+    });
+    return { api: { listHistory }, calls };
+  }
+
+  async function outage(shown: number, during: number) {
+    const state = { total: shown };
+    const { api, calls } = growingRoute(state);
+    const listeners = new Set<(status: ConnectionStatus) => void>();
+    const onStatus = (listener: (status: ConnectionStatus) => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    };
+    render(<HistoryPanel api={api} onStatus={onStatus} now={() => NOW} />);
+    openPanel();
+    await waitFor(() => expect(rows()).toHaveLength(shown));
+    state.total = shown + during;
+    calls.length = 0;
+    act(() => {
+      for (const listener of [...listeners]) listener("connected");
+    });
+    return calls;
+  }
+
+  it("AC-1: after 60 entries in an outage, the panel shows all 63 with 2 requests", async () => {
+    const calls = await outage(3, 60);
+    await waitFor(() => expect(rows()).toHaveLength(63));
+    expect(rows().map((row) => row.dataset.entryId)).toEqual(Array.from({ length: 63 }, (_, i) => String(63 - i)));
+    expect(calls).toEqual([undefined, "14"]);
+    expect(screen.queryByRole("button", { name: "Load older" })).toBeNull();
+  });
+
+  it("AC-2: after 250 entries in an outage, the panel shows the newest 200, and Load older reads the rest", async () => {
+    const calls = await outage(3, 250);
+    await waitFor(() => expect(rows()).toHaveLength(200));
+    expect(calls).toEqual([undefined, "204", "154", "104"]);
+    expect(rows()[0]?.dataset.entryId).toBe("253");
+    expect(rows()[199]?.dataset.entryId).toBe("54");
+
+    fireEvent.click(screen.getByRole("button", { name: "Load older" }));
+    await waitFor(() => expect(rows()).toHaveLength(250));
+    expect(calls.at(-1)).toBe("54");
+    fireEvent.click(screen.getByRole("button", { name: "Load older" }));
+    await waitFor(() => expect(rows()).toHaveLength(253));
+    expect(new Set(rows().map((row) => row.dataset.entryId)).size).toBe(253);
+  });
+});
