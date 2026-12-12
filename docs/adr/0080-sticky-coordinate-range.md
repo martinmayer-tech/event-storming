@@ -1,7 +1,7 @@
 ---
 title: "ADR 0080: Sticky coordinate range"
 summary: "New and moved stickies keep x and y within 1e8, so the view can centre every sticky at any scale."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.16.2"
 ---
