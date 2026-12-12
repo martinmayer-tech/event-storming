@@ -77,3 +77,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T06:48:46Z)
+- GREEN: U1 (2026-12-12T06:49:25Z)
+- Done: U1 (code, inline, none, 2026-12-12T06:49:25Z)
+- Rework: REQ-001 (U1): the guard test read the paragraph after the contract table, not the table (2026-12-12T06:49:25Z)
+- Tests run: REQ-001: src/sync-server/test/config-manifest.test.ts, src/sync-server/test/main.test.ts (2026-12-12T06:49:25Z)

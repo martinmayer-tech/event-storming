@@ -38,8 +38,8 @@ version: "0.8.0"
 | `OIDC_AUDIENCE` | `src/main.ts` | The required token audience. Default `sync-server`. |
 | `OIDC_JWKS_URL` | `src/main.ts` | The key set address. Default: the issuer plus `/protocol/openid-connect/certs`. |
 | `ALLOWED_ORIGINS` | `src/main.ts` | Required. A comma-separated list of exact web origins. `parseAllowedOrigins` trims each entry and drops empty ones. |
-| `TURN_URLS` | `src/main.ts` | Optional. At most 10 comma-separated `stun:`, `turn:`, or `turns:` URLs for the ICE route. |
-| `TURN_SECRET` | `src/main.ts` | Optional. The coturn shared secret, at least 16 characters. It needs `TURN_URLS`. |
+| `TURN_URLS` | `src/iceServers.ts` | Optional. At most 10 comma-separated `stun:`, `turn:`, or `turns:` URLs for the ICE route. |
+| `TURN_SECRET` | `src/iceServers.ts` | Optional. The coturn shared secret, at least 16 characters. It needs `TURN_URLS`. |
 
 `src/main.ts` checks its settings in this order and exits 1 on the first failure. Each failure writes one JSON line to stderr.
 
