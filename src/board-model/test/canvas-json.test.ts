@@ -479,3 +479,12 @@ describe("0000088 REQ-001 export case-variant ids (ADR-0104)", () => {
     expect(exportCanvas(doc, "workshop-1", NOW).stickies).toHaveLength(3);
   });
 });
+
+describe("0000091 REQ-001 import lone surrogate (ADR-0107)", () => {
+  it("AC-2: a lone surrogate in text or a note fails the file, and an emoji parses", () => {
+    expectRejected(JSON.stringify(file({ stickies: [sticky(ID_A, { text: "a\uD800" })] })), /invalid text/);
+    expectRejected(JSON.stringify(file({ stickies: [sticky(ID_A, { note: "\uDC00b" })] })), /invalid note/);
+    const data = parseObject(file({ stickies: [sticky(ID_A, { text: "\u{1F600}", note: "\u{1F4A1}" })] }));
+    expect(data.stickies[0]).toMatchObject({ text: "\u{1F600}", note: "\u{1F4A1}" });
+  });
+});

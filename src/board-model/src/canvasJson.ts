@@ -3,6 +3,7 @@ import {
   MAX_COORDINATE,
   MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
+  hasLoneSurrogate,
   isPhase,
   isStickyCoordinate,
   isStickyKind,
@@ -125,7 +126,7 @@ function parseSticky(
   if (!isStickyKind(kind)) {
     throw new CanvasJsonError(`${label} has an unknown kind`);
   }
-  if (typeof text !== "string" || text.length > MAX_STICKY_TEXT_LENGTH) {
+  if (typeof text !== "string" || text.length > MAX_STICKY_TEXT_LENGTH || hasLoneSurrogate(text)) {
     throw new CanvasJsonError(`${label} has invalid text`);
   }
   // A new sticky keeps within the range the view can centre (ADR-0080).
@@ -138,7 +139,7 @@ function parseSticky(
   const sticky: Sticky = { id, kind, text, x, y, createdAt };
   if (readsNote && "note" in entry) {
     const { note } = entry;
-    if (typeof note !== "string" || note.length > MAX_STICKY_NOTE_LENGTH) {
+    if (typeof note !== "string" || note.length > MAX_STICKY_NOTE_LENGTH || hasLoneSurrogate(note)) {
       throw new CanvasJsonError(`${label} has an invalid note`);
     }
     if (note !== "") {
