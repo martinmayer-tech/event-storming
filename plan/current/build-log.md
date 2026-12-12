@@ -76,3 +76,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T17:06:17Z)
+- GREEN: U1 (2026-12-12T17:06:40Z)
+- Done: U1 (code, inline, none, 2026-12-12T17:06:40Z)
+- RED: U2 (2026-12-12T17:07:51Z)
+- GREEN: U2 (2026-12-12T17:07:56Z)
+- Done: U2 (code, inline, none, 2026-12-12T17:07:56Z)
+- RED: U3 (2026-12-12T17:07:56Z)
+- GREEN: U3 (2026-12-12T17:08:39Z)
+- Done: U3 (content, inline, none, 2026-12-12T17:08:39Z)
+- Tests run: REQ-001, REQ-002: api.test.ts, access.test.ts, access-race.test.ts (2026-12-12T17:08:44Z)
