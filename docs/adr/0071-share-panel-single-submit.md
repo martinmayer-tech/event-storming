@@ -17,8 +17,8 @@ The Share panel ran each action with no guard. A double click on **Add agent** i
 
 ## Decision
 
-- The agents section and the sharing section each hold a busy flag in a ref.
-- A submit or click while busy returns at once and sends no request.
+- The agents section and the sharing section each hold a `running` ref.
+- While a request runs, a second submit or click sends no request.
 - The agents section sets `aria-busy` while a request runs.
 
 ## Alternatives Considered
@@ -30,7 +30,7 @@ The Share panel ran each action with no guard. A double click on **Add agent** i
 
 ## Consequences
 
-- One submit issues one token.
+- A double click on **Add agent** issues one token.
 - canvas-web moves to 0.24.10.
 
 ## Related ADRs
