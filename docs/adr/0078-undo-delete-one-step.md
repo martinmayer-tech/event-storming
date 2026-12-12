@@ -1,7 +1,7 @@
 ---
 title: "ADR 0078: Undo delete one step"
 summary: "Each undo returns the sticky id from the stack item it applied, not from a parallel list."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.17"
 ---
