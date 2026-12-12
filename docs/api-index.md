@@ -32,7 +32,7 @@
 | GET | `/api/v1/canvases/{canvasId}/voice/ice-servers` | `sync-server` | Gets voice ICE servers | OIDC token, any role |
 | GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Own tutorial progress, 20 writes per 10 s (ADR-0049, ADR-0081) | OIDC token, any role |
 
-The browser handles JSON files (ADR-0012). The server listens on port 1234, bound to `127.0.0.1`. Messages over 1 MiB close the WebSocket.
+The browser handles JSON files (ADR-0012). The server listens on port 1234 at `127.0.0.1`. Yjs messages over 16 MiB close the socket.
 
 Every route but `/health` needs a token. The server refuses web origins outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) and [`agent-mcp.md`](agent-mcp.md) explain agent use.
 

@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.9"
+version: "0.18.10"
 ---
 # Interface Contract - Sync Server
 
@@ -25,7 +25,7 @@ version: "0.18.9"
 | Tutorial progress | `GET` and `PUT /tutorial-progress` under each canvas. See "Tutorial progress" below. |
 | Port | `PORT` environment variable, default 1234 |
 | Bind address | `0.0.0.0` from `src/main.ts`. `127.0.0.1` by default from `createSyncServer`. |
-| Message cap | 1 MiB per WebSocket message (`maxPayload`) |
+| Message cap | 16 MiB per Yjs WebSocket message, so an offline diff syncs on reconnect (ADR-0087). 1 MiB per event stream message. Both use `maxPayload`. |
 
 ## Environment
 

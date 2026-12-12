@@ -18,7 +18,7 @@ Sync Server relays canvas documents between signed-in clients and stores each on
 
 - Relay canvas documents between clients by canvas id.
 - Refuse canvas ids that do not match `^[a-z0-9-]{1,64}$`.
-- Cap each WebSocket message at 1 MiB.
+- Cap each Yjs WebSocket message at 16 MiB and each event stream message at 1 MiB.
 - Serve `GET /health`.
 - Check the `Origin` header of each connection and API call against `ALLOWED_ORIGINS` (ADR-0015).
 - Check the OpenID Connect access token on each connection and API call with `jose` (ADR-0013).

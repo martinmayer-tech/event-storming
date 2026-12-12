@@ -34,4 +34,4 @@ version: "0.7.0"
 
 ## Deferred
 
-- Rate limits per agent token. Each message already has a 1 MiB cap.
+- Rate limits per agent token. Each WebSocket message already has a size cap.
