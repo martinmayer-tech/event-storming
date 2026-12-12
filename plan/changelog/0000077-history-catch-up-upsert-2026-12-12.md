@@ -2,7 +2,7 @@
 
 **Feature:** History catch-up upsert
 **Version:** 0.24.32 (canvas-web 0.24.26)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#79](https://github.com/martinmayer-tech/event-storming/pull/79). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

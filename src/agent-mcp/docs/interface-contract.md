@@ -67,7 +67,7 @@ Input schemas in `src/schemas.ts`:
 
 Input schemas in `src/tools/activity.ts` (ADR-0023):
 
-- `before` matches `^[0-9]{1,19}$`. `limit` is an integer from 1 to `MAX_HISTORY_LIMIT` (100). The server defaults it to 50.
+- `before` matches `^[0-9]{1,19}$` and is at most `MAX_HISTORY_BEFORE`, 9223372036854775807, as the server requires (ADR-0094). `limit` is an integer from 1 to `MAX_HISTORY_LIMIT` (100). The server defaults it to 50.
 - `get_history` sends only the fields the agent gave. Pass `next` as `before` to read the older page.
 - Both tools carry `readOnlyHint: true`. Their descriptions mark actor names and excerpts as untrusted data.
 - A `list_presence` call counts the agent as present on the canvas for 60 s.
@@ -148,7 +148,7 @@ Each stderr line holds `time`, `event`, and `canvas`.
 | `createApiClient`, `ApiError`, `HttpMethod` | `src/apiClient.ts` | Calls `/api/v1/canvases/{canvas}` routes with the bearer token. `HttpMethod` holds `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`. |
 | `createStderrLogger` | `src/log.ts` | Writes JSON log lines to stderr |
 | `createChangeFeed`, `eventStreamUrl` | `src/changeFeed.ts` | The change buffer behind `get_changes` |
-| `registerActivityTools`, `MAX_HISTORY_LIMIT` | `src/tools/activity.ts` | Registers `list_presence` and `get_history`, and the history page cap of 100 |
+| `registerActivityTools`, `MAX_HISTORY_LIMIT`, `MAX_HISTORY_BEFORE` | `src/tools/activity.ts` | Registers `list_presence` and `get_history`, the history page cap of 100, and the `before` bound |
 | `registerPhaseTools` | `src/tools/phase.ts` | Registers `get_phase` and `set_phase` |
 | `stickyNoteSchema`, `phaseSchema` | `src/schemas.ts` | The note and phase input schemas |
 | `createMcpServer` | `src/server.ts` | Builds the server with every tool. `close()` runs each disposer, then closes the server. |

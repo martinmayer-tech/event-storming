@@ -108,7 +108,7 @@ The input rules mirror the sticky rules of the sync server:
 - `phase` is one of `big-picture`, `process-modelling`, and `software-design`.
 - `x` and `y` are finite numbers from -100,000,000 to 100,000,000 (ADR-0080).
 - `file` is a JSON object, not a string or an array. The sync server checks the canvas file format.
-- `before` is a string of 1 to 19 digits, an entry id from `next`.
+- `before` is a string of 1 to 19 digits, an entry id from `next`. The tool refuses a value above 9223372036854775807 with no request (ADR-0094).
 - `limit` is an integer from 1 to 100. The sync server uses 50 when `limit` is absent.
 
 A tool result holds the output twice. `structuredContent` holds the JSON object. The first `content` item holds the same JSON as text.
