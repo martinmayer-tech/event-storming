@@ -56,6 +56,7 @@
 | [ADR-0048](adr/0048-mcp-config-check-first.md) | MCP config check before server modules | accepted |
 | [ADR-0049](adr/0049-tutorial-progress-write-limit.md) | Tutorial progress write limit | accepted |
 | [ADR-0050](adr/0050-trimmed-tutorial-progress.md) | Trimmed tutorial progress on large canvases | accepted |
+| [ADR-0051](adr/0051-mcp-request-timeout.md) | MCP request timeout | proposed |
 
 ## Status key
 
