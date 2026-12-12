@@ -69,9 +69,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:36:40Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:42:24Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `344` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -87,3 +87,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-12T10:38:35Z)
 - Done: U2 (content, inline, none, 2026-12-12T10:38:35Z)
 - Self-correction: naming both chat ADRs ran the overview and graph over their limits. Kept ADR-0076 only. (2026-12-12T10:38:35Z)
+- Baseline: 1102 passed, 0 failed, 1 skipped (2026-12-12T10:42:24Z)
+- Tests run: full suite: 1106 passed, 0 failed (2026-12-12T10:42:24Z)
+- Complete: P2 (2026-12-12T10:42:24Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T10:42:24Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
