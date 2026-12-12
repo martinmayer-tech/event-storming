@@ -71,7 +71,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 57 | 0000060-chat-seq-reset-after-restart | Chat after a server restart | An open Chat panel notices a server chat reset and reloads, so new messages never vanish after a restart. | shipped | [#62](https://github.com/martinmayer-tech/event-storming/pull/62) |
 | 58 | 0000061-sticky-id-case | Sticky id case | Sticky ids match without regard to case, so an imported upper-case id stays reachable through REST and MCP. | shipped | [#63](https://github.com/martinmayer-tech/event-storming/pull/63) |
 | 59 | 0000062-undo-delete-one-step | Undo delete one step | One Ctrl+Z restores one delete and announces the sticky it restored. | shipped | [#64](https://github.com/martinmayer-tech/event-storming/pull/64) |
-| 60 | 0000063-text-length-code-points | Text limits in code points | Clients count text limits in code points as the server does, so valid emoji text passes. | planned | - |
+| 60 | 0000063-text-length-code-points | Text limits in code points | Clients count text limits in code points as the server does, so valid emoji text passes. | active | - |
 | 61 | 0000064-far-sticky-centre | Far sticky centring | Sticky coordinates stay within the range the view can centre, so every hotspot stays reachable. | planned | - |
 
 ## Change log
@@ -222,3 +222,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T14:47:52Z: 0000061-sticky-id-case set to shipped (PR 63 squashed into main).
 - 2026-12-12T14:47:58Z: 0000062-undo-delete-one-step set to active (first planned row).
 - 2026-12-12T15:03:12Z: 0000062-undo-delete-one-step set to shipped (PR 64 squashed into main).
+- 2026-12-12T15:03:19Z: 0000063-text-length-code-points set to active (first planned row).
