@@ -1,4 +1,5 @@
 /** Client for the canvas history route (ADR-0023, src/sync-server/docs/openapi.yaml). */
+import type { BearerSource } from "./auth";
 import { isStickyKind, type StickyKind } from "@event-storming/board-model";
 
 export type ActorKind = "human" | "agent";
@@ -122,7 +123,7 @@ async function errorCode(response: Response): Promise<string | undefined> {
 export function createHistoryApi(
   baseUrl: string,
   canvasId: string,
-  getToken: () => string,
+  getToken: BearerSource,
   doFetch: typeof fetch = (input, init) => fetch(input, init),
 ): HistoryApi {
   const historyPath = `${baseUrl}/api/v1/canvases/${encodeURIComponent(canvasId)}/history`;
@@ -136,7 +137,7 @@ export function createHistoryApi(
       params.set("limit", String(limit));
       const response = await doFetch(`${historyPath}?${params.toString()}`, {
         method: "GET",
-        headers: new Headers({ Authorization: `Bearer ${getToken()}` }),
+        headers: new Headers({ Authorization: `Bearer ${await getToken()}` }),
       });
       if (!response.ok) {
         throw new HistoryApiError(response.status, await errorCode(response));

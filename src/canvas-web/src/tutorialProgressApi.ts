@@ -1,3 +1,4 @@
+import type { BearerSource } from "./auth";
 /** Client for the tutorial progress routes (ADR-0045, src/sync-server/docs/openapi.yaml). */
 
 export interface TutorialProgressApi {
@@ -19,7 +20,7 @@ export class TutorialProgressApiError extends Error {
 export function createTutorialProgressApi(
   baseUrl: string,
   canvasId: string,
-  getToken: () => string,
+  getToken: BearerSource,
   doFetch: typeof fetch = (input, init) => fetch(input, init),
 ): TutorialProgressApi {
   const path = `${baseUrl}/api/v1/canvases/${encodeURIComponent(canvasId)}/tutorial-progress`;
@@ -27,7 +28,7 @@ export function createTutorialProgressApi(
     async load() {
       const response = await doFetch(path, {
         method: "GET",
-        headers: new Headers({ Authorization: `Bearer ${getToken()}` }),
+        headers: new Headers({ Authorization: `Bearer ${await getToken()}` }),
       });
       if (response.status === 204) return null;
       if (!response.ok) throw new TutorialProgressApiError(response.status);
@@ -40,7 +41,7 @@ export function createTutorialProgressApi(
     async save(record) {
       const response = await doFetch(path, {
         method: "PUT",
-        headers: new Headers({ Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json" }),
+        headers: new Headers({ Authorization: `Bearer ${await getToken()}`, "Content-Type": "application/json" }),
         body: JSON.stringify(record),
       });
       if (!response.ok) throw new TutorialProgressApiError(response.status);

@@ -8,6 +8,9 @@ const MAX_USERNAME_LENGTH = 64;
 /** A token with less time left than this is renewed before it reaches the provider (ADR-0016). */
 export const RENEWAL_MARGIN_MS = 30_000;
 
+/** Returns the bearer token for a REST call, now or after a renewal (ADR-0092). */
+export type BearerSource = () => string | Promise<string>;
+
 export interface AuthUser {
   accessToken: string;
   username: string;
