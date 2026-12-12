@@ -324,7 +324,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 404 | `not-found` | The server has no route for this method and path |
 | 409 | `token-limit` | The canvas holds 20 active tokens |
 | 429 | `rate-limited` | The caller sent 10 chat messages on this canvas in the last 10 s |
-| 500 | `server-error` | A store failed. Try again later. |
+| 500 | `server-error` | A store failed and logged its code. Try again later. |
 
 A refused write leaves the canvas as it stood.
 
