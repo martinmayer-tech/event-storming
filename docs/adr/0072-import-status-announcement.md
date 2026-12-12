@@ -1,6 +1,6 @@
 ---
 title: "ADR 0072: Import status announcement"
-summary: "A live region waits in the Canvas file group from the first render. Each import result lands inside it."
+summary: "A live region waits in the Canvas file group from the first render. Each successful import adds its result line inside it."
 status: "proposed"
 component: "canvas-web"
 version: "0.24.11"
@@ -18,7 +18,7 @@ The import status line carried `hidden` until an import succeeded. A `hidden` el
 ## Decision
 
 - The Canvas file group holds an `aria-live="polite"` region from the first render, with no `hidden` attribute.
-- An import result adds the role `status` line inside the region. A failed import leaves the region empty.
+- A successful import adds the role `status` line inside the region. A failed import leaves the region empty.
 - At rest the page keeps one role `status` element, the connection line. Tests that read that line stay valid.
 
 ## Alternatives Considered
@@ -37,3 +37,4 @@ The import status line carried `hidden` until an import succeeded. A `hidden` el
 ## Related ADRs
 
 - ADR-0012 - related-to
+- ADR-0063 - related-to

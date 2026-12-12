@@ -17,7 +17,7 @@ responsibilities:
   - "Renew the access token before each connect, and reconnect within 5 s of a lost link (ADR-0016)"
   - "Keep a local copy of each canvas in IndexedDB, and clear it on sign-out and on a forbidden refusal (ADR-0017)"
   - "Expose the zoom buttons and the zoom level readout"
-  - "Export the canvas to a JSON file and import stickies from any file that export writes, through board-model (ADR-0063). Announce each import result through a live region (ADR-0072)."
+  - "Export the canvas to a JSON file and import stickies from any file that export writes, through board-model (ADR-0063). Announce each successful import through a live region (ADR-0072)."
   - "Sign the visitor in with the OIDC code flow and PKCE, renew the token silently, and sign out"
   - "Pass a renewed access token to the Hocuspocus provider on each connect"
   - "Show the access message, the View only badge, and the read-only page for a viewer"
