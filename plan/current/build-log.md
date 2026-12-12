@@ -104,3 +104,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: 7 docs, 1 cycle, 3 edits, prose-check exit 0. (2026-12-12T06:41:07Z)
+- Playwright: 40 passed. Archetype gates: none installed. (2026-12-12T06:41:31Z)
