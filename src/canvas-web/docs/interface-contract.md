@@ -325,7 +325,7 @@ The **Voice** button opens the voice panel (ADR-0036).
 - Every 500 ms the page sends `voice-move` when the view centre moved 50 units or more.
 - Each link plays through an `audio` element with no controls. Audio keeps playing with the panel closed.
 - A failure shows "Microphone blocked", "Voice is full", or "Voice is unavailable". Leaving the page leaves voice.
-- Each return of the link to `connected` sends `voice-join` again. A roster with a new `self` closes the old links first. A stopped session ends voice with "Voice is unavailable" (ADR-0069).
+- While in voice, the page sends `voice-join` again on each return of the link to `connected`. On a roster with a new `self`, the page closes the old links before it relinks. A stopped session ends voice with "Voice is unavailable" (ADR-0069).
 
 ## Network
 
