@@ -8,7 +8,7 @@ summary: "Security review of the stopped canvas edits fix."
 
 | Finding | Location | Severity | Mitigation |
 |---------|----------|----------|------------|
-| None. The change narrows the controls a page offers. | `src/canvas-web/src/CanvasPage.tsx:330` | Low | Not applicable |
+| None. The change narrows the controls a page offers. | `src/canvas-web/src/CanvasPage.tsx:329` | Low | Not applicable |
 
 ## Areas checked
 
