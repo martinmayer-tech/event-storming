@@ -82,6 +82,7 @@ Each test goes RED before its code goes GREEN.
 ### U1 - Restart catch-up (canvas-web, REQ-001)
 
 - A restart test and the changed 0000054 test, then the request with no `after`.
+- Deviation: PR #81 ran `prettier --write` with no repo config, which rewrapped both history files. U1 restores their line style with the same tokens.
 
 ### U2 - Living docs
 
@@ -91,7 +92,7 @@ Each test goes RED before its code goes GREEN.
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 | none | `src/canvas-web/src/ChatPanel.tsx`, `src/canvas-web/test/chat-panel.test.tsx` | 1 | The only code unit | none |
+| U1 | none | `src/canvas-web/src/ChatPanel.tsx`, `src/canvas-web/test/chat-panel.test.tsx`, `src/canvas-web/src/HistoryPanel.tsx`, `src/canvas-web/test/history-panel.test.tsx` | 1 | The only code unit | none |
 | U2 | U1 | `src/canvas-web/component.yml`, `src/canvas-web/docs/interface-contract.md`, `src/canvas-web/docs/test-coverage.md`, `docs/component-registry.md`, `docs/dependency-graph.md`, `docs/architecture-overview.md` (living docs unit) | 2 | Needs U1 | none |
 
 - `pnpm-lock.yaml`: no unit changes it.
