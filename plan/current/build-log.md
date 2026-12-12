@@ -93,9 +93,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T07:51:40Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T07:55:20Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `220` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -104,3 +104,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Docs edit pass: 4 docs, 1 review cycle by a subagent, 7 edits, prose-check exit 0. (2026-12-12T07:55:20Z)
 - Playwright: 40 passed. The browser probe without the wait failed with 2 rows, and the probe with it passed. Archetype gates: none installed. (2026-12-12T07:55:20Z)
+- Complete: P3 (2026-12-12T07:55:20Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T07:55:20Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
