@@ -75,6 +75,7 @@
 | [ADR-0067](adr/0067-chat-spec-position-race.md) | Chat spec position race | accepted |
 | [ADR-0068](adr/0068-stopped-canvas-edits.md) | Stopped canvas edits | accepted |
 | [ADR-0069](adr/0069-voice-rejoin-after-reconnect.md) | Voice rejoin after reconnect | accepted |
+| [ADR-0070](adr/0070-panel-catch-up-after-reconnect.md) | Panel catch-up after reconnect | accepted |
 
 ## Status key
 

@@ -167,6 +167,7 @@ The History panel:
 - The `time` element reads the age, such as "2 min ago", "3 h ago", or "1 d ago". An age under 60 s reads `just now`. Its `dateTime` and `title` hold the ISO time. The ages refresh every 30 s.
 - A pushed entry with a new id goes to the top. One with a known id, from a merge, replaces its row in place.
 - "Load older" reads the next 50 entries with `before`. It shows while `next` is not null. If a push already shows a row, the row keeps its pushed form. When the last page arrives, focus moves to the list. Each open resets the older page load state, so a close during a load leaves "Load older" usable (ADR-0060).
+- While the panel is open, each return of the link to `connected` reads the newest 50 entries again. The panel adds each missed entry and keeps the rows newest first. "Load older" keeps its cursor (ADR-0070).
 - A late answer for a closed panel changes nothing.
 
 ## Share panel
@@ -313,6 +314,7 @@ The **Chat** button opens the chat panel (ADR-0035).
 - The field's `aria-describedby` names the note, the counter, and any error.
 - A refusal shows "Message is empty or too long", "Too many messages. Wait a moment.", or "Chat is unavailable".
 - The panel renders text as text, never as HTML.
+- While the panel is open, each return of the link to `connected` lists chat near the view centre. If the panel shows a message, the request asks only for messages after the highest `seq`. The panel adds each missed message in order (ADR-0070).
 
 ## Voice
 
@@ -339,8 +341,8 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 |--------|------|----------|
 | `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, optional `chatApi`, and optional `voiceApi`. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
 | `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Prop `actors` (`PresenceActor[]`). Renders the "People on this canvas" list. `AgentBadge` renders the "Agent" text badge. |
-| `HistoryPanel`, `relativeTime(iso, now)` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, optional `now` clock, and optional `onOpen()`, called on each opening (ADR-0040). Renders the "History" button and panel. `relativeTime` words the age of an ISO time. |
-| `ChatPanel` | `src/ChatPanel.tsx` | Props `api` (`ChatApi`), `onChat(listener)`, `viewCentre()`, optional `now` clock, and optional `onSend()`, called with no text after an accepted message (ADR-0041). Renders the "Chat" button and panel. |
+| `HistoryPanel`, `relativeTime(iso, now)` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, optional `now` clock, optional `onOpen()`, called on each opening (ADR-0040), and optional `onStatus(listener)` (ADR-0070). Renders the "History" button and panel. `relativeTime` words the age of an ISO time. |
+| `ChatPanel` | `src/ChatPanel.tsx` | Props `api` (`ChatApi`), `onChat(listener)`, `viewCentre()`, optional `now` clock, optional `onSend()`, called with no text after an accepted message (ADR-0041), and optional `onStatus(listener)` (ADR-0070). Renders the "Chat" button and panel. |
 | `VoicePanel` | `src/VoicePanel.tsx` | Prop `manager` (`VoiceManager`). Renders the "Voice" button and panel, and the remote `audio` elements. |
 | `createVoiceManager(options)` | `src/voice.ts` | Takes `transport` with an optional `onStatus`, `iceServers()`, `viewCentre()`, and optional `getUserMedia` and `createPeer` factories. Returns `join()`, `setMuted(muted)`, `leave()`, `state()`, and `subscribe(listener)`. The joined state holds `muted`, `talking`, and `heard`. `heard` holds true when Mute is off and a connected link lists an audio `remote-inbound-rtp` record. The manager polls each connected link every `VOICE_HEARD_INTERVAL_MS`, 1,000 ms. `isVoiceHeard(state)` reads `heard`. `onceVoiceHeard(manager, listener)` calls the listener the first time `heard` holds true, and returns the unsubscribe (ADR-0043). |
 | `createVoiceApi(baseUrl, canvasId, getToken, doFetch?)` | `src/voiceApi.ts` | Returns a `VoiceApi` with `iceServers()`. Throws `VoiceApiError` with the status of a refusal, or status 0 for a body of a bad shape. |

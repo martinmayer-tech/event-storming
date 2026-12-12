@@ -2,6 +2,7 @@ import { MAX_CHAT_TEXT_LENGTH, isNearChat, normaliseChatText, type ChatPoint } f
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ChatApiError, type ChatApi, type ChatMessage } from "./chatApi";
 import { relativeTime } from "./HistoryPanel";
+import type { ConnectionStatus } from "./session";
 import { AgentBadge } from "./PresenceList";
 import { usePanelFocus } from "./usePanelFocus";
 
@@ -15,6 +16,8 @@ type ChatPanelProps = {
   now?: () => number;
   /** Hears each message the server accepts. It receives no text (ADR-0041). */
   onSend?: () => void;
+  /** Each change of the canvas link status. An open panel catches up on a return to `connected` (ADR-0070). */
+  onStatus?: (listener: (status: ConnectionStatus) => void) => () => void;
 };
 
 /** The panel shows at most this many messages, as the server keeps. */
@@ -51,7 +54,7 @@ function sendError(error: unknown): string {
  * The Chat button and the panel it opens (0000024 REQ-002, ADR-0035). It sends from the view centre
  * and shows messages sent near it. Text renders as text, never as HTML.
  */
-export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend }: ChatPanelProps) {
+export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend, onStatus }: ChatPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const noteId = useId();
@@ -66,6 +69,8 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend }: C
   const [error, setError] = useState<string | null>(null);
   const centre = useRef(viewCentre);
   centre.current = viewCentre;
+  const shown = useRef(messages);
+  shown.current = messages;
   const generation = useRef(0);
 
   useEffect(() => {
@@ -90,11 +95,27 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend }: C
         setMessages((shown) => insert(shown, message));
       }
     });
+    // The server never replays a push the link missed, so a return to connected lists the gap (ADR-0070).
+    const stopCatchUp = onStatus?.((status) => {
+      if (status !== "connected") return;
+      const last = shown.current.at(-1)?.seq;
+      const near = centre.current() ?? ORIGIN;
+      api.listChat(last === undefined ? { near } : { after: last, near }).then(
+        (page) => {
+          if (generation.current !== current) return;
+          setMessages((known) => page.messages.reduce(insert, known));
+          setLoaded(true);
+        },
+        // A failed catch-up keeps the shown rows. The next reconnect tries again.
+        () => undefined,
+      );
+    });
     return () => {
       generation.current += 1;
       unsubscribe?.();
+      stopCatchUp?.();
     };
-  }, [open, api, onChat]);
+  }, [open, api, onChat, onStatus]);
 
   function send(): void {
     if (sending) return;

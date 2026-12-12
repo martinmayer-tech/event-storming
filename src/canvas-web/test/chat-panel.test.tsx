@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatPanel } from "../src/ChatPanel";
-import { ChatApiError, createChatApi, type ChatMessage, type ChatPage } from "../src/chatApi";
-import { parseStatelessMessage } from "../src/session";
+import { ChatApiError, createChatApi, type ChatApi, type ChatMessage, type ChatPage } from "../src/chatApi";
+import { parseStatelessMessage, type ConnectionStatus } from "../src/session";
 
 afterEach(cleanup);
 
@@ -245,5 +245,53 @@ describe("0000039 REQ-001 chat length counter (ADR-0053)", () => {
       "Message is empty or too long",
     ]);
     expect(requests.filter((r) => r.method === "POST")).toHaveLength(0);
+  });
+});
+
+/** A fake link status channel, as `session.onStatus` gives it. */
+function fakeStatus() {
+  const listeners = new Set<(status: ConnectionStatus) => void>();
+  return {
+    onStatus: (listener: (status: ConnectionStatus) => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    set: (status: ConnectionStatus) => {
+      for (const listener of [...listeners]) listener(status);
+    },
+  };
+}
+
+describe("0000054 REQ-001 chat catch-up after a reconnect (ADR-0070)", () => {
+  it("AC-1: an open panel lists after its highest seq near the view centre, and adds the missed messages", async () => {
+    const pages: ChatPage[] = [
+      { messages: [message(1, { text: "before the gap" })], cursor: 1 },
+      { messages: [message(2, { text: "in the gap" }), message(3, { text: "also in the gap" })], cursor: 3 },
+    ];
+    const listChat = vi.fn(async () => pages.shift() ?? { messages: [], cursor: 0 });
+    const api: ChatApi = { listChat, sendChat: vi.fn() };
+    const status = fakeStatus();
+    render(<ChatPanel api={api} onStatus={status.onStatus} viewCentre={() => ({ x: 5, y: 6 })} />);
+    const panel = openPanel();
+    await waitFor(() => expect(within(panel).getByText("before the gap")).toBeTruthy());
+
+    act(() => status.set("reconnecting"));
+    expect(listChat).toHaveBeenCalledTimes(1);
+    act(() => status.set("connected"));
+    await waitFor(() => expect(within(panel).getByText("also in the gap")).toBeTruthy());
+    expect(listChat).toHaveBeenLastCalledWith({ after: 1, near: { x: 5, y: 6 } });
+    expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      expect.stringContaining("before the gap"),
+      expect.stringContaining("in the gap"),
+      expect.stringContaining("also in the gap"),
+    ]);
+  });
+
+  it("AC-2: a closed panel sends no list request on a reconnect", () => {
+    const listChat = vi.fn(async () => ({ messages: [], cursor: 0 }));
+    const status = fakeStatus();
+    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onStatus={status.onStatus} viewCentre={() => null} />);
+    act(() => status.set("connected"));
+    expect(listChat).not.toHaveBeenCalled();
   });
 });
