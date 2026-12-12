@@ -2,7 +2,7 @@
 
 **Feature:** Chat spec position race
 **Version:** 0.24.6 (e2e 0.24.1, unchanged)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#53](https://github.com/martinmayer-tech/event-storming/pull/53). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
