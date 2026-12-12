@@ -2,7 +2,7 @@
 
 **Feature:** View centre chat limit
 **Version:** 0.24.40 (canvas-web 0.24.29)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#87](https://github.com/martinmayer-tech/event-storming/pull/87). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

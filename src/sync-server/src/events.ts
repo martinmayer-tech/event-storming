@@ -150,10 +150,14 @@ interface Admission {
   version: number;
 }
 
-/** Reads one sticky entry as listStickies does. Returns undefined for a malformed entry. */
+/**
+ * Reads one sticky entry as listStickies does. Returns undefined for a malformed entry.
+ * An empty or non-string note counts as none, as the Sticky schema sets (ADR-0102).
+ */
 function readSticky(entry: unknown): Sticky | undefined {
   if (!(entry instanceof Y.Map)) return undefined;
   const sticky = entry.toJSON() as Sticky;
+  if ("note" in sticky && (typeof sticky.note !== "string" || sticky.note === "")) delete sticky.note;
   return isStickyKind(sticky.kind) ? sticky : { ...sticky, kind: DEFAULT_STICKY_KIND };
 }
 
