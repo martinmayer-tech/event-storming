@@ -3,7 +3,6 @@ import {
   MAX_STICKY_TEXT_LENGTH,
   PHASE_KINDS,
   addSticky,
-  deleteSticky,
   listStickies,
   setPhase,
   updateSticky,
@@ -29,6 +28,7 @@ import type {
 } from "./session";
 import type { Point } from "./dragHandler";
 import { CanvasJsonControls } from "./CanvasJsonControls";
+import { isTextField, isUndoKey, useDeleteUndo } from "./deleteUndo";
 import { HistoryPanel } from "./HistoryPanel";
 import type { HistoryApi } from "./historyApi";
 import type { ChatApi } from "./chatApi";
@@ -114,6 +114,11 @@ function moveKeyOffset(key: string, shift: boolean): Point | null {
   }
 }
 
+/** "{kind name}: {text}", as each list item reads. It never holds the technology note. */
+function stickyLabel(sticky: Sticky): string {
+  return `${styleForKind(sticky.kind).name}: ${sticky.text}`;
+}
+
 /** The live region text after a nudge. It never reads the technology note. */
 function positionMessage(sticky: Sticky, position: Point): string {
   const { name } = styleForKind(sticky.kind);
@@ -170,6 +175,9 @@ export function CanvasPage({
   const paletteKind = phaseKinds.includes(kind) ? kind : (phaseKinds[0] ?? DEFAULT_STICKY_KIND);
   const textInput = useRef<HTMLInputElement>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
+  const deletes = useDeleteUndo(session.doc);
+  // The sticky whose Edit button takes focus once an undo has rendered it (ADR-0056).
+  const focusAfterUndo = useRef<string | null>(null);
 
   useEffect(() => {
     const stickiesMap = session.doc.getMap("stickies");
@@ -236,11 +244,32 @@ export function CanvasPage({
 
   function handleDelete(id: string): void {
     const index = stickies.findIndex((sticky) => sticky.id === id);
+    const sticky = stickies[index];
     const next = stickies[index + 1];
-    deleteSticky(session.doc, id);
+    if (deletes.remove(id) && sticky) setLiveMessage(`Deleted ${stickyLabel(sticky)}`);
     const nextButton = next ? editButtons.current.get(next.id) : undefined;
     (nextButton ?? textInput.current)?.focus();
   }
+
+  /** Restores the latest delete of this page, names it, and focuses it (ADR-0056). */
+  function handleUndo(): void {
+    const id = deletes.undo();
+    const sticky = id === null ? undefined : listStickies(session.doc).find((known) => known.id === id);
+    if (!sticky) return;
+    setLiveMessage(`Restored ${stickyLabel(sticky)}`);
+    focusAfterUndo.current = sticky.id;
+  }
+  const undoRef = useRef(handleUndo);
+  undoRef.current = handleUndo;
+
+  useEffect(() => {
+    const id = focusAfterUndo.current;
+    if (id === null) return;
+    const button = editButtons.current.get(id);
+    if (!button) return;
+    focusAfterUndo.current = null;
+    button.focus();
+  }, [stickies]);
 
   function handleMove(id: string, position: Point): void {
     updateSticky(session.doc, id, position);
@@ -275,6 +304,18 @@ export function CanvasPage({
   const editing = stickies.find((sticky) => sticky.id === editingId);
   // Until the server answers, the page offers no edits. The server enforces the role anyway.
   const readOnly = access.state !== "granted" || access.readOnly;
+
+  // Ctrl+Z or Cmd+Z outside a text field undoes the latest delete. A field keeps its own undo.
+  useEffect(() => {
+    if (readOnly) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isUndoKey(event) || isTextField(event.target)) return;
+      event.preventDefault();
+      undoRef.current();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [readOnly]);
 
   if (access.state === "denied") {
     return (
@@ -373,6 +414,11 @@ export function CanvasPage({
         onViewReady={setControls}
         onScaleChange={setScale}
       />
+      {!readOnly && deletes.canUndo && (
+        <button type="button" className="undo-delete" onClick={handleUndo}>
+          Undo delete
+        </button>
+      )}
       <ul aria-label="Stickies" className="sticky-list">
         {stickies.map((sticky) => {
           const style = styleForKind(sticky.kind);
