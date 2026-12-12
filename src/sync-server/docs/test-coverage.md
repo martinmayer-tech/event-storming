@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.18.8"
+version: "0.18.9"
 ---
 # Test Coverage - Sync Server
 
@@ -20,8 +20,8 @@ version: "0.18.8"
 | `src/sync-server/test/api.test.ts` | 19 | 18 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/access-race.test.ts` | 1 | Nothing. It delays the role lookup and removes the member during it. |
 | `src/sync-server/test/offline.test.ts` | 3 | Nothing. A TCP relay in the test cuts and restores the link between providers and the server. |
-| `src/sync-server/test/agent-tokens.test.ts` | 29 | 12 run on the memory store or need nothing. 17 run on PostgreSQL, and 1 of them skips by design. |
-| `src/sync-server/test/agent-api.test.ts` | 20 | 18 run on the memory store. 2 run on PostgreSQL. |
+| `src/sync-server/test/agent-tokens.test.ts` | 31 | 13 run on the memory store or need nothing. 18 run on PostgreSQL, and 1 of them skips by design. |
+| `src/sync-server/test/agent-api.test.ts` | 21 | 19 run on the memory store. 2 run on PostgreSQL. |
 | `src/sync-server/test/update-check.test.ts` | 33 | 22 need nothing. 11 run on PostgreSQL. |
 | `src/sync-server/test/canvas-api.test.ts` | 22 | 21 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/events.test.ts` | 19 | Nothing. Each test opens streams with `ws`. |
@@ -42,7 +42,7 @@ version: "0.18.8"
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
-| Total | 349 | 67 need PostgreSQL |
+| Total | 352 | 68 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -55,7 +55,7 @@ version: "0.18.8"
 | Kind | Cases |
 |------|-------|
 | Unit | 95 |
-| Integration | 254 |
+| Integration | 257 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
 The unit cases are the 13 token verifier cases, the 17 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 16 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
@@ -152,6 +152,7 @@ The unit cases are the 13 token verifier cases, the 17 memory store cases, `isVa
 | REQ-002 (0000068) | integration | `test/events.test.ts`: a role change keeps the event stream open and it still gets `sticky.added`. A removal closes it with 4401 (ADR-0084). |
 | REQ-001 (0000069) | integration | `test/api.test.ts`: an owner with no stored email invites their own verified address and gets 409 `is-owner`, with no invite stored (ADR-0085). |
 | REQ-002 (0000069) | unit, integration | `test/access.test.ts`: a verified connect fills an empty member email on both stores. An unverified or over-long email leaves it alone (ADR-0085). |
+| REQ-001 (0000070) | integration | `test/agent-tokens.test.ts`: both stores refuse names of spaces, zero-width, filler, or combining characters, and issue Latin, CJK, Arabic, and emoji names. `test/agent-api.test.ts`: the route answers 400 `invalid-body` (ADR-0086). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps
