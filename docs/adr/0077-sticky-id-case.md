@@ -1,7 +1,7 @@
 ---
 title: "ADR 0077: Sticky id case"
 summary: "Imports store lower-case sticky ids, and the REST routes find a stored id in any case."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.16.1"
 ---
