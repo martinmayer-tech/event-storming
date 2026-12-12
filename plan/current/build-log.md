@@ -101,3 +101,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Rework: REQ-001 (U1): lint refused a NUL in a regular expression, so the agent kept the NUL check separate (2026-12-12T21:31:18Z)
