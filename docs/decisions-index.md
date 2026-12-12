@@ -93,6 +93,7 @@
 | [ADR-0085](adr/0085-member-email-refresh.md) | Member email refresh | accepted |
 | [ADR-0086](adr/0086-visible-agent-name.md) | Visible agent name | accepted |
 | [ADR-0087](adr/0087-yjs-socket-cap.md) | Yjs socket cap | accepted |
+| [ADR-0088](adr/0088-history-merge-target.md) | History merge target | proposed |
 
 ## Status key
 
