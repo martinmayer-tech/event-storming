@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000043-remote-delete-edit-focus"
-version: "0.24.1"
+feature: "0000044-history-load-older-reset"
+version: "0.24.2"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -46,6 +46,7 @@ responsibilities:
   - "Show the characters left on the chat field, and mark a draft over 500 code points invalid (ADR-0053)"
   - "Undo the page's own sticky deletes with an Undo delete button or Ctrl or Cmd+Z (ADR-0056)"
   - "Close the edit form when another client deletes its sticky, announce it, and move lost focus as a local delete does (ADR-0059)"
+  - "Reset the History panel's older page load on each open, so Load older works after a close during a load (ADR-0060)"
 
 exceptions:
   - "Owning canonical canvas data"
