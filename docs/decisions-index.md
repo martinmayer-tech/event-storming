@@ -83,6 +83,7 @@
 | [ADR-0075](adr/0075-coverage-count-guard.md) | Coverage count guard | accepted |
 | [ADR-0076](adr/0076-chat-reset-after-restart.md) | Chat reset after a restart | accepted |
 | [ADR-0077](adr/0077-sticky-id-case.md) | Sticky id case | accepted |
+| [ADR-0078](adr/0078-undo-delete-one-step.md) | Undo delete one step | accepted |
 
 ## Status key
 

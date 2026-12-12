@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.12"
+version: "0.24.17"
 ---
 # Test Coverage - Canvas Web
 
@@ -15,7 +15,7 @@ version: "0.24.12"
 | `src/canvas-web/test/canvas-json-controls.test.tsx` | 12 |
 | `src/canvas-web/test/canvas-page.test.tsx` | 16 |
 | `src/canvas-web/test/canvas-view-keys.test.tsx` | 5 |
-| `src/canvas-web/test/delete-undo.test.tsx` | 4 |
+| `src/canvas-web/test/delete-undo.test.tsx` | 5 |
 | `src/canvas-web/test/drag-handler.test.ts` | 5 |
 | `src/canvas-web/test/edit-move-delete.test.tsx` | 14 |
 | `src/canvas-web/test/history-panel.test.tsx` | 16 |
@@ -42,7 +42,7 @@ version: "0.24.12"
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 351 |
+| Total | 352 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -52,7 +52,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 347 |
+| Unit | 348 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -168,6 +168,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 and REQ-002 (0000036) | unit | `test/tutorial-progress-sync.test.ts`: a record of 3,000 stickies goes trimmed and under 256 KiB, and a small one goes whole. The pull keeps the browser start for the same step. `test/tutorial-panel.test.tsx`: a trimmed start takes a fresh snapshot on open, so old stickies complete nothing (ADR-0050). |
 | REQ-001 (0000039) | unit | `test/chat-panel.test.tsx`: the counter counts characters left in code points after a trim. Past 500 it reads characters over, and the field sets `aria-invalid`. The send error joins the field description (ADR-0053). |
 | REQ-001 (0000041) | unit | `test/delete-undo.test.tsx`: **Undo delete** restores a sticky whole, focuses its **Edit** button, and names it in the live region. Ctrl+Z and Cmd+Z undo outside a text field, latest first. Remote deletes, local moves, and viewers never undo (ADR-0056). |
+| REQ-001 (0000062) | unit | `test/delete-undo.test.tsx`: after an import brings back a deleted sticky, one Ctrl+Z restores the sticky deleted before it. The live region and focus name the restored sticky, and the next undo stays in step (ADR-0078). |
 | REQ-001 (0000043) | unit | `test/edit-move-delete.test.tsx`: when another client deletes the sticky under edit, the form closes and the live region names it. Lost focus moves to the next **Edit** button, or to **Sticky text**. Focus on another control stays (ADR-0059). |
 | REQ-001 (0000044) | unit | `test/history-panel.test.tsx`: after a close during an older page load, a reopen offers **Load older**, and a press loads the next page once (ADR-0060). |
 | REQ-001 (0000045) | unit | `test/share-panel.test.tsx`: a reopen shows "Loading members" and no old list or **Remove** button. A failed load shows the error with no list. A late answer never replaces the newer list (ADR-0061). |
