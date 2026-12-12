@@ -81,3 +81,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T04:34:49Z)
 - Tests run: REQ-001: src/sync-server/test/chat-store.test.ts, src/sync-server/test/chat-api.test.ts (2026-12-12T04:34:49Z)
 - Done: U1 (code, inline, none, 2026-12-12T04:34:49Z)
+- RED: U2 (2026-12-12T04:34:58Z)
+- GREEN: U2 (2026-12-12T04:36:09Z)
+- Deviation: the decisions index passed its 400-word limit. ADR-0055 raises it to 800, and design.md and execution-plan.md record it. (2026-12-12T04:36:09Z)
+- Done: U2 (content, inline, none, 2026-12-12T04:36:09Z)
