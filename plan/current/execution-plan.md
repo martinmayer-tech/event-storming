@@ -55,7 +55,7 @@ flowchart LR
 | Cause | Test | Unit |
 |-------|------|------|
 | Behaviour change | `src/canvas-web/test/keyboard-move.test.tsx` checks Move mode and its announcements | U1 |
-| Output change | `src/canvas-web/test/canvas-page.test.tsx` and drag tests call `onMove` through the mocked scene. none found that read the clamp. | none |
+| Output change | `src/canvas-web/test/canvas-page.test.tsx` and `drag-handler.test.ts` move in-range stickies. No change. | none |
 | Path move | none found | none |
 | Workflow job or step edit | none found | none |
 | New test file | none found. The tests join the existing file. | U1 |
