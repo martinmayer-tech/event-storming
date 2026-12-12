@@ -35,3 +35,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started in a clean clone with the test database, output in the scratchpad as 0000048/baseline.txt (2026-12-12T06:47:55Z)
+- Track: light (a manifest input and a guard test in sync-server) (2026-12-12T06:47:55Z)
+- Backlog: empty, nothing to pull in (2026-12-12T06:47:55Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000047 (2026-12-12T06:47:55Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the manifest names every variable the sync-server code reads. [source: agent, roadmap row 45] (2026-12-12T06:47:55Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: a test compares the names in src/ with the manifest and the contract table. [source: agent] (2026-12-12T06:47:55Z)
+- P0 exchange (version): Q: version bump? / A: patch, sync-server 0.18.3. The product stays at 0.24.5. [source: p0-start-version-bump] (2026-12-12T06:47:55Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T06:47:55Z)
