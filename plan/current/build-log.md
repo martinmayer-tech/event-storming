@@ -79,3 +79,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: rerun alone. The first run shared the test database with a sync-server count run, and one history-store case failed. (2026-12-12T10:19:08Z)
+- RED: U1 (2026-12-12T10:19:47Z)
+- GREEN: U1 (2026-12-12T10:20:01Z)
+- Done: U1 (code, inline, none, 2026-12-12T10:21:13Z)
+- RED: U2 (2026-12-12T10:21:13Z)
+- Tests run: REQ-002: src/e2e/repo/coverage-counts.test.ts, 6 passed. e2e Vitest 60 passed. (2026-12-12T10:21:13Z)
+- Self-correction: the guard's file match needed a guard against undefined for the typecheck. Fixed. (2026-12-12T10:21:13Z)

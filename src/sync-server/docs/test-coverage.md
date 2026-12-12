@@ -55,10 +55,10 @@ version: "0.18.3"
 | Kind | Cases |
 |------|-------|
 | Unit | 91 |
-| Integration | 237 |
+| Integration | 244 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 15 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064).
+The unit cases are the 13 token verifier cases, the 14 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 15 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
 
 ## Cases
 

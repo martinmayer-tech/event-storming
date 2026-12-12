@@ -17,13 +17,15 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/perf/seed.test.ts` | 2 | Seeds 2,000 stickies with 250 of each kind, and rejects invalid options with a `RangeError` |
 | `src/e2e/perf/gate.test.ts` | 3 | Passes at 1.10x, fails at 1.11x, passes at 0.8x, and rejects a bad baseline. The 1 ms sync floor absorbs a small rise. A floor of 0 gates on the ratio alone. |
 | `src/e2e/perf/syncLatency.test.ts` | 3 | Returns one finite latency per sample between two Node clients, and rejects a bad sample count or canvas id with a `RangeError` |
-| `src/e2e/perf/report.test.ts` | 6 | Median, trimmed mean, p95, mean fps, and a software renderer that fails the report |
+| `src/e2e/perf/report.test.ts` | 8 | Median, trimmed mean, p95, mean fps, a software renderer that fails the report, and an escaped table cell. REQ-002 of the paired CI report: the head and base medians with the paired ratio, or the reason no paired run took place. |
+| `src/e2e/perf/pairedGate.test.ts` | 11 | The paired frame-time ratio passes at 1.10x and fails above it. A slow runner fails the stored check but passes the paired one. A real regression fails both. The paired check never rescues sync latency. The run order alternates head and base in ABBA blocks. 0000022: 5 head and 5 base scenarios with a base build, and 9 head scenarios without one (ADR-0033). |
+| `src/e2e/repo/coverage-counts.test.ts` | 6 | 0000059 REQ-002: each component coverage doc adds up. File rows sum to their Total, Unit plus Integration equals the first Total, and every test file has a row (ADR-0075). |
 | `src/e2e/auth/realm.test.ts` | 9 | REQ-001: the `eventstorming` realm, `canvas-web` as a public client with the code flow and PKCE only, the password grant on `e2e-cli` only, three users with verified emails, Keycloak 26.4 from Docker Hub with the realm import, a loopback-only port, the sync server's issuer, key set, and origins in Compose, brute-force protection off, and coturn on loopback ports with the shared secret |
 | `src/e2e/auth/tokens.test.ts` | 3 | REQ-002: the token source asks `e2e-cli` for a password grant, reuses a token until 30 s before expiry, and reports a refusal with its status |
 | `src/e2e/perf/scaleLatency.test.ts` | 9 | REQ-003 of 0000006: the proxy adds 50 ms per hop in each direction, keeps chunk order, and closes cleanly. A sample ends only when all other clients hold the sticky, the round check confirms each sticky through `listStickies`, and a sample times out when one client never sees it. The gate fails at 200 ms in either mode, and the report names the mode, p95, and sample count. 20 clients through the proxy stay below 200 ms in both modes. |
 | `src/e2e/deploy/turn-production.test.ts` | 4 | 0000033 REQ-001 and REQ-002: the production coturn override takes its secret, address, realm, and certificate. It serves TLS on 5349 and blocks 10 private peer ranges. It binds public ports with `!override` and gives none of its five settings a default. |
 | `src/e2e/deploy/coturn-start.test.ts` | 2 | 0000042 REQ-001 AC-1: the coturn commands in `docker-compose.yml` and the production override start with `-c` and `/dev/null`. Neither holds `-n` (ADR-0057). |
-| Total | 41 | |
+| Total | 60 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 
@@ -48,7 +50,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/chat.spec.ts` | 1 | 0000024 REQ-002 and REQ-004: a message from one member reaches a near member and not a far one. An agent message over REST shows near its point. The far member's message lies 1,200 units right of the first (0000051). axe-core finds no serious or critical violation with the panel open. |
 | `src/e2e/tests/voice.spec.ts` | 1 | 0000025 REQ-004: Chromium runs with fake media. It pans only once **Reset view** turns on. Two near members join voice and list each other within 10 s. A far member reads "Nobody nearby in voice". axe-core finds no serious or critical violation with the panel open. Mute sets `aria-pressed`, and leave returns the panel to **Join voice**. |
 | `src/e2e/tests/tutorial.spec.ts` | 6 | 0000026 REQ-003 AC-3: one member follows the first five steps, each "Step complete" within 1 s. A second browser lists the five domain events. axe-core finds no serious or critical violation with the panel open. A reload resumes at step 6. 0000027 REQ-001 AC-3: a peer's hotspot completes the learner's step within 1 s, then the Process Modelling and command steps complete, with an axe check. 0000028 REQ-003 AC-1: the owner invites bob, and bob opening the canvas completes the presence step within 1 s. Opening History completes the next step, with an axe check. 0000029 REQ-002 AC-1: with fake media, a chat message completes its step within 1 s. 0000030 REQ-002 AC-1 and AC-3: **Join voice** alone leaves the voice step open, and a second person in voice nearby completes it within 10 s, with an axe check. 0000031 REQ-001 AC-3: after opening **History** and a reload, the history step shows "Step complete" within 1 s. 0000032 REQ-001 AC-3: a second browser context for the same person opens at the history step with "Step complete". |
-| Total | 35 | |
+| Total | 40 | |
 
 ## Restart check (CI Compose job)
 
