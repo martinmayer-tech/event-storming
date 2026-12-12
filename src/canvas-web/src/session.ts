@@ -22,6 +22,10 @@ export const DEAD_LINK_TIMEOUT_MS = 10_000;
 export const HEARTBEAT_INTERVAL_MS = 4000;
 /** Renewed tokens the server may refuse in a row before the page asks for a reload. */
 const MAX_TOKEN_RETRIES = 3;
+/** The first wait before a failed renewal tries again while online (ADR-0073). */
+export const RENEWAL_RETRY_FIRST_MS = 1000;
+/** The longest wait between renewal tries. */
+export const RENEWAL_RETRY_MAX_MS = 30_000;
 
 /** `invalid-update` means the server refused an update from this page (ADR-0020). */
 export type DenialReason = "forbidden" | "invalid-token" | "invalid-update" | "origin" | "unknown";
@@ -337,8 +341,10 @@ export function connectCanvas(
   // A reconnect attempt failed since the link was last up.
   let retryFailed = false;
   let browserOffline = !isOnline();
-  // Renewal failed while offline. The next connect or `online` event tries again.
+  // Renewal failed for a reason other than a refusal. A timer, the next connect, or `online` tries again.
   let renewalPending = false;
+  let renewalWait = RENEWAL_RETRY_FIRST_MS;
+  let renewalRetry: ReturnType<typeof setTimeout> | null = null;
   // A refusal that lasts until the page reloads.
   let stopped = false;
   let destroyed = false;
@@ -400,6 +406,7 @@ export function connectCanvas(
     },
     destroy() {
       destroyed = true;
+      clearRenewalRetry();
       target?.removeEventListener("online", handleOnline);
       target?.removeEventListener("offline", handleOffline);
       stopHeartbeat();
@@ -507,6 +514,7 @@ export function connectCanvas(
   /** Keeps the refusal on screen and stops reconnecting until the page reloads. */
   function stop(access: CanvasAccess): void {
     stopped = true;
+    clearRenewalRetry();
     stopHeartbeat();
     setAccess(access);
     provider.disconnect();
@@ -538,6 +546,8 @@ export function connectCanvas(
 
   function handleOnline(): void {
     browserOffline = false;
+    // The reconnect below tries the renewal now, so a waiting retry has no work left.
+    clearRenewalRetry();
     refresh();
     if (!stopped) {
       void provider.connect();
@@ -561,13 +571,36 @@ export function connectCanvas(
     }
   }
 
+  function clearRenewalRetry(): void {
+    if (renewalRetry !== null) {
+      clearTimeout(renewalRetry);
+      renewalRetry = null;
+    }
+  }
+
+  /** While online, tries the renewal again after a wait that doubles up to 30 s (ADR-0073). */
+  function scheduleRenewalRetry(): void {
+    clearRenewalRetry();
+    if (browserOffline || destroyed || stopped) return;
+    const wait = renewalWait;
+    renewalWait = Math.min(renewalWait * 2, RENEWAL_RETRY_MAX_MS);
+    renewalRetry = setTimeout(() => {
+      renewalRetry = null;
+      if (destroyed || stopped) return;
+      void provider.connect();
+      void provider.authenticate();
+    }, wait);
+  }
+
   function handleRefusal(reason: string): void {
     const failedToken = tokenError;
     tokenError = null;
     if (failedToken !== null) {
-      if (failedToken instanceof RenewalError && failedToken.offline) {
+      if (failedToken instanceof RenewalError && !failedToken.ended) {
+        // The provider did not refuse, so the sign-in may still live. Keep the canvas and try again.
         renewalPending = true;
         refresh();
+        scheduleRenewalRetry();
         return;
       }
       // Renewal itself failed, so only a reload can sign the user in again.
@@ -609,6 +642,8 @@ export function connectCanvas(
     onAuthenticated: ({ scope }) => {
       tokenRetries = 0;
       renewalPending = false;
+      renewalWait = RENEWAL_RETRY_FIRST_MS;
+      clearRenewalRetry();
       lastRole = lastRoleFromScope(scope);
       void localCopy?.setRole(lastRole);
       setAccess(accessFromScope(scope));

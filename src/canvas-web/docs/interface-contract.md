@@ -30,7 +30,7 @@ nginx sends every path to `index.html`.
 - `oidc-client-ts` keeps the user in session storage, so the session ends with the tab.
 - `automaticSilentRenew` renews the access token before expiry while the link is up.
 - `getAccessToken(options?)` is async. It returns the current token when it has 30 s or more left (`RENEWAL_MARGIN_MS`). Otherwise, or with `forceRenewal: true`, it renews through `signinSilent` first. Concurrent calls share one renewal (ADR-0016).
-- A failed renewal rejects with `RenewalError`. Its `offline` field tells whether the browser had no network. The session stays, so the next call tries again.
+- A failed renewal rejects with `RenewalError`. Its `offline` field tells whether the browser had no network. Its `ended` field tells whether the provider refused the renewal with `invalid_grant`, `login_required`, `interaction_required`, or `consent_required` (ADR-0073). The session stays, so the next call tries again.
 - `currentAccessToken()` returns the last token with no renewal. The sharing API uses it.
 - On load, a stored user whose token has expired goes to the identity provider. A page with no network then cannot start, even with a local copy.
 - The sign-in carries the requested path and query as its `state`. After the callback, `safeReturnPath` accepts only a path that starts with one `/`. It turns a path under `/auth/callback` into `/`.
@@ -119,7 +119,7 @@ The page maps any authentication refusal other than `forbidden`, `invalid-token`
 
 `invalid-update` comes from a document close, not an authentication refusal. The sync server sends it when its update check refuses an update from this page (ADR-0020). The close always arrives with code 1000, so `ProviderConfig.onClose` reads only its reason. The session treats it as final: it stops the heartbeat, disconnects the provider, sends no further sync message, and shows the reload prompt. The local copy stays.
 
-After `invalid-token`, the canvas stays mounted and editable. The session forces a token renewal and authenticates again, up to 3 times in a row. A success resets the count. The access message shows only after a fourth refusal in a row, or when the renewal itself fails while the browser is online. A renewal that fails while offline shows no message. The session tries again on the next connect or `online` event.
+After `invalid-token`, the canvas stays mounted and editable. The session forces a token renewal and authenticates again, up to 3 times in a row. A success resets the count. The access message shows only after a fourth refusal in a row, or when the provider refuses the renewal. Any other failed renewal shows no message, and the status reads "Offline". While online, the session tries again after 1 s, doubling the wait up to 30 s. A success resets the wait (ADR-0073). The next connect or `online` event also tries again.
 
 ## Link states
 
@@ -129,7 +129,7 @@ After `invalid-token`, the canvas stays mounted and editable. The session forces
 |-------|------|
 | `connected` | The socket is open, the browser is online, and no renewal waits |
 | `reconnecting` | The link dropped, and no reconnect attempt has failed yet |
-| `offline` | A reconnect attempt failed, the browser fired `offline`, or a renewal failed while offline |
+| `offline` | A reconnect attempt failed, the browser fired `offline`, or a renewal failed and waits to try again |
 
 - The socket waits at most 5 s between reconnect attempts (`MAX_RECONNECT_DELAY_MS`).
 - The socket treats a link with no message for 10 s as dead (`DEAD_LINK_TIMEOUT_MS`).
@@ -356,7 +356,7 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `UserMenu` | `src/UserMenu.tsx` | Prop `session` (`AuthSession`). Renders the "Account" menu. |
 | `SharePanel` | `src/SharePanel.tsx` | Prop `api` (`ShareApi`) and optional `onInvite()`, called with no email after an accepted invite (ADR-0040). Renders the "Sharing" section. |
 | `startAuth(client, location, replacePath, now?, isOnline?)` | `src/auth.ts` | Resolves an `AuthSession` (`username`, `getAccessToken(options?)`, `currentAccessToken()`, `signOut()`), or null when the page leaves for the identity provider. Throws `SignInError` when the callback fails. |
-| `RenewalError`, `TokenOptions`, `RENEWAL_MARGIN_MS` | `src/auth.ts` | A failed renewal with its `offline` flag, the `forceRenewal` option, and the 30,000 ms margin |
+| `RenewalError`, `endsSession(error)`, `TokenOptions`, `RENEWAL_MARGIN_MS` | `src/auth.ts` | A failed renewal with its `offline` and `ended` flags, the session-ending code check, the `forceRenewal` option, and the 30,000 ms margin |
 | `safeReturnPath(value)`, `displayName(username)`, `CALLBACK_PATH` | `src/auth.ts` | The return path check, the 64-character name cut, and `/auth/callback` |
 | `IdentityClient`, `AuthUser`, `AuthSession` | `src/auth.ts` | The seam between `startAuth` and `oidc-client-ts`. `IdentityClient.renew()` fetches a fresh token. Tests stub `IdentityClient`. |
 | `createOidcClient(config)` | `src/oidcClient.ts` | Config `authority`, `clientId`, and `origin`. Returns an `IdentityClient` on a `UserManager`. |

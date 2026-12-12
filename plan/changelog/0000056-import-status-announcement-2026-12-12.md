@@ -2,7 +2,7 @@
 
 **Feature:** Import status announcement
 **Version:** 0.24.11 (canvas-web 0.24.11)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#58](https://github.com/martinmayer-tech/event-storming/pull/58). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

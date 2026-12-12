@@ -193,6 +193,46 @@ describe("req-001 token renewal before connect", () => {
     expect((failure as RenewalError).offline).toBe(false);
   });
 
+  describe("0000057 REQ-002 ended session stop (ADR-0073)", () => {
+    async function failureFor(error: unknown): Promise<RenewalError> {
+      const client = fakeClient({
+        getUser: vi.fn(async () => user({ expiresAt: NOW + 10_000 })),
+        renew: vi.fn(async () => {
+          throw error;
+        }),
+      });
+      const session = await signedIn(client, { now: NOW });
+      const failure = await session.getAccessToken().catch((caught: unknown) => caught);
+      expect(failure).toBeInstanceOf(RenewalError);
+      return failure as RenewalError;
+    }
+
+    /** The shape of an oidc-client-ts ErrorResponse: an Error with the OAuth code in `error`. */
+    function oauthError(code: string): Error {
+      return Object.assign(new Error(code), { error: code });
+    }
+
+    it.each(["invalid_grant", "login_required", "interaction_required", "consent_required"])(
+      "AC-1: the provider code %s ends the session",
+      async (code) => {
+        const failure = await failureFor(oauthError(code));
+        expect(failure.ended).toBe(true);
+        expect(failure.offline).toBe(false);
+      },
+    );
+
+    it("AC-2: a network error while online does not end the session", async () => {
+      const failure = await failureFor(new TypeError("Failed to fetch"));
+      expect(failure.ended).toBe(false);
+      expect(failure.offline).toBe(false);
+    });
+
+    it("AC-2: an OAuth code that names a passing fault does not end the session", async () => {
+      const failure = await failureFor(oauthError("temporarily_unavailable"));
+      expect(failure.ended).toBe(false);
+    });
+  });
+
   it("keeps the last token for callers that cannot wait, such as the sharing API", async () => {
     const client = fakeClient({ getUser: vi.fn(async () => user()) });
     const session = await signedIn(client, { now: NOW });

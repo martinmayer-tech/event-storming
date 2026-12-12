@@ -78,6 +78,7 @@
 | [ADR-0070](adr/0070-panel-catch-up-after-reconnect.md) | Panel catch-up after reconnect | accepted |
 | [ADR-0071](adr/0071-share-panel-single-submit.md) | Share panel single submit | accepted |
 | [ADR-0072](adr/0072-import-status-announcement.md) | Import status announcement | accepted |
+| [ADR-0073](adr/0073-silent-renewal-retry.md) | Silent renewal retry | accepted |
 
 ## Status key
 

@@ -221,10 +221,10 @@ describe("req-001 token refusal and renewal", () => {
     expect(getToken).toHaveBeenLastCalledWith({ forceRenewal: true });
   });
 
-  it("AC-2: a renewal that fails while online asks for a reload", async () => {
+  it("AC-2: a refused renewal asks for a reload", async () => {
     const harness = track(
       open(async () => {
-        throw new RenewalError(false);
+        throw new RenewalError(false, true);
       }),
     );
     harness.provider.config.onAuthenticated?.({ scope: "read-write" });
@@ -319,5 +319,80 @@ describe("req-004 final refusal of an update", () => {
     provider.config.onClose?.({ event: { code: 1000, reason: "" } });
     expect(session.access).toEqual({ state: "granted", readOnly: false });
     expect(provider.disconnect).not.toHaveBeenCalled();
+  });
+});
+
+describe("0000057 REQ-001 renewal retry (ADR-0073)", () => {
+  /** A connected session whose renewals fail until the test lets them pass. */
+  function failingRenewal() {
+    const state = { fail: true };
+    const getToken = vi.fn<TokenSource>(async () => {
+      if (state.fail) throw new RenewalError(false);
+      return "token-fresh";
+    });
+    const harness = track(open(getToken));
+    harness.status(WebSocketStatus.Connecting);
+    harness.status(WebSocketStatus.Connected);
+    harness.provider.config.onAuthenticated?.({ scope: "read-write" });
+    return { harness, state, getToken };
+  }
+
+  it("AC-1: an online failure that has not ended keeps the canvas and reads Offline", async () => {
+    vi.useFakeTimers();
+    const { harness } = failingRenewal();
+    await harness.sendToken();
+    expect(harness.session.access).toEqual({ state: "granted", readOnly: false });
+    expect(harness.session.status).toBe("offline");
+    expect(harness.provider.disconnect).not.toHaveBeenCalled();
+  });
+
+  it("AC-2: retries after 1 s, then 2 s, and a success reads Connected", async () => {
+    vi.useFakeTimers();
+    const { harness, state } = failingRenewal();
+    await harness.sendToken();
+    harness.provider.authenticate.mockClear();
+
+    vi.advanceTimersByTime(999);
+    expect(harness.provider.authenticate).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(harness.provider.authenticate).toHaveBeenCalledTimes(1);
+
+    await harness.sendToken();
+    vi.advanceTimersByTime(1999);
+    expect(harness.provider.authenticate).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    expect(harness.provider.authenticate).toHaveBeenCalledTimes(2);
+
+    state.fail = false;
+    await harness.sendToken();
+    harness.provider.config.onAuthenticated?.({ scope: "read-write" });
+    expect(harness.session.status).toBe("connected");
+    vi.advanceTimersByTime(60_000);
+    expect(harness.provider.authenticate).toHaveBeenCalledTimes(2);
+  });
+
+  it("AC-2: the wait stops growing at 30 s", async () => {
+    vi.useFakeTimers();
+    const { harness } = failingRenewal();
+    await harness.sendToken();
+    for (const wait of [1000, 2000, 4000, 8000, 16_000]) {
+      vi.advanceTimersByTime(wait);
+      await harness.sendToken();
+    }
+    harness.provider.authenticate.mockClear();
+    vi.advanceTimersByTime(29_999);
+    expect(harness.provider.authenticate).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(harness.provider.authenticate).toHaveBeenCalledTimes(1);
+  });
+
+  it("AC-3: a destroyed session stops retrying", async () => {
+    vi.useFakeTimers();
+    const { harness } = failingRenewal();
+    await harness.sendToken();
+    harness.provider.authenticate.mockClear();
+    harness.session.destroy();
+    vi.advanceTimersByTime(60_000);
+    expect(harness.provider.authenticate).not.toHaveBeenCalled();
   });
 });

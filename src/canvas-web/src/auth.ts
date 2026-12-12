@@ -46,10 +46,26 @@ export interface AuthSession {
 
 /** Silent renewal failed. `offline` tells whether the browser had no network at the time. */
 export class RenewalError extends Error {
-  constructor(readonly offline: boolean) {
-    super(offline ? "Token renewal failed while offline" : "Token renewal failed");
+  /**
+   * `ended` tells whether the identity provider refused the renewal, so only a new sign-in helps.
+   * Any other failure may pass on a later try (ADR-0073).
+   */
+  constructor(
+    readonly offline: boolean,
+    readonly ended = false,
+  ) {
+    super(ended ? "Token renewal refused" : offline ? "Token renewal failed while offline" : "Token renewal failed");
     this.name = "RenewalError";
   }
+}
+
+/** OAuth error codes that mean the sign-in session has ended, so a later renewal cannot pass. */
+const SESSION_END_CODES = new Set(["invalid_grant", "login_required", "interaction_required", "consent_required"]);
+
+/** Tells whether a renewal failure carries a session-ending OAuth code, as an `oidc-client-ts` ErrorResponse does. */
+export function endsSession(error: unknown): boolean {
+  const code = typeof error === "object" && error !== null ? (error as { error?: unknown }).error : undefined;
+  return typeof code === "string" && SESSION_END_CODES.has(code);
 }
 
 export class SignInError extends Error {
@@ -102,8 +118,8 @@ function sessionFor(
     });
     try {
       current = await renewal;
-    } catch {
-      throw new RenewalError(!isOnline());
+    } catch (error) {
+      throw new RenewalError(!isOnline(), endsSession(error));
     }
     return current.accessToken;
   }

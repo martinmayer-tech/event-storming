@@ -64,8 +64,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 50 | 0000053-voice-rejoin-after-reconnect | Voice rejoin after reconnect | Voice joins again after each link reconnect and stops when the session stops, so a person in voice never talks to nobody while the panel says joined. | shipped | [#55](https://github.com/martinmayer-tech/event-storming/pull/55) |
 | 51 | 0000054-panel-catch-up-after-reconnect | Chat and History catch up after reconnect | An open Chat or History panel fetches what it missed once the link returns, so no message or change goes unseen. | shipped | [#56](https://github.com/martinmayer-tech/event-storming/pull/56) |
 | 52 | 0000055-agent-add-single-submit | Single submit for Add agent and Invite | Add agent and Invite run one request at a time, so a double click never issues an unseen agent token. | shipped | [#57](https://github.com/martinmayer-tech/event-storming/pull/57) |
-| 53 | 0000056-import-status-announcement | Import status announcement | The canvas file status line stays in the page, so screen readers announce each import result. | active | - |
-| 54 | 0000057-silent-renewal-retry | Silent renewal retry | A failed token renewal while online retries before the page gives up, so a short identity provider outage never hides the canvas. | planned | - |
+| 53 | 0000056-import-status-announcement | Import status announcement | The canvas file status line stays in the page, so screen readers announce each import result. | shipped | [#58](https://github.com/martinmayer-tech/event-storming/pull/58) |
+| 54 | 0000057-silent-renewal-retry | Silent renewal retry | A failed token renewal while online retries before the page gives up, so a short identity provider outage never hides the canvas. | active | - |
 | 55 | 0000058-mcp-feed-renewal-retry | MCP change feed renewal retry | The MCP change feed retries a renewal after a network failure, so a short identity provider outage never ends an agent's access. | planned | - |
 | 56 | 0000059-canvas-web-coverage-counts | Canvas web coverage counts | The canvas-web coverage counts add up to the suite total, so the doc reports real coverage. | planned | - |
 | 57 | 0000060-chat-seq-reset-after-restart | Chat after a server restart | An open Chat panel notices a server chat reset and reloads, so new messages never vanish after a restart. | planned | - |
@@ -209,3 +209,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T09:02:25Z: 0000055-agent-add-single-submit set to active (first planned row).
 - 2026-12-12T09:18:44Z: 0000055-agent-add-single-submit set to shipped (PR 57 squashed into main).
 - 2026-12-12T09:18:47Z: 0000056-import-status-announcement set to active (first planned row).
+- 2026-12-12T09:35:40Z: 0000056-import-status-announcement set to shipped (PR 58 squashed into main).
+- 2026-12-12T09:35:42Z: 0000057-silent-renewal-retry set to active (first planned row).
