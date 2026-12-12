@@ -2,7 +2,7 @@
 
 **Feature:** Fractional coordinate save
 **Version:** 0.24.30 (canvas-web 0.24.24)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#77](https://github.com/martinmayer-tech/event-storming/pull/77). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
