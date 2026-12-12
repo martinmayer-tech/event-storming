@@ -151,3 +151,20 @@ describe("0000011 REQ-002 keyboard move", () => {
     expect(screen.queryAllByRole("button", { name: /^Move / })).toHaveLength(0);
   });
 });
+
+describe("0000064 REQ-002 move clamp (ADR-0080)", () => {
+  it("AC-1: a nudge at the edge of the coordinate range keeps the sticky there", () => {
+    const { session, sticky, position } = setup();
+    act(() => {
+      updateSticky(session.doc, sticky.id, { x: 1e8, y: -1e8 });
+    });
+    const move = screen.getByRole("button", { name: MOVE_NAME });
+    move.focus();
+    fireEvent.click(move);
+    expect(() => fireEvent.keyDown(move, { key: "ArrowRight" })).not.toThrow();
+    expect(() => fireEvent.keyDown(move, { key: "ArrowUp", shiftKey: true })).not.toThrow();
+    expect(position()).toEqual({ x: 1e8, y: -1e8 });
+    expect(fireEvent.keyDown(move, { key: "ArrowLeft" })).toBe(false);
+    expect(position()).toEqual({ x: 1e8 - 10, y: -1e8 });
+  });
+});

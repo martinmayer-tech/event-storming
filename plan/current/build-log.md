@@ -90,3 +90,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-12T15:27:33Z)
 - Done: U3 (code, inline, none, 2026-12-12T15:27:33Z)
 - Tests run: REQ-003: src/agent-mcp/test/sticky-tools.test.ts (2026-12-12T15:27:33Z)
+- RED: U4 (2026-12-12T15:27:41Z)
+- GREEN: U4 (2026-12-12T15:28:02Z)
+- Done: U4 (code, inline, none, 2026-12-12T15:28:02Z)
+- Tests run: REQ-002: src/canvas-web/test/keyboard-move.test.tsx (2026-12-12T15:28:02Z)
