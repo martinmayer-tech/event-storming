@@ -20,13 +20,13 @@ version: "0.18.7"
 - `putInvite` returns `unchanged` when the member already holds the role. The route closes nothing.
 - `closeConnections` takes a cause: `access-lost` by default, or `role-changed`.
 - A role change closes the member's Yjs connections, so they reconnect with the new role.
-- The event stream listener closes streams only for `access-lost`. Both roles read the stream the same way.
+- The event stream listener closes streams only for `access-lost`. Editors and viewers get the same stream content.
 
 ## Alternatives Considered
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Let the MCP feed reconnect after a 4401 | Covers every cause | Changes ADR-0034, and a revoked token would retry first | The server knows the cause, so it can skip the close |
+| Let the MCP feed reconnect after a 4401 | Covers every cause | Changes ADR-0034, and the feed would retry after a real revocation | The server knows the cause, so it can skip the close |
 | Close streams with a new code on a role change | Clients learn of the change | Every stream client must handle a new code | The stream content does not change with the role |
 
 ## Consequences

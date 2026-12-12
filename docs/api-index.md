@@ -9,7 +9,7 @@
 | GET | `/health` | `sync-server` | Answers 200 `{"status":"ok"}` | none |
 | WebSocket | `/` | `sync-server` | Syncs the canvas, read-only for viewers. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members and invites | OIDC token, any member |
-| PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites emails, or sets a role (ADR-0084) | OIDC token, owner |
+| PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites an email, or sets a role (ADR-0084) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes a member | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active agent tokens | OIDC token, owner |
@@ -25,7 +25,7 @@
 | GET | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Reads the phase (ADR-0024) | any token, any role |
 | PUT | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Sets the phase | any token, editor |
 | WebSocket | `/api/v1/canvases/{canvasId}/events` | `sync-server` | Streams sticky changes | any token, any role |
-| GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists who is on the canvas | any token, any role |
+| GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists people on the canvas | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads a history page (ADR-0028, ADR-0052, ADR-0081) | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054) | any token, any role |
