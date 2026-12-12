@@ -57,6 +57,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 43 | 0000046-sign-out-failure | Sign-out failure message | A failed sign-out shows a message and lets the person retry, so nobody stays on a dead canvas without knowing. | active | - |
 | 44 | 0000047-canvas-file-round-trip | Canvas file round trip | Export works in every browser and import accepts any file that export writes, so a canvas file always round trips. | planned | - |
 | 45 | 0000048-sync-server-config-manifest | Sync server configuration in its manifest | The sync-server manifest lists every environment variable the code reads, so operators find each setting in one place. | planned | - |
+| 46 | 0000049-event-stream-expiry-test | Event stream expiry test | The expired-token stream test gives its token a margin, so it fails only when the server misbehaves. | planned | - |
 
 ## Change log
 
@@ -157,3 +158,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T05:57:34Z: 0000045-share-panel-fresh-list set to active (first planned row).
 - 2026-12-12T06:13:18Z: 0000045-share-panel-fresh-list set to shipped (PR 47 squashed into main).
 - 2026-12-12T06:13:25Z: 0000046-sign-out-failure set to active (first planned row).
+- 2026-12-12T06:17:02Z: 0000049-event-stream-expiry-test added as planned at order 46 (the 0000046 baseline failed the 1-second token test once).
