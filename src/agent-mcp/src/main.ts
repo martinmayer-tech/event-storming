@@ -1,9 +1,4 @@
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { createApiClient } from "./apiClient";
 import { ConfigError, parseConfig, type Config } from "./config";
-import { createStderrLogger } from "./log";
-import { createMcpServer } from "./server";
-import { createRefreshingTokenSource, staticTokenSource } from "./tokenSource";
 
 let config: Config;
 try {
@@ -14,11 +9,21 @@ try {
   process.exit(1);
 }
 
+// The server modules load only after the config check passes, so a config error exits fast (ADR-0048).
+const [{ StdioServerTransport }, { createApiClient }, { createStderrLogger }, { createMcpServer }, tokenSources] =
+  await Promise.all([
+    import("@modelcontextprotocol/sdk/server/stdio.js"),
+    import("./apiClient"),
+    import("./log"),
+    import("./server"),
+    import("./tokenSource"),
+  ]);
+
 const log = createStderrLogger();
 // A refresh token in the config renews an OIDC access token before it expires (ADR-0034).
 const tokens = config.renewal
-  ? createRefreshingTokenSource({ token: config.token, ...config.renewal, canvas: config.canvas, log })
-  : staticTokenSource(config.token);
+  ? tokenSources.createRefreshingTokenSource({ token: config.token, ...config.renewal, canvas: config.canvas, log })
+  : tokenSources.staticTokenSource(config.token);
 const mcp = createMcpServer({ config, client: createApiClient({ ...config, tokens }), log, tokens });
 const transport = new StdioServerTransport();
 

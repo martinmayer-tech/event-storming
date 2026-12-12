@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.14.0"
+version: "0.16.1"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -11,18 +11,20 @@ version: "0.14.0"
 
 | File | Tests | Needs |
 |------|-------|-------|
-| `src/agent-mcp/test/config.test.ts` | 17 | 14 need nothing. 3 spawn `src/main.ts` through `tsx` and 1 of them starts a sync server. |
+| `src/agent-mcp/test/config.test.ts` | 18 | 14 need nothing. 4 spawn `src/main.ts` through `tsx` and 1 of them starts a sync server. |
 | `src/agent-mcp/test/api-client.test.ts` | 7 | Nothing. A fake `fetch` answers. |
 | `src/agent-mcp/test/sticky-tools.test.ts` | 5 | A sync server and a Yjs client |
 | `src/agent-mcp/test/canvas-file-tools.test.ts` | 5 | A sync server |
-| `src/agent-mcp/test/change-feed.test.ts` | 16 | 14 use a fake stream and fake timers. 2 open a real socket to a sync server. |
+| `src/agent-mcp/test/change-feed.test.ts` | 18 | 16 use a fake stream and fake timers. 2 open a real socket to a sync server. |
 | `src/agent-mcp/test/changes-tool.test.ts` | 3 | A sync server and a Yjs client |
 | `src/agent-mcp/test/activity-tools.test.ts` | 8 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/phase-tools.test.ts` | 4 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/chat-tools.test.ts` | 10 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
 | `src/agent-mcp/test/docs.test.ts` | 7 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, and `openapi.yaml`. |
-| Total | 84 | 64 unit, 20 integration |
+| `src/agent-mcp/test/token-renewal.test.ts` | 7 | Nothing. A fake `fetch` and a fake stream answer. |
+| `src/agent-mcp/test/token-source.test.ts` | 6 | Nothing. A fake `fetch` answers the token endpoint. |
+| Total | 100 | 79 unit, 21 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -37,3 +39,5 @@ version: "0.14.0"
 `token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. After a 401, the process renews once and retries. After a 4401 close or a 401 refusal, the feed renews once and reconnects. A failed renewal keeps the access-lost behaviour. No log line holds a token.
 
 `chat-tools.test.ts` covers REQ-004 of 0000024. `send_chat` posts the body, and `read_chat` reads near a point after a cursor. Bad input stays local. A rate refusal reads `429 rate-limited`. The descriptions carry the untrusted-data note.
+
+`config.test.ts` covers 0000034. A module probe, `test/fixtures/module-probe.mjs`, records each module a start resolves. A config error loads `src/config.ts` and no MCP SDK or server module. The block runs one untimed start before the two 2 s checks, so they time a warm start (ADR-0048).
