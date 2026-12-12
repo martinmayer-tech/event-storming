@@ -308,6 +308,15 @@ describe("req-001-agent-tokens: owner routes and token checks (U4)", () => {
       expect(await (await call("GET", tokensPath(canvasId))).json()).toEqual([]);
     });
 
+    it("0000070 REQ-001 AC-2: a name with no visible character gets 400 invalid-body", async () => {
+      const canvasId = fresh("blank");
+      await claim(canvasId);
+      const response = await call("POST", tokensPath(canvasId), { body: { name: "\u200B ", role: "editor" } });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "invalid-body" });
+      expect(await (await call("GET", tokensPath(canvasId))).json()).toEqual([]);
+    });
+
     it("AC-1: a body over 4,096 bytes gets 400 body-too-large", async () => {
       const canvasId = fresh("big");
       await claim(canvasId);

@@ -89,6 +89,11 @@ const SECRET_PREFIX = "esa_";
 const SECRET_BYTES = 32;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NAME_PATTERN = /^\P{Cc}{1,64}$/u;
+/**
+ * A code point a panel can show. Whitespace, separators, format characters, combining marks,
+ * the Hangul fillers, and the blank Braille pattern do not count (ADR-0086).
+ */
+const VISIBLE_CHARACTER = /[^\p{White_Space}\p{Z}\p{Cf}\p{Cc}\p{M}\u115F\u1160\u2800\u3164\uFFA0]/u;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ROLES: readonly string[] = ["editor", "viewer"];
 
@@ -107,6 +112,7 @@ function checkInput(input: IssueAgentTokenInput): number {
   const valid =
     typeof input.name === "string" &&
     NAME_PATTERN.test(input.name) &&
+    VISIBLE_CHARACTER.test(input.name) &&
     ROLES.includes(input.role) &&
     Number.isInteger(days) &&
     days >= 1 &&
