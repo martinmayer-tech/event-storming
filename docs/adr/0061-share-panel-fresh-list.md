@@ -32,7 +32,7 @@ The Share panel keeps its access list across a close. On reopen it fetches a fre
 ## Consequences
 
 - An owner sees each access list only while it is the latest.
-- Each open shows "Loading members" for one request.
+- Each open shows "Loading members" while its request runs.
 
 ## Related ADRs
 
