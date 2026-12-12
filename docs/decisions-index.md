@@ -70,6 +70,7 @@
 | [ADR-0062](adr/0062-sign-out-failure.md) | Sign-out failure | accepted |
 | [ADR-0063](adr/0063-canvas-file-round-trip.md) | Canvas file round trip | accepted |
 | [ADR-0064](adr/0064-sync-server-config-manifest.md) | Sync server configuration in its manifest | accepted |
+| [ADR-0065](adr/0065-event-stream-expiry-test.md) | Event stream expiry test | proposed |
 
 ## Status key
 
