@@ -80,7 +80,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 66 | 0000069-owner-email-refresh | Owner email refresh | A member row takes the verified email, so the owner's own address returns 409. | shipped | [#71](https://github.com/martinmayer-tech/event-storming/pull/71) |
 | 67 | 0000070-blank-agent-name | Blank agent name | The server refuses an agent name made only of spaces, so every panel shows one name. | shipped | [#72](https://github.com/martinmayer-tech/event-storming/pull/72) |
 | 68 | 0000071-offline-diff-sync | Offline diff sync | Offline edits of any canvas size reach the server on reconnect, so the page never loops on a 1009 close. | shipped | [#73](https://github.com/martinmayer-tech/event-storming/pull/73) |
-| 69 | 0000072-history-delete-merge | History delete merge | An edit after a delete gets its own history entry, so the delete entry keeps its text and time. | active | - |
+| 69 | 0000072-history-delete-merge | History delete merge | An edit after a delete gets its own history entry, so the delete entry keeps its text and time. | shipped | [#74](https://github.com/martinmayer-tech/event-storming/pull/74) |
 | 70 | 0000073-share-panel-refresh | Share panel refresh | The Share panel reloads its lists after a refused change, so a stale invite or token never stays listed. | planned | - |
 | 71 | 0000074-mcp-chat-cursor | MCP chat cursor | The MCP `read_chat` tool takes its own numeric cursor as `after`. | planned | - |
 
@@ -262,3 +262,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T17:40:01Z: 0000071-offline-diff-sync set to active (first planned row).
 - 2026-12-12T17:58:00Z: 0000071-offline-diff-sync set to shipped (PR 73 squashed into main).
 - 2026-12-12T17:58:08Z: 0000072-history-delete-merge set to active (first planned row).
+- 2026-12-12T18:14:20Z: 0000072-history-delete-merge set to shipped (PR 74 squashed into main).
