@@ -81,3 +81,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T04:03:08Z)
 - Tests run: REQ-001: storage-error, history-store, tutorial-progress-store, access, agent-tokens, storage, tutorial-progress-api, presence-history-api tests (2026-12-12T04:03:08Z)
 - Done: U1 (code, inline, none, 2026-12-12T04:03:08Z)
+- RED: U2 (2026-12-12T04:03:14Z)
+- GREEN: U2 (2026-12-12T04:04:27Z)
+- Done: U2 (content, inline, none, 2026-12-12T04:04:27Z)
