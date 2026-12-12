@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T05:25:04Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T05:25:38Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `34` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -42,3 +42,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (acceptance check): Q: how does the run prove it? / A: page tests delete the sticky from a second Y.Doc. A two-browser run deletes it in one browser while the other edits it. [source: agent] (2026-12-12T05:25:38Z)
 - P0 exchange (version): Q: version bump? / A: patch, canvas-web 0.24.1, a fix. The product stays 0.24.1. [source: p0-start-version-bump] (2026-12-12T05:25:38Z)
 - Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T05:25:38Z)
+- Design confirmed: agent (2026-12-12T05:25:38Z)
+- Run speed: standard (2026-12-12T05:25:38Z)
+- Complete: P0 (2026-12-12T05:25:38Z)
