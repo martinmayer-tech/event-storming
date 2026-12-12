@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createSyncedTutorialProgress,
   createTutorialProgress,
+  MAX_SERVER_PROGRESS_BYTES,
+  parseProgressRecord,
   TUTORIAL_PROGRESS_RETRY_MS,
   pullTutorialProgress,
   type TutorialProgress,
@@ -253,5 +255,75 @@ describe("0000035 REQ-002 retry after a refusal (ADR-0049)", () => {
     expect(sent).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(TUTORIAL_PROGRESS_RETRY_MS);
     expect(sent).toEqual([recordOf(WELCOME), recordOf(HISTORY)]);
+  });
+});
+
+describe("0000036 trimmed record on large canvases (ADR-0050)", () => {
+  /** A start snapshot of n domain events, each with a UUID-length id. */
+  function bigStart(n: number): TutorialProgress["start"] {
+    return {
+      phase: "big-picture",
+      stickies: Array.from({ length: n }, (_, i) => ({
+        id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+        kind: "domain-event" as const,
+        x: 12345.5 + i,
+        y: -6789.25,
+        note: false,
+      })),
+    };
+  }
+  const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+
+  it("REQ-001 AC-1: a record over 256 KiB goes with no start stickies and the trimmed flag", async () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    const { api, saved } = fakeApi(null);
+    const big: TutorialProgress = { ...HISTORY, start: bigStart(3_000) };
+    expect(bytes(recordOf(big))).toBeGreaterThan(MAX_SERVER_PROGRESS_BYTES);
+    createSyncedTutorialProgress(local, api).save(big);
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toEqual({
+      version: 3,
+      stepId: "history",
+      start: { phase: "big-picture", stickies: [], trimmed: true },
+      events: ["history-opened"],
+      heard: true,
+    });
+    expect(bytes(saved[0])).toBeLessThan(MAX_SERVER_PROGRESS_BYTES);
+    // The browser copy keeps the full start.
+    expect(local.load()?.start.stickies).toHaveLength(3_000);
+    expect(local.load()?.startTrimmed).toBeUndefined();
+  });
+
+  it("REQ-001 AC-2: a small record goes whole", async () => {
+    const { api, saved } = fakeApi(null);
+    const small: TutorialProgress = { ...HISTORY, start: bigStart(10) };
+    createSyncedTutorialProgress(createTutorialProgress("ada", "c1", memoryStorage()), api).save(small);
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toEqual(recordOf(small));
+  });
+
+  it("REQ-001: a trimmed record parses with startTrimmed and survives the browser copy", () => {
+    const trimmed = { version: 3, stepId: "history", start: { phase: "big-picture", stickies: [], trimmed: true }, events: [], heard: false };
+    const progress = parseProgressRecord(trimmed);
+    expect(progress).toEqual({ stepId: "history", start: { phase: "big-picture", stickies: [] }, events: [], heard: false, startTrimmed: true });
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    local.save(progress!);
+    expect(local.load()?.startTrimmed).toBe(true);
+  });
+
+  it("REQ-002 AC-1: the pull keeps the browser start when a trimmed record names the same step", async () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    local.save({ ...HISTORY, events: [], heard: false });
+    const remote = { version: 3, stepId: "history", start: { phase: "big-picture", stickies: [], trimmed: true }, events: ["history-opened"], heard: true };
+    await pullTutorialProgress(local, fakeApi(remote).api);
+    expect(local.load()).toEqual(HISTORY);
+  });
+
+  it("REQ-002: the pull saves a trimmed record for another step as it is", async () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    local.save(WELCOME);
+    const remote = { version: 3, stepId: "history", start: { phase: "big-picture", stickies: [], trimmed: true }, events: [], heard: false };
+    await pullTutorialProgress(local, fakeApi(remote).api);
+    expect(local.load()).toEqual({ stepId: "history", start: { phase: "big-picture", stickies: [] }, events: [], heard: false, startTrimmed: true });
   });
 });

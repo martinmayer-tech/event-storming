@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.23.1"
+version: "0.23.2"
 ---
 # Test Coverage - Canvas Web
 
@@ -38,10 +38,10 @@ version: "0.23.1"
 | `src/canvas-web/test/voice-manager.test.ts` | 15 |
 | `src/canvas-web/test/voice-panel.test.tsx` | 3 |
 | `src/canvas-web/test/tutorial.test.ts` | 25 |
-| `src/canvas-web/test/tutorial-panel.test.tsx` | 12 |
+| `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
-| `src/canvas-web/test/tutorial-progress-sync.test.ts` | 12 |
-| Total | 297 |
+| `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
+| Total | 303 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -164,6 +164,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 and REQ-002 (0000031) | unit | `test/tutorial-progress.test.ts`: version 3 round-trips `events` and `heard`. Versions 1 and 2 load with no actions, and bad values fall back to known names and false. `test/tutorial-panel.test.tsx`: saved actions restore a finished step, a new name or heard saves once, and a step change empties the events and keeps heard. |
 | REQ-001 to REQ-003 (0000032) | unit | `test/tutorial-progress-sync.test.ts`: the client calls `GET` and `PUT` with the bearer token. The pull writes the server record, or uploads the browser record once. Saves send one call at a time, with the latest record last. A slow server stops the pull at 2 s, and a failing server leaves the browser copy. |
 | REQ-002 (0000035) | unit | `test/tutorial-progress-sync.test.ts`: after a 429 the writer waits 10 s and sends the refused record once. Saves during the wait send only the latest record (ADR-0049). |
+| REQ-001 and REQ-002 (0000036) | unit | `test/tutorial-progress-sync.test.ts`: a record of 3,000 stickies goes trimmed and under 256 KiB, and a small one goes whole. The pull keeps the browser start for the same step. `test/tutorial-panel.test.tsx`: a trimmed start takes a fresh snapshot on open, so old stickies complete nothing (ADR-0050). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |

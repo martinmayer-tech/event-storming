@@ -25,6 +25,8 @@ export type TutorialProgress = {
   events: TutorialEvent[];
   /** True once a nearby browser heard the learner. A step change keeps it (ADR-0043). */
   heard: boolean;
+  /** True when the server record held no start stickies. The panel takes a fresh start (ADR-0050). */
+  startTrimmed?: true;
 };
 
 /** Saves and loads the tutorial progress of one subject on one canvas (REQ-004). */
@@ -121,7 +123,9 @@ export function parseProgressRecord(value: unknown): TutorialProgress | null {
     return null;
   }
   // Keep only the known fields, so no stray stored field reaches the page.
+  const trimmed = (value.start as Record<string, unknown>).trimmed === true;
   return {
+    ...(trimmed ? { startTrimmed: true as const } : {}),
     stepId,
     start: {
       phase: value.start.phase,
@@ -138,9 +142,25 @@ export function parseProgressRecord(value: unknown): TutorialProgress | null {
   };
 }
 
-/** The stored form of progress, with its version. */
+/** The stored form of progress, with its version. A trimmed start keeps its flag. */
 function recordOf(progress: TutorialProgress): Record<string, unknown> {
-  return { version: PROGRESS_VERSION, ...progress };
+  const { startTrimmed, start, ...rest } = progress;
+  return { version: PROGRESS_VERSION, ...rest, start: startTrimmed ? { ...start, trimmed: true } : start };
+}
+
+/** The sync server refuses a progress body over this many bytes (ADR-0045). */
+export const MAX_SERVER_PROGRESS_BYTES = 256 * 1024;
+
+/**
+ * The record the server gets. Over the server cap the start goes with no stickies and a flag,
+ * so the step, events, and heard state still follow the person (ADR-0050).
+ */
+function serverRecordOf(progress: TutorialProgress): Record<string, unknown> {
+  const record = recordOf(progress);
+  if (new TextEncoder().encode(JSON.stringify(record)).length <= MAX_SERVER_PROGRESS_BYTES) {
+    return record;
+  }
+  return recordOf({ ...progress, start: { phase: progress.start.phase, stickies: [] }, startTrimmed: true });
 }
 
 /**
@@ -223,13 +243,19 @@ export async function pullTutorialProgress(
     }
     const progress = remote === null ? null : parseProgressRecord(remote);
     if (progress) {
-      local.save(progress);
+      const own = progress.startTrimmed ? local.load() : null;
+      // A trimmed record for the browser's own step keeps the browser start (ADR-0050).
+      if (own && own.stepId === progress.stepId && !own.startTrimmed) {
+        local.save({ stepId: progress.stepId, start: own.start, events: progress.events, heard: progress.heard });
+      } else {
+        local.save(progress);
+      }
       return;
     }
     const own = local.load();
     if (own) {
       // The first upload moves progress from before 0000032 to the server.
-      api.save(recordOf(own)).catch(() => undefined);
+      api.save(serverRecordOf(own)).catch(() => undefined);
     }
   } catch {
     // The browser copy stays in charge.
@@ -275,7 +301,7 @@ export function createSyncedTutorialProgress(
     load: () => local.load(),
     save(progress) {
       local.save(progress);
-      waiting = recordOf(progress);
+      waiting = serverRecordOf(progress);
       if (!sending) {
         sending = true;
         void drain();

@@ -338,3 +338,33 @@ describe("0000031 req-001-saved-step-actions: the panel keeps step actions", () 
     expect(progress.saved).toMatchObject({ stepId: "proximity", events: [], heard: true });
   });
 });
+
+describe("0000036 REQ-002 AC-2: a trimmed start takes a fresh snapshot on open (ADR-0050)", () => {
+  it("does not count old stickies, and saves the fresh start with no flag", () => {
+    const doc = new Y.Doc();
+    addSticky(doc, { kind: "domain-event", text: "Order placed", x: 0, y: 0 });
+    addSticky(doc, { kind: "domain-event", text: "Order paid", x: 200, y: 0 });
+    const progress = memoryProgress({
+      stepId: "first-event",
+      start: { phase: "big-picture", stickies: [] },
+      startTrimmed: true,
+    });
+    render(<CanvasPage canvasId="c1" session={createSession(undefined, doc)} tutorialProgress={progress} />);
+    // Closed, the panel announces nothing for the trimmed start.
+    expect(liveText()).not.toContain("Step complete");
+
+    openTutorial();
+
+    expect(panelText()).toContain("Add your first domain event");
+    expect(panelText()).not.toContain("Step complete");
+    expect(progress.saved?.startTrimmed).toBeUndefined();
+    expect(progress.saved?.start.stickies).toHaveLength(2);
+    expect(progress.saved?.stepId).toBe("first-event");
+
+    // A domain event added after the resume completes the step.
+    act(() => {
+      addSticky(doc, { kind: "domain-event", text: "Order shipped", x: 400, y: 0 });
+    });
+    expect(panelText()).toContain("Step complete");
+  });
+});
