@@ -26,11 +26,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T03:42:41Z` |
+| End | `2026-12-12T03:43:12Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `31` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: started in a clean clone, output in the scratchpad as 0000037/baseline.txt (2026-12-12T03:43:07Z)
+- Track: light (one client change in agent-mcp) (2026-12-12T03:43:07Z)
+- Backlog: empty, nothing to pull in (2026-12-12T03:43:07Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000036 (2026-12-12T03:43:07Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: each REST call ends within 30 s. A call that passes it rejects with ApiError 0 timeout, and the tool returns that error. 30 s leaves room for a 5 MiB import. [source: agent, ADR-0034 pattern] (2026-12-12T03:43:07Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: a unit test with a fake fetch that never answers sees 0 timeout at the set time. A live run points the bin at a server that accepts and never answers, and the tool call ends with 0 timeout. [source: agent] (2026-12-12T03:43:08Z)
+- P0 exchange (version): Q: version bump? / A: patch, agent-mcp 0.16.2. The product stays 0.24.0. [source: p0-start-version-bump] (2026-12-12T03:43:08Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-12T03:43:08Z)
+- Design confirmed: agent (2026-12-12T03:43:12Z)
+- Run speed: standard (2026-12-12T03:43:12Z)
+- Complete: P0 (2026-12-12T03:43:12Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T03:43:12Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
