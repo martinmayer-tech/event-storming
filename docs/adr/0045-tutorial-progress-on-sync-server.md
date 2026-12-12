@@ -1,7 +1,7 @@
 ---
 title: "ADR 0045: Tutorial progress on the sync server"
 summary: "The sync server keeps one tutorial progress record per subject and canvas in a new table, and the page pulls it into localStorage at start."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.23.0"
 ---
