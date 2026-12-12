@@ -93,9 +93,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T05:14:18Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T05:16:45Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `147` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -104,3 +104,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Docs edit pass: 6 docs, 3 cycles, 5 edits, prose-check exit 0. Agent added the 4.6.3 source and the override check to the registry. (2026-12-12T05:16:36Z)
 - Playwright: 40 passed. Archetype gates: none installed. (2026-12-12T05:16:36Z)
+- Complete: P3 (2026-12-12T05:16:45Z)
