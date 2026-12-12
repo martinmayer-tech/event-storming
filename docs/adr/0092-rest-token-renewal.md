@@ -1,7 +1,7 @@
 ---
 title: "ADR 0092: REST token renewal"
 summary: "The REST clients await getAccessToken, so each call carries a fresh token."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.25"
 ---
