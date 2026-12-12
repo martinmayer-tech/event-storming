@@ -2,7 +2,7 @@
 title: "Requirement: REQ-001 - Config check first"
 summary: "The MCP main module checks its config before it loads any server module."
 status: "active"
-version: "0.10.1"
+version: "0.16.1"
 ---
 # Requirement: REQ-001 - Config check first
 

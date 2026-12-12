@@ -2,7 +2,7 @@
 title: "Requirement: REQ-002 - Warm start timing"
 summary: "The start-time test measures a warm start against the 2 s limit."
 status: "active"
-version: "0.10.1"
+version: "0.16.1"
 ---
 # Requirement: REQ-002 - Warm start timing
 

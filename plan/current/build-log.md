@@ -80,3 +80,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U1 (2026-12-12T02:50:43Z)
 - GREEN: U1 (2026-12-12T02:51:22Z)
 - Tests run: REQ-001, REQ-002: src/agent-mcp/test/*.test.ts, 100 passed (2026-12-12T02:51:26Z) (2026-12-12T02:51:27Z)
+- Done: U1 (code, inline, none, 2026-12-12T02:51:27Z)
+- Deviation: agent-mcp version is 0.16.1, not 0.10.1. The component version lives in component.yml (0.16.0), not package.json. (2026-12-12T02:51:37Z)
+- RED: U2 (2026-12-12T02:52:31Z)

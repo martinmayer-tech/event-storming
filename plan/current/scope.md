@@ -2,12 +2,12 @@
 title: "Scope - MCP start timing"
 summary: "Defines explicit boundaries of what is in scope and out of scope."
 status: "active"
-version: "0.10.1"
+version: "0.16.1"
 ---
 # Scope - MCP start timing
 
 **Feature:** 0000034-mcp-start-timing-flake
-**Version:** 0.10.1
+**Version:** 0.16.1
 
 ## In Scope
 

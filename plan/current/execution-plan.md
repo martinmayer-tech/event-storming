@@ -3,7 +3,7 @@
 > Every requirement traces to a user story or an acceptance criterion.
 
 **Feature:** 0000034-mcp-start-timing-flake
-**Version:** 0.10.1
+**Version:** 0.16.1
 **Status:** active
 
 ## Active Skills
@@ -92,7 +92,7 @@ Each test goes RED before its code goes GREEN.
 ### U2 - Living docs
 
 - The agent-mcp manifest, test coverage, and quirks, and `docs/decisions-index.md`.
-- `src/agent-mcp/package.json` moves to 0.10.1 in P4 ship.
+- `src/agent-mcp/component.yml` moves to 0.16.1 in P4 ship.
 
 ## Concurrency plan
 

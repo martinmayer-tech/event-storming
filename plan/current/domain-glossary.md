@@ -2,12 +2,12 @@
 title: "Domain Glossary - MCP start timing"
 summary: "Definitions of domain terms used within this feature."
 status: "active"
-version: "0.10.1"
+version: "0.16.1"
 ---
 # Domain Glossary - MCP start timing
 
 **Feature:** 0000034-mcp-start-timing-flake
-**Version:** 0.10.1
+**Version:** 0.16.1
 
 ## Terms
 

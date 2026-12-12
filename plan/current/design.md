@@ -5,7 +5,7 @@
 - Adoption mode: standard-iterative (signal: archives of 0000001 to 0000033)
 - Feature ID: 0000034-mcp-start-timing-flake
 - Discovery: see `plan/current/discovery.md`
-- Version: agent-mcp 0.10.1 (patch). The product stays 0.24.0 under `max-component-version`.
+- Version: agent-mcp 0.16.1 (patch). The product stays 0.24.0 under `max-component-version`.
 
 ## Product Layer
 - User stories:

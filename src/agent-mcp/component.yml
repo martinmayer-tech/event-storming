@@ -1,7 +1,7 @@
 id: "agent-mcp"
 name: "Agent MCP Server"
-feature: "0000025-proximity-voice"
-version: "0.16.0"
+feature: "0000034-mcp-start-timing-flake"
+version: "0.16.1"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -10,7 +10,7 @@ systemContext: "An MCP host starts it as a child process. It calls the sync-serv
 
 responsibilities:
   - "Serve the MCP protocol over stdio with @modelcontextprotocol/sdk 1.32.2"
-  - "Read EVENT_STORMING_URL, EVENT_STORMING_CANVAS, and EVENT_STORMING_TOKEN at start and exit with code 1 on a missing or bad value"
+  - "Read EVENT_STORMING_URL, EVENT_STORMING_CANVAS, and EVENT_STORMING_TOKEN at start and exit with code 1 on a missing or bad value, before it loads the server modules (ADR-0048)"
   - "Serve list_stickies, get_sticky, add_sticky, update_sticky, and delete_sticky over the sticky routes"
   - "Serve export_canvas and import_canvas over the export and import routes"
   - "Check every tool input with zod schemas that mirror the board-model limits"

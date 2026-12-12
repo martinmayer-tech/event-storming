@@ -20,7 +20,7 @@ summary: "Raw findings before the self-check for the MCP start timing flake."
 
 ### Standard Iterative
 
-- Current version (`product.yml`): `0.24.0`. `versionPolicy` is `max-component-version`. `agent-mcp` is at `0.10.0`.
+- Current version (`product.yml`): `0.24.0`. `versionPolicy` is `max-component-version`. `agent-mcp` is at `0.16.0` in its `component.yml`.
 - Backlog 0000034: `src/agent-mcp/test/config.test.ts:133` took 2,023 ms against a 2,000 ms limit once in CI on PR #31. The rerun passed.
 - The test spawns `node --import tsx src/main.ts` and starts the clock before the spawn.
 - `src/agent-mcp/src/main.ts` imports the MCP SDK, the API client, the server, and the token source as static imports. Node loads and transforms all of them before `parseConfig` runs.
