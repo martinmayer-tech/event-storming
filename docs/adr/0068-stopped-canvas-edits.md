@@ -1,7 +1,7 @@
 ---
 title: "ADR 0068: Stopped canvas edits"
 summary: "A stopped canvas uses the read-only layout, so nobody makes edits on a destroyed doc."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.7"
 ---
