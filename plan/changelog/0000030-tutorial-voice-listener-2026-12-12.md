@@ -22,7 +22,10 @@ The fifth goal asks for a voice step that completes when a second person hears t
 
 ## Validation results
 
-- Pending P3.
+- Chromium with fake media: joining voice alone kept the step open, and a muted learner with a linked listener kept it open.
+- Mute off with a listener completed the step in 88 ms. **Leave voice** kept it complete.
+- A second person in voice completed the learner's step inside the 10 s limit, with no serious or critical axe-core issue.
+- The clean clone passed 971 tests and skipped 1. Playwright passed 38 tests.
 
 ## Skipped phases
 
