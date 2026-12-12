@@ -85,7 +85,7 @@ Each test goes RED before its code goes GREEN.
 
 ### U2 - Living docs
 
-- The manifest, contract, coverage, ADR-0012 and ADR-0021 notes, and any doc the ship check names.
+- The manifest, contract, coverage, `openapi.yaml`, and any doc the ship check names.
 
 ## Concurrency plan
 
