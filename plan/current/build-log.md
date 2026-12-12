@@ -95,3 +95,7 @@ Scope Lock complete. All four scenario paths captured.
 - Done: U2 (code, inline, none, 2026-12-12T01:19:06Z)
 - Tests run: REQ-001: tutorial-panel, tutorial-progress, tutorial, canvas-page, and history-panel tests, 76 passed (2026-12-12T01:19:06Z)
 - Deviation: the test impact scan missed the progress literal in history-panel.test.tsx. U2 updates it, and the execution plan lists it. (2026-12-12T01:19:06Z)
+- RED: U3 (2026-12-12T01:19:25Z)
+- GREEN: U3 (2026-12-12T01:19:59Z)
+- Done: U3 (code, inline, none, 2026-12-12T01:19:59Z)
+- Tests run: REQ-001: src/e2e/tests/tutorial.spec.ts, 5 passed. U3 ran RED against a mutation that ignored the stored events. (2026-12-12T01:19:59Z)
