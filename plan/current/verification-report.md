@@ -16,7 +16,7 @@ summary: "What the agent ran to verify each acceptance criterion, and what it ob
 2. Alice sent "Before the gap". The agent then cut Bob's link.
 3. During the gap, Alice sent "Sent in the gap" and added the sticky "Added in the gap".
 4. The agent restored Bob's link.
-5. With the old code, Bob's chat list held 1 row instead of 2, and his History panel lacked the sticky.
+5. With the old code, the check failed at its first assertion. Bob's chat list held 1 row instead of 2.
 6. With the new code, Bob's chat list showed both messages, and his History panel showed the new sticky. Both caught up within 1,826 ms of the restore.
 7. The full Playwright suite passed 40 of 40.
 
