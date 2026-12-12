@@ -173,7 +173,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000045) | unit | `test/share-panel.test.tsx`: a reopen shows "Loading members" and no old list or **Remove** button. A failed load shows the error with no list. A late answer never replaces the newer list (ADR-0061). |
 | REQ-001 (0000046) | unit | `test/auth.test.tsx`: a failed sign-out shows the alert and enables **Sign out**. During sign-out, the button reads "Signing out" and takes no press. A retry clears the alert and signs out again (ADR-0062). |
 | REQ-001 (0000047) | unit | `test/canvas-json-controls.test.tsx`: export clicks a link inside the document and revokes the URL 40 s later. Import reads a file over 5 MiB in bytes and adds its stickies (ADR-0063). |
-| REQ-001 (0000050) | unit | `test/link-state.test.ts`: `destroy` tells each status listener `stopped`, and a late provider event leaves it. `test/canvas-page.test.tsx`: the status line reads "Not syncing" (ADR-0066). |
+| REQ-001 (0000050) | unit | `test/link-state.test.ts`: `destroy` tells each status listener `stopped`, and a late provider event keeps that status. `test/canvas-page.test.tsx`: the status line reads "Not syncing" (ADR-0066). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |

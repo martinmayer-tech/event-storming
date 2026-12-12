@@ -17,7 +17,7 @@ Sign-out stops the session before it clears local copies (ADR-0017). `destroy` c
 
 ## Decision
 
-- `ConnectionStatus` gains `stopped`. `destroy` sets it and tells each status listener before it clears them.
+- `ConnectionStatus` gains `stopped`. `destroy` sets `stopped`, tells each status listener, then clears the listeners.
 - `refresh` does nothing after `destroy`, so a late provider event never changes the status.
 - The status line shows "Not syncing" with the class `status-stopped`.
 
@@ -37,4 +37,5 @@ Sign-out stops the session before it clears local copies (ADR-0017). `destroy` c
 ## Related ADRs
 
 - ADR-0016 - related-to
+- ADR-0017 - related-to
 - ADR-0062 - related-to
