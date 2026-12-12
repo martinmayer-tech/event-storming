@@ -20,7 +20,7 @@
 | GET | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Reads one sticky (ADR-0077) | any token, any role |
 | PATCH | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Changes a sticky | any token, editor |
 | DELETE | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Deletes a sticky | any token, editor |
-| GET | `/api/v1/canvases/{canvasId}/export` | `sync-server` | Exports canvas files | any token, any role |
+| GET | `/api/v1/canvases/{canvasId}/export` | `sync-server` | Exports the canvas | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/import` | `sync-server` | Merges a canvas file | any token, editor |
 | GET | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Reads the phase (ADR-0024) | any token, any role |
 | PUT | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Sets the phase | any token, editor |

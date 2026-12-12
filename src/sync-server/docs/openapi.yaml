@@ -1028,7 +1028,7 @@ components:
           type: string
           description: A short machine-readable reason, such as `invalid-token` or `not-owner`.
     AgentTokenName:
-      description: 1 to 64 Unicode characters, with no control characters. At least one is visible. Whitespace, separators, format characters, combining marks, Hangul fillers, and the blank Braille pattern do not count (ADR-0086). A lone surrogate returns 400 (ADR-0100).
+      description: 1 to 64 Unicode characters, with no control characters. At least one is visible. Whitespace, separators, format characters, combining marks, Hangul fillers, and the blank Braille pattern do not count (ADR-0086). A name with a lone surrogate returns 400 `invalid-body` (ADR-0100).
       type: string
       minLength: 1
       maxLength: 64
