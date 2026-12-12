@@ -46,8 +46,15 @@ export interface AuthSession {
 
 /** Silent renewal failed. `offline` tells whether the browser had no network at the time. */
 export class RenewalError extends Error {
-  constructor(readonly offline: boolean) {
-    super(offline ? "Token renewal failed while offline" : "Token renewal failed");
+  /**
+   * `ended` tells whether the identity provider refused the renewal, so only a new sign-in helps.
+   * Any other failure may pass on a later try (ADR-0073).
+   */
+  constructor(
+    readonly offline: boolean,
+    readonly ended = false,
+  ) {
+    super(ended ? "Token renewal refused" : offline ? "Token renewal failed while offline" : "Token renewal failed");
     this.name = "RenewalError";
   }
 }

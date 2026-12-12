@@ -328,9 +328,9 @@ describe("req-001 token refusal on the canvas page", () => {
     session.destroy();
   });
 
-  it("AC-2: the reload prompt appears only when renewal itself fails", async () => {
+  it("AC-2: the reload prompt appears only when the provider refuses the renewal", async () => {
     const { session, config } = openCanvas(async () => {
-      throw new RenewalError(false);
+      throw new RenewalError(false, true);
     });
     render(<CanvasPage canvasId="renew-canvas" session={session} />);
     act(() => config.onAuthenticated?.({ scope: "read-write" }));

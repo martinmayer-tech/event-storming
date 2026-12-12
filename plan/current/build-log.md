@@ -77,3 +77,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-12T09:37:27Z)
+- GREEN: U1 (2026-12-12T09:38:11Z)
+- Done: U1 (code, inline, none, 2026-12-12T09:38:11Z)
+- Tests run: REQ-001: src/canvas-web/test/link-state.test.ts, canvas-page.test.tsx, and auth.test.tsx, 53 passed (2026-12-12T09:38:11Z)
