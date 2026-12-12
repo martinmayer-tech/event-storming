@@ -2,7 +2,7 @@
 
 **Feature:** Canvas file round trip
 **Version:** 0.24.5 (canvas-web 0.24.5)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#49](https://github.com/martinmayer-tech/event-storming/pull/49). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

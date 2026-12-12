@@ -69,6 +69,7 @@
 | [ADR-0061](adr/0061-share-panel-fresh-list.md) | Share panel fresh list | accepted |
 | [ADR-0062](adr/0062-sign-out-failure.md) | Sign-out failure | accepted |
 | [ADR-0063](adr/0063-canvas-file-round-trip.md) | Canvas file round trip | accepted |
+| [ADR-0064](adr/0064-sync-server-config-manifest.md) | Sync server configuration in its manifest | accepted |
 
 ## Status key
 
