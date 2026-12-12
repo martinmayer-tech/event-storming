@@ -225,6 +225,28 @@ describe("req-001 link state on the canvas page", () => {
     expect(line.className).toBe("status status-stopped");
   });
 
+  it("0000052 REQ-001 AC-1 and AC-2: a stopped page drops its edit controls (ADR-0068)", () => {
+    const session = createFakeSession("connected");
+    addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
+    render(<CanvasPage canvasId="stopped-edits" session={session} />);
+    expect(screen.getByRole("button", { name: "Add sticky" })).toBeTruthy();
+
+    act(() => {
+      session.emit("stopped");
+    });
+
+    expect(screen.queryByRole("button", { name: "Add sticky" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Delete / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Import JSON" })).toBeNull();
+    expect(screen.getByLabelText("Phase").hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Export JSON" })).toBeTruthy();
+    expect(screen.getByText("Order placed")).toBeTruthy();
+    expect(screen.queryByText("View only")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("Not syncing");
+  });
+
   it("AC-3: shows Reconnecting, then exactly Connected with the count in its own element", () => {
     const session = createFakeSession("offline");
     session.unsyncedChanges = 1;
