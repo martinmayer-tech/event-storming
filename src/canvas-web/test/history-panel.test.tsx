@@ -1,9 +1,23 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import { HistoryPanel, relativeTime } from "../src/HistoryPanel";
-import { createHistoryApi, HistoryApiError, type HistoryApi, type HistoryEntry, type HistoryPage } from "../src/historyApi";
+import {
+  createHistoryApi,
+  HistoryApiError,
+  type HistoryApi,
+  type HistoryEntry,
+  type HistoryPage,
+} from "../src/historyApi";
 import type { CanvasSession, ConnectionStatus } from "../src/session";
 import type { TutorialProgress } from "../src/tutorialProgress";
 
@@ -16,10 +30,17 @@ vi.mock("../src/StickyScene", () => ({
 afterEach(cleanup);
 
 const NOW = Date.parse("2026-12-10T06:00:00.000Z");
-const AGENT = { kind: "agent" as const, id: "7d6f1c1e-2b3a-4c5d-8e9f-0a1b2c3d4e5f", name: "Summariser" };
+const AGENT = {
+  kind: "agent" as const,
+  id: "7d6f1c1e-2b3a-4c5d-8e9f-0a1b2c3d4e5f",
+  name: "Summariser",
+};
 const ADA = { kind: "human" as const, id: "sub-ada", name: "ada" };
 
-function entry(id: number, overrides: Partial<HistoryEntry> = {}): HistoryEntry {
+function entry(
+  id: number,
+  overrides: Partial<HistoryEntry> = {},
+): HistoryEntry {
   return {
     id: String(id),
     at: new Date(NOW - 2 * 60_000).toISOString(),
@@ -33,28 +54,41 @@ function entry(id: number, overrides: Partial<HistoryEntry> = {}): HistoryEntry 
 }
 
 function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 /** A fake history route over `total` entries with ids 1 to `total`, newest first. */
 function fakeRoute(total: number) {
   const requests: { url: URL; auth: string | null }[] = [];
-  const doFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input));
-    requests.push({ url, auth: new Headers(init?.headers).get("Authorization") });
-    const limit = Number(url.searchParams.get("limit") ?? "50");
-    const before = url.searchParams.get("before");
-    const top = before === null ? total : Number(before) - 1;
-    const ids: number[] = [];
-    for (let id = top; id >= 1 && ids.length < limit; id -= 1) ids.push(id);
-    const last = ids[ids.length - 1];
-    const page: HistoryPage = {
-      entries: ids.map((id) => entry(id)),
-      next: last !== undefined && last > 1 ? String(last) : null,
-    };
-    return jsonResponse(200, page);
-  });
-  const api = createHistoryApi("http://sync.test", "canvas-a", () => "token-a", doFetch);
+  const doFetch = vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      requests.push({
+        url,
+        auth: new Headers(init?.headers).get("Authorization"),
+      });
+      const limit = Number(url.searchParams.get("limit") ?? "50");
+      const before = url.searchParams.get("before");
+      const top = before === null ? total : Number(before) - 1;
+      const ids: number[] = [];
+      for (let id = top; id >= 1 && ids.length < limit; id -= 1) ids.push(id);
+      const last = ids[ids.length - 1];
+      const page: HistoryPage = {
+        entries: ids.map((id) => entry(id)),
+        next: last !== undefined && last > 1 ? String(last) : null,
+      };
+      return jsonResponse(200, page);
+    },
+  );
+  const api = createHistoryApi(
+    "http://sync.test",
+    "canvas-a",
+    () => "token-a",
+    doFetch,
+  );
   return { api, requests, doFetch };
 }
 
@@ -63,7 +97,9 @@ function openPanel(): void {
 }
 
 function rows(): HTMLElement[] {
-  return within(screen.getByRole("list", { name: "History entries" })).queryAllByRole("listitem");
+  return within(
+    screen.getByRole("list", { name: "History entries" }),
+  ).queryAllByRole("listitem");
 }
 
 describe("req-002-history-panel history client", () => {
@@ -82,14 +118,24 @@ describe("req-002-history-panel history client", () => {
   });
 
   it("refuses a failed read and a page of a bad shape", async () => {
-    const failing = createHistoryApi("http://sync.test", "c", () => "t", async () =>
-      jsonResponse(403, { error: "forbidden" }),
+    const failing = createHistoryApi(
+      "http://sync.test",
+      "c",
+      () => "t",
+      async () => jsonResponse(403, { error: "forbidden" }),
     );
-    await expect(failing.listHistory()).rejects.toEqual(new HistoryApiError(403, "forbidden"));
-    const malformed = createHistoryApi("http://sync.test", "c", () => "t", async () =>
-      jsonResponse(200, { entries: [{ id: "1" }], next: null }),
+    await expect(failing.listHistory()).rejects.toEqual(
+      new HistoryApiError(403, "forbidden"),
     );
-    await expect(malformed.listHistory()).rejects.toBeInstanceOf(HistoryApiError);
+    const malformed = createHistoryApi(
+      "http://sync.test",
+      "c",
+      () => "t",
+      async () => jsonResponse(200, { entries: [{ id: "1" }], next: null }),
+    );
+    await expect(malformed.listHistory()).rejects.toBeInstanceOf(
+      HistoryApiError,
+    );
   });
 });
 
@@ -135,18 +181,37 @@ describe("req-002-history-panel panel", () => {
     const at = new Date(NOW - 2 * 60_000).toISOString();
     const page: HistoryPage = {
       entries: [
-        entry(3, { actor: AGENT, action: "delete", excerpt: "Order placed", at }),
-        entry(2, { actor: ADA, action: "update", excerpt: "Payment taken", at }),
+        entry(3, {
+          actor: AGENT,
+          action: "delete",
+          excerpt: "Order placed",
+          at,
+        }),
+        entry(2, {
+          actor: ADA,
+          action: "update",
+          excerpt: "Payment taken",
+          at,
+        }),
         entry(1, { actor: AGENT, action: "add", excerpt: "Order placed", at }),
       ],
       next: null,
     };
-    const api = createHistoryApi("http://sync.test", "c", () => "t", async () => jsonResponse(200, page));
+    const api = createHistoryApi(
+      "http://sync.test",
+      "c",
+      () => "t",
+      async () => jsonResponse(200, page),
+    );
     render(<HistoryPanel api={api} now={() => NOW} />);
     openPanel();
 
     await waitFor(() => expect(rows()).toHaveLength(3));
-    const [deleted, edited, added] = rows() as [HTMLElement, HTMLElement, HTMLElement];
+    const [deleted, edited, added] = rows() as [
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+    ];
     expect(within(deleted).getByText("Summariser")).toBeTruthy();
     expect(within(deleted).getByText("Agent")).toBeTruthy();
     expect(within(deleted).getByText("deleted")).toBeTruthy();
@@ -163,14 +228,22 @@ describe("req-002-history-panel panel", () => {
 
   it("renders an excerpt as text, never as HTML", async () => {
     const excerpt = "<img src=x onerror=alert(1)>";
-    const api = createHistoryApi("http://sync.test", "c", () => "t", async () =>
-      jsonResponse(200, { entries: [entry(1, { excerpt })], next: null }),
+    const api = createHistoryApi(
+      "http://sync.test",
+      "c",
+      () => "t",
+      async () =>
+        jsonResponse(200, { entries: [entry(1, { excerpt })], next: null }),
     );
     render(<HistoryPanel api={api} now={() => NOW} />);
     openPanel();
 
     expect(await screen.findByText(excerpt)).toBeTruthy();
-    expect(screen.getByRole("list", { name: "History entries" }).querySelector("img")).toBeNull();
+    expect(
+      screen
+        .getByRole("list", { name: "History entries" })
+        .querySelector("img"),
+    ).toBeNull();
   });
 
   it("AC-2: a pushed entry goes to the top and a merged entry replaces its row in place", async () => {
@@ -188,15 +261,32 @@ describe("req-002-history-panel panel", () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
 
     act(() => emit(entry(4, { excerpt: "Order shipped" })));
-    expect(rows().map((row) => row.dataset.entryId)).toEqual(["4", "3", "2", "1"]);
+    expect(rows().map((row) => row.dataset.entryId)).toEqual([
+      "4",
+      "3",
+      "2",
+      "1",
+    ]);
     act(() => emit(entry(2, { action: "update", excerpt: "Sticky 2 merged" })));
-    expect(rows().map((row) => row.dataset.entryId)).toEqual(["4", "3", "2", "1"]);
-    expect(within(rows()[2] as HTMLElement).getByText("Sticky 2 merged")).toBeTruthy();
+    expect(rows().map((row) => row.dataset.entryId)).toEqual([
+      "4",
+      "3",
+      "2",
+      "1",
+    ]);
+    expect(
+      within(rows()[2] as HTMLElement).getByText("Sticky 2 merged"),
+    ).toBeTruthy();
     expect(within(rows()[2] as HTMLElement).getByText("edited")).toBeTruthy();
   });
 
   it("a failed read shows History is unavailable", async () => {
-    const api = createHistoryApi("http://sync.test", "c", () => "t", async () => jsonResponse(500, { error: "x" }));
+    const api = createHistoryApi(
+      "http://sync.test",
+      "c",
+      () => "t",
+      async () => jsonResponse(500, { error: "x" }),
+    );
     render(<HistoryPanel api={api} now={() => NOW} />);
     openPanel();
 
@@ -211,7 +301,9 @@ describe("req-002-history-panel panel", () => {
     openPanel();
     await waitFor(() => expect(rows()).toHaveLength(1));
 
-    expect(toggle.getAttribute("aria-controls")).toBe(screen.getByRole("region", { name: "History" }).id);
+    expect(toggle.getAttribute("aria-controls")).toBe(
+      screen.getByRole("region", { name: "History" }).id,
+    );
     openPanel();
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("region", { name: "History" })).toBeNull();
@@ -237,7 +329,13 @@ describe("req-002-history-panel panel", () => {
       onUnsyncedChanges: () => () => {},
       destroy: () => {},
     };
-    render(<CanvasPage canvasId="history-canvas" session={session} historyApi={api} />);
+    render(
+      <CanvasPage
+        canvasId="history-canvas"
+        session={session}
+        historyApi={api}
+      />,
+    );
     openPanel();
 
     await waitFor(() => expect(rows()).toHaveLength(2));
@@ -290,7 +388,12 @@ describe("0000028 req-004-history-step: the open event", () => {
       onUnsyncedChanges: () => () => {},
       destroy: () => {},
     };
-    let saved: TutorialProgress | null = { stepId: "history", start: { phase: "big-picture", stickies: [] }, events: [], heard: false };
+    let saved: TutorialProgress | null = {
+      stepId: "history",
+      start: { phase: "big-picture", stickies: [] },
+      events: [],
+      heard: false,
+    };
     const progress = {
       load: () => saved,
       save: (next: TutorialProgress) => {
@@ -300,12 +403,21 @@ describe("0000028 req-004-history-step: the open event", () => {
         saved = null;
       },
     };
-    render(<CanvasPage canvasId="history-canvas" session={session} historyApi={api} tutorialProgress={progress} />);
+    render(
+      <CanvasPage
+        canvasId="history-canvas"
+        session={session}
+        historyApi={api}
+        tutorialProgress={progress}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Tutorial" }));
     const tutorial = screen.getByRole("region", { name: "Tutorial" });
     expect(tutorial.textContent).toContain("Not done yet");
     openPanel();
-    await waitFor(() => expect(tutorial.textContent).toContain("Step complete"));
+    await waitFor(() =>
+      expect(tutorial.textContent).toContain("Step complete"),
+    );
   });
 });
 
@@ -332,7 +444,11 @@ describe("0000044 REQ-001 Load older after a close during a load (ADR-0060)", ()
     await waitFor(() => expect(rows()).toHaveLength(50));
 
     fireEvent.click(screen.getByRole("button", { name: "Load older" }));
-    expect(screen.getByRole("button", { name: "Load older" }).hasAttribute("disabled")).toBe(true);
+    expect(
+      screen
+        .getByRole("button", { name: "Load older" })
+        .hasAttribute("disabled"),
+    ).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     await act(async () => {
       releaseOlder?.();
@@ -353,18 +469,29 @@ describe("0000044 REQ-001 Load older after a close during a load (ADR-0060)", ()
 describe("0000054 REQ-002 history catch-up after a reconnect (ADR-0070)", () => {
   it("AC-1: an open panel lists the newest page and adds each missed entry above the known ones", async () => {
     const older = entry(1, { at: new Date(NOW - 5 * 60_000).toISOString() });
-    const missed = entry(2, { at: new Date(NOW - 60_000).toISOString(), excerpt: "Sticky in the gap" });
+    const missed = entry(2, {
+      at: new Date(NOW - 60_000).toISOString(),
+      excerpt: "Sticky in the gap",
+    });
     const pages: HistoryPage[] = [
       { entries: [older], next: null },
       { entries: [missed, older], next: null },
     ];
-    const listHistory = vi.fn(async () => pages.shift() ?? { entries: [], next: null });
+    const listHistory = vi.fn(
+      async () => pages.shift() ?? { entries: [], next: null },
+    );
     const listeners = new Set<(status: ConnectionStatus) => void>();
     const onStatus = (listener: (status: ConnectionStatus) => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     };
-    render(<HistoryPanel api={{ listHistory }} onStatus={onStatus} now={() => NOW} />);
+    render(
+      <HistoryPanel
+        api={{ listHistory }}
+        onStatus={onStatus}
+        now={() => NOW}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     await waitFor(() => expect(rows()).toHaveLength(1));
 
@@ -382,13 +509,21 @@ describe("0000054 REQ-002 history catch-up after a reconnect (ADR-0070)", () => 
 
 describe("0000077 REQ-001 history catch-up upsert (ADR-0093)", () => {
   async function catchUpWith(pages: HistoryPage[]) {
-    const listHistory = vi.fn(async () => pages.shift() ?? { entries: [], next: null });
+    const listHistory = vi.fn(
+      async () => pages.shift() ?? { entries: [], next: null },
+    );
     const listeners = new Set<(status: ConnectionStatus) => void>();
     const onStatus = (listener: (status: ConnectionStatus) => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     };
-    render(<HistoryPanel api={{ listHistory }} onStatus={onStatus} now={() => NOW} />);
+    render(
+      <HistoryPanel
+        api={{ listHistory }}
+        onStatus={onStatus}
+        now={() => NOW}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     await waitFor(() => expect(rows().length).toBeGreaterThan(0));
     act(() => {
@@ -398,13 +533,23 @@ describe("0000077 REQ-001 history catch-up upsert (ADR-0093)", () => {
   }
 
   it("AC-1: a merged entry shows the server's current text after the catch-up", async () => {
-    const before = entry(6, { action: "update", excerpt: "Order pl", at: new Date(NOW - 3 * 60_000).toISOString() });
-    const after = entry(6, { action: "update", excerpt: "Order placed and paid", at: new Date(NOW - 60_000).toISOString() });
+    const before = entry(6, {
+      action: "update",
+      excerpt: "Order pl",
+      at: new Date(NOW - 3 * 60_000).toISOString(),
+    });
+    const after = entry(6, {
+      action: "update",
+      excerpt: "Order placed and paid",
+      at: new Date(NOW - 60_000).toISOString(),
+    });
     await catchUpWith([
       { entries: [before], next: null },
       { entries: [after], next: null },
     ]);
-    await waitFor(() => expect(rows()[0]?.textContent).toContain("Order placed and paid"));
+    await waitFor(() =>
+      expect(rows()[0]?.textContent).toContain("Order placed and paid"),
+    );
     expect(rows()).toHaveLength(1);
     expect(rows()[0]?.textContent).not.toContain("Order pl…");
   });
@@ -426,14 +571,19 @@ describe("0000079 REQ-001 history catch-up gap (ADR-0095)", () => {
   /** A history route whose entry count grows during an outage. Ids run 1 to `state.total`. */
   function growingRoute(state: { total: number }) {
     const calls: (string | undefined)[] = [];
-    const listHistory = vi.fn(async ({ before, limit = 50 }: { before?: string; limit?: number }) => {
-      calls.push(before);
-      const top = before === undefined ? state.total : Number(before) - 1;
-      const ids: number[] = [];
-      for (let id = top; id >= 1 && ids.length < limit; id -= 1) ids.push(id);
-      const last = ids[ids.length - 1];
-      return { entries: ids.map((id) => entry(id)), next: last !== undefined && last > 1 ? String(last) : null };
-    });
+    const listHistory = vi.fn(
+      async ({ before, limit = 50 }: { before?: string; limit?: number }) => {
+        calls.push(before);
+        const top = before === undefined ? state.total : Number(before) - 1;
+        const ids: number[] = [];
+        for (let id = top; id >= 1 && ids.length < limit; id -= 1) ids.push(id);
+        const last = ids[ids.length - 1];
+        return {
+          entries: ids.map((id) => entry(id)),
+          next: last !== undefined && last > 1 ? String(last) : null,
+        };
+      },
+    );
     return { api: { listHistory }, calls };
   }
 
@@ -459,7 +609,9 @@ describe("0000079 REQ-001 history catch-up gap (ADR-0095)", () => {
   it("AC-1: after 60 entries in an outage, the panel shows all 63 with 2 requests", async () => {
     const calls = await outage(3, 60);
     await waitFor(() => expect(rows()).toHaveLength(63));
-    expect(rows().map((row) => row.dataset.entryId)).toEqual(Array.from({ length: 63 }, (_, i) => String(63 - i)));
+    expect(rows().map((row) => row.dataset.entryId)).toEqual(
+      Array.from({ length: 63 }, (_, i) => String(63 - i)),
+    );
     expect(calls).toEqual([undefined, "14"]);
     expect(screen.queryByRole("button", { name: "Load older" })).toBeNull();
   });
@@ -477,5 +629,13 @@ describe("0000079 REQ-001 history catch-up gap (ADR-0095)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Load older" }));
     await waitFor(() => expect(rows()).toHaveLength(253));
     expect(new Set(rows().map((row) => row.dataset.entryId)).size).toBe(253);
+  });
+
+  it("AC-3: an empty panel reads one page after an outage and offers Load older", async () => {
+    const calls = await outage(0, 60);
+    await waitFor(() => expect(rows()).toHaveLength(50));
+    expect(calls).toEqual([undefined]);
+    fireEvent.click(screen.getByRole("button", { name: "Load older" }));
+    await waitFor(() => expect(rows()).toHaveLength(60));
   });
 });

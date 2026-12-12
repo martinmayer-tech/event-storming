@@ -29,6 +29,10 @@ As a facilitator back from a long outage, I can reach every History entry from t
   - When 250 entries land during an outage, and the link returns
   - Then the panel shows the newest 200 entries with **Load older**
   - And **Load older** reads the next older page
+- [ ] AC-3: An empty panel
+  - Given the panel shows no entry
+  - When 60 entries land during an outage, and the link returns
+  - Then the panel reads one page and shows 50 entries with **Load older**
 
 ## Dependencies
 - None
