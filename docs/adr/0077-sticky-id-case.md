@@ -13,7 +13,7 @@ version: "0.16.1"
 
 ## Context
 
-`addSticky` writes lower-case UUIDs. The canvas file format (ADR-0024) accepts a UUID in either case and stored it as written. The REST routes lowercase the path id and then compared it exactly, so an imported upper-case sticky answered 404. Case variants of one id also imported as two stickies.
+`addSticky` writes lower-case UUIDs. The canvas file format (ADR-0024) accepted a UUID in either case and stored it as written. The REST routes lowercased the path id and compared it exactly with the stored key. So an imported upper-case sticky answered 404. Case variants of one id also imported as two stickies.
 
 ## Decision
 

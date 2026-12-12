@@ -144,7 +144,7 @@ The unit cases are the 13 token verifier cases, the 14 memory store cases, `isVa
 | REQ-001 (0000040) | unit | One sweep drops 1,000 expired canvases and keeps a live one. Idle senders leave memory, and the send limit holds. A cursor from a dropped canvas finds the next message (ADR-0054). |
 | REQ-001 (0000048) | unit | The manifest `Environment` input and the interface contract table name the 9 settings that `src/` reads, and no other (ADR-0064). |
 | REQ-001 (0000049) | integration | `test/events.test.ts`: the expiry test signs 900 ms into a clock second with a 2 s token. It checks the token has over 900 ms of life, then expects the 4401 close (ADR-0065). |
-| REQ-002 (0000061) | integration | `test/canvas-api.test.ts`: a sticky stored under an upper-case key answers get, patch, and delete by its id in either case. Each answer carries the stored key (ADR-0077). |
+| REQ-002 (0000061) | integration | `test/canvas-api.test.ts`: a sticky stored under an upper-case key answers get, patch, and delete by its id in either case. The get answer carries the stored key (ADR-0077). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps
