@@ -41,7 +41,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 27 | 0000030-tutorial-voice-listener | Voice step with a listener | The voice step completes only when a second person hears the learner, so the tutorial proves proximity voice works. | shipped | [#31](https://github.com/martinmayer-tech/event-storming/pull/31) |
 | 28 | 0000031-tutorial-reload-events | Tutorial actions survive a reload | The actions done in the current step stay with the saved progress, so a reload never asks the learner to repeat them. | shipped | [#32](https://github.com/martinmayer-tech/event-storming/pull/32) |
 | 29 | 0000032-tutorial-progress-sync | Tutorial progress across browsers | The sync server keeps each person's tutorial progress per canvas, so it follows them to any browser. | shipped | [#33](https://github.com/martinmayer-tech/event-storming/pull/33) |
-| 30 | 0000033-turn-production | Production voice relay | coturn takes its secret, TLS certificate, and public address from deployment settings, so a shared deployment runs voice safely. | planned | - |
+| 30 | 0000033-turn-production | Production voice relay | coturn takes its secret, TLS certificate, and public address from deployment settings, so a shared deployment runs voice safely. | active | - |
 
 ## Change log
 
@@ -113,3 +113,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T01:37:07Z: 0000031-tutorial-reload-events set to shipped (PR 32 squashed into main).
 - 2026-12-12T01:37:16Z: 0000032-tutorial-progress-sync set to active (first planned row).
 - 2026-12-12T02:04:58Z: 0000032-tutorial-progress-sync set to shipped (PR 33 squashed into main).
+- 2026-12-12T02:05:04Z: 0000033-turn-production set to active (first planned row).
