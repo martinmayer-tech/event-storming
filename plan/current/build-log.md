@@ -83,3 +83,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-12T10:37:59Z)
 - Tests run: REQ-001: src/canvas-web/test/chat-panel.test.tsx, 16 passed. canvas-web 351 passed. (2026-12-12T10:37:59Z)
 - Self-correction: the lower-seq test first reused a shown seq, so it tested a clash. Fixed to use free numbers. (2026-12-12T10:37:59Z)
+- RED: U2 (2026-12-12T10:38:00Z)
+- GREEN: U2 (2026-12-12T10:38:35Z)
+- Done: U2 (content, inline, none, 2026-12-12T10:38:35Z)
+- Self-correction: naming both chat ADRs ran the overview and graph over their limits. Kept ADR-0076 only. (2026-12-12T10:38:35Z)
