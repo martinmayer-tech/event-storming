@@ -161,17 +161,28 @@ export function createChangeFeed(options: ChangeFeedOptions): ChangeFeed {
     wake();
   }
 
-  /** A refused or expired token renews once, then reconnects. Otherwise access ends (ADR-0034). */
+  /**
+   * A refused or expired token renews once, then reconnects (ADR-0034).
+   * A provider that did not answer the grant leaves the refresh token untested, so the feed waits and tries again (ADR-0074).
+   * Only a refused grant ends access.
+   */
   function renewOrLose(code: number): void {
     if (!tokens.renewable || renewedSinceOpen) {
       loseAccess(code);
       return;
     }
     renewedSinceOpen = true;
-    void tokens.renew().then((ok) => {
+    void tokens.renewResult().then((result) => {
       if (stopped) return;
-      if (ok) connect();
-      else loseAccess(code);
+      if (result === "renewed") {
+        connect();
+      } else if (result === "unreachable") {
+        // The next refusal renews again, since no renewal has passed.
+        renewedSinceOpen = false;
+        retry();
+      } else {
+        loseAccess(code);
+      }
     });
   }
 

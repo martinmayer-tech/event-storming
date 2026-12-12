@@ -1,7 +1,7 @@
 id: "agent-mcp"
 name: "Agent MCP Server"
-feature: "0000037-mcp-request-timeout"
-version: "0.16.2"
+feature: "0000058-mcp-feed-renewal-retry"
+version: "0.16.3"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -61,7 +61,7 @@ contract:
       description: "EVENT_STORMING_URL (default http://localhost:1234), EVENT_STORMING_CANVAS (^[a-z0-9-]{1,64}$, required), EVENT_STORMING_TOKEN (required), and optionally EVENT_STORMING_OIDC_ISSUER, EVENT_STORMING_OIDC_CLIENT_ID, and EVENT_STORMING_REFRESH_TOKEN, all or none (ADR-0034)."
     - name: "GET /api/v1/canvases/{canvasId}/events"
       type: "event"
-      description: "The sync-server event stream, opened at start with the Authorization header. Reconnects with backoff from 1 s to 30 s. A 4401 close renews the token once when renewal is set, and otherwise stops reconnects (ADR-0034)."
+      description: "The sync-server event stream, opened at start with the Authorization header. Reconnects with backoff from 1 s to 30 s. A 4401 close renews the token once when renewal is set, and otherwise stops reconnects (ADR-0034). A renewal that cannot reach the provider waits on the backoff and tries again (ADR-0074)."
   outputs:
     - name: "MCP tool results"
       type: "event"
