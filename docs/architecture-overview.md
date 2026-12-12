@@ -12,7 +12,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema and its check, the sticky kinds, phases, and operations, and the canvas JSON format | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves the sharing and agent APIs (ADR-0029) | active |
-| `canvas-web` | microfrontend | Signs users in and renders a canvas with editing, phases, pain points, pan, zoom, JSON exchange, presence, history, chat, voice, sharing, and a tutorial | active |
+| `canvas-web` | microfrontend | Renders a canvas with editing, phases, pain points, pan, zoom, JSON exchange, presence, history, chat, voice, sharing, and a tutorial | active |
 | `e2e` | component-pack | Runs Playwright tests and the performance suites | active |
 | `agent-mcp` | component-pack | Serves MCP tools over stdio for one canvas through the agent API | active |
 
@@ -42,7 +42,7 @@ flowchart LR
 - Per canvas, an MCP host runs `agent-mcp`, which calls REST and renews tokens (ADR-0022, ADR-0034).
 - The sync server checks updates against the schema (ADR-0020).
 - The sync server records changes in `canvas_history` (ADR-0023, ADR-0028).
-- Voice audio flows between browsers over WebRTC, and the tutorial reads its stats (ADR-0036, ADR-0043). The sync server relays only signalling.
+- Voice audio flows between browsers over WebRTC, and the tutorial reads its stats (ADR-0036, ADR-0043). The server relays only signalling.
 
 ## Access Control
 
@@ -98,6 +98,7 @@ flowchart LR
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, in browser IndexedDB | `canvas-web` | `canvas-web` |
+| Tutorial progress, localStorage | `canvas-web` | `canvas-web` |
 | Performance baseline file | `e2e` | `e2e` (ADR-0027, ADR-0033) |
 
 `board-model` and `agent-mcp` store nothing. Data contracts live in `src/{component-id}/docs/data-contract.md`.

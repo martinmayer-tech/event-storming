@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000030-tutorial-voice-listener"
-version: "0.21.0"
+feature: "0000031-tutorial-reload-events"
+version: "0.22.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -39,6 +39,7 @@ responsibilities:
   - "Teach sharing, presence, and history in the tutorial from page events and the person count, kept in memory only (ADR-0040)"
   - "Teach proximity chat and voice in the tutorial from a sent message and a voice join, never opening the microphone itself (ADR-0041)"
   - "Complete the tutorial voice step only once link stats show that a nearby browser receives the learner's audio (ADR-0043)"
+  - "Keep the event names of the current tutorial step and the heard state with the saved progress, so a reload keeps a finished step (ADR-0044)"
 
 exceptions:
   - "Owning canonical canvas data"
@@ -191,7 +192,7 @@ risk:
 
 quality:
   testCoverage:
-    unit: 258
+    unit: 264
     integration: 4
     e2e: 28
   techDebt: []

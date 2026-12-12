@@ -1,10 +1,10 @@
 import { STICKY_KINDS, isPhase } from "@event-storming/board-model";
-import { TUTORIAL_STEPS, type CanvasSnapshot, type SnapshotSticky } from "./tutorial";
+import { TUTORIAL_STEPS, isTutorialEvent, type CanvasSnapshot, type SnapshotSticky, type TutorialEvent } from "./tutorial";
 
 /** Every tutorial key starts with this prefix, so sign-out can remove them all (ADR-0038). */
 export const TUTORIAL_KEY_PREFIX = "event-storming:tutorial:";
 
-const PROGRESS_VERSION = 2;
+const PROGRESS_VERSION = 3;
 
 /** The six step ids of 0000026, in the order version 1 indexed them (ADR-0039). */
 const VERSION_1_STEP_IDS = [
@@ -16,10 +16,14 @@ const VERSION_1_STEP_IDS = [
   "finish",
 ] as const;
 
-/** The current step id and the snapshot taken when the step began. */
+/** The current step id, the snapshot taken when the step began, and the actions kept with it (ADR-0044). */
 export type TutorialProgress = {
   stepId: string;
   start: CanvasSnapshot;
+  /** The distinct tutorial event names since the step began, in first-seen order. */
+  events: TutorialEvent[];
+  /** True once a nearby browser heard the learner. A step change keeps it (ADR-0043). */
+  heard: boolean;
 };
 
 /** Saves and loads the tutorial progress of one subject on one canvas (REQ-004). */
@@ -67,9 +71,23 @@ function isSnapshot(value: unknown): value is StoredSnapshot {
   );
 }
 
-/** Reads the step id of version 2, or maps the step index of version 1. */
+/** Keeps each known event name once, in order. Versions 1 and 2 stored none (ADR-0044). */
+export function distinctEvents(value: unknown): TutorialEvent[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const names: TutorialEvent[] = [];
+  for (const item of value) {
+    if (isTutorialEvent(item) && !names.includes(item)) {
+      names.push(item);
+    }
+  }
+  return names;
+}
+
+/** Reads the step id of versions 2 and 3, or maps the step index of version 1. */
 function storedStepId(value: Record<string, unknown>): string | null {
-  if (value.version === PROGRESS_VERSION) {
+  if (value.version === PROGRESS_VERSION || value.version === 2) {
     return typeof value.stepId === "string" ? value.stepId : null;
   }
   if (value.version === 1 && Number.isInteger(value.step)) {
@@ -109,6 +127,8 @@ function parseProgress(raw: string | null): TutorialProgress | null {
         note: note === true,
       })),
     },
+    events: value.version === PROGRESS_VERSION ? distinctEvents(value.events) : [],
+    heard: value.version === PROGRESS_VERSION && value.heard === true,
   };
 }
 

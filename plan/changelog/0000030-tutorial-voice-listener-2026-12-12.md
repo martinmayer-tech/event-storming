@@ -2,7 +2,7 @@
 
 **Feature:** Voice step with a listener
 **Version:** 0.21.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#31](https://github.com/martinmayer-tech/event-storming/pull/31). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

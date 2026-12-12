@@ -2,7 +2,7 @@
 title: "Data Contract: Canvas Web"
 summary: "The local canvas copies in browser IndexedDB and the tutorial progress in localStorage."
 status: "active"
-version: "0.8.0"
+version: "0.9.0"
 ---
 # Data Contract - Canvas Web
 
@@ -74,12 +74,15 @@ canvas-web keeps one localStorage entry per subject and canvas for the tutorial 
 | Part | Value |
 |------|-------|
 | Key | `event-storming:tutorial:{subject}:{canvasId}` |
-| Value | JSON `{ "version": 2, "stepId": "...", "start": { "phase", "stickies": [{ "id", "kind", "x", "y", "note" }] } }` |
+| Value | JSON `{ "version": 3, "stepId": "...", "start": { "phase", "stickies": [{ "id", "kind", "x", "y", "note" }] }, "events": [...], "heard": false }` |
 
 - `stepId` names the current step, such as `commands` (ADR-0039).
 - `note` is true when the sticky holds a technology note. The entry never holds the note.
+- `events` holds each tutorial event name since the step began, at most once: `invite-sent`, `history-opened`, or `chat-sent`. A step change empties it (ADR-0044).
+- `heard` holds true once a nearby browser heard the learner in voice. A step change keeps it (ADR-0043, ADR-0044).
+- A version 1 or 2 entry has no `events` or `heard`. The page reads them as empty and false.
 - A version 1 entry holds `step`, an index into the six steps of 0000026. The page maps it to a step id and reads a missing `note` as false.
 - `start` is the canvas snapshot taken when the step began. It holds no sticky text.
-- A value that fails the shape check loads as no progress.
+- A value that fails the shape check loads as no progress. The page drops unknown event names and reads a non-boolean `heard` as false.
 - Sign-out removes every key that starts with `event-storming:tutorial:`. **Restart** in the panel overwrites the entry.
 - Without a subject or a working localStorage, progress lives in page memory only.

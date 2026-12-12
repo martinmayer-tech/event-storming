@@ -29,14 +29,20 @@ function createSession(
   };
 }
 
-function memoryProgress(initial: TutorialProgress | null = null): TutorialProgressStore & {
+/** A saved record. Tests may leave out the step actions, which then start empty (ADR-0044). */
+type SavedProgress = Omit<TutorialProgress, "events" | "heard"> & Partial<Pick<TutorialProgress, "events" | "heard">>;
+
+function memoryProgress(initial: SavedProgress | null = null): TutorialProgressStore & {
   saved: TutorialProgress | null;
+  saves: number;
 } {
   const store = {
-    saved: initial,
+    saved: initial ? { events: [], heard: false, ...initial } : null,
+    saves: 0,
     load: () => store.saved,
     save: (progress: TutorialProgress) => {
       store.saved = progress;
+      store.saves += 1;
     },
     clear: () => {
       store.saved = null;
@@ -287,5 +293,48 @@ describe("0000030 req-002-voice-step-check: the heard prop", () => {
     rerender(<TutorialPanel {...props} heard />);
     expect(panelText()).toContain("Step complete");
     expect(announce).toHaveBeenCalledWith("Step complete: Join voice");
+  });
+});
+
+describe("0000031 req-001-saved-step-actions: the panel keeps step actions", () => {
+  const start = { phase: "big-picture" as const, stickies: [] };
+
+  it("AC-2: saved actions restore a finished step with no page events", () => {
+    const doc = new Y.Doc();
+    const props = { doc, readOnly: false, announce: vi.fn() };
+    render(<TutorialPanel {...props} progress={memoryProgress({ stepId: "history", start, events: ["history-opened"] })} />);
+    openTutorial();
+    expect(panelText()).toContain("Read the history");
+    expect(panelText()).toContain("Step complete");
+    cleanup();
+
+    render(<TutorialPanel {...props} heard={false} progress={memoryProgress({ stepId: "voice-nearby", start, heard: true })} />);
+    openTutorial();
+    expect(panelText()).toContain("Join voice");
+    expect(panelText()).toContain("Step complete");
+  });
+
+  it("AC-2: a new name or heard saves once, and a step change empties the events and keeps heard", () => {
+    const doc = new Y.Doc();
+    const progress = memoryProgress({ stepId: "history", start });
+    const props = { doc, readOnly: false, progress, announce: vi.fn(), people: 1 };
+    const { rerender } = render(<TutorialPanel {...props} events={["invite-sent"]} />);
+    openTutorial();
+    expect(progress.saves).toBe(0);
+
+    rerender(<TutorialPanel {...props} events={["invite-sent", "history-opened"]} />);
+    expect(progress.saved).toMatchObject({ stepId: "history", events: ["history-opened"], heard: false });
+    expect(progress.saves).toBe(1);
+    expect(panelText()).toContain("Step complete");
+
+    rerender(<TutorialPanel {...props} events={["invite-sent", "history-opened", "history-opened"]} />);
+    expect(progress.saves).toBe(1);
+
+    rerender(<TutorialPanel {...props} events={["invite-sent", "history-opened", "history-opened"]} heard />);
+    expect(progress.saved).toMatchObject({ events: ["history-opened"], heard: true });
+    expect(progress.saves).toBe(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(progress.saved).toMatchObject({ stepId: "proximity", events: [], heard: true });
   });
 });

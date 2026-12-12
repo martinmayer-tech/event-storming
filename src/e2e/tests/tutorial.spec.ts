@@ -276,3 +276,29 @@ test.describe("0000029 proximity tutorial in the browser", () => {
     await learnerContext.close();
   });
 });
+
+test.describe("0000031 tutorial actions survive a reload", () => {
+  test("req-001-saved-step-actions AC-3: the history step stays complete after a reload", async ({ browser }) => {
+    const { context, page } = await openCanvas(browser, randomCanvasId());
+    const panel = page.getByRole("region", { name: "Tutorial" });
+
+    await page.getByRole("button", { name: "Tutorial" }).click();
+    await panel.getByRole("button", { name: "Start" }).click();
+    while (!((await panel.textContent()) ?? "").includes("Read the history")) {
+      const skip = panel.getByRole("button", { name: "Skip step" });
+      await ((await skip.count()) > 0 ? skip : panel.getByRole("button", { name: "Next" })).click();
+    }
+    await expect(panel).toContainText("Not done yet");
+    await page.getByRole("button", { name: "History" }).click();
+    await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+
+    await page.reload();
+    await expect(page.getByRole("status")).toHaveText("Connected");
+    await page.getByRole("button", { name: "Tutorial" }).click();
+    await expect(panel).toContainText("Read the history");
+    await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+    await expect(panel.getByRole("button", { name: "Next" })).toBeEnabled();
+
+    await context.close();
+  });
+});

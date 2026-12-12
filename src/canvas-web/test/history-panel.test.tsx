@@ -290,7 +290,7 @@ describe("0000028 req-004-history-step: the open event", () => {
       onUnsyncedChanges: () => () => {},
       destroy: () => {},
     };
-    let saved: TutorialProgress | null = { stepId: "history", start: { phase: "big-picture", stickies: [] } };
+    let saved: TutorialProgress | null = { stepId: "history", start: { phase: "big-picture", stickies: [] }, events: [], heard: false };
     const progress = {
       load: () => saved,
       save: (next: TutorialProgress) => {

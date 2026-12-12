@@ -205,7 +205,7 @@ The tutorial teaches an EventStorming session by doing each step on a real canva
   - **Wrap-up:** review the finished canvas.
 - Each step that adds, moves, or notes stickies counts only work done since the step began. The tutorial therefore works on a canvas that already holds stickies.
 - Work by any collaborator counts.
-- The Collaboration steps count invites and **History** openings in this browser tab. The chat step counts sent messages there. The voice step reads the WebRTC stats of each voice link. Each count covers only actions since its step began. A reload clears them. Only the canvas owner can invite, so others skip that step.
+- The Collaboration steps count invites and **History** openings in this browser tab. The chat step counts sent messages there. The voice step reads the WebRTC stats of each voice link. Each count covers only actions since its step began. The browser saves them with your step, so a reload keeps a finished step finished. Only the canvas owner can invite, so others skip that step.
 - **Next** moves on once a step is complete. **Skip step** passes a step that is not complete. **Back** returns one step, and **Restart** returns to the first.
 - The browser keeps your step for each canvas, so a reload resumes it. Sign-out clears it.
 - A viewer reads the steps but needs a canvas they can edit to do them.
