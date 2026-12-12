@@ -80,3 +80,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-12T18:48:39Z)
 - Done: U1 (code, inline, none, 2026-12-12T18:48:39Z)
 - Tests run: REQ-001: src/canvas-web/test/edit-move-delete.test.tsx (2026-12-12T18:48:39Z)
+- RED: U2 (2026-12-12T18:48:42Z)
+- GREEN: U2 (2026-12-12T18:50:14Z)
+- Done: U2 (content, inline, none, 2026-12-12T18:50:14Z)
