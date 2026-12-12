@@ -94,3 +94,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4 (2026-12-12T15:28:02Z)
 - Done: U4 (code, inline, none, 2026-12-12T15:28:02Z)
 - Tests run: REQ-002: src/canvas-web/test/keyboard-move.test.tsx (2026-12-12T15:28:02Z)
+- RED: U5 (2026-12-12T15:28:16Z)
+- GREEN: U5 (2026-12-12T15:29:13Z)
+- Done: U5 (content, inline, none, 2026-12-12T15:29:13Z)
+- Docs check: ship ok after the overview, registry, and graph gained ADR-0080 (2026-12-12T15:29:13Z)
