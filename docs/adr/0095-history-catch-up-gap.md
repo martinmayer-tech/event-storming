@@ -1,7 +1,7 @@
 ---
 title: "ADR 0095: History catch-up gap"
 summary: "The History catch-up pages back to the newest shown row, or resets the rows and the Load older cursor."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.27"
 ---
