@@ -131,6 +131,33 @@ describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
     expect([...add.required].sort()).toEqual(["text", "x", "y"]);
   });
 
+  it("0000064 REQ-003 AC-1: the sticky tools state the coordinate range and refuse past it (ADR-0080)", async () => {
+    const canvas = h.fresh("range");
+    await h.claim(canvas);
+    const editor = await h.link({ canvas, token: await h.issue(canvas, "editor") });
+    const { tools } = await editor.client.listTools();
+    for (const name of ["add_sticky", "update_sticky"]) {
+      const schema = tools.find((tool) => tool.name === name)?.inputSchema as {
+        properties: Record<string, { minimum?: number; maximum?: number }>;
+      };
+      for (const axis of ["x", "y"]) {
+        expect(schema.properties[axis]).toMatchObject({ minimum: -1e8, maximum: 1e8 });
+      }
+    }
+    const edge = await editor.call("add_sticky", { text: "Edge", x: 1e8, y: -1e8 });
+    expect(edge.isError).toBeFalsy();
+    const count = h.requestCount();
+    const far = [
+      await editor.call("add_sticky", { text: "Far", x: 1e9, y: 0 }),
+      await editor.call("update_sticky", { id: (edge.structuredContent as Sticky).id, y: -1e8 - 1 }),
+    ];
+    for (const result of far) {
+      expect(result.isError).toBe(true);
+      expect(resultText(result)).toMatch(/Input validation error/);
+    }
+    expect(h.requestCount()).toBe(count);
+  });
+
   it("security finding S-001: every tool carries hints, and each tool that returns canvas text warns of it", async () => {
     const mcp = await h.link({ canvas: h.fresh("hints"), token: "unused" });
     const { tools } = await mcp.client.listTools();
