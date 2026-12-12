@@ -180,6 +180,8 @@ The History panel:
 - An editor or a viewer sees both lists with no controls.
 - A refused call shows "The server refused the change ({status})." in a role `alert` line. A network failure shows "The server could not be reached."
 - After each change the panel reloads the list.
+- Each open clears the lists. A role `status` line reads "Loading members" until the fresh list or an error arrives (ADR-0061).
+- A close or a newer request makes an older answer stale. A stale answer sets neither the list nor the error.
 
 The owner also sees an **Agents** section (ADR-0019). A member who is not the owner never sees it.
 

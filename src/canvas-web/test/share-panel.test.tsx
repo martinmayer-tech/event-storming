@@ -355,3 +355,72 @@ describe("0000028 req-002-share-step: the invite event", () => {
     expect(onInvite).not.toHaveBeenCalled();
   });
 });
+
+describe("0000045 REQ-001 Share panel fresh list (ADR-0061)", () => {
+  /** A fake API whose access calls wait until the test answers them, in any order. */
+  function heldApi() {
+    const api = fakeApi(OWNER_VIEW);
+    const pending: Array<{ resolve: (view: CanvasAccessList) => void; reject: (error: unknown) => void }> = [];
+    api.listAccess = vi.fn(
+      () =>
+        new Promise<CanvasAccessList>((resolve, reject) => {
+          pending.push({ resolve, reject });
+        }),
+    );
+    return { api, pending };
+  }
+
+  const WITHOUT_BOB: CanvasAccessList = {
+    ...OWNER_VIEW,
+    members: OWNER_VIEW.members.filter((member) => member.subject !== "sub-bob"),
+  };
+
+  it("AC-1: a reopen shows Loading members and no old list until the fresh list arrives", async () => {
+    const { api, pending } = heldApi();
+    render(<SharePanel api={api} />);
+    const share = screen.getByRole("button", { name: "Share" });
+    fireEvent.click(share);
+    pending[0]!.resolve(OWNER_VIEW);
+    await screen.findByText("bob@example.test");
+    fireEvent.click(share);
+
+    fireEvent.click(share);
+    expect(screen.getByRole("status").textContent).toBe("Loading members");
+    expect(screen.queryByText("bob@example.test")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+    pending[1]!.resolve(WITHOUT_BOB);
+    await screen.findByText("alice@example.test");
+    expect(screen.queryByText("bob@example.test")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("AC-1: a failed load shows the error with no list", async () => {
+    const { api, pending } = heldApi();
+    render(<SharePanel api={api} />);
+    const share = screen.getByRole("button", { name: "Share" });
+    fireEvent.click(share);
+    pending[0]!.resolve(OWNER_VIEW);
+    await screen.findByText("bob@example.test");
+    fireEvent.click(share);
+    fireEvent.click(share);
+    pending[1]!.reject(new ShareApiError(503));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("The server refused the change (503).");
+    expect(screen.queryByRole("list", { name: "Members" })).toBeNull();
+  });
+
+  it("AC-2: a late answer from a closed open never replaces the newer list", async () => {
+    const { api, pending } = heldApi();
+    render(<SharePanel api={api} />);
+    const share = screen.getByRole("button", { name: "Share" });
+    fireEvent.click(share);
+    fireEvent.click(share);
+    fireEvent.click(share);
+
+    pending[1]!.resolve(WITHOUT_BOB);
+    await screen.findByText("alice@example.test");
+    pending[0]!.resolve(OWNER_VIEW);
+    await new Promise((settle) => setTimeout(settle, 0));
+    expect(screen.queryByText("bob@example.test")).toBeNull();
+  });
+});
