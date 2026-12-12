@@ -1,7 +1,7 @@
 ---
 title: "ADR 0069: Voice rejoin after reconnect"
 summary: "The voice manager reads each change of the link status. It joins again on each return to connected, rebuilds links on a new peer id, and ends voice on a stop."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.8"
 ---
