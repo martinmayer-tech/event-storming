@@ -2,7 +2,7 @@
 
 **Feature:** Progress stickies shape
 **Version:** 0.24.47 (sync-server 0.18.18)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#94](https://github.com/martinmayer-tech/event-storming/pull/94). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
