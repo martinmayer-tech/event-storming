@@ -57,7 +57,7 @@ The server registers 14 tools.
 
 Input schemas in `src/schemas.ts`:
 
-- `id` matches the UUID pattern in either case. The pattern lists both hex cases and carries no regex flag, so the schema that `tools/list` sends keeps the rule (ADR-0106).
+- `id` matches the UUID pattern in upper or lower case. The pattern lists both hex cases and carries no regex flag. The schema that `tools/list` sends then keeps the rule (ADR-0106).
 - `text` holds 0 to `MAX_STICKY_TEXT_LENGTH` (500) UTF-16 code units, as board-model counts them. A code point above U+FFFF, as in most emoji, counts as 2 (ADR-0097).
 - `note` holds 0 to `MAX_STICKY_NOTE_LENGTH` (500) UTF-16 code units. The SDK refuses a longer note and never cuts it.
 - `phase` is one of `PHASES` from `board-model`.

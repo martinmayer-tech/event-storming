@@ -34,7 +34,7 @@ version: "0.16.8"
 
 The same file covers 0000081 (ADR-0097). The sticky tools refuse text or a note of 251 emoji with no request. The server stores 250 emoji and a note of 500 letters.
 
-The same file covers 0000090 (ADR-0106). The advertised `id` pattern of the three id tools accepts either case and refuses a non-hex letter. `get_sticky` reads a sticky stored under an upper-case id.
+The same file covers 0000090 (ADR-0106). The advertised `id` pattern of `get_sticky`, `update_sticky`, and `delete_sticky` accepts upper and lower case. It refuses a non-hex letter. `get_sticky` reads a sticky stored under an upper-case id.
 
 `phase-tools.test.ts` covers REQ-005 of 0000010. An agent reads and sets the phase, and a viewer gets `403 read-only`. The tool list carries the phase hints, and the `set_phase` description says the phase refuses no kind. `list_stickies` with `kind: hotspot` sends the kind filter, and notes travel through `add_sticky` and `update_sticky`. Bad input stays local, and a revoked token reads `401 invalid-token` with no token in any output.
 

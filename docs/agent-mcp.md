@@ -101,7 +101,7 @@ The server lists 12 tools. Each tool input holds a JSON Schema that the host sho
 
 The input rules mirror the sticky rules of the sync server:
 
-- `id` is a UUID in either case (ADR-0106).
+- `id` is a UUID in upper or lower case (ADR-0106).
 - `text` holds 0 to 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2 (ADR-0097).
 - `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. `add_sticky` uses `domain-event` when `kind` is absent. `list_stickies` sends it as the `kind` query.
 - `note` holds 0 to 500 UTF-16 code units. An empty `note` stores no note, and on `update_sticky` it clears the note.
