@@ -89,3 +89,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 1059 passed, 0 failed, 1 skipped (2026-12-12T06:20:36Z)
 - Lint: ok. Typecheck: ok. (2026-12-12T06:20:36Z)
 - Complete: P2 (2026-12-12T06:20:36Z)
+- Docs edit pass: 7 docs, 1 cycle, 2 edits, prose-check exit 0. (2026-12-12T06:22:50Z)
+- Playwright: 40 passed. Archetype gates: none installed. (2026-12-12T06:22:50Z)
