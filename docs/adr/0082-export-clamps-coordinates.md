@@ -1,7 +1,7 @@
 ---
 title: "ADR 0082: Export clamps coordinates"
 summary: "A canvas export clamps each coordinate into the range of ADR-0080, so every export imports again."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.16.3"
 ---
