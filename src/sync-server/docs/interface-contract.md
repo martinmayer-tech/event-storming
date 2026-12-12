@@ -297,6 +297,7 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 - A bad body answers 400 `invalid-body`. A body over 262,144 bytes answers 400 `body-too-large`.
 - A body with U+0000 in any string or key counts as bad, because jsonb refuses it. So does a body nested 32 levels or more (ADR-0081).
 - A lone surrogate in any string or key also counts as bad, since jsonb refuses it too (ADR-0100).
+- A start sticky that is not an object counts as bad, as the OpenAPI schema states (ADR-0108).
 - canvas-web owns the record format (ADR-0044) and checks each field again when it loads a record.
 - No log line holds a record.
 

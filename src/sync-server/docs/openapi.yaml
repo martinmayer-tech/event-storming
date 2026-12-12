@@ -1515,6 +1515,7 @@ components:
             phase:
               type: string
             stickies:
+              description: Each item is an object. canvas-web owns its fields (ADR-0108).
               type: array
               items:
                 type: object

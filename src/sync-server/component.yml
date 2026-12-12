@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000089-history-merge-kind"
-version: "0.18.17"
+feature: "0000092-progress-stickies-shape"
+version: "0.18.18"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -124,7 +124,7 @@ contract:
       description: "A person token with canvas access reads its own progress record with 200, or 204 with none. An agent token answers 403 forbidden (ADR-0045)."
     - name: "PUT /api/v1/canvases/{canvasId}/tutorial-progress"
       type: "http"
-      description: "A person token with canvas access, viewers included, replaces its own record and gets 204. A bad record answers 400 invalid-body, and a body over 256 KiB 400 body-too-large (ADR-0045). The 21st write in 10 s answers 429 rate-limited (ADR-0049)."
+      description: "A person token with canvas access, viewers included, replaces its own record and gets 204. A bad record answers 400 invalid-body, and a body over 256 KiB 400 body-too-large (ADR-0045). A start sticky that is not an object makes a record bad (ADR-0108). The 21st write in 10 s answers 429 rate-limited (ADR-0049)."
   outputs:
     - name: "Presence push"
       type: "event"
