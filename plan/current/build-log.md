@@ -106,3 +106,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-002: src/canvas-web/test/edit-move-delete.test.tsx (2026-12-12T15:33:50Z)
 - Tests run: full suite: 1123 passed, 0 failed, 1 skipped (2026-12-12T15:37:39Z)
 - Complete: P2 (2026-12-12T15:37:39Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T15:37:39Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Docs edit pass: 1 subagent, 2 cycles, 5 edits, prose-check exit 0 (2026-12-12T15:40:37Z)
+- Self-correction: the first probe runs at some distances printed nothing, because the drag skipped the scroll step. The probe gained it. (2026-12-12T15:40:37Z)
