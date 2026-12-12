@@ -69,9 +69,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T15:05:03Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:10:37Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `334` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -91,3 +91,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-12T15:07:10Z)
 - Done: U3 (content, inline, none, 2026-12-12T15:07:10Z)
 - Docs check: ship ok after the overview, registry, and graph gained ADR-0079 (2026-12-12T15:07:10Z)
+- Tests run: full suite: 1114 passed, 0 failed, 1 skipped (2026-12-12T15:10:37Z)
+- Complete: P2 (2026-12-12T15:10:37Z)
