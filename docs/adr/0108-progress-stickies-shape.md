@@ -1,7 +1,7 @@
 ---
 title: "ADR 0108: Progress stickies shape"
 summary: "The progress record check refuses a `start.stickies` item that is not an object, as the OpenAPI schema states."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.18"
 ---
