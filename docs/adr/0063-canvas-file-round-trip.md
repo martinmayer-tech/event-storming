@@ -25,7 +25,7 @@ Export clicks a link outside the document and revokes its object URL in the same
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Revoke on the next task with a zero delay | Frees memory at once | Safari can still read a revoked URL | Too short for every browser |
+| Revoke on the next task with a zero delay | Frees memory at once | Safari can start the download after the revoke | Too short for every browser |
 | Never revoke the URL | Download always works | Each export keeps its blob until the page closes | Leaks memory in a long session |
 | Drop the byte check and rely on the character check | One limit only | The page reads any file, however large, into memory | Keeps no bound before the read |
 
