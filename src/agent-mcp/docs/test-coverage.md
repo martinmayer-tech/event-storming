@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.16.1"
+version: "0.16.2"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -12,7 +12,7 @@ version: "0.16.1"
 | File | Tests | Needs |
 |------|-------|-------|
 | `src/agent-mcp/test/config.test.ts` | 18 | 14 need nothing. 4 spawn `src/main.ts` through `tsx` and 1 of them starts a sync server. |
-| `src/agent-mcp/test/api-client.test.ts` | 7 | Nothing. A fake `fetch` answers. |
+| `src/agent-mcp/test/api-client.test.ts` | 11 | Nothing. A local HTTP server answers, stalls, or stops part way. |
 | `src/agent-mcp/test/sticky-tools.test.ts` | 5 | A sync server and a Yjs client |
 | `src/agent-mcp/test/canvas-file-tools.test.ts` | 5 | A sync server |
 | `src/agent-mcp/test/change-feed.test.ts` | 18 | 16 use a fake stream and fake timers. 2 open a real socket to a sync server. |
@@ -24,7 +24,7 @@ version: "0.16.1"
 | `src/agent-mcp/test/docs.test.ts` | 7 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, and `openapi.yaml`. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 7 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 6 | Nothing. A fake `fetch` answers the token endpoint. |
-| Total | 100 | 79 unit, 21 integration |
+| Total | 104 | 83 unit, 21 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -41,3 +41,5 @@ version: "0.16.1"
 `chat-tools.test.ts` covers REQ-004 of 0000024. `send_chat` posts the body, and `read_chat` reads near a point after a cursor. Bad input stays local. A rate refusal reads `429 rate-limited`. The descriptions carry the untrusted-data note.
 
 `config.test.ts` covers 0000034. A module probe, `test/fixtures/module-probe.mjs`, records each module a start resolves. A config error loads `src/config.ts` and no MCP SDK or server module. The block runs one untimed start before the two 2 s checks, so they time a warm start (ADR-0048).
+
+`api-client.test.ts` covers 0000037. A server that never answers ends the call with `0 timeout` at the limit. A body that stops part way does the same. A refused connection keeps `0 unreachable` (ADR-0051).

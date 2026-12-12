@@ -3,7 +3,7 @@ import { staticTokenSource, type TokenSource } from "./tokenSource";
 
 /**
  * A failed API call. The message reads `{status} {code}`, such as `403 read-only`.
- * A network failure reads `0 unreachable`.
+ * A network failure reads `0 unreachable`. A call past the time limit reads `0 timeout` (ADR-0051).
  */
 export class ApiError extends Error {
   constructor(
@@ -30,7 +30,12 @@ export interface ApiClientOptions extends Config {
   fetch?: typeof fetch;
   /** Hands out the token for each request. Defaults to the static config token (ADR-0034). */
   tokens?: TokenSource;
+  /** The time limit of each call, from the request to the end of the body. Defaults to API_REQUEST_TIMEOUT_MS. */
+  timeoutMs?: number;
 }
+
+/** A call to the sync server ends after this long (ADR-0051). 30 s leaves room for a 5 MiB import. */
+export const API_REQUEST_TIMEOUT_MS = 30_000;
 
 /** Reads the API error code from an error body, or `unknown-error` when it holds none. */
 export function errorCode(text: string): string {
@@ -50,22 +55,26 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const send = options.fetch ?? fetch;
   const tokens = options.tokens ?? staticTokenSource(options.token);
   const base = `${options.url}/api/v1/canvases/${encodeURIComponent(options.canvas)}`;
+  const timeoutMs = options.timeoutMs ?? API_REQUEST_TIMEOUT_MS;
 
   async function once(method: HttpMethod, path: string, body: unknown): Promise<unknown> {
     const headers: Record<string, string> = { Authorization: `Bearer ${await tokens.current()}` };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     let response: Response;
     let text: string;
+    // One signal covers the request and the body read, so a stalled answer ends too.
+    const signal = AbortSignal.timeout(timeoutMs);
     try {
       response = await send(`${base}${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
       });
       text = await response.text();
     } catch {
       // Drop the cause: a network error names no token, but it adds nothing for the agent.
-      throw new ApiError(0, "unreachable");
+      throw new ApiError(0, signal.aborted ? "timeout" : "unreachable");
     }
     if (!response.ok) throw new ApiError(response.status, errorCode(text));
     if (response.status === 204 || text === "") return undefined;

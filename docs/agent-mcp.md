@@ -203,6 +203,7 @@ The server adds these codes of its own:
 | Text | Meaning |
 |------|---------|
 | `0 unreachable` | The request failed before an answer arrived, such as when the sync server is down |
+| `0 timeout` | The sync server gave no full answer within 30 s (ADR-0051). A write may still have applied, so read the canvas before a retry. |
 | `0 file-too-large` | The `import_canvas` file exceeds 5 MiB as JSON text. The server sends no request. |
 | `0 internal-error` | A tool failed in an unexpected way |
 | `{status} unknown-error` | An error answer held no JSON `error` code |

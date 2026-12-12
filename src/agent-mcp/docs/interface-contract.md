@@ -99,6 +99,7 @@ A success result holds `structuredContent` with the JSON object and one text ite
 | `{status} unknown-error` | An error answer with no JSON `error` string |
 | `{status} invalid-response` | A success answer that holds no valid JSON |
 | `0 unreachable` | `fetch` threw before an answer arrived |
+| `0 timeout` | The request and body read together ran past `API_REQUEST_TIMEOUT_MS`, 30 s (ADR-0051) |
 | `0 file-too-large` | `import_canvas` with a file over 5 MiB as JSON text. No request goes out. |
 | `0 internal-error` | Any other exception in a tool |
 | `401 access-lost` | `get_changes` after a 4401 close or a 401 `invalid-token` refusal |
