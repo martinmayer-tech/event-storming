@@ -1,7 +1,7 @@
 ---
 title: "ADR 0112: Export sticky cap"
 summary: "The canvas file parser drops its 10,000 sticky cap, so an export of any size under the file cap imports again."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.16.6"
 ---
