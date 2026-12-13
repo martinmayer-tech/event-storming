@@ -125,6 +125,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 111 | 0000114-agent-name-email-refused | Agent name email refused | Token issue refuses an agent name that holds an email address, so no answer shows one. | shipped | [#116](https://github.com/martinmayer-tech/event-storming/pull/116) |
 | 112 | 0000115-mcp-url-query-fragment | MCP URL query fragment | The MCP config refuses a base URL with a query or fragment, so no tool call breaks. | shipped | [#117](https://github.com/martinmayer-tech/event-storming/pull/117) |
 | 113 | 0000116-chat-seq-floor-spec | Chat seq floor spec | The OpenAPI chat schemas state the sequence floor that ADR-0054 sets. | shipped | [#118](https://github.com/martinmayer-tech/event-storming/pull/118) |
+| 114 | 0000117-mcp-feed-forbidden-ends-access | MCP feed forbidden ends access | A 403 refusal of the change feed ends access, so `get_changes` returns `401 access-lost`. | planned | - |
+| 115 | 0000118-presence-refused-call | Presence refused call | A canvas route call that the server refuses does not mark its caller present. | planned | - |
 
 ## Change log
 
@@ -432,3 +434,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T14:26:08Z: 0000115-mcp-url-query-fragment set to shipped (PR 117 squashed into main).
 - 2026-12-13T14:26:24Z: 0000116-chat-seq-floor-spec set to active (first planned row).
 - 2026-12-13T14:42:14Z: 0000116-chat-seq-floor-spec set to shipped (PR 118 squashed into main).
+- 2026-12-13T14:45:03Z: hunt pass 16 added 0000117-mcp-feed-forbidden-ends-access (probe feed403.mts).
+- 2026-12-13T14:45:03Z: hunt pass 16 added 0000118-presence-refused-call (probe presence403.mts).
