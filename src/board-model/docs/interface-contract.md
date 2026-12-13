@@ -40,8 +40,7 @@ version: "0.16.3"
 | `listStickies(doc)` | function | Returns every sticky in `doc`, sorted |
 | `CANVAS_FORMAT` | constant | `"eventstorming-canvas"` |
 | `CANVAS_FORMAT_VERSION` | constant | `2`, the version export writes |
-| `MAX_CANVAS_FILE_CHARS` | constant | `5242880` (5 MB) |
-| `MAX_IMPORT_STICKIES` | constant | `10000` |
+| `MAX_CANVAS_FILE_CHARS` | constant | `5242880` (5 MB), the only size bound. No sticky count cap applies (ADR-0112). |
 | `CanvasJson` | type | `{ format; version: 1 \| 2; phase?: Phase; canvasId: string; exportedAt: string; stickies: Sticky[] }` |
 | `CanvasJsonError` | class | Extends `Error`. The name is `CanvasJsonError` and the message holds a short reason. |
 | `exportCanvas(doc, canvasId, now?)` | function | Returns a `CanvasJson` for `doc`. `now` defaults to the current time. |
@@ -161,7 +160,6 @@ The phase guides the palette and legend only. No function refuses a kind because
 | `canvasId` fails `^[a-z0-9-]{1,64}$` | "canvasId is not a valid canvas identifier" |
 | `exportedAt` is not a string | "exportedAt is not a string" |
 | `stickies` is not an array | "stickies is not a list" |
-| More than 10,000 stickies | "more than 10,000 stickies" |
 | A sticky is not an object | "sticky N is not an object" |
 | A sticky `id` is not a UUID | "sticky N has an invalid id" |
 | Two stickies share an id, ignoring case | "duplicate sticky id" |

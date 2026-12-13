@@ -26,7 +26,7 @@ version: "0.16.3"
 | phase | string | yes | absent | Version 2 only. One of `big-picture`, `process-modelling`, `software-design`. Export always writes it. |
 | canvasId | string | no | none | Matches `^[a-z0-9-]{1,64}$` |
 | exportedAt | string | no | export time | ISO 8601 timestamp. Import checks only that it is a string. |
-| stickies | array of Sticky | no | `[]` | At most 10,000 entries. Ids are unique. |
+| stickies | array of Sticky | no | `[]` | Any count under the file cap (ADR-0112). Ids are unique. |
 
 ### Sticky entry
 
@@ -49,7 +49,7 @@ version: "0.16.3"
 ## Invariants
 
 - The whole file must pass `parseCanvasJson` before any write. A failure writes nothing.
-- A file over 5,242,880 characters, or with more than 10,000 stickies, fails.
+- A file over 5,242,880 characters fails. No sticky count cap applies (ADR-0112).
 - Parse drops keys it does not know, so a parsed sticky holds six keys, plus `note` when a version 2 sticky has one.
 - Parse drops `phase` and `note` from a version 1 file, as version 1 defines neither.
 - Import sets the canvas phase when the file names one. A file with no phase leaves the canvas phase as it stands.

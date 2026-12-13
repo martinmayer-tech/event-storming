@@ -1201,6 +1201,7 @@ components:
         Version 2 adds an optional top-level `phase` and an optional `note` per sticky (ADR-0024).
         Import refuses a sticky whose x or y lies past 100,000,000 either way (ADR-0080).
         Export clamps each x and y into that range, so every export imports again (ADR-0082).
+        Import takes any sticky count in a body under 5 MiB (ADR-0112).
       type: object
       required: [format, version, canvasId, exportedAt, stickies]
       properties:
@@ -1220,7 +1221,6 @@ components:
           format: date-time
         stickies:
           type: array
-          maxItems: 10000
           items:
             $ref: "#/components/schemas/Sticky"
     ImportResult:

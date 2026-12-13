@@ -38,6 +38,7 @@
 - src/sync-server/
 - src/agent-mcp/
 - docs/
+- README.md
 
 ## Scope
 - In: the parser count cap, tests, the spec, and the docs that state the cap

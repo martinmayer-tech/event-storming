@@ -99,7 +99,7 @@ version: "0.16.3"
 | Serialise | 2-space indent, a trailing newline, and a round trip through parse |
 | Range (0000064) | A sticky at x 1e9 fails with "invalid coordinates". A sticky at the edge parses (ADR-0080). |
 | Round trip (0000066) | An export clamps a stored sticky at x 2e8 and y -3e8 to the edge. The document keeps the stored values, and the file imports in full (ADR-0082). |
-| Parse limits | Text over 5 MB fails. More than 10,000 stickies fail, and exactly 10,000 pass. |
+| Parse limits | Text over 5 MB fails. Exactly 10,000 stickies pass. An export of 10,001 stickies imports again into an empty canvas (0000096, ADR-0112). |
 | Parse header | Invalid JSON, a wrong format, version 3, a bad `exportedAt`, and a bad `stickies` value fail |
 | Parse sticky | A bad entry, id, duplicate id, kind, text, coordinate, or `createdAt` fails. An upper-case UUID passes. |
 | Parse output | Extra keys drop, the result is a fresh object, and no document changes |
