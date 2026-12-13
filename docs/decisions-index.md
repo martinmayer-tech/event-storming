@@ -128,7 +128,7 @@
 | [ADR-0120](adr/0120-web-subject-utf8-decode.md) | Web subject UTF-8 decode | accepted |
 | [ADR-0121](adr/0121-sync-server-port-check.md) | Sync server port check | accepted |
 | [ADR-0122](adr/0122-chat-crlf-line-break.md) | Chat CRLF line break | accepted |
-| [ADR-0123](adr/0123-mcp-send-chat-check.md) | MCP send chat check | proposed |
+| [ADR-0123](adr/0123-mcp-send-chat-check.md) | MCP send chat check | accepted |
 
 ## Status key
 

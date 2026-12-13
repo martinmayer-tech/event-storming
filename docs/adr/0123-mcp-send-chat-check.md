@@ -1,7 +1,7 @@
 ---
 title: "ADR 0123: MCP send chat check"
 summary: "MCP send_chat checks text with the shared board-model chat check before any request."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.11"
 ---
