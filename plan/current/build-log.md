@@ -81,3 +81,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-13T02:32:02Z)
 - Tests run: REQ-001: src/e2e/repo/agent-doc-limits.test.ts (2026-12-13T02:32:02Z)
 - RED: U2 (2026-12-13T02:32:02Z)
+- GREEN: U2 (2026-12-13T02:32:31Z)
+- Done: U2 (content, inline, none, 2026-12-13T02:32:32Z)
