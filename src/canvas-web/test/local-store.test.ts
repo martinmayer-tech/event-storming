@@ -132,6 +132,18 @@ describe("req-002 local copy naming", () => {
     expect(subjectFromToken("not-a-token")).toBeNull();
     expect(subjectFromToken("a.%%%.c")).toBeNull();
   });
+
+  it("0000104 REQ-001 AC-1: reads a non-ASCII subject as UTF-8 (ADR-0120)", () => {
+    const token = (sub: string) => {
+      const bytes = new TextEncoder().encode(JSON.stringify({ sub }));
+      const payload = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return `header.${payload}.signature`;
+    };
+    for (const sub of ["jösé", "用户-42", "é".repeat(200)]) {
+      expect(subjectFromToken(token(sub))).toBe(sub);
+    }
+    expect(subjectFromToken(token("é".repeat(256)))).toBeNull();
+  });
 });
 
 describe("req-002 unsynced edits survive a reload", () => {
