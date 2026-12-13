@@ -1,7 +1,7 @@
 ---
 title: "ADR 0111: MCP doc tool count"
 summary: "A docs test checks each stated MCP tool count against the tool list, so a new tool cannot leave a stale count."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.10"
 ---
