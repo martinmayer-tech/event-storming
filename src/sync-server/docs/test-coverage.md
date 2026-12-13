@@ -162,7 +162,7 @@ The unit cases are the 14 token verifier cases, the 19 memory store cases, `isVa
 | REQ-001 AC-1 (0000084) | integration | `test/tutorial-progress-api.test.ts`: a lone surrogate in a string or key gets 400 `invalid-body` and stores nothing. An emoji saves (ADR-0100). |
 | REQ-001 AC-2 (0000084) | integration | `test/agent-tokens.test.ts`: both stores refuse a name with a lone surrogate and issue an emoji name (ADR-0100). |
 | REQ-001 (0000114) | integration | `test/agent-tokens.test.ts`: issue refuses a name that holds `@`, and the caller resolver hides a stored one. `test/agent-api.test.ts`: the route answers 400 `invalid-body` (ADR-0130). |
-| REQ-001 (0000116) | unit | `test/chat-store.test.ts`: an unused canvas answers the sequence floor, its first `seq` sits above it, and the spec descriptions of `seq` and `cursor` cite ADR-0054 (ADR-0132). |
+| REQ-001 (0000116) | unit | `test/chat-store.test.ts`: an unused canvas answers the floor, its first `seq` exceeds it, and the `seq` and `cursor` spec descriptions cite ADR-0054 (ADR-0132). |
 | REQ-001 AC-1 (0000086) | integration | `test/events.test.ts`: a sticky map written over Yjs with `note: ""` arrives in `sticky.added` with no note, equal to `GET /stickies/{id}` (ADR-0102). |
 | REQ-001 AC-2 (0000086) | integration | `test/events.test.ts`: a sticky with a note arrives in `sticky.added` with that note (ADR-0102). |
 | REQ-001 AC-1 (0000087) | integration | `test/sync-server.test.ts`: a memory-mode canvas stores, unloads, and loads again with its sticky and phase (ADR-0103). |

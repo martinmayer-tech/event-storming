@@ -13,7 +13,7 @@ version: "0.18.27"
 
 ## Context
 
-ADR-0054 keeps a sequence floor after the chat sweep drops a canvas. A canvas with no entry answers the floor as its cursor, and its first message gets a `seq` above it. The OpenAPI spec still stated that `seq` starts at 1 and that an empty canvas answers cursor 0.
+ADR-0054 keeps a sequence floor after the chat sweep drops a canvas. A canvas with no entry answers the floor as its cursor, and its first message gets a `seq` above it. The OpenAPI spec stated that `seq` starts at 1 and that an empty canvas answers cursor 0.
 
 ## Decision
 
