@@ -1,7 +1,7 @@
 ---
 title: "ADR 0130: Agent name email refused"
 summary: "Token issue refuses a name that holds @, and the resolver hides a stored one."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.26"
 ---
