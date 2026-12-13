@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { parseCanvasJson } from "@event-storming/board-model";
 import { describe, expect, it } from "vitest";
 
 /** REQ-004 AC-2: the setup page covers every tool and variable, and names only real routes. */
@@ -94,5 +95,15 @@ describe("0000095 REQ-001 stated tool counts (ADR-0111)", () => {
       for (const count of counts) expect(count, doc).toBe(TOOLS.length);
     }
     for (const tool of ["send_chat", "read_chat"]) expect(read("README.md"), tool).toContain(`\`${tool}\``);
+  });
+});
+
+describe("0000109 REQ-001 import example (ADR-0125)", () => {
+  it("AC-1: the import_canvas example file passes the canvas file parser", () => {
+    const calls = [...read("docs/agent-mcp.md").matchAll(/```json\n([\s\S]*?)```/g)]
+      .map((m) => JSON.parse(m[1] ?? "") as { name?: string; arguments?: { file?: unknown } })
+      .filter((call) => call.name === "import_canvas");
+    expect(calls.length).toBeGreaterThan(0);
+    for (const call of calls) expect(() => parseCanvasJson(JSON.stringify(call.arguments?.file))).not.toThrow();
   });
 });

@@ -136,7 +136,18 @@ An example call and its result:
 `import_canvas` takes the object that `export_canvas` returns. It adds each sticky whose id the canvas lacks and skips the rest:
 
 ```json
-{ "name": "import_canvas", "arguments": { "file": { "version": 2, "stickies": [] } } }
+{
+  "name": "import_canvas",
+  "arguments": {
+    "file": {
+      "format": "eventstorming-canvas",
+      "version": 2,
+      "canvasId": "team-board",
+      "exportedAt": "2026-01-05T09:00:00.000Z",
+      "stickies": []
+    }
+  }
+}
 ```
 
 ## Presence and history
