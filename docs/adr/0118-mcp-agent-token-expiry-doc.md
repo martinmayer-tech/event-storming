@@ -1,7 +1,7 @@
 ---
 title: "ADR 0118: MCP agent token expiry doc"
 summary: "The MCP guide states that an agent token expires, and the agent doc guard keeps the days in step with the code."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.24.5"
 ---

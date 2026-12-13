@@ -123,7 +123,7 @@
 | [ADR-0115](adr/0115-main-config-check-order.md) | Main config check order | accepted |
 | [ADR-0116](adr/0116-api-index-listen-host.md) | API index listen host | accepted |
 | [ADR-0117](adr/0117-token-rate-limit-doc.md) | Token rate limit doc | accepted |
-| [ADR-0118](adr/0118-mcp-agent-token-expiry-doc.md) | MCP agent token expiry doc | proposed |
+| [ADR-0118](adr/0118-mcp-agent-token-expiry-doc.md) | MCP agent token expiry doc | accepted |
 
 ## Status key
 
