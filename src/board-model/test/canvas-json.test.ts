@@ -5,7 +5,6 @@ import {
   CANVAS_FORMAT_VERSION,
   CanvasJsonError,
   MAX_CANVAS_FILE_CHARS,
-  MAX_IMPORT_STICKIES,
   MAX_STICKY_TEXT_LENGTH,
   addSticky,
   exportCanvas,
@@ -184,25 +183,22 @@ describe("req-004 json import: parse validation", () => {
     expectRejected(JSON.stringify(file({ stickies: {} })), /stickies/);
   });
 
-  it("rejects more than 10,000 stickies cheaply", () => {
-    const entry = JSON.stringify(sticky(ID_A));
-    const text = `{"format":"eventstorming-canvas","version":1,"canvasId":"c","exportedAt":"t","stickies":[${Array(
-      MAX_IMPORT_STICKIES + 1,
-    )
-      .fill(entry)
-      .join(",")}]}`;
-    expectRejected(text, /more than 10,000 stickies/);
+  it("0000096 REQ-001 AC-1: an export of 10,001 stickies imports again into an empty canvas (ADR-0112)", () => {
+    const doc = new Y.Doc();
+    for (let index = 0; index < 10001; index += 1) addSticky(doc, { text: `s${index}`, kind: "domain-event", x: index, y: 0 });
+    const text = serialiseCanvas(exportCanvas(doc, "large", NOW));
+    const target = new Y.Doc();
+    expect(importCanvas(target, parseCanvasJson(text))).toEqual({ added: 10001, skipped: 0 });
+    expect(listStickies(target)).toHaveLength(10001);
   });
 
   it("accepts exactly 10,000 distinct stickies", () => {
-    const stickies = Array.from({ length: MAX_IMPORT_STICKIES }, (_, index) =>
+    const stickies = Array.from({ length: 10000 }, (_, index) =>
       sticky(
         `00000000-0000-4000-8000-${index.toString(16).padStart(12, "0")}`,
       ),
     );
-    expect(parseObject(file({ stickies })).stickies).toHaveLength(
-      MAX_IMPORT_STICKIES,
-    );
+    expect(parseObject(file({ stickies })).stickies).toHaveLength(10000);
   });
 
   it("rejects a sticky that is not an object", () => {
