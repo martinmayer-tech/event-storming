@@ -53,7 +53,7 @@ flowchart LR
 | MCP host | `agent-mcp` | process | Starts `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048) |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio as an MCP client |
 
-Nothing depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph is acyclic. Dev-only edges and doc reads (ADR-0075, ADR-0116 to ADR-0118) never ship.
+Nothing depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph is acyclic. Dev-only edges and doc reads (ADR-0075, ADR-0116 to ADR-0119) never ship.
 
 ## External packages
 
