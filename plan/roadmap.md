@@ -116,7 +116,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 102 | 0000105-sync-server-port-check | Sync server port check | A bad or busy `PORT` writes its own JSON failure line at start-up. | shipped | [#107](https://github.com/martinmayer-tech/event-storming/pull/107) |
 | 103 | 0000106-chat-crlf-line-break | Chat CRLF line break | Chat takes a CRLF line break as a line break. | shipped | [#108](https://github.com/martinmayer-tech/event-storming/pull/108) |
 | 104 | 0000107-mcp-send-chat-check | MCP send chat check | MCP `send_chat` checks text with the shared chat check, so CRLF counts once and bad text sends no request. | shipped | [#109](https://github.com/martinmayer-tech/event-storming/pull/109) |
-| 105 | 0000108-email-subject-code-points | Email and subject code points | Email and subject limits count code points, as the spec and database do. | active | - |
+| 105 | 0000108-email-subject-code-points | Email and subject code points | Email and subject limits count code points, as the spec and database do. | shipped | [#110](https://github.com/martinmayer-tech/event-storming/pull/110) |
 
 ## Change log
 
@@ -401,3 +401,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T03:26:37Z: 0000107-mcp-send-chat-check set to active (first planned row).
 - 2026-12-13T03:40:01Z: 0000107-mcp-send-chat-check set to shipped (PR 109 squashed into main).
 - 2026-12-13T03:40:10Z: 0000108-email-subject-code-points set to active (first planned row).
+- 2026-12-13T03:56:28Z: 0000108-email-subject-code-points set to shipped (PR 110 squashed into main).
