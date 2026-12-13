@@ -17,14 +17,14 @@ The server lists 14 tools. The setup page and the README still said 12, from bef
 
 ## Decision
 
-- The README, the setup page, and the agent-mcp docs state 14 tools. The README and the scope name the chat tools.
-- `test/docs.test.ts` reads each "N tools" claim in those docs and checks N against its tool list.
+- `README.md`, `docs/agent-mcp.md`, `interface-contract.md`, and `test-coverage.md` state 14 tools. The README and the scope name the chat tools.
+- `test/docs.test.ts` reads each "N tools" claim in those docs and checks N against the test's tool list.
 
 ## Alternatives Considered
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Drop the numbers from the docs | Nothing to keep in step | A reader loses a quick check that the host shows every tool | A test keeps the number true |
+| Drop the numbers from the docs | No count to update | A reader loses a quick check that the host shows every tool | A test keeps the number true |
 | Fix the text only | Smallest change | The next tool can leave the same gap | The count drifted once already |
 
 ## Consequences
