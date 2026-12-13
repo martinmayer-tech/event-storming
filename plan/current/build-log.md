@@ -76,3 +76,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-13T01:45:45Z)
+- Rework: REQ-001 (U1): the guard failed typecheck on an optional match group (2026-12-13T01:46:04Z)
+- GREEN: U1 (2026-12-13T01:46:04Z)
+- Done: U1 (code, inline, none, 2026-12-13T01:46:04Z)
+- Tests run: REQ-001: src/e2e/repo/api-index-host.test.ts, src/e2e/repo/coverage-counts.test.ts (2026-12-13T01:46:04Z)
