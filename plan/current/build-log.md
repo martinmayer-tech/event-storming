@@ -59,3 +59,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Deviation: the decisions index reached 806 words. Two older index titles are shorter now (2026-12-13T12:16:15Z)
