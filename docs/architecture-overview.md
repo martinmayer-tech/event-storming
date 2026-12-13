@@ -49,7 +49,7 @@ flowchart LR
 - The sync server checks tokens and closes expired connections.
 - The first signed-in opener owns a canvas and invites editors and viewers by email (ADR-0014).
 - The sync server refuses origins outside `ALLOWED_ORIGINS` (ADR-0015).
-- Owners issue agent tokens per canvas and role, with chat limits (ADR-0019, ADR-0117).
+- Owners issue expiring, chat-limited agent tokens per canvas and role (ADR-0019, ADR-0117, ADR-0118).
 
 ## Offline and reconnect
 
