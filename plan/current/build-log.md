@@ -84,3 +84,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-13T23:20:29Z)
 - Done: U2 (content, inline, none, 2026-12-13T23:20:29Z)
 - Tests run: REQ-001: repo/, test/docs.test.ts, test/config-manifest.test.ts (2026-12-13T23:20:29Z)
+- Environment: the baseline overlapped an agent database test run on the same test database. test/update-check.test.ts passed twice alone. (2026-12-13T23:22:22Z)
