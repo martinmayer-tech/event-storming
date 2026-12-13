@@ -12,7 +12,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 |-----------|------|---------|--------|
 | `board-model` | component-pack | Defines the canvas schema, schema check (ADR-0107), sticky kinds, phases, operations (ADR-0080), and canvas JSON (ADR-0077, ADR-0082, ADR-0104, ADR-0112) | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves sharing and agent APIs (ADR-0029, ADR-0064, ADR-0084, ADR-0086) | active |
-| `canvas-web` | microfrontend | Renders canvases: editing (ADR-0083, ADR-0091), undo (ADR-0078), phases, pain points, pan, zoom, and JSON exchange (ADR-0072). Offers presence, history (ADR-0093, ADR-0095), chat (ADR-0076, ADR-0096, ADR-0101), voice (ADR-0069), sharing, sign-out (ADR-0068), and tutorial | active |
+| `canvas-web` | microfrontend | Renders canvases: editing (ADR-0083, ADR-0091), undo (ADR-0078), phases, pain points, pan, zoom, and JSON exchange (ADR-0072). Offers presence (ADR-0113), history (ADR-0093, ADR-0095), chat (ADR-0076, ADR-0096, ADR-0101), voice (ADR-0069), sharing, sign-out (ADR-0068), and tutorial | active |
 | `e2e` | component-pack | Runs Playwright, performance, and Vitest suites | active |
 | `agent-mcp` | component-pack | Serves per-canvas MCP tools through the agent API (ADR-0079, ADR-0090, ADR-0094, ADR-0097, ADR-0106, ADR-0111) | active |
 
@@ -54,7 +54,7 @@ flowchart LR
 ## Offline and reconnect
 
 - `canvas-web` survives lost links and failed renewals, showing link state and unsynced changes (ADR-0016, ADR-0073, ADR-0092).
-- `canvas-web` keeps canvas copies in IndexedDB. Sign-out and a `forbidden` refusal clear them (ADR-0017).
+- `canvas-web` keeps canvas copies in IndexedDB. Sign-out and `forbidden` refusals clear them (ADR-0017).
 - Yjs merges copies on reconnect (ADR-0087).
 
 ## Phases and notes
