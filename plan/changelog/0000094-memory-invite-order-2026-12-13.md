@@ -2,7 +2,7 @@
 
 **Feature:** Memory invite order
 **Version:** 0.24.49 (sync-server 0.18.20)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#96](https://github.com/martinmayer-tech/event-storming/pull/96). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
