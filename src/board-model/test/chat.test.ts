@@ -30,7 +30,7 @@ describe("0000024 REQ-001 chat checks (ADR-0035)", () => {
     expect(normaliseChatText("bad\u001btext")).toBeNull();
     expect(normaliseChatText("bad\u007ftext")).toBeNull();
     expect(normaliseChatText("bad\u0085text")).toBeNull();
-    expect(normaliseChatText("cr\rtext")).toBeNull();
+    expect(normaliseChatText("cr\rtext")).toBe("cr\ntext");
     expect(normaliseChatText(42 as unknown as string)).toBeNull();
   });
 
@@ -51,5 +51,19 @@ describe("0000024 REQ-001 chat checks (ADR-0035)", () => {
     expect(isNearChat({ x: 1100, y: 100 }, centre)).toBe(true);
     expect(isNearChat({ x: 1100.01, y: 100 }, centre)).toBe(false);
     expect(isNearChat({ x: 5100, y: 100 }, centre)).toBe(false);
+  });
+});
+
+describe("0000106 REQ-001 chat CRLF line break (ADR-0122)", () => {
+  it("AC-1: turns CRLF and CR into a line feed and still refuses other controls", () => {
+    expect(normaliseChatText("line1\r\nline2")).toBe("line1\nline2");
+    expect(normaliseChatText("line1\rline2")).toBe("line1\nline2");
+    expect(normaliseChatText("\r\n hello \r\n")).toBe("hello");
+    expect(normaliseChatText("bad\u0085text")).toBeNull();
+  });
+
+  it("AC-2: counts a CRLF as one code point", () => {
+    const text = Array.from({ length: 250 }, () => "a").join("\r\n");
+    expect(normaliseChatText(text)).toBe(Array.from({ length: 250 }, () => "a").join("\n"));
   });
 });

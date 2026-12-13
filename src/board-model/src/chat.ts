@@ -21,12 +21,13 @@ export interface ChatPoint {
 const FORBIDDEN_CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/;
 
 /**
- * Trims a chat text and checks it. Returns null for a text that is empty after the trim, holds
- * more than 500 code points, or holds a control character other than a line break or tab.
+ * Turns each CRLF pair and lone CR into a line feed, trims the text, and checks it (ADR-0122).
+ * Returns null for a text that is empty after the trim, holds more than 500 code points, or holds
+ * a control character other than a line break or tab.
  */
 export function normaliseChatText(text: unknown): string | null {
   if (typeof text !== "string") return null;
-  const trimmed = text.trim();
+  const trimmed = text.replace(/\r\n?/g, "\n").trim();
   if (trimmed.length === 0 || FORBIDDEN_CONTROL.test(trimmed)) return null;
   if (Array.from(trimmed).length > MAX_CHAT_TEXT_LENGTH) return null;
   return trimmed;

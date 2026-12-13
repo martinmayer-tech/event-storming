@@ -2,7 +2,7 @@
 title: "Test Coverage: Board Model"
 summary: "The tests that cover the board model."
 status: "active"
-version: "0.16.3"
+version: "0.16.7"
 ---
 # Test Coverage - Board Model
 
@@ -13,7 +13,7 @@ version: "0.16.3"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 263 |
+| Unit | 265 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -26,9 +26,9 @@ version: "0.16.3"
 | `src/board-model/test/schema.test.ts` | 36 |
 | `src/board-model/test/phases.test.ts` | 18 |
 | `src/board-model/test/sticky-note.test.ts` | 25 |
-| `src/board-model/test/chat.test.ts` | 4 |
+| `src/board-model/test/chat.test.ts` | 6 |
 | `src/board-model/test/voice.test.ts` | 4 |
-| Total | 263 |
+| Total | 265 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -100,6 +100,7 @@ version: "0.16.3"
 | Range (0000064) | A sticky at x 1e9 fails with "invalid coordinates". A sticky at the edge parses (ADR-0080). |
 | Round trip (0000066) | An export clamps a stored sticky at x 2e8 and y -3e8 to the edge. The document keeps the stored values, and the file imports in full (ADR-0082). |
 | Parse limits | Text over 5 MB fails. Exactly 10,000 stickies pass. An export of 10,001 stickies imports again into an empty canvas (0000096, ADR-0112). |
+| Chat line break (0000106) | `test/chat.test.ts`: CRLF and a lone CR each become a line feed. A CRLF counts as one code point toward the 500 cap. NEL still fails (ADR-0122). |
 | Parse header | Invalid JSON, a wrong format, version 3, a bad `exportedAt`, and a bad `stickies` value fail |
 | Parse sticky | A bad entry, id, duplicate id, kind, text, coordinate, or `createdAt` fails. An upper-case UUID passes. |
 | Parse output | Extra keys drop, the result is a fresh object, and no document changes |
