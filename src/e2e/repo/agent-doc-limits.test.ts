@@ -32,3 +32,14 @@ describe("0000101 REQ-001 token rate limit doc (ADR-0117)", () => {
     }
   });
 });
+
+describe("0000102 REQ-001 MCP agent token expiry doc (ADR-0118)", () => {
+  it("AC-1: the MCP guide states the agent token expiry", () => {
+    const tokens = read("src/sync-server/src/agentTokens.ts");
+    const days = constant(tokens, "DEFAULT_EXPIRES_IN_DAYS");
+    const maxDays = constant(tokens, "MAX_EXPIRES_IN_DAYS");
+    const guide = read("docs/agent-mcp.md");
+    expect(guide).toContain(`${days} days by default, ${maxDays} at most`);
+    expect(guide).not.toMatch(/agent token never expires/i);
+  });
+});

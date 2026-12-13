@@ -2,7 +2,7 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.24.4"
+version: "0.24.5"
 ---
 # Test Coverage - E2E and Performance Suites
 
@@ -26,8 +26,8 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/deploy/turn-production.test.ts` | 4 | 0000033 REQ-001 and REQ-002: the production coturn override takes its secret, address, realm, and certificate. It serves TLS on 5349 and blocks 10 private peer ranges. It binds public ports with `!override` and gives none of its five settings a default. |
 | `src/e2e/deploy/coturn-start.test.ts` | 2 | 0000042 REQ-001 AC-1: the coturn commands in `docker-compose.yml` and the production override start with `-c` and `/dev/null`. Neither holds `-n` (ADR-0057). |
 | `src/e2e/repo/api-index-host.test.ts` | 1 | 0000100 REQ-001 AC-1: the API index states the host and default port that `src/sync-server/src/main.ts` binds (ADR-0116). |
-| `src/e2e/repo/agent-doc-limits.test.ts` | 1 | 0000101 REQ-001 AC-1: the agent guide and README state the chat limit per token from `src/sync-server/src/chat.ts` (ADR-0117). |
-| Total | 62 | |
+| `src/e2e/repo/agent-doc-limits.test.ts` | 2 | 0000101 REQ-001 AC-1: the agent guide and README state the chat limit per token from `src/sync-server/src/chat.ts` (ADR-0117). 0000102 REQ-001 AC-1: the MCP guide states the agent token expiry days (ADR-0118). |
+| Total | 63 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 

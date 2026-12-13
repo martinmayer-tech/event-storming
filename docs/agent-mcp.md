@@ -50,7 +50,7 @@ The process reads its environment variables once at start.
 
 A missing or bad value stops the process with exit code 1 before it reads stdin. The one stderr line names the variable and the problem, such as `EVENT_STORMING_CANVAS is invalid`. The line never holds the value. The process loads no MCP SDK or server module before this check, so it exits fast (ADR-0048).
 
-Token renewal needs all three renewal variables. Set all three or none. With them, the process renews an OpenID Connect access token 60 s before it expires (ADR-0034). It reads the token endpoint from the issuer's discovery document and posts the refresh token grant as a public client. After a 401 `invalid-token` reply or a 4401 close, it renews once and tries again. An agent token never expires, so it needs none of these variables.
+Token renewal needs all three renewal variables. Set all three or none. With them, the process renews an OpenID Connect access token 60 s before it expires (ADR-0034). It reads the token endpoint from the issuer's discovery document and posts the refresh token grant as a public client. After a 401 `invalid-token` reply or a 4401 close, it renews once and tries again. An agent token needs none of these variables. It lasts 90 days by default, 365 at most (ADR-0118). The owner then issues another.
 
 The token role applies to every tool. A viewer token reads, and each write gets `403 read-only`. The owner issues agent tokens in the **Agents** section of the **Share** panel. [Get a token](agent-api.md#get-a-token) explains the steps.
 
