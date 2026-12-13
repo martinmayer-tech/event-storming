@@ -120,6 +120,7 @@
 | [ADR-0112](adr/0112-export-sticky-cap.md) | Export sticky cap | accepted |
 | [ADR-0113](adr/0113-web-display-name-code-points.md) | Web display name code points | accepted |
 | [ADR-0114](adr/0114-long-username-kept.md) | Long username kept | accepted |
+| [ADR-0115](adr/0115-main-config-check-order.md) | Main config check order | proposed |
 
 ## Status key
 
