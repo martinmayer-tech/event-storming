@@ -124,7 +124,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 110 | 0000113-yjs-sticky-list-content | Yjs sticky list content | The update check refuses list content inside a sticky map, so no update hides data there. | shipped | [#115](https://github.com/martinmayer-tech/event-storming/pull/115) |
 | 111 | 0000114-agent-name-email-refused | Agent name email refused | Token issue refuses an agent name that holds an email address, so no answer shows one. | shipped | [#116](https://github.com/martinmayer-tech/event-storming/pull/116) |
 | 112 | 0000115-mcp-url-query-fragment | MCP URL query fragment | The MCP config refuses a base URL with a query or fragment, so no tool call breaks. | shipped | [#117](https://github.com/martinmayer-tech/event-storming/pull/117) |
-| 113 | 0000116-chat-seq-floor-spec | Chat seq floor spec | The OpenAPI chat schemas state the sequence floor that ADR-0054 sets. | active | - |
+| 113 | 0000116-chat-seq-floor-spec | Chat seq floor spec | The OpenAPI chat schemas state the sequence floor that ADR-0054 sets. | shipped | [#118](https://github.com/martinmayer-tech/event-storming/pull/118) |
 
 ## Change log
 
@@ -431,3 +431,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T14:10:02Z: 0000115-mcp-url-query-fragment set to active (first planned row).
 - 2026-12-13T14:26:08Z: 0000115-mcp-url-query-fragment set to shipped (PR 117 squashed into main).
 - 2026-12-13T14:26:24Z: 0000116-chat-seq-floor-spec set to active (first planned row).
+- 2026-12-13T14:42:14Z: 0000116-chat-seq-floor-spec set to shipped (PR 118 squashed into main).
