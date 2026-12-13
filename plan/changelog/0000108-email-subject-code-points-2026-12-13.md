@@ -2,7 +2,7 @@
 
 **Feature:** Email and subject code point limits
 **Version:** 0.24.63 (sync-server 0.18.24, canvas-web 0.24.32)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#110](https://github.com/martinmayer-tech/event-storming/pull/110). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

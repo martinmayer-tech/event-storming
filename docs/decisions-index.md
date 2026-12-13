@@ -10,7 +10,7 @@
 | [ADR-0002](adr/0002-canvas-library-pixijs.md) | Canvas library PixiJS | accepted |
 | [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas document schema and ownership | accepted |
 | [ADR-0004](adr/0004-workspace-and-ci-topology.md) | Workspace layout and CI topology | accepted |
-| [ADR-0005](adr/0005-pack-tests-path-check.md) | Run the pack suite only when a PR changes the pack (revised: run it on every PR) | accepted |
+| [ADR-0005](adr/0005-pack-tests-path-check.md) | Pack suite on every PR | accepted |
 | [ADR-0006](adr/0006-eventstorming-legend.md) | EventStorming legend | accepted |
 | [ADR-0007](adr/0007-sticky-kind-field.md) | Sticky kind field | accepted |
 | [ADR-0008](adr/0008-local-viewport-and-culling.md) | Local viewport and culling | accepted |
@@ -49,7 +49,7 @@
 | [ADR-0041](adr/0041-tutorial-proximity-steps.md) | Tutorial proximity steps from chat and voice events | accepted |
 | [ADR-0042](adr/0042-fifth-goal-roadmap-order.md) | Fifth goal roadmap order | accepted |
 | [ADR-0043](adr/0043-voice-step-heard-from-link-stats.md) | Voice step completes when link stats show a listener | accepted |
-| [ADR-0044](adr/0044-tutorial-progress-keeps-step-actions.md) | Tutorial progress keeps the actions of the current step | accepted |
+| [ADR-0044](adr/0044-tutorial-progress-keeps-step-actions.md) | Tutorial progress keeps step actions | accepted |
 | [ADR-0045](adr/0045-tutorial-progress-on-sync-server.md) | Tutorial progress on the sync server | accepted |
 | [ADR-0046](adr/0046-production-coturn-override.md) | Production coturn through a Compose override | accepted |
 | [ADR-0047](adr/0047-sixth-goal-roadmap-order.md) | Sixth goal roadmap order | accepted |
@@ -130,6 +130,7 @@
 | [ADR-0122](adr/0122-chat-crlf-line-break.md) | Chat CRLF line break | accepted |
 | [ADR-0123](adr/0123-mcp-send-chat-check.md) | MCP send chat check | accepted |
 | [ADR-0124](adr/0124-email-subject-code-points.md) | Code point limits | accepted |
+| [ADR-0125](adr/0125-mcp-import-doc-example.md) | MCP import example | accepted |
 
 ## Status key
 

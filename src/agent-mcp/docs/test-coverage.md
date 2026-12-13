@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.16.11"
+version: "0.16.12"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -21,10 +21,10 @@ version: "0.16.11"
 | `src/agent-mcp/test/phase-tools.test.ts` | 4 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/chat-tools.test.ts` | 17 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
-| `src/agent-mcp/test/docs.test.ts` | 8 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
+| `src/agent-mcp/test/docs.test.ts` | 9 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 11 | Nothing. A fake `fetch` answers the token endpoint. |
-| Total | 126 | 100 unit, 26 integration |
+| Total | 127 | 101 unit, 26 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -37,6 +37,8 @@ The same file covers 0000081 (ADR-0097). The sticky tools refuse text or a note 
 The same file covers 0000090 (ADR-0106). The advertised `id` pattern of `get_sticky`, `update_sticky`, and `delete_sticky` accepts upper and lower case. It refuses a non-hex letter. `get_sticky` reads a sticky stored under an upper-case id.
 
 `docs.test.ts` covers 0000095 (ADR-0111). Each tool count in `README.md`, `docs/agent-mcp.md`, `interface-contract.md`, and this file must equal the tool list. The README must name both chat tools.
+
+`docs.test.ts` covers 0000109 (ADR-0125). The `import_canvas` example in `docs/agent-mcp.md` must pass `parseCanvasJson`.
 
 `phase-tools.test.ts` covers REQ-005 of 0000010. An agent reads and sets the phase, and a viewer gets `403 read-only`. The tool list carries the phase hints, and the `set_phase` description says the phase refuses no kind. `list_stickies` with `kind: hotspot` sends the kind filter, and notes travel through `add_sticky` and `update_sticky`. Bad input stays local, and a revoked token reads `401 invalid-token` with no token in any output.
 
