@@ -129,6 +129,7 @@
 | [ADR-0121](adr/0121-sync-server-port-check.md) | Sync server port check | accepted |
 | [ADR-0122](adr/0122-chat-crlf-line-break.md) | Chat CRLF line break | accepted |
 | [ADR-0123](adr/0123-mcp-send-chat-check.md) | MCP send chat check | accepted |
+| [ADR-0124](adr/0124-email-subject-code-points.md) | Code point limits | accepted |
 
 ## Status key
 

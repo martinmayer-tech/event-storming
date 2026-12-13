@@ -189,12 +189,13 @@ function matchRoute(method: string, path: string): Route | null {
   if (kind === "invite") {
     // Lower case first: a few characters, such as U+0130, grow (ADR-0099).
     const email = target.toLowerCase();
-    if (email.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email)) {
+    // The spec and the database count code points (ADR-0124).
+    if (Array.from(email).length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email)) {
       throw new ApiError(400, "invalid-email");
     }
     return { kind, canvasId, email };
   }
-  if (target.length === 0 || target.length > MAX_SUBJECT_LENGTH) {
+  if (target.length === 0 || Array.from(target).length > MAX_SUBJECT_LENGTH) {
     throw new ApiError(400, "invalid-subject");
   }
   return { kind, canvasId, subject: target };

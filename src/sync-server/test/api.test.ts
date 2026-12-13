@@ -437,6 +437,26 @@ describe("req-004-sharing: REST API", () => {
     expect(list.invites).toEqual([]);
   });
 
+  it("0000108 REQ-001 AC-1: email and subject limits count code points (ADR-0124)", async () => {
+    const canvasId = fresh("code-points");
+    await claim(canvasId);
+    const emoji = "\u{1F600}";
+    const email = `${emoji.repeat(129)}@ex.io`;
+    expect([Array.from(email).length, email.length]).toEqual([135, 264]);
+    const invite = await call("PUT", invitePath(canvasId, email), { body: { role: "editor" } });
+    expect(invite.status).toBe(200);
+    const member = await call("DELETE", memberPath(canvasId, emoji.repeat(200)));
+    expect({ status: member.status, body: await member.json() }).toEqual({
+      status: 404,
+      body: { error: "member-not-found" },
+    });
+    const over = await call("DELETE", memberPath(canvasId, emoji.repeat(256)));
+    expect({ status: over.status, body: await over.json() }).toEqual({
+      status: 400,
+      body: { error: "invalid-subject" },
+    });
+  });
+
   it("answers 400 to a body over 4096 bytes", async () => {
     const canvasId = fresh("big-body");
     await claim(canvasId);

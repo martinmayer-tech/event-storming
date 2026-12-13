@@ -87,7 +87,8 @@ const MAX_EMAIL_LENGTH = 254;
 function verifiedEmail(user: AccessUser): string | null {
   if (!user.emailVerified || !user.email) return null;
   const email = user.email.toLowerCase();
-  return email.length > MAX_EMAIL_LENGTH ? null : email;
+  // The database counts code points, so the check does too (ADR-0124).
+  return Array.from(email).length > MAX_EMAIL_LENGTH ? null : email;
 }
 
 interface MemoryCanvas {

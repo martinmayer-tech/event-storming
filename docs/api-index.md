@@ -11,7 +11,7 @@
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members and invites (ADR-0110) | OIDC token, any member |
 | PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites emails or sets roles (ADR-0084, ADR-0085, ADR-0099) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws an invite | OIDC token, owner |
-| DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes a member | OIDC token, owner |
+| DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes members (ADR-0124) | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active agent tokens | OIDC token, owner |
 | POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues agent tokens (ADR-0086) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `sync-server` | Revokes an agent token | OIDC token, owner |

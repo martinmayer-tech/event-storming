@@ -75,7 +75,7 @@ flowchart LR
 - A **Move** button nudges a sticky by keyboard, and a polite live region reads its position.
 - Each panel takes focus on open and closes on Escape.
 - No two kinds share outline and size, so colour is never the only cue.
-- Playwright runs axe-core over each page state and drives each canvas action by keyboard.
+- Playwright runs axe-core over each page state and drives canvas actions by keyboard.
 
 ## Performance Suites
 
@@ -87,7 +87,7 @@ flowchart LR
 | Data Store | Owner | Consumers |
 |------------|-------|-----------|
 | Canvas documents, PostgreSQL tables `canvas_documents` and `schema_migrations` | `sync-server` | `canvas-web` through Yjs |
-| Canvas access, tables `canvases`, `canvas_members`, and `canvas_invites` (ADR-0099, ADR-0110) | `sync-server` | `canvas-web` through sharing routes |
+| Canvas access, tables `canvases`, `canvas_members`, and `canvas_invites` (ADR-0099, ADR-0110, ADR-0124) | `sync-server` | `canvas-web` through sharing routes |
 | Agent tokens, table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
 | Canvas history, table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |

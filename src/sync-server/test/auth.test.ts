@@ -125,3 +125,15 @@ describe("0000098 REQ-001 long username kept (ADR-0114)", () => {
     }
   });
 });
+
+describe("0000108 REQ-001 subject code points (ADR-0124)", () => {
+  it("AC-2: keeps a subject of 255 emoji and refuses 256", async () => {
+    const keys = await createTestKeys();
+    const emoji = "\u{1F600}";
+    const verified = await keys.verifier.verify(await keys.sign({ sub: emoji.repeat(255) }));
+    expect(verified.subject).toBe(emoji.repeat(255));
+    await expect(keys.verifier.verify(await keys.sign({ sub: emoji.repeat(256) }))).rejects.toBeInstanceOf(
+      InvalidTokenError,
+    );
+  });
+});
