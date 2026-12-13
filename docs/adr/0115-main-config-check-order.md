@@ -1,7 +1,7 @@
 ---
 title: "ADR 0115: Main config check order"
 summary: "The sync server checks DATABASE_URL before the TURN settings, as its contract states."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.22"
 ---
