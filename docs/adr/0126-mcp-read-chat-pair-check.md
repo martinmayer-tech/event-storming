@@ -19,13 +19,13 @@ The MCP guide and quirk Q-2 state that a bad tool input gets a text that starts 
 
 - The `read_chat` input schema is an object with a refinement that needs `x` and `y` together.
 - The SDK refuses a lone coordinate with -32602, as it does for `update_sticky`.
-- The handler check goes.
+- The agent removes the check from the handler.
 
 ## Alternatives Considered
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Document the handler text in the guide | No code change | Hosts need a second error pattern | One prefix for every bad input is simpler for hosts |
+| Document the handler text in the guide | No code change | Hosts need a second error pattern | Hosts match one prefix for every bad input |
 | Add the prefix to the handler text | Same text as the SDK | It copies SDK wording by hand | The schema already holds every other input rule |
 
 ## Consequences
