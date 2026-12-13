@@ -2,7 +2,7 @@
 
 **Feature:** MCP read chat pair check
 **Version:** 0.24.65 (agent-mcp 0.16.13)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#112](https://github.com/martinmayer-tech/event-storming/pull/112). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
