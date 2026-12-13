@@ -1,7 +1,7 @@
 ---
 title: "ADR 0120: Web subject UTF-8 decode"
 summary: "canvas-web decodes the access token payload as UTF-8, so the subject matches the server's."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.31"
 ---
