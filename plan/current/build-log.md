@@ -82,3 +82,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001: src/canvas-web/test/auth.test.tsx (2026-12-13T01:00:58Z)
 - RED: U2 (2026-12-13T01:00:59Z)
 - Rework: REQ-001 (U2): coverage doc unit count missed the new test (2026-12-13T01:02:26Z)
+- GREEN: U2 (2026-12-13T01:02:30Z)
+- Done: U2 (content, inline, none, 2026-12-13T01:02:30Z)
