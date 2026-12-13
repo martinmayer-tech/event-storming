@@ -102,7 +102,7 @@ A success result holds `structuredContent` with the JSON object and one text ite
 | `0 timeout` | The request and body read together ran past `API_REQUEST_TIMEOUT_MS`, 30 s (ADR-0051) |
 | `0 file-too-large` | `import_canvas` with a file over 5 MiB as JSON text. No request goes out. |
 | `0 internal-error` | Any other exception in a tool |
-| `401 access-lost` | `get_changes` after a 4401 close or a 401 `invalid-token` refusal |
+| `401 access-lost` | `get_changes` after a 4401 close, a 401 `invalid-token` refusal, or a 403 `forbidden` refusal |
 
 The MCP SDK checks each input against its schema before the tool runs. A bad input gets `isError: true` with the SDK text `MCP error -32602: Input validation error: ...`, and no request goes out.
 
@@ -119,7 +119,7 @@ The MCP SDK checks each input against its schema before the tool runs. A bad inp
 | `gap` | True when the buffer dropped a `seq` above `after`, a reconnect happened at a `seq` at or above `after`, or `after` exceeds the highest `seq` |
 | Wait | Up to `waitMs`, capped at `MAX_WAIT_MS` = 30,000. The next event, access loss, or `close` ends the wait. Otherwise the wait lasts at least `waitMs` on the `performance.now()` clock (ADR-0030). |
 | Backoff | 1 s, doubling to 30 s. A good open resets it. |
-| Access loss | A 4401 close, or a refused upgrade with 401 `invalid-token`. With renewal, the feed renews once and reconnects. Without renewal, or after a refused grant, it stops reconnecting (ADR-0034). After any other failed renewal, the feed waits on the backoff and connects again. The next refusal renews the token (ADR-0074). |
+| Access loss | A 4401 close, or a refused upgrade with 401 `invalid-token`. With renewal, the feed renews once and reconnects. Without renewal, or after a refused grant, it stops reconnecting (ADR-0034). After any other failed renewal, the feed waits on the backoff and connects again. The next refusal renews the token (ADR-0074). A refused upgrade with 403 `forbidden` ends access at once (ADR-0133). |
 
 ## Logs
 

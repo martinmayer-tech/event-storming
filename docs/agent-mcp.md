@@ -253,7 +253,7 @@ With token renewal, the process renews the token once after a 4401 close or a re
 
 If a renewal fails with no 400 or 401 answer, the feed waits on its reconnect backoff. It then connects again, and the next refusal renews the token (ADR-0074).
 
-Without renewal, or when the provider refuses the refresh token with 400 or 401, the close or refusal ends access for good. The feed stops reconnecting, and each `get_changes` call returns `401 access-lost`. The other tools then get `401 invalid-token` from the API. The process keeps running until the host stops it. Restart it with a valid token.
+Without renewal, or when the provider refuses the refresh token with 400 or 401, the close or refusal ends access for good. A refused upgrade with 403 `forbidden` ends access at once, because the caller holds no role (ADR-0133). The feed stops reconnecting, and each `get_changes` call returns `401 access-lost`. The other tools then get `401 invalid-token` from the API. The process keeps running until the host stops it. Restart it with a valid token.
 
 ```json
 { "name": "get_changes", "arguments": { "after": 0, "waitMs": 5000 } }
@@ -285,7 +285,7 @@ Stdout carries the MCP protocol only. The server writes one JSON line per event 
 | `stream-closed` | `code` | The event stream closed. A failed connect reads 1006. |
 | `stream-retry` | `delayMs` | The feed waits before the next connect |
 | `stream-refused` | `status`, `code` | The sync server refused the upgrade |
-| `access-lost` | `code` | A 4401 close or a 401 refusal ended access |
+| `access-lost` | `code` | A 4401 close, a 401 refusal, or a 403 refusal ended access |
 | `token-renewed` | none | The process renewed the access token |
 | `token-renewal-failed` | `status`, `refused` | The provider refused the renewal, or did not answer. A status of 0 means no answer. `refused` is true for a 400 or 401 answer. |
 | `bad-message` | none | A stream message held no valid JSON |
