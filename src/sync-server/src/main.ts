@@ -2,7 +2,7 @@ import { createTokenVerifier } from "./auth";
 import { parseTurnConfig, TurnConfigError, type TurnConfig } from "./iceServers";
 import { createSyncServer, parseAllowedOrigins } from "./index";
 
-const portSetting = process.env.PORT ?? "1234";
+const portSetting = String(process.env.PORT ?? 1234);
 const databaseUrl = process.env.DATABASE_URL;
 const memoryOnly = process.env.SYNC_STORAGE === "memory";
 const issuer = process.env.OIDC_ISSUER?.trim();
