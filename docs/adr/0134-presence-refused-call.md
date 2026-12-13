@@ -24,7 +24,7 @@ ADR-0023 keeps a REST caller present for 60 s. The dispatch marked presence righ
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Mark presence after the route answers 2xx | Counts accepted calls only | The presence call needs to list its own caller first | The presence route reads the registry inside the call |
+| Mark presence after the route answers 2xx | Counts accepted calls only | A presence call would omit its own caller | The presence route reads the registry during the call |
 | Narrow the contract to member calls | No code change | Members see an agent that the server refused | Presence should show work on the canvas |
 
 ## Consequences

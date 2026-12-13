@@ -53,7 +53,7 @@ flowchart LR
 
 ## Offline and reconnect
 
-- `canvas-web` survives lost links and failed renewals, showing link state, unsynced changes (ADR-0016, ADR-0073, ADR-0092).
+- `canvas-web` survives link and renewal failures, showing link state and unsynced changes (ADR-0016, ADR-0073, ADR-0092).
 - `canvas-web` keeps canvas copies in IndexedDB. Sign-out and `forbidden` refusals clear them (ADR-0017).
 - Yjs merges copies on reconnect (ADR-0087).
 
