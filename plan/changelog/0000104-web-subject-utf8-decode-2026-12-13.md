@@ -2,7 +2,7 @@
 
 **Feature:** Web subject UTF-8 decode
 **Version:** 0.24.59 (canvas-web 0.24.31)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#106](https://github.com/martinmayer-tech/event-storming/pull/106). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
