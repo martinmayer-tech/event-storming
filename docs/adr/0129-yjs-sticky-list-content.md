@@ -1,7 +1,7 @@
 ---
 title: "ADR 0129: Yjs sticky list content"
 summary: "The schema check refuses a sticky map that holds live list content."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.16.9"
 ---

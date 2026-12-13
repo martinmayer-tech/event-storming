@@ -134,7 +134,7 @@
 | [ADR-0126](adr/0126-mcp-read-chat-pair-check.md) | MCP chat pair check | accepted |
 | [ADR-0127](adr/0127-yjs-single-value-fields.md) | Yjs single-value fields | accepted |
 | [ADR-0128](adr/0128-health-other-methods.md) | Health other methods | accepted |
-| [ADR-0129](adr/0129-yjs-sticky-list-content.md) | Yjs sticky list content | proposed |
+| [ADR-0129](adr/0129-yjs-sticky-list-content.md) | Yjs sticky list content | accepted |
 
 ## Status key
 
