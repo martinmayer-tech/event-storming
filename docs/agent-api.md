@@ -464,7 +464,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Technology note | 500 characters |
 | Concurrent collaborators per canvas | No cap. The tests cover 20, people and agents together. |
 
-The server sets no rate limit per token.
+Chat allows 10 messages per 10 s per token on each canvas (ADR-0117). No other route sets a rate limit per token.
 
 ## Versioning
 
