@@ -16,7 +16,7 @@ summary: "The checks, security findings, and run evidence behind the agent's acc
 | Tests, clean clone | 1197 passed, 1 skipped, 0 failed. Baseline: 1197 passed, 1 skipped. The new test replaces the cap test. |
 | Playwright | 40 passed |
 | Archetype gates | none installed |
-| Self-corrections | 0 |
+| Self-corrections | 1 |
 
 ## Security
 
