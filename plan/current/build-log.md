@@ -67,9 +67,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T02:57:57Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T03:03:06Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `309` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -84,3 +84,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-001 (U1): the quoted PORT default broke the API index host guard (2026-12-13T02:59:08Z)
 - GREEN: U2 (2026-12-13T02:59:56Z)
 - Done: U2 (content, inline, none, 2026-12-13T02:59:56Z)
+- Tests run: full suite: 1208 passed, 0 failed (2026-12-13T03:03:06Z)
+- Complete: P2 (2026-12-13T03:03:06Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T03:03:06Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
