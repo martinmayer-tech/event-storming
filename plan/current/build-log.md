@@ -81,3 +81,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-13T01:46:04Z)
 - Done: U1 (code, inline, none, 2026-12-13T01:46:04Z)
 - Tests run: REQ-001: src/e2e/repo/api-index-host.test.ts, src/e2e/repo/coverage-counts.test.ts (2026-12-13T01:46:04Z)
+- RED: U2 (2026-12-13T01:46:05Z)
