@@ -971,6 +971,7 @@ components:
           items:
             $ref: "#/components/schemas/Member"
         invites:
+          description: The pending invites, oldest invite time first. A re-invite moves an email to the end (ADR-0110).
           type: array
           items:
             $ref: "#/components/schemas/Invite"

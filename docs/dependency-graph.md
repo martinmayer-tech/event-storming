@@ -31,7 +31,7 @@ flowchart LR
 | From | To | Kind | Detail |
 |------|----|------|--------|
 | `canvas-web` | `board-model` | import | Calls sticky operations (ADR-0078, ADR-0083), `isStickyKind`, JSON functions (ADR-0012, ADR-0082), `phaseOf`, `setPhase`, and `isPhase`. Reads `STICKY_KINDS`, `PHASES`, `PHASE_LABELS`, `PHASE_KINDS`, text, note, coordinate, and chat limits, and sticky and phase types. |
-| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas until sign-out (ADR-0066, ADR-0087). Calls sharing (ADR-0071, ADR-0089), agent-token, history (ADR-0088, ADR-0093, ADR-0095, ADR-0105), chat (ADR-0076, ADR-0096, ADR-0101), ICE, and tutorial-progress routes (ADR-0108, ADR-0109). Reads pushes. Retries progress 429s (ADR-0049). |
+| `canvas-web` | `sync-server` | network | Opens a Hocuspocus WebSocket per canvas until sign-out (ADR-0066, ADR-0087). Calls sharing (ADR-0071, ADR-0089, ADR-0110), agent-token, history (ADR-0088, ADR-0093, ADR-0095, ADR-0105), chat (ADR-0076, ADR-0096, ADR-0101), ICE, and tutorial-progress routes (ADR-0108, ADR-0109). Reads pushes. Retries progress 429s (ADR-0049). |
 | `canvas-web` | Other browsers | network | WebRTC voice (ADR-0069). The tutorial reads link stats (ADR-0043). |
 | `canvas-web` | Keycloak | network | PKCE sign-in, sign-out, and retried renewal through `oidc-client-ts` (ADR-0062, ADR-0073, ADR-0092) |
 | `sync-server` | Keycloak | network | Fetches token-checking keys (ADR-0013) |
@@ -49,7 +49,7 @@ flowchart LR
 | `agent-mcp` | `board-model` | import | Tool schemas (ADR-0106) read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and text, note, and chat limits (ADR-0079, ADR-0097). The change feed reads `Sticky` and `StickyPatch` |
 | `agent-mcp` | `sync-server` | network | With one token, calls sticky, phase, export, import, presence, history, and chat routes and opens event streams (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090, ADR-0094, ADR-0098) |
 | `agent-mcp` | `sync-server` | package, dev only | Tests use `createSyncServer` for servers and `createTestKeys` for tokens |
-| `agent-mcp` | Keycloak | network | Renews tokens with a refresh token (ADR-0034, ADR-0074) |
+| `agent-mcp` | Keycloak | network | Renews tokens with refresh tokens (ADR-0034, ADR-0074) |
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048) |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio with the MCP SDK client |
 
