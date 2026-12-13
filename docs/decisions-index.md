@@ -15,7 +15,7 @@
 | [ADR-0007](adr/0007-sticky-kind-field.md) | Sticky kind field | accepted |
 | [ADR-0008](adr/0008-local-viewport-and-culling.md) | Local viewport and culling | accepted |
 | [ADR-0009](adr/0009-performance-suites-and-baseline.md) | Performance suites and baseline | accepted |
-| [ADR-0010](adr/0010-node-clients-for-sync-latency.md) | Node clients for the sync latency metric | accepted |
+| [ADR-0010](adr/0010-node-clients-for-sync-latency.md) | Sync latency Node clients | accepted |
 | [ADR-0011](adr/0011-postgresql-canvas-storage.md) | PostgreSQL canvas storage | accepted |
 | [ADR-0012](adr/0012-canvas-json-format.md) | Canvas JSON format and merge import | accepted |
 | [ADR-0013](adr/0013-oidc-sign-in-and-token-check.md) | OpenID Connect sign-in and token check | accepted |
@@ -44,11 +44,11 @@
 | [ADR-0036](adr/0036-proximity-voice.md) | Proximity voice | accepted |
 | [ADR-0037](adr/0037-fourth-goal-tutorial-split.md) | Fourth goal tutorial split | accepted |
 | [ADR-0038](adr/0038-tutorial-engine.md) | Tutorial engine with local progress | accepted |
-| [ADR-0039](adr/0039-tutorial-session-steps.md) | Tutorial session steps and progress by step id | accepted |
+| [ADR-0039](adr/0039-tutorial-session-steps.md) | Tutorial session steps | accepted |
 | [ADR-0040](adr/0040-tutorial-activity-signals.md) | Tutorial activity signals for collaboration steps | accepted |
-| [ADR-0041](adr/0041-tutorial-proximity-steps.md) | Tutorial proximity steps from chat and voice events | accepted |
+| [ADR-0041](adr/0041-tutorial-proximity-steps.md) | Tutorial proximity steps | accepted |
 | [ADR-0042](adr/0042-fifth-goal-roadmap-order.md) | Fifth goal roadmap order | accepted |
-| [ADR-0043](adr/0043-voice-step-heard-from-link-stats.md) | Voice step completes when link stats show a listener | accepted |
+| [ADR-0043](adr/0043-voice-step-heard-from-link-stats.md) | Voice step from link stats | accepted |
 | [ADR-0044](adr/0044-tutorial-progress-keeps-step-actions.md) | Tutorial progress keeps step actions | accepted |
 | [ADR-0045](adr/0045-tutorial-progress-on-sync-server.md) | Tutorial progress on the sync server | accepted |
 | [ADR-0046](adr/0046-production-coturn-override.md) | Production coturn through a Compose override | accepted |
@@ -62,7 +62,7 @@
 | [ADR-0054](adr/0054-chat-store-pruning.md) | Chat store pruning | accepted |
 | [ADR-0055](adr/0055-decisions-index-word-limit.md) | Decisions index word limit | accepted |
 | [ADR-0056](adr/0056-undo-sticky-delete.md) | Undo sticky delete | accepted |
-| [ADR-0057](adr/0057-coturn-empty-config-file.md) | coturn starts from an empty configuration file | accepted |
+| [ADR-0057](adr/0057-coturn-empty-config-file.md) | coturn empty config file | accepted |
 | [ADR-0058](adr/0058-sixth-goal-second-review.md) | Sixth goal second review order | accepted |
 | [ADR-0059](adr/0059-remote-delete-edit-focus.md) | Edit focus after a remote delete | accepted |
 | [ADR-0060](adr/0060-history-load-older-reset.md) | History load older reset on open | accepted |
@@ -133,6 +133,7 @@
 | [ADR-0125](adr/0125-mcp-import-doc-example.md) | MCP import example | accepted |
 | [ADR-0126](adr/0126-mcp-read-chat-pair-check.md) | MCP chat pair check | accepted |
 | [ADR-0127](adr/0127-yjs-single-value-fields.md) | Yjs single-value fields | accepted |
+| [ADR-0128](adr/0128-health-other-methods.md) | Health other methods | accepted |
 
 ## Status key
 

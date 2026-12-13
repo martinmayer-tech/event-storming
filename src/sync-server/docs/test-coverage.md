@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.18.24"
+version: "0.18.25"
 ---
 # Test Coverage - Sync Server
 
@@ -13,7 +13,7 @@ version: "0.18.24"
 |------|-------|-------|
 | `src/sync-server/test/auth.test.ts` | 15 | Nothing |
 | `src/sync-server/test/access.test.ts` | 40 | 19 run on the memory store. 21 run on PostgreSQL. |
-| `src/sync-server/test/sync-server.test.ts` | 23 | Nothing |
+| `src/sync-server/test/sync-server.test.ts` | 24 | Nothing |
 | `src/sync-server/test/main.test.ts` | 11 | Nothing. It starts `src/main.ts` as a process. |
 | `src/sync-server/test/storage.test.ts` | 9 | PostgreSQL |
 | `src/sync-server/test/import-sync.test.ts` | 3 | Nothing. It imports 10,000 stickies on one client and checks that a second client receives them all. It syncs an offline import and checks the 16 MiB cap. |
@@ -42,7 +42,7 @@ version: "0.18.24"
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
-| Total | 382 | 71 need PostgreSQL |
+| Total | 383 | 71 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -55,7 +55,7 @@ version: "0.18.24"
 | Kind | Cases |
 |------|-------|
 | Unit | 102 |
-| Integration | 280 |
+| Integration | 281 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
 The unit cases are the 14 token verifier cases, the 19 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
@@ -177,6 +177,7 @@ The unit cases are the 14 token verifier cases, the 19 memory store cases, `isVa
 | REQ-001 AC-2 (0000105) | integration | `test/main.test.ts`: a busy port exits 1 with one `listen-failed` line that holds `EADDRINUSE` (ADR-0121). |
 | REQ-001 AC-1 (0000108) | integration | `test/api.test.ts`: an email of 135 code points and 264 UTF-16 units gets an invite. A member path of 200 emoji gets 404, and 256 emoji get `invalid-subject` (ADR-0124). |
 | REQ-001 AC-2 (0000108) | unit | `test/auth.test.ts`: a token `sub` of 255 emoji passes, and 256 fail (ADR-0124). |
+| REQ-001 AC-1 (0000112) | integration | `test/sync-server.test.ts`: POST, PUT, DELETE, OPTIONS, and HEAD on `/health` answer 404 `not-found` as JSON (ADR-0128). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

@@ -202,9 +202,10 @@ export type RequestHandler = (
 
 function healthHandler(request: IncomingMessage, response: ServerResponse): boolean {
   const path = (request.url ?? "").split("?")[0];
-  if (request.method !== "GET" || path !== "/health") return false;
-  response.writeHead(200, { "Content-Type": "application/json" });
-  response.end(JSON.stringify({ status: "ok" }));
+  if (path !== "/health") return false;
+  response.writeHead(request.method === "GET" ? 200 : 404, { "Content-Type": "application/json" });
+  // A known path called with another method returns 404 not-found, as the spec states (ADR-0128).
+  response.end(JSON.stringify(request.method === "GET" ? { status: "ok" } : { error: "not-found" }));
   return true;
 }
 

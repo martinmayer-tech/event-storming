@@ -166,6 +166,23 @@ describe("req-002-sync-server", () => {
     expect(await response.json()).toEqual({ status: "ok" });
   });
 
+  it("0000112 REQ-001 AC-1: another method on /health answers 404 not-found (ADR-0128)", async () => {
+    for (const method of ["POST", "PUT", "DELETE", "OPTIONS"]) {
+      const response = await fetch(`http://127.0.0.1:${server.port}/health`, {
+        method,
+        headers: { Origin: TEST_ORIGIN },
+      });
+      expect(response.status, method).toBe(404);
+      expect(response.headers.get("content-type"), method).toBe("application/json");
+      expect(await response.json(), method).toEqual({ error: "not-found" });
+    }
+    const head = await fetch(`http://127.0.0.1:${server.port}/health`, { method: "HEAD" });
+    expect(head.status).toBe(404);
+    expect(head.headers.get("content-type")).toBe("application/json");
+    const query = await fetch(`http://127.0.0.1:${server.port}/health?probe=1`);
+    expect(query.status).toBe(200);
+  });
+
   describe("req-002-token-check", () => {
     it("AC-1: a valid token opens the canvas", async () => {
       const provider = connect(freshCanvas("valid"));
