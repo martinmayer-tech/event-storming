@@ -2,7 +2,7 @@
 title: "Test Coverage: Board Model"
 summary: "The tests that cover the board model."
 status: "active"
-version: "0.16.7"
+version: "0.16.8"
 ---
 # Test Coverage - Board Model
 
@@ -13,7 +13,7 @@ version: "0.16.7"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 265 |
+| Unit | 268 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -23,12 +23,12 @@ version: "0.16.7"
 | `src/board-model/test/sticky-kinds.test.ts` | 11 |
 | `src/board-model/test/canvas-json.test.ts` | 58 |
 | `src/board-model/test/convergence.test.ts` | 100, one per seed |
-| `src/board-model/test/schema.test.ts` | 36 |
+| `src/board-model/test/schema.test.ts` | 39 |
 | `src/board-model/test/phases.test.ts` | 18 |
 | `src/board-model/test/sticky-note.test.ts` | 25 |
 | `src/board-model/test/chat.test.ts` | 6 |
 | `src/board-model/test/voice.test.ts` | 4 |
-| Total | 265 |
+| Total | 268 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -58,6 +58,7 @@ version: "0.16.7"
 | `parseStickyInput` | It accepts text, x, y, and kind, and refuses a non-object, an extra key, and a bad field |
 | `parseStickyPatch` | It accepts any non-empty subset, and refuses an empty body, an extra key, and a bad field |
 | Range (0000064) | Both parsers refuse a coordinate past `MAX_COORDINATE`. `checkStickyValue` still passes a stored far sticky (ADR-0080). |
+| Multi-value items (0000111) | `checkStickyValue` refuses a field whose item holds several values, as `ContentAny` or `ContentString`. `checkChangedStickies` refuses such a stickies entry or `canvas` key. A `Y.Map.set` value passes (ADR-0127). |
 | 0000091 REQ-001 | `parseStickyInput` and `parseStickyPatch` refuse a lone surrogate in text or a note. A surrogate pair stays valid (ADR-0107). |
 
 ## Cases: board-model.test.ts
