@@ -40,11 +40,14 @@ const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "
 const TOKEN_PATTERN = /^[\x21-\x7e]+$/;
 
 // Plain http sends the token in clear text, so it is allowed only to a loopback host (security finding S-002).
+// The client joins API paths to the base as a string, so a query or fragment would land before the path.
+// fetch refuses user info, and ws throws on a fragment. The check refuses all three (ADR-0131).
 const urlSchema = z
   .url({ protocol: /^https?$/ })
   .refine((value) => {
-    if (!URL.canParse(value)) return false;
+    if (!URL.canParse(value) || value.includes("?") || value.includes("#")) return false;
     const url = new URL(value);
+    if (url.username !== "" || url.password !== "") return false;
     return url.protocol === "https:" || LOOPBACK_HOSTS.has(url.hostname);
   });
 const canvasSchema = z.string().regex(CANVAS_PATTERN);

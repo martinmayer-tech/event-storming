@@ -45,13 +45,13 @@
 | [ADR-0037](adr/0037-fourth-goal-tutorial-split.md) | Fourth goal tutorial split | accepted |
 | [ADR-0038](adr/0038-tutorial-engine.md) | Tutorial engine with local progress | accepted |
 | [ADR-0039](adr/0039-tutorial-session-steps.md) | Tutorial session steps | accepted |
-| [ADR-0040](adr/0040-tutorial-activity-signals.md) | Tutorial activity signals for collaboration steps | accepted |
+| [ADR-0040](adr/0040-tutorial-activity-signals.md) | Tutorial activity signals | accepted |
 | [ADR-0041](adr/0041-tutorial-proximity-steps.md) | Tutorial proximity steps | accepted |
 | [ADR-0042](adr/0042-fifth-goal-roadmap-order.md) | Fifth goal roadmap order | accepted |
 | [ADR-0043](adr/0043-voice-step-heard-from-link-stats.md) | Voice step from link stats | accepted |
 | [ADR-0044](adr/0044-tutorial-progress-keeps-step-actions.md) | Tutorial progress keeps step actions | accepted |
 | [ADR-0045](adr/0045-tutorial-progress-on-sync-server.md) | Tutorial progress on the sync server | accepted |
-| [ADR-0046](adr/0046-production-coturn-override.md) | Production coturn through a Compose override | accepted |
+| [ADR-0046](adr/0046-production-coturn-override.md) | Production coturn override | accepted |
 | [ADR-0047](adr/0047-sixth-goal-roadmap-order.md) | Sixth goal roadmap order | accepted |
 | [ADR-0048](adr/0048-mcp-config-check-first.md) | MCP config check before server modules | accepted |
 | [ADR-0049](adr/0049-tutorial-progress-write-limit.md) | Tutorial progress write limit | accepted |
@@ -69,7 +69,7 @@
 | [ADR-0061](adr/0061-share-panel-fresh-list.md) | Share panel fresh list | accepted |
 | [ADR-0062](adr/0062-sign-out-failure.md) | Sign-out failure | accepted |
 | [ADR-0063](adr/0063-canvas-file-round-trip.md) | Canvas file round trip | accepted |
-| [ADR-0064](adr/0064-sync-server-config-manifest.md) | Sync server configuration in its manifest | accepted |
+| [ADR-0064](adr/0064-sync-server-config-manifest.md) | Sync server config in manifest | accepted |
 | [ADR-0065](adr/0065-event-stream-expiry-test.md) | Event stream expiry test | accepted |
 | [ADR-0066](adr/0066-stopped-session-status.md) | Stopped session status | accepted |
 | [ADR-0067](adr/0067-chat-spec-position-race.md) | Chat spec position race | accepted |
@@ -136,6 +136,7 @@
 | [ADR-0128](adr/0128-health-other-methods.md) | Health other methods | accepted |
 | [ADR-0129](adr/0129-yjs-sticky-list-content.md) | Yjs sticky list content | accepted |
 | [ADR-0130](adr/0130-agent-name-email-refused.md) | Agent name email refused | accepted |
+| [ADR-0131](adr/0131-mcp-url-query-fragment.md) | MCP URL query fragment | accepted |
 
 ## Status key
 
