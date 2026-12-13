@@ -26,11 +26,35 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T14:26:24Z` |
+| End | `2026-12-13T14:26:46Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `22` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Backlog: empty, nothing to pull in (2026-12-13T14:26:46Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000115 (2026-12-13T14:26:46Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the spec states the ADR-0054 sequence floor for seq and cursor. [source: agent, roadmap row 0000116] (2026-12-13T14:26:46Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: a guard test that reads the spec, then a probe. [source: agent] (2026-12-13T14:26:46Z)
+- P0 exchange (version): Q: version bump? / A: patch on sync-server. The product follows to 0.24.71. [source: p0-start-version-bump] (2026-12-13T14:26:46Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-13T14:26:46Z)
+- Design confirmed: agent (2026-12-13T14:26:46Z)
+- Run speed: standard (2026-12-13T14:26:46Z)
+- Complete: P0 (2026-12-13T14:26:46Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T14:26:46Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
