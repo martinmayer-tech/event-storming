@@ -87,7 +87,7 @@ flowchart LR
 | Data Store | Owner | Consumers |
 |------------|-------|-----------|
 | Canvas documents, in PostgreSQL tables `canvas_documents` and `schema_migrations` | `sync-server` | `canvas-web` through Yjs |
-| Canvas access, tables `canvases`, `canvas_members`, and `canvas_invites` (ADR-0099) | `sync-server` | `canvas-web` through the sharing API |
+| Canvas access, tables `canvases`, `canvas_members`, and `canvas_invites` (ADR-0099, ADR-0110) | `sync-server` | `canvas-web` through sharing routes |
 | Agent tokens, in table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
 | Canvas history, in table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |

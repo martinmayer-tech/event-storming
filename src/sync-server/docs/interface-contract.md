@@ -104,6 +104,7 @@ The routes follow `openapi.yaml` (ADR-0015). Each call needs `Authorization: Bea
 - An API call never claims a canvas and never accepts an invite. Only a WebSocket connection does.
 - A role change or a removal closes the member's Yjs connections on that canvas at once. A role change keeps the member's event streams open (ADR-0084).
 - A re-invite with the member's current role answers 200, closes nothing, and writes no `role-changed` log line (ADR-0084).
+- Both access stores list invites by invite time. A re-invite moves the email to the end of the list (ADR-0110).
 
 Each error carries a JSON body `{"error":"{code}"}`.
 

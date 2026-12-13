@@ -125,6 +125,19 @@ function accessContract(harness: Harness): void {
       expect((await store.listAccess("reinvite")).invites.map((i) => i.role)).toEqual(["viewer"]);
     });
 
+    it("0000094 REQ-001 AC-1: a re-invite moves the email after later invites (ADR-0110)", async () => {
+      const store = harness.store();
+      const pause = () => new Promise((resolve) => setTimeout(resolve, 5));
+      await store.resolveRole("reorder", alice);
+      await store.putInvite("reorder", "carol@example.com", "editor", alice.subject);
+      await pause();
+      await store.putInvite("reorder", "dave@example.com", "editor", alice.subject);
+      await pause();
+      await store.putInvite("reorder", "carol@example.com", "viewer", alice.subject);
+      const invites = (await store.listAccess("reorder")).invites;
+      expect(invites.map((i) => `${i.email}:${i.role}`)).toEqual(["dave@example.com:editor", "carol@example.com:viewer"]);
+    });
+
     it("AC-1: an invite for a member's email changes that member's role", async () => {
       const store = harness.store();
       await store.resolveRole("promote", alice);
