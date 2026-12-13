@@ -156,6 +156,8 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
         member.role = role;
         return { outcome: "role-changed", subject: member.subject };
       }
+      // A re-invite moves to the end, as PostgreSQL orders by invited_at (ADR-0110).
+      canvas.invites.delete(email);
       canvas.invites.set(email, { email, role, invitedBy, invitedAt: new Date() });
       return { outcome: "invited" };
     },
