@@ -26,6 +26,6 @@ summary: "Raw findings before the self-check for the MCP doc tool count."
 - `src/agent-mcp/docs/scope.md:13` lists sticky, canvas, and change tools only.
 - `src/agent-mcp/docs/interface-contract.md:56` and `test-coverage.md:31` say 14.
 - `test/docs.test.ts` checks that the page names each tool. No test checks a stated count.
-- ADR-0076 added the chat tools and raised the count to 14.
+- ADR-0035 (run 0000024) added the chat tools and raised the count to 14.
 - Backlog: empty.
 - Repo instructions: none.

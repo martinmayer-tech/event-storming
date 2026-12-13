@@ -11,7 +11,7 @@
 - User stories:
   - US-001: As a person who sets up an agent, I read the true tool count and every tool group.
 - Acceptance criteria confirmed: 1 criterion at brief level. P1 expands the story.
-- Constraints: ADR-0076
+- Constraints: ADR-0035
 - Integrations: none
 
 ## Architecture Layer
@@ -50,7 +50,7 @@
 - A later tool changes the count again: likelihood medium, impact low. Mitigation: the new test fails until each doc agrees.
 
 ## Dependencies
-- Upstream: ADR-0076
+- Upstream: ADR-0035
 - Downstream: none
 - Approved dependencies: none new
 
