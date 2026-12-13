@@ -2,7 +2,7 @@
 
 **Feature:** MCP URL query fragment
 **Version:** 0.24.70 (agent-mcp 0.16.14)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#117](https://github.com/martinmayer-tech/event-storming/pull/117). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

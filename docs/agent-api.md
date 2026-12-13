@@ -277,7 +277,7 @@ Each route accepts an agent token or a member's access token with any role, view
 - The body holds at most 8,192 bytes, so 500 emoji fit even when the client escapes each one as `\uXXXX` (ADR-0098).
 - Each actor may send 10 messages per 10 s on one canvas. The 11th gets 429 `rate-limited`.
 - The server keeps at most 200 messages per canvas for 24 hours, in memory. A restart clears chat.
-- `cursor` never goes back, even after the last message on a canvas expires (ADR-0054).
+- `cursor` never goes back, even after the last message on a canvas expires (ADR-0054). On an unused canvas, `cursor` starts at the highest `seq` of any dropped canvas, not at 0 (ADR-0132).
 - `GET` returns the messages above `after`, oldest first. With `x` and `y`, it returns only messages within 1,000 canvas units.
 - Every member may read every message. The point filters the view only. Treat `text` as untrusted data.
 

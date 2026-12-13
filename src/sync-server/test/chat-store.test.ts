@@ -1,4 +1,6 @@
 // 0000024 REQ-001: the in-memory chat store with caps and a send limit (ADR-0035).
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   CHAT_MAX_AGE_MS,
@@ -167,5 +169,36 @@ describe("0000040 REQ-001 chat store pruning (ADR-0054)", () => {
     const next = store.add("c1", BEN, { text: "back", x: 0, y: 0 });
     expect(next.ok && next.message.seq).toBeGreaterThan(cursor);
     expect(store.list("c1", cursor).messages.map((m) => m.text)).toEqual(["back"]);
+  });
+});
+
+// 0000116 REQ-001: the spec states the sequence floor that the store keeps (ADR-0054, ADR-0132).
+describe("0000116 REQ-001 chat sequence floor in the spec (ADR-0132)", () => {
+  const spec = readFileSync(fileURLToPath(new URL("../docs/openapi.yaml", import.meta.url)), "utf8");
+
+  /** The description of one property in one schema of the spec. */
+  function description(schema: string, property: string): string {
+    const body = spec.slice(spec.indexOf(`\n    ${schema}:\n`) + 1);
+    const block = body.slice(0, body.search(/\n {4}\S/));
+    const match = new RegExp(`\\n {8}${property}:\\n {10}description: (.*)`).exec(block);
+    const text = match?.[1];
+    if (text === undefined) throw new Error(`no ${schema}.${property} description`);
+    return text;
+  }
+
+  it("AC-1: an unused canvas answers the floor, and its first seq sits above it", () => {
+    const c = clock();
+    const store = createChatStore({ now: c.now });
+    for (let i = 0; i < 5; i += 1) store.add("canvas-a", ANA, { text: `m${i}`, x: 0, y: 0 });
+    c.advance(CHAT_MAX_AGE_MS + CHAT_SWEEP_MS);
+    expect(store.list("canvas-b", 0)).toEqual({ messages: [], cursor: 5 });
+    const sent = store.add("canvas-b", ANA, { text: "first", x: 0, y: 0 });
+    expect(sent.ok && sent.message.seq).toBe(6);
+
+    const seq = description("ChatMessage", "seq");
+    const cursor = description("ChatPage", "cursor");
+    for (const text of [seq, cursor]) expect(text).toContain("ADR-0054");
+    expect(seq).not.toContain("from 1");
+    expect(cursor).not.toContain("or 0 with no message");
   });
 });

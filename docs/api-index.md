@@ -28,11 +28,11 @@
 | GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists present people (ADR-0114) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads history pages (ADR-0028, ADR-0052, ADR-0081, ADR-0088, ADR-0105) | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035, ADR-0098) | any token, any role |
-| GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054) | any token, any role |
+| GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054, ADR-0132) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/voice/ice-servers` | `sync-server` | Gets voice ICE servers | OIDC token, any role |
 | GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Own tutorial progress, 20 writes/10 s (ADR-0049, ADR-0081, ADR-0100, ADR-0108, ADR-0109) | OIDC token, any role |
 
-The browser handles JSON files (ADR-0012). The server listens on `0.0.0.0:1234` (ADR-0116, ADR-0121). Yjs messages over 16 MiB close sockets.
+Browsers handle JSON files (ADR-0012). The server listens on `0.0.0.0:1234` (ADR-0116, ADR-0121). Yjs messages over 16 MiB close sockets.
 
 Every route but `/health` needs a token. The server refuses origins outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) and [`agent-mcp.md`](agent-mcp.md) explain agent use.
 
