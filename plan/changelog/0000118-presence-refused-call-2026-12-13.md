@@ -2,7 +2,7 @@
 
 **Feature:** Presence refused call
 **Version:** 0.24.73 (sync-server 0.18.28)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#120](https://github.com/martinmayer-tech/event-storming/pull/120). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
