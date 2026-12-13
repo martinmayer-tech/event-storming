@@ -107,7 +107,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 93 | 0000096-export-sticky-cap | Export sticky cap | Every canvas export imports again, as the spec states, even past 10,000 stickies. | shipped | [#98](https://github.com/martinmayer-tech/event-storming/pull/98) |
 | 94 | 0000097-web-display-name-code-points | Web display name code points | The canvas-web user menu cuts a name at 64 code points, as the server does. | shipped | [#99](https://github.com/martinmayer-tech/event-storming/pull/99) |
 | 95 | 0000098-long-username-kept | Long username kept | A preferred username over 255 UTF-16 units still names the person, cut to 64 code points. | shipped | [#100](https://github.com/martinmayer-tech/event-storming/pull/100) |
-| 96 | 0000099-main-config-check-order | Main config check order | The sync server checks its settings in the order the contract states. | active | - |
+| 96 | 0000099-main-config-check-order | Main config check order | The sync server checks its settings in the order the contract states. | shipped | [#101](https://github.com/martinmayer-tech/event-storming/pull/101) |
 | 97 | 0000100-api-index-listen-host | API index listen host | The API index states the address the sync server binds. | planned | - |
 
 ## Change log
@@ -368,3 +368,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T01:14:14Z: 0000098-long-username-kept set to active (first planned row).
 - 2026-12-13T01:29:17Z: 0000098-long-username-kept set to shipped (PR 100 squashed into main).
 - 2026-12-13T01:29:22Z: 0000099-main-config-check-order set to active (first planned row).
+- 2026-12-13T01:44:24Z: 0000099-main-config-check-order set to shipped (PR 101 squashed into main).

@@ -2,7 +2,7 @@
 
 **Feature:** Main config check order
 **Version:** 0.24.54 (sync-server 0.18.22)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#101](https://github.com/martinmayer-tech/event-storming/pull/101). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
