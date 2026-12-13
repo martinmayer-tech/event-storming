@@ -13,7 +13,7 @@ version: "0.18.25"
 
 ## Context
 
-The OpenAPI spec states that a known path called with another method returns 404 `not-found`. `/health` defines only GET. The health handler passed any other method on, so POST, HEAD, and OPTIONS reached the Hocuspocus default and got 200 `text/plain`.
+The OpenAPI spec states that a known path called with another method returns 404 `not-found`. `/health` defines only GET. The health handler passed every other method on to the Hocuspocus default. That default answered 200 `text/plain`.
 
 ## Decision
 

@@ -165,7 +165,6 @@ The unit cases are the 14 token verifier cases, the 19 memory store cases, `isVa
 | REQ-001 AC-2 (0000086) | integration | `test/events.test.ts`: a sticky with a note arrives in `sticky.added` with that note (ADR-0102). |
 | REQ-001 AC-1 (0000087) | integration | `test/sync-server.test.ts`: a memory-mode canvas stores, unloads, and loads again with its sticky and phase (ADR-0103). |
 | REQ-001 AC-2 (0000087) | integration | `test/sync-server.test.ts`: a new memory-mode canvas loads empty with one `canvas-loaded` log of 0 bytes (ADR-0103). |
-| REQ-001 AC-1 (0000112) | integration | `test/sync-server.test.ts`: POST, PUT, DELETE, OPTIONS, and HEAD on `/health` answer 404 `not-found` as JSON (ADR-0128). |
 | REQ-001 AC-1 (0000089) | unit | `test/history.test.ts`: a kind change by the same actor within 5 s gives the merged entry the later kind, in the store and the push (ADR-0105). |
 | REQ-001 AC-2 (0000089) | unit, integration | `test/history.test.ts` and `test/history-store.test.ts`: a merge sets the kind in the memory store and in PostgreSQL (ADR-0105). |
 | REQ-001 AC-1 (0000091) | integration | `test/canvas-api.test.ts`: a post or patch with a lone surrogate gets `invalid-sticky`, and the canvas holds no change (ADR-0107). |
@@ -178,6 +177,7 @@ The unit cases are the 14 token verifier cases, the 19 memory store cases, `isVa
 | REQ-001 AC-2 (0000105) | integration | `test/main.test.ts`: a busy port exits 1 with one `listen-failed` line that holds `EADDRINUSE` (ADR-0121). |
 | REQ-001 AC-1 (0000108) | integration | `test/api.test.ts`: an email of 135 code points and 264 UTF-16 units gets an invite. A member path of 200 emoji gets 404, and 256 emoji get `invalid-subject` (ADR-0124). |
 | REQ-001 AC-2 (0000108) | unit | `test/auth.test.ts`: a token `sub` of 255 emoji passes, and 256 fail (ADR-0124). |
+| REQ-001 AC-1 (0000112) | integration | `test/sync-server.test.ts`: POST, PUT, DELETE, OPTIONS, and HEAD on `/health` answer 404 `not-found` as JSON (ADR-0128). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

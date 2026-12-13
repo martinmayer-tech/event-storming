@@ -14,7 +14,7 @@ version: "0.18.25"
 
 | Interface | Detail |
 |-----------|--------|
-| `GET /health` | 200 with `Content-Type: application/json` and body `{"status":"ok"}`. A query string does not change the match. It needs no token and no origin. Another method gets 404 `{"error":"not-found"}` (ADR-0128). |
+| `GET /health` | 200 with `Content-Type: application/json` and body `{"status":"ok"}`. A query string does not change the match. It needs no token and no origin. Any other method gets 404 `{"error":"not-found"}` (ADR-0128). |
 | WebSocket upgrade | Hocuspocus protocol on `/`. The document name is the canvas id. The provider sends an access token or an agent token as its `token`. |
 | Event stream | JSON WebSocket at `/api/v1/canvases/{canvasId}/events`, served by `ws`. See "Event stream" below. |
 | Sharing API | REST under `/api/v1` on the same port. See "Sharing API" below and `openapi.yaml`. |
