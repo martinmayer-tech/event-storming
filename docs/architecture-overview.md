@@ -95,7 +95,7 @@ flowchart LR
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
 | User accounts | Keycloak | `sync-server` through token claims (ADR-0114) |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
-| Local canvas copies, in browser IndexedDB | `canvas-web` | `canvas-web` |
+| Local canvas copies, browser IndexedDB (ADR-0120) | `canvas-web` | `canvas-web` |
 | Tutorial progress, `tutorial_progress` (ADR-0045, ADR-0049, ADR-0100, ADR-0108, ADR-0109, ADR-0119) | `sync-server` | `canvas-web` through routes (ADR-0050) |
 | Tutorial progress copy, localStorage | `canvas-web` | itself |
 | Performance baseline file | `e2e` | `e2e` (ADR-0027, ADR-0033) |

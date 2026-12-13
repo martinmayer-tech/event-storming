@@ -2,7 +2,7 @@
 
 **Feature:** Progress body limit doc
 **Version:** 0.24.58 (e2e 0.24.6)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#105](https://github.com/martinmayer-tech/event-storming/pull/105). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

@@ -125,6 +125,7 @@
 | [ADR-0117](adr/0117-token-rate-limit-doc.md) | Token rate limit doc | accepted |
 | [ADR-0118](adr/0118-mcp-agent-token-expiry-doc.md) | MCP agent token expiry doc | accepted |
 | [ADR-0119](adr/0119-progress-body-limit-doc.md) | Progress body limit doc | accepted |
+| [ADR-0120](adr/0120-web-subject-utf8-decode.md) | Web subject UTF-8 decode | accepted |
 
 ## Status key
 

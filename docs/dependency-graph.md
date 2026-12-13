@@ -44,7 +44,7 @@ flowchart LR
 | `e2e` | `canvas-web` | process | Playwright drives the built page. In CI it starts the base-commit page on port 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts `createSyncServer` and signs tokens through `sync-server/testing` |
 | `e2e` | `sync-server` | package, dev only | Latency tests start servers and sign tokens |
-| `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017). localStorage: full tutorial progress (ADR-0038, ADR-0050) |
+| `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017, ADR-0120). localStorage: tutorial progress (ADR-0038, ADR-0050) |
 | Agent | `sync-server` | network | Calls REST, opens event streams, or joins Yjs with agent tokens (ADR-0021, ADR-0086, ADR-0102) |
 | `agent-mcp` | `board-model` | import | Tool schemas (ADR-0106) read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and text, note, and chat limits (ADR-0079, ADR-0097). The change feed reads `Sticky` and `StickyPatch` |
 | `agent-mcp` | `sync-server` | network | With one token, calls sticky, phase, export, import, presence, history, and chat routes and opens event streams (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090, ADR-0094, ADR-0098) |

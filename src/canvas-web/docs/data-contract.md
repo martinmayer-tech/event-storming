@@ -2,7 +2,7 @@
 title: "Data Contract: Canvas Web"
 summary: "The local canvas copies in browser IndexedDB and the tutorial progress in localStorage."
 status: "active"
-version: "0.10.0"
+version: "0.10.1"
 ---
 # Data Contract - Canvas Web
 
@@ -24,7 +24,7 @@ canvas-web keeps one IndexedDB database per subject and canvas (ADR-0017). `y-in
 | Part | Source | Rule |
 |------|--------|------|
 | `es-canvas:` | `DATABASE_PREFIX` | Fixed. Sign-out deletes every database with this prefix. |
-| `subject` | The `sub` claim of the access token | 1 to 255 characters, encoded with `encodeURIComponent` |
+| `subject` | The `sub` claim of the access token, decoded as UTF-8 (ADR-0120) | 1 to 255 characters, encoded with `encodeURIComponent` |
 | `canvasId` | The URL path `/c/{canvasId}` | Matches `^[a-z0-9-]{1,64}$` |
 
 ### Object store `updates`

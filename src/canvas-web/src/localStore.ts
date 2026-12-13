@@ -76,7 +76,10 @@ export function subjectFromToken(token: string): string | null {
   }
   try {
     const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const claims: unknown = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
+    const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+    // The payload is UTF-8, as the sync server reads it. atob gives one character per byte (ADR-0120).
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const claims: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (typeof claims === "object" && claims !== null && "sub" in claims) {
       const { sub } = claims;
       return typeof sub === "string" && sub.length > 0 && sub.length <= 255 ? sub : null;
