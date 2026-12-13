@@ -25,7 +25,7 @@ The OpenAPI spec caps an email at 254 and a subject at 255 characters. JSON Sche
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| State UTF-16 units in the spec and contract | No code change | The database and JSON Schema still count code points | Three places would disagree with one |
+| State UTF-16 units in the spec and contract | No code change | The database and JSON Schema still count code points | The spec would disagree with its JSON Schema and the database |
 | Count bytes | Bounds storage | No contract counts bytes | It matches no stated limit |
 
 ## Consequences
