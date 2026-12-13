@@ -120,7 +120,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 106 | 0000109-mcp-import-doc-example | MCP import doc example | The MCP guide shows an `import_canvas` example that imports. | shipped | [#111](https://github.com/martinmayer-tech/event-storming/pull/111) |
 | 107 | 0000110-mcp-read-chat-pair-check | MCP read chat pair check | MCP `read_chat` refuses `x` without `y` with the standard -32602 text. | shipped | [#112](https://github.com/martinmayer-tech/event-storming/pull/112) |
 | 108 | 0000111-yjs-single-value-fields | Yjs single-value fields | The update check refuses a map field that holds more than one value, so no update hides data. | shipped | [#113](https://github.com/martinmayer-tech/event-storming/pull/113) |
-| 109 | 0000112-health-other-methods | Health other methods | `/health` answers another method with 404 `not-found`, as the spec states. | planned | - |
+| 109 | 0000112-health-other-methods | Health other methods | `/health` answers another method with 404 `not-found`, as the spec states. | active | - |
 
 ## Change log
 
@@ -414,3 +414,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T12:50:04Z: hunt pass 13 added 0000111-yjs-single-value-fields and 0000112-health-other-methods (probes ycheck.mts and status.mts).
 - 2026-12-13T12:50:04Z: 0000111-yjs-single-value-fields set to active (first planned row).
 - 2026-12-13T13:06:30Z: 0000111-yjs-single-value-fields set to shipped (PR 113 squashed into main).
+- 2026-12-13T13:06:40Z: 0000112-health-other-methods set to active (first planned row).
