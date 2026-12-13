@@ -312,7 +312,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 400 | `invalid-body` | A malformed canvas id, sticky id, or token id. On the token routes, also a bad create body. A bad `PUT /phase` body. |
 | 400 | `invalid-sticky` | The sticky body is not JSON, lacks the JSON content type, or breaks a sticky rule |
 | 400 | `invalid-canvas-file` | The import body lacks the JSON content type, breaks the canvas file format, or adds a sticky that breaks a rule |
-| 400 | `body-too-large` | The body exceeds 4,096 bytes, or a route's own cap. Those are 8,192 bytes for a sticky or chat write, 262,144 for tutorial progress, and 5 MiB for an import. The server closes the connection. |
+| 400 | `body-too-large` | The body exceeds its route's cap. A sticky or chat write allows 8,192 bytes, tutorial progress 262,144, an import 5 MiB, and any other body 4,096. The server closes the connection. |
 | 400 | `invalid-query` | A bad or repeated history `before` or `limit`, sticky `kind`, or chat `after`, `x`, or `y` |
 | 400 | `invalid-path` | A token route path segment holds bad percent-encoding |
 | 401 | `invalid-token` | A missing, unknown, expired, or revoked token, or a token for another canvas |

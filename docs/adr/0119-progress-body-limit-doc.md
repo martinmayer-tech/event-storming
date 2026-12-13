@@ -13,7 +13,7 @@ version: "0.24.6"
 
 ## Context
 
-ADR-0045 caps a `PUT /tutorial-progress` body at 256 KiB. The agent guide listed 4,096 bytes for every body except sticky, chat, and import. The OpenAPI intro did the same. Only the route text and the sync-server contract stated the cap.
+ADR-0045 caps a `PUT /tutorial-progress` body at 256 KiB. The agent guide listed 4,096 bytes for every body except sticky, chat, and import. The OpenAPI intro did the same. Only the route's own OpenAPI entry and the sync-server contract stated the cap.
 
 ## Decision
 
@@ -25,7 +25,7 @@ ADR-0045 caps a `PUT /tutorial-progress` body at 256 KiB. The agent guide listed
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Leave progress out, since agents cannot call it | No change | The guide lists bodies for every route, and people read it too | The table claims to cover other bodies |
+| Leave progress out, since agents cannot call it | No change | The guide lists bodies for every route, and people read it too | The table claims to cover every other body |
 | Fix the text with no guard | Smaller change | The cap can drift again | A guard costs one test |
 
 ## Consequences
