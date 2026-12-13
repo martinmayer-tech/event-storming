@@ -1,7 +1,7 @@
 ---
 title: "ADR 0122: Chat CRLF line break"
 summary: "The shared chat check turns CRLF and lone CR into a line feed before it checks the text."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.16.7"
 ---
