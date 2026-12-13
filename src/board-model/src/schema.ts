@@ -108,6 +108,19 @@ function multiValueKey<T>(map: Y.Map<T>, keys: Iterable<string> = map.keys()): s
 }
 
 /**
+ * True when the map holds a live item with no key. `Y.Map` never reads such list content, so a
+ * forged update could hide data there (ADR-0129). `Y.Map` has no list API to write it.
+ */
+function holdsListContent<T>(map: Y.Map<T>): boolean {
+  for (let item = map._start; item !== null; item = item.right) {
+    if (!item.deleted) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Checks one sticky value against its key. A sticky with no kind passes
  * and reads as domain-event (ADR-0007). A field outside ADR-0003 fails,
  * so no writer can store unbounded extra data (security finding S-005).
@@ -126,6 +139,9 @@ export function checkStickyValue(key: string, value: unknown): string | null {
     if (!STICKY_FIELDS.has(field)) {
       return `field ${field.slice(0, 64)} is not part of a sticky`;
     }
+  }
+  if (holdsListContent(value)) {
+    return "sticky holds list content";
   }
   const multiField = multiValueKey(value);
   if (multiField !== null) {

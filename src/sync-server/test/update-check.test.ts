@@ -452,6 +452,38 @@ describe("req-004 update check hooks (U3)", () => {
     expect(phaseOf(live)).toBe("big-picture");
   });
 
+  it("0000113 REQ-001 AC-1: list content inside a sticky map is refused over REST and Yjs (ADR-0129)", async () => {
+    const check = createUpdateCheck({ log: (event) => logEvents.push(event) });
+    const live = new Y.Doc();
+    const id = addSticky(live, { text: "ok", x: 0, y: 0 }).id;
+    await check.afterLoadDocument({ documentName: "listed", document: live });
+    const before = Y.encodeStateAsUpdate(live);
+    /** Writes one item with no key into the sticky map, as a forged update does. */
+    const forge = (content: Y.ContentAny | Y.ContentString | Y.ContentBinary) => {
+      const writer = new Y.Doc();
+      Y.applyUpdate(writer, before);
+      const map = stickiesOf(writer).get(id) as Y.Map<unknown>;
+      return captureUpdate(writer, () =>
+        writer.transact((tr) => {
+          const itemId = Y.createID(writer.clientID, Y.getState(writer.store, writer.clientID));
+          new Y.Item(itemId, null, null, map._start, map._start?.id ?? null, map, null, content).integrate(tr, 0);
+        }),
+      );
+    };
+    const big = "X".repeat(100_000);
+    for (const content of [
+      new Y.ContentString(big),
+      new Y.ContentAny([big]),
+      new Y.ContentBinary(new Uint8Array(100_000)),
+    ]) {
+      expect(check.checkUpdate("listed", forge(content))).toBe("sticky holds list content");
+    }
+    await expect(
+      check.beforeSync({ type: 2, payload: forge(new Y.ContentString(big)), documentName: "listed", document: live, connection }),
+    ).rejects.toEqual({ reason: INVALID_UPDATE_REASON });
+    expect(Y.encodeStateAsUpdate(live)).toEqual(before);
+  });
+
   it("AC-3: the hook takes under 5 ms at p95 over 200 updates at 2,000 stickies", async () => {
     const check = createUpdateCheck({ log: (event) => logEvents.push(event) });
     const live = new Y.Doc();

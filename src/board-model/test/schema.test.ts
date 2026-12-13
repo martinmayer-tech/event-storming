@@ -389,3 +389,40 @@ describe("0000111 REQ-001 multi-value map items (ADR-0127)", () => {
     expect(checkStickyValue(ID_A, map)).toBeNull();
   });
 });
+
+/** Writes one item with no key into a map, as only a forged update can (ADR-0129). */
+function forgeListItem(map: Y.Map<unknown>, content: Y.ContentAny | Y.ContentString | Y.ContentBinary): void {
+  const doc = map.doc;
+  if (doc === null) throw new Error("the map has no document");
+  doc.transact((tr) => {
+    const id = Y.createID(doc.clientID, Y.getState(doc.store, doc.clientID));
+    new Y.Item(id, null, null, map._start, map._start?.id ?? null, map, null, content).integrate(tr, 0);
+  });
+}
+
+describe("0000113 REQ-001 list content in a sticky map (ADR-0129)", () => {
+  const big = "X".repeat(100_000);
+
+  it("AC-1: refuses a sticky map that holds live list content", () => {
+    for (const content of [
+      new Y.ContentString(big),
+      new Y.ContentAny([big]),
+      new Y.ContentBinary(new Uint8Array(100_000)),
+    ]) {
+      const map = stickyMap();
+      forgeListItem(map, content);
+      expect(map.get("text")).toBe("Place order");
+      expect(checkStickyValue(ID_A, map)).toBe("sticky holds list content");
+    }
+  });
+
+  it("AC-1: a sticky whose list item is deleted passes", () => {
+    const map = stickyMap();
+    forgeListItem(map, new Y.ContentAny(["x"]));
+    const doc = map.doc;
+    if (doc === null || map._start === null) throw new Error("no list item");
+    const item = map._start;
+    doc.transact((tr) => item.delete(tr));
+    expect(checkStickyValue(ID_A, map)).toBeNull();
+  });
+});
