@@ -77,3 +77,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-13T13:08:24Z)
+- GREEN: U1 (2026-12-13T13:08:44Z)
+- Done: U1 (code, inline, none, 2026-12-13T13:08:44Z)
+- Tests run: REQ-001: src/sync-server/test/sync-server.test.ts, src/sync-server/test/api.test.ts (2026-12-13T13:08:45Z)
