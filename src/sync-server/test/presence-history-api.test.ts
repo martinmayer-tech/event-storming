@@ -128,6 +128,26 @@ describe("req-004-presence-history-api: presence and history routes (U3)", () =>
     expect(Number.isNaN(Date.parse(body.actors[0]?.lastSeenAt ?? ""))).toBe(false);
   });
 
+  it("0000118 REQ-001 AC-1: a call refused with 403 marks no presence (ADR-0134)", async () => {
+    const canvasId = fresh("refused");
+    await claim(canvasId);
+    const { token } = await issue(canvasId, "viewer", "Viewer bot");
+
+    const progress = await call("GET", `/api/v1/canvases/${canvasId}/tutorial-progress`, { token });
+    expect(progress.status).toBe(403);
+    expect(await progress.json()).toEqual({ error: "forbidden" });
+    const write = await call("POST", `/api/v1/canvases/${canvasId}/stickies`, {
+      token,
+      body: { text: "no", x: 0, y: 0 },
+    });
+    expect(write.status).toBe(403);
+    expect(await write.json()).toEqual({ error: "read-only" });
+
+    const presence = await call("GET", presencePath(canvasId));
+    const body = (await presence.json()) as PresenceBody;
+    expect(body.actors.map((actor) => actor.kind)).not.toContain("agent");
+  });
+
   it("AC-2: paging walks 120 entries in pages of 50, 50, and 20 with no repeat", async () => {
     const canvasId = fresh("paging");
     await claim(canvasId);

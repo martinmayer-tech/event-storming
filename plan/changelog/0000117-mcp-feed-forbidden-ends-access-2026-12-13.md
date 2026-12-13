@@ -2,7 +2,7 @@
 
 **Feature:** MCP feed forbidden ends access
 **Version:** 0.24.72 (agent-mcp 0.16.15)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#119](https://github.com/martinmayer-tech/event-storming/pull/119). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
