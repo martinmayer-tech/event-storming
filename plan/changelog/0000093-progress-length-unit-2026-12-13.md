@@ -2,7 +2,7 @@
 
 **Feature:** Progress length unit
 **Version:** 0.24.48 (sync-server 0.18.19)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#95](https://github.com/martinmayer-tech/event-storming/pull/95). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
