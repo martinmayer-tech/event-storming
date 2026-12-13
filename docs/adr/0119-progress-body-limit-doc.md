@@ -1,7 +1,7 @@
 ---
 title: "ADR 0119: Progress body limit doc"
 summary: "The agent guide and the OpenAPI intro state the tutorial progress body cap, and the agent doc guard keeps it in step with the code."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.24.6"
 ---

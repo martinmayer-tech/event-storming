@@ -124,7 +124,7 @@
 | [ADR-0116](adr/0116-api-index-listen-host.md) | API index listen host | accepted |
 | [ADR-0117](adr/0117-token-rate-limit-doc.md) | Token rate limit doc | accepted |
 | [ADR-0118](adr/0118-mcp-agent-token-expiry-doc.md) | MCP agent token expiry doc | accepted |
-| [ADR-0119](adr/0119-progress-body-limit-doc.md) | Progress body limit doc | proposed |
+| [ADR-0119](adr/0119-progress-body-limit-doc.md) | Progress body limit doc | accepted |
 
 ## Status key
 
