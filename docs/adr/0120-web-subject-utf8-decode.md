@@ -13,7 +13,7 @@ version: "0.24.31"
 
 ## Context
 
-`subjectFromToken` passed the output of `atob` to `JSON.parse`. `atob` gives one character per byte, so a UTF-8 subject read as Latin-1. "jösé" became "jÃ¶sÃ©". A subject of 200 "é" characters doubled to 400 and failed the 255 cap. The local copy then took a wrong name or none.
+`subjectFromToken` passed the output of `atob` to `JSON.parse`. `atob` gives one character per byte, so a UTF-8 subject read as Latin-1. "jösé" became "jÃ¶sÃ©". A subject of 200 "é" characters doubled to 400 and failed the 255 cap. The local copy then took a wrong database name, or the browser kept no copy.
 
 ## Decision
 
@@ -25,7 +25,7 @@ version: "0.24.31"
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | `decodeURIComponent` over percent-escaped bytes | Works in old browsers | Harder to read, and it throws on bad UTF-8 | Every supported browser has `TextDecoder` |
-| Keep Latin-1 and move nothing | No change | The name differs from the contract, and long subjects get no copy | It breaks the contract |
+| Keep the Latin-1 decode | No code to write | The name differs from the contract, and long subjects get no copy | It breaks the contract |
 
 ## Consequences
 
