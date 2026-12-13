@@ -25,7 +25,7 @@ The `send_chat` schema counted code points of the raw trimmed text. Since ADR-01
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Copy the CR step into the tool | No import | Two copies drift, as here | One function keeps them equal |
+| Copy the CR step into the tool | No import | Two copies drift, as they did before this change | One function keeps them equal |
 | Send the normalised text | The body matches storage | The tool alters what the agent wrote | The server normalises anyway |
 
 ## Consequences

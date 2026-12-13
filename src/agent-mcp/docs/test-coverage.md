@@ -52,7 +52,7 @@ The same files cover 0000058 (ADR-0074). A 400 or 401 answer reads `refused`, wh
 
 The same file covers 0000063 (ADR-0079). `send_chat` sends 300 emoji. It also sends 500 letters with spaces around them. It refuses 501 emoji with no request.
 
-The same file covers 0000107 (ADR-0123). `send_chat` sends 665 code points that hold 499 once each CRLF turns into a line feed. It refuses whitespace-only text, U+0001, and NEL with no request.
+The same file covers 0000107 (ADR-0123). `send_chat` sends 665 code points, which count as 499 once each CRLF turns into a line feed. It refuses whitespace-only text, U+0001, and NEL with no request.
 
 The same file covers 0000074 (ADR-0090). `read_chat` takes its returned cursor as a number and reads only newer messages. It refuses -1, 1.5, and a 16-digit number with no request.
 
