@@ -83,3 +83,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001: src/e2e/repo/agent-doc-limits.test.ts, src/e2e/repo/coverage-counts.test.ts (2026-12-13T02:17:21Z)
 - RED: U2 (2026-12-13T02:17:27Z)
 - Rework: REQ-001 (U1): the docs check refused the change word new in the guide (2026-12-13T02:17:31Z)
+- GREEN: U2 (2026-12-13T02:17:37Z)
+- Done: U2 (content, inline, none, 2026-12-13T02:17:37Z)
