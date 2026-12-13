@@ -440,3 +440,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T23:17:55Z: 0000117-mcp-feed-forbidden-ends-access set to shipped (PR 119 squashed into main).
 - 2026-12-13T23:18:02Z: 0000118-presence-refused-call set to active (first planned row).
 - 2026-12-13T23:34:18Z: 0000118-presence-refused-call set to shipped (PR 120 squashed into main).
+- 2026-12-13T23:34:18Z: hunt pass 17 found no defect but skipped three areas. Hunt pass 18 covered them and found no defect.
