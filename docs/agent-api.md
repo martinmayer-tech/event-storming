@@ -175,7 +175,7 @@ curl -s -X DELETE http://localhost:1234/api/v1/canvases/team-board/stickies/STIC
 }
 ```
 
-Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds the canvas `phase` and each sticky's `note`. Import reads versions 1 and 2. An import body holds at most 5 MiB. Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `phase`, import sets the canvas phase.
+Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds the canvas `phase` and each sticky's `note`. Import reads versions 1 and 2. An import body holds at most 5 MiB, with any number of stickies (ADR-0112). Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `phase`, import sets the canvas phase.
 
 ```sh
 curl -s http://localhost:1234/api/v1/canvases/team-board/export \

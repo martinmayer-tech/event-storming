@@ -102,7 +102,7 @@ The "Canvas file" group on the canvas page moves a canvas in and out as a file.
 - **Export:** select "Export JSON". The browser downloads `{canvas-id}.json`. The file holds the format, version 2, the canvas id, the export time, the phase, and every sticky with its note.
 - **Import:** select "Import JSON" and choose a version 1 or 2 file. The page adds each sticky whose id the canvas lacks, and keeps the stickies it holds. A file that names a phase sets it. The status line reads, for example, "Imported 2 stickies. Skipped 0."
 - A repeat import adds nothing, because each id exists.
-- The page checks the whole file first. A file over 5 MB, one with more than 10,000 stickies, or one with a bad field shows "Import failed" and a reason. It changes nothing.
+- The page checks the whole file first. A file over 5 MB or one with a bad field shows "Import failed" and a reason. It changes nothing.
 
 ## Pan and zoom
 

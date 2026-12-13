@@ -36,7 +36,7 @@ flowchart LR
 | `canvas-web` | Keycloak | network | PKCE sign-in, sign-out, and retried renewal through `oidc-client-ts` (ADR-0062, ADR-0073, ADR-0092) |
 | `sync-server` | Keycloak | network | Fetches token-checking keys (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page and takes Node test tokens from client `e2e-cli` |
-| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. REST routes (ADR-0077) call body parsers (ADR-0107), sticky operations, JSON functions (ADR-0104), `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls its checks (ADR-0035). |
+| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. REST routes (ADR-0077) call body parsers (ADR-0107), sticky operations, JSON functions (ADR-0104, ADR-0112), `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls its checks (ADR-0035). |
 | `e2e` | Compose files | file | Reads `docker-compose.yml` and `deploy/coturn/` (ADR-0046, ADR-0057) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085, ADR-0099, ADR-0100) |
@@ -51,7 +51,7 @@ flowchart LR
 | `agent-mcp` | `sync-server` | package, dev only | Tests take servers from `createSyncServer` and tokens from `createTestKeys` |
 | `agent-mcp` | Keycloak | network | Renews tokens with refresh tokens (ADR-0034, ADR-0074) |
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048) |
-| `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio with the MCP SDK client |
+| `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio as an MCP client |
 
 Nothing depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph is acyclic. Dev-only edges and doc reads (ADR-0075) never ship.
 

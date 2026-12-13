@@ -20,8 +20,8 @@ export const CANVAS_FORMAT = "eventstorming-canvas";
 export const CANVAS_FORMAT_VERSION = 2;
 /** The versions the parser reads. Version 1 holds no phase and no notes. */
 const SUPPORTED_VERSIONS: readonly unknown[] = [1, 2];
+/** The only size bound on a canvas file. No sticky count cap applies (ADR-0112). */
 export const MAX_CANVAS_FILE_CHARS = 5 * 1024 * 1024;
-export const MAX_IMPORT_STICKIES = 10000;
 
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 const UUID_PATTERN =
@@ -189,9 +189,6 @@ export function parseCanvasJson(text: string): CanvasJson {
   }
   if (!Array.isArray(stickies)) {
     throw new CanvasJsonError("stickies is not a list");
-  }
-  if (stickies.length > MAX_IMPORT_STICKIES) {
-    throw new CanvasJsonError("more than 10,000 stickies");
   }
   const seen = new Set<string>();
   const phase = isVersion2 && isPhase(raw.phase) ? { phase: raw.phase } : {};
