@@ -327,6 +327,19 @@ describe("req-003-mcp-change-feed: buffer, gap, and backoff rules", () => {
     await expect(changes.read(0, 0)).rejects.toThrow("401 access-lost");
   });
 
+  it("0000117 REQ-001 AC-1: a refused upgrade with 403 forbidden ends access at once (ADR-0133)", async () => {
+    vi.useFakeTimers();
+    const changes = start();
+    current().handlers.open();
+    current().handlers.closed(1006);
+    await vi.advanceTimersByTimeAsync(1000);
+    current().handlers.refused(403, "forbidden");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(stream.connections).toHaveLength(2);
+    await expect(changes.read(0, 0)).rejects.toThrow("401 access-lost");
+    expect(logs).toContainEqual(expect.objectContaining({ event: "access-lost", canvas: CANVAS, code: 403 }));
+  });
+
   it("AC-2: any other refused upgrade reconnects with backoff", async () => {
     vi.useFakeTimers();
     const changes = start();

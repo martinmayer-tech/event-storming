@@ -76,3 +76,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-13T14:46:27Z)
+- GREEN: U1 (2026-12-13T14:46:46Z)
+- Done: U1 (code, inline, none, 2026-12-13T14:46:46Z)
+- Tests run: REQ-001: test/change-feed.test.ts, test/changes-tool.test.ts, test/token-renewal.test.ts (2026-12-13T14:46:46Z)
