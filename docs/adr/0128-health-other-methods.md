@@ -1,7 +1,7 @@
 ---
 title: "ADR 0128: Health other methods"
 summary: "The health route answers any method other than GET with 404 not-found, as the spec states."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.25"
 ---
