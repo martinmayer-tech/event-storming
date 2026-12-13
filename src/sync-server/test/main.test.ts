@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createServer, type AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 
 const cwd = new URL("..", import.meta.url).pathname;
@@ -96,5 +97,30 @@ describe("0000099 REQ-001 start-up check order (ADR-0115)", () => {
     expect(await proc.exited).toBe(1);
     expect(proc.out().stderr).toContain('"event":"storage-unavailable"');
     expect(proc.out().stderr).not.toContain('"event":"turn-config-invalid"');
+  });
+});
+
+describe("0000105 REQ-001 port check (ADR-0121)", () => {
+  for (const port of ["abc", "70000"]) {
+    it(`AC-1: exits 1 with port-config-invalid for PORT=${port}`, { timeout: 20000 }, async () => {
+      const proc = run({ ...configured, SYNC_STORAGE: "memory", PORT: port });
+      expect(await proc.exited).toBe(1);
+      expect(proc.out().stderr).toBe(
+        '{"event":"port-config-invalid","reason":"PORT must be an integer from 0 to 65535"}\n',
+      );
+    });
+  }
+
+  it("AC-2: exits 1 with one listen-failed line when the port is busy", { timeout: 20000 }, async () => {
+    const blocker = createServer();
+    await new Promise<void>((resolve) => blocker.listen(0, "0.0.0.0", resolve));
+    try {
+      const { port } = blocker.address() as AddressInfo;
+      const proc = run({ ...configured, SYNC_STORAGE: "memory", PORT: String(port) });
+      expect(await proc.exited).toBe(1);
+      expect(proc.out().stderr).toBe('{"event":"listen-failed","code":"EADDRINUSE"}\n');
+    } finally {
+      await new Promise((resolve) => blocker.close(resolve));
+    }
   });
 });

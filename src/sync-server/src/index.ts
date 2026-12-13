@@ -602,7 +602,14 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   });
 
   try {
-    await server.listen();
+    // Hocuspocus never handles a listen error such as EADDRINUSE, so reject with it here (ADR-0121).
+    await new Promise<void>((resolve, reject) => {
+      server.httpServer.once("error", reject);
+      server.listen().then(() => {
+        server.httpServer.off("error", reject);
+        resolve();
+      }, reject);
+    });
   } catch (error) {
     await storage?.stop();
     throw error;
