@@ -25,7 +25,7 @@ ADR-0020 checks each update against the schema, and S-005 bars unbounded extra d
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Cap the update size in bytes | Bounds every hidden payload | A fair large import also grows the update | A byte cap does not match the schema rule |
+| Cap the update size in bytes | Bounds every hidden payload | A valid large import also grows the update | A byte cap does not match the schema rule |
 | Check every new struct in the transaction | Covers items outside maps | It walks the struct store on every update | The schema reads only map entries |
 
 ## Consequences

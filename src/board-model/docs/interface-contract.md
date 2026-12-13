@@ -100,7 +100,9 @@ The phase guides the palette and legend only. No function refuses a kind because
 - The check refuses a field outside `id`, `kind`, `text`, `x`, `y`, `createdAt`, and `note` (security finding S-005).
 - `checkRoots` refuses a root other than `stickies` and `canvas` with the reason `root {name} is not allowed`.
 - `checkCanvasRoot` refuses with `canvas root is not a map`, `canvas key {name} is not allowed`, or `phase is not one of PHASES`.
-- A sticky field, stickies entry, or `canvas` key whose Yjs item holds more than one value fails with `field {name} holds more than one value`, `sticky entry holds more than one value`, or `canvas key {name} holds more than one value` (ADR-0127).
+- A sticky field whose Yjs item holds more than one value fails with `field {name} holds more than one value` (ADR-0127).
+- A stickies entry whose item holds more than one value fails with `sticky entry holds more than one value`.
+- A `canvas` key whose item holds more than one value fails with `canvas key {name} holds more than one value`.
 - `checkChangedStickies` reads only the keys it gets, so old stored data that breaks a rule still loads.
 - The check accepts any finite `x` and `y`, so a canvas that already holds a far sticky keeps syncing (ADR-0080).
 - A sticky map needs every field in its first update. A writer that adds one field per transaction fails. `addSticky` writes the whole map in one transaction.
