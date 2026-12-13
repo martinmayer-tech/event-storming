@@ -1432,7 +1432,7 @@ components:
       additionalProperties: false
       properties:
         seq:
-          description: The sequence number on the canvas, from 1. A server restart starts it again.
+          description: The sequence number on the canvas. The first message on a canvas gets a `seq` above the sequence floor, the highest `seq` of any canvas the chat sweep dropped (ADR-0054). A server restart starts the count again at 1.
           type: integer
           minimum: 1
         at:
@@ -1543,7 +1543,7 @@ components:
           items:
             $ref: "#/components/schemas/ChatMessage"
         cursor:
-          description: The highest `seq` on the canvas, or 0 with no message.
+          description: The highest `seq` on the canvas. A canvas with no message answers the sequence floor, which is 0 until the sweep drops a canvas (ADR-0054).
           type: integer
           minimum: 0
     EventMessage:

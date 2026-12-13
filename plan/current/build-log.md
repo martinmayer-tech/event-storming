@@ -76,3 +76,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-13T14:27:44Z)
+- GREEN: U1 (2026-12-13T14:28:09Z)
+- Done: U1 (code, inline, none, 2026-12-13T14:28:09Z)
+- Tests run: REQ-001: test/chat-store.test.ts, test/chat-api.test.ts, test/canvas-api.test.ts (2026-12-13T14:28:09Z)
