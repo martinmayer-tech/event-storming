@@ -2,7 +2,7 @@
 
 **Feature:** Token rate limit doc
 **Version:** 0.24.56 (e2e 0.24.4)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#103](https://github.com/martinmayer-tech/event-storming/pull/103). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
