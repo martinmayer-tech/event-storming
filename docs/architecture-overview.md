@@ -66,7 +66,7 @@ flowchart LR
 ## View and Rendering
 
 - Each browser keeps its pan and zoom (10% to 400%) outside the Yjs document (ADR-0008).
-- The scene draws only stickies in view, and hides labels below 50% zoom.
+- The scene draws only nearby stickies, and hides labels below 50% zoom.
 - The sticky layer is a Pixi render group, so the GPU applies pan and zoom (ADR-0025).
 
 ## Accessibility

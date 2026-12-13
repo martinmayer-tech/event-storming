@@ -30,7 +30,7 @@ The `TutorialProgress` schema limits the step id to 64 and each event name to 32
 ## Consequences
 
 - A body that fits the schema passes the length checks.
-- Chat, history excerpts, and progress names count code points. Sticky text still counts UTF-16 units.
+- Chat, history excerpts, the progress step id, and event names count code points. Sticky text still counts UTF-16 units.
 - sync-server moves to 0.18.19.
 
 ## Related ADRs
