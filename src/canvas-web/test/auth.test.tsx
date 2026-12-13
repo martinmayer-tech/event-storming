@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CALLBACK_PATH,
   RENEWAL_MARGIN_MS,
+  displayName,
   RenewalError,
   safeReturnPath,
   SignInError,
@@ -287,5 +288,15 @@ describe("0000046 REQ-001 sign-out failure (ADR-0062)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(session.signOut).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("0000097 REQ-001 display name code points (ADR-0113)", () => {
+  it("AC-1: cuts the name at 64 code points with no lone surrogate", () => {
+    const emoji = "\u{1F600}";
+    expect(displayName(emoji.repeat(40))).toBe(emoji.repeat(40));
+    const cut = displayName(`a${emoji.repeat(70)}`);
+    expect(cut).toBe(`a${emoji.repeat(63)}`);
+    expect(cut).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
   });
 });
