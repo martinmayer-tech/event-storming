@@ -1,5 +1,5 @@
 ---
-version: "0.24.55"
+version: "0.24.56"
 feature: "0000004-persistence-export"
 updated: "09 DEC 2026"
 ---
@@ -10,6 +10,6 @@ updated: "09 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.24.55` |
+| Version | `0.24.56` |
 | Last feature | `0000004-persistence-export` |
 | Updated | `09 DEC 2026` |
