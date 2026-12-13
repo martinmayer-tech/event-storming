@@ -17,8 +17,8 @@
 | [ADR-0009](adr/0009-performance-suites-and-baseline.md) | Performance suites and baseline | accepted |
 | [ADR-0010](adr/0010-node-clients-for-sync-latency.md) | Sync latency Node clients | accepted |
 | [ADR-0011](adr/0011-postgresql-canvas-storage.md) | PostgreSQL canvas storage | accepted |
-| [ADR-0012](adr/0012-canvas-json-format.md) | Canvas JSON format and merge import | accepted |
-| [ADR-0013](adr/0013-oidc-sign-in-and-token-check.md) | OpenID Connect sign-in and token check | accepted |
+| [ADR-0012](adr/0012-canvas-json-format.md) | Canvas JSON and merge import | accepted |
+| [ADR-0013](adr/0013-oidc-sign-in-and-token-check.md) | OIDC sign-in and token check | accepted |
 | [ADR-0014](adr/0014-canvas-membership-and-roles.md) | Canvas membership and roles | accepted |
 | [ADR-0015](adr/0015-sharing-api-and-origin-allowlist.md) | Sharing API and origin allowlist | accepted |
 | [ADR-0016](adr/0016-reconnect-and-token-renewal.md) | Reconnect and token renewal | accepted |
@@ -26,7 +26,7 @@
 | [ADR-0018](adr/0018-latency-and-convergence-proofs.md) | Latency and convergence proofs | accepted |
 | [ADR-0019](adr/0019-agent-tokens.md) | Agent tokens | accepted |
 | [ADR-0020](adr/0020-server-side-update-validation.md) | Server-side update validation | accepted |
-| [ADR-0021](adr/0021-agent-rest-and-event-stream.md) | Agent REST API and event stream | accepted |
+| [ADR-0021](adr/0021-agent-rest-and-event-stream.md) | Agent REST API and events | accepted |
 | [ADR-0022](adr/0022-mcp-server-for-agents.md) | MCP server for agents | accepted |
 | [ADR-0023](adr/0023-presence-and-history.md) | Presence and history | accepted |
 | [ADR-0024](adr/0024-phases-and-technology-notes.md) | Phases and technology notes | accepted |
@@ -137,6 +137,7 @@
 | [ADR-0129](adr/0129-yjs-sticky-list-content.md) | Yjs sticky list content | accepted |
 | [ADR-0130](adr/0130-agent-name-email-refused.md) | Agent name email refused | accepted |
 | [ADR-0131](adr/0131-mcp-url-query-fragment.md) | MCP URL query fragment | accepted |
+| [ADR-0132](adr/0132-chat-seq-floor-spec.md) | Chat seq floor spec | proposed |
 
 ## Status key
 
