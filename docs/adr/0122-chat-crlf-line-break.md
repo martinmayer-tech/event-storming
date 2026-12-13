@@ -26,7 +26,7 @@ version: "0.16.7"
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Allow CR in stored text | Keeps the sent bytes | Readers get two forms, and the browser check differs | One form is easier to read and check |
-| Keep the refusal and change the docs | No code | Clients on Windows fail on a common line break | A line break is a line break |
+| Keep the refusal and change the docs | No code | Clients on Windows fail on a common line break | The contracts allow a line break, so the check was at fault |
 
 ## Consequences
 
