@@ -131,7 +131,7 @@
 | [ADR-0123](adr/0123-mcp-send-chat-check.md) | MCP send chat check | accepted |
 | [ADR-0124](adr/0124-email-subject-code-points.md) | Code point limits | accepted |
 | [ADR-0125](adr/0125-mcp-import-doc-example.md) | MCP import example | accepted |
-| [ADR-0126](adr/0126-mcp-read-chat-pair-check.md) | MCP chat pair check | proposed |
+| [ADR-0126](adr/0126-mcp-read-chat-pair-check.md) | MCP chat pair check | accepted |
 
 ## Status key
 

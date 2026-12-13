@@ -1,7 +1,7 @@
 ---
 title: "ADR 0126: MCP read chat pair check"
 summary: "MCP read_chat checks the x and y pair in its input schema, so a lone coordinate gets the SDK -32602 text."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.13"
 ---
