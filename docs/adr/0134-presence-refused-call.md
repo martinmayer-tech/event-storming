@@ -1,7 +1,7 @@
 ---
 title: "ADR 0134: Presence refused call"
 summary: "A canvas route call that the server refuses with 403 marks no presence."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.28"
 ---
