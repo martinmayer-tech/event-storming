@@ -41,7 +41,7 @@ The process reads its environment variables once at start.
 
 | Variable | Default | Rule |
 |----------|---------|------|
-| `EVENT_STORMING_URL` | `http://localhost:1234` | The sync server base URL. It must use `https`, or `http` to `localhost`, `127.0.0.1`, or `[::1]` only. The server drops trailing slashes. |
+| `EVENT_STORMING_URL` | `http://localhost:1234` | The sync server base URL. It must use `https`, or `http` to `localhost`, `127.0.0.1`, or `[::1]` only. It holds no `?`, `#`, or user info (ADR-0131). The server drops trailing slashes. |
 | `EVENT_STORMING_CANVAS` | none, required | The canvas id. It must match `^[a-z0-9-]{1,64}$`. |
 | `EVENT_STORMING_TOKEN` | none, required | An agent token, or an OpenID Connect access token of a member. It holds 1 to 8,192 visible ASCII characters, with no space. |
 | `EVENT_STORMING_OIDC_ISSUER` | none | The issuer URL of the OpenID Connect provider. It follows the `EVENT_STORMING_URL` rule. |
