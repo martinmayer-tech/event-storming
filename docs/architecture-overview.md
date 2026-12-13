@@ -36,7 +36,7 @@ flowchart LR
     B1 <-->|WebRTC audio| B2
 ```
 
-- The sync server relays updates and stores each canvas within 2 s of a change (ADR-0011, ADR-0103).
+- The sync server relays updates and stores canvases within 2 s of a change (ADR-0011, ADR-0103).
 - Agents call REST, read JSON event streams, or join through Yjs (ADR-0021, ADR-0102).
 - `agent-mcp` calls REST and renews tokens on each MCP host (ADR-0022, ADR-0034, ADR-0048, ADR-0051, ADR-0074, ADR-0131).
 - The sync server checks updates against the schema (ADR-0020, ADR-0127, ADR-0129).
@@ -91,7 +91,7 @@ flowchart LR
 | Agent tokens, table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
 | Canvas history, table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
-| Chat, in memory (ADR-0035, ADR-0054, ADR-0098, ADR-0122) | `sync-server` | `canvas-web` and `agent-mcp` |
+| Chat, in memory (ADR-0035, ADR-0054, ADR-0098, ADR-0122, ADR-0132) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
 | User accounts | Keycloak | `sync-server` through token claims (ADR-0114) |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |

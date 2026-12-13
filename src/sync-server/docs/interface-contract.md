@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.26"
+version: "0.18.27"
 ---
 # Interface Contract - Sync Server
 
@@ -275,7 +275,7 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 - The store keeps at most 200 messages and 24 hours per canvas. A restart clears it.
 - At most once a minute, a chat send or read sweeps every canvas. A canvas with no message left leaves memory (ADR-0054).
 - A sender idle for 10 s leaves memory at a later send on any canvas, within about 20 s of its last send.
-- A dropped canvas keeps its cursor. On a canvas with no entry, `GET /chat` answers the highest `cursor` of any dropped canvas. The next message gets a higher `seq`.
+- A dropped canvas keeps its cursor. On a canvas with no entry, `GET /chat` answers the highest `cursor` of any dropped canvas. The next message gets a higher `seq`. The OpenAPI spec states this floor (ADR-0132).
 - Chat never enters the canvas document, the history, the event stream, or a log line.
 
 ## Voice
