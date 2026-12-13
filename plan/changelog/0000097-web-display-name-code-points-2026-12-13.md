@@ -2,7 +2,7 @@
 
 **Feature:** Web display name code points
 **Version:** 0.24.52 (canvas-web 0.24.30)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#99](https://github.com/martinmayer-tech/event-storming/pull/99). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

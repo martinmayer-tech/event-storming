@@ -51,7 +51,7 @@ export interface PresenceRegistry {
 }
 
 /**
- * The display name of a person: the verified `preferred_username`, cut to 64 characters.
+ * The display name of a person: the verified `preferred_username`, cut to 64 code points.
  * With no such claim, or a claim that holds `@`, "Person " plus the first 8 characters of the subject. Never an email.
  */
 export function personName(subject: string, username: string | undefined): string {

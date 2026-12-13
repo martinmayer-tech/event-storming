@@ -1,6 +1,7 @@
 import { createLocalJWKSet, decodeJwt } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createTokenVerifier, InvalidTokenError, MAX_TOKEN_LENGTH } from "../src/auth";
+import { personName } from "../src/presence";
 import { createTestKeys, TEST_AUDIENCE, TEST_ISSUER, type TestKeys } from "./tokens";
 
 describe("req-002-token-check: token verifier", () => {
@@ -110,5 +111,17 @@ describe("req-002-token-check: token verifier", () => {
     const token = await keys.signForged(alice);
     const error = await keys.verifier.verify(token).catch((e: unknown) => e);
     expect(String((error as Error).message)).not.toContain(token);
+  });
+});
+
+describe("0000098 REQ-001 long username kept (ADR-0114)", () => {
+  it("AC-1: keeps a username over 255 UTF-16 units and names the person with 64 code points", async () => {
+    const keys = await createTestKeys();
+    const emoji = "\u{1F600}";
+    for (const username of ["a".repeat(256), emoji.repeat(128)]) {
+      const verified = await keys.verifier.verify(await keys.sign({ sub: "long-sub", username }));
+      expect(verified.username).toBe(username);
+      expect(personName(verified.subject, verified.username)).toBe(Array.from(username).slice(0, 64).join(""));
+    }
   });
 });

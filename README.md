@@ -162,7 +162,7 @@ The canvas page shows who works on the canvas and what changed (ADR-0023).
 
 - **People on this canvas:** the list names each person and agent on the canvas. Persons come first, then agents. An "Agent" badge marks each agent.
 - A person is present while a page holds the canvas open. An agent is present while it holds a connection or an event stream, and for 60 s after each REST call.
-- A person's name is the verified `preferred_username` from the sign-in token, cut to 64 characters. An agent's name is its token name. No name ever shows an email.
+- A person's name is the verified `preferred_username` from the sign-in token, cut to 64 code points. An agent's name is its token name. No name ever shows an email.
 - **History:** select "History" to open the panel. Each row names the actor, the action, an excerpt of the sticky text, and the age, such as "2 min ago". New changes arrive at the top while the panel is open. "Load older" reads the next 50 entries.
 - The server records each add, edit, move, and delete of a sticky, from every writer. A move or a kind change counts as an edit. Edits by one actor to one sticky within 5 s merge into one entry.
 - PostgreSQL keeps the newest 10,000 entries of each canvas. The presence list lives in server memory and resets on restart.

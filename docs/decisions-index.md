@@ -119,6 +119,7 @@
 | [ADR-0111](adr/0111-mcp-doc-tool-count.md) | MCP doc tool count | accepted |
 | [ADR-0112](adr/0112-export-sticky-cap.md) | Export sticky cap | accepted |
 | [ADR-0113](adr/0113-web-display-name-code-points.md) | Web display name code points | accepted |
+| [ADR-0114](adr/0114-long-username-kept.md) | Long username kept | accepted |
 
 ## Status key
 
