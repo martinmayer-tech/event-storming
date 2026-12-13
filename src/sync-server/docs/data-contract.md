@@ -2,7 +2,7 @@
 title: "Data Contract: Sync Server"
 summary: "Defines the PostgreSQL tables the sync server owns, among them the access, agent token, history, and tutorial progress tables. Also covers the in-memory chat store, the voice roster, and the canvas document schema with its phase and notes."
 status: "active"
-version: "0.8.0"
+version: "0.8.1"
 ---
 # Data Contract - Sync Server
 
@@ -63,7 +63,7 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 |--------|------|----------|---------|------------|
 | canvas_id | `text` | no | none | Part of the primary key. References `canvases (canvas_id)` with `on delete cascade` |
 | subject | `text` | no | none | Part of the primary key. The `sub` claim. |
-| email | `text` | yes | none | At most 254 characters. The verified email in lower case, or null when the token carried none. |
+| email | `text` | yes | none | At most 254 code points (ADR-0124). The verified email in lower case, or null when the token carried none. |
 | role | `text` | no | none | Check `role in ('owner', 'editor', 'viewer')` |
 | added_at | `timestamptz` | no | `now()` | Time the member joined |
 
@@ -78,7 +78,7 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | canvas_id | `text` | no | none | Part of the primary key. References `canvases (canvas_id)` with `on delete cascade` |
-| email | `text` | no | none | Part of the primary key. At most 254 characters. Check `email = lower(email)` |
+| email | `text` | no | none | Part of the primary key. At most 254 code points (ADR-0124). Check `email = lower(email)` |
 | role | `text` | no | none | Check `role in ('editor', 'viewer')` |
 | invited_by | `text` | no | none | The `sub` claim of the owner who sent the invite |
 | invited_at | `timestamptz` | no | `now()` | Set again when the owner repeats an invite |

@@ -2,7 +2,7 @@
 title: "Interface Contract: Canvas Web"
 summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
-version: "0.24.31"
+version: "0.24.32"
 ---
 # Interface Contract - Canvas Web
 
@@ -403,7 +403,7 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `ProviderConfig.onClose` | `src/session.ts` | Optional. The provider calls it on each socket or document close with `{ event: { code, reason } }`. The session reads `invalid-update` from it. |
 | `createLocalStore(subject, canvasId, options?)` | `src/localStore.ts` | Returns a `LocalStore` (`databaseName`, `load(doc)`, `create(doc)`, `close()`, `clear()`), or null without IndexedDB. `load` and `create` resolve a `LocalCopy` (`lastRole`, `setRole(role)`, `close()`), or null when no copy exists or the store fails. |
 | `clearLocalCopies(fallback?, options?)` | `src/localStore.ts` | Deletes every database whose name starts with `es-canvas:`. Without `indexedDB.databases()` it deletes the names in `fallback` and logs a warning. |
-| `databaseName(subject, canvasId)`, `subjectFromToken(token)` | `src/localStore.ts` | `es-canvas:{encodeURIComponent(subject)}:{canvasId}`, and the `sub` claim of a token, decoded as UTF-8 (ADR-0120), or null when the claim is missing or outside 1 to 255 characters |
+| `databaseName(subject, canvasId)`, `subjectFromToken(token)` | `src/localStore.ts` | `es-canvas:{encodeURIComponent(subject)}:{canvasId}`, and the `sub` claim of a token, decoded as UTF-8 (ADR-0120), or null when the claim is missing or outside 1 to 255 code points (ADR-0124) |
 | `DATABASE_PREFIX`, `LOAD_TIMEOUT_MS`, `LastKnownRole` | `src/localStore.ts` | `"es-canvas:"`, 3,000 ms, and `"owner"`, `"editor"`, or `"viewer"` |
 | `accessFromScope(scope)`, `accessFromFailure(reason)` | `src/session.ts` | Turn the provider's answer into a `CanvasAccess` value |
 | `ConnectionStatus` | `src/session.ts` | `"connected"`, `"reconnecting"`, or `"offline"`. See "Link states". |
