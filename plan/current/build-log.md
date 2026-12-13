@@ -81,3 +81,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-13T13:32:59Z)
 - Rework: REQ-001 (U1): the test helpers passed the right item id where Yjs takes the item, and the typecheck refused them (2026-12-13T13:32:59Z)
 - Tests run: REQ-001: src/board-model/test/schema.test.ts, src/sync-server/test/update-check.test.ts (2026-12-13T13:32:59Z)
+- RED: U2 (2026-12-13T13:33:08Z)
+- GREEN: U2 (2026-12-13T13:34:23Z)
+- Done: U2 (content, inline, none, 2026-12-13T13:34:23Z)
+- Tests run: REQ-001: repo/, test/docs.test.ts, test/config-manifest.test.ts (2026-12-13T13:34:23Z) (2026-12-13T13:34:23Z)

@@ -36,14 +36,14 @@ flowchart LR
 | `canvas-web` | Keycloak | network | PKCE sign-in, sign-out, and retried renewal through `oidc-client-ts` (ADR-0062, ADR-0073, ADR-0092, ADR-0113) |
 | `sync-server` | Keycloak | network | Fetches token-checking keys (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page as client `e2e-cli` |
-| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` (ADR-0127) and reads `CANVAS_ROOT`. REST routes (ADR-0077) call body parsers (ADR-0107), sticky operations, JSON functions (ADR-0104, ADR-0112), `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls checks (ADR-0035, ADR-0122). |
+| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` (ADR-0127, ADR-0129) and reads `CANVAS_ROOT`. REST routes (ADR-0077) call body parsers (ADR-0107), sticky operations, JSON functions (ADR-0104, ADR-0112), `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls checks (ADR-0035, ADR-0122). |
 | `e2e` | Compose files | file | Reads `docker-compose.yml` and `deploy/coturn/` (ADR-0046, ADR-0057) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085, ADR-0099, ADR-0100, ADR-0115) |
 | `e2e` | `sync-server` | network | Seed, latency, and restart tests open Hocuspocus providers (ADR-0103). Playwright polls `/health` (ADR-0128). |
 | `e2e` | `canvas-web` | process | Playwright drives the built page. In CI it starts the base-commit page on port 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts `createSyncServer` (ADR-0121). `sync-server/testing` signs tokens. |
-| `e2e` | `sync-server` | package, dev only | Latency tests start servers, signing tokens |
+| `e2e` | `sync-server` | package, dev only | Latency tests start servers and sign tokens |
 | `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017, ADR-0120, ADR-0124). localStorage: tutorial progress (ADR-0038, ADR-0050) |
 | Agent | `sync-server` | network | Calls REST, opens event streams, or joins Yjs with agent tokens (ADR-0021, ADR-0086, ADR-0102) |
 | `agent-mcp` | `board-model` | import | Schemas (ADR-0106, ADR-0126) read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and length limits (ADR-0079, ADR-0097, ADR-0123). The change feed reads `Sticky` and `StickyPatch` |
@@ -53,7 +53,7 @@ flowchart LR
 | MCP host | `agent-mcp` | process | Starts `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048) |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio as an MCP client |
 
-Nothing depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph is acyclic. Dev-only edges and doc reads (ADR-0075, ADR-0116 to ADR-0119, ADR-0125) never ship.
+Nothing depends on `canvas-web` or `e2e`. The graph is acyclic. Dev-only edges and doc reads (ADR-0075, ADR-0116 to ADR-0119, ADR-0125) never ship.
 
 ## External packages
 

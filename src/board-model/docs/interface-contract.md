@@ -2,7 +2,7 @@
 title: "Interface Contract: Board Model"
 summary: "The exports of the board model package."
 status: "active"
-version: "0.16.8"
+version: "0.16.9"
 ---
 # Interface Contract - Board Model
 
@@ -103,6 +103,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 - A sticky field whose Yjs item holds more than one value fails with `field {name} holds more than one value` (ADR-0127).
 - A stickies entry whose item holds more than one value fails with `sticky entry holds more than one value`.
 - A `canvas` key whose item holds more than one value fails with `canvas key {name} holds more than one value`.
+- A sticky map whose list part holds a live item fails with `sticky holds list content` (ADR-0129).
 - `checkChangedStickies` reads only the keys it gets, so old stored data that breaks a rule still loads.
 - The check accepts any finite `x` and `y`, so a canvas that already holds a far sticky keeps syncing (ADR-0080).
 - A sticky map needs every field in its first update. A writer that adds one field per transaction fails. `addSticky` writes the whole map in one transaction.
