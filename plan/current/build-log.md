@@ -68,9 +68,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T02:16:29Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T02:22:03Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `334` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -85,3 +85,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-001 (U1): the docs check refused the change word new in the guide (2026-12-13T02:17:31Z)
 - GREEN: U2 (2026-12-13T02:17:37Z)
 - Done: U2 (content, inline, none, 2026-12-13T02:17:37Z)
+- Tests run: full suite: 1203 passed, 0 failed (2026-12-13T02:22:03Z)
+- Complete: P2 (2026-12-13T02:22:03Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T02:22:03Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
