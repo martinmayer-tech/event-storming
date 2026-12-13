@@ -172,7 +172,7 @@ The unit cases are the 14 token verifier cases, the 19 memory store cases, `isVa
 | REQ-001 AC-1 (0000093) | integration | `test/tutorial-progress-api.test.ts`: a step id of 64 emoji and an event name of 32 emoji save. One more emoji in either gets `invalid-body` (ADR-0109). |
 | REQ-001 AC-1 (0000094) | unit, integration | `test/access.test.ts`: on both stores, a re-invite lists the email after a later invite, with its new role (ADR-0110). |
 | REQ-001 AC-1 (0000098) | unit | `test/auth.test.ts`: a username of 256 letters or 128 emoji stays whole, and the person name keeps its first 64 code points (ADR-0114). |
-| REQ-001 AC-1 (0000099) | integration | `test/main.test.ts`: with no `DATABASE_URL` and a bad `TURN_URLS`, the server exits 1 with `storage-unavailable` and no TURN line (ADR-0115). |
+| REQ-001 AC-1 (0000099) | integration | `test/main.test.ts`: with no `DATABASE_URL` and a bad `TURN_URLS`, the server exits 1 with `storage-unavailable` and no `turn-config-invalid` line (ADR-0115). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

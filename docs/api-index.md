@@ -34,7 +34,7 @@
 
 The browser handles JSON files (ADR-0012). The server listens on `127.0.0.1:1234`. Yjs messages over 16 MiB close the socket.
 
-Every route but `/health` needs a token. The server refuses origins outside `ALLOWED_ORIGINS` (ADR-0015, ADR-0115). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) and [`agent-mcp.md`](agent-mcp.md) explain agent use.
+Every route but `/health` needs a token. The server refuses origins outside `ALLOWED_ORIGINS` (ADR-0015). "Any token" means an OIDC access token (ADR-0013) or an agent token (ADR-0019). [`agent-api.md`](agent-api.md) and [`agent-mcp.md`](agent-mcp.md) explain agent use.
 
 ## Versioning Strategy
 
