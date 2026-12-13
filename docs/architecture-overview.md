@@ -86,11 +86,11 @@ flowchart LR
 
 | Data Store | Owner | Consumers |
 |------------|-------|-----------|
-| Canvas documents, in PostgreSQL tables `canvas_documents` and `schema_migrations` | `sync-server` | `canvas-web` through Yjs |
+| Canvas documents, PostgreSQL tables `canvas_documents` and `schema_migrations` | `sync-server` | `canvas-web` through Yjs |
 | Canvas access, tables `canvases`, `canvas_members`, and `canvas_invites` (ADR-0099, ADR-0110) | `sync-server` | `canvas-web` through sharing routes |
 | Agent tokens, in table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
 | Canvas history, in table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
-| Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
+| Presence, in memory (ADR-0114) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Chat, in memory (ADR-0035, ADR-0054, ADR-0098) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
 | User accounts | Keycloak | `sync-server` through token claims |

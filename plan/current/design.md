@@ -36,6 +36,7 @@
 ## Component Paths
 - src/sync-server/
 - docs/
+- README.md
 
 ## Scope
 - In: the verifier username rule, a test, and the docs that name the unit

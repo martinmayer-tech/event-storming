@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.18.15"
+version: "0.18.21"
 ---
 # Test Coverage - Sync Server
 
@@ -11,7 +11,7 @@ version: "0.18.15"
 
 | File | Tests | Needs |
 |------|-------|-------|
-| `src/sync-server/test/auth.test.ts` | 13 | Nothing |
+| `src/sync-server/test/auth.test.ts` | 14 | Nothing |
 | `src/sync-server/test/access.test.ts` | 40 | 19 run on the memory store. 21 run on PostgreSQL. |
 | `src/sync-server/test/sync-server.test.ts` | 23 | Nothing |
 | `src/sync-server/test/main.test.ts` | 7 | Nothing. It starts `src/main.ts` as a process. |
@@ -42,7 +42,7 @@ version: "0.18.15"
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
-| Total | 374 | 71 need PostgreSQL |
+| Total | 375 | 71 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -54,7 +54,7 @@ version: "0.18.15"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 100 |
+| Unit | 101 |
 | Integration | 274 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
@@ -171,6 +171,7 @@ The unit cases are the 13 token verifier cases, the 19 memory store cases, `isVa
 | REQ-001 AC-1 (0000092) | integration | `test/tutorial-progress-api.test.ts`: a `start.stickies` item that is not an object gets `invalid-body` and stores nothing. A list of objects saves (ADR-0108). |
 | REQ-001 AC-1 (0000093) | integration | `test/tutorial-progress-api.test.ts`: a step id of 64 emoji and an event name of 32 emoji save. One more emoji in either gets `invalid-body` (ADR-0109). |
 | REQ-001 AC-1 (0000094) | unit, integration | `test/access.test.ts`: on both stores, a re-invite lists the email after a later invite, with its new role (ADR-0110). |
+| REQ-001 AC-1 (0000098) | unit | `test/auth.test.ts`: a username of 256 letters or 128 emoji stays whole, and the person name keeps its first 64 code points (ADR-0114). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

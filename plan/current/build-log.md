@@ -80,3 +80,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-13T01:16:07Z)
 - Done: U1 (code, inline, none, 2026-12-13T01:16:07Z)
 - Tests run: REQ-001: src/sync-server/test/auth.test.ts (2026-12-13T01:16:07Z)
+- RED: U2 (2026-12-13T01:16:08Z)
+- Deviation: README.md states the name cut, so the design adds it to its component paths (2026-12-13T01:16:51Z)

@@ -25,7 +25,7 @@
 | GET | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Reads the phase (ADR-0024) | any token, any role |
 | PUT | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Sets phase | any token, editor |
 | WebSocket | `/api/v1/canvases/{canvasId}/events` | `sync-server` | Streams sticky changes (ADR-0102) | any token, any role |
-| GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists present people | any token, any role |
+| GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists present people (ADR-0114) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads history pages (ADR-0028, ADR-0052, ADR-0081, ADR-0088, ADR-0105) | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035, ADR-0098) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054) | any token, any role |
@@ -38,7 +38,7 @@ Every route but `/health` needs a token. The server refuses web origins outside 
 
 ## Versioning Strategy
 
-REST routes carry the `/api/v1` prefix. A breaking change moves to `/api/v2`. The WebSocket follows the pinned Hocuspocus protocol.
+REST routes carry prefix `/api/v1`. A breaking change moves to `/api/v2`. The WebSocket follows the pinned Hocuspocus protocol.
 
 ## Full Specifications
 
