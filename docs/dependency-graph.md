@@ -42,7 +42,7 @@ flowchart LR
 | `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085, ADR-0099, ADR-0100, ADR-0115) |
 | `e2e` | `sync-server` | network | Seed, latency, and restart tests open Hocuspocus providers (ADR-0103) |
 | `e2e` | `canvas-web` | process | Playwright drives the built page. In CI it starts the base-commit page on port 5181 (ADR-0027, ADR-0033). |
-| `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts `createSyncServer` (ADR-0121), signing tokens through `sync-server/testing` |
+| `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts `createSyncServer` (ADR-0121). `sync-server/testing` signs its tokens. |
 | `e2e` | `sync-server` | package, dev only | Latency tests start servers and sign tokens |
 | `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017, ADR-0120). localStorage: tutorial progress (ADR-0038, ADR-0050) |
 | Agent | `sync-server` | network | Calls REST, opens event streams, or joins Yjs with agent tokens (ADR-0021, ADR-0086, ADR-0102) |

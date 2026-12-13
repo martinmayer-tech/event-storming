@@ -60,7 +60,7 @@ flowchart LR
 ## Phases and notes
 
 - A `canvas` Yjs root holds the phase: Big Picture, Process Modelling, or Software Design (ADR-0024).
-- The phase guides only palette and legend, never refusing writes.
+- The phase guides palette and legend but never refuses writes.
 - Each sticky holds an optional technology note of up to 500 characters.
 
 ## View and Rendering
