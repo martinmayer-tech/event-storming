@@ -137,7 +137,7 @@
 | [ADR-0129](adr/0129-yjs-sticky-list-content.md) | Yjs sticky list content | accepted |
 | [ADR-0130](adr/0130-agent-name-email-refused.md) | Agent name email refused | accepted |
 | [ADR-0131](adr/0131-mcp-url-query-fragment.md) | MCP URL query fragment | accepted |
-| [ADR-0132](adr/0132-chat-seq-floor-spec.md) | Chat seq floor spec | proposed |
+| [ADR-0132](adr/0132-chat-seq-floor-spec.md) | Chat seq floor spec | accepted |
 
 ## Status key
 

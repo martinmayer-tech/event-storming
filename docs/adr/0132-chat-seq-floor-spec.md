@@ -1,7 +1,7 @@
 ---
 title: "ADR 0132: Chat seq floor spec"
 summary: "The OpenAPI chat schemas state the ADR-0054 sequence floor."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.27"
 ---
