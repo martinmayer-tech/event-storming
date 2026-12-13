@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.16.8"
+version: "0.16.11"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -19,12 +19,12 @@ version: "0.16.8"
 | `src/agent-mcp/test/changes-tool.test.ts` | 3 | A sync server and a Yjs client |
 | `src/agent-mcp/test/activity-tools.test.ts` | 10 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/phase-tools.test.ts` | 4 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
-| `src/agent-mcp/test/chat-tools.test.ts` | 13 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
+| `src/agent-mcp/test/chat-tools.test.ts` | 17 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
 | `src/agent-mcp/test/docs.test.ts` | 8 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 11 | Nothing. A fake `fetch` answers the token endpoint. |
-| Total | 122 | 96 unit, 26 integration |
+| Total | 126 | 100 unit, 26 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -51,6 +51,8 @@ The same files cover 0000058 (ADR-0074). A 400 or 401 answer reads `refused`, wh
 `chat-tools.test.ts` covers REQ-004 of 0000024. `send_chat` posts the body, and `read_chat` reads near a point after a cursor. Bad input stays local. A rate refusal reads `429 rate-limited`. The descriptions carry the untrusted-data note.
 
 The same file covers 0000063 (ADR-0079). `send_chat` sends 300 emoji. It also sends 500 letters with spaces around them. It refuses 501 emoji with no request.
+
+The same file covers 0000107 (ADR-0123). `send_chat` sends 665 code points, which count as 499 once each CRLF turns into a line feed. It refuses whitespace-only text, U+0001, and NEL with no request.
 
 The same file covers 0000074 (ADR-0090). `read_chat` takes its returned cursor as a number and reads only newer messages. It refuses -1, 1.5, and a 16-digit number with no request.
 

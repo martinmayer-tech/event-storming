@@ -169,6 +169,27 @@ describe("0000024 REQ-004 chat tools over the stub API (ADR-0035)", () => {
     expect(chatRequests().length).toBe(before);
   });
 
+  it("0000107 REQ-001 AC-1: send_chat counts a CRLF once, as the server does (ADR-0123)", async () => {
+    const call = await link();
+    const text = `${"ab\r\n".repeat(166)}z`;
+    expect(Array.from(text).length).toBe(665);
+    const sent = await call("send_chat", { text, x: 0, y: 0 });
+    expect(sent.isError).toBeFalsy();
+    expect(chatRequests().at(-1)).toMatchObject({ method: "POST", body: { text } });
+  });
+
+  it.each([["   \n "], ["bad\u0001text"], ["bad\u0085text"]])(
+    "0000107 REQ-001 AC-2: send_chat refuses %j with no HTTP request (ADR-0123)",
+    async (text) => {
+      const call = await link();
+      const before = chatRequests().length;
+      const result = await call("send_chat", { text, x: 0, y: 0 });
+      expect(result.isError).toBe(true);
+      expect(resultText(result)).toMatch(/Input validation error/);
+      expect(chatRequests().length).toBe(before);
+    },
+  );
+
   it.each([
     ["send_chat", { text: "", x: 0, y: 0 }],
     ["send_chat", { text: "a".repeat(501), x: 0, y: 0 }],

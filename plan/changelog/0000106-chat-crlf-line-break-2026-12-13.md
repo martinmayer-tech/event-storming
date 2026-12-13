@@ -2,7 +2,7 @@
 
 **Feature:** Chat CRLF line break
 **Version:** 0.24.61 (board-model 0.16.7)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#108](https://github.com/martinmayer-tech/event-storming/pull/108). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
