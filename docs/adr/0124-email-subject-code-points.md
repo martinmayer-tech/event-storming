@@ -1,7 +1,7 @@
 ---
 title: "ADR 0124: Email and subject code points"
 summary: "Email and subject limits count code points in the server and the browser, as the spec and the database do."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.24"
 ---
