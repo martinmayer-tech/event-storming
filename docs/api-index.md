@@ -38,7 +38,7 @@ Every route but `/health` needs a token. The server refuses web origins outside 
 
 ## Versioning Strategy
 
-REST routes carry prefix `/api/v1`. A breaking change moves to `/api/v2`. The WebSocket follows the pinned Hocuspocus protocol.
+REST routes start with `/api/v1`. A breaking change moves to `/api/v2`. The WebSocket follows the pinned Hocuspocus protocol.
 
 ## Full Specifications
 
