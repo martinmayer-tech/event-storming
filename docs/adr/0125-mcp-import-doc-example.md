@@ -1,7 +1,7 @@
 ---
 title: "ADR 0125: MCP import doc example"
 summary: "The MCP guide import example holds a full canvas file, and the MCP doc guard parses it."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.12"
 ---
