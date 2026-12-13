@@ -93,6 +93,21 @@ const STICKY_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Names the first key whose Yjs item holds more than one value. `Y.Map.get` reads only the last
+ * value of an item, so a forged update could hide data behind a short one (ADR-0127).
+ * `Y.Map.set` always writes one value per item.
+ */
+function multiValueKey<T>(map: Y.Map<T>, keys: Iterable<string> = map.keys()): string | null {
+  for (const key of keys) {
+    const item = map._map.get(key);
+    if (item !== undefined && !item.deleted && item.length !== 1) {
+      return key;
+    }
+  }
+  return null;
+}
+
+/**
  * Checks one sticky value against its key. A sticky with no kind passes
  * and reads as domain-event (ADR-0007). A field outside ADR-0003 fails,
  * so no writer can store unbounded extra data (security finding S-005).
@@ -111,6 +126,10 @@ export function checkStickyValue(key: string, value: unknown): string | null {
     if (!STICKY_FIELDS.has(field)) {
       return `field ${field.slice(0, 64)} is not part of a sticky`;
     }
+  }
+  const multiField = multiValueKey(value);
+  if (multiField !== null) {
+    return `field ${multiField} holds more than one value`;
   }
   if (value.has("kind") && !isStickyKind(value.get("kind"))) {
     return "kind is not one of STICKY_KINDS";
@@ -163,6 +182,10 @@ export function checkCanvasRoot(doc: Y.Doc): string | null {
       return `canvas key ${key.slice(0, 64)} is not allowed`;
     }
   }
+  const multiKey = multiValueKey(canvas);
+  if (multiKey !== null) {
+    return `canvas key ${multiKey} holds more than one value`;
+  }
   if (canvas.has("phase") && !isPhase(canvas.get("phase"))) {
     return "phase is not one of PHASES";
   }
@@ -194,6 +217,9 @@ export function checkChangedStickies(
   for (const key of changedKeys) {
     if (!stickies.has(key)) {
       continue;
+    }
+    if (multiValueKey(stickies, [key]) !== null) {
+      return "sticky entry holds more than one value";
     }
     const reason = checkStickyValue(key, stickies.get(key));
     if (reason !== null) {

@@ -347,3 +347,45 @@ describe("0000091 REQ-001 sticky lone surrogate (ADR-0107)", () => {
     expect(parseStickyPatch({ text: "\u{1F600}" })).toEqual({ text: "\u{1F600}" });
   });
 });
+
+/** Writes one item that holds several values, as only a forged update can (ADR-0127). */
+function forgeItem(map: Y.Map<unknown>, key: string, content: Y.ContentAny | Y.ContentString): void {
+  const doc = map.doc;
+  if (doc === null) throw new Error("the map has no document");
+  doc.transact((tr) => {
+    const left = map._map.get(key) ?? null;
+    const id = Y.createID(doc.clientID, Y.getState(doc.store, doc.clientID));
+    new Y.Item(id, left, left?.lastId ?? null, null, null, map, key, content).integrate(tr, 0);
+  });
+}
+
+describe("0000111 REQ-001 multi-value map items (ADR-0127)", () => {
+  const big = "X".repeat(100_000);
+
+  it("AC-1: refuses a sticky field whose item holds several values", () => {
+    const any = stickyMap();
+    forgeItem(any, "text", new Y.ContentAny([big, "ok"]));
+    expect(any.get("text")).toBe("ok");
+    expect(checkStickyValue(ID_A, any)).toBe("field text holds more than one value");
+
+    const chars = stickyMap();
+    forgeItem(chars, "note", new Y.ContentString(`${big}k`));
+    expect(checkStickyValue(ID_A, chars)).toBe("field note holds more than one value");
+  });
+
+  it("AC-1: refuses a stickies entry or canvas key whose item holds several values", () => {
+    const doc = new Y.Doc();
+    forgeItem(doc.getMap("stickies"), ID_B, new Y.ContentAny([big, "ok"]));
+    expect(checkChangedStickies(doc, [ID_B])).toBe("sticky entry holds more than one value");
+
+    const phased = new Y.Doc();
+    forgeItem(phased.getMap("canvas"), "phase", new Y.ContentAny([big, "software-design"]));
+    expect(checkChangedStickies(phased, [], ["canvas"])).toBe("canvas key phase holds more than one value");
+  });
+
+  it("AC-1: a value written through Y.Map.set still passes", () => {
+    const map = stickyMap();
+    map.set("text", "Pay order");
+    expect(checkStickyValue(ID_A, map)).toBeNull();
+  });
+});

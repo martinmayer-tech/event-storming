@@ -118,7 +118,9 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 104 | 0000107-mcp-send-chat-check | MCP send chat check | MCP `send_chat` checks text with the shared chat check, so CRLF counts once and bad text sends no request. | shipped | [#109](https://github.com/martinmayer-tech/event-storming/pull/109) |
 | 105 | 0000108-email-subject-code-points | Email and subject code points | Email and subject limits count code points, as the spec and database do. | shipped | [#110](https://github.com/martinmayer-tech/event-storming/pull/110) |
 | 106 | 0000109-mcp-import-doc-example | MCP import doc example | The MCP guide shows an `import_canvas` example that imports. | shipped | [#111](https://github.com/martinmayer-tech/event-storming/pull/111) |
-| 107 | 0000110-mcp-read-chat-pair-check | MCP read chat pair check | MCP `read_chat` refuses `x` without `y` with the standard -32602 text. | active | - |
+| 107 | 0000110-mcp-read-chat-pair-check | MCP read chat pair check | MCP `read_chat` refuses `x` without `y` with the standard -32602 text. | shipped | [#112](https://github.com/martinmayer-tech/event-storming/pull/112) |
+| 108 | 0000111-yjs-single-value-fields | Yjs single-value fields | The update check refuses a map field that holds more than one value, so no update hides data. | active | - |
+| 109 | 0000112-health-other-methods | Health other methods | `/health` answers another method with 404 `not-found`, as the spec states. | planned | - |
 
 ## Change log
 
@@ -408,3 +410,6 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T12:14:53Z: 0000109-mcp-import-doc-example set to active (first planned row).
 - 2026-12-13T12:31:01Z: 0000109-mcp-import-doc-example set to shipped (PR 111 squashed into main).
 - 2026-12-13T12:31:08Z: 0000110-mcp-read-chat-pair-check set to active (first planned row).
+- 2026-12-13T12:47:20Z: 0000110-mcp-read-chat-pair-check set to shipped (PR 112 squashed into main).
+- 2026-12-13T12:50:04Z: hunt pass 13 added 0000111-yjs-single-value-fields and 0000112-health-other-methods (probes ycheck.mts and status.mts).
+- 2026-12-13T12:50:04Z: 0000111-yjs-single-value-fields set to active (first planned row).

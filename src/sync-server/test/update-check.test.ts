@@ -416,6 +416,42 @@ describe("req-004 update check hooks (U3)", () => {
     expect(check.loadedCanvases()).toEqual([]);
   });
 
+  it("0000111 REQ-001 AC-1: an item that hides several values is refused over REST and Yjs (ADR-0127)", async () => {
+    const check = createUpdateCheck({ log: (event) => logEvents.push(event) });
+    const live = new Y.Doc();
+    const id = addSticky(live, { text: "ok", x: 0, y: 0 }).id;
+    setPhase(live, "big-picture");
+    await check.afterLoadDocument({ documentName: "hidden", document: live });
+    const before = Y.encodeStateAsUpdate(live);
+    /** Writes one multi-value item into a copy of the live canvas, as a forged update does. */
+    const forge = (pick: (doc: Y.Doc) => Y.Map<unknown>, key: string, content: Y.ContentAny | Y.ContentString) => {
+      const writer = new Y.Doc();
+      Y.applyUpdate(writer, before);
+      const map = pick(writer);
+      return captureUpdate(writer, () =>
+        writer.transact((tr) => {
+          const left = map._map.get(key) ?? null;
+          const itemId = Y.createID(writer.clientID, Y.getState(writer.store, writer.clientID));
+          new Y.Item(itemId, left, left?.lastId ?? null, null, null, map, key, content).integrate(tr, 0);
+        }),
+      );
+    };
+    const big = "X".repeat(100_000);
+    const sticky = (doc: Y.Doc) => stickiesOf(doc).get(id) as Y.Map<unknown>;
+    const text = forge(sticky, "text", new Y.ContentAny([big, "ok"]));
+    const chars = forge(sticky, "text", new Y.ContentString(`${big}k`));
+    const phase = forge((doc) => doc.getMap(CANVAS_ROOT), "phase", new Y.ContentAny([big, "software-design"]));
+
+    expect(check.checkUpdate("hidden", text)).toBe("field text holds more than one value");
+    expect(check.checkUpdate("hidden", chars)).toBe("field text holds more than one value");
+    expect(check.checkUpdate("hidden", phase)).toBe("canvas key phase holds more than one value");
+    await expect(
+      check.beforeSync({ type: 2, payload: text, documentName: "hidden", document: live, connection }),
+    ).rejects.toEqual({ reason: INVALID_UPDATE_REASON });
+    expect(Y.encodeStateAsUpdate(live)).toEqual(before);
+    expect(phaseOf(live)).toBe("big-picture");
+  });
+
   it("AC-3: the hook takes under 5 ms at p95 over 200 updates at 2,000 stickies", async () => {
     const check = createUpdateCheck({ log: (event) => logEvents.push(event) });
     const live = new Y.Doc();
