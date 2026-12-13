@@ -1,7 +1,7 @@
 ---
 title: "ADR 0121: Sync server port check"
 summary: "The sync server checks PORT at start-up and reports a listen failure as one JSON line."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.23"
 ---
