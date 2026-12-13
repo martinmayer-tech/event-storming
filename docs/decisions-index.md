@@ -8,8 +8,8 @@
 |-----|-------|--------|
 | [ADR-0001](adr/0001-roadmap-feature-split.md) | Roadmap feature split | accepted |
 | [ADR-0002](adr/0002-canvas-library-pixijs.md) | Canvas library PixiJS | accepted |
-| [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas document schema and ownership | accepted |
-| [ADR-0004](adr/0004-workspace-and-ci-topology.md) | Workspace layout and CI topology | accepted |
+| [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas schema and ownership | accepted |
+| [ADR-0004](adr/0004-workspace-and-ci-topology.md) | Workspace and CI layout | accepted |
 | [ADR-0005](adr/0005-pack-tests-path-check.md) | Pack suite on every PR | accepted |
 | [ADR-0006](adr/0006-eventstorming-legend.md) | EventStorming legend | accepted |
 | [ADR-0007](adr/0007-sticky-kind-field.md) | Sticky kind field | accepted |
@@ -20,9 +20,9 @@
 | [ADR-0012](adr/0012-canvas-json-format.md) | Canvas JSON and merge import | accepted |
 | [ADR-0013](adr/0013-oidc-sign-in-and-token-check.md) | OIDC sign-in and token check | accepted |
 | [ADR-0014](adr/0014-canvas-membership-and-roles.md) | Canvas membership and roles | accepted |
-| [ADR-0015](adr/0015-sharing-api-and-origin-allowlist.md) | Sharing API and origin allowlist | accepted |
+| [ADR-0015](adr/0015-sharing-api-and-origin-allowlist.md) | Sharing API, origin allowlist | accepted |
 | [ADR-0016](adr/0016-reconnect-and-token-renewal.md) | Reconnect and token renewal | accepted |
-| [ADR-0017](adr/0017-local-canvas-copy-in-indexeddb.md) | Local canvas copy in IndexedDB | accepted |
+| [ADR-0017](adr/0017-local-canvas-copy-in-indexeddb.md) | IndexedDB canvas copy | accepted |
 | [ADR-0018](adr/0018-latency-and-convergence-proofs.md) | Latency and convergence proofs | accepted |
 | [ADR-0019](adr/0019-agent-tokens.md) | Agent tokens | accepted |
 | [ADR-0020](adr/0020-server-side-update-validation.md) | Server-side update validation | accepted |
@@ -30,7 +30,7 @@
 | [ADR-0022](adr/0022-mcp-server-for-agents.md) | MCP server for agents | accepted |
 | [ADR-0023](adr/0023-presence-and-history.md) | Presence and history | accepted |
 | [ADR-0024](adr/0024-phases-and-technology-notes.md) | Phases and technology notes | accepted |
-| [ADR-0025](adr/0025-keyboard-access-and-kind-shapes.md) | Keyboard access and kind shapes | accepted |
+| [ADR-0025](adr/0025-keyboard-access-and-kind-shapes.md) | Keyboard access, kind shapes | accepted |
 | [ADR-0026](adr/0026-backlog-roadmap-order.md) | Backlog roadmap order | accepted |
 | [ADR-0027](adr/0027-same-runner-frame-time-gate.md) | Same-runner frame-time gate | accepted |
 | [ADR-0028](adr/0028-bounded-history-writes.md) | Bounded history writes | accepted |
@@ -43,7 +43,7 @@
 | [ADR-0035](adr/0035-proximity-text-chat.md) | Proximity text chat | accepted |
 | [ADR-0036](adr/0036-proximity-voice.md) | Proximity voice | accepted |
 | [ADR-0037](adr/0037-fourth-goal-tutorial-split.md) | Fourth goal tutorial split | accepted |
-| [ADR-0038](adr/0038-tutorial-engine.md) | Tutorial engine with local progress | accepted |
+| [ADR-0038](adr/0038-tutorial-engine.md) | Tutorial engine, local progress | accepted |
 | [ADR-0039](adr/0039-tutorial-session-steps.md) | Tutorial session steps | accepted |
 | [ADR-0040](adr/0040-tutorial-activity-signals.md) | Tutorial activity signals | accepted |
 | [ADR-0041](adr/0041-tutorial-proximity-steps.md) | Tutorial proximity steps | accepted |
@@ -138,6 +138,7 @@
 | [ADR-0130](adr/0130-agent-name-email-refused.md) | Agent name email refused | accepted |
 | [ADR-0131](adr/0131-mcp-url-query-fragment.md) | MCP URL query fragment | accepted |
 | [ADR-0132](adr/0132-chat-seq-floor-spec.md) | Chat seq floor spec | accepted |
+| [ADR-0133](adr/0133-mcp-feed-forbidden-ends-access.md) | MCP feed 403 ends access | proposed |
 
 ## Status key
 
