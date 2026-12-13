@@ -1031,7 +1031,7 @@ components:
           type: string
           description: A short machine-readable reason, such as `invalid-token` or `not-owner`.
     AgentTokenName:
-      description: 1 to 64 Unicode characters, with no control characters. At least one is visible. Whitespace, separators, format characters, combining marks, Hangul fillers, and the blank Braille pattern do not count (ADR-0086). A name with a lone surrogate returns 400 `invalid-body` (ADR-0100).
+      description: 1 to 64 Unicode characters, with no control characters. At least one is visible. Whitespace, separators, format characters, combining marks, Hangul fillers, and the blank Braille pattern do not count (ADR-0086). A name with a lone surrogate or an `@` returns 400 `invalid-body` (ADR-0100, ADR-0130).
       type: string
       minLength: 1
       maxLength: 64
@@ -1335,7 +1335,7 @@ components:
           type: string
           minLength: 1
         name:
-          description: The `preferred_username` of a person, or "Person " plus the first 8 characters of the subject when the username is absent or holds `@`. The token name of an agent. Never an email.
+          description: The `preferred_username` of a person, or "Person " plus the first 8 characters of the subject when the username is absent or holds `@`. The token name of an agent, or "Agent " plus the first 8 characters of the token id when that name holds `@` (ADR-0130). Never an email.
           type: string
           minLength: 1
           maxLength: 64

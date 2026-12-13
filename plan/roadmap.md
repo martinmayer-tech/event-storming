@@ -121,7 +121,10 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 107 | 0000110-mcp-read-chat-pair-check | MCP read chat pair check | MCP `read_chat` refuses `x` without `y` with the standard -32602 text. | shipped | [#112](https://github.com/martinmayer-tech/event-storming/pull/112) |
 | 108 | 0000111-yjs-single-value-fields | Yjs single-value fields | The update check refuses a map field that holds more than one value, so no update hides data. | shipped | [#113](https://github.com/martinmayer-tech/event-storming/pull/113) |
 | 109 | 0000112-health-other-methods | Health other methods | `/health` answers another method with 404 `not-found`, as the spec states. | shipped | [#114](https://github.com/martinmayer-tech/event-storming/pull/114) |
-| 110 | 0000113-yjs-sticky-list-content | Yjs sticky list content | The update check refuses list content inside a sticky map, so no update hides data there. | active | - |
+| 110 | 0000113-yjs-sticky-list-content | Yjs sticky list content | The update check refuses list content inside a sticky map, so no update hides data there. | shipped | [#115](https://github.com/martinmayer-tech/event-storming/pull/115) |
+| 111 | 0000114-agent-name-email-refused | Agent name email refused | Token issue refuses an agent name that holds an email address, so no answer shows one. | active | - |
+| 112 | 0000115-mcp-url-query-fragment | MCP URL query fragment | The MCP config refuses a base URL with a query or fragment, so no tool call breaks. | planned | - |
+| 113 | 0000116-chat-seq-floor-spec | Chat seq floor spec | The OpenAPI chat schemas state the sequence floor that ADR-0054 sets. | planned | - |
 
 ## Change log
 
@@ -419,3 +422,8 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T13:29:28Z: 0000112-health-other-methods set to shipped (PR 114 squashed into main).
 - 2026-12-13T13:29:29Z: hunt pass 14 added 0000113-yjs-sticky-list-content (probe ylist.mts).
 - 2026-12-13T13:29:56Z: 0000113-yjs-sticky-list-content set to active (first planned row).
+- 2026-12-13T13:46:17Z: 0000113-yjs-sticky-list-content set to shipped (PR 115 squashed into main).
+- 2026-12-13T13:53:33Z: hunt pass 15 added 0000114-agent-name-email-refused (probe agent-email-name.mts).
+- 2026-12-13T13:53:33Z: hunt pass 15 added 0000115-mcp-url-query-fragment (probes mcp-url-fragment.sh, mcp-url-query.mts).
+- 2026-12-13T13:53:33Z: hunt pass 15 added 0000116-chat-seq-floor-spec (probe chatfloor.mts).
+- 2026-12-13T13:53:36Z: 0000114-agent-name-email-refused set to active (first planned row).

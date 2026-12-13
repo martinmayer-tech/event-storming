@@ -277,6 +277,7 @@ describe("req-001-agent-tokens: owner routes and token checks (U4)", () => {
       ["a 65-character name", { name: "a".repeat(65), role: "editor" }],
       ["a control character", { name: "a\u0007b", role: "editor" }],
       ["a numeric name", { name: 7, role: "editor" }],
+      ["an email name (0000114, ADR-0130)", { name: "alice@example.com", role: "editor" }],
       ["the owner role", { name: "A", role: "owner" }],
       ["zero days", { name: "A", role: "editor", expiresInDays: 0 }],
       ["366 days", { name: "A", role: "editor", expiresInDays: 366 }],

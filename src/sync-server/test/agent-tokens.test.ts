@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPostgresAccessStore } from "../src/access";
+import { createCallerResolver } from "../src/api";
 import {
   AgentTokenError,
   createMemoryAgentTokenStore,
@@ -339,6 +340,39 @@ describe("U2 agent token store: memory", () => {
       now = next;
     },
     canvas: async () => {},
+  });
+
+  describe("0000114 REQ-001 agent names that hold an email (ADR-0130)", () => {
+    it("AC-1: issue refuses a name that holds @ and stores no token", async () => {
+      await expect(
+        store.issue({ canvasId: "mail", name: "alice@example.com", role: "editor", createdBy: OWNER }),
+      ).rejects.toThrow(AgentTokenError);
+      expect(await store.list("mail")).toEqual([]);
+    });
+
+    it("AC-2: the caller resolver hides a stored name that holds @", async () => {
+      const issued = await store.issue({ canvasId: "mail", name: "Summariser", role: "editor", createdBy: OWNER });
+      const stored: AgentTokenStore = {
+        ...store,
+        verify: async (secret) => {
+          const grant = await store.verify(secret);
+          return grant ? { ...grant, name: "alice@example.com" } : grant;
+        },
+      };
+      const resolve = createCallerResolver({
+        verifier: { verify: async () => Promise.reject(new Error("no person token")) },
+        agentTokens: stored,
+        log: () => {},
+      });
+      const caller = await resolve(issued.secret, "mail");
+      expect(caller).toMatchObject({ kind: "agent", name: `Agent ${issued.token.id.slice(0, 8)}` });
+      const plain = await createCallerResolver({
+        verifier: { verify: async () => Promise.reject(new Error("no person token")) },
+        agentTokens: store,
+        log: () => {},
+      })(issued.secret, "mail");
+      expect(plain).toMatchObject({ kind: "agent", name: "Summariser" });
+    });
   });
 });
 
