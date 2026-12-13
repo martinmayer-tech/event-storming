@@ -39,7 +39,7 @@ flowchart LR
 | `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. REST routes (ADR-0077) call body parsers (ADR-0107), sticky operations, JSON functions (ADR-0104, ADR-0112), `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls its checks (ADR-0035). |
 | `e2e` | Compose files | file | Reads `docker-compose.yml` and `deploy/coturn/` (ADR-0046, ADR-0057) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
-| `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085, ADR-0099, ADR-0100) |
+| `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085, ADR-0099, ADR-0100, ADR-0115) |
 | `e2e` | `sync-server` | network | Seed, latency, and restart tests open Hocuspocus providers (ADR-0103) |
 | `e2e` | `canvas-web` | process | Playwright drives the built page. In CI it starts the base-commit page on port 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts `createSyncServer` and signs tokens through `sync-server/testing` |
@@ -50,7 +50,7 @@ flowchart LR
 | `agent-mcp` | `sync-server` | network | With one token, calls sticky, phase, export, import, presence, history, and chat routes and opens event streams (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090, ADR-0094, ADR-0098) |
 | `agent-mcp` | `sync-server` | package, dev only | Tests take servers from `createSyncServer` and tokens from `createTestKeys` |
 | `agent-mcp` | Keycloak | network | Renews tokens with refresh tokens (ADR-0034, ADR-0074) |
-| MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048) |
+| MCP host | `agent-mcp` | process | Starts `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048) |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio as an MCP client |
 
 Nothing depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph is acyclic. Dev-only edges and doc reads (ADR-0075) never ship.

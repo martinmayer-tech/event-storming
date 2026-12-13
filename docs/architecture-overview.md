@@ -48,7 +48,7 @@ flowchart LR
 - canvas-web signs users in through OpenID Connect with PKCE (ADR-0013).
 - The sync server checks tokens and closes expired connections.
 - The first signed-in opener owns a canvas and invites editors and viewers by email (ADR-0014).
-- The sync server refuses web origins outside `ALLOWED_ORIGINS` (ADR-0015).
+- The sync server refuses origins outside `ALLOWED_ORIGINS` (ADR-0015, ADR-0115).
 - The owner issues agent tokens, each bound to one canvas and role (ADR-0019).
 
 ## Offline and reconnect

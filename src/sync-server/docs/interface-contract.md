@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.21"
+version: "0.18.22"
 ---
 # Interface Contract - Sync Server
 
@@ -41,7 +41,7 @@ version: "0.18.21"
 | `TURN_URLS` | `src/iceServers.ts` | Optional. At most 10 comma-separated `stun:`, `turn:`, or `turns:` URLs for the ICE route. |
 | `TURN_SECRET` | `src/iceServers.ts` | Optional. The coturn shared secret, at least 16 characters. It needs `TURN_URLS`. |
 
-`src/main.ts` checks its settings in this order and exits 1 on the first failure. Each failure writes one JSON line to stderr.
+`src/main.ts` checks its settings in this order and exits 1 on the first failure (ADR-0115). Each failure writes one JSON line to stderr.
 
 | Missing setting | Line on stderr |
 |-----------------|----------------|
