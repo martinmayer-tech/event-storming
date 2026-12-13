@@ -67,6 +67,14 @@ export interface CallerResolverOptions {
   log: Logger;
 }
 
+/**
+ * The display name of an agent: its token name, or "Agent " plus the first 8 characters of the
+ * token id when a stored name holds `@`. Never an email (ADR-0130).
+ */
+export function agentName(tokenId: string, name: string): string {
+  return name.includes("@") ? `Agent ${tokenId.slice(0, 8)}` : name;
+}
+
 /** The subject of an agent token in access versions and connection logs. */
 export function agentSubject(tokenId: string): string {
   return `agent:${tokenId}`;
@@ -88,7 +96,7 @@ export function createCallerResolver(options: CallerResolverOptions): CallerReso
         kind: "agent",
         subject: agentSubject(grant.tokenId),
         tokenId: grant.tokenId,
-        name: grant.name,
+        name: agentName(grant.tokenId, grant.name),
         role: grant.role,
         expiresAt: grant.expiresAt.getTime(),
       };

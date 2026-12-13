@@ -116,6 +116,8 @@ function checkInput(input: IssueAgentTokenInput): number {
     NAME_PATTERN.test(input.name) &&
     VISIBLE_CHARACTER.test(input.name) &&
     !LONE_SURROGATE.test(input.name) &&
+    // A name never holds an email address, which every member would see (ADR-0130).
+    !input.name.includes("@") &&
     ROLES.includes(input.role) &&
     Number.isInteger(days) &&
     days >= 1 &&
