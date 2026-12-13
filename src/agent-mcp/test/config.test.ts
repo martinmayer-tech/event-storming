@@ -106,6 +106,23 @@ describe("req-001-mcp-sticky-tools: config", () => {
       { EVENT_STORMING_URL: "http://es.example.com", EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: TOKEN },
       "EVENT_STORMING_URL is invalid",
     ],
+    // 0000115 REQ-001 AC-1: a query, fragment, or user info breaks every call, so the check refuses it (ADR-0131).
+    ...["http://localhost:1234?v=1", "http://localhost:1234#x", "https://es.example.com/#", "https://u:p@es.example.com"].map(
+      (url): [Record<string, string>, string] => [
+        { EVENT_STORMING_URL: url, EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: TOKEN },
+        "EVENT_STORMING_URL is invalid",
+      ],
+    ),
+    [
+      {
+        EVENT_STORMING_CANVAS: "team-board",
+        EVENT_STORMING_TOKEN: TOKEN,
+        EVENT_STORMING_OIDC_ISSUER: "https://id.example.com/realms/es?x=1",
+        EVENT_STORMING_OIDC_CLIENT_ID: "web",
+        EVENT_STORMING_REFRESH_TOKEN: TOKEN,
+      },
+      "EVENT_STORMING_OIDC_ISSUER is invalid",
+    ],
     [{ EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: "esa_bad\nvalue" }, "EVENT_STORMING_TOKEN is invalid"],
     [{ EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: "esa_bad value" }, "EVENT_STORMING_TOKEN is invalid"],
   ])("refuses %j with a message that names the variable only", (env, message) => {

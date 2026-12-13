@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.16.13"
+version: "0.16.14"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -11,7 +11,7 @@ version: "0.16.13"
 
 | File | Tests | Needs |
 |------|-------|-------|
-| `src/agent-mcp/test/config.test.ts` | 18 | 14 need nothing. 4 spawn `src/main.ts` through `tsx` and 1 of them starts a sync server. |
+| `src/agent-mcp/test/config.test.ts` | 23 | 19 need nothing. 4 spawn `src/main.ts` through `tsx` and 1 of them starts a sync server. |
 | `src/agent-mcp/test/api-client.test.ts` | 11 | Nothing. A local HTTP server answers, stalls, or stops part way. |
 | `src/agent-mcp/test/sticky-tools.test.ts` | 10 | A sync server and a Yjs client |
 | `src/agent-mcp/test/canvas-file-tools.test.ts` | 5 | A sync server |
@@ -24,7 +24,7 @@ version: "0.16.13"
 | `src/agent-mcp/test/docs.test.ts` | 9 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 11 | Nothing. A fake `fetch` answers the token endpoint. |
-| Total | 128 | 102 unit, 26 integration |
+| Total | 133 | 107 unit, 26 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -53,6 +53,8 @@ The same files cover 0000058 (ADR-0074). A 400 or 401 answer reads `refused`, wh
 `chat-tools.test.ts` covers REQ-004 of 0000024. `send_chat` posts the body, and `read_chat` reads near a point after a cursor. Bad input stays local. A rate refusal reads `429 rate-limited`. The descriptions carry the untrusted-data note.
 
 `chat-tools.test.ts` covers 0000110 (ADR-0126). `read_chat` with x alone or y alone gets the SDK text `MCP error -32602: Input validation error` and sends no request.
+
+`config.test.ts` covers 0000115 (ADR-0131). A base URL or issuer with a query, a fragment, or user info gets the one-line config error.
 
 The same file covers 0000063 (ADR-0079). `send_chat` sends 300 emoji. It also sends 500 letters with spaces around them. It refuses 501 emoji with no request.
 
