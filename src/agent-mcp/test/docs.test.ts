@@ -78,3 +78,21 @@ describe("links to the setup page (REQ-004 AC-2)", () => {
     expect(read(rel)).toMatch(SETUP_LINK);
   });
 });
+
+describe("0000095 REQ-001 stated tool counts (ADR-0111)", () => {
+  const DOCS = [
+    "README.md",
+    "docs/agent-mcp.md",
+    "src/agent-mcp/docs/interface-contract.md",
+    "src/agent-mcp/docs/test-coverage.md",
+  ];
+
+  it("AC-1: each 'N tools' claim equals the tool list, and the README names the chat tools", () => {
+    for (const doc of DOCS) {
+      const counts = [...read(doc).matchAll(/\b(\d+) tools\b/g)].map((m) => Number(m[1]));
+      expect(counts.length, doc).toBeGreaterThan(0);
+      for (const count of counts) expect(count, doc).toBe(TOOLS.length);
+    }
+    for (const tool of ["send_chat", "read_chat"]) expect(read("README.md"), tool).toContain(`\`${tool}\``);
+  });
+});

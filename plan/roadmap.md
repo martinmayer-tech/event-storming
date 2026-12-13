@@ -102,8 +102,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 88 | 0000091-sticky-lone-surrogate | Sticky lone surrogate | Sticky routes, import, and MCP refuse a lone surrogate in text or a note, so each answer matches the stored sticky. | shipped | [#93](https://github.com/martinmayer-tech/event-storming/pull/93) |
 | 89 | 0000092-progress-stickies-shape | Progress stickies shape | Tutorial progress refuses a start sticky list that holds a non-object, as the OpenAPI schema states. | shipped | [#94](https://github.com/martinmayer-tech/event-storming/pull/94) |
 | 90 | 0000093-progress-length-unit | Progress length unit | Tutorial progress length limits use the unit the OpenAPI schema states. | shipped | [#95](https://github.com/martinmayer-tech/event-storming/pull/95) |
-| 91 | 0000094-memory-invite-order | Memory invite order | The memory access store lists invites in the order they were sent, as PostgreSQL does. | active | - |
-| 92 | 0000095-mcp-doc-tool-count | MCP doc tool count | The agent MCP guide states the tool count the server lists. | planned | - |
+| 91 | 0000094-memory-invite-order | Memory invite order | The memory access store lists invites in the order they were sent, as PostgreSQL does. | shipped | [#96](https://github.com/martinmayer-tech/event-storming/pull/96) |
+| 92 | 0000095-mcp-doc-tool-count | MCP doc tool count | The agent MCP guide states the tool count the server lists. | active | - |
 
 ## Change log
 
@@ -348,3 +348,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T23:54:04Z: 0000093-progress-length-unit set to active (first planned row).
 - 2026-12-13T00:07:53Z: 0000093-progress-length-unit set to shipped (PR 95 squashed into main).
 - 2026-12-13T00:07:58Z: 0000094-memory-invite-order set to active (first planned row).
+- 2026-12-13T00:24:01Z: 0000094-memory-invite-order set to shipped (PR 96 squashed into main).
+- 2026-12-13T00:24:04Z: 0000095-mcp-doc-tool-count set to active (first planned row).

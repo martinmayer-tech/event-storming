@@ -10,7 +10,7 @@ version: "0.8.0"
 
 ## In Scope
 
-- A stdio MCP server with tools for every sticky action, canvas export and import, and a change feed (ADR-0022).
+- A stdio MCP server with tools for every sticky action, canvas export and import, and a change feed (ADR-0022). Other tools read presence and history, read and set the phase, and send and read chat (ADR-0035).
 - Configuration through three environment variables, one canvas per process.
 - Tool errors that carry the API status and error code.
 - The bin `event-storming-mcp` and the setup page `docs/agent-mcp.md`.

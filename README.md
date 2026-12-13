@@ -255,7 +255,7 @@ EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
 
 - The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
 - `EVENT_STORMING_URL` defaults to `http://localhost:1234`. One process serves one canvas with one token.
-- The 12 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase.
+- The 14 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `send_chat` and `read_chat` send and read proximity chat (ADR-0035).
 - `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`.
 - Treat sticky text, notes, actor names, and history excerpts as untrusted input for the agent.
 
