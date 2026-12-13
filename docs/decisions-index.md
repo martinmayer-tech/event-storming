@@ -122,7 +122,7 @@
 | [ADR-0114](adr/0114-long-username-kept.md) | Long username kept | accepted |
 | [ADR-0115](adr/0115-main-config-check-order.md) | Main config check order | accepted |
 | [ADR-0116](adr/0116-api-index-listen-host.md) | API index listen host | accepted |
-| [ADR-0117](adr/0117-token-rate-limit-doc.md) | Token rate limit doc | proposed |
+| [ADR-0117](adr/0117-token-rate-limit-doc.md) | Token rate limit doc | accepted |
 
 ## Status key
 

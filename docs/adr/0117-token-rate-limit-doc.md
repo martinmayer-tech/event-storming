@@ -1,7 +1,7 @@
 ---
 title: "ADR 0117: Token rate limit doc"
 summary: "The agent guide and README state the chat rate limit per agent token, and a repo guard keeps them in step with the code."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.24.4"
 ---
