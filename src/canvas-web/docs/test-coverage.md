@@ -194,7 +194,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000080) | unit | `test/chat-panel.test.tsx`: after a restart whose run passes the shown `seq`, the catch-up shows only the new run. Within one run, it adds the missed messages with one request and no `after` (ADR-0096). |
 | REQ-001 AC-1 (0000085) | unit | `test/viewport.test.ts`: at minimum zoom with the pan at either limit, the view centre is a valid chat point. Past +1e10 it clamps to the limit (ADR-0101). |
 | REQ-001 AC-2 (0000085) | unit | `test/viewport.test.ts`: within the limit, the view centre equals the canvas point at the screen centre (ADR-0101). |
-| REQ-001 AC-1 (0000097) | unit | `test/auth.test.tsx`: a name of 40 emoji shows whole. "a" and 70 emoji show "a" and 63 emoji, with no lone surrogate (ADR-0113). |
+| REQ-001 AC-1 (0000097) | unit | `test/auth.test.tsx`: a name of 40 emoji shows whole. A name of "a" then 70 emoji shows "a" then 63 emoji, with no lone surrogate (ADR-0113). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |

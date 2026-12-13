@@ -13,7 +13,7 @@ version: "0.24.30"
 
 ## Context
 
-`displayName` cut the `preferred_username` with `slice(0, 64)`, which counts UTF-16 code units. The server's `personName` cuts at 64 code points. So a name of 40 emoji showed 32 in the menu and 40 in presence. A cut inside a pair left a lone surrogate. ADR-0079 asks clients to count as the server does.
+`displayName` cut the `preferred_username` with `slice(0, 64)`, which counts UTF-16 code units. The server's `personName` cuts at 64 code points. So a name of 40 emoji showed 32 in the menu and 40 in presence. A cut inside a pair left a lone surrogate. ADR-0079 made two other client limits count code points, as the server does.
 
 ## Decision
 
@@ -25,7 +25,7 @@ version: "0.24.30"
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Cut at grapheme clusters | Keeps joined emoji whole | Differs from the server count | The two names must match |
-| Leave the cut | No change | Splits emoji and differs from presence | Breaks ADR-0079 |
+| Leave the cut | No change | Splits emoji and differs from presence | Departs from ADR-0079 |
 
 ## Consequences
 
