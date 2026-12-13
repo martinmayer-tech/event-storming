@@ -273,7 +273,7 @@ Each route accepts an agent token or a member's access token with any role, view
 | `GET /api/v1/canvases/{canvasId}/chat` | `after`?, `x`?, `y`? | 200, `{"messages": [...], "cursor"}` | 400, 401, 403, 404, 500 |
 
 - A message comes from a canvas point. A person's browser sends from the view centre. An agent names a point.
-- `text` holds 1 to 500 characters after a trim, with no control character except a line break or tab.
+- `text` holds 1 to 500 characters after a trim, with no control character except a line break or tab. The server stores a CRLF or CR as a line feed (ADR-0122).
 - The body holds at most 8,192 bytes, so 500 emoji fit even when the client escapes each one as `\uXXXX` (ADR-0098).
 - Each actor may send 10 messages per 10 s on one canvas. The 11th gets 429 `rate-limited`.
 - The server keeps at most 200 messages per canvas for 24 hours, in memory. A restart clears chat.
