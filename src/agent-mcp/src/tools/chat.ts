@@ -1,7 +1,7 @@
 import { CHAT_COORDINATE_LIMIT, CHAT_RADIUS, MAX_CHAT_TEXT_LENGTH, normaliseChatText } from "@event-storming/board-model";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { errorResult, runTool } from "../result";
+import { runTool } from "../result";
 import type { Disposer, ToolContext } from "../server";
 
 /** Tells the model that chat comes from other people and agents (ADR-0035 risk). */
@@ -70,26 +70,25 @@ export function registerChatTools(server: McpServer, ctx: ToolContext): Disposer
         "Pass cursor as `after` to read only newer messages. A server restart clears chat. " +
         UNTRUSTED,
       annotations: { readOnlyHint: true, openWorldHint: false },
-      inputSchema: {
-        // The tool returns cursor as a number, so after takes that number or a digit string (ADR-0090).
-        after: z
-          .union([z.number().int().min(0).max(MAX_CHAT_CURSOR), z.string().regex(/^[0-9]{1,15}$/)])
-          .optional()
-          .describe("Return messages with a higher seq: the returned cursor, up to 15 digits. Omit it to read from the start."),
-        x: coordinate("x").optional(),
-        y: coordinate("y").optional(),
-      },
+      // The SDK refuses a lone x or y with -32602, as for every other bad input (ADR-0126).
+      inputSchema: z
+        .object({
+          // The tool returns cursor as a number, so after takes that number or a digit string (ADR-0090).
+          after: z
+            .union([z.number().int().min(0).max(MAX_CHAT_CURSOR), z.string().regex(/^[0-9]{1,15}$/)])
+            .optional()
+            .describe("Return messages with a higher seq: the returned cursor, up to 15 digits. Omit it to read from the start."),
+          x: coordinate("x").optional(),
+          y: coordinate("y").optional(),
+        })
+        .refine((input) => (input.x === undefined) === (input.y === undefined), { message: "Pass x and y together" }),
     },
-    async ({ after, x, y }) => {
-      if ((x === undefined) !== (y === undefined)) {
-        return errorResult("Input validation error: pass x and y together");
-      }
-      return runTool(
+    async ({ after, x, y }) =>
+      runTool(
         ctx,
         "read_chat",
         async () => (await client.request("GET", `/chat${chatQuery(after, x, y)}`)) as Record<string, unknown>,
-      );
-    },
+      ),
   );
 
   return () => {};
