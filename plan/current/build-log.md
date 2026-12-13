@@ -80,3 +80,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-13T00:45:34Z)
 - Done: U1 (code, inline, none, 2026-12-13T00:45:34Z)
 - Tests run: REQ-001: src/board-model/test/*.test.ts (2026-12-13T00:45:34Z)
+- RED: U2 (2026-12-13T00:45:34Z)
+- GREEN: U2 (2026-12-13T00:46:35Z)
+- Done: U2 (content, inline, none, 2026-12-13T00:46:35Z)
