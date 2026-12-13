@@ -82,3 +82,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001: src/sync-server/test/main.test.ts, src/sync-server/test/config-manifest.test.ts (2026-12-13T02:58:39Z)
 - RED: U2 (2026-12-13T02:58:39Z)
 - Rework: REQ-001 (U1): the quoted PORT default broke the API index host guard (2026-12-13T02:59:08Z)
+- GREEN: U2 (2026-12-13T02:59:56Z)
+- Done: U2 (content, inline, none, 2026-12-13T02:59:56Z)
