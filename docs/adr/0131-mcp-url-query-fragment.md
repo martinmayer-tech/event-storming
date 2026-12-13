@@ -1,7 +1,7 @@
 ---
 title: "ADR 0131: MCP URL query fragment"
 summary: "The MCP config refuses a base URL with a query, a fragment, or user info."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.14"
 ---
