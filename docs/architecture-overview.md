@@ -66,7 +66,7 @@ flowchart LR
 ## View and Rendering
 
 - Each browser keeps its pan and zoom (10% to 400%) outside the Yjs document (ADR-0008).
-- The scene draws only stickies near the view, and hides labels below 50% zoom.
+- The scene draws only nearby stickies, and hides labels below 50% zoom.
 - The sticky layer is a Pixi render group, so the GPU applies pan and zoom (ADR-0025).
 
 ## Accessibility
@@ -96,7 +96,7 @@ flowchart LR
 | User accounts | Keycloak | `sync-server` through token claims |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, in browser IndexedDB | `canvas-web` | `canvas-web` |
-| Tutorial progress, `tutorial_progress` (ADR-0045, ADR-0049, ADR-0100, ADR-0108) | `sync-server` | `canvas-web` through routes (ADR-0050) |
+| Tutorial progress, `tutorial_progress` (ADR-0045, ADR-0049, ADR-0100, ADR-0108, ADR-0109) | `sync-server` | `canvas-web` through routes (ADR-0050) |
 | Tutorial progress copy, localStorage | `canvas-web` | itself |
 | Performance baseline file | `e2e` | `e2e` (ADR-0027, ADR-0033) |
 

@@ -59,6 +59,11 @@ function unstorable(value: unknown, depth = 0): boolean {
   return Object.entries(value).some(([key, item]) => unstorableText(key) || unstorable(item, depth + 1));
 }
 
+/** The length of text in code points, the unit of the OpenAPI maxLength (ADR-0109). */
+function codePoints(text: string): number {
+  return Array.from(text).length;
+}
+
 /**
  * True for a version 3 record with a bounded step id, start stickies that are objects (ADR-0108),
  * at most three short event names, and nothing jsonb refuses.
@@ -69,14 +74,14 @@ export function isProgressRecord(value: unknown): value is ProgressRecord {
   return (
     typeof stepId === "string" &&
     stepId.length >= 1 &&
-    stepId.length <= MAX_STEP_ID_LENGTH &&
+    codePoints(stepId) <= MAX_STEP_ID_LENGTH &&
     isRecord(start) &&
     typeof start.phase === "string" &&
     Array.isArray(start.stickies) &&
     start.stickies.every(isRecord) &&
     Array.isArray(events) &&
     events.length <= MAX_EVENTS &&
-    events.every((name) => typeof name === "string" && name.length <= MAX_EVENT_LENGTH) &&
+    events.every((name) => typeof name === "string" && codePoints(name) <= MAX_EVENT_LENGTH) &&
     typeof heard === "boolean"
   );
 }

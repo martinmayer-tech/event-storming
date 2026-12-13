@@ -25,12 +25,12 @@
 | GET | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Reads the phase (ADR-0024) | any token, any role |
 | PUT | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Sets the phase | any token, editor |
 | WebSocket | `/api/v1/canvases/{canvasId}/events` | `sync-server` | Streams sticky changes (ADR-0102) | any token, any role |
-| GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists the present people | any token, any role |
+| GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists present people | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads history pages (ADR-0028, ADR-0052, ADR-0081, ADR-0088, ADR-0105) | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035, ADR-0098) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/voice/ice-servers` | `sync-server` | Gets voice ICE servers | OIDC token, any role |
-| GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Own tutorial progress, 20 writes/10 s (ADR-0049, ADR-0081, ADR-0100, ADR-0108) | OIDC token, any role |
+| GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Own tutorial progress, 20 writes/10 s (ADR-0049, ADR-0081, ADR-0100, ADR-0108, ADR-0109) | OIDC token, any role |
 
 The browser handles JSON files (ADR-0012). The server listens on `127.0.0.1:1234`. Yjs messages over 16 MiB close the socket.
 

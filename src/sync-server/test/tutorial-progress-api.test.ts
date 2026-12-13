@@ -175,6 +175,22 @@ describe("0000032 REQ-002 tutorial progress routes (ADR-0045)", () => {
     expect((await call("PUT", progressPath(canvasId), { body: objects })).status).toBe(204);
   });
 
+  it("0000093 REQ-001 AC-1: the step id and event names count code points, as the spec states (ADR-0109)", async () => {
+    const canvasId = await canvasWithViewer("progress-length-unit");
+    const emoji = "\u{1F600}";
+    for (const body of [
+      { ...RECORD, stepId: emoji.repeat(65) },
+      { ...RECORD, events: [emoji.repeat(33)] },
+    ]) {
+      await expectError(await call("PUT", progressPath(canvasId), { body }), 400, "invalid-body");
+    }
+    expect((await call("GET", progressPath(canvasId))).status).toBe(204);
+    const full = { ...RECORD, stepId: emoji.repeat(64), events: [emoji.repeat(32)] };
+    expect((await call("PUT", progressPath(canvasId), { body: full })).status).toBe(204);
+    const read = await call("GET", progressPath(canvasId));
+    expect(await read.json()).toEqual(full);
+  });
+
   it("0000035 REQ-001 AC-1: the 21st write in 10 s gets 429 rate-limited and stores nothing", async () => {
     const canvasId = await canvasWithViewer("progress-limit");
     for (let n = 1; n <= 20; n += 1) {
