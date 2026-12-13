@@ -96,7 +96,8 @@ export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifie
         subject,
         email: optionalString(payload.email, MAX_EMAIL_LENGTH),
         emailVerified: payload.email_verified === true,
-        username: optionalString(payload.preferred_username, MAX_SUBJECT_LENGTH),
+        // The token cap bounds the claim. personName cuts it to 64 code points (ADR-0114).
+        username: optionalString(payload.preferred_username, MAX_TOKEN_LENGTH),
         expiresAt: payload.exp * 1000,
       };
     },
