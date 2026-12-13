@@ -1,7 +1,7 @@
 ---
 title: "ADR 0110: Memory invite order"
 summary: "The memory access store lists a re-invited email last, as the PostgreSQL store does."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.20"
 ---
