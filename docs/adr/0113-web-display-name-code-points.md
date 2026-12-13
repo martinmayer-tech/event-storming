@@ -1,7 +1,7 @@
 ---
 title: "ADR 0113: Web display name code points"
 summary: "The canvas-web user menu cuts a name at 64 code points, as the server's presence name does."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.24.30"
 ---
