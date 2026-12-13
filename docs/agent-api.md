@@ -46,7 +46,7 @@ The create body:
 
 | Field | Rule |
 |-------|------|
-| `name` | 1 to 64 characters, with no control characters, no lone surrogate, and at least one visible character (ADR-0086, ADR-0100) |
+| `name` | 1 to 64 characters, with no control characters, no lone surrogate, no `@`, and at least one visible character (ADR-0086, ADR-0100, ADR-0130) |
 | `role` | `editor` or `viewer` |
 | `expiresInDays` | Optional. An integer from 1 to 365. The default is 90. |
 
@@ -230,7 +230,7 @@ Presence:
 - An actor counts as present while it holds a Yjs connection or an open event stream. A REST call keeps it present for 60 s.
 - The presence call itself counts, so the caller appears in `actors`.
 - Each actor holds `kind`, `id`, `name`, and `lastSeenAt`. People come first, then agents, each sorted by name.
-- A person's `name` is the `preferred_username`, or "Person " plus the first 8 characters of the subject. A username that holds `@` counts as absent. An agent's `name` is the token name. No answer holds an email.
+- A person's `name` is the `preferred_username`, or "Person " plus the first 8 characters of the subject. A username that holds `@` counts as absent. An agent's `name` is the token name, or "Agent " plus the token id prefix when it holds `@` (ADR-0130). No answer holds an email.
 
 History:
 

@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.25"
+version: "0.18.26"
 ---
 # Interface Contract - Sync Server
 
@@ -132,7 +132,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | `POST /api/v1/canvases/{canvasId}/agent-tokens` | 201 with the same fields and the secret `token`, once |
 | `DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | 204. The server closes the token's Yjs connections and event streams with 4401. |
 
-- The create body is `{"name", "role", "expiresInDays"?}` with no other key. `name` holds 1 to 64 characters with no control characters and no lone surrogate. At least one must be visible (ADR-0086, ADR-0100). `role` is `editor` or `viewer`. `expiresInDays` is an integer from 1 to 365, 90 by default.
+- The create body is `{"name", "role", "expiresInDays"?}` with no other key. `name` holds 1 to 64 characters with no control characters, no lone surrogate, and no `@`. At least one must be visible (ADR-0086, ADR-0100, ADR-0130). The caller resolver names an agent whose stored name holds `@` "Agent " plus the first 8 characters of the token id. `role` is `editor` or `viewer`. `expiresInDays` is an integer from 1 to 365, 90 by default.
 - A secret reads `esa_` plus 43 base64url characters from 32 random bytes. The store keeps its SHA-256 hash and compares it with `timingSafeEqual`.
 - A canvas holds at most 20 active tokens.
 
