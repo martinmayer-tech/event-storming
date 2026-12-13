@@ -1,7 +1,7 @@
 ---
 title: "ADR 0109: Progress length unit"
 summary: "The progress check counts the step id and event names in code points, as the OpenAPI maxLength does."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.19"
 ---
