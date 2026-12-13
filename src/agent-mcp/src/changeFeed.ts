@@ -269,6 +269,11 @@ export function createChangeFeed(options: ChangeFeedOptions): ChangeFeed {
           renewOrLose(status);
           return;
         }
+        // The caller holds no role on the canvas. A renewed token keeps the subject, so it cannot help (ADR-0133).
+        if (status === 403 && code === "forbidden") {
+          loseAccess(status);
+          return;
+        }
         retry();
       },
     });

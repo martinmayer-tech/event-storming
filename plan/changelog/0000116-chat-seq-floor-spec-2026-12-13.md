@@ -2,7 +2,7 @@
 
 **Feature:** Chat seq floor spec
 **Version:** 0.24.71 (sync-server 0.18.27)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#118](https://github.com/martinmayer-tech/event-storming/pull/118). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

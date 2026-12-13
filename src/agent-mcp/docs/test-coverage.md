@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.16.14"
+version: "0.16.15"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -15,7 +15,7 @@ version: "0.16.14"
 | `src/agent-mcp/test/api-client.test.ts` | 11 | Nothing. A local HTTP server answers, stalls, or stops part way. |
 | `src/agent-mcp/test/sticky-tools.test.ts` | 10 | A sync server and a Yjs client |
 | `src/agent-mcp/test/canvas-file-tools.test.ts` | 5 | A sync server |
-| `src/agent-mcp/test/change-feed.test.ts` | 18 | 16 use a fake stream and fake timers. 2 open a real socket to a sync server. |
+| `src/agent-mcp/test/change-feed.test.ts` | 19 | 17 use a fake stream and fake timers. 2 open a real socket to a sync server. |
 | `src/agent-mcp/test/changes-tool.test.ts` | 3 | A sync server and a Yjs client |
 | `src/agent-mcp/test/activity-tools.test.ts` | 10 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/phase-tools.test.ts` | 4 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
@@ -24,7 +24,7 @@ version: "0.16.14"
 | `src/agent-mcp/test/docs.test.ts` | 9 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 11 | Nothing. A fake `fetch` answers the token endpoint. |
-| Total | 133 | 107 unit, 26 integration |
+| Total | 134 | 108 unit, 26 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -45,6 +45,8 @@ The same file covers 0000090 (ADR-0106). The advertised `id` pattern of `get_sti
 `src/e2e/tests/agent-mcp.spec.ts` adds 1 Playwright test. A signed-in browser and an MCP agent over stdio edit one canvas.
 
 `change-feed.test.ts` covers 0000020. When the timer fires 0.13 ms before the deadline, `wait` arms it again. A 300 ms wait with no event does not end early. An event still ends a re-armed wait at once.
+
+`change-feed.test.ts` covers 0000117 (ADR-0133). A refused upgrade with 403 `forbidden` ends access at once, and `get_changes` returns `401 access-lost`.
 
 `token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. After a 401, the process renews once and retries. After a 4401 close or a 401 refusal, the feed renews once and reconnects. A refused grant keeps the access-lost behaviour. No log line holds a token.
 
