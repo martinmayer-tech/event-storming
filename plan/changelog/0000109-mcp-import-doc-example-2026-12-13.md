@@ -2,7 +2,7 @@
 
 **Feature:** MCP import doc example
 **Version:** 0.24.64 (agent-mcp 0.16.12)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#111](https://github.com/martinmayer-tech/event-storming/pull/111). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

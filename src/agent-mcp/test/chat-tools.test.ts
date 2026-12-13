@@ -240,4 +240,20 @@ describe("0000024 REQ-004 chat tools over the stub API (ADR-0035)", () => {
       expect(chatRequests().length).toBe(before);
     }
   });
+  it("0000110 REQ-001 AC-1: a lone x or y gets the SDK -32602 text with no request (ADR-0126)", async () => {
+    const call = await link();
+    for (const args of [{ x: 0 }, { y: 5 }, { after: "0", x: 1 }]) {
+      const before = chatRequests().length;
+      const result = await call("read_chat", args);
+      expect(result.isError).toBe(true);
+      expect(resultText(result)).toMatch(/^MCP error -32602: Input validation error/);
+      expect(chatRequests().length).toBe(before);
+    }
+    const both = await call("read_chat", { x: 0, y: 5 });
+    expect(both.isError).toBeFalsy();
+    expect(chatRequests().at(-1)?.query).toEqual({ x: "0", y: "5" });
+    const { tools } = await (client as Client).listTools();
+    const read = tools.find((tool) => tool.name === "read_chat");
+    expect(Object.keys(read?.inputSchema.properties ?? {}).sort()).toEqual(["after", "x", "y"]);
+  });
 });
