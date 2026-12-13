@@ -43,3 +43,14 @@ describe("0000102 REQ-001 MCP agent token expiry doc (ADR-0118)", () => {
     expect(guide).not.toMatch(/agent token never expires/i);
   });
 });
+
+describe("0000103 REQ-001 progress body limit doc (ADR-0119)", () => {
+  it("AC-1: the agent guide and the OpenAPI intro state the progress body cap", () => {
+    const bytes = constant(read("src/sync-server/src/tutorialProgress.ts"), "MAX_PROGRESS_BODY_BYTES");
+    const guide = read("docs/agent-api.md");
+    expect(guide).toContain(`| Tutorial progress body | ${bytes.toLocaleString("en-GB")} bytes |`);
+    expect(guide).toMatch(new RegExp(`body-too-large\` \\|[^\\n]*${bytes.toLocaleString("en-GB")}`));
+    const intro = read("src/sync-server/docs/openapi.yaml").split("\npaths:")[0] ?? "";
+    expect(intro).toContain(`${bytes} bytes`);
+  });
+});

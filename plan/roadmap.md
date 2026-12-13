@@ -110,8 +110,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 96 | 0000099-main-config-check-order | Main config check order | The sync server checks its settings in the order the contract states. | shipped | [#101](https://github.com/martinmayer-tech/event-storming/pull/101) |
 | 97 | 0000100-api-index-listen-host | API index listen host | The API index states the address the sync server binds. | shipped | [#102](https://github.com/martinmayer-tech/event-storming/pull/102) |
 | 98 | 0000101-token-rate-limit-doc | Token rate limit doc | The agent docs state the chat rate limit per agent token. | shipped | [#103](https://github.com/martinmayer-tech/event-storming/pull/103) |
-| 99 | 0000102-mcp-agent-token-expiry-doc | MCP agent token expiry doc | The MCP guide states that an agent token expires. | active | - |
-| 100 | 0000103-progress-body-limit-doc | Progress body limit doc | The agent docs and OpenAPI state the 256 KiB tutorial progress body limit. | planned | - |
+| 99 | 0000102-mcp-agent-token-expiry-doc | MCP agent token expiry doc | The MCP guide states that an agent token expires. | shipped | [#104](https://github.com/martinmayer-tech/event-storming/pull/104) |
+| 100 | 0000103-progress-body-limit-doc | Progress body limit doc | The agent docs and OpenAPI state the 256 KiB tutorial progress body limit. | active | - |
 | 101 | 0000104-web-subject-utf8-decode | Web subject UTF-8 decode | canvas-web reads a non-ASCII `sub` claim as UTF-8. | planned | - |
 | 102 | 0000105-sync-server-port-check | Sync server port check | A bad or busy `PORT` writes its own JSON failure line at start-up. | planned | - |
 | 103 | 0000106-chat-crlf-line-break | Chat CRLF line break | Chat takes a CRLF line break as a line break. | planned | - |
@@ -386,3 +386,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T02:00:06Z: 0000101-token-rate-limit-doc set to active (first planned row).
 - 2026-12-13T02:15:33Z: 0000101-token-rate-limit-doc set to shipped (PR 103 squashed into main).
 - 2026-12-13T02:15:40Z: 0000102-mcp-agent-token-expiry-doc set to active (first planned row).
+- 2026-12-13T02:29:09Z: 0000102-mcp-agent-token-expiry-doc set to shipped (PR 104 squashed into main).
+- 2026-12-13T02:29:16Z: 0000103-progress-body-limit-doc set to active (first planned row).

@@ -88,7 +88,7 @@ flowchart LR
 |------------|-------|-----------|
 | Canvas documents, PostgreSQL tables `canvas_documents` and `schema_migrations` | `sync-server` | `canvas-web` through Yjs |
 | Canvas access, tables `canvases`, `canvas_members`, and `canvas_invites` (ADR-0099, ADR-0110) | `sync-server` | `canvas-web` through sharing routes |
-| Agent tokens, in table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
+| Agent tokens, table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
 | Canvas history, in table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
 | Chat, in memory (ADR-0035, ADR-0054, ADR-0098) | `sync-server` | `canvas-web` and `agent-mcp` |
@@ -96,7 +96,7 @@ flowchart LR
 | User accounts | Keycloak | `sync-server` through token claims (ADR-0114) |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, in browser IndexedDB | `canvas-web` | `canvas-web` |
-| Tutorial progress, `tutorial_progress` (ADR-0045, ADR-0049, ADR-0100, ADR-0108, ADR-0109) | `sync-server` | `canvas-web` through routes (ADR-0050) |
+| Tutorial progress, `tutorial_progress` (ADR-0045, ADR-0049, ADR-0100, ADR-0108, ADR-0109, ADR-0119) | `sync-server` | `canvas-web` through routes (ADR-0050) |
 | Tutorial progress copy, localStorage | `canvas-web` | itself |
 | Performance baseline file | `e2e` | `e2e` (ADR-0027, ADR-0033) |
 

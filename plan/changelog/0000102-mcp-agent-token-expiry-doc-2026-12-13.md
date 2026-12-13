@@ -2,7 +2,7 @@
 
 **Feature:** MCP agent token expiry doc
 **Version:** 0.24.57 (e2e 0.24.5)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#104](https://github.com/martinmayer-tech/event-storming/pull/104). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
