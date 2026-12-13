@@ -1,4 +1,4 @@
-import { CHAT_COORDINATE_LIMIT, CHAT_RADIUS, MAX_CHAT_TEXT_LENGTH } from "@event-storming/board-model";
+import { CHAT_COORDINATE_LIMIT, CHAT_RADIUS, MAX_CHAT_TEXT_LENGTH, normaliseChatText } from "@event-storming/board-model";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { errorResult, runTool } from "../result";
@@ -43,12 +43,12 @@ export function registerChatTools(server: McpServer, ctx: ToolContext): Disposer
         "The server allows 10 messages per 10 s and answers 429 rate-limited beyond that. Returns the stored message.",
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       inputSchema: {
-        // The server counts code points after a trim, so an emoji counts once (ADR-0053, ADR-0079).
+        // The server's own check, so a CRLF and an emoji each count once (ADR-0079, ADR-0122, ADR-0123).
         text: z
           .string()
           .min(1)
-          .refine((value) => Array.from(value.trim()).length <= MAX_CHAT_TEXT_LENGTH, {
-            message: `Text holds more than ${MAX_CHAT_TEXT_LENGTH} code points after a trim.`,
+          .refine((value) => normaliseChatText(value) !== null, {
+            message: `Text must hold 1 to ${MAX_CHAT_TEXT_LENGTH} code points after a trim, with no control character except a line break or tab.`,
           })
           .describe(
             `1 to ${MAX_CHAT_TEXT_LENGTH} code points after a trim, with no control character except a line break or tab.`,
