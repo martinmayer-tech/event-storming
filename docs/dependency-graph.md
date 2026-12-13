@@ -48,7 +48,7 @@ flowchart LR
 | Agent | `sync-server` | network | Calls REST, opens event streams, or joins through Yjs with agent tokens (ADR-0021, ADR-0086, ADR-0102) |
 | `agent-mcp` | `board-model` | import | Tool schemas (ADR-0106) read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and text, note, and chat limits (ADR-0079, ADR-0097). The change feed reads `Sticky` and `StickyPatch` |
 | `agent-mcp` | `sync-server` | network | With one token, calls sticky, phase, export, import, presence, history, and chat routes and opens event streams (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090, ADR-0094, ADR-0098) |
-| `agent-mcp` | `sync-server` | package, dev only | Tests use `createSyncServer` for servers and `createTestKeys` for tokens |
+| `agent-mcp` | `sync-server` | package, dev only | Tests take servers from `createSyncServer` and tokens from `createTestKeys` |
 | `agent-mcp` | Keycloak | network | Renews tokens with refresh tokens (ADR-0034, ADR-0074) |
 | MCP host | `agent-mcp` | process | Starts the bin `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048) |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio with the MCP SDK client |
