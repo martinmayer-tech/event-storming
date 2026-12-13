@@ -227,7 +227,7 @@ Each route accepts an agent token or a member's access token with any role (ADR-
 
 Presence:
 
-- An actor counts as present while it holds a Yjs connection or an open event stream. A REST call keeps it present for 60 s.
+- An actor counts as present while it holds a Yjs connection or an open event stream. A REST call keeps it present for 60 s. A call refused with 403 does not count (ADR-0134).
 - The presence call itself counts, so the caller appears in `actors`.
 - Each actor holds `kind`, `id`, `name`, and `lastSeenAt`. People come first, then agents, each sorted by name.
 - A person's `name` is the `preferred_username`, or "Person " plus the first 8 characters of the subject. A username that holds `@` counts as absent. An agent's `name` is the token name, or "Agent " plus the token id prefix when that name holds `@` (ADR-0130). No answer holds an email.

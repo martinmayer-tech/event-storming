@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.27"
+version: "0.18.28"
 ---
 # Interface Contract - Sync Server
 
@@ -225,7 +225,7 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 
 - One in-memory map per canvas holds one entry per actor: `kind`, `id`, `name`, and `lastSeenAt` in ISO form. The `id` is the subject or the agent token id, as on the event stream.
 - A Yjs connection or an open event stream holds the actor present until it closes.
-- Each authorised canvas route call keeps its caller present for 60 s (`REST_PRESENCE_MS`). A later call restarts the 60 s.
+- Each canvas route call that passes every 403 check keeps its caller present for 60 s (`REST_PRESENCE_MS`, ADR-0134). A later call restarts the 60 s.
 - The list sorts persons first, then agents, each by name and then by id.
 - A restart clears the registry. Nothing stores it.
 
