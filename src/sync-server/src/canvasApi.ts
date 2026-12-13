@@ -66,6 +66,11 @@ import type { UpdateCheck } from "./updateCheck";
 export const MAX_IMPORT_BODY_BYTES = 5 * 1024 * 1024;
 
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
+/**
+ * Routes that refuse an agent with 403 `forbidden`. Agents hold no audio device and never join voice
+ * (ADR-0036), and they follow no tutorial (ADR-0045).
+ */
+const PERSON_ONLY_OPERATIONS: ReadonlySet<string> = new Set(["getIceServers", "getTutorialProgress", "putTutorialProgress"]);
 const STICKIES = "/api/v1/canvases/{canvasId}/stickies";
 const STICKY = "/api/v1/canvases/{canvasId}/stickies/{stickyId}";
 const EXPORT = "/api/v1/canvases/{canvasId}/export";
@@ -504,19 +509,14 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         return { status: 201, body: result.message };
       }
       case "getIceServers": {
-        // Agents hold no audio device and never join voice (ADR-0036).
-        if (context.kind !== "human") throw new ApiError(403, "forbidden");
         return { status: 200, body: iceServersFor(context.subject, options.turn, (options.now ?? Date.now)()) };
       }
       case "getTutorialProgress": {
-        // Each person keeps their own progress. Agents follow no tutorial (ADR-0045).
-        if (context.kind !== "human") throw new ApiError(403, "forbidden");
         if (!options.tutorialProgressStore) throw new Error("tutorial progress store missing");
         const record = await options.tutorialProgressStore.get(canvasId, context.subject);
         return record === null ? { status: 204 } : { status: 200, body: record };
       }
       case "putTutorialProgress": {
-        if (context.kind !== "human") throw new ApiError(403, "forbidden");
         if (!options.tutorialProgressStore) throw new Error("tutorial progress store missing");
         // The check runs before the body read, so a refused write costs no parse and no query (ADR-0049).
         if (options.progressLimiter && !options.progressLimiter.take(`${canvasId}\n${context.subject}`)) {
@@ -641,8 +641,10 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
 
       const caller = await authenticate(request, canvasId);
       const role = await roleOf(caller, canvasId);
-      options.onCall?.(canvasId, caller);
+      // Every 403 check runs before presence, so a refused call marks no presence (ADR-0134).
       if (route.write && role === "viewer") throw new ApiError(403, "read-only");
+      if (caller.kind !== "human" && PERSON_ONLY_OPERATIONS.has(route.operation)) throw new ApiError(403, "forbidden");
+      options.onCall?.(canvasId, caller);
       const context: RestContext = {
         source: "rest",
         kind: caller.kind,
