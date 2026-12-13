@@ -132,7 +132,7 @@
 | [ADR-0124](adr/0124-email-subject-code-points.md) | Code point limits | accepted |
 | [ADR-0125](adr/0125-mcp-import-doc-example.md) | MCP import example | accepted |
 | [ADR-0126](adr/0126-mcp-read-chat-pair-check.md) | MCP chat pair check | accepted |
-| [ADR-0127](adr/0127-yjs-single-value-fields.md) | Yjs single-value fields | proposed |
+| [ADR-0127](adr/0127-yjs-single-value-fields.md) | Yjs single-value fields | accepted |
 
 ## Status key
 

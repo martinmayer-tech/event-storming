@@ -1,7 +1,7 @@
 ---
 title: "ADR 0127: Yjs single-value fields"
 summary: "The schema check refuses a map entry whose Yjs item holds more than one value."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.16.8"
 ---
