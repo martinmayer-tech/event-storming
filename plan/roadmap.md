@@ -109,7 +109,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 95 | 0000098-long-username-kept | Long username kept | A preferred username over 255 UTF-16 units still names the person, cut to 64 code points. | shipped | [#100](https://github.com/martinmayer-tech/event-storming/pull/100) |
 | 96 | 0000099-main-config-check-order | Main config check order | The sync server checks its settings in the order the contract states. | shipped | [#101](https://github.com/martinmayer-tech/event-storming/pull/101) |
 | 97 | 0000100-api-index-listen-host | API index listen host | The API index states the address the sync server binds. | shipped | [#102](https://github.com/martinmayer-tech/event-storming/pull/102) |
-| 98 | 0000101-token-rate-limit-doc | Token rate limit doc | The agent docs state the chat rate limit per agent token. | planned | - |
+| 98 | 0000101-token-rate-limit-doc | Token rate limit doc | The agent docs state the chat rate limit per agent token. | active | - |
 | 99 | 0000102-mcp-agent-token-expiry-doc | MCP agent token expiry doc | The MCP guide states that an agent token expires. | planned | - |
 | 100 | 0000103-progress-body-limit-doc | Progress body limit doc | The agent docs and OpenAPI state the 256 KiB tutorial progress body limit. | planned | - |
 | 101 | 0000104-web-subject-utf8-decode | Web subject UTF-8 decode | canvas-web reads a non-ASCII `sub` claim as UTF-8. | planned | - |
@@ -383,3 +383,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T01:59:52Z: 0000104-web-subject-utf8-decode added as planned (hunt pass 10 reproduced it).
 - 2026-12-13T01:59:52Z: 0000105-sync-server-port-check added as planned (hunt pass 10 reproduced it).
 - 2026-12-13T01:59:52Z: 0000106-chat-crlf-line-break added as planned (hunt pass 10 reproduced it).
+- 2026-12-13T02:00:06Z: 0000101-token-rate-limit-doc set to active (first planned row).
