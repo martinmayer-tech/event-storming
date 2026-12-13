@@ -10,7 +10,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 
 | Component | Type | Purpose | Status |
 |-----------|------|---------|--------|
-| `board-model` | component-pack | Defines the canvas schema, schema check (ADR-0107), sticky kinds, phases, operations (ADR-0080), and canvas JSON (ADR-0077, ADR-0082, ADR-0104, ADR-0112) | active |
+| `board-model` | component-pack | Defines canvas schema, schema check (ADR-0107), sticky kinds, phases, operations (ADR-0080), and canvas JSON (ADR-0077, ADR-0082, ADR-0104, ADR-0112) | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves sharing and agent APIs (ADR-0029, ADR-0064, ADR-0084, ADR-0086, ADR-0115, ADR-0121) | active |
 | `canvas-web` | microfrontend | Renders canvases: editing (ADR-0083, ADR-0091), undo (ADR-0078), phases, pain points, pan, zoom, and JSON exchange (ADR-0072). Offers presence, history (ADR-0093, ADR-0095), chat (ADR-0076, ADR-0096, ADR-0101), voice (ADR-0069), sharing, sign-out (ADR-0068, ADR-0113), and tutorial | active |
 | `e2e` | component-pack | Runs Playwright, performance, and Vitest suites | active |
@@ -91,7 +91,7 @@ flowchart LR
 | Agent tokens, table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
 | Canvas history, in table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
-| Chat, in memory (ADR-0035, ADR-0054, ADR-0098) | `sync-server` | `canvas-web` and `agent-mcp` |
+| Chat, in memory (ADR-0035, ADR-0054, ADR-0098, ADR-0122) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
 | User accounts | Keycloak | `sync-server` through token claims (ADR-0114) |
 | Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |

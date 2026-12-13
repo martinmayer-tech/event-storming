@@ -2,7 +2,7 @@
 
 **Feature:** Sync server port check
 **Version:** 0.24.60 (sync-server 0.18.23)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#107](https://github.com/martinmayer-tech/event-storming/pull/107). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

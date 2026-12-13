@@ -2,7 +2,7 @@
 title: "Interface Contract: Board Model"
 summary: "The exports of the board model package."
 status: "active"
-version: "0.16.3"
+version: "0.16.7"
 ---
 # Interface Contract - Board Model
 
@@ -187,7 +187,7 @@ N counts stickies from 1. The count check runs before the sticky checks.
 | `CHAT_RADIUS` | 1,000 canvas units |
 | `MAX_CHAT_TEXT_LENGTH` | 500 code points |
 | `ChatPoint` | `{ x, y }` |
-| `normaliseChatText(text)` | Trims the text. Returns null for 0 or over 500 code points, or a control character other than a line feed or tab. |
+| `normaliseChatText(text)` | Turns each CRLF and lone CR into a line feed, then trims the text (ADR-0122). Returns null for 0 or over 500 code points, or a control character other than a line feed or tab. |
 | `isChatPoint(x, y)` | True for finite numbers within 1e10 of zero |
 | `isNearChat(a, b, radius?)` | True when the distance is at most the radius, `CHAT_RADIUS` by default |
 
