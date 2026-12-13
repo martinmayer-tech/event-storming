@@ -29,6 +29,7 @@ info:
     update routes take at most 8192 bytes, so a full sticky sent as escaped JSON fits (ADR-0029).
     The chat send route also takes 8192 bytes, so 500 escaped emoji fit (ADR-0098).
     The import route takes at most 5 MiB.
+    The tutorial progress route takes at most 262144 bytes (ADR-0045).
 
     A known path called with another method returns 404 `not-found`. A store failure
     returns 500 `{"error":"server-error"}` on any route.

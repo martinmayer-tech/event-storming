@@ -76,3 +76,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-13T02:31:37Z)
+- GREEN: U1 (2026-12-13T02:32:02Z)
+- Done: U1 (code, inline, none, 2026-12-13T02:32:02Z)
+- Tests run: REQ-001: src/e2e/repo/agent-doc-limits.test.ts (2026-12-13T02:32:02Z)
