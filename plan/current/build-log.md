@@ -26,11 +26,35 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T12:50:04Z` |
+| End | `2026-12-13T12:50:51Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `47` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Backlog: empty, nothing to pull in (2026-12-13T12:50:51Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000110 (2026-12-13T12:50:51Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the update check refuses a map field with more than one value. [source: agent, roadmap row 0000111] (2026-12-13T12:50:51Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: schema and update-check tests, then a probe. [source: agent] (2026-12-13T12:50:51Z)
+- P0 exchange (version): Q: version bump? / A: patch on board-model. The product follows to 0.24.66. [source: p0-start-version-bump] (2026-12-13T12:50:51Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-13T12:50:51Z)
+- Design confirmed: agent (2026-12-13T12:50:51Z)
+- Run speed: standard (2026-12-13T12:50:51Z)
+- Complete: P0 (2026-12-13T12:50:51Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T12:50:51Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
