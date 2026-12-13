@@ -93,9 +93,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T22:59:28Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T23:11:43Z` |
+| Wall clock | `12` |
+| Wall clock (s) | `735` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -103,3 +103,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Security review: plan/current/security-report.md, no critical or high finding (2026-12-13T22:59:56Z)
+- Environment: worker restart stopped dockerd and Keycloak. A stale Vite server failed the first two Playwright runs. The agent restarted both and stopped Vite. (2026-12-13T23:11:43Z)
+- Docs edit pass: 1 edit in 1 cycle(s), inline, prose-check exit 0 (2026-12-13T23:11:43Z)
+- Tests run: Playwright: 40 passed (2026-12-13T23:11:43Z)
+- Complete: P3 (2026-12-13T23:11:43Z)
