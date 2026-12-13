@@ -59,3 +59,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Deviation: the design cited ADR-0086 for token expiry, and ADR-0019 is the right ADR (2026-12-13T02:16:18Z)

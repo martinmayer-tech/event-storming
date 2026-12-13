@@ -11,7 +11,7 @@
 - User stories:
   - US-001: As an agent operator, I learn from the MCP guide that an agent token expires, so I plan a new one.
 - Acceptance criteria confirmed: 1 criterion at brief level. P1 expands the story.
-- Constraints: ADR-0086, ADR-0117
+- Constraints: ADR-0019, ADR-0117
 - Integrations: the MCP guide
 
 ## Architecture Layer
@@ -50,7 +50,7 @@
 - The guard reads constants with a pattern: likelihood low, impact low. Mitigation: it fails when the pattern finds nothing.
 
 ## Dependencies
-- Upstream: ADR-0086, ADR-0117
+- Upstream: ADR-0019, ADR-0117
 - Downstream: none
 - Approved dependencies: none new
 
