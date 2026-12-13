@@ -35,7 +35,7 @@ flowchart LR
 | `canvas-web` | Other browsers | network | WebRTC voice (ADR-0069). The tutorial reads link stats (ADR-0043). |
 | `canvas-web` | Keycloak | network | PKCE sign-in, sign-out, and retried renewal through `oidc-client-ts` (ADR-0062, ADR-0073, ADR-0092, ADR-0113) |
 | `sync-server` | Keycloak | network | Fetches token-checking keys (ADR-0013) |
-| `e2e` | Keycloak | network | Signs in through the login page and takes test tokens from client `e2e-cli` |
+| `e2e` | Keycloak | network | Signs in through the login page and takes tokens from client `e2e-cli` |
 | `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` and reads `CANVAS_ROOT`. REST routes (ADR-0077) call body parsers (ADR-0107), sticky operations, JSON functions (ADR-0104, ADR-0112), `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls its checks (ADR-0035). |
 | `e2e` | Compose files | file | Reads `docker-compose.yml` and `deploy/coturn/` (ADR-0046, ADR-0057) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
@@ -53,7 +53,7 @@ flowchart LR
 | MCP host | `agent-mcp` | process | Starts `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048) |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio as an MCP client |
 
-Nothing depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph is acyclic. Dev-only edges and doc reads (ADR-0075, ADR-0116, ADR-0117) never ship.
+Nothing depends on `canvas-web` or `e2e`. Only `e2e` depends on `agent-mcp`. The graph is acyclic. Dev-only edges and doc reads (ADR-0075, ADR-0116 to ADR-0118) never ship.
 
 ## External packages
 
