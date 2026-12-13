@@ -1,7 +1,7 @@
 ---
 title: "ADR 0133: MCP feed forbidden ends access"
 summary: "A 403 forbidden refusal of the change feed ends access at once."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.16.15"
 ---

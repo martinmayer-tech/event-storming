@@ -138,7 +138,7 @@
 | [ADR-0130](adr/0130-agent-name-email-refused.md) | Agent name email refused | accepted |
 | [ADR-0131](adr/0131-mcp-url-query-fragment.md) | MCP URL query fragment | accepted |
 | [ADR-0132](adr/0132-chat-seq-floor-spec.md) | Chat seq floor spec | accepted |
-| [ADR-0133](adr/0133-mcp-feed-forbidden-ends-access.md) | MCP feed 403 ends access | proposed |
+| [ADR-0133](adr/0133-mcp-feed-forbidden-ends-access.md) | MCP feed 403 ends access | accepted |
 
 ## Status key
 
