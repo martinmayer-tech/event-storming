@@ -2,7 +2,7 @@
 title: "Interface Contract: Canvas Web"
 summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, phases and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
-version: "0.24.29"
+version: "0.24.30"
 ---
 # Interface Contract - Canvas Web
 
@@ -55,7 +55,7 @@ The end-to-end suite and assistive technology rely on these elements.
 
 | Element | Role or label | Content |
 |---------|---------------|---------|
-| User menu | `nav`, label "Account", test id `user-menu` | The `preferred_username` claim, cut at 64 characters, then a "Sign out" button |
+| User menu | `nav`, label "Account", test id `user-menu` | The `preferred_username` claim, cut at 64 code points (ADR-0113), then a "Sign out" button |
 | Heading | `h1` | The canvas id |
 | Status line | role `status`, class `status status-{state}` | "Connected", "Reconnecting", "Offline", or "Not syncing". "Connected" stays exactly that text. "Not syncing" shows once sign-out stops the session (ADR-0066). The page then drops its edit controls as for a viewer, but shows no "View only" badge (ADR-0068). |
 | Unsynced count | class `unsynced-count`, test id `unsynced-count` | "1 unsynced change" or "{n} unsynced changes". It shows in every link state. |

@@ -104,8 +104,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 90 | 0000093-progress-length-unit | Progress length unit | Tutorial progress length limits use the unit the OpenAPI schema states. | shipped | [#95](https://github.com/martinmayer-tech/event-storming/pull/95) |
 | 91 | 0000094-memory-invite-order | Memory invite order | The memory access store lists invites in the order they were sent, as PostgreSQL does. | shipped | [#96](https://github.com/martinmayer-tech/event-storming/pull/96) |
 | 92 | 0000095-mcp-doc-tool-count | MCP doc tool count | The agent MCP guide states the tool count the server lists. | shipped | [#97](https://github.com/martinmayer-tech/event-storming/pull/97) |
-| 93 | 0000096-export-sticky-cap | Export sticky cap | Every canvas export imports again, as the spec states, even past 10,000 stickies. | active | - |
-| 94 | 0000097-web-display-name-code-points | Web display name code points | The canvas-web user menu cuts a name at 64 code points, as the server does. | planned | - |
+| 93 | 0000096-export-sticky-cap | Export sticky cap | Every canvas export imports again, as the spec states, even past 10,000 stickies. | shipped | [#98](https://github.com/martinmayer-tech/event-storming/pull/98) |
+| 94 | 0000097-web-display-name-code-points | Web display name code points | The canvas-web user menu cuts a name at 64 code points, as the server does. | active | - |
 | 95 | 0000098-long-username-kept | Long username kept | A preferred username over 255 UTF-16 units still names the person, cut to 64 code points. | planned | - |
 | 96 | 0000099-main-config-check-order | Main config check order | The sync server checks its settings in the order the contract states. | planned | - |
 | 97 | 0000100-api-index-listen-host | API index listen host | The API index states the address the sync server binds. | planned | - |
@@ -362,3 +362,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T00:42:21Z: 0000099-main-config-check-order added as planned (hunt pass 9 reproduced it).
 - 2026-12-13T00:42:21Z: 0000100-api-index-listen-host added as planned (hunt pass 9 reproduced it).
 - 2026-12-13T00:42:23Z: 0000096-export-sticky-cap set to active (first planned row).
+- 2026-12-13T00:58:25Z: 0000096-export-sticky-cap set to shipped (PR 98 squashed into main).
+- 2026-12-13T00:58:28Z: 0000097-web-display-name-code-points set to active (first planned row).

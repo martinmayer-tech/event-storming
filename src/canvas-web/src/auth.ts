@@ -95,7 +95,8 @@ export function safeReturnPath(value: unknown): string {
 }
 
 export function displayName(username: string): string {
-  return username.length > MAX_USERNAME_LENGTH ? username.slice(0, MAX_USERNAME_LENGTH) : username;
+  // Count code points, as the server personName does (ADR-0113).
+  return Array.from(username).slice(0, MAX_USERNAME_LENGTH).join("");
 }
 
 function browserIsOnline(): boolean {
