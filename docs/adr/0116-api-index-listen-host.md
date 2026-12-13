@@ -1,7 +1,7 @@
 ---
 title: "ADR 0116: API index listen host"
 summary: "The API index states the address the sync server binds, and a repo guard keeps it in step with `src/sync-server/src/main.ts`."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.24.3"
 ---
