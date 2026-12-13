@@ -67,9 +67,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T14:46:17Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T22:59:28Z` |
+| Wall clock | `493` |
+| Wall clock (s) | `29591` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -84,3 +84,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-13T14:47:23Z)
 - Done: U2 (content, inline, none, 2026-12-13T14:47:23Z)
 - Tests run: REQ-001: repo/, test/docs.test.ts, test/config-manifest.test.ts (2026-12-13T14:47:23Z)
+- Environment: worker restart stopped PostgreSQL. The agent started the local cluster again. (2026-12-13T22:59:28Z)
+- Tests run: full suite: 1236 passed, 0 failed (2026-12-13T22:59:28Z)
+- Complete: P2 (2026-12-13T22:59:28Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T22:59:28Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
