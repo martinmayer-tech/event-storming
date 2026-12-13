@@ -26,11 +26,35 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T02:29:16Z` |
+| End | `2026-12-13T02:29:41Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `25` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Backlog: empty, nothing to pull in (2026-12-13T02:29:41Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000102 (2026-12-13T02:29:41Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the agent guide and OpenAPI intro state the 256 KiB progress cap. [source: agent, roadmap row 0000103] (2026-12-13T02:29:41Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: a repo guard, then a probe. [source: agent] (2026-12-13T02:29:41Z)
+- P0 exchange (version): Q: version bump? / A: patch on e2e. The product follows to 0.24.58. [source: p0-start-version-bump] (2026-12-13T02:29:41Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-13T02:29:41Z)
+- Design confirmed: agent (2026-12-13T02:29:41Z)
+- Run speed: standard (2026-12-13T02:29:41Z)
+- Complete: P0 (2026-12-13T02:29:41Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T02:29:41Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
