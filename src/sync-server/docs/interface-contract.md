@@ -2,7 +2,7 @@
 title: "Interface Contract: Sync Server"
 summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
-version: "0.18.22"
+version: "0.18.23"
 ---
 # Interface Contract - Sync Server
 
@@ -31,7 +31,7 @@ version: "0.18.22"
 
 | Variable | Read by | Effect |
 |----------|---------|--------|
-| `PORT` | `src/main.ts` | Listen port. Default 1234. |
+| `PORT` | `src/main.ts` | Listen port, an integer from 0 to 65535. Default 1234. |
 | `DATABASE_URL` | `src/main.ts` | PostgreSQL connection string. Passed to `createSyncServer` as `databaseUrl`. |
 | `SYNC_STORAGE` | `src/main.ts` | The value `memory` skips the database and keeps canvases, access data, agent tokens, and history in memory. Any other value, or none, needs `DATABASE_URL`. |
 | `OIDC_ISSUER` | `src/main.ts` | Required. The token issuer, such as `http://localhost:8080/realms/eventstorming`. |
@@ -48,9 +48,10 @@ version: "0.18.22"
 | `OIDC_ISSUER` empty or unset | `{"event":"auth-config-missing","reason":"OIDC_ISSUER is not set"}` |
 | `ALLOWED_ORIGINS` with no entry | `{"event":"origin-config-missing","reason":"ALLOWED_ORIGINS is not set"}` |
 | `DATABASE_URL` unset, without `SYNC_STORAGE=memory` | `{"event":"storage-unavailable","reason":"DATABASE_URL is not set"}` |
+| `PORT` not an integer from 0 to 65535 | `{"event":"port-config-invalid","reason":"PORT must be an integer from 0 to 65535"}` (ADR-0121) |
 | A bad `TURN_URLS` entry, a short `TURN_SECRET`, or a secret without URLs | `{"event":"turn-config-invalid","reason":...}`. The reason never holds the secret. |
 
-It writes `storage-unavailable` with the error `code` when the database refuses. It never prints the connection string.
+It writes `storage-unavailable` with the error `code` when the database refuses. It never prints the connection string. When the port cannot open, as with `EADDRINUSE`, it writes `{"event":"listen-failed","code":...}` (ADR-0121).
 
 ## WebSocket connection checks
 
