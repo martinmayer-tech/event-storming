@@ -1,6 +1,6 @@
 id: "event-storming"
 name: "Event Storming Canvas"
-version: "0.24.49"
+version: "0.24.50"
 feature: "0000001-walking-skeleton"
 versionPolicy: "max-component-version"
 releaseSize: "large"
