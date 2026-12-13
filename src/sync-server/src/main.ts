@@ -24,6 +24,11 @@ if (allowedOrigins.length === 0) {
   fail({ event: "origin-config-missing", reason: "ALLOWED_ORIGINS is not set" });
 }
 
+// Required settings come before the optional TURN settings (ADR-0115).
+if (!databaseUrl && !memoryOnly) {
+  fail({ event: "storage-unavailable", reason: "DATABASE_URL is not set" });
+}
+
 let turn: TurnConfig | undefined;
 try {
   turn = parseTurnConfig(process.env);
@@ -31,10 +36,6 @@ try {
   // The message names the variable and never holds the secret (ADR-0036).
   if (error instanceof TurnConfigError) fail({ event: "turn-config-invalid", reason: error.message });
   throw error;
-}
-
-if (!databaseUrl && !memoryOnly) {
-  fail({ event: "storage-unavailable", reason: "DATABASE_URL is not set" });
 }
 
 const server = await createSyncServer({

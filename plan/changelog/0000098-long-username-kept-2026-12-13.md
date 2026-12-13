@@ -2,7 +2,7 @@
 
 **Feature:** Long username kept
 **Version:** 0.24.53 (sync-server 0.18.21)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#100](https://github.com/martinmayer-tech/event-storming/pull/100). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

@@ -89,3 +89,12 @@ describe("0000025 REQ-003: main entry point TURN settings (ADR-0036)", () => {
     expect(proc.out().stdout).not.toContain('"listening"');
   });
 });
+
+describe("0000099 REQ-001 start-up check order (ADR-0115)", () => {
+  it("AC-1: reports storage-unavailable before a bad TURN_URLS", { timeout: 20000 }, async () => {
+    const proc = run({ ...configured, TURN_URLS: "bogus" });
+    expect(await proc.exited).toBe(1);
+    expect(proc.out().stderr).toContain('"event":"storage-unavailable"');
+    expect(proc.out().stderr).not.toContain('"event":"turn-config-invalid"');
+  });
+});
