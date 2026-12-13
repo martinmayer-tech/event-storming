@@ -4,16 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-12T02:38:36Z
+**Achieved:** 2026-12-13T23:35:18Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.24.0. People sign in through Keycloak, and agents use scoped tokens, a REST API, an event stream, and an MCP server. The canvas syncs through Yjs, works offline, persists in PostgreSQL, and supports proximity chat and voice. An in-app tutorial of 23 steps teaches an eventstorming.com session and the collaboration features by doing each step on a real canvas. The fifth goal made the tutorial sturdier and voice deployable:
-- The voice step completes only when a second person hears the learner.
-- A reload keeps the actions of the current step.
-- The sync server keeps each person's progress, so it follows them to any browser.
-- A Compose override runs coturn with the deployment's own secret, TLS certificate, and public address.
+The product is a real-time EventStorming canvas for people and agents, at version 0.24.73. The sixth and seventh goals ran improvement work and repeated bug hunts. Read-only hunt passes probed the sync server, the agent API, the MCP server, the board model, and the web client. Each finding became a roadmap row with a test and a fix. Hunt passes 17 and 18 found no reproducible defect, so the seventh goal ends here.
 
 ## Shipped features
 
@@ -49,6 +45,91 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 28 | 0000031-tutorial-reload-events | Tutorial actions survive a reload | [#32](https://github.com/martinmayer-tech/event-storming/pull/32) | 0.22.0 |
 | 29 | 0000032-tutorial-progress-sync | Tutorial progress across browsers | [#33](https://github.com/martinmayer-tech/event-storming/pull/33) | 0.23.0 |
 | 30 | 0000033-turn-production | Production voice relay | [#34](https://github.com/martinmayer-tech/event-storming/pull/34) | 0.24.0 |
+| 31 | 0000034-mcp-start-timing-flake | MCP start test timing | [#36](https://github.com/martinmayer-tech/event-storming/pull/36) | 0.24.0 |
+| 32 | 0000035-tutorial-progress-rate-limit | Tutorial progress rate limit | [#37](https://github.com/martinmayer-tech/event-storming/pull/37) | 0.24.0 |
+| 33 | 0000036-tutorial-progress-snapshot-size | Progress on large canvases | [#38](https://github.com/martinmayer-tech/event-storming/pull/38) | 0.24.0 |
+| 34 | 0000037-mcp-request-timeout | MCP request timeout | [#39](https://github.com/martinmayer-tech/event-storming/pull/39) | 0.24.0 |
+| 35 | 0000038-storage-error-codes | Storage error codes | [#40](https://github.com/martinmayer-tech/event-storming/pull/40) | 0.24.0 |
+| 36 | 0000039-chat-length-counter | Chat length counter | [#41](https://github.com/martinmayer-tech/event-storming/pull/41) | 0.24.0 |
+| 37 | 0000040-chat-store-pruning | Chat store pruning | [#42](https://github.com/martinmayer-tech/event-storming/pull/42) | 0.24.0 |
+| 38 | 0000041-undo-sticky-delete | Undo sticky delete | [#43](https://github.com/martinmayer-tech/event-storming/pull/43) | 0.24.0 |
+| 39 | 0000042-coturn-start-argument | coturn start argument | [#44](https://github.com/martinmayer-tech/event-storming/pull/44) | 0.24.1 |
+| 40 | 0000043-remote-delete-edit-focus | Edit focus after a remote delete | [#45](https://github.com/martinmayer-tech/event-storming/pull/45) | 0.24.1 |
+| 41 | 0000044-history-load-older-reset | History load older reset | [#46](https://github.com/martinmayer-tech/event-storming/pull/46) | 0.24.2 |
+| 42 | 0000045-share-panel-fresh-list | Share panel fresh list | [#47](https://github.com/martinmayer-tech/event-storming/pull/47) | 0.24.3 |
+| 43 | 0000046-sign-out-failure | Sign-out failure message | [#48](https://github.com/martinmayer-tech/event-storming/pull/48) | 0.24.4 |
+| 44 | 0000047-canvas-file-round-trip | Canvas file round trip | [#49](https://github.com/martinmayer-tech/event-storming/pull/49) | 0.24.5 |
+| 45 | 0000048-sync-server-config-manifest | Sync server configuration in its manifest | [#50](https://github.com/martinmayer-tech/event-storming/pull/50) | 0.24.5 |
+| 46 | 0000049-event-stream-expiry-test | Event stream expiry test | [#51](https://github.com/martinmayer-tech/event-storming/pull/51) | 0.24.5 |
+| 47 | 0000050-stopped-session-status | Stopped session status | [#52](https://github.com/martinmayer-tech/event-storming/pull/52) | 0.24.6 |
+| 48 | 0000051-chat-spec-position-race | Chat spec position race | [#53](https://github.com/martinmayer-tech/event-storming/pull/53) | 0.24.6 |
+| 49 | 0000052-stopped-canvas-edits | Stopped canvas edits | [#54](https://github.com/martinmayer-tech/event-storming/pull/54) | 0.24.7 |
+| 50 | 0000053-voice-rejoin-after-reconnect | Voice rejoin after reconnect | [#55](https://github.com/martinmayer-tech/event-storming/pull/55) | 0.24.8 |
+| 51 | 0000054-panel-catch-up-after-reconnect | Chat and History catch up after reconnect | [#56](https://github.com/martinmayer-tech/event-storming/pull/56) | 0.24.9 |
+| 52 | 0000055-agent-add-single-submit | Single submit for Add agent and Invite | [#57](https://github.com/martinmayer-tech/event-storming/pull/57) | 0.24.10 |
+| 53 | 0000056-import-status-announcement | Import status announcement | [#58](https://github.com/martinmayer-tech/event-storming/pull/58) | 0.24.11 |
+| 54 | 0000057-silent-renewal-retry | Silent renewal retry | [#59](https://github.com/martinmayer-tech/event-storming/pull/59) | 0.24.12 |
+| 55 | 0000058-mcp-feed-renewal-retry | MCP change feed renewal retry | [#60](https://github.com/martinmayer-tech/event-storming/pull/60) | 0.24.13 |
+| 56 | 0000059-canvas-web-coverage-counts | Canvas web coverage counts | [#61](https://github.com/martinmayer-tech/event-storming/pull/61) | 0.24.14 |
+| 57 | 0000060-chat-seq-reset-after-restart | Chat after a server restart | [#62](https://github.com/martinmayer-tech/event-storming/pull/62) | 0.24.15 |
+| 58 | 0000061-sticky-id-case | Sticky id case | [#63](https://github.com/martinmayer-tech/event-storming/pull/63) | 0.24.16 |
+| 59 | 0000062-undo-delete-one-step | Undo delete one step | [#64](https://github.com/martinmayer-tech/event-storming/pull/64) | 0.24.17 |
+| 60 | 0000063-text-length-code-points | Text limits in code points | [#65](https://github.com/martinmayer-tech/event-storming/pull/65) | 0.24.18 |
+| 61 | 0000064-far-sticky-centre | Far sticky centring | [#66](https://github.com/martinmayer-tech/event-storming/pull/66) | 0.24.19 |
+| 62 | 0000065-nul-text-refused | NUL text in stored records | [#67](https://github.com/martinmayer-tech/event-storming/pull/67) | 0.24.20 |
+| 63 | 0000066-far-sticky-export | Far sticky export | [#68](https://github.com/martinmayer-tech/event-storming/pull/68) | 0.24.21 |
+| 64 | 0000067-nudge-clamped-position | Nudge clamped position | [#69](https://github.com/martinmayer-tech/event-storming/pull/69) | 0.24.22 |
+| 65 | 0000068-reinvite-keeps-streams | Re-invite keeps streams | [#70](https://github.com/martinmayer-tech/event-storming/pull/70) | 0.24.23 |
+| 66 | 0000069-owner-email-refresh | Owner email refresh | [#71](https://github.com/martinmayer-tech/event-storming/pull/71) | 0.24.24 |
+| 67 | 0000070-blank-agent-name | Blank agent name | [#72](https://github.com/martinmayer-tech/event-storming/pull/72) | 0.24.25 |
+| 68 | 0000071-offline-diff-sync | Offline diff sync | [#73](https://github.com/martinmayer-tech/event-storming/pull/73) | 0.24.26 |
+| 69 | 0000072-history-delete-merge | History delete merge | [#74](https://github.com/martinmayer-tech/event-storming/pull/74) | 0.24.27 |
+| 70 | 0000073-share-panel-refresh | Share panel refresh | [#75](https://github.com/martinmayer-tech/event-storming/pull/75) | 0.24.28 |
+| 71 | 0000074-mcp-chat-cursor | MCP chat cursor | [#76](https://github.com/martinmayer-tech/event-storming/pull/76) | 0.24.29 |
+| 72 | 0000075-fractional-coordinate-save | Fractional coordinate save | [#77](https://github.com/martinmayer-tech/event-storming/pull/77) | 0.24.30 |
+| 73 | 0000076-catch-up-token | Catch-up token | [#78](https://github.com/martinmayer-tech/event-storming/pull/78) | 0.24.31 |
+| 74 | 0000077-history-catch-up-upsert | History catch-up upsert | [#79](https://github.com/martinmayer-tech/event-storming/pull/79) | 0.24.32 |
+| 75 | 0000078-mcp-history-before-bound | MCP history before bound | [#80](https://github.com/martinmayer-tech/event-storming/pull/80) | 0.24.33 |
+| 76 | 0000079-history-catch-up-gap | History catch-up gap | [#81](https://github.com/martinmayer-tech/event-storming/pull/81) | 0.24.34 |
+| 77 | 0000080-chat-restart-catch-up | Chat restart catch-up | [#82](https://github.com/martinmayer-tech/event-storming/pull/82) | 0.24.35 |
+| 78 | 0000081-sticky-text-length-unit | Sticky text length unit | [#83](https://github.com/martinmayer-tech/event-storming/pull/83) | 0.24.36 |
+| 79 | 0000082-chat-body-cap | Chat body cap | [#84](https://github.com/martinmayer-tech/event-storming/pull/84) | 0.24.37 |
+| 80 | 0000083-email-lowercase-length | Email lowercase length | [#85](https://github.com/martinmayer-tech/event-storming/pull/85) | 0.24.38 |
+| 81 | 0000084-lone-surrogate-storage | Lone surrogate storage | [#86](https://github.com/martinmayer-tech/event-storming/pull/86) | 0.24.39 |
+| 82 | 0000085-view-centre-chat-limit | View centre chat limit | [#87](https://github.com/martinmayer-tech/event-storming/pull/87) | 0.24.40 |
+| 83 | 0000086-stream-empty-note | Stream empty note | [#88](https://github.com/martinmayer-tech/event-storming/pull/88) | 0.24.41 |
+| 84 | 0000087-memory-canvas-unload | Memory canvas unload | [#89](https://github.com/martinmayer-tech/event-storming/pull/89) | 0.24.42 |
+| 85 | 0000088-export-case-variant-ids | Export case-variant ids | [#90](https://github.com/martinmayer-tech/event-storming/pull/90) | 0.24.43 |
+| 86 | 0000089-history-merge-kind | History merge kind | [#91](https://github.com/martinmayer-tech/event-storming/pull/91) | 0.24.44 |
+| 87 | 0000090-mcp-sticky-id-schema-case | MCP sticky id schema case | [#92](https://github.com/martinmayer-tech/event-storming/pull/92) | 0.24.45 |
+| 88 | 0000091-sticky-lone-surrogate | Sticky lone surrogate | [#93](https://github.com/martinmayer-tech/event-storming/pull/93) | 0.24.46 |
+| 89 | 0000092-progress-stickies-shape | Progress stickies shape | [#94](https://github.com/martinmayer-tech/event-storming/pull/94) | 0.24.47 |
+| 90 | 0000093-progress-length-unit | Progress length unit | [#95](https://github.com/martinmayer-tech/event-storming/pull/95) | 0.24.48 |
+| 91 | 0000094-memory-invite-order | Memory invite order | [#96](https://github.com/martinmayer-tech/event-storming/pull/96) | 0.24.49 |
+| 92 | 0000095-mcp-doc-tool-count | MCP doc tool count | [#97](https://github.com/martinmayer-tech/event-storming/pull/97) | 0.24.50 |
+| 93 | 0000096-export-sticky-cap | Export sticky cap | [#98](https://github.com/martinmayer-tech/event-storming/pull/98) | 0.24.51 |
+| 94 | 0000097-web-display-name-code-points | Web display name code points | [#99](https://github.com/martinmayer-tech/event-storming/pull/99) | 0.24.52 |
+| 95 | 0000098-long-username-kept | Long username kept | [#100](https://github.com/martinmayer-tech/event-storming/pull/100) | 0.24.53 |
+| 96 | 0000099-main-config-check-order | Main config check order | [#101](https://github.com/martinmayer-tech/event-storming/pull/101) | 0.24.54 |
+| 97 | 0000100-api-index-listen-host | API index listen host | [#102](https://github.com/martinmayer-tech/event-storming/pull/102) | 0.24.55 |
+| 98 | 0000101-token-rate-limit-doc | Token rate limit doc | [#103](https://github.com/martinmayer-tech/event-storming/pull/103) | 0.24.56 |
+| 99 | 0000102-mcp-agent-token-expiry-doc | MCP agent token expiry doc | [#104](https://github.com/martinmayer-tech/event-storming/pull/104) | 0.24.57 |
+| 100 | 0000103-progress-body-limit-doc | Progress body limit doc | [#105](https://github.com/martinmayer-tech/event-storming/pull/105) | 0.24.58 |
+| 101 | 0000104-web-subject-utf8-decode | Web subject UTF-8 decode | [#106](https://github.com/martinmayer-tech/event-storming/pull/106) | 0.24.59 |
+| 102 | 0000105-sync-server-port-check | Sync server port check | [#107](https://github.com/martinmayer-tech/event-storming/pull/107) | 0.24.60 |
+| 103 | 0000106-chat-crlf-line-break | Chat CRLF line break | [#108](https://github.com/martinmayer-tech/event-storming/pull/108) | 0.24.61 |
+| 104 | 0000107-mcp-send-chat-check | MCP send chat check | [#109](https://github.com/martinmayer-tech/event-storming/pull/109) | 0.24.62 |
+| 105 | 0000108-email-subject-code-points | Email and subject code points | [#110](https://github.com/martinmayer-tech/event-storming/pull/110) | 0.24.63 |
+| 106 | 0000109-mcp-import-doc-example | MCP import doc example | [#111](https://github.com/martinmayer-tech/event-storming/pull/111) | 0.24.64 |
+| 107 | 0000110-mcp-read-chat-pair-check | MCP read chat pair check | [#112](https://github.com/martinmayer-tech/event-storming/pull/112) | 0.24.65 |
+| 108 | 0000111-yjs-single-value-fields | Yjs single-value fields | [#113](https://github.com/martinmayer-tech/event-storming/pull/113) | 0.24.66 |
+| 109 | 0000112-health-other-methods | Health other methods | [#114](https://github.com/martinmayer-tech/event-storming/pull/114) | 0.24.67 |
+| 110 | 0000113-yjs-sticky-list-content | Yjs sticky list content | [#115](https://github.com/martinmayer-tech/event-storming/pull/115) | 0.24.68 |
+| 111 | 0000114-agent-name-email-refused | Agent name email refused | [#116](https://github.com/martinmayer-tech/event-storming/pull/116) | 0.24.69 |
+| 112 | 0000115-mcp-url-query-fragment | MCP URL query fragment | [#117](https://github.com/martinmayer-tech/event-storming/pull/117) | 0.24.70 |
+| 113 | 0000116-chat-seq-floor-spec | Chat seq floor spec | [#118](https://github.com/martinmayer-tech/event-storming/pull/118) | 0.24.71 |
+| 114 | 0000117-mcp-feed-forbidden-ends-access | MCP feed forbidden ends access | [#119](https://github.com/martinmayer-tech/event-storming/pull/119) | 0.24.72 |
+| 115 | 0000118-presence-refused-call | Presence refused call | [#120](https://github.com/martinmayer-tech/event-storming/pull/120) | 0.24.73 |
 
 ## Decisions
 
@@ -100,6 +181,94 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0044](../docs/adr/0044-tutorial-progress-keeps-step-actions.md) | Tutorial progress keeps the actions of the current step | agent |
 | [ADR-0045](../docs/adr/0045-tutorial-progress-on-sync-server.md) | Tutorial progress on the sync server | agent |
 | [ADR-0046](../docs/adr/0046-production-coturn-override.md) | Production coturn through a Compose override | agent |
+| [ADR-0047](../docs/adr/0047-sixth-goal-roadmap-order.md) | Sixth goal roadmap order | agent |
+| [ADR-0048](../docs/adr/0048-mcp-config-check-first.md) | MCP config check before server modules | agent |
+| [ADR-0049](../docs/adr/0049-tutorial-progress-write-limit.md) | Tutorial progress write limit | agent |
+| [ADR-0050](../docs/adr/0050-trimmed-tutorial-progress.md) | Trimmed tutorial progress on large canvases | agent |
+| [ADR-0051](../docs/adr/0051-mcp-request-timeout.md) | MCP request timeout | agent |
+| [ADR-0052](../docs/adr/0052-storage-error-codes.md) | Storage error codes | agent |
+| [ADR-0053](../docs/adr/0053-chat-length-counter.md) | Chat length counter | agent |
+| [ADR-0054](../docs/adr/0054-chat-store-pruning.md) | Chat store pruning | agent |
+| [ADR-0055](../docs/adr/0055-decisions-index-word-limit.md) | Decisions index word limit | agent |
+| [ADR-0056](../docs/adr/0056-undo-sticky-delete.md) | Undo sticky delete | agent |
+| [ADR-0057](../docs/adr/0057-coturn-empty-config-file.md) | coturn starts from an empty configuration file | agent |
+| [ADR-0058](../docs/adr/0058-sixth-goal-second-review.md) | Sixth goal second review order | agent |
+| [ADR-0059](../docs/adr/0059-remote-delete-edit-focus.md) | Edit focus after a remote delete | agent |
+| [ADR-0060](../docs/adr/0060-history-load-older-reset.md) | History load older reset on open | agent |
+| [ADR-0061](../docs/adr/0061-share-panel-fresh-list.md) | Share panel fresh list | agent |
+| [ADR-0062](../docs/adr/0062-sign-out-failure.md) | Sign-out failure | agent |
+| [ADR-0063](../docs/adr/0063-canvas-file-round-trip.md) | Canvas file round trip | agent |
+| [ADR-0064](../docs/adr/0064-sync-server-config-manifest.md) | Sync server configuration in its manifest | agent |
+| [ADR-0065](../docs/adr/0065-event-stream-expiry-test.md) | Event stream expiry test | agent |
+| [ADR-0066](../docs/adr/0066-stopped-session-status.md) | Stopped session status | agent |
+| [ADR-0067](../docs/adr/0067-chat-spec-position-race.md) | Chat spec position race | agent |
+| [ADR-0068](../docs/adr/0068-stopped-canvas-edits.md) | Stopped canvas edits | agent |
+| [ADR-0069](../docs/adr/0069-voice-rejoin-after-reconnect.md) | Voice rejoin after reconnect | agent |
+| [ADR-0070](../docs/adr/0070-panel-catch-up-after-reconnect.md) | Panel catch-up after reconnect | agent |
+| [ADR-0071](../docs/adr/0071-share-panel-single-submit.md) | Share panel single submit | agent |
+| [ADR-0072](../docs/adr/0072-import-status-announcement.md) | Import status announcement | agent |
+| [ADR-0073](../docs/adr/0073-silent-renewal-retry.md) | Silent renewal retry | agent |
+| [ADR-0074](../docs/adr/0074-mcp-feed-renewal-retry.md) | MCP change feed renewal retry | agent |
+| [ADR-0075](../docs/adr/0075-coverage-count-guard.md) | Coverage count guard | agent |
+| [ADR-0076](../docs/adr/0076-chat-reset-after-restart.md) | Chat reset after a restart | agent |
+| [ADR-0077](../docs/adr/0077-sticky-id-case.md) | Sticky id case | agent |
+| [ADR-0078](../docs/adr/0078-undo-delete-one-step.md) | Undo delete one step | agent |
+| [ADR-0079](../docs/adr/0079-text-limits-in-code-points.md) | Text limits in code points | agent |
+| [ADR-0080](../docs/adr/0080-sticky-coordinate-range.md) | Sticky coordinate range | agent |
+| [ADR-0081](../docs/adr/0081-nul-in-stored-text.md) | NUL in stored text | agent |
+| [ADR-0082](../docs/adr/0082-export-clamps-coordinates.md) | Export clamps coordinates | agent |
+| [ADR-0083](../docs/adr/0083-move-target-per-axis.md) | Move target per axis | agent |
+| [ADR-0084](../docs/adr/0084-close-cause.md) | Close cause | agent |
+| [ADR-0085](../docs/adr/0085-member-email-refresh.md) | Member email refresh | agent |
+| [ADR-0086](../docs/adr/0086-visible-agent-name.md) | Visible agent name | agent |
+| [ADR-0087](../docs/adr/0087-yjs-socket-cap.md) | Yjs socket cap | agent |
+| [ADR-0088](../docs/adr/0088-history-merge-target.md) | History merge target | agent |
+| [ADR-0089](../docs/adr/0089-share-panel-refresh.md) | Share panel refresh after refusal | agent |
+| [ADR-0090](../docs/adr/0090-mcp-chat-cursor.md) | MCP chat cursor type | agent |
+| [ADR-0091](../docs/adr/0091-coordinate-input-step.md) | Coordinate input step | agent |
+| [ADR-0092](../docs/adr/0092-rest-token-renewal.md) | REST token renewal | agent |
+| [ADR-0093](../docs/adr/0093-history-catch-up-upsert.md) | History catch-up upsert | agent |
+| [ADR-0094](../docs/adr/0094-mcp-history-before-bound.md) | MCP history before bound | agent |
+| [ADR-0095](../docs/adr/0095-history-catch-up-gap.md) | History catch-up gap | agent |
+| [ADR-0096](../docs/adr/0096-chat-restart-catch-up.md) | Chat restart catch-up | agent |
+| [ADR-0097](../docs/adr/0097-sticky-text-length-unit.md) | Sticky text length unit | agent |
+| [ADR-0098](../docs/adr/0098-chat-body-cap.md) | Chat body cap | agent |
+| [ADR-0099](../docs/adr/0099-email-lowercase-length.md) | Email lowercase length | agent |
+| [ADR-0100](../docs/adr/0100-lone-surrogate-storage.md) | Lone surrogate storage | agent |
+| [ADR-0101](../docs/adr/0101-view-centre-chat-limit.md) | View centre chat limit | agent |
+| [ADR-0102](../docs/adr/0102-stream-empty-note.md) | Stream empty note | agent |
+| [ADR-0103](../docs/adr/0103-memory-canvas-unload.md) | Memory canvas unload | agent |
+| [ADR-0104](../docs/adr/0104-export-case-variant-ids.md) | Export case-variant ids | agent |
+| [ADR-0105](../docs/adr/0105-history-merge-kind.md) | History merge kind | agent |
+| [ADR-0106](../docs/adr/0106-mcp-sticky-id-schema-case.md) | MCP sticky id schema case | agent |
+| [ADR-0107](../docs/adr/0107-sticky-lone-surrogate.md) | Sticky lone surrogate | agent |
+| [ADR-0108](../docs/adr/0108-progress-stickies-shape.md) | Progress stickies shape | agent |
+| [ADR-0109](../docs/adr/0109-progress-length-unit.md) | Progress length unit | agent |
+| [ADR-0110](../docs/adr/0110-memory-invite-order.md) | Memory invite order | agent |
+| [ADR-0111](../docs/adr/0111-mcp-doc-tool-count.md) | MCP doc tool count | agent |
+| [ADR-0112](../docs/adr/0112-export-sticky-cap.md) | Export sticky cap | agent |
+| [ADR-0113](../docs/adr/0113-web-display-name-code-points.md) | Web display name code points | agent |
+| [ADR-0114](../docs/adr/0114-long-username-kept.md) | Long username kept | agent |
+| [ADR-0115](../docs/adr/0115-main-config-check-order.md) | Main config check order | agent |
+| [ADR-0116](../docs/adr/0116-api-index-listen-host.md) | API index listen host | agent |
+| [ADR-0117](../docs/adr/0117-token-rate-limit-doc.md) | Token rate limit doc | agent |
+| [ADR-0118](../docs/adr/0118-mcp-agent-token-expiry-doc.md) | MCP agent token expiry doc | agent |
+| [ADR-0119](../docs/adr/0119-progress-body-limit-doc.md) | Progress body limit doc | agent |
+| [ADR-0120](../docs/adr/0120-web-subject-utf8-decode.md) | Web subject UTF-8 decode | agent |
+| [ADR-0121](../docs/adr/0121-sync-server-port-check.md) | Sync server port check | agent |
+| [ADR-0122](../docs/adr/0122-chat-crlf-line-break.md) | Chat CRLF line break | agent |
+| [ADR-0123](../docs/adr/0123-mcp-send-chat-check.md) | MCP send chat check | agent |
+| [ADR-0124](../docs/adr/0124-email-subject-code-points.md) | Email and subject code points | agent |
+| [ADR-0125](../docs/adr/0125-mcp-import-doc-example.md) | MCP import doc example | agent |
+| [ADR-0126](../docs/adr/0126-mcp-read-chat-pair-check.md) | MCP read chat pair check | agent |
+| [ADR-0127](../docs/adr/0127-yjs-single-value-fields.md) | Yjs single-value fields | agent |
+| [ADR-0128](../docs/adr/0128-health-other-methods.md) | Health other methods | agent |
+| [ADR-0129](../docs/adr/0129-yjs-sticky-list-content.md) | Yjs sticky list content | agent |
+| [ADR-0130](../docs/adr/0130-agent-name-email-refused.md) | Agent name email refused | agent |
+| [ADR-0131](../docs/adr/0131-mcp-url-query-fragment.md) | MCP URL query fragment | agent |
+| [ADR-0132](../docs/adr/0132-chat-seq-floor-spec.md) | Chat seq floor spec | agent |
+| [ADR-0133](../docs/adr/0133-mcp-feed-forbidden-ends-access.md) | MCP feed forbidden ends access | agent |
+| [ADR-0134](../docs/adr/0134-presence-refused-call.md) | Presence refused call | agent |
 
 ## Stops
 
@@ -110,7 +279,4 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 
 ## Open items
 
-- 0000034 (backlog, open): an `agent-mcp` start test measured 2,023 ms against its 2,000 ms limit once in CI.
-- The tutorial progress route sets no per-person rate limit. One row per person and canvas and a 256 KiB cap bound it (ADR-0045).
-- The operator issues and renews the coturn certificate outside the app (ADR-0046).
-- The coturn image logs an empty "Unknown argument" error at start, with or without the override. coturn runs all the same.
+None. The backlog holds 0 entries, and the roadmap holds no dropped rows.
