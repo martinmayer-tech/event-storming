@@ -130,7 +130,7 @@
 | [ADR-0122](adr/0122-chat-crlf-line-break.md) | Chat CRLF line break | accepted |
 | [ADR-0123](adr/0123-mcp-send-chat-check.md) | MCP send chat check | accepted |
 | [ADR-0124](adr/0124-email-subject-code-points.md) | Code point limits | accepted |
-| [ADR-0125](adr/0125-mcp-import-doc-example.md) | Import example | proposed |
+| [ADR-0125](adr/0125-mcp-import-doc-example.md) | MCP import example | proposed |
 
 ## Status key
 
