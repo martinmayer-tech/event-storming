@@ -14,7 +14,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves sharing and agent APIs (ADR-0029, ADR-0064, ADR-0084, ADR-0086, ADR-0115, ADR-0121) | active |
 | `canvas-web` | microfrontend | Renders canvases: editing (ADR-0083, ADR-0091), undo (ADR-0078), phases, pain points, pan, zoom, and JSON exchange (ADR-0072). Offers presence, history (ADR-0093, ADR-0095), chat (ADR-0076, ADR-0096, ADR-0101), voice (ADR-0069), sharing, sign-out (ADR-0068, ADR-0113), and tutorial | active |
 | `e2e` | component-pack | Runs Playwright, performance, and Vitest suites | active |
-| `agent-mcp` | component-pack | Serves per-canvas MCP tools through the agent API (ADR-0079, ADR-0090, ADR-0094, ADR-0097, ADR-0106, ADR-0111) | active |
+| `agent-mcp` | component-pack | Serves per-canvas MCP tools through the agent API (ADR-0079, ADR-0090, ADR-0094, ADR-0097, ADR-0106, ADR-0111, ADR-0123) | active |
 
 ## Communication Patterns
 
@@ -89,7 +89,7 @@ flowchart LR
 | Canvas documents, PostgreSQL tables `canvas_documents` and `schema_migrations` | `sync-server` | `canvas-web` through Yjs |
 | Canvas access, tables `canvases`, `canvas_members`, and `canvas_invites` (ADR-0099, ADR-0110) | `sync-server` | `canvas-web` through sharing routes |
 | Agent tokens, table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
-| Canvas history, in table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
+| Canvas history, table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
 | Chat, in memory (ADR-0035, ADR-0054, ADR-0098, ADR-0122) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
