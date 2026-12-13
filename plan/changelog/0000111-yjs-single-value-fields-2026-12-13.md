@@ -2,7 +2,7 @@
 
 **Feature:** Yjs single-value fields
 **Version:** 0.24.66 (board-model 0.16.8)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#113](https://github.com/martinmayer-tech/event-storming/pull/113). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
