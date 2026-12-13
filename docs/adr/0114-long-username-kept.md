@@ -1,7 +1,7 @@
 ---
 title: "ADR 0114: Long username kept"
 summary: "The token verifier keeps a preferred username of any length, and the person name cuts it to 64 code points."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.18.21"
 ---
