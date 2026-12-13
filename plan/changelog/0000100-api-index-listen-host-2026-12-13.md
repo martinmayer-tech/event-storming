@@ -2,7 +2,7 @@
 
 **Feature:** API index listen host
 **Version:** 0.24.55 (e2e 0.24.3)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#102](https://github.com/martinmayer-tech/event-storming/pull/102). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
