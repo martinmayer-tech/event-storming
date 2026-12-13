@@ -115,6 +115,7 @@
 | [ADR-0107](adr/0107-sticky-lone-surrogate.md) | Sticky lone surrogate | accepted |
 | [ADR-0108](adr/0108-progress-stickies-shape.md) | Progress stickies shape | accepted |
 | [ADR-0109](adr/0109-progress-length-unit.md) | Progress length unit | accepted |
+| [ADR-0110](adr/0110-memory-invite-order.md) | Memory invite order | proposed |
 
 ## Status key
 
