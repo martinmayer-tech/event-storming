@@ -82,7 +82,8 @@ export function subjectFromToken(token: string): string | null {
     const claims: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (typeof claims === "object" && claims !== null && "sub" in claims) {
       const { sub } = claims;
-      return typeof sub === "string" && sub.length > 0 && sub.length <= 255 ? sub : null;
+      // The server counts code points (ADR-0124).
+      return typeof sub === "string" && sub.length > 0 && Array.from(sub).length <= 255 ? sub : null;
     }
   } catch {
     // A malformed token has no subject.

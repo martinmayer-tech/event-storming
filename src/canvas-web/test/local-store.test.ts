@@ -144,6 +144,16 @@ describe("req-002 local copy naming", () => {
     }
     expect(subjectFromToken(token("é".repeat(256)))).toBeNull();
   });
+
+  it("0000108 REQ-001 AC-2: counts the subject in code points, as the server does (ADR-0124)", () => {
+    const token = (sub: string) => {
+      const bytes = new TextEncoder().encode(JSON.stringify({ sub }));
+      const payload = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return `header.${payload}.signature`;
+    };
+    expect(subjectFromToken(token("\u{1F600}".repeat(255)))).toBe("\u{1F600}".repeat(255));
+    expect(subjectFromToken(token("\u{1F600}".repeat(256)))).toBeNull();
+  });
 });
 
 describe("req-002 unsynced edits survive a reload", () => {

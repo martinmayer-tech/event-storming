@@ -46,8 +46,9 @@ export class InvalidTokenError extends Error {
   }
 }
 
+/** Counts code points, as the spec and the database do (ADR-0124). */
 function optionalString(value: unknown, maxLength: number): string | undefined {
-  return typeof value === "string" && value.length > 0 && value.length <= maxLength
+  return typeof value === "string" && value.length > 0 && Array.from(value).length <= maxLength
     ? value
     : undefined;
 }
