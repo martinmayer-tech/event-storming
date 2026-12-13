@@ -80,7 +80,7 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 12 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 14 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
