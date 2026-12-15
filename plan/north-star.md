@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -26,6 +26,16 @@ Fifth goal, set by the human on 2026-12-12: deliver a roadmap of the candidates 
 Sixth goal, set by the human on 2026-12-12: make continual improvement. Keep looking for fixes and improvements to make the app better.
 
 Seventh goal, set by the human on 2026-12-12: test everything and explore edge cases for bugs. Loop until it's perfect.
+
+Eighth goal, set by the human on 2026-12-15: close the gaps from the seventh goal review.
+- Load-test many people and agents on one canvas.
+- Run an independent code review across `src/` and fix its findings.
+- Prepare usability testing with real facilitators.
+- Rate-limit tutorial progress writes per person.
+- Automate coturn certificate renewal.
+- Fix the coturn "Unknown argument" start error.
+- Check the browser coverage of the Playwright suite.
+- Check the `agent-mcp` start test timing.
 
 ## Limits
 

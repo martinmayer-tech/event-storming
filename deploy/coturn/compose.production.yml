@@ -48,3 +48,28 @@ services:
       - "3478:3478/tcp"
       - "5349:5349/tcp"
       - "49160-49200:49160-49200/udp"
+
+  # Reloads a renewed certificate with no restart, so live calls keep running (ADR-0136).
+  # It joins the coturn PID namespace, hashes both files every 60 s, and sends SIGUSR2 on a change.
+  coturn-cert-reload:
+    image: coturn/coturn:4.6
+    pid: "service:coturn"
+    user: "nobody"
+    restart: unless-stopped
+    depends_on:
+      - coturn
+    entrypoint:
+      - sh
+      - -c
+      - |
+        files="/etc/coturn/tls/cert.pem /etc/coturn/tls/key.pem"
+        last=$$(cat $$files | sha256sum)
+        while sleep 60; do
+          now=$$(cat $$files | sha256sum)
+          if [ "$$now" != "$$last" ]; then
+            kill -USR2 1 && echo "TLS files changed: coturn reloads them"
+            last=$$now
+          fi
+        done
+    volumes:
+      - ${TURN_TLS_DIR:?set TURN_TLS_DIR to the folder that holds cert.pem and key.pem}:/etc/coturn/tls:ro

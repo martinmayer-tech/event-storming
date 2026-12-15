@@ -25,9 +25,10 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/perf/scaleLatency.test.ts` | 9 | REQ-003 of 0000006: the proxy adds 50 ms per hop in each direction, keeps chunk order, and closes cleanly. A sample ends only when all other clients hold the sticky, the round check confirms each sticky through `listStickies`, and a sample times out when one client never sees it. The gate fails at 200 ms in either mode, and the report names the mode, p95, and sample count. 20 clients through the proxy stay below 200 ms in both modes. |
 | `src/e2e/deploy/turn-production.test.ts` | 4 | 0000033 REQ-001 and REQ-002: the production coturn override takes its secret, address, realm, and certificate. It serves TLS on 5349 and blocks 10 private peer ranges. It binds public ports with `!override` and gives none of its five settings a default. |
 | `src/e2e/deploy/coturn-start.test.ts` | 2 | 0000042 REQ-001 AC-1: the coturn commands in `docker-compose.yml` and the production override start with `-c` and `/dev/null`. Neither holds `-n` (ADR-0057). |
+| `src/e2e/deploy/coturn-cert-reload.test.ts` | 2 | 0000121 REQ-001 AC-1: the production override runs `coturn-cert-reload` as `nobody` in the coturn PID namespace, with the TLS folder read-only and no port. It hashes both files every 60 s and sends `SIGUSR2` on a change (ADR-0136). |
 | `src/e2e/repo/api-index-host.test.ts` | 1 | 0000100 REQ-001 AC-1: the API index states the host and default port that `src/sync-server/src/main.ts` binds (ADR-0116). |
 | `src/e2e/repo/agent-doc-limits.test.ts` | 3 | 0000101 REQ-001 AC-1: the agent guide and README state the chat limit per token from `src/sync-server/src/chat.ts` (ADR-0117). 0000102 REQ-001 AC-1: the MCP guide states the agent token expiry days (ADR-0118). 0000103 REQ-001 AC-1: the agent guide and the OpenAPI intro state the tutorial progress body cap (ADR-0119). |
-| Total | 64 | |
+| Total | 66 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 

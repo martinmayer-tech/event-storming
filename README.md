@@ -210,7 +210,7 @@ Set these variables first. The override has no defaults, so Compose stops and na
 
 - coturn serves TLS on 5349 and plain TURN on 3478. It relays on UDP ports 49160 to 49200. Open these ports in the firewall.
 - coturn refuses relays to private, loopback, link-local, and shared address ranges.
-- Renew the certificate before it expires, then run `docker compose restart coturn`.
+- Renew the certificate before it expires. Replace `cert.pem` and `key.pem` in `TURN_TLS_DIR`. Within 60 s, `coturn-cert-reload` sends coturn a reload signal, and live calls keep running (ADR-0136).
 
 ## Tutorial
 
