@@ -64,8 +64,8 @@
 | [ADR-0056](adr/0056-undo-sticky-delete.md) | Undo sticky delete | accepted |
 | [ADR-0057](adr/0057-coturn-empty-config-file.md) | coturn empty config file | accepted |
 | [ADR-0058](adr/0058-sixth-goal-second-review.md) | Sixth goal second review order | accepted |
-| [ADR-0059](adr/0059-remote-delete-edit-focus.md) | Edit focus after a remote delete | accepted |
-| [ADR-0060](adr/0060-history-load-older-reset.md) | History load older reset on open | accepted |
+| [ADR-0059](adr/0059-remote-delete-edit-focus.md) | Edit focus after remote delete | accepted |
+| [ADR-0060](adr/0060-history-load-older-reset.md) | History load older reset | accepted |
 | [ADR-0061](adr/0061-share-panel-fresh-list.md) | Share panel fresh list | accepted |
 | [ADR-0062](adr/0062-sign-out-failure.md) | Sign-out failure | accepted |
 | [ADR-0063](adr/0063-canvas-file-round-trip.md) | Canvas file round trip | accepted |
@@ -141,6 +141,7 @@
 | [ADR-0133](adr/0133-mcp-feed-forbidden-ends-access.md) | MCP feed 403 ends access | accepted |
 | [ADR-0134](adr/0134-presence-refused-call.md) | Presence refused call | accepted |
 | [ADR-0135](adr/0135-eighth-goal-roadmap-order.md) | Eighth goal order | accepted |
+| [ADR-0136](adr/0136-coturn-certificate-reload.md) | coturn certificate reload | proposed |
 
 ## Status key
 
