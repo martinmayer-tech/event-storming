@@ -61,3 +61,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Consistency check: clean (2026-12-15T22:55:04Z)
 - Complete: P1 (2026-12-15T22:55:04Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-15T22:55:04Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-15T22:55:13Z)
+- GREEN: U1 (2026-12-15T22:55:38Z)
+- Done: U1 (code, inline, none, 2026-12-15T22:55:38Z)
+- Tests run: REQ-001: src/e2e/deploy/coturn-cert-reload.test.ts, src/e2e/deploy/turn-production.test.ts, src/e2e/deploy/coturn-start.test.ts, src/e2e/repo/coverage-counts.test.ts (2026-12-15T22:55:38Z)
