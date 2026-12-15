@@ -2,7 +2,7 @@
 
 **Feature:** coturn certificate renewal
 **Version:** 0.24.74 (e2e 0.24.7)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#122](https://github.com/martinmayer-tech/event-storming/pull/122). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
