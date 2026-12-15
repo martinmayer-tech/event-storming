@@ -127,6 +127,13 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 113 | 0000116-chat-seq-floor-spec | Chat seq floor spec | The OpenAPI chat schemas state the sequence floor that ADR-0054 sets. | shipped | [#118](https://github.com/martinmayer-tech/event-storming/pull/118) |
 | 114 | 0000117-mcp-feed-forbidden-ends-access | MCP feed forbidden ends access | A 403 refusal of the change feed ends access, so `get_changes` returns `401 access-lost`. | shipped | [#119](https://github.com/martinmayer-tech/event-storming/pull/119) |
 | 115 | 0000118-presence-refused-call | Presence refused call | A canvas route call that the server refuses does not mark its caller present. | shipped | [#120](https://github.com/martinmayer-tech/event-storming/pull/120) |
+| 116 | 0000119-tutorial-progress-rate-limit | Tutorial progress rate limit | The tutorial progress route limits writes per person, so one caller cannot flood the store. | planned | |
+| 117 | 0000120-coturn-start-argument | coturn start argument | coturn starts with no "Unknown argument" error in its log. | planned | |
+| 118 | 0000121-coturn-certificate-renewal | coturn certificate renewal | coturn picks up a renewed TLS certificate with no manual step. | planned | |
+| 119 | 0000122-agent-mcp-start-timing | agent-mcp start timing | The `agent-mcp` start test passes in CI with a margin, or its limit matches measured times. | planned | |
+| 120 | 0000123-playwright-browser-coverage | Playwright browser coverage | The docs state which browsers the end-to-end suite runs, and the suite covers each supported browser. | planned | |
+| 121 | 0000124-canvas-load-test | Canvas load test | A load test runs many people and agents on one canvas and reports latency and convergence. | planned | |
+| 122 | 0000125-facilitator-usability-kit | Facilitator usability kit | A usability test plan and session script let the human run sessions with real facilitators. | planned | |
 
 ## Change log
 
@@ -441,3 +448,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T23:18:02Z: 0000118-presence-refused-call set to active (first planned row).
 - 2026-12-13T23:34:18Z: 0000118-presence-refused-call set to shipped (PR 120 squashed into main).
 - 2026-12-13T23:34:18Z: hunt pass 17 found no defect but skipped three areas. Hunt pass 18 covered them and found no defect.
+- 2026-12-15T22:51:26Z: eighth goal added rows 0000119 to 0000125 as planned at orders 116 to 122 (ADR-0135). The independent code review runs as a hunt pass after them.
