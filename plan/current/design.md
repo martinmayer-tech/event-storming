@@ -39,6 +39,7 @@
 - src/e2e/
 - deploy/coturn/
 - docs/
+- README.md
 
 ## Scope
 - In: the reload service, its test, and the docs
