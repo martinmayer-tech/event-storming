@@ -92,12 +92,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T23:00:32Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T23:02:37Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `125` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Security review: plan/current/security-report.md, no critical or high finding (2026-12-15T23:02:37Z)
+- Docs edit pass: 0 edits in 1 cycle(s), prose-check exit 0 (2026-12-15T23:02:37Z)
+- Tests run: Playwright: 40 passed (2026-12-15T23:02:37Z)
+- Complete: P3 (2026-12-15T23:02:37Z)
