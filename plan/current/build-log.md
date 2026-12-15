@@ -26,12 +26,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T23:49:32Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T23:55:35Z` |
+| Wall clock | `6` |
+| Wall clock (s) | `363` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: empty, nothing to pull in (2026-12-15T23:55:35Z)
+- Adoption mode: standard-iterative, signal plan/_archive/ holds 0000001 to 0000121 (2026-12-15T23:55:35Z)
+- P0 exchange (expected behaviour): Q: what should hold? / A: the suite runs in Chromium, Firefox, and WebKit. [source: agent, roadmap row 0000123] (2026-12-15T23:55:35Z)
+- P0 exchange (acceptance check): Q: how does the run prove it? / A: a config test, then all three projects pass locally and in CI. [source: agent] (2026-12-15T23:55:35Z)
+- P0 exchange (version): Q: version bump? / A: patch on e2e. [source: p0-start-version-bump] (2026-12-15T23:55:35Z)
+- Skipped: Scope Lock self-check and Discovery Gate Checklist (light track) (2026-12-15T23:55:35Z)
+- Design confirmed: agent (2026-12-15T23:55:35Z)
+- Run speed: standard (2026-12-15T23:55:35Z)
+- Complete: P0 (2026-12-15T23:55:35Z)
