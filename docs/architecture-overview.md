@@ -124,7 +124,7 @@ flowchart LR
 
 ## Runtime
 
-- Compose runs `postgres`, `keycloak` on port 8080, `sync-server` on port 1234, `canvas-web` on port 5173, and `coturn` on port 3478, bound to `127.0.0.1` (ADR-0057, ADR-0116). `deploy/coturn/compose.production.yml` adds TLS and public ports (ADR-0046).
+- Compose runs `postgres`, `keycloak` on 8080, `sync-server` on 1234, `canvas-web` on 5173, and `coturn` on 3478, bound to `127.0.0.1` (ADR-0057, ADR-0116). `deploy/coturn/compose.production.yml` adds TLS, public ports, and certificate reload (ADR-0046, ADR-0136).
 - CI runs lint, typecheck, Vitest, `pnpm audit`, Playwright, and a Compose restart check.
 
 ## Key Architectural Decisions
