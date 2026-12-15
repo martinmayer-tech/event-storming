@@ -141,7 +141,7 @@
 | [ADR-0133](adr/0133-mcp-feed-forbidden-ends-access.md) | MCP feed 403 ends access | accepted |
 | [ADR-0134](adr/0134-presence-refused-call.md) | Presence refused call | accepted |
 | [ADR-0135](adr/0135-eighth-goal-roadmap-order.md) | Eighth goal order | accepted |
-| [ADR-0136](adr/0136-coturn-certificate-reload.md) | coturn certificate reload | proposed |
+| [ADR-0136](adr/0136-coturn-certificate-reload.md) | coturn certificate reload | accepted |
 
 ## Status key
 

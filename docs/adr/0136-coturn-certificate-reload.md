@@ -1,7 +1,7 @@
 ---
 title: "ADR 0136: coturn certificate reload"
 summary: "A sidecar signals coturn to reload its TLS files when they change."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
