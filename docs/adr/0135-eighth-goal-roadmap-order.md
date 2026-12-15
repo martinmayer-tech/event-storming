@@ -17,8 +17,8 @@ The human set an eighth goal on 2026-12-15. It lists the gaps from the seventh g
 
 ## Decision
 
-- Small server and deployment fixes run first: 0000119, 0000120, and 0000121.
-- Test checks run next: 0000122 and 0000123.
+- 0000121 runs first. The agent dropped 0000119, 0000120, and 0000122, because rows 0000035, 0000042, and 0000034 shipped them.
+- 0000123 runs next.
 - The load test, 0000124, runs after them, so it measures the fixed server.
 - 0000125 prepares the usability kit. The human runs the sessions with real facilitators.
 - The independent code review runs as a read-only hunt pass with a fresh subagent. Each finding becomes a roadmap row.
