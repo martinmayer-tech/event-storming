@@ -1,7 +1,7 @@
 ---
 title: "ADR 0140: Facilitator usability kit"
 summary: "A docs kit lets the human run usability sessions, and a test keeps the script in step with the tutorial."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---
