@@ -62,6 +62,8 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
   let token = options.token;
   let refreshToken = options.refreshToken;
   let expiresAt = jwtExpiry(token);
+  // The lead is the smaller of 60 s and half the lifetime, so a short token renews only once it is half spent (ADR-0141).
+  let lifetimeMs = expiresAt === undefined ? undefined : expiresAt - now();
   let tokenEndpoint: string | undefined;
   let pending: Promise<RenewResult> | undefined;
 
@@ -95,7 +97,9 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
       if (!response.ok || typeof body.access_token !== "string") throw new Error("token");
       token = body.access_token;
       if (typeof body.refresh_token === "string") refreshToken = body.refresh_token;
-      expiresAt = typeof body.expires_in === "number" ? now() + body.expires_in * 1000 : jwtExpiry(token);
+      const receivedAt = now();
+      expiresAt = typeof body.expires_in === "number" ? receivedAt + body.expires_in * 1000 : jwtExpiry(token);
+      lifetimeMs = expiresAt === undefined ? undefined : expiresAt - receivedAt;
       log({ event: "token-renewed", canvas });
       return "renewed";
     } catch {
@@ -117,7 +121,8 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
   return {
     renewable: true,
     async current() {
-      if (expiresAt !== undefined && expiresAt - now() <= RENEW_BEFORE_MS) await renewResult();
+      const lead = lifetimeMs === undefined ? RENEW_BEFORE_MS : Math.min(RENEW_BEFORE_MS, Math.max(0, lifetimeMs / 2));
+      if (expiresAt !== undefined && expiresAt - now() <= lead) await renewResult();
       return token;
     },
     renew: async () => (await renewResult()) === "renewed",

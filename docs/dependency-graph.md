@@ -49,7 +49,7 @@ flowchart LR
 | `agent-mcp` | `board-model` | import | Schemas (ADR-0106, ADR-0126) read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and length limits (ADR-0079, ADR-0097, ADR-0123). The change feed reads `Sticky` and `StickyPatch` |
 | `agent-mcp` | `sync-server` | network | Calls sticky, phase, export, import, presence, history, and chat routes and opens event streams (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090, ADR-0094, ADR-0098, ADR-0133) |
 | `agent-mcp` | `sync-server` | package, dev only | Tests take servers from `createSyncServer` and tokens from `createTestKeys` |
-| `agent-mcp` | Keycloak | network | Renews tokens with refresh tokens (ADR-0034, ADR-0074) |
+| `agent-mcp` | Keycloak | network | Refresh-token renewal (ADR-0034, ADR-0074, ADR-0141) |
 | MCP host | `agent-mcp` | process | Starts `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048, ADR-0131) |
 | `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio as an MCP client |
 

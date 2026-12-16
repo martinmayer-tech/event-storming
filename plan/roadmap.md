@@ -134,7 +134,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 120 | 0000123-playwright-browser-coverage | Playwright browser coverage | The docs state which browsers the end-to-end suite runs, and the suite covers each supported browser. | shipped | [#123](https://github.com/martinmayer-tech/event-storming/pull/123) |
 | 121 | 0000126-firefox-canvas-tab-trap | Firefox keyboard test order | The keyboard test reaches each control in Firefox, which ends Tab at the last control. | shipped | [#124](https://github.com/martinmayer-tech/event-storming/pull/124) |
 | 122 | 0000124-canvas-load-test | Canvas load test | A load test runs many people and agents on one canvas and reports latency and convergence. | shipped | [#125](https://github.com/martinmayer-tech/event-storming/pull/125) |
-| 123 | 0000125-facilitator-usability-kit | Facilitator usability kit | A usability test plan and session script let the human run sessions with real facilitators. | active | - |
+| 123 | 0000125-facilitator-usability-kit | Facilitator usability kit | A usability test plan and session script let the human run sessions with real facilitators. | shipped | [#126](https://github.com/martinmayer-tech/event-storming/pull/126) |
+| 124 | 0000127-mcp-short-token-renewal | MCP short token renewal | The MCP server renews a token that lives 60 s or less at most once per half its lifetime, not on every call. | active | - |
 
 ## Change log
 
@@ -463,3 +464,7 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-16T00:48:55Z: 0000124-canvas-load-test set to active (first planned row).
 - 2026-12-16T01:11:58Z: 0000124-canvas-load-test set to shipped (PR 125 squashed into main).
 - 2026-12-16T21:08:21Z: 0000125-facilitator-usability-kit set to active (first planned row).
+- 2026-12-16T21:29:41Z: 0000125-facilitator-usability-kit set to shipped (PR 126 squashed into main).
+- 2026-12-16T21:36:56Z: code review pass added 0000127-mcp-short-token-renewal as planned at order 124 (probe short.ts: 6 provider POSTs for 5 calls with expires_in 30). Review passes over the other areas found no defect (ADR-0135).
+- 2026-12-16T21:36:56Z: the id counter read 0000043, below shipped ids. The agent set it to 0000128.
+- 2026-12-16T21:37:01Z: 0000127-mcp-short-token-renewal set to active (first planned row).

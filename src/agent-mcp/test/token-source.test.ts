@@ -206,3 +206,44 @@ describe("0000058 REQ-001 renewal result (ADR-0074)", () => {
     expect(await staticTokenSource("agent-token").renewResult()).toBe("refused");
   });
 });
+
+describe("0000127 REQ-001 short token renewal (ADR-0141)", () => {
+  it("AC-1: a 30 s token renews at half its lifetime, not on every call", async () => {
+    let clock = 1_000_000;
+    const first = jwt(clock / 1000 + 300);
+    const { tokens, calls } = source({
+      token: first,
+      replies: [
+        { status: 200, body: { access_token: jwt(clock / 1000 + 300, "b"), expires_in: 30 } },
+        { status: 200, body: { access_token: jwt(clock / 1000 + 300, "c"), expires_in: 30 } },
+      ],
+      now: () => clock,
+    });
+    expect(await tokens.renew()).toBe(true);
+    expect(calls).toHaveLength(1);
+    for (let i = 0; i < 5; i++) {
+      clock += 2_000;
+      await tokens.current();
+    }
+    expect(calls).toHaveLength(1);
+    clock += 6_000;
+    await tokens.current();
+    expect(calls).toHaveLength(2);
+  });
+
+  it("AC-2: a 300 s token keeps the 60 s lead", async () => {
+    let clock = 1_000_000;
+    const first = jwt(clock / 1000 + 300);
+    const { tokens, calls } = source({
+      token: first,
+      replies: [{ status: 200, body: { access_token: jwt(clock / 1000 + 900, "b"), expires_in: 600 } }],
+      now: () => clock,
+    });
+    clock += 239_000;
+    await tokens.current();
+    expect(calls).toHaveLength(0);
+    clock += 2_000;
+    await tokens.current();
+    expect(calls).toHaveLength(1);
+  });
+});
