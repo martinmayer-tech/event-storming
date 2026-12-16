@@ -81,3 +81,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-16T00:16:19Z)
 - Tests run: REQ-001: src/e2e/repo/browser-projects.test.ts, src/e2e/repo/, src/e2e/deploy/, Playwright chromium, firefox, and webkit: 116 passed, 4 skipped (2026-12-16T00:16:19Z)
 - Rework: REQ-001 (U1): the pan test drifted in Firefox, and the drag now waits for a still canvas (2026-12-16T00:16:20Z) (2026-12-16T00:16:20Z)
+- RED: U2 (2026-12-16T00:16:26Z)
+- GREEN: U2 (2026-12-16T00:17:12Z)
+- Done: U2 (content, inline, none, 2026-12-16T00:17:13Z)
+- Tests run: REQ-001: src/e2e/repo/, docs-check ship (2026-12-16T00:17:13Z)
