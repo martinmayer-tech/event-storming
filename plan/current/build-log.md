@@ -84,3 +84,4 @@ Tests run: REQ-001: src/canvas-web/test/usability-kit.test.ts (2026-12-16T21:12:
 - RED: U2 (2026-12-16T21:12:25Z)
 - GREEN: U2 (2026-12-16T21:12:43Z)
 - Done: U2 (content, inline, none, 2026-12-16T21:12:43Z)
+Rework: REQ-001 (U2): the coverage doc Unit row missed the 3 new tests (2026-12-16T21:16:54Z)
