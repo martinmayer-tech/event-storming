@@ -76,3 +76,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-15T23:56:46Z)
+- GREEN: U1 (2026-12-16T00:16:19Z)
+- Done: U1 (code, inline, none, 2026-12-16T00:16:19Z)
+- Tests run: REQ-001: src/e2e/repo/browser-projects.test.ts, src/e2e/repo/, src/e2e/deploy/, Playwright chromium, firefox, and webkit: 116 passed, 4 skipped (2026-12-16T00:16:19Z)
+- Rework: REQ-001 (U1): the pan test drifted in Firefox, and the drag now waits for a still canvas (2026-12-16T00:16:20Z) (2026-12-16T00:16:20Z)

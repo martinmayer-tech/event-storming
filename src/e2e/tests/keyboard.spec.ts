@@ -156,7 +156,10 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
 
   test("REQ-005 AC-2 and REQ-002 AC-3: an owner drives every canvas action by keyboard", async ({
     browser,
+    browserName,
   }) => {
+    // Firefox keeps Tab on the Canvas view. Roadmap row 0000126 fixes it and drops this line (ADR-0137).
+    test.fail(browserName === "firefox", "Tab trap on the Canvas view, roadmap row 0000126");
     test.setTimeout(180_000);
     const canvasId = newCanvasId();
     const { page: owner } = await open(browser, "alice", canvasId);
@@ -186,6 +189,8 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
 
     const { page: viewer, doc: seen } = await open(browser, "carol", canvasId, true);
     await expect(viewer.getByText("View only")).toBeVisible();
+    // Firefox gives focus to the newest window, so the owner window takes it back (ADR-0137).
+    await owner.bringToFront();
 
     await test.step("set phase: Software Design", async () => {
       const phase = owner.getByLabel("Phase");

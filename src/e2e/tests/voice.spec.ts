@@ -1,5 +1,5 @@
 // 0000025 REQ-004: proximity voice between two near browsers and a far browser (ADR-0036).
-// Chromium runs with fake media devices, so each browser sends a test tone and no person grants access.
+// The Chromium project runs with fake media devices, so each browser sends a test tone and no person grants access.
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
@@ -10,10 +10,6 @@ const LINK_WITHIN_MS = 10_000;
 /** The WCAG rule sets of 0000011 REQ-005. */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
-
-test.use({
-  launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
-});
 
 function newCanvasId(): string {
   return `voice-${randomBytes(5).toString("hex")}`;
@@ -71,7 +67,9 @@ test.describe("0000025 proximity voice in the browser", () => {
     while (contexts.length > 0) await contexts.pop()?.close();
   });
 
-  test("REQ-004: near browsers link in voice and a far browser talks with nobody", async ({ browser }) => {
+  test("REQ-004: near browsers link in voice and a far browser talks with nobody", async ({ browser, browserName }) => {
+    // Only Chromium offers a fake microphone that sends a test tone (ADR-0137).
+    test.skip(browserName !== "chromium", "needs the Chromium fake microphone");
     const canvasId = newCanvasId();
     const alice = await open(browser, "alice", canvasId);
     await share(alice, "bob@example.test");
