@@ -290,16 +290,18 @@ Without `TEST_DATABASE_URL`, the storage tests skip with a warning. A missing va
 
 ## Performance suites
 
-Both suites seed 2,000 stickies, then pan and zoom with real input. Each command starts the sync server and the page itself. Start Keycloak first with `docker compose up -d --wait keycloak`, because each suite signs in as `alice`.
+The `perf:gpu` and `perf:ci` suites seed 2,000 stickies, then pan and zoom with real input. Each command starts the sync server and the page itself. Start Keycloak first with `docker compose up -d --wait keycloak`, because each suite signs in as `alice`.
 
 | Command | Where it runs | Output |
 |---------|---------------|--------|
 | `pnpm perf:gpu` | A MacBook with a GPU, in a headed Chromium window | `src/e2e/perf-report/gpu-report.json` and `gpu-report.md` |
 | `pnpm perf:ci` | Headless Chromium with software WebGL, in CI | `src/e2e/perf-report/ci-report.json` and `ci-report.md` |
+| `pnpm perf:load` | Node clients and the agent API, on demand | `src/e2e/perf-report/load-report.json` and `load-report.md` |
 
 - `pnpm perf:gpu` passes when each phase has a mean of 58 fps or more and a p95 frame interval of 20 ms or less. It fails on a software renderer.
 - `pnpm perf:ci` compares frame time and sync latency with `src/e2e/perf/baseline/ci-baseline.json`. A metric fails above 110% of the baseline and past its noise floor. The floor is 0 ms for frame time and 1 ms for sync latency.
 - `pnpm perf:ci` also opens 20 Node clients on one canvas through a delay proxy that adds 50 ms on each hop. It fails when the p95 sync latency reaches 200 ms in turn mode or burst mode. It writes `scale-report.json` and `scale-report.md`. This gate is absolute and needs no baseline.
+- `pnpm perf:load` puts 50 people and 10 agents on one canvas through the same delay proxy for 5 rounds. It fails when any copy of the canvas differs after 10 s. It writes `load-report.json` and `load-report.md`. Set `LOAD_PEOPLE`, `LOAD_AGENTS`, and `LOAD_ROUNDS` to change the mix. Agents stay at 20 or fewer.
 - After an intended change, record a new baseline with `PERF_UPDATE_BASELINE=1 pnpm perf:ci`. Then commit `src/e2e/perf/baseline/ci-baseline.json`.
 
 `pnpm test` also runs two sync proofs. `src/board-model/test/convergence.test.ts` checks that 5 copies converge over 100 fixed seeds with random order, drops, and duplicates. `src/sync-server/test/offline.test.ts` edits through a cut link and checks that every copy converges within 10 s.

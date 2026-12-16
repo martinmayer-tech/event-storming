@@ -132,8 +132,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 118 | 0000121-coturn-certificate-renewal | coturn certificate renewal | coturn picks up a renewed TLS certificate with no manual step. | shipped | [#122](https://github.com/martinmayer-tech/event-storming/pull/122) |
 | 119 | 0000122-agent-mcp-start-timing | agent-mcp start timing | The `agent-mcp` start test passes in CI with a margin, or its limit matches measured times. | dropped | - |
 | 120 | 0000123-playwright-browser-coverage | Playwright browser coverage | The docs state which browsers the end-to-end suite runs, and the suite covers each supported browser. | shipped | [#123](https://github.com/martinmayer-tech/event-storming/pull/123) |
-| 121 | 0000126-firefox-canvas-tab-trap | Firefox keyboard test order | The keyboard test reaches each control in Firefox, which ends Tab at the last control. | active | - |
-| 122 | 0000124-canvas-load-test | Canvas load test | A load test runs many people and agents on one canvas and reports latency and convergence. | planned | - |
+| 121 | 0000126-firefox-canvas-tab-trap | Firefox keyboard test order | The keyboard test reaches each control in Firefox, which ends Tab at the last control. | shipped | [#124](https://github.com/martinmayer-tech/event-storming/pull/124) |
+| 122 | 0000124-canvas-load-test | Canvas load test | A load test runs many people and agents on one canvas and reports latency and convergence. | active | - |
 | 123 | 0000125-facilitator-usability-kit | Facilitator usability kit | A usability test plan and session script let the human run sessions with real facilitators. | planned | - |
 
 ## Change log
@@ -459,3 +459,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-16T00:28:25Z: 0000123-playwright-browser-coverage set to shipped (PR 123 squashed into main).
 - 2026-12-16T00:28:32Z: 0000126-firefox-canvas-tab-trap set to active (first planned row).
 - 2026-12-16T00:29:20Z: 0000126 restated. Canvas view is the last Tab stop, and headless Firefox does not wrap Tab, so the fault lies in the test.
+- 2026-12-16T00:48:48Z: 0000126-firefox-canvas-tab-trap set to shipped (PR 124 squashed into main).
+- 2026-12-16T00:48:55Z: 0000124-canvas-load-test set to active (first planned row).
