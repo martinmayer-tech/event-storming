@@ -1,7 +1,7 @@
 ---
 title: "ADR 0137: Three browser engines"
 summary: "The end-to-end suite runs in Chromium, Firefox, and WebKit."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
