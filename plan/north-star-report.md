@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-13T23:35:18Z
+**Achieved:** 2026-12-16T21:55:57Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.24.73. The sixth and seventh goals ran improvement work and repeated bug hunts. Read-only hunt passes probed the sync server, the agent API, the MCP server, the board model, and the web client. Each finding became a roadmap row with a test and a fix. Hunt passes 17 and 18 found no reproducible defect, so the seventh goal ends here.
+The product is a real-time EventStorming canvas for people and agents, at version 0.24.79. The eighth goal closed the gaps from the seventh goal review. It added coturn certificate renewal, three browser engines in the end-to-end suite, a load test, and a facilitator usability kit. Three rows repeated shipped work, so the agent dropped them. An independent code review ran in three read-only passes. It confirmed one defect, which 0000127 fixed. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -130,6 +130,12 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 113 | 0000116-chat-seq-floor-spec | Chat seq floor spec | [#118](https://github.com/martinmayer-tech/event-storming/pull/118) | 0.24.71 |
 | 114 | 0000117-mcp-feed-forbidden-ends-access | MCP feed forbidden ends access | [#119](https://github.com/martinmayer-tech/event-storming/pull/119) | 0.24.72 |
 | 115 | 0000118-presence-refused-call | Presence refused call | [#120](https://github.com/martinmayer-tech/event-storming/pull/120) | 0.24.73 |
+| 116 | 0000121-coturn-certificate-renewal | coturn certificate renewal | [#122](https://github.com/martinmayer-tech/event-storming/pull/122) | 0.24.74 |
+| 117 | 0000123-playwright-browser-coverage | Playwright browser coverage | [#123](https://github.com/martinmayer-tech/event-storming/pull/123) | 0.24.75 |
+| 118 | 0000126-firefox-canvas-tab-trap | Firefox keyboard test order | [#124](https://github.com/martinmayer-tech/event-storming/pull/124) | 0.24.76 |
+| 119 | 0000124-canvas-load-test | Canvas load test | [#125](https://github.com/martinmayer-tech/event-storming/pull/125) | 0.24.77 |
+| 120 | 0000125-facilitator-usability-kit | Facilitator usability kit | [#126](https://github.com/martinmayer-tech/event-storming/pull/126) | 0.24.78 |
+| 121 | 0000127-mcp-short-token-renewal | MCP short token renewal | [#127](https://github.com/martinmayer-tech/event-storming/pull/127) | 0.24.79 |
 
 ## Decisions
 
@@ -269,6 +275,13 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0132](../docs/adr/0132-chat-seq-floor-spec.md) | Chat seq floor spec | agent |
 | [ADR-0133](../docs/adr/0133-mcp-feed-forbidden-ends-access.md) | MCP feed forbidden ends access | agent |
 | [ADR-0134](../docs/adr/0134-presence-refused-call.md) | Presence refused call | agent |
+| [ADR-0135](../docs/adr/0135-eighth-goal-roadmap-order.md) | Eighth goal roadmap order | agent |
+| [ADR-0136](../docs/adr/0136-coturn-certificate-reload.md) | coturn certificate reload | agent |
+| [ADR-0137](../docs/adr/0137-three-browser-engines.md) | Three browser engines | agent |
+| [ADR-0138](../docs/adr/0138-tab-direction-in-keyboard-test.md) | Tab direction in the keyboard test | agent |
+| [ADR-0139](../docs/adr/0139-canvas-load-test.md) | Canvas load test | agent |
+| [ADR-0140](../docs/adr/0140-facilitator-usability-kit.md) | Facilitator usability kit | agent |
+| [ADR-0141](../docs/adr/0141-mcp-short-token-renewal.md) | MCP short token renewal | agent |
 
 ## Stops
 
@@ -279,4 +292,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 
 ## Open items
 
-None. The backlog holds 0 entries, and the roadmap holds no dropped rows.
+- The backlog holds 0 entries.
+- The roadmap holds 3 dropped rows: 0000119, 0000120, and 0000122. They repeated shipped rows 0000035, 0000042, and 0000034.
+- The usability sessions wait for the human, with the kit in `docs/usability/`.
+- The code review covered the main paths, not every file. Its passes left out `events.ts`, `presence.ts`, voice message parsing in `index.ts`, the agent-mcp tool files, and four canvas-web panels.
