@@ -1,6 +1,6 @@
 # Decisions Index
 
-> This doc lists each decision record in `docs/adr/`. Its manifest in `docs/manifest/` fixes its scope.
+> Lists each decision record in `docs/adr/`.
 
 ## All decision records
 
@@ -145,6 +145,7 @@
 | [ADR-0137](adr/0137-three-browser-engines.md) | Three browser engines | accepted |
 | [ADR-0138](adr/0138-tab-direction-in-keyboard-test.md) | Keyboard test Tab direction | accepted |
 | [ADR-0139](adr/0139-canvas-load-test.md) | Canvas load test | accepted |
+| [ADR-0140](adr/0140-facilitator-usability-kit.md) | Facilitator usability kit | proposed |
 
 ## Status key
 

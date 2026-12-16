@@ -232,6 +232,14 @@ The tutorial teaches an EventStorming session by doing each step on a real canva
 - The sync server keeps your step for each canvas, so another browser resumes it too. The browser keeps a copy, which works when the server does not answer. Sign-out clears the browser copy only.
 - A viewer reads the steps but needs a canvas they can edit to do them.
 
+### Usability testing
+
+`docs/usability/` holds a kit to test the app with real EventStorming facilitators (ADR-0140).
+
+- The [test plan](docs/usability/test-plan.md) sets the goals, participants, tasks, and measures for one round.
+- The [session script](docs/usability/session-script.md) guides the moderator through each tutorial step.
+- The [findings template](docs/usability/findings-template.md) records results with participant codes, never names.
+
 ## Agent API
 
 Programs and AI agents can read and edit a canvas. [`docs/agent-api.md`](docs/agent-api.md) explains every route, with `curl` examples.
