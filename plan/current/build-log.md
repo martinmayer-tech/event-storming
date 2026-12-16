@@ -77,3 +77,7 @@ Design confirmed: agent (2026-12-16T21:09:23Z)
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-16T21:10:54Z)
+- GREEN: U1 (2026-12-16T21:12:09Z)
+- Done: U1 (content, inline, none, 2026-12-16T21:12:09Z)
+Tests run: REQ-001: src/canvas-web/test/usability-kit.test.ts (2026-12-16T21:12:09Z)
