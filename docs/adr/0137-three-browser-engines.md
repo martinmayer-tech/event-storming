@@ -13,14 +13,15 @@ version: "0.1.0"
 
 ## Context
 
-The suite ran in Chromium only. A probe in Firefox and WebKit failed 13 of 80 tests. Each failure came from the test setup, not the app.
+The suite ran in Chromium only. A probe in Firefox and WebKit failed 13 of 80 tests. Twelve failures came from the test setup. One came from the app: in Firefox, Tab stays on the Canvas view.
 
 ## Decision
 
 - The config adds `firefox` and `webkit` projects. The `chromium` project alone sets the fake media flags.
 - The two tests that need a fake microphone run in Chromium only, with a skip that names the reason.
 - The offline test also cuts the socket, because only Chromium closes it on `setOffline`.
-- The keyboard test brings the owner window to the front, and the pan test drags from whole pixels.
+- The keyboard test brings the owner window to the front. In Firefox it carries `test.fail` until roadmap row 0000126 fixes the Tab trap.
+- The pan test drags from whole pixels, once the page stops scrolling.
 - CI installs all three browsers.
 
 ## Alternatives Considered
