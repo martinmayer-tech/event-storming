@@ -80,3 +80,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-16T00:32:19Z)
 - Done: U1 (code, inline, none, 2026-12-16T00:32:19Z)
 - Tests run: REQ-001: src/e2e/tests/keyboard.spec.ts in chromium, firefox, and webkit, 2 repeats: 12 passed (2026-12-16T00:32:19Z)
+- RED: U2 (2026-12-16T00:32:19Z)
+- GREEN: U2 (2026-12-16T00:32:24Z)
+- Done: U2 (content, inline, none, 2026-12-16T00:32:24Z)
+- Tests run: REQ-001: src/e2e/repo/, docs-check ship (2026-12-16T00:32:24Z)
