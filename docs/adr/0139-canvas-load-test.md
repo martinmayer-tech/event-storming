@@ -1,7 +1,7 @@
 ---
 title: "ADR 0139: Canvas load test"
 summary: "An on-demand command loads one canvas with people and agents and checks convergence."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---

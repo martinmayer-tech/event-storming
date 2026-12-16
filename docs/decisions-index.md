@@ -144,7 +144,7 @@
 | [ADR-0136](adr/0136-coturn-certificate-reload.md) | coturn certificate reload | accepted |
 | [ADR-0137](adr/0137-three-browser-engines.md) | Three browser engines | accepted |
 | [ADR-0138](adr/0138-tab-direction-in-keyboard-test.md) | Keyboard test Tab direction | accepted |
-| [ADR-0139](adr/0139-canvas-load-test.md) | Canvas load test | proposed |
+| [ADR-0139](adr/0139-canvas-load-test.md) | Canvas load test | accepted |
 
 ## Status key
 
