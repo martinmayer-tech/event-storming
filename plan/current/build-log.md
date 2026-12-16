@@ -35,3 +35,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+Baseline: clean clone exited 1 (no `node_modules` in the clone). Working-tree run started 2026-12-16T21:09:23Z, output `/tmp/claude-0/s/479412852052/scratchpad/baseline-wt.txt`.
+Track: light (a docs kit plus one guard test, no new component and no schema change).
+Backlog pickup: none (backlog empty).
+Self-check (light):
+- Expected behaviour: `docs/usability/` holds a test plan and a session script that a human facilitator runs, covering every tutorial section.
+- Acceptance check: a canvas-web Vitest test fails when the script misses a tutorial step id, and passes on the kit.
+- Version bump: patch. canvas-web 0.24.33, product 0.24.78.
+Run speed: standard (2026-12-16T21:09:23Z)
+Design confirmed: agent (2026-12-16T21:09:23Z)
