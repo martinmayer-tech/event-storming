@@ -35,3 +35,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+- Baseline: clean clone has no `node_modules`. Working-tree run started 2026-12-16T21:37:23Z, output `/tmp/claude-0/s/479412852052/scratchpad/baseline127.txt`.
+- Track: light (a fix in one module).
+- Backlog pickup: none (backlog empty).
+- Self-check, expected behaviour: the lead before expiry is the smaller of 60 s and half the token lifetime.
+- Self-check, acceptance check: a 30 s token renews once over five calls in its first 15 s.
+- Self-check, version bump: patch. agent-mcp 0.16.16, product 0.24.79.
+- Run speed: standard (2026-12-16T21:37:23Z)
+- Design confirmed: agent (2026-12-16T21:37:23Z)
