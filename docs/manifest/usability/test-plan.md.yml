@@ -1,0 +1,19 @@
+doc: docs/usability/test-plan.md
+type: how-to
+scope: How the human prepares and runs one round of usability sessions with real EventStorming facilitators.
+out_of_scope:
+  - "The words the moderator says belong in docs/usability/session-script.md."
+  - "Session results belong in a copy of docs/usability/findings-template.md."
+sections:
+  - "Goals"
+  - "Participants"
+  - "Setup"
+  - "Tasks"
+  - "Measures"
+  - "Ethics and data"
+limits:
+  words: 900
+  list_items: 40
+owner: ravintio-implement
+update_when:
+  - "docs/usability/session-script.md"

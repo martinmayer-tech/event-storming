@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.32"
+version: "0.24.33"
 ---
 # Test Coverage - Canvas Web
 
@@ -43,7 +43,8 @@ version: "0.24.32"
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
-| Total | 382 |
+| `src/canvas-web/test/usability-kit.test.ts` | 3 |
+| Total | 385 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -53,7 +54,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 378 |
+| Unit | 381 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -196,6 +197,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 AC-2 (0000085) | unit | `test/viewport.test.ts`: within the limit, the view centre equals the canvas point at the screen centre (ADR-0101). |
 | REQ-001 AC-1 (0000097) | unit | `test/auth.test.tsx`: a name of 40 emoji shows whole. A name of "a" then 70 emoji shows "a" then 63 emoji, with no lone surrogate (ADR-0113). |
 | REQ-001 AC-1 (0000104) | unit | `test/local-store.test.ts`: "jösé", "用户-42", and 200 "é" characters read back from a UTF-8 token. 256 "é" characters give null (ADR-0120). |
+| REQ-001 AC-1 to AC-3 (0000125) | unit | `test/usability-kit.test.ts`: the test plan holds each section, the session script names every tutorial step id, and the findings template uses participant codes (ADR-0140). |
 | REQ-001 AC-2 (0000108) | unit | `test/local-store.test.ts`: a subject of 255 emoji reads back, and 256 give null, as on the server (ADR-0124). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |

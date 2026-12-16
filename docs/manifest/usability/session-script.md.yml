@@ -1,0 +1,18 @@
+doc: docs/usability/session-script.md
+type: how-to
+scope: The moderator's script for one usability session, covering every tutorial step and the further tasks.
+out_of_scope:
+  - "Recruiting and measures belong in docs/usability/test-plan.md."
+  - "How the tutorial works belongs in README.md."
+sections:
+  - "Before the session"
+  - "Introduction"
+  - "T1: Tutorial"
+  - "T2 to T6: Further tasks"
+  - "Debrief"
+limits:
+  words: 1800
+  list_items: 80
+owner: ravintio-implement
+update_when:
+  - "src/canvas-web/src/tutorial.ts"

@@ -15,3 +15,6 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/decisions-index.md`: list of decision records. Manifest: `decisions-index.md.yml`.
 - `docs/dependency-graph.md`: dependencies between components. Manifest: `dependency-graph.md.yml`.
 - `docs/about.md`: the product version record. Manifest: `about.md.yml`.
+- `docs/usability/test-plan.md`: how to run a round of facilitator usability sessions. Manifest: `usability/test-plan.md.yml`.
+- `docs/usability/session-script.md`: the moderator's script for one session. Manifest: `usability/session-script.md.yml`.
+- `docs/usability/findings-template.md`: the table layout for a round's findings. Manifest: `usability/findings-template.md.yml`.

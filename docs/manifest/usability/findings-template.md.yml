@@ -1,0 +1,16 @@
+doc: docs/usability/findings-template.md
+type: reference
+scope: The table layout for one round of usability findings, with participant codes and no personal data.
+out_of_scope:
+  - "Raw notes and recordings stay outside the repository."
+sections:
+  - "Round"
+  - "Task results"
+  - "Findings"
+  - "Notes"
+limits:
+  words: 400
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "docs/usability/test-plan.md"
