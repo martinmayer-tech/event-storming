@@ -93,11 +93,28 @@ Tests run: REQ-001: src/canvas-web/test/usability-kit.test.ts (2026-12-16T21:12:
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-16T21:20:13Z` |
+| End | `2026-12-16T21:21:24Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `71` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Docs edit pass: 8 docs, 1 cycle, prose-check exit 0 (2026-12-16T21:21:24Z)
+- Complete: P3 (2026-12-16T21:21:24Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-16T21:21:24Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-validate-and-accept |
+| Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
