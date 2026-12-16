@@ -29,7 +29,8 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/deploy/coturn-cert-reload.test.ts` | 2 | 0000121 REQ-001 AC-1: the production override runs `coturn-cert-reload` as `nobody` in the coturn PID namespace, with the TLS folder read-only and no port. It hashes both files every 60 s and sends `SIGUSR2` on a change (ADR-0136). |
 | `src/e2e/repo/api-index-host.test.ts` | 1 | 0000100 REQ-001 AC-1: the API index states the host and default port that `src/sync-server/src/main.ts` binds (ADR-0116). |
 | `src/e2e/repo/agent-doc-limits.test.ts` | 3 | 0000101 REQ-001 AC-1: the agent guide and README state the chat limit per token from `src/sync-server/src/chat.ts` (ADR-0117). 0000102 REQ-001 AC-1: the MCP guide states the agent token expiry days (ADR-0118). 0000103 REQ-001 AC-1: the agent guide and the OpenAPI intro state the tutorial progress body cap (ADR-0119). |
-| Total | 69 | |
+| `src/e2e/perf/load.test.ts` | 5 | 0000124 REQ-001 AC-2: load options refuse out-of-range counts, the p95 uses nearest rank, canvas copies compare without order, and the report renders |
+| Total | 74 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 
@@ -66,6 +67,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 |------|-------|--------|
 | `src/e2e/perf/gpu.perf.ts` | 1 | `pnpm perf:gpu`: three phases and the report verdict |
 | `src/e2e/perf/ci.perf.ts` | 2 | `pnpm perf:ci`: with a base build, it runs 5 head and 5 base scenarios in ABBA order. Without one, it runs 9 head scenarios. It then runs 9 sync rounds, checks the gate, and writes the report (ADR-0033). REQ-003 AC-3 of 0000006: the 20-client p95 stays below 200 ms with 50 ms per hop. |
+| `src/e2e/perf/load.perf.ts` | 1 | `pnpm perf:load`: 50 people and 10 agents edit one canvas, then every copy must agree with 0 mismatches |
 
 The performance suites check frame time against a threshold, so they have no separate unit tests for the frame figures. The report helpers have Vitest coverage.
 
