@@ -110,9 +110,9 @@ Tests run: REQ-001: src/canvas-web/test/usability-kit.test.ts (2026-12-16T21:12:
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-16T21:21:24Z` |
-| End | `2026-12-16T21:21:34Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `10` |
+| End | `2026-12-16T21:29:21Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `477` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -122,6 +122,7 @@ Tests run: REQ-001: src/canvas-web/test/usability-kit.test.ts (2026-12-16T21:12:
 - Self-corrections: 1 (2026-12-16T21:21:34Z)
 - Complete: P4 (2026-12-16T21:21:34Z)
 
+- P4 closed: 2026-12-16T21:29:21Z
 ---
 
 ## Summary
@@ -129,8 +130,8 @@ Tests run: REQ-001: src/canvas-web/test/usability-kit.test.ts (2026-12-16T21:12:
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `13` |
-| Total wall clock (s) | `793` |
+| Total wall clock | `21` |
+| Total wall clock (s) | `1260` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -138,3 +139,5 @@ Tests run: REQ-001: src/canvas-web/test/usability-kit.test.ts (2026-12-16T21:12:
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `1` |
 | Phases skipped | `none` |
+- CI duration: 20s (run 49908042556, 2026-12-16T21:29:41Z)
+- Merged: PR #126 (2026-12-16T21:29:21Z)
