@@ -1,7 +1,7 @@
 ---
 title: "ADR 0138: Tab direction in the keyboard test"
 summary: "The keyboard test tabs backwards to an earlier control, so no engine needs a Tab wrap."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---

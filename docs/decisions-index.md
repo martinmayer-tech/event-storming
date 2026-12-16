@@ -143,7 +143,7 @@
 | [ADR-0135](adr/0135-eighth-goal-roadmap-order.md) | Eighth goal order | accepted |
 | [ADR-0136](adr/0136-coturn-certificate-reload.md) | coturn certificate reload | accepted |
 | [ADR-0137](adr/0137-three-browser-engines.md) | Three browser engines | accepted |
-| [ADR-0138](adr/0138-tab-direction-in-keyboard-test.md) | Keyboard test Tab direction | proposed |
+| [ADR-0138](adr/0138-tab-direction-in-keyboard-test.md) | Keyboard test Tab direction | accepted |
 
 ## Status key
 
