@@ -23,8 +23,8 @@ version: "0.16.15"
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
 | `src/agent-mcp/test/docs.test.ts` | 9 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
-| `src/agent-mcp/test/token-source.test.ts` | 11 | Nothing. A fake `fetch` answers the token endpoint. |
-| Total | 134 | 108 unit, 26 integration |
+| `src/agent-mcp/test/token-source.test.ts` | 13 | Nothing. A fake `fetch` answers the token endpoint. |
+| Total | 136 | 110 unit, 26 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -48,7 +48,7 @@ The same file covers 0000090 (ADR-0106). The advertised `id` pattern of `get_sti
 
 `change-feed.test.ts` covers 0000117 (ADR-0133). A refused upgrade with 403 `forbidden` ends access at once, and `get_changes` returns `401 access-lost`.
 
-`token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. After a 401, the process renews once and retries. After a 4401 close or a 401 refusal, the feed renews once and reconnects. A refused grant keeps the access-lost behaviour. No log line holds a token.
+`token-source.test.ts` and `token-renewal.test.ts` cover 0000023. The source renews 60 s before expiry through the discovered endpoint and keeps a rotated refresh token. A short token renews at half its life (ADR-0141). After a 401, the process renews once and retries. After a 4401 close or a 401 refusal, the feed renews once and reconnects. A refused grant keeps the access-lost behaviour. No log line holds a token.
 
 The same files cover 0000058 (ADR-0074). A 400 or 401 answer reads `refused`, while a thrown fetch or a 503 reads `unreachable`. After an unreachable renewal, the feed reconnects on its backoff. The next refusal renews the token.
 
