@@ -1,7 +1,7 @@
 ---
 title: "ADR 0141: MCP short token renewal"
 summary: "The MCP token source renews at the smaller of 60 s and half the token lifetime before expiry."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.1.0"
 ---
