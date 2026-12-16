@@ -34,9 +34,22 @@ async function isFocused(target: Locator): Promise<boolean> {
   return target.evaluate((element) => element === document.activeElement).catch(() => false);
 }
 
-/** Presses Tab, or Shift+Tab, until the target holds focus. */
-async function tabTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Tab"): Promise<void> {
+/** Tells whether the target comes before the focused element in page order. */
+async function precedesFocus(target: Locator): Promise<boolean> {
+  return target.evaluate((element) => {
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || focused === element) return false;
+    return Boolean(element.compareDocumentPosition(focused) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+}
+
+/**
+ * Presses Tab until a later target holds focus, or Shift+Tab for an earlier one.
+ * Headless Firefox never wraps Tab, so no search relies on a wrap (ADR-0138).
+ */
+async function tabTo(page: Page, target: Locator): Promise<void> {
   await expect(target).toBeVisible();
+  const key = (await precedesFocus(target)) ? "Shift+Tab" : "Tab";
   for (let presses = 0; presses < MAX_TABS; presses += 1) {
     if (await isFocused(target)) {
       return;
@@ -156,10 +169,7 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
 
   test("REQ-005 AC-2 and REQ-002 AC-3: an owner drives every canvas action by keyboard", async ({
     browser,
-    browserName,
   }) => {
-    // Firefox keeps Tab on the Canvas view. Roadmap row 0000126 fixes it and drops this line (ADR-0137).
-    test.fail(browserName === "firefox", "Tab trap on the Canvas view, roadmap row 0000126");
     test.setTimeout(180_000);
     const canvasId = newCanvasId();
     const { page: owner } = await open(browser, "alice", canvasId);
@@ -233,7 +243,7 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
 
     await test.step("choose kind and add: a Hotspot", async () => {
       const kind = owner.getByLabel("Sticky kind");
-      await tabTo(owner, kind, "Shift+Tab");
+      await tabTo(owner, kind);
       await arrowToOption(owner, kind, "hotspot");
       await keys.press("Tab");
       await expect(owner.getByLabel("Sticky text")).toBeFocused();
@@ -245,7 +255,7 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
     await test.step("move: 50 nudges reach the viewer with p95 below 200 ms", async () => {
       await expect(viewer.getByRole("button", { name: /^Move / })).toHaveCount(0);
       const move = owner.getByRole("button", { name: "Move Command: Place order now", exact: true });
-      await tabTo(owner, move, "Shift+Tab");
+      await tabTo(owner, move);
       await keys.press("Enter");
       await expect(move).toHaveAttribute("aria-pressed", "true");
       let x = 40;
@@ -275,14 +285,14 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
     await test.step("pan, zoom in, zoom out, and reset", async () => {
       const region = owner.getByRole("region", { name: "Canvas view" });
       const level = owner.getByLabel("Zoom level");
-      await tabTo(owner, region, "Shift+Tab");
+      await tabTo(owner, region);
       const start = await canvasPixels(owner);
       await keys.press("ArrowRight");
       await expect.poll(() => canvasPixels(owner)).not.toBe(start);
-      await tabTo(owner, owner.getByRole("button", { name: "Zoom in" }), "Shift+Tab");
+      await tabTo(owner, owner.getByRole("button", { name: "Zoom in" }));
       await keys.press("Enter");
       await expect(level).toHaveText("125%");
-      await tabTo(owner, owner.getByRole("button", { name: "Zoom out" }), "Shift+Tab");
+      await tabTo(owner, owner.getByRole("button", { name: "Zoom out" }));
       await keys.press("Space");
       await keys.press("Space");
       await expect(level).toHaveText("80%");
@@ -294,7 +304,7 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
 
     await test.step("pain points go-to: the view centres on the hotspot", async () => {
       const before = await canvasPixels(owner);
-      await tabTo(owner, owner.getByRole("button", { name: "Pain points" }), "Shift+Tab");
+      await tabTo(owner, owner.getByRole("button", { name: "Pain points" }));
       await keys.press("Enter");
       await expect(owner.getByRole("heading", { name: "Pain points" })).toBeFocused();
       await keys.press("Tab");
@@ -335,7 +345,7 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
     });
 
     await test.step("sign out", async () => {
-      await tabTo(owner, owner.getByRole("button", { name: "Sign out" }), "Shift+Tab");
+      await tabTo(owner, owner.getByRole("button", { name: "Sign out" }));
       await keys.press("Enter");
       await expect(owner.locator("#username")).toBeVisible({ timeout: 30_000 });
     });

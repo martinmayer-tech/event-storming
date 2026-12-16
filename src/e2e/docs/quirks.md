@@ -33,7 +33,7 @@ version: "0.6.0"
 | Q-19 | Only the `chromium` project sets the fake media flags, and the two voice tests skip in Firefox and WebKit | Neither engine offers a Playwright fake microphone that sends a test tone (ADR-0137) | `src/e2e/playwright.config.ts`, `src/e2e/tests/voice.spec.ts`, `src/e2e/tests/tutorial.spec.ts` |
 | Q-20 | The offline browser-event test cuts the sync link as well as calling `setOffline` | Only Chromium closes open sockets on `setOffline` (ADR-0137) | `src/e2e/tests/offline.spec.ts` |
 | Q-21 | The pan test waits for a still canvas before each drag | Firefox can shift the page by a pixel after `scrollIntoView` (ADR-0137) | `src/e2e/tests/pan-zoom.spec.ts` |
-| Q-22 | The keyboard test carries `test.fail` in Firefox | Tab stays on the Canvas view there until roadmap row 0000126 fixes it (ADR-0137) | `src/e2e/tests/keyboard.spec.ts` |
+| Q-22 | `tabTo` in the keyboard test presses Shift+Tab for a control earlier in page order | Headless Firefox never wraps Tab from the last control to the first (ADR-0138) | `src/e2e/tests/keyboard.spec.ts` |
 
 ## Effect on change
 
