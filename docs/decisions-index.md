@@ -8,13 +8,13 @@
 |-----|-------|--------|
 | [ADR-0001](adr/0001-roadmap-feature-split.md) | Roadmap feature split | accepted |
 | [ADR-0002](adr/0002-canvas-library-pixijs.md) | Canvas library PixiJS | accepted |
-| [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas schema and ownership | accepted |
+| [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas schema | accepted |
 | [ADR-0004](adr/0004-workspace-and-ci-topology.md) | Workspace and CI layout | accepted |
 | [ADR-0005](adr/0005-pack-tests-path-check.md) | Pack suite per PR | accepted |
 | [ADR-0006](adr/0006-eventstorming-legend.md) | EventStorming legend | accepted |
 | [ADR-0007](adr/0007-sticky-kind-field.md) | Sticky kind field | accepted |
-| [ADR-0008](adr/0008-local-viewport-and-culling.md) | Local viewport and culling | accepted |
-| [ADR-0009](adr/0009-performance-suites-and-baseline.md) | Performance suites and baseline | accepted |
+| [ADR-0008](adr/0008-local-viewport-and-culling.md) | Viewport culling | accepted |
+| [ADR-0009](adr/0009-performance-suites-and-baseline.md) | Performance baseline | accepted |
 | [ADR-0010](adr/0010-node-clients-for-sync-latency.md) | Sync latency Node clients | accepted |
 | [ADR-0011](adr/0011-postgresql-canvas-storage.md) | PostgreSQL canvas storage | accepted |
 | [ADR-0012](adr/0012-canvas-json-format.md) | Canvas JSON, merge import | accepted |
@@ -143,6 +143,7 @@
 | [ADR-0135](adr/0135-eighth-goal-roadmap-order.md) | Eighth goal order | accepted |
 | [ADR-0136](adr/0136-coturn-certificate-reload.md) | coturn certificate reload | accepted |
 | [ADR-0137](adr/0137-three-browser-engines.md) | Three browser engines | accepted |
+| [ADR-0138](adr/0138-tab-direction-in-keyboard-test.md) | Keyboard test Tab direction | proposed |
 
 ## Status key
 
