@@ -75,7 +75,7 @@ flowchart LR
 - A **Move** button nudges a sticky by keyboard, and a polite live region reads its position.
 - Each panel takes focus on open and closes on Escape.
 - No two kinds share outline and size, so colour is never the only cue.
-- Playwright runs axe-core over each page state and drives canvas actions by keyboard.
+- Playwright runs axe-core per page state and drives canvas actions by keyboard.
 
 ## Performance Suites
 
@@ -125,7 +125,7 @@ flowchart LR
 ## Runtime
 
 - Compose runs `postgres`, `keycloak` on 8080, `sync-server` on 1234, `canvas-web` on 5173, and `coturn` on 3478, bound to `127.0.0.1` (ADR-0057, ADR-0116). `deploy/coturn/compose.production.yml` adds TLS, public ports, and certificate reload (ADR-0046, ADR-0136).
-- CI runs lint, typecheck, Vitest, `pnpm audit`, Playwright, and a Compose restart check.
+- CI runs lint, typecheck, Vitest, `pnpm audit`, Playwright in three engines, and Compose restart checks.
 
 ## Key Architectural Decisions
 
