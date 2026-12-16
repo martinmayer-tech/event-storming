@@ -19,6 +19,7 @@ Run each command from the repository root. Start Keycloak first with `docker com
 | `pnpm test` | Vitest tests in `src/e2e/perf/**/*.test.ts` and `src/e2e/auth/**/*.test.ts` (the root test script runs them). They need no Keycloak. | Vitest report |
 | `pnpm perf:gpu` | `playwright test -c perf/gpu.config.ts`: headed Chromium with GPU flags | `src/e2e/perf-report/gpu-report.json` and `gpu-report.md` |
 | `pnpm perf:ci` | `playwright test -c perf/ci.config.ts`: headless Chromium with SwiftShader, then the 20-client latency test | `src/e2e/perf-report/ci-report.json`, `ci-report.md`, `scale-report.json`, and `scale-report.md` |
+| `pnpm perf:load` | `playwright test -c perf/load.config.ts`: 50 Node clients and 10 agent tokens edit one canvas for 5 rounds | `src/e2e/perf-report/load-report.json` and `load-report.md` |
 | `PERF_UPDATE_BASELINE=1 pnpm perf:ci` | The CI suite with the comparison skipped | Rewrites `src/e2e/perf/baseline/ci-baseline.json` |
 | `pnpm perf:ci --update-baseline` | Same as the environment variable | Same as above |
 | `PERF_BASE_DIR={dir} pnpm perf:ci` | The CI suite, plus 9 frame-time runs of the base commit checked out at `{dir}`, interleaved with the head runs (ADR-0027). Install `{dir}` with `pnpm install` first. | Adds the base median, the head median, and the paired ratio to `ci-report.json` and `ci-report.md` |

@@ -71,7 +71,7 @@ flowchart LR
 
 ## Accessibility
 
-- The focusable "Canvas view" region takes arrow keys to pan, "+" and "-" to zoom, and "0" to reset (ADR-0025).
+- Arrow keys pan the focusable "Canvas view" region, "+" and "-" zoom, and "0" resets (ADR-0025).
 - A **Move** button nudges a sticky by keyboard, and a polite live region reads its position.
 - Each panel takes focus on open and closes on Escape.
 - No two kinds share outline and size, so colour is never the only cue.
@@ -79,7 +79,8 @@ flowchart LR
 
 ## Performance Suites
 
-- `pnpm perf:gpu` gates frame rate on a MacBook GPU (ADR-0009).
+- `pnpm perf:gpu` gates MacBook frame rate (ADR-0009).
+- `pnpm perf:load` loads one canvas (ADR-0139).
 - `pnpm perf:ci` compares frame time and sync latency with a baseline (ADR-0018).
 
 ## Data Ownership

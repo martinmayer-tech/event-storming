@@ -97,6 +97,9 @@ contract:
     - name: "perf-report/scale-report.json and scale-report.md"
       type: "event"
       description: "20-client latency report with p50, p95, and max per mode, the sample count, and the 200 ms verdict"
+    - name: "perf-report/load-report.json and load-report.md"
+      type: "event"
+      description: "Canvas load report with p50, p95, and max per edit source, the time to converge, and the count of copies that differ"
   consumedBy: []
   consumes:
     - "board-model"
@@ -162,7 +165,7 @@ quality:
   techDebt: []
   quirks:
     - "Q-1: headless frame intervals stop at the 16.7 ms display cap, so the CI gate uses render time"
-    - "Q-2: the performance suites serve the production build on ports 1240 and 5180, so they never clash with the test ports 1234 and 5173"
+    - "Q-2: the performance suites use ports 1240, 1242, and 5180, apart from the test ports 1234 and 5173"
     - "Q-4: the three Playwright configs start the sync server with SYNC_STORAGE=memory, so the browser suites need no database"
     - "Q-5: the test realm turns brute-force protection off, because tests sign one user in many times a second"
     - "Q-6: the Playwright test timeout is 60 s, because each test signs in first"
