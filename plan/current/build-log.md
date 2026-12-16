@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-16T21:37:01Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-16T21:37:28Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `27` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -44,3 +44,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check, version bump: patch. agent-mcp 0.16.16, product 0.24.79.
 - Run speed: standard (2026-12-16T21:37:23Z)
 - Design confirmed: agent (2026-12-16T21:37:23Z)
+- Complete: P0 (2026-12-16T21:37:28Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-16T21:37:28Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
