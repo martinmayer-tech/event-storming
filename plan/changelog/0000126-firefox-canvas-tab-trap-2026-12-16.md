@@ -2,7 +2,7 @@
 
 **Feature:** Firefox keyboard test order
 **Version:** 0.24.76 (e2e 0.24.9)
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#124](https://github.com/martinmayer-tech/event-storming/pull/124). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
