@@ -40,14 +40,22 @@ async function openScene(page: Page, query = ""): Promise<Locator> {
 async function cornerOf(canvas: Locator): Promise<Box> {
   const box = await canvas.boundingBox();
   if (!box) throw new Error("The canvas has no bounding box");
-  return { x: box.x, y: box.y };
+  // Whole pixels, because Firefox rounds a fractional pointer position (ADR-0137).
+  return { x: Math.round(box.x), y: Math.round(box.y) };
 }
 
 async function drag(page: Page, canvas: Locator, from: Box, by: Box): Promise<void> {
   // The mouse never scrolls the page. A header that wraps onto more rows can push the canvas
   // bottom past the viewport, so the whole canvas comes into view first.
   await canvas.evaluate((element) => element.scrollIntoView({ block: "end" }));
-  const origin = await cornerOf(canvas);
+  // Firefox can still shift the page by a pixel after the call, so the drag waits for a still canvas (ADR-0137).
+  let origin = await cornerOf(canvas);
+  await expect(async () => {
+    const before = origin;
+    await page.waitForTimeout(100);
+    origin = await cornerOf(canvas);
+    expect(origin).toEqual(before);
+  }).toPass({ timeout: 2000 });
   await page.mouse.move(origin.x + from.x, origin.y + from.y);
   await page.mouse.down();
   await page.mouse.move(origin.x + from.x + by.x, origin.y + from.y + by.y, { steps: 5 });
@@ -64,6 +72,16 @@ async function readPosition(page: Page): Promise<{ x: number; y: number }> {
   await form.getByRole("button", { name: "Cancel" }).click();
   await expect(form).toBeHidden();
   return { x, y };
+}
+
+/** Float rounding in the view transform, in screen pixels. */
+const POINTER_SLACK_PX = 0.001;
+
+/** Checks a sticky position within float rounding. */
+function expectNear(actual: { x: number; y: number }, expected: { x: number; y: number }, zoom = 1): void {
+  const slack = POINTER_SLACK_PX / zoom;
+  expect(Math.abs(actual.x - expected.x), `x ${actual.x}`).toBeLessThanOrEqual(slack);
+  expect(Math.abs(actual.y - expected.y), `y ${actual.y}`).toBeLessThanOrEqual(slack);
 }
 
 async function renderEntries(page: Page): Promise<number> {
@@ -86,8 +104,7 @@ test.describe("REQ-002 pan and zoom input", () => {
       // The sticky covers the pointer only if the zoom kept that point fixed.
       await drag(page, canvas, { x: 100, y: 80 }, { x: 50, y: 0 });
       const moved = await readPosition(page);
-      expect(moved.x).toBeCloseTo(40 + 50 / Math.E, 0);
-      expect(moved.y).toBeCloseTo(40, 5);
+      expectNear(moved, { x: 40 + 50 / Math.E, y: 40 }, Math.E);
       await expect(level).toHaveText("272%");
     });
 
@@ -107,8 +124,7 @@ test.describe("REQ-002 pan and zoom input", () => {
       await expect(async () => {
         await drag(page, canvas, { x: before.x - 30 + 10, y: 80 }, { x: 50, y: 0 });
         const after = await readPosition(page);
-        expect(after.x).toBeCloseTo(before.x + 50, 3);
-        expect(after.y).toBeCloseTo(before.y, 3);
+        expectNear(after, { x: before.x + 50, y: before.y });
       }).toPass({ timeout: 3000 });
     });
   });
@@ -117,16 +133,16 @@ test.describe("REQ-002 pan and zoom input", () => {
     const canvas = await openScene(page);
 
     await drag(page, canvas, { x: 500, y: 400 }, { x: 60, y: 30 });
-    expect(await readPosition(page)).toEqual({ x: 40, y: 40 });
+    expectNear(await readPosition(page), { x: 40, y: 40 });
 
     // The view moved by (60, 30), so the sticky shows at (100..260, 70..170).
     // (230, 160) lies outside the sticky at its document position.
     await drag(page, canvas, { x: 230, y: 160 }, { x: 50, y: 0 });
-    expect(await readPosition(page)).toEqual({ x: 90, y: 40 });
+    expectNear(await readPosition(page), { x: 90, y: 40 });
 
     // The sticky shows at (150..310, 70..170). (155, 160) lies on it only if the view held.
     await drag(page, canvas, { x: 155, y: 160 }, { x: 0, y: 40 });
-    expect(await readPosition(page)).toEqual({ x: 90, y: 80 });
+    expectNear(await readPosition(page), { x: 90, y: 80 });
   });
 });
 

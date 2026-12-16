@@ -61,7 +61,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium firefox webkit
       - name: Start Keycloak with the test realm
         run: docker compose up -d --wait keycloak
       - run: pnpm test:e2e
@@ -92,7 +92,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium firefox webkit
       - name: Wait for Keycloak
         run: docker compose up -d --wait keycloak
       # ADR-0027: build the base commit beside the head, so the frame-time gate compares one runner.

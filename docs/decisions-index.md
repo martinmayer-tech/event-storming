@@ -10,7 +10,7 @@
 | [ADR-0002](adr/0002-canvas-library-pixijs.md) | Canvas library PixiJS | accepted |
 | [ADR-0003](adr/0003-canvas-document-schema.md) | Canvas schema and ownership | accepted |
 | [ADR-0004](adr/0004-workspace-and-ci-topology.md) | Workspace and CI layout | accepted |
-| [ADR-0005](adr/0005-pack-tests-path-check.md) | Pack suite on every PR | accepted |
+| [ADR-0005](adr/0005-pack-tests-path-check.md) | Pack suite per PR | accepted |
 | [ADR-0006](adr/0006-eventstorming-legend.md) | EventStorming legend | accepted |
 | [ADR-0007](adr/0007-sticky-kind-field.md) | Sticky kind field | accepted |
 | [ADR-0008](adr/0008-local-viewport-and-culling.md) | Local viewport and culling | accepted |
@@ -48,7 +48,7 @@
 | [ADR-0040](adr/0040-tutorial-activity-signals.md) | Tutorial activity signals | accepted |
 | [ADR-0041](adr/0041-tutorial-proximity-steps.md) | Tutorial proximity steps | accepted |
 | [ADR-0042](adr/0042-fifth-goal-roadmap-order.md) | Fifth goal roadmap order | accepted |
-| [ADR-0043](adr/0043-voice-step-heard-from-link-stats.md) | Voice step from link stats | accepted |
+| [ADR-0043](adr/0043-voice-step-heard-from-link-stats.md) | Voice step link stats | accepted |
 | [ADR-0044](adr/0044-tutorial-progress-keeps-step-actions.md) | Progress keeps step actions | accepted |
 | [ADR-0045](adr/0045-tutorial-progress-on-sync-server.md) | Server tutorial progress | accepted |
 | [ADR-0046](adr/0046-production-coturn-override.md) | Production coturn override | accepted |
@@ -63,13 +63,13 @@
 | [ADR-0055](adr/0055-decisions-index-word-limit.md) | Decisions index word limit | accepted |
 | [ADR-0056](adr/0056-undo-sticky-delete.md) | Undo sticky delete | accepted |
 | [ADR-0057](adr/0057-coturn-empty-config-file.md) | coturn empty config file | accepted |
-| [ADR-0058](adr/0058-sixth-goal-second-review.md) | Sixth goal second review order | accepted |
+| [ADR-0058](adr/0058-sixth-goal-second-review.md) | Sixth goal review order | accepted |
 | [ADR-0059](adr/0059-remote-delete-edit-focus.md) | Edit focus after remote delete | accepted |
 | [ADR-0060](adr/0060-history-load-older-reset.md) | History load older reset | accepted |
 | [ADR-0061](adr/0061-share-panel-fresh-list.md) | Share panel fresh list | accepted |
 | [ADR-0062](adr/0062-sign-out-failure.md) | Sign-out failure | accepted |
 | [ADR-0063](adr/0063-canvas-file-round-trip.md) | Canvas file round trip | accepted |
-| [ADR-0064](adr/0064-sync-server-config-manifest.md) | Sync server config in manifest | accepted |
+| [ADR-0064](adr/0064-sync-server-config-manifest.md) | Sync server config manifest | accepted |
 | [ADR-0065](adr/0065-event-stream-expiry-test.md) | Event stream expiry test | accepted |
 | [ADR-0066](adr/0066-stopped-session-status.md) | Stopped session status | accepted |
 | [ADR-0067](adr/0067-chat-spec-position-race.md) | Chat spec position race | accepted |
@@ -142,6 +142,7 @@
 | [ADR-0134](adr/0134-presence-refused-call.md) | Presence refused call | accepted |
 | [ADR-0135](adr/0135-eighth-goal-roadmap-order.md) | Eighth goal order | accepted |
 | [ADR-0136](adr/0136-coturn-certificate-reload.md) | coturn certificate reload | accepted |
+| [ADR-0137](adr/0137-three-browser-engines.md) | Three browser engines | accepted |
 
 ## Status key
 

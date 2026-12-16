@@ -7,12 +7,6 @@ import { signIn, type TestUser } from "../auth/signIn";
 const STEP_TIMEOUT = 1000;
 /** The time a change in one browser may take to show in the other. */
 const SYNC_TIMEOUT = 1000;
-// 0000029: Chromium sends a test tone from fake devices, so no person grants the microphone.
-// The flags change nothing for the tests that never join voice.
-test.use({
-  launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
-});
-
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
 
@@ -213,7 +207,10 @@ const HEARD_TIMEOUT = 10_000;
 test.describe("0000029 proximity tutorial in the browser", () => {
   test("0000030 req-002-voice-step-check AC-3: the voice step completes once a second person hears the learner", async ({
     browser,
+    browserName,
   }) => {
+    // Only Chromium offers a fake microphone that sends a test tone (ADR-0137).
+    test.skip(browserName !== "chromium", "needs the Chromium fake microphone");
     const canvasId = randomCanvasId();
     const learnerContext = await browser.newContext({ permissions: ["microphone"] });
     const page = await learnerContext.newPage();

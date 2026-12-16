@@ -30,6 +30,10 @@ version: "0.6.0"
 | Q-16 | `a11y.spec.ts` never scans the Keycloak sign-in page | The identity provider serves that page, and this repo does not own it | `src/e2e/tests/a11y.spec.ts` |
 | Q-17 | The CI suite drives the base commit's app with the head commit's scenario code | Only the head commit holds the paired-gate code. If a PR changes the perf hooks, the base run breaks. The gate then falls back to the stored baseline and names the reason (ADR-0027). | `src/e2e/perf/ci.perf.ts`, `.github/workflows/ci.yml` |
 | Q-18 | `chat.spec.ts` and `voice.spec.ts` wait for **Reset view** to turn on before the far browser pans | The Canvas view drops pan keys until the PixiJS scene starts, and **Add sticky** shows before that (ADR-0067) | `src/e2e/tests/chat.spec.ts`, `src/e2e/tests/voice.spec.ts` |
+| Q-19 | Only the `chromium` project sets the fake media flags, and the two voice tests skip in Firefox and WebKit | Neither engine offers a Playwright fake microphone that sends a test tone (ADR-0137) | `src/e2e/playwright.config.ts`, `src/e2e/tests/voice.spec.ts`, `src/e2e/tests/tutorial.spec.ts` |
+| Q-20 | The offline browser-event test cuts the sync link as well as calling `setOffline` | Only Chromium closes open sockets on `setOffline` (ADR-0137) | `src/e2e/tests/offline.spec.ts` |
+| Q-21 | The pan test waits for a still canvas before each drag | Firefox can shift the page by a pixel after `scrollIntoView` (ADR-0137) | `src/e2e/tests/pan-zoom.spec.ts` |
+| Q-22 | The keyboard test carries `test.fail` in Firefox | Tab stays on the Canvas view there until roadmap row 0000126 fixes it (ADR-0137) | `src/e2e/tests/keyboard.spec.ts` |
 
 ## Effect on change
 

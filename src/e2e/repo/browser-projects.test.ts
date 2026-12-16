@@ -1,0 +1,35 @@
+// 0000123 REQ-001: the end-to-end suite runs in Chromium, Firefox, and WebKit (ADR-0137).
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import config from "../playwright.config";
+
+const repoRoot = path.resolve(import.meta.dirname, "../../..");
+const read = (file: string) => readFileSync(path.join(repoRoot, file), "utf8");
+const FAKE_MEDIA = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"];
+
+describe("0000123 req-001 three browser engines", () => {
+  const projects = config.projects ?? [];
+  const byName = new Map(projects.map((project) => [project.name, project]));
+
+  it("AC-1: the config holds the chromium, firefox, and webkit projects", () => {
+    expect(projects.map((project) => project.name)).toEqual(["chromium", "firefox", "webkit"]);
+    expect(byName.get("firefox")?.use?.defaultBrowserType).toBe("firefox");
+    expect(byName.get("webkit")?.use?.defaultBrowserType).toBe("webkit");
+  });
+
+  it("AC-1: only the chromium project sets the fake media flags", () => {
+    expect(byName.get("chromium")?.use?.launchOptions?.args).toEqual(FAKE_MEDIA);
+    expect(byName.get("firefox")?.use?.launchOptions).toBeUndefined();
+    expect(byName.get("webkit")?.use?.launchOptions).toBeUndefined();
+    for (const spec of ["voice.spec.ts", "tutorial.spec.ts"]) {
+      expect(read(`src/e2e/tests/${spec}`), spec).not.toContain("--use-fake-device-for-media-stream");
+    }
+  });
+
+  it("AC-1: CI installs all three browsers for each Playwright job", () => {
+    const installs = read(".github/workflows/ci.yml").match(/playwright install --with-deps[^\n]*/g) ?? [];
+    expect(installs.length).toBeGreaterThan(0);
+    for (const line of installs) expect(line).toBe("playwright install --with-deps chromium firefox webkit");
+  });
+});

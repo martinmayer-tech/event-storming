@@ -267,9 +267,12 @@ test.describe("0000006 sync resilience in the browser", () => {
     const a = alice.page;
     await alice.context.setOffline(true);
     await expect(a.getByRole("status")).toHaveText("Offline");
+    // Only Chromium closes open sockets on setOffline. Cut the link too, so edits stay local in every engine (ADR-0137).
+    await alice.link.cutLink();
     await addSticky(a, "Written offline");
     await addSticky(a, "Written offline too");
     await expect(a.getByTestId("unsynced-count")).toHaveText("2 unsynced changes");
+    alice.link.restore();
     await alice.context.setOffline(false);
     // The page reconnects on the online event, well before the 5 s backoff.
     await expect(a.getByRole("status")).toHaveText("Connected", { timeout: 3000 });

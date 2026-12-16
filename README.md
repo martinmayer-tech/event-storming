@@ -286,7 +286,7 @@ Without `TEST_DATABASE_URL`, the storage tests skip with a warning. A missing va
 | `pnpm lint` | ESLint over the workspace |
 | `pnpm typecheck` | TypeScript checks in every package |
 | `pnpm test` | Vitest unit and integration tests |
-| `pnpm test:e2e` | Playwright end-to-end tests with two or three signed-in clients. The suite includes `offline.spec.ts`, `presence-history.spec.ts`, and `phases-notes.spec.ts`. Start Keycloak first. |
+| `pnpm test:e2e` | Playwright end-to-end tests with two or three signed-in clients, in Chromium, Firefox, and WebKit. The suite includes `offline.spec.ts`, `presence-history.spec.ts`, and `phases-notes.spec.ts`. Start Keycloak first. |
 
 ## Performance suites
 
