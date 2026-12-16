@@ -25,7 +25,7 @@ responsibilities:
   - "Check the production coturn override: required settings, TLS, public ports, and the private peer blocklist (ADR-0046)"
   - "Check that both Compose files start coturn from an empty configuration file, with no -n (ADR-0057)"
   - "Check that the production override reloads a renewed coturn certificate with no restart (ADR-0136)"
-  - "Run the browser specs in Chromium, Firefox, and WebKit, with the fake microphone tests in Chromium only (ADR-0137)"
+  - "Run the browser specs in Chromium, Firefox, and WebKit, with the fake microphone tests in Chromium only (ADR-0137, ADR-0138)"
   - "Check that each component coverage doc adds up and lists every test file (ADR-0075)"
   - "Gate the p95 sync latency of 20 clients behind a 50 ms per hop delay proxy below 200 ms"
   - "Run the offline browser spec for a cut link, link states, the local copy, and its clearing"
