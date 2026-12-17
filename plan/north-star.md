@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -36,6 +36,11 @@ Eighth goal, set by the human on 2026-12-15: close the gaps from the seventh goa
 - Fix the coturn "Unknown argument" start error.
 - Check the browser coverage of the Playwright suite.
 - Check the `agent-mcp` start test timing.
+
+Ninth goal, set by the human on 2026-12-17: close the gaps left by the eighth goal.
+- Finish the independent code review over the areas it did not reach. These are `events.ts`, `presence.ts`, voice message parsing in `index.ts`, and the agent-mcp tool files. They also cover the canvas-web panels `HistoryPanel`, `TutorialPanel`, `VoicePanel`, and `PainPointsPanel`. Fix each confirmed finding.
+- Make the clean-clone baseline install dependencies before it runs the suite.
+- Check the backlog id counter against the ids already in use, so a reserve never returns a spent id.
 
 ## Limits
 
