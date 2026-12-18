@@ -1,7 +1,7 @@
 ---
 title: "ADR 0144: Id counter floor"
 summary: "A reservation starts above the highest id in use, whatever the counter reads."
-status: "proposed"
+status: "accepted"
 component: "ravintio-north-star"
 version: "0.1.0"
 ---
