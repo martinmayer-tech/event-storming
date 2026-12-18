@@ -63,7 +63,7 @@ Read from `origin/main` at `26e5013`.
 | `src/e2e/repo/baseline-command.test.ts` | new | U1 |
 | `src/e2e/component.yml` | 0299092 | U2 |
 | `src/e2e/docs/test-coverage.md` | 0299092 | U2 |
-| `docs/adr/0004-workspace-and-ci-topology.md` | 26e5013 | U2 |
+| `docs/adr/0004-workspace-and-ci-topology.md` | 88ba374 | U2 |
 
 ## Units
 
