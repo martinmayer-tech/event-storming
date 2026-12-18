@@ -137,7 +137,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 123 | 0000125-facilitator-usability-kit | Facilitator usability kit | A usability test plan and session script let the human run sessions with real facilitators. | shipped | [#126](https://github.com/martinmayer-tech/event-storming/pull/126) |
 | 124 | 0000127-mcp-short-token-renewal | MCP short token renewal | The MCP server renews a token that lives 60 s or less at most once per half its lifetime, not on every call. | shipped | [#127](https://github.com/martinmayer-tech/event-storming/pull/127) |
 | 125 | 0000128-clean-clone-baseline-install | Clean-clone baseline install | The clean-clone baseline installs dependencies before it runs the suite. | shipped | [#129](https://github.com/martinmayer-tech/event-storming/pull/129) |
-| 126 | 0000129-backlog-id-counter-check | Backlog id counter check | The id counter never falls at or below an id in use, so a reserve never returns a spent id. | active | - |
+| 126 | 0000129-backlog-id-counter-check | Backlog id counter check | The id counter never falls at or below an id in use, so a reserve never returns a spent id. | shipped | [#130](https://github.com/martinmayer-tech/event-storming/pull/130) |
 
 ## Change log
 
@@ -475,3 +475,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-18T00:51:14Z: 0000128-clean-clone-baseline-install set to active (first planned row).
 - 2026-12-18T01:11:11Z: 0000128-clean-clone-baseline-install set to shipped (PR 129 squashed into main).
 - 2026-12-18T01:11:17Z: 0000129-backlog-id-counter-check set to active (first planned row).
+- 2026-12-18T01:28:12Z: 0000129-backlog-id-counter-check set to shipped (PR 130 squashed into main).

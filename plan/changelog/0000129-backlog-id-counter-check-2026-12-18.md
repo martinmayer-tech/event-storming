@@ -2,7 +2,7 @@
 
 **Feature:** Backlog id counter check
 **Version:** 0.24.81
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#130](https://github.com/martinmayer-tech/event-storming/pull/130). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
