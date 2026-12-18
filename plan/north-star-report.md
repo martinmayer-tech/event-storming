@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-16T21:55:57Z
+**Achieved:** 2026-12-18T02:21:47Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.24.79. The eighth goal closed the gaps from the seventh goal review. It added coturn certificate renewal, three browser engines in the end-to-end suite, a load test, and a facilitator usability kit. Three rows repeated shipped work, so the agent dropped them. An independent code review ran in three read-only passes. It confirmed one defect, which 0000127 fixed. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents, at version 0.24.84. The ninth goal closed the gaps left by the eighth goal. The P0 baseline now installs locked packages in its clean clone, and every later run used it with no fallback. The id counter now starts above the highest id in use. The code review covered the areas it had left out, in three read-only passes. It confirmed three defects, which 0000130 to 0000132 fixed. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -136,6 +136,11 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 119 | 0000124-canvas-load-test | Canvas load test | [#125](https://github.com/martinmayer-tech/event-storming/pull/125) | 0.24.77 |
 | 120 | 0000125-facilitator-usability-kit | Facilitator usability kit | [#126](https://github.com/martinmayer-tech/event-storming/pull/126) | 0.24.78 |
 | 121 | 0000127-mcp-short-token-renewal | MCP short token renewal | [#127](https://github.com/martinmayer-tech/event-storming/pull/127) | 0.24.79 |
+| 122 | 0000128-clean-clone-baseline-install | Clean-clone baseline install | [#129](https://github.com/martinmayer-tech/event-storming/pull/129) | 0.24.80 |
+| 123 | 0000129-backlog-id-counter-check | Backlog id counter check | [#130](https://github.com/martinmayer-tech/event-storming/pull/130) | 0.24.81 |
+| 124 | 0000130-events-stop-late-upgrade | Events stop with a late upgrade | [#131](https://github.com/martinmayer-tech/event-storming/pull/131) | 0.24.82 |
+| 125 | 0000131-history-catch-up-after-failure | History catch-up after a failed load | [#132](https://github.com/martinmayer-tech/event-storming/pull/132) | 0.24.83 |
+| 126 | 0000132-mcp-chat-trimmed-text | MCP chat trimmed text | [#133](https://github.com/martinmayer-tech/event-storming/pull/133) | 0.24.84 |
 
 ## Decisions
 
@@ -282,6 +287,12 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0139](../docs/adr/0139-canvas-load-test.md) | Canvas load test | agent |
 | [ADR-0140](../docs/adr/0140-facilitator-usability-kit.md) | Facilitator usability kit | agent |
 | [ADR-0141](../docs/adr/0141-mcp-short-token-renewal.md) | MCP short token renewal | agent |
+| [ADR-0142](../docs/adr/0142-ninth-goal-roadmap-order.md) | Ninth goal roadmap order | agent |
+| [ADR-0143](../docs/adr/0143-clean-clone-baseline-install.md) | Clean-clone baseline install | agent |
+| [ADR-0144](../docs/adr/0144-id-counter-floor.md) | Id counter floor | agent |
+| [ADR-0145](../docs/adr/0145-events-stop-late-upgrade.md) | Events stop with a late upgrade | agent |
+| [ADR-0146](../docs/adr/0146-history-catch-up-after-failure.md) | History catch-up after a failed load | agent |
+| [ADR-0147](../docs/adr/0147-mcp-chat-trimmed-text.md) | MCP chat trimmed text | agent |
 
 ## Stops
 
@@ -295,4 +306,6 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - The backlog holds 0 entries.
 - The roadmap holds 3 dropped rows: 0000119, 0000120, and 0000122. They repeated shipped rows 0000035, 0000042, and 0000034.
 - The usability sessions wait for the human, with the kit in `docs/usability/`.
-- The code review covered the main paths, not every file. Its passes left out `events.ts`, `presence.ts`, voice message parsing in `index.ts`, the agent-mcp tool files, and four canvas-web panels.
+- The code review has now covered the areas the eighth goal named. Other review passes found no defect there.
+- The decisions index dropped its Status column to stay under the 800-word limit. Each ADR states its status.
+- The e2e suite cannot fail one request, so UI fault paths, such as 0000131, stay covered in jsdom only.
