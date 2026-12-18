@@ -22,7 +22,7 @@ The north star pins TypeScript across the frontend, server, and agent API. Docke
 - A root `tsconfig.base.json` and `eslint.config.js` apply to every package.
 - CI runs lint, type checks, Vitest, and `pnpm audit` on Node 22. Playwright starts the services as Node processes.
 - CI also runs `docker compose build` and `docker compose up --wait`, then checks both ports answer. This keeps the Compose files valid.
-- `product.yml` sets `releaseSize: large` and `baselineCommand: pnpm test`. ADR-0143 later puts `pnpm install --frozen-lockfile` before it.
+- `product.yml` sets `releaseSize: large` and `baselineCommand: pnpm test`.
 
 ## Alternatives Considered
 
@@ -52,3 +52,7 @@ The north star pins TypeScript across the frontend, server, and agent API. Docke
 ## Revision
 
 The design first set `Build target: docker`. That target forbids host runtimes, but CI and Playwright run Node on the host. The build target is `local`. Docker Compose stays the local run target, and CI builds its images.
+
+## Revision
+
+- 2026-12-18: ADR-0143 puts `pnpm install --frozen-lockfile` before `pnpm test` in `baselineCommand`.
