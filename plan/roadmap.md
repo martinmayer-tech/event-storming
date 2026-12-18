@@ -136,6 +136,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 122 | 0000124-canvas-load-test | Canvas load test | A load test runs many people and agents on one canvas and reports latency and convergence. | shipped | [#125](https://github.com/martinmayer-tech/event-storming/pull/125) |
 | 123 | 0000125-facilitator-usability-kit | Facilitator usability kit | A usability test plan and session script let the human run sessions with real facilitators. | shipped | [#126](https://github.com/martinmayer-tech/event-storming/pull/126) |
 | 124 | 0000127-mcp-short-token-renewal | MCP short token renewal | The MCP server renews a token that lives 60 s or less at most once per half its lifetime, not on every call. | shipped | [#127](https://github.com/martinmayer-tech/event-storming/pull/127) |
+| 125 | 0000128-clean-clone-baseline-install | Clean-clone baseline install | The clean-clone baseline installs dependencies before it runs the suite. | active | - |
+| 126 | 0000129-backlog-id-counter-check | Backlog id counter check | The id counter never falls at or below an id in use, so a reserve never returns a spent id. | planned | - |
 
 ## Change log
 
@@ -469,3 +471,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-16T21:36:56Z: the id counter read 0000043, below shipped ids. The agent set it to 0000128.
 - 2026-12-16T21:37:01Z: 0000127-mcp-short-token-renewal set to active (first planned row).
 - 2026-12-16T21:55:39Z: 0000127-mcp-short-token-renewal set to shipped (PR 127 squashed into main).
+- 2026-12-18T00:51:00Z: ninth goal added rows 0000128 and 0000129 as planned at orders 125 and 126 (ADR-0142). The code review over the areas left out runs as a hunt pass after them.
+- 2026-12-18T00:51:14Z: 0000128-clean-clone-baseline-install set to active (first planned row).

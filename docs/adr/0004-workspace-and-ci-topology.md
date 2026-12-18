@@ -52,3 +52,7 @@ The north star pins TypeScript across the frontend, server, and agent API. Docke
 ## Revision
 
 The design first set `Build target: docker`. That target forbids host runtimes, but CI and Playwright run Node on the host. The build target is `local`. Docker Compose stays the local run target, and CI builds its images.
+
+## Revision
+
+- 2026-12-18: ADR-0143 puts `pnpm install --frozen-lockfile` before `pnpm test` in `baselineCommand`.
