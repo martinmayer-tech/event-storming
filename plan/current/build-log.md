@@ -73,3 +73,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-18T00:53:27Z)
+- GREEN: U1 (2026-12-18T00:53:32Z)
+- Done: U1 (content, inline, none, 2026-12-18T00:53:32Z)
+- Tests run: REQ-001: src/e2e/repo/*.test.ts (2026-12-18T00:53:32Z) (2026-12-18T00:53:32Z)

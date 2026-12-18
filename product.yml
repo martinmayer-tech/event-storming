@@ -4,7 +4,7 @@ version: "0.24.79"
 feature: "0000001-walking-skeleton"
 versionPolicy: "max-component-version"
 releaseSize: "large"
-baselineCommand: "pnpm test"
+baselineCommand: "pnpm install --frozen-lockfile && pnpm test"
 components:
   - id: "board-model"
     path: "src/board-model/component.yml"
