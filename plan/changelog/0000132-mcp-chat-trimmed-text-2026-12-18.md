@@ -2,7 +2,7 @@
 
 **Feature:** MCP chat trimmed text
 **Version:** 0.24.84
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#133](https://github.com/martinmayer-tech/event-storming/pull/133). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
