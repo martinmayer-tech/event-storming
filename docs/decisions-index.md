@@ -149,6 +149,7 @@
 | [ADR-0141](adr/0141-mcp-short-token-renewal.md) | MCP short token renewal |
 | [ADR-0142](adr/0142-ninth-goal-roadmap-order.md) | Ninth goal roadmap order |
 | [ADR-0143](adr/0143-clean-clone-baseline-install.md) | Clean-clone baseline install |
+| [ADR-0144](adr/0144-id-counter-floor.md) | Id counter floor |
 
 ## Status key
 
