@@ -81,3 +81,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-18T00:54:02Z)
 - Done: U2 (content, inline, none, 2026-12-18T00:54:02Z)
 - Tests run: REQ-001: src/e2e/repo/*.test.ts (2026-12-18T00:54:02Z)
+- Baseline: clean clone with install exited 0 (2026-12-18T00:51Z to 2026-12-18T00:55:05Z). No failing suite. (2026-12-18T00:56:12Z)
+- Deviation: docs/decisions-index.md drops its Status column to stay under the 800-word limit. Each ADR states its status. (2026-12-18T00:56:12Z)
