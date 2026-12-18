@@ -78,3 +78,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (content, inline, none, 2026-12-18T01:33:25Z)
 - Tests run: REQ-001: src/sync-server/test/events-stop.test.ts, src/sync-server/test/events.test.ts (2026-12-18T01:33:25Z)
 - RED: U2 (2026-12-18T01:33:35Z)
+- GREEN: U2 (2026-12-18T01:34:10Z)
+- Done: U2 (content, inline, none, 2026-12-18T01:34:10Z)
