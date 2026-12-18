@@ -35,3 +35,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+- Baseline: clean clone with install, started at P0 start, output `/tmp/claude-0/s/172713888809/scratchpad/base130.txt`.
+- Track: light (one check in one module).
+- Backlog pickup: none (backlog empty).
+- Self-check: behaviour, the server refuses a late admission and stop ends. Acceptance, a Vitest race test. Version, patch.
+- Design confirmed: agent (2026-12-18T01:32:46Z)
