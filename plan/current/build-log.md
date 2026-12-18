@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-18T00:51:14Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-18T00:52:36Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `82` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -41,3 +41,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog pickup: none (backlog empty).
 - Self-check: behaviour, the baseline installs then tests. Acceptance, the clean-clone run exits 0 and a repo test guards the command. Version, patch.
 - Design confirmed: agent (2026-12-18T00:52:30Z)
+- Complete: P0 (2026-12-18T00:52:36Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-18T00:52:36Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
