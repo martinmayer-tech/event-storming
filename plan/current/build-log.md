@@ -80,3 +80,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-18T02:04:56Z)
 - GREEN: U2 (2026-12-18T02:05:20Z)
 - Done: U2 (content, inline, none, 2026-12-18T02:05:20Z)
+- Baseline: clean clone with install exited 0. No failing suite. (2026-12-18T02:07:05Z)
+- Test change: the 0000107 AC-1 case now expects line feeds in the posted body, as ADR-0147 sets. It still checks that a CRLF counts once. (2026-12-18T02:07:05Z)
