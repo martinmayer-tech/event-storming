@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-18T01:32:00Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-18T01:32:52Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `52` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -41,3 +41,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog pickup: none (backlog empty).
 - Self-check: behaviour, the server refuses a late admission and stop ends. Acceptance, a Vitest race test. Version, patch.
 - Design confirmed: agent (2026-12-18T01:32:46Z)
+- Complete: P0 (2026-12-18T01:32:52Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-18T01:32:52Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
