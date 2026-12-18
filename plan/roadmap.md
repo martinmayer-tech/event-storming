@@ -138,7 +138,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 124 | 0000127-mcp-short-token-renewal | MCP short token renewal | The MCP server renews a token that lives 60 s or less at most once per half its lifetime, not on every call. | shipped | [#127](https://github.com/martinmayer-tech/event-storming/pull/127) |
 | 125 | 0000128-clean-clone-baseline-install | Clean-clone baseline install | The clean-clone baseline installs dependencies before it runs the suite. | shipped | [#129](https://github.com/martinmayer-tech/event-storming/pull/129) |
 | 126 | 0000129-backlog-id-counter-check | Backlog id counter check | The id counter never falls at or below an id in use, so a reserve never returns a spent id. | shipped | [#130](https://github.com/martinmayer-tech/event-storming/pull/130) |
-| 127 | 0000130-events-stop-late-upgrade | Events stop with a late upgrade | An event stream admitted while the server stops is refused, and the stop ends. | planned | - |
+| 127 | 0000130-events-stop-late-upgrade | Events stop with a late upgrade | An event stream admitted while the server stops is refused, and the stop ends. | active | - |
 | 128 | 0000131-history-catch-up-after-failure | History catch-up after a failed load | A catch-up after a failed first load clears the alert and shows Load older. | planned | - |
 | 129 | 0000132-mcp-chat-trimmed-text | MCP chat trimmed text | `send_chat` posts the trimmed text, so padded input the schema accepts stays under the body cap. | planned | - |
 
@@ -481,3 +481,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-18T01:28:12Z: 0000129-backlog-id-counter-check set to shipped (PR 130 squashed into main).
 - 2026-12-18T01:31:51Z: code review pass added 0000130, 0000131, and 0000132 as planned at orders 127 to 129 (ADR-0142).
 - 2026-12-18T01:31:51Z: probes stop-race2.ts, hist-failed.test.tsx, and chatpad.test.ts confirmed them. Other candidates held no defect.
+- 2026-12-18T01:32:00Z: 0000130-events-stop-late-upgrade set to active (first planned row).
