@@ -1,7 +1,7 @@
 ---
 title: "ADR 0143: Clean-clone baseline install"
 summary: "The baseline command installs locked packages before it runs the suite."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---

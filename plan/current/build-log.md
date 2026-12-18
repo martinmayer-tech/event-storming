@@ -119,6 +119,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Self-corrections: 0 (2026-12-18T01:00:36Z)
 - Complete: P4 (2026-12-18T01:00:36Z)
+- Version: product-version.mjs derived 0.24.33, below 0.24.79 on main. The design version 0.24.80 stands. (2026-12-18T01:00:46Z)
 
 ---
 
