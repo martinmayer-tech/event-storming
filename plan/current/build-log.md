@@ -35,3 +35,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+- Baseline: clean clone with install, started 2026-12-18T01:11Z, output `/tmp/claude-0/s/172713888809/scratchpad/base129.txt`.
+- Track: light (one script).
+- Backlog pickup: none (backlog empty).
+- Self-check: behaviour, a low counter rises to the highest id in use plus one. Acceptance, node:test cases for a low and a high counter. Version, patch.
+- Design confirmed: agent (2026-12-18T01:11:42Z)
