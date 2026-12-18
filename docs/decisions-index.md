@@ -157,3 +157,4 @@
 | proposed | The feature merge accepts it |
 | accepted | The decision stands |
 | superseded | A later ADR replaces it |
+| [ADR-0144](adr/0144-id-counter-floor.md) | Id counter floor |
