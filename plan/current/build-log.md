@@ -35,3 +35,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+- Baseline: the clean-clone run of `pnpm test` failed with no `node_modules` (`/tmp/claude-0/s/172713888809/scratchpad/baseline.txt`). A clean-clone run with the install first started at 2026-12-18T00:51Z, output `/tmp/claude-0/s/172713888809/scratchpad/baseline2.txt`.
+- Track: light (one config value).
+- Backlog pickup: none (backlog empty).
+- Self-check: behaviour, the baseline installs then tests. Acceptance, the clean-clone run exits 0 and a repo test guards the command. Version, patch.
+- Design confirmed: agent (2026-12-18T00:52:30Z)
