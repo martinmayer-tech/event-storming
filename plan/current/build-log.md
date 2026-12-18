@@ -80,3 +80,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-18T01:12:45Z)
 - GREEN: U2 (2026-12-18T01:12:49Z)
 - Done: U2 (content, inline, none, 2026-12-18T01:12:49Z)
+- Baseline: clean clone with install exited 0, 1183 passed. No failing suite. (2026-12-18T01:14:36Z)
+- Tests run: pack suite: 204 passed, 0 failed (2026-12-18T01:14:36Z)
