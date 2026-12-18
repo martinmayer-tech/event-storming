@@ -73,3 +73,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-18T01:12:29Z)
+- GREEN: U1 (2026-12-18T01:12:41Z)
+- Done: U1 (content, inline, none, 2026-12-18T01:12:41Z)
+- Tests run: REQ-001: ravintio-north-star/tests/backlog-setup.test.mjs (2026-12-18T01:12:41Z)
