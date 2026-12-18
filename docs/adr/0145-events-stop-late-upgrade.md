@@ -1,7 +1,7 @@
 ---
 title: "ADR 0145: Events stop with a late upgrade"
 summary: "The event stream route refuses an upgrade whose auth resolves after stop starts."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
