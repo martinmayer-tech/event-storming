@@ -64,9 +64,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-18T00:53:18Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-18T01:00:04Z` |
+| Wall clock | `6` |
+| Wall clock (s) | `406` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -83,3 +83,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001: src/e2e/repo/*.test.ts (2026-12-18T00:54:02Z)
 - Baseline: clean clone with install exited 0 (2026-12-18T00:51Z to 2026-12-18T00:55:05Z). No failing suite. (2026-12-18T00:56:12Z)
 - Deviation: docs/decisions-index.md drops its Status column to stay under the 800-word limit. Each ADR states its status. (2026-12-18T00:56:12Z)
+- Tests run: full suite: 1183 passed, 0 failed (2026-12-18T01:00:04Z)
+- Complete: P2 (2026-12-18T01:00:04Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-18T01:00:05Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
