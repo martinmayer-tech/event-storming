@@ -139,8 +139,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 125 | 0000128-clean-clone-baseline-install | Clean-clone baseline install | The clean-clone baseline installs dependencies before it runs the suite. | shipped | [#129](https://github.com/martinmayer-tech/event-storming/pull/129) |
 | 126 | 0000129-backlog-id-counter-check | Backlog id counter check | The id counter never falls at or below an id in use, so a reserve never returns a spent id. | shipped | [#130](https://github.com/martinmayer-tech/event-storming/pull/130) |
 | 127 | 0000130-events-stop-late-upgrade | Events stop with a late upgrade | An event stream admitted while the server stops is refused, and the stop ends. | shipped | [#131](https://github.com/martinmayer-tech/event-storming/pull/131) |
-| 128 | 0000131-history-catch-up-after-failure | History catch-up after a failed load | A catch-up after a failed first load clears the alert and shows Load older. | active | - |
-| 129 | 0000132-mcp-chat-trimmed-text | MCP chat trimmed text | `send_chat` posts the trimmed text, so padded input the schema accepts stays under the body cap. | planned | - |
+| 128 | 0000131-history-catch-up-after-failure | History catch-up after a failed load | A catch-up after a failed first load clears the alert and shows Load older. | shipped | [#132](https://github.com/martinmayer-tech/event-storming/pull/132) |
+| 129 | 0000132-mcp-chat-trimmed-text | MCP chat trimmed text | `send_chat` posts the trimmed text, so padded input the schema accepts stays under the body cap. | active | - |
 
 ## Change log
 
@@ -484,3 +484,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-18T01:32:00Z: 0000130-events-stop-late-upgrade set to active (first planned row).
 - 2026-12-18T01:47:58Z: 0000130-events-stop-late-upgrade set to shipped (PR 131 squashed into main).
 - 2026-12-18T01:47:59Z: 0000131-history-catch-up-after-failure set to active (first planned row).
+- 2026-12-18T02:03:45Z: 0000131-history-catch-up-after-failure set to shipped (PR 132 squashed into main).
+- 2026-12-18T02:03:46Z: 0000132-mcp-chat-trimmed-text set to active (first planned row).

@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.16.15"
+version: "0.16.17"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -19,12 +19,12 @@ version: "0.16.15"
 | `src/agent-mcp/test/changes-tool.test.ts` | 3 | A sync server and a Yjs client |
 | `src/agent-mcp/test/activity-tools.test.ts` | 10 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/phase-tools.test.ts` | 4 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
-| `src/agent-mcp/test/chat-tools.test.ts` | 18 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
+| `src/agent-mcp/test/chat-tools.test.ts` | 19 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
 | `src/agent-mcp/test/docs.test.ts` | 9 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 13 | Nothing. A fake `fetch` answers the token endpoint. |
-| Total | 136 | 110 unit, 26 integration |
+| Total | 137 | 111 unit, 26 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -55,6 +55,8 @@ The same files cover 0000058 (ADR-0074). A 400 or 401 answer reads `refused`, wh
 `chat-tools.test.ts` covers REQ-004 of 0000024. `send_chat` posts the body, and `read_chat` reads near a point after a cursor. Bad input stays local. A rate refusal reads `429 rate-limited`. The descriptions carry the untrusted-data note.
 
 `chat-tools.test.ts` covers 0000110 (ADR-0126). `read_chat` with x alone or y alone gets the SDK text `MCP error -32602: Input validation error` and sends no request.
+
+`chat-tools.test.ts` covers 0000132 (ADR-0147). `send_chat` posts the normalised text, so padded text reaches the server trimmed.
 
 `config.test.ts` covers 0000115 (ADR-0131). A base URL or issuer with a query, a fragment, or user info gets the one-line config error.
 
