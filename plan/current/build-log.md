@@ -35,3 +35,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+- Baseline: clean clone with install, started at P0 start, output `/tmp/claude-0/s/172713888809/scratchpad/base132.txt`.
+- Track: light (one argument in one tool).
+- Backlog pickup: none (backlog empty).
+- Self-check: behaviour, send_chat posts the normalised text. Acceptance, a Vitest tool test. Version, patch.
+- Design confirmed: agent (2026-12-18T02:04:21Z)
