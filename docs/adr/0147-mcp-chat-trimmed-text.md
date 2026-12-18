@@ -1,7 +1,7 @@
 ---
 title: "ADR 0147: MCP chat trimmed text"
 summary: "send_chat posts the normalised text that its schema checked."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.1.0"
 ---
