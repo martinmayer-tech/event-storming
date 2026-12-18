@@ -57,8 +57,13 @@ export function registerChatTools(server: McpServer, ctx: ToolContext): Disposer
         y: coordinate("y"),
       },
     },
+    // Post the text the schema checked, so padding never pushes the body past its cap (ADR-0147).
     ({ text, x, y }) =>
-      runTool(ctx, "send_chat", async () => (await client.request("POST", "/chat", { text, x, y })) as Record<string, unknown>),
+      runTool(
+        ctx,
+        "send_chat",
+        async () => (await client.request("POST", "/chat", { text: normaliseChatText(text) ?? text, x, y })) as Record<string, unknown>,
+      ),
   );
 
   server.registerTool(

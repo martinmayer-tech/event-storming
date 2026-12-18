@@ -175,7 +175,15 @@ describe("0000024 REQ-004 chat tools over the stub API (ADR-0035)", () => {
     expect(Array.from(text).length).toBe(665);
     const sent = await call("send_chat", { text, x: 0, y: 0 });
     expect(sent.isError).toBeFalsy();
-    expect(chatRequests().at(-1)).toMatchObject({ method: "POST", body: { text } });
+    // The tool posts the normalised text, as the server stores it (ADR-0147).
+    expect(chatRequests().at(-1)).toMatchObject({ method: "POST", body: { text: text.replace(/\r\n/g, "\n") } });
+  });
+
+  it("0000132 REQ-001 AC-1: send_chat posts the trimmed text, so padding stays under the body cap (ADR-0147)", async () => {
+    const call = await link();
+    const sent = await call("send_chat", { text: `a${" ".repeat(9000)}`, x: 0, y: 0 });
+    expect(sent.isError).toBeFalsy();
+    expect(chatRequests().at(-1)).toMatchObject({ method: "POST", body: { text: "a", x: 0, y: 0 } });
   });
 
   it.each([["   \n "], ["bad\u0001text"], ["bad\u0085text"]])(
