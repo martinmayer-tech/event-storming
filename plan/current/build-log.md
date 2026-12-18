@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-18T01:47:59Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-18T01:48:26Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `27` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -41,3 +41,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog pickup: none (backlog empty).
 - Self-check: behaviour, a catch-up after a failed load clears the alert. Acceptance, a Vitest panel test. Version, patch.
 - Design confirmed: agent (2026-12-18T01:48:21Z)
+- Complete: P0 (2026-12-18T01:48:26Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-18T01:48:26Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
