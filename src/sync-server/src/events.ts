@@ -497,6 +497,11 @@ export function createEventStreams(options: EventStreamOptions): EventStreams {
     }
     socket.off("error", ignore);
     if (socket.destroyed) return true;
+    // An admission that resolves after stop() starts would open a stream stop() never closes (ADR-0145).
+    if (stopped) {
+      socket.destroy();
+      return true;
+    }
     server.handleUpgrade(request, socket, head, (webSocket) => open(webSocket, admission));
     return true;
   }
