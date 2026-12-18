@@ -338,7 +338,7 @@ The event stream is a WebSocket that sends JSON text messages. Open it at `GET /
 
 - Send the token in the `Authorization: Bearer` header, or in `?token=` when the client cannot set headers.
 - Any member or agent token of the canvas may open a stream. The stream only sends. It never writes to the canvas.
-- A refused upgrade gets an HTTP answer with a JSON `error` code and no WebSocket. The codes are 400 `invalid-body`, 401 `invalid-token`, 403 `origin` or `forbidden`, 404 `canvas-not-found`, and 500 `server-error`.
+- A refused upgrade gets an HTTP answer with a JSON `error` code and no WebSocket. The codes are 400 `invalid-body`, 401 `invalid-token`, 403 `origin` or `forbidden`, 404 `canvas-not-found`, and 500 `server-error`. A server that is stopping closes the socket with no answer (ADR-0145).
 
 ```js
 import WebSocket from "ws";
