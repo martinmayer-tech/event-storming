@@ -487,3 +487,36 @@ describe("0000079 REQ-001 history catch-up gap (ADR-0095)", () => {
     await waitFor(() => expect(rows()).toHaveLength(60));
   });
 });
+
+// 0000131 REQ-001: a catch-up after a failed first load clears the alert (ADR-0146).
+describe("0000131 REQ-001 history catch-up after a failed load (ADR-0146)", () => {
+  it("AC-1: clears the alert and shows Load older once the catch-up returns rows", async () => {
+    let calls = 0;
+    const listHistory = vi.fn(async (): Promise<HistoryPage> => {
+      calls += 1;
+      if (calls === 1) throw new Error("offline");
+      return { entries: [entry(3), entry(2)], next: "2" };
+    });
+    const listeners = new Set<(status: ConnectionStatus) => void>();
+    render(
+      <HistoryPanel
+        api={{ listHistory } as unknown as HistoryApi}
+        onStatus={(listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        }}
+        now={() => NOW}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    await screen.findByRole("alert");
+
+    await act(async () => {
+      for (const listener of listeners) listener("connected");
+    });
+
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Load older" })).toBeTruthy();
+  });
+});
