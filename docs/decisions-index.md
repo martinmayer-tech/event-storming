@@ -150,6 +150,7 @@
 | [ADR-0142](adr/0142-ninth-goal-roadmap-order.md) | Ninth goal roadmap order |
 | [ADR-0143](adr/0143-clean-clone-baseline-install.md) | Clean-clone baseline install |
 | [ADR-0144](adr/0144-id-counter-floor.md) | Id counter floor |
+| [ADR-0145](adr/0145-events-stop-late-upgrade.md) | Events stop with a late upgrade |
 
 ## Status key
 
