@@ -80,3 +80,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-18T01:33:35Z)
 - GREEN: U2 (2026-12-18T01:34:10Z)
 - Done: U2 (content, inline, none, 2026-12-18T01:34:10Z)
+- Baseline: clean clone with install exited 0. No failing suite. (2026-12-18T01:35:24Z)
