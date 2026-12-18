@@ -2,7 +2,7 @@
 
 **Feature:** Events stop with a late upgrade
 **Version:** 0.24.82
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#131](https://github.com/martinmayer-tech/event-storming/pull/131). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

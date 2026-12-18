@@ -151,6 +151,7 @@
 | [ADR-0143](adr/0143-clean-clone-baseline-install.md) | Clean-clone baseline install |
 | [ADR-0144](adr/0144-id-counter-floor.md) | Id counter floor |
 | [ADR-0145](adr/0145-events-stop-late-upgrade.md) | Events stop with a late upgrade |
+| [ADR-0146](adr/0146-history-catch-up-after-failure.md) | History catch-up after a failed load |
 
 ## Status key
 

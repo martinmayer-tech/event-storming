@@ -158,6 +158,8 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus 
         const reached = known !== null && page.entries.some((entry) => BigInt(entry.id) <= known);
         if (reached) {
           setEntries((rows) => catchUp(rows, pages));
+          // A catch-up that returns pages clears an earlier failed load (ADR-0146).
+          setState("ready");
           return;
         }
         // An empty panel has no gap to close, so one page and its cursor suffice.
@@ -167,6 +169,7 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus 
       // The pages never reached the shown rows, so a gap would remain. Load older continues from the last page.
       setEntries((rows) => resetTo(rows, pages));
       setNext(next);
+      setState("ready");
     };
     const stopCatchUp = onStatus?.((status) => {
       if (status !== "connected") return;
