@@ -2,7 +2,7 @@
 
 **Feature:** Clean-clone baseline install
 **Version:** 0.24.80
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#129](https://github.com/martinmayer-tech/event-storming/pull/129). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
