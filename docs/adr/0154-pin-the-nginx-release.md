@@ -1,7 +1,7 @@
 ---
 title: "ADR 0154: Pin the nginx release"
 summary: "The page image pins the full release number of the nginx stable branch."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---
