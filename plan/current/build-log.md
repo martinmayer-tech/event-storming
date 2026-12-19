@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, the browser runs only the scripts of the page and talks only to the configured servers. Acceptance, Vitest cases on the header module, a Playwright spec, and the whole browser suite under the policy. Version, patch. (2026-12-19T22:54:36Z)
 - Design confirmed: agent (2026-12-19T22:54:36Z) (2026-12-19T22:54:36Z)
 - Complete: P0 (2026-12-19T22:54:36Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T22:54:36Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
