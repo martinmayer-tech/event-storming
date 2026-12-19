@@ -222,6 +222,14 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 - An agent's name is its token name.
 - Names come from the verified token only. Client awareness state never feeds presence or history, and no name holds an email.
 
+### Awareness state
+
+`src/awarenessFilter.ts` filters each awareness update before Hocuspocus relays it (ADR-0150).
+
+- A state keeps its `heartbeat` number. Every other field goes.
+- A connection speaks for the first client id it sends. An id that another person's live connection holds stays theirs.
+- Each connection may send 20 updates in 10 s. The server drops the rest and keeps the connection open.
+
 ### Presence registry
 
 - One in-memory map per canvas holds one entry per actor: `kind`, `id`, `name`, and `lastSeenAt` in ISO form. The `id` is the subject or the agent token id, as on the event stream.
@@ -348,6 +356,7 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `history-dropped` | `canvasId`, `dropped` | A canvas queue is full, so the recorder drops an entry. The first drop logs `dropped: 1`. When the queue empties, a second line gives the total of that burst. |
 | `history-push-failed` | `canvasId` | The `history` push fails |
 | `voice-dropped` | `canvasId`, `reason` | The server refuses a voice message: `bad-message`, `too-large`, `rate-limited`, `not-in-voice`, `unknown-peer`, `voice-full`, or `agent`. A flood logs once. |
+| `awareness-dropped` | `canvasId`, `reason: "rate-limited"` | A connection sends more than 20 awareness updates in 10 s. Each connection logs it at most once in 10 s (ADR-0150). |
 | `auth-error` | `canvasId` and `socketId` on a connection, none on an API call | The verifier failed with an error other than `InvalidTokenError`. A `rejected` line follows. |
 | `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires. A token that has already expired gets `rejected` instead. |
 | `connection-closed` | `canvasId`, `subject`, `reason: "access-changed"` | `closeConnections` closes a connection |
