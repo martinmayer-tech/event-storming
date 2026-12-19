@@ -90,7 +90,7 @@ describe("req-001 Keycloak in Docker Compose", () => {
 
 describe("req-001 test realm sign-in rate", () => {
   it("runs coturn for proximity voice with a shared secret, and gives the sync server the TURN settings (ADR-0036)", () => {
-    expect(compose).toContain("image: coturn/coturn:4.6");
+    expect(compose).toContain("image: coturn/coturn:4.19.2");
     expect(compose).toContain("- --use-auth-secret");
     expect(compose).toContain('"127.0.0.1:3478:3478/udp"');
     expect(compose).toContain(

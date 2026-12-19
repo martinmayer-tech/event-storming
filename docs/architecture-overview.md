@@ -114,7 +114,7 @@ flowchart LR
 | Playwright | npm | `e2e` |
 | `@axe-core/playwright` | npm, development only | `e2e` |
 | nginx | container image | `canvas-web` |
-| coturn 4.6 | container image | `canvas-web` voice |
+| coturn 4.19 (ADR-0153) | container image | `canvas-web` voice |
 | PostgreSQL 16 and `pg` | container image and npm | `sync-server` |
 | Keycloak 26.4 | container image | `canvas-web`, `sync-server`, `e2e` |
 | `jose` | npm | `sync-server` |

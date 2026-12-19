@@ -20,7 +20,7 @@ describe("0000121 req-001 certificate reload", () => {
 
   it("AC-1: a reload service shares the coturn PID namespace with the folder read-only", () => {
     expect(reload).not.toBe("");
-    expect(reload).toContain("image: coturn/coturn:4.6");
+    expect(reload).toContain("image: coturn/coturn:4.19.2");
     expect(reload).toContain('pid: "service:coturn"');
     expect(reload).toContain('user: "nobody"');
     expect(reload).toMatch(/\$\{TURN_TLS_DIR:\?[^}]*\}:\/etc\/coturn\/tls:ro/);

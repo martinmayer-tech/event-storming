@@ -34,4 +34,11 @@ describe("0000042 REQ-001 coturn start argument", () => {
     expect(command.slice(0, 2)).toEqual(["-c", "/dev/null"]);
     expect(command).toContain("--log-file=stdout");
   });
+
+  it.each(FILES)("0000137 AC-1: %s pins one release and uses no option that it dropped (ADR-0153)", (file) => {
+    const images = [...readFileSync(path.join(repoRoot, file), "utf8").matchAll(/image: (coturn\/\S+)/g)].map((m) => m[1]);
+    expect(new Set([...images, "coturn/coturn:4.19.2"])).toEqual(new Set(["coturn/coturn:4.19.2"]));
+    expect(coturnCommand(file)).not.toContain("--no-dtls");
+    expect(coturnCommand(file)).not.toContain("--no-cli");
+  });
 });
