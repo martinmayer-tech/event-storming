@@ -1,7 +1,7 @@
 ---
 title: "ADR 0151: Limits for signed-in users"
 summary: "A canvas holds 20,000 stickies, a person owns 500 canvases, and a caller makes 300 REST calls in 10 s."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
