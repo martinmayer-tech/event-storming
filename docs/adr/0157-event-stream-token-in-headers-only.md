@@ -1,7 +1,7 @@
 ---
 title: "ADR 0157: Event stream token in headers only"
 summary: "The event stream takes its token from the Authorization header or a WebSocket subprotocol, and ignores the URL."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
