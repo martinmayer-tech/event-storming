@@ -145,7 +145,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 131 | 0000134-awareness-message-limits | Awareness message limits | The server relays only the small heartbeat state, at a limited rate per connection. | shipped | [#137](https://github.com/martinmayer-tech/event-storming/pull/137) |
 | 132 | 0000135-signed-in-user-limits | Signed-in user limits | Caps on canvas size, canvases per owner, and REST calls keep one caller from slowing every canvas. | shipped | [#138](https://github.com/martinmayer-tech/event-storming/pull/138) |
 | 133 | 0000136-production-compose-split | Production Compose split | The production Compose path starts no development identity provider and has no default passwords. | shipped | [#139](https://github.com/martinmayer-tech/event-storming/pull/139) |
-| 134 | 0000137-coturn-upgrade | coturn upgrade | Voice relays on a supported coturn release with full peer blocks and quotas. | planned | - |
+| 134 | 0000137-coturn-upgrade | coturn upgrade | Voice relays on a supported coturn release with full peer blocks and quotas. | active | - |
 | 135 | 0000138-nginx-upgrade | nginx upgrade | The web image runs on a supported nginx release. | planned | - |
 | 136 | 0000139-web-security-headers | Web security headers | The web page sends a Content Security Policy and framing, sniffing, and referrer rules. | planned | - |
 | 137 | 0000140-mcp-token-endpoint-check | MCP token endpoint check | The MCP server sends its refresh token only over HTTPS or to loopback. | planned | - |
@@ -505,3 +505,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-19T21:50:01Z: 0000135-signed-in-user-limits set to shipped (PR 138 squashed into main).
 - 2026-12-19T21:50:49Z: 0000136-production-compose-split set to active (first planned row).
 - 2026-12-19T22:17:49Z: 0000136-production-compose-split set to shipped (PR 139 squashed into main).
+- 2026-12-19T22:18:23Z: 0000137-coturn-upgrade set to active (first planned row).
