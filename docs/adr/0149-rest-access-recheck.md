@@ -1,7 +1,7 @@
 ---
 title: "ADR 0149: REST access recheck"
 summary: "A REST write checks the caller and role again after its body arrives, right before the change."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
