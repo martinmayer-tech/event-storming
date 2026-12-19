@@ -80,3 +80,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-19T19:51:18Z)
 - GREEN: U2 (2026-12-19T19:51:30Z)
 - Done: U2 (content, inline, none, 2026-12-19T19:51:30Z)
+- Baseline: the first run failed 4 tests on Node 26 with a slow PostgreSQL container. A rerun of main on Node 22, as CI uses, passed 1256 with 0 failed (2026-12-19T20:00:39Z) (2026-12-19T20:00:39Z)
