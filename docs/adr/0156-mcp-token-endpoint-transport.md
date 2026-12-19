@@ -1,7 +1,7 @@
 ---
 title: "ADR 0156: MCP token endpoint transport"
 summary: "The MCP server sends its refresh token to an https or loopback endpoint only, and follows no redirect."
-status: "proposed"
+status: "accepted"
 component: "agent-mcp"
 version: "0.1.0"
 ---
