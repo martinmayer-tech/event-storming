@@ -1,7 +1,7 @@
 ---
 title: "ADR 0150: Awareness message limits"
 summary: "The server relays one heartbeat number for each connection and drops all other awareness state."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
