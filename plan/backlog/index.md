@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "9 backlog entries across 6 themes."
+summary: "8 backlog entries across 5 themes."
 ---
 # Backlog index
 
@@ -12,12 +12,6 @@ summary: "9 backlog entries across 6 themes."
 |----|-------|----------|--------|-------|
 | 0000134 | Awareness message limits | medium | open | 2026-12-19 |
 | 0000135 | Size and rate limits for signed-in users | medium | open | 2026-12-19 |
-
-## access-control
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000133 | REST access recheck before a write | medium | open | 2026-12-19 |
 
 ## browser-hardening
 

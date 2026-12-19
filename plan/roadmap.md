@@ -141,6 +141,15 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 127 | 0000130-events-stop-late-upgrade | Events stop with a late upgrade | An event stream admitted while the server stops is refused, and the stop ends. | shipped | [#131](https://github.com/martinmayer-tech/event-storming/pull/131) |
 | 128 | 0000131-history-catch-up-after-failure | History catch-up after a failed load | A catch-up after a failed first load clears the alert and shows Load older. | shipped | [#132](https://github.com/martinmayer-tech/event-storming/pull/132) |
 | 129 | 0000132-mcp-chat-trimmed-text | MCP chat trimmed text | `send_chat` posts the trimmed text, so padded input the schema accepts stays under the body cap. | shipped | [#133](https://github.com/martinmayer-tech/event-storming/pull/133) |
+| 130 | 0000133-rest-access-recheck | REST access recheck | A REST write lands only if the caller still has access after the body arrives. | active | - |
+| 131 | 0000134-awareness-message-limits | Awareness message limits | The server relays only the small heartbeat state, at a limited rate per connection. | planned | - |
+| 132 | 0000135-signed-in-user-limits | Signed-in user limits | Caps on canvas size, canvases per owner, and REST calls keep one caller from slowing every canvas. | planned | - |
+| 133 | 0000136-production-compose-split | Production Compose split | The production Compose path starts no development identity provider and has no default passwords. | planned | - |
+| 134 | 0000137-coturn-upgrade | coturn upgrade | Voice relays on a supported coturn release with full peer blocks and quotas. | planned | - |
+| 135 | 0000138-nginx-upgrade | nginx upgrade | The web image runs on a supported nginx release. | planned | - |
+| 136 | 0000139-web-security-headers | Web security headers | The web page sends a Content Security Policy and framing, sniffing, and referrer rules. | planned | - |
+| 137 | 0000140-mcp-token-endpoint-check | MCP token endpoint check | The MCP server sends its refresh token only over HTTPS or to loopback. | planned | - |
+| 138 | 0000141-event-stream-url-token | Event stream URL token | The event stream no longer needs a long-lived token in its URL. | planned | - |
 
 ## Change log
 
@@ -487,3 +496,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-18T02:03:45Z: 0000131-history-catch-up-after-failure set to shipped (PR 132 squashed into main).
 - 2026-12-18T02:03:46Z: 0000132-mcp-chat-trimmed-text set to active (first planned row).
 - 2026-12-18T02:21:58Z: 0000132-mcp-chat-trimmed-text set to shipped (PR 133 squashed into main).
+- 2026-12-19T19:47:04Z: tenth goal added rows 0000133 to 0000141 as planned at orders 130 to 138 (ADR-0148).
+- 2026-12-19T19:47:04Z: 0000133-rest-access-recheck set to active (first planned row).
