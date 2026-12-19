@@ -26,7 +26,11 @@ import { presenceActorOf, type PresenceRegistry } from "./presence";
 
 /** An inbound stream message holds at most 1 MiB. `ws` closes a larger one with 1009. */
 export const MAX_STREAM_MESSAGE_BYTES = 1024 * 1024;
-/** The longest token the stream reads, from the header or the query string. */
+/** The subprotocol that the server picks when a client offers it (ADR-0157). */
+const STREAM_PROTOCOL = "event-storming.v1";
+/** The subprotocol that carries the token of a client with no `Authorization` header. */
+const TOKEN_PROTOCOL_PREFIX = "bearer.";
+/** The longest token the stream reads. */
 export const MAX_STREAM_TOKEN_LENGTH = 8192;
 /** WebSocket close code for a stream whose caller lost access or whose token expired. */
 export const STREAM_CLOSE_CODE = 4401;
@@ -282,17 +286,25 @@ function refuseUpgrade(socket: Duplex, status: number, code: string): void {
   );
 }
 
-/** Takes the token from the `Authorization: Bearer` header, or else from `?token=`. */
+/**
+ * Takes the token from the `Authorization: Bearer` header, or else from the subprotocol `bearer.{token}`.
+ * A browser can set only the second. The URL never carries a token, because proxies log URLs (ADR-0157).
+ */
 function streamToken(request: IncomingMessage): string {
   const header = bearerToken(request);
   if (header) return header;
-  const query = (request.url ?? "").split("?")[1] ?? "";
-  return new URLSearchParams(query).get("token") ?? "";
+  const offered = (request.headers["sec-websocket-protocol"] ?? "").split(",").map((name) => name.trim());
+  return offered.find((name) => name.startsWith(TOKEN_PROTOCOL_PREFIX))?.slice(TOKEN_PROTOCOL_PREFIX.length) ?? "";
 }
 
 export function createEventStreams(options: EventStreamOptions): EventStreams {
   const { accessStore, resolveCaller, allowedOrigins, accessVersion, openDirectConnection, log } = options;
-  const server = new WebSocketServer({ noServer: true, maxPayload: MAX_STREAM_MESSAGE_BYTES });
+  const server = new WebSocketServer({
+    noServer: true,
+    maxPayload: MAX_STREAM_MESSAGE_BYTES,
+    // By default `ws` answers with the first name, which could echo the token.
+    handleProtocols: (offered) => (offered.has(STREAM_PROTOCOL) ? STREAM_PROTOCOL : false),
+  });
   const streams = new Set<Stream>();
   const feeds = new Map<string, Feed>();
   /** Canvas releases in flight. stop waits for them before the server unloads documents. */

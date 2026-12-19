@@ -90,7 +90,7 @@ Handle the secret with care:
 - Keep the secret in a secret store or an environment variable. Never commit it to a repository.
 - If you lose the secret, revoke the token and issue another one.
 - Send the token in the `Authorization: Bearer` header.
-- Use the `?token=` query parameter only when the client cannot set a header, such as a browser WebSocket. Proxies and servers often write query strings to their logs.
+- Never put the secret in a URL. Proxies and servers often write URLs to their logs.
 
 ```sh
 export AGENT_TOKEN='esa_...'
@@ -337,7 +337,8 @@ A refused write leaves the canvas as it stood. A write checks access again after
 
 The event stream is a WebSocket that sends JSON text messages. Open it at `GET /api/v1/canvases/{canvasId}/events` with a WebSocket upgrade.
 
-- Send the token in the `Authorization: Bearer` header, or in `?token=` when the client cannot set headers.
+- Send the token in the `Authorization: Bearer` header. The server ignores a token in the URL (ADR-0157).
+- A browser cannot set that header. Pass the token as a subprotocol: `new WebSocket(url, ["event-storming.v1", "bearer." + token])`.
 - Any member or agent token of the canvas may open a stream. The stream only sends. It never writes to the canvas.
 - A refused upgrade gets an HTTP answer with a JSON `error` code and no WebSocket. The codes are 400 `invalid-body`, 401 `invalid-token`, 403 `origin` or `forbidden`, 404 `canvas-not-found`, and 500 `server-error`. A server that is stopping closes the socket with no answer (ADR-0145).
 

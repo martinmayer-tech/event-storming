@@ -40,11 +40,12 @@ describe("0000130 REQ-001 events stop with a late upgrade (ADR-0145)", () => {
     server.on("upgrade", (request, socket, head) => void streams.handleUpgrade(request, socket, head));
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const { port } = server.address() as AddressInfo;
-    const url = (token: string) => `ws://127.0.0.1:${port}/api/v1/canvases/c1/events?token=${token}`;
+    const open = (token: string) =>
+      new WebSocket(`ws://127.0.0.1:${port}/api/v1/canvases/c1/events`, { headers: { Authorization: `Bearer ${token}` } });
 
-    const first = new WebSocket(url("first"));
+    const first = open("first");
     await new Promise((resolve) => first.once("message", resolve));
-    const late = new WebSocket(url("late"));
+    const late = open("late");
     late.on("error", () => undefined);
     let lateMessages = 0;
     late.on("message", () => (lateMessages += 1));

@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.18.32"
+version: "0.18.33"
 ---
 # Test Coverage - Sync Server
 
@@ -27,7 +27,7 @@ version: "0.18.32"
 | `src/sync-server/test/agent-api.test.ts` | 21 | 19 run on the memory store. 2 run on PostgreSQL. |
 | `src/sync-server/test/update-check.test.ts` | 35 | 24 need nothing. 11 run on PostgreSQL. |
 | `src/sync-server/test/canvas-api.test.ts` | 23 | 22 run on the memory store. 1 runs on PostgreSQL. |
-| `src/sync-server/test/events.test.ts` | 21 | Nothing. Each test opens streams with `ws`. |
+| `src/sync-server/test/events.test.ts` | 23 | Nothing. Each test opens streams with `ws`. |
 | `src/sync-server/test/events-stop.test.ts` | 1 | Nothing. It holds one admission until `stop()` starts. |
 | `src/sync-server/test/presence.test.ts` | 16 | Nothing. 9 test the registry and the names with fake timers. 7 start a server. |
 | `src/sync-server/test/history.test.ts` | 19 | Nothing. The recorder runs on Yjs documents and the memory store. |
@@ -46,7 +46,7 @@ version: "0.18.32"
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
-| Total | 412 | 73 need PostgreSQL |
+| Total | 414 | 73 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -59,7 +59,7 @@ version: "0.18.32"
 | Kind | Cases |
 |------|-------|
 | Unit | 107 |
-| Integration | 305 |
+| Integration | 307 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
 The unit cases are the 14 token verifier cases, the 19 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. The 3 configuration manifest cases do as well (ADR-0064). Every other case counts as integration (ADR-0075).
@@ -117,7 +117,7 @@ The unit cases are the 14 token verifier cases, the 19 memory store cases, `isVa
 | REQ-002 AC-1 (0000007) | integration | An editor agent token lists, adds, reads, patches, and deletes. A Yjs client sees each write with p95 below 200 ms over 100 writes. |
 | REQ-002 AC-2 (0000007) | integration | A viewer token gets `read-only`. Bad bodies get `invalid-sticky` or `body-too-large`, and a bad file `invalid-canvas-file`. The canvas stays unchanged. |
 | REQ-002 AC-3 (0000007) | integration | Export, then import into a canvas that holds 1 of 3 ids, gives `{imported: 2, skipped: 1}`. Every routed method and path appears in both OpenAPI files and in `docs/agent-api.md`. |
-| REQ-003 AC-1 (0000007) | integration | A stream opens with `?token=` or the header and gets a snapshot in `listStickies` order |
+| REQ-003 AC-1 (0000007) | integration | A stream opens with the header or the subprotocol list (ADR-0157) and gets a snapshot in `listStickies` order |
 | REQ-003 AC-2 (0000007) | integration | A browser add, a REST agent edit, and a Yjs agent delete arrive in order with their actors, with p95 below 200 ms |
 | REQ-003 AC-3 (0000007) | integration | Revocation and member removal close streams with 4401 within 1 s. A message over 1 MiB closes with 1009. A ping gets a pong. |
 | REQ-003 refusals (0000007) | integration | A missing token, a token of another canvas, a non-member, an unknown canvas, and a foreign origin get their codes. No log line holds the token. |
@@ -147,6 +147,7 @@ The unit cases are the 14 token verifier cases, the 19 memory store cases, `isVa
 | REQ-001 AC-2 (0000038) | unit | That line holds only `event`, `canvasId`, and `code`, and never the subject, the record, or the message |
 | REQ-001 (0000040) | unit | One sweep drops 1,000 expired canvases and keeps a live one. Idle senders leave memory, and the send limit holds. A cursor from a dropped canvas finds the next message (ADR-0054). |
 | REQ-001 (0000048) | unit | The manifest `Environment` input and the interface contract table name the 9 settings that `src/` reads, and no other (ADR-0064). |
+| REQ-001 (0000141) | integration | `test/events.test.ts`: a token in the URL gets 401. A token in the subprotocol list opens the stream, and the answer names `event-storming.v1` only (ADR-0157). |
 | REQ-001 (0000049) | integration | `test/events.test.ts`: the expiry test signs 900 ms into a clock second with a 2 s token. It checks the token has over 900 ms of life, then expects the 4401 close (ADR-0065). |
 | REQ-002 (0000061) | integration | `test/canvas-api.test.ts`: a sticky stored under an upper-case key answers get, patch, and delete by its id in either case. The get answer carries the stored key (ADR-0077). |
 | REQ-001 (0000064) | integration | `test/canvas-api.test.ts`: a post at the edge answers 201. A post or patch past 1e8 gets `invalid-sticky`, and a far import gets `invalid-canvas-file` (ADR-0080). |

@@ -73,7 +73,7 @@ interface Stream {
 
 interface StreamOptions {
   token?: string;
-  via?: "header" | "query";
+  via?: "header" | "protocol" | "query";
   origin?: string;
 }
 
@@ -97,20 +97,22 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
 
   const eventsPath = (canvasId: string) => `/api/v1/canvases/${canvasId}/events`;
 
-  function streamUrl(canvasId: string, options: StreamOptions): { url: string; headers: Record<string, string> } {
+  function streamUrl(canvasId: string, options: StreamOptions) {
     const headers: Record<string, string> = {};
+    const protocols: string[] = [];
     if (options.origin !== undefined) headers.Origin = options.origin;
     let url = `ws://127.0.0.1:${server.port}${eventsPath(canvasId)}`;
     if (options.token !== undefined) {
       if (options.via === "query") url += `?token=${encodeURIComponent(options.token)}`;
+      else if (options.via === "protocol") protocols.push("event-storming.v1", `bearer.${options.token}`);
       else headers.Authorization = `Bearer ${options.token}`;
     }
-    return { url, headers };
+    return { url, headers, protocols };
   }
 
   function openStream(canvasId: string, options: StreamOptions): Promise<Stream> {
-    const { url, headers } = streamUrl(canvasId, options);
-    const socket = new WebSocket(url, { headers });
+    const { url, headers, protocols } = streamUrl(canvasId, options);
+    const socket = new WebSocket(url, protocols, { headers });
     sockets.push(socket);
     const messages: Stream["messages"] = [];
     const waiters = new Set<() => void>();
@@ -157,8 +159,8 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
 
   /** Opens a stream that the server must refuse, and returns the HTTP status and JSON body. */
   function refusal(canvasId: string, options: StreamOptions): Promise<Refusal> {
-    const { url, headers } = streamUrl(canvasId, options);
-    const socket = new WebSocket(url, { headers });
+    const { url, headers, protocols } = streamUrl(canvasId, options);
+    const socket = new WebSocket(url, protocols, { headers });
     sockets.push(socket);
     return new Promise((resolve, reject) => {
       socket.once("open", () => reject(new Error("the stream opened")));
@@ -236,12 +238,12 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
   });
 
   describe("req-003-event-stream: AC-1 a new stream gets a snapshot", () => {
-    it("AC-1: an empty canvas sends a snapshot with no stickies to a viewer agent token in ?token=", async () => {
+    it("AC-1: an empty canvas sends a snapshot with no stickies to a viewer agent token in the subprotocol list", async () => {
       const canvasId = fresh("empty");
       await claim(canvasId);
       const agent = await issue(canvasId, "viewer");
 
-      const stream = await openStream(canvasId, { token: agent.token, via: "query" });
+      const stream = await openStream(canvasId, { token: agent.token, via: "protocol" });
       const first = await stream.next(() => true);
 
       expect(first.index).toBe(0);
@@ -330,7 +332,7 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
       const canvasId = fresh("human-rest");
       await claim(canvasId);
       const reader = await issue(canvasId, "viewer");
-      const stream = await openStream(canvasId, { token: reader.token, via: "query" });
+      const stream = await openStream(canvasId, { token: reader.token, via: "protocol" });
       await stream.next((m) => m.type === "snapshot");
 
       const ownerToken = await keys.sign(owner);
@@ -465,7 +467,7 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
       await claim(canvasId);
       await addMember(canvasId, viewer, "viewer");
       const agent = await issue(canvasId, "viewer");
-      const agentStream = await openStream(canvasId, { token: agent.token, via: "query" });
+      const agentStream = await openStream(canvasId, { token: agent.token, via: "protocol" });
       const humanStream = await openStream(canvasId, { token: await keys.sign(viewer), via: "header" });
       await agentStream.next((m) => m.type === "snapshot");
       await humanStream.next((m) => m.type === "snapshot");
@@ -568,7 +570,7 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
       await claim(otherId);
       const agent = await issue(otherId, "viewer");
 
-      expect(await refusal(canvasId, { token: agent.token, via: "query" })).toEqual({
+      expect(await refusal(canvasId, { token: agent.token, via: "protocol" })).toEqual({
         status: 401,
         body: { error: "invalid-token" },
       });
@@ -608,13 +610,43 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
       await stream.next((m) => m.type === "snapshot");
     });
 
+    it("0000141 AC-1: a valid token in the URL gets 401 invalid-token (ADR-0157)", async () => {
+      const canvasId = fresh("url-token");
+      await claim(canvasId);
+      const agent = await issue(canvasId, "viewer");
+
+      expect(await refusal(canvasId, { token: agent.token, via: "query" })).toEqual({
+        status: 401,
+        body: { error: "invalid-token" },
+      });
+    });
+
+    it("0000141 AC-2: the answer names the stream protocol and never the token (ADR-0157)", async () => {
+      const canvasId = fresh("protocol");
+      await claim(canvasId);
+      const agent = await issue(canvasId, "viewer");
+      const url = `ws://127.0.0.1:${server.port}${eventsPath(canvasId)}`;
+
+      // The token comes first, because `ws` picks the first name by default.
+      for (const offered of [[`bearer.${agent.token}`, "event-storming.v1"], [`bearer.${await keys.sign(owner)}`, "event-storming.v1"]]) {
+        const socket = new WebSocket(url, offered, { headers: { Origin: TEST_ORIGIN } });
+        sockets.push(socket);
+        await new Promise((resolve, reject) => {
+          socket.once("open", resolve);
+          socket.once("error", reject);
+        });
+        expect(socket.protocol).toBe("event-storming.v1");
+      }
+    });
+
     it("never logs the token or the query string", async () => {
       const canvasId = fresh("logs");
       await claim(canvasId);
       const agent = await issue(canvasId, "viewer");
-      const stream = await openStream(canvasId, { token: agent.token, via: "query" });
+      const stream = await openStream(canvasId, { token: agent.token, via: "protocol" });
       await stream.next((m) => m.type === "snapshot");
       await refusal(canvasId, { token: "esa_bad", via: "query" });
+      await refusal(canvasId, { token: "esa_bad", via: "protocol" });
       stream.socket.close();
       await stream.closed;
 
@@ -652,7 +684,7 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
       await first.next((m) => m.type === "sticky.added");
 
       ownerProvider.destroy();
-      const second = await openStream(canvasId, { token: agent.token, via: "query" });
+      const second = await openStream(canvasId, { token: agent.token, via: "protocol" });
       const snapshot = await second.next((m) => m.type === "snapshot");
 
       expect(snapshot.message.stickies).toEqual([sticky]);

@@ -30,7 +30,7 @@ version: "0.7.0"
 | SS-R14 | A forged client fills the log, because Hocuspocus writes a `console.error` for every refused update (Q-19) | medium | low | The server writes one `update-refused` line per refusal. A refused connection syncs no more. |
 | SS-R15 | The shadow document doubles memory per loaded canvas | high | low | A canvas of 2,000 stickies adds about 500 KB. The shadow goes when the canvas unloads. |
 | SS-R16 | A leaked agent token works until the owner revokes it or it expires, up to 365 days | low | medium | 90-day default expiry. Revocation closes every connection within 1 s. The token binds to one canvas and one role. |
-| SS-R17 | A token in the `?token=` query string of the event stream can reach proxy logs | medium | medium | The docs tell agents to prefer the header. The server never logs the query string. |
+| SS-R17 | An outside client still sends its event stream token in the URL, so it gets 401 and the token reaches proxy logs | low | medium | The stream ignores the URL (ADR-0157). The agent guide shows both header forms, and the owner can revoke a token that reached a log. |
 | SS-R18 | The `beforeSync` check and the `onUpgrade` hand-off depend on Hocuspocus internals (Q-17, Q-23) | low | medium | The lockfile pins Hocuspocus. Integration tests send forged updates and open the stream through the real server. |
 | SS-R19 | A slow event stream reader holds memory in the server send buffer | low | low | Each stream sends small JSON messages. A later feature can drop slow readers. |
 | SS-R20 | Many adds and deletes leave small Yjs records that no cap counts (ADR-0151) | low | low | REST writes have a rate limit. The sticky cap bounds the live content. |

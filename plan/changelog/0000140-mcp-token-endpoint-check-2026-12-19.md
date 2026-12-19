@@ -2,7 +2,7 @@
 
 **Feature:** MCP token endpoint check
 **Version:** 0.24.92
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#143](https://github.com/martinmayer-tech/event-storming/pull/143). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

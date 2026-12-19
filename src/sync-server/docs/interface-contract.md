@@ -201,7 +201,8 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 
 `src/events.ts` serves `GET /api/v1/canvases/{canvasId}/events` with `ws` in `noServer` mode. The Hocuspocus `onUpgrade` hook hands it each matching upgrade (Q-23).
 
-- The token comes from the `Authorization: Bearer` header, or else from `?token=`. A token over 8,192 characters fails.
+- The token comes from the `Authorization: Bearer` header, or else from the WebSocket subprotocol `bearer.{token}`. The server never reads it from the URL (ADR-0157). A token over 8,192 characters fails.
+- When a client offers the subprotocol `event-storming.v1`, the server picks it. It picks no other name.
 - The server checks the origin, the canvas id, the token, the canvas, and then the role. A refusal answers a plain HTTP status with `{"error": code}`: 400 `invalid-body`, 401 `invalid-token`, 403 `origin` or `forbidden`, 404 `canvas-not-found`, or 500 `server-error`.
 - The first message is `{"type": "snapshot", "stickies": [...]}`. Later messages are `sticky.added`, `sticky.updated` with the edited fields under `changes`, and `sticky.deleted`. Each carries `stickyId` and `actor: {kind, id}`.
 - The snapshot and `sticky.added` carry a sticky `note` only when it is not empty, as `GET /stickies` does (ADR-0102). `changes` names `text`, `kind`, `note`, `x`, and `y`. A cleared note reads as `""`.
@@ -377,7 +378,7 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `canvas-stored` | `canvasId`, `bytes` | The server upserts a canvas into PostgreSQL or its memory store |
 | `storage-error` | `canvasId` (absent on an idle pool error), `code` | A query or an idle connection fails. The canvas, access, agent token, and tutorial progress stores log it, as does a history page read (ADR-0052). The line holds the error code only. |
 
-Storage log lines never hold the connection string or sticky text. No line holds an agent token secret, its hash, or a `?token=` query string.
+Storage log lines never hold the connection string or sticky text. No line holds an agent token secret, its hash, or a query string.
 
 On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":...}` to stderr.
 
