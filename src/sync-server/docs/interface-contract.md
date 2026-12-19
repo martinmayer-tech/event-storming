@@ -64,6 +64,7 @@ Each connection passes these checks in order. A refusal ends the document connec
 | 3 | `onAuthenticate` | The token verifier accepts the token, or the agent token store finds an active token of this canvas | `invalid-token` |
 | 4 | `onAuthenticate` | The access store or the agent token store answers without an error | `storage-error` |
 | 5 | `onAuthenticate` | `resolveRole` returns a role. An agent token takes its own role. | `forbidden` |
+| 5 | `onAuthenticate` | A claim keeps the person within 500 owned canvases (ADR-0151) | `canvas-limit` |
 | 6 | `beforeSync` | Each SyncStep2 and Update message passes the update check | `invalid-update` |
 
 - The token verifier refuses an empty token, one over 8,192 characters, and one that is not a compact JWS, before any parse.
@@ -97,6 +98,7 @@ The routes follow `openapi.yaml` (ADR-0015). Each call needs `Authorization: Bea
 | `DELETE /api/v1/canvases/{canvasId}/invites/{email}` | Owner | 204 |
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Owner | 204 |
 
+- Each caller may make 300 REST calls in 10 s across every route and canvas, and 100 of them may write. The next one gets 429 `rate-limited` (ADR-0151).
 - The `PUT` body is `{"role":"editor"}` or `{"role":"viewer"}` with `Content-Type: application/json`, and no other key.
 - The server reads at most 4,096 body bytes. A larger body gets 400 `body-too-large` and `Connection: close`.
 - The server compares emails in lower case. It checks the 254-code-point limit after lower-casing, since a few characters, such as U+0130, grow (ADR-0099, ADR-0124).
@@ -116,6 +118,7 @@ Each error carries a JSON body `{"error":"{code}"}`.
 | 403 | `origin`, `not-member`, `not-owner` |
 | 404 | `not-found`, `canvas-not-found`, `invite-not-found`, `member-not-found` |
 | 409 | `is-owner` |
+| 429 | `rate-limited` |
 | 500 | `server-error` |
 
 The server checks the origin first, then the path, then the token, then the membership, then the body.
@@ -143,6 +146,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | 403 | `origin`, `human-only`, `not-member`, `not-owner` |
 | 404 | `canvas-not-found`, `token-not-found` |
 | 409 | `token-limit` |
+| 429 | `rate-limited` |
 | 500 | `server-error` |
 
 ## Canvas routes
@@ -187,7 +191,8 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
 | 404 | `canvas-not-found`, `sticky-not-found` |
-| 429 | `rate-limited` (chat) |
+| 409 | `canvas-full`, for an add or an import past 20,000 stickies |
+| 429 | `rate-limited` (every route, with lower limits for chat and tutorial progress) |
 | 500 | `server-error` |
 
 A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-file` for an import. The canvas stays unchanged.

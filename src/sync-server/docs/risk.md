@@ -33,3 +33,5 @@ version: "0.7.0"
 | SS-R17 | A token in the `?token=` query string of the event stream can reach proxy logs | medium | medium | The docs tell agents to prefer the header. The server never logs the query string. |
 | SS-R18 | The `beforeSync` check and the `onUpgrade` hand-off depend on Hocuspocus internals (Q-17, Q-23) | low | medium | The lockfile pins Hocuspocus. Integration tests send forged updates and open the stream through the real server. |
 | SS-R19 | A slow event stream reader holds memory in the server send buffer | low | low | Each stream sends small JSON messages. A later feature can drop slow readers. |
+| SS-R20 | Many adds and deletes leave small Yjs records that no cap counts (ADR-0151) | low | low | REST writes have a rate limit. The sticky cap bounds the live content. |
+| SS-R21 | Each server process counts calls on its own, so two processes double the limit | low | low | One process serves the product today. |

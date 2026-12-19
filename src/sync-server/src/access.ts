@@ -50,12 +50,24 @@ export type PutInviteResult =
 
 export type RemoveMemberResult = "removed" | "is-owner" | "not-found";
 
+/** The most canvases one person may own (ADR-0151). Canvases that others share do not count. */
+export const MAX_OWNED_CANVASES = 500;
+
+/** Signals a claim by a person who owns the most canvases allowed. Nothing changed. */
+export class CanvasLimitError extends Error {
+  constructor() {
+    super("canvas limit reached");
+    this.name = "CanvasLimitError";
+  }
+}
+
 /** Canvas ownership, membership, and invites. The sync server owns this data (ADR-0014). */
 export interface AccessStore {
   /**
    * Returns the caller's role on the canvas, or null for a non-member.
    * Claims an unclaimed canvas for the caller as owner. Turns a pending invite into membership
    * when the caller's verified email matches it.
+   * Rejects with a CanvasLimitError when a claim would pass the owner cap.
    */
   resolveRole: (canvasId: string, user: AccessUser) => Promise<Role | null>;
   canvasExists: (canvasId: string) => Promise<boolean>;
@@ -75,6 +87,8 @@ export interface AccessStore {
 
 export interface AccessStoreOptions {
   log: Logger;
+  /** Defaults to MAX_OWNED_CANVASES. */
+  maxOwnedCanvases?: number;
 }
 
 /** The longest email that `canvas_members.email` holds. */
@@ -98,7 +112,7 @@ interface MemoryCanvas {
 
 /** Keeps access data in memory, for `SYNC_STORAGE=memory`. Same rules as the PostgreSQL store. */
 export function createMemoryAccessStore(options: AccessStoreOptions): AccessStore {
-  const { log } = options;
+  const { log, maxOwnedCanvases = MAX_OWNED_CANVASES } = options;
   const canvases = new Map<string, MemoryCanvas>();
 
   function memberByEmail(canvas: MemoryCanvas, email: string): Member | undefined {
@@ -110,6 +124,8 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
       const canvas = canvases.get(canvasId);
       const email = verifiedEmail(user);
       if (!canvas) {
+        const owned = [...canvases.values()].filter((held) => held.members.get(user.subject)?.role === "owner");
+        if (owned.length >= maxOwnedCanvases) throw new CanvasLimitError();
         const member: Member = { subject: user.subject, email, role: "owner", addedAt: new Date() };
         canvases.set(canvasId, {
           members: new Map([[user.subject, member]]),
@@ -182,7 +198,7 @@ export interface PostgresAccessStoreOptions extends AccessStoreOptions {
 
 /** Keeps access data in the `canvases`, `canvas_members` and `canvas_invites` tables (M-004). */
 export function createPostgresAccessStore(options: PostgresAccessStoreOptions): AccessStore {
-  const { pool, log } = options;
+  const { pool, log, maxOwnedCanvases = MAX_OWNED_CANVASES } = options;
 
   /** Runs `work` in one transaction. Logs the error code, never the message, on failure. */
   async function transaction<T>(
@@ -240,11 +256,17 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
       }
 
       const outcome = await transaction(canvasId, async (client) => {
+        const exists = async (): Promise<boolean> =>
+          (await client.query("select 1 from canvases where canvas_id = $1", [canvasId])).rowCount === 1;
+        const open = !(await exists());
+        // One person's claims run one at a time, so two at once cannot both pass the cap.
+        if (open) await client.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`claim:${user.subject}`]);
         // The insert that wins the canvases row decides a race between first openers.
         const claimed = await client.query(
-          `insert into canvases (canvas_id, owner_subject) values ($1, $2)
+          `insert into canvases (canvas_id, owner_subject)
+           select $1, $2 where $3 and (select count(*) from canvases where owner_subject = $2) < $4
            on conflict (canvas_id) do nothing`,
-          [canvasId, user.subject],
+          [canvasId, user.subject, open, maxOwnedCanvases],
         );
         if (claimed.rowCount === 1) {
           await client.query(
@@ -265,6 +287,7 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
         // The same user on two connections thus gets owner on both.
         const claimedRole = await memberRole();
         if (claimedRole) return { role: claimedRole, claimed: false, existing: true };
+        if (open && !(await exists())) return "canvas-limit";
         if (!email) return null;
         // Deleting the invite first makes two connections of one user accept it only once.
         const invite = await client.query<{ role: InviteRole }>(
@@ -286,6 +309,7 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
         return { role: added.rows[0]?.role ?? role, claimed: false, existing: false };
       });
 
+      if (outcome === "canvas-limit") throw new CanvasLimitError();
       if (!outcome) return null;
       if (outcome.existing) return outcome.role;
       if (outcome.claimed) {

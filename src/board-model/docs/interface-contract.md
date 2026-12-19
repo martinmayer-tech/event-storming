@@ -17,6 +17,9 @@ version: "0.16.9"
 | `MAX_STICKY_TEXT_LENGTH` | constant | `500` |
 | `MAX_STICKY_NOTE_LENGTH` | constant | `500`, the longest technology note (ADR-0024) |
 | `MAX_COORDINATE` | constant | `1e8`, the largest absolute `x` or `y` of a new or moved sticky (ADR-0080) |
+| `MAX_CANVAS_STICKIES` | constant | `20000`, the most stickies on one canvas (ADR-0151) |
+| `exceedsCanvasCap(doc, adding?)` | function | True when `adding` more stickies, 1 by default, would pass the cap |
+| `CanvasFullError` | class | Extends `Error`. `addSticky` and `importCanvas` throw it before any write. |
 | `isStickyCoordinate(value)` | function | True for a finite number within `MAX_COORDINATE` either way |
 | `STICKY_KINDS` | constant | The eight kind ids in legend order (ADR-0006) |
 | `DEFAULT_STICKY_KIND` | constant | `"domain-event"` |
@@ -40,7 +43,7 @@ version: "0.16.9"
 | `listStickies(doc)` | function | Returns every sticky in `doc`, sorted |
 | `CANVAS_FORMAT` | constant | `"eventstorming-canvas"` |
 | `CANVAS_FORMAT_VERSION` | constant | `2`, the version export writes |
-| `MAX_CANVAS_FILE_CHARS` | constant | `5242880` (5 MB), the only size bound. No sticky count cap applies (ADR-0112). |
+| `MAX_CANVAS_FILE_CHARS` | constant | `5242880` (5 MB), the only size bound on a file (ADR-0112). The canvas cap applies at import. |
 | `CanvasJson` | type | `{ format; version: 1 \| 2; phase?: Phase; canvasId: string; exportedAt: string; stickies: Sticky[] }` |
 | `CanvasJsonError` | class | Extends `Error`. The name is `CanvasJsonError` and the message holds a short reason. |
 | `exportCanvas(doc, canvasId, now?)` | function | Returns a `CanvasJson` for `doc`. `now` defaults to the current time. |
@@ -180,6 +183,7 @@ N counts stickies from 1. The count check runs before the sticky checks.
 - Input: a `Y.Doc` and a parsed `CanvasJson`.
 - Output: `{ added, skipped }`.
 - Effect: one transaction per batch of `IMPORT_BATCH_SIZE` (250) stickies, so each sync message stays under the 1 MiB server cap. It adds each sticky whose id the `stickies` map lacks, with its own id and `createdAt`. It skips each id the map holds and leaves that sticky unchanged. A repeat import adds 0.
+- Cap: when the new stickies would pass `MAX_CANVAS_STICKIES`, it throws `CanvasFullError` and writes nothing (ADR-0151).
 - Phase: when `data` names a phase, the first transaction sets it through `setPhase`. A file with no stickies still sets it. A file with no phase leaves the canvas phase unchanged.
 
 ## Chat

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Server, type Connection } from "@hocuspocus/server";
 import {
+  CanvasLimitError,
   createMemoryAccessStore,
   createPostgresAccessStore,
   type AccessStore,
@@ -16,7 +17,7 @@ import { createApiHandler, createCallerResolver, type CallerResolver } from "./a
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createAwarenessFilter } from "./awarenessFilter";
 import { createCanvasApiHandler } from "./canvasApi";
-import { createRateLimiter } from "./rateLimit";
+import { createCallLimiter, createRateLimiter } from "./rateLimit";
 import {
   createMemoryTutorialProgressStore,
   createPostgresTutorialProgressStore,
@@ -371,12 +372,15 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     return () => closeListeners.delete(listener);
   }
 
+  // One limiter for both API handlers, so a caller has one budget (ADR-0151).
+  const callLimiter = createCallLimiter(options.now ? { now: options.now } : {});
   // Handlers run in order; the first that answers ends the request.
   const requestHandlers: RequestHandler[] = [
     healthHandler,
     // The sticky, export, and import routes (REQ-002, ADR-0021). It claims only its own
     // methods and paths, so it runs before the sharing API answers the rest of /api.
     createCanvasApiHandler({
+      callLimiter,
       accessStore,
       resolveCaller,
       allowedOrigins,
@@ -397,6 +401,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     }),
     // The sharing API under /api (REQ-004, ADR-0015).
     createApiHandler({
+      callLimiter,
       accessStore,
       agentTokens,
       resolveCaller,
@@ -497,7 +502,11 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       let role: Role | null;
       try {
         role = await accessStore.resolveRole(documentName, verified);
-      } catch {
+      } catch (error) {
+        if (error instanceof CanvasLimitError) {
+          log({ event: "rejected", canvasId: documentName, reason: "canvas-limit", subject: verified.subject, socketId });
+          throw { reason: "canvas-limit" };
+        }
         // The store has logged the storage-error code. Refuse rather than open the canvas.
         log({ event: "rejected", canvasId: documentName, reason: "storage-error", socketId });
         throw { reason: "storage-error" };

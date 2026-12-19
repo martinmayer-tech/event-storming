@@ -1,4 +1,5 @@
 import {
+  CanvasFullError,
   CanvasJsonError,
   MAX_CANVAS_FILE_CHARS,
   exportCanvas,
@@ -83,7 +84,7 @@ export function CanvasJsonControls({
     } catch (error) {
       setMessage(
         failure(
-          error instanceof CanvasJsonError
+          error instanceof CanvasJsonError || error instanceof CanvasFullError
             ? error.message
             : "the file could not be read",
         ),

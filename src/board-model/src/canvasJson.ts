@@ -1,8 +1,10 @@
 import * as Y from "yjs";
 import {
+  CanvasFullError,
   MAX_COORDINATE,
   MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
+  exceedsCanvasCap,
   hasLoneSurrogate,
   isPhase,
   isStickyCoordinate,
@@ -20,7 +22,7 @@ export const CANVAS_FORMAT = "eventstorming-canvas";
 export const CANVAS_FORMAT_VERSION = 2;
 /** The versions the parser reads. Version 1 holds no phase and no notes. */
 const SUPPORTED_VERSIONS: readonly unknown[] = [1, 2];
-/** The only size bound on a canvas file. No sticky count cap applies (ADR-0112). */
+/** The only size bound on a canvas file (ADR-0112). The canvas cap applies at import (ADR-0151). */
 export const MAX_CANVAS_FILE_CHARS = 5 * 1024 * 1024;
 
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
@@ -214,6 +216,7 @@ export const IMPORT_BATCH_SIZE = 250;
 /**
  * Adds each absent sticky in batches and leaves present ids untouched.
  * Sets the canvas phase in the first transaction when the file names one.
+ * Throws a CanvasFullError, and writes nothing, when the result would pass the canvas cap.
  */
 export function importCanvas(
   doc: Y.Doc,
@@ -224,6 +227,8 @@ export function importCanvas(
   const stickies = stickiesOf(doc);
   // A canvas may hold an upper-case key from an import before ADR-0077.
   const held = new Set([...stickies.keys()].map((key) => key.toLowerCase()));
+  const absent = new Set(data.stickies.map((sticky) => sticky.id.toLowerCase()).filter((key) => !held.has(key)));
+  if (absent.size > 0 && exceedsCanvasCap(doc, absent.size)) throw new CanvasFullError();
   const batches = Math.max(1, Math.ceil(data.stickies.length / IMPORT_BATCH_SIZE));
   for (let index = 0; index < batches; index += 1) {
     const start = index * IMPORT_BATCH_SIZE;

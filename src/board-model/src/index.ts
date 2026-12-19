@@ -11,6 +11,9 @@ export const MAX_STICKY_NOTE_LENGTH = 500;
  */
 export const MAX_COORDINATE = 1e8;
 
+/** The most stickies one canvas may hold, ten times the workshop target (ADR-0151). */
+export const MAX_CANVAS_STICKIES = 20_000;
+
 /** Holds for a finite number within MAX_COORDINATE either way. */
 export function isStickyCoordinate(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_COORDINATE;
@@ -174,8 +177,26 @@ function assertValidFields(patch: StickyPatch): void {
   }
 }
 
+/** Signals an add or an import that would take the canvas past MAX_CANVAS_STICKIES. */
+export class CanvasFullError extends Error {
+  constructor() {
+    super(`a canvas holds at most ${MAX_CANVAS_STICKIES.toLocaleString("en-GB")} stickies`);
+    this.name = "CanvasFullError";
+  }
+}
+
+/** Holds when `adding` more stickies would take the canvas past MAX_CANVAS_STICKIES. */
+export function exceedsCanvasCap(doc: Y.Doc, adding = 1): boolean {
+  const stickies = stickiesOf(doc);
+  // `_map` also holds deleted keys, so a small one needs no walk. `size` walks every key.
+  if (stickies._map.size + adding <= MAX_CANVAS_STICKIES) return false;
+  return stickies.size + adding > MAX_CANVAS_STICKIES;
+}
+
+/** Throws a CanvasFullError on a full canvas, and writes nothing. */
 export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
   assertValidFields(input);
+  if (exceedsCanvasCap(doc)) throw new CanvasFullError();
 
   const sticky: Sticky = {
     id: crypto.randomUUID(),

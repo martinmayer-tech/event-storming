@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.34"
+version: "0.24.35"
 ---
 # Test Coverage - Canvas Web
 
@@ -13,6 +13,7 @@ version: "0.24.34"
 |------|-------|
 | `src/canvas-web/test/auth.test.tsx` | 24 |
 | `src/canvas-web/test/canvas-json-controls.test.tsx` | 12 |
+| `src/canvas-web/test/canvas-full.test.tsx` | 4 |
 | `src/canvas-web/test/canvas-page.test.tsx` | 16 |
 | `src/canvas-web/test/canvas-view-keys.test.tsx` | 5 |
 | `src/canvas-web/test/delete-undo.test.tsx` | 5 |
@@ -44,7 +45,7 @@ version: "0.24.34"
 | `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
 | `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
 | `src/canvas-web/test/usability-kit.test.ts` | 3 |
-| Total | 386 |
+| Total | 390 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -54,7 +55,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 382 |
+| Unit | 386 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -66,6 +67,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-003 AC-2 (0000001) | unit | The facilitator adds a sticky with the typed text. The item reads "Domain event: Order placed". |
 | REQ-003 AC-3 (0000001) | unit | The status line follows the connection status |
 | Remote sticky | unit | A sticky from another collaborator appears in the list |
+| REQ-001 AC-1 and AC-2 (0000135) | unit | `test/canvas-full.test.tsx`: a full canvas takes no add, undo, or import, and the page names the reason. The owner cap has its own message (ADR-0151). |
 | REQ-002 AC-1 | unit | The palette sets the kind of the added sticky |
 | REQ-002 AC-2 legend | unit | At Software Design, the legend names the eight kinds in legend order |
 | REQ-002 AC-2 palette | unit | At Software Design, the palette lists the eight names and starts on "Domain event" |

@@ -327,7 +327,8 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 404 | `token-not-found` | The canvas holds no active token with that id |
 | 404 | `not-found` | The server has no route for this method and path |
 | 409 | `token-limit` | The canvas holds 20 active tokens |
-| 429 | `rate-limited` | The caller sent 10 chat messages on this canvas in the last 10 s |
+| 409 | `canvas-full` | The canvas would hold more than 20,000 stickies |
+| 429 | `rate-limited` | The caller passed a call, write, chat, or tutorial progress limit. Wait 10 s. |
 | 500 | `server-error` | A store failed and logged its error code. Try again later. |
 
 A refused write leaves the canvas as it stood. A write checks access again after its body arrives (ADR-0149).
@@ -444,6 +445,8 @@ The rules for each sticky that an update touches:
 - The map holds no other field.
 - A deleted sticky passes.
 
+An update may not grow the canvas past 20,000 stickies (ADR-0151).
+
 A Yjs update must not depend on a change that the server has not received. The server refuses such an update with `invalid-update`. A client that stays connected never sends one.
 
 The server checks only the stickies that an update changes. A canvas with old data that breaks a rule still loads. An edit to such a sticky must also fix it. For example, a `PATCH` of `x` on a sticky with 600 characters of text gets `invalid-sticky`. Send valid `text` in the same `PATCH`.
@@ -462,11 +465,13 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Event stream client message | 1 MiB |
 | Yjs message | 16 MiB (ADR-0087) |
 | Yjs awareness | The `heartbeat` number only, 20 updates per 10 s (ADR-0150) |
+| Stickies per canvas | 20,000 (ADR-0151) |
+| REST calls per caller | 300 per 10 s, and 100 of them may write |
 | Sticky text | 500 characters |
 | Technology note | 500 characters |
 | Concurrent collaborators per canvas | No cap. The tests cover 20, people and agents together. |
 
-Chat allows 10 messages per 10 s per token on each canvas (ADR-0117). No other route sets a rate limit per token.
+Chat allows 10 messages per 10 s per token on each canvas (ADR-0117). To add many stickies, send one import. It counts as one write.
 
 ## Versioning
 
