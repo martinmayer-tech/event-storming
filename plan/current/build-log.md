@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, the server relays one small heartbeat state for each connection. Acceptance, Vitest cases with forged awareness messages on a real server. Version, patch. (2026-12-19T20:14:52Z)
 - Design confirmed: agent (2026-12-19T20:14:52Z) (2026-12-19T20:14:52Z)
 - Complete: P0 (2026-12-19T20:14:52Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T20:14:53Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
