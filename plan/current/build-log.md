@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, coturn runs a supported release, refuses special-purpose peers, and limits relays per person. Acceptance, Vitest cases on both Compose files, and a probe against running relays. Version, patch. (2026-12-19T22:18:24Z)
 - Design confirmed: agent (2026-12-19T22:18:24Z) (2026-12-19T22:18:24Z)
 - Complete: P0 (2026-12-19T22:18:24Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T22:18:25Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
