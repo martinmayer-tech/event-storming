@@ -66,7 +66,7 @@ services:
   coturn:
     # STUN and TURN relay for proximity voice (ADR-0036). Local development default secret.
     # A real deployment supplies its own TURN_SECRET and its external address.
-    image: coturn/coturn:4.6
+    image: coturn/coturn:4.19.2
     command:
       # An empty configuration file, so every setting comes from this list (ADR-0057).
       - -c
@@ -81,8 +81,6 @@ services:
       - --static-auth-secret=${TURN_SECRET:-eventstorming-turn-secret}
       - --realm=eventstorming.local
       - --no-tls
-      - --no-dtls
-      - --no-cli
       - --no-multicast-peers
     ports:
       - "127.0.0.1:3478:3478/udp"

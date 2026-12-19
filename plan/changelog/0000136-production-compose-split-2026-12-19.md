@@ -2,7 +2,7 @@
 
 **Feature:** Production Compose without development services
 **Version:** 0.24.88
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#139](https://github.com/martinmayer-tech/event-storming/pull/139). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

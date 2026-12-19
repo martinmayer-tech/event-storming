@@ -116,7 +116,7 @@ describe("0000025 REQ-003 ICE servers (ADR-0036)", () => {
       expect((error as Error).message).not.toContain("short");
     }
 
-    expect(COMPOSE).toContain("image: coturn/coturn:4.6");
+    expect(COMPOSE).toContain("image: coturn/coturn:4.19.2");
     expect(COMPOSE).toContain("--use-auth-secret");
     expect(COMPOSE).toContain("--static-auth-secret=${TURN_SECRET:-eventstorming-turn-secret}");
     expect(COMPOSE).toContain("TURN_SECRET: ${TURN_SECRET:-eventstorming-turn-secret}");

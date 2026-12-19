@@ -217,7 +217,9 @@ The command needs Docker Compose 2.24 or later and your own OpenID Connect provi
 - The page keeps the `VITE_` values and the issuer from its build. After a change, add `--build` to the command.
 - PostgreSQL reads `POSTGRES_PASSWORD` only when it creates the `pgdata` volume. For an older volume, change the password in the database first with `ALTER USER`.
 - coturn serves TLS on 5349 and plain TURN on 3478. It relays on UDP ports 49160 to 49200. Open these ports in the firewall.
-- coturn refuses relays to private, loopback, link-local, and shared address ranges.
+- coturn refuses relays to private, loopback, and other special-purpose address ranges. If other machines of yours have public addresses, add a `--denied-peer-ip` line for each (ADR-0153).
+- One person holds at most 12 relays, and the server at most 40. A full relay answers 486, and voice then links only on direct routes.
+- The Compose files pin coturn 4.19.2. Watch the coturn releases for security fixes, and raise the version in both files.
 - Renew the certificate before it expires. Replace `cert.pem` and `key.pem` in `TURN_TLS_DIR`. Within 60 s, `coturn-cert-reload` sends coturn a reload signal, and live calls keep running (ADR-0136).
 
 ## Tutorial
