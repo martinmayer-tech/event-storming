@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, the page image runs a supported nginx release. Acceptance, a Vitest case on the Dockerfile, and a probe of the built image. Version, patch. (2026-12-19T22:37:36Z)
 - Design confirmed: agent (2026-12-19T22:37:36Z) (2026-12-19T22:37:36Z)
 - Complete: P0 (2026-12-19T22:37:36Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T22:37:36Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
