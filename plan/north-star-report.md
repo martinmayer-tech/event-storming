@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-18T02:21:47Z
+**Achieved:** 2026-12-19T23:51:09Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.24.84. The ninth goal closed the gaps left by the eighth goal. The P0 baseline now installs locked packages in its clean clone, and every later run used it with no fallback. The id counter now starts above the highest id in use. The code review covered the areas it had left out, in three read-only passes. It confirmed three defects, which 0000130 to 0000132 fixed. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents, at version 0.24.93. The tenth goal fixed the nine findings of the security scan of 2026-12-19. Access, message, and size limits now hold against a signed-in caller. The production command starts no development service and takes no default secret. The page sends a strict Content Security Policy. coturn and nginx run current releases. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -141,6 +141,15 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 124 | 0000130-events-stop-late-upgrade | Events stop with a late upgrade | [#131](https://github.com/martinmayer-tech/event-storming/pull/131) | 0.24.82 |
 | 125 | 0000131-history-catch-up-after-failure | History catch-up after a failed load | [#132](https://github.com/martinmayer-tech/event-storming/pull/132) | 0.24.83 |
 | 126 | 0000132-mcp-chat-trimmed-text | MCP chat trimmed text | [#133](https://github.com/martinmayer-tech/event-storming/pull/133) | 0.24.84 |
+| 127 | 0000133-rest-access-recheck | REST access recheck | [#136](https://github.com/martinmayer-tech/event-storming/pull/136) | 0.24.85 |
+| 128 | 0000134-awareness-message-limits | Awareness message limits | [#137](https://github.com/martinmayer-tech/event-storming/pull/137) | 0.24.86 |
+| 129 | 0000135-signed-in-user-limits | Signed-in user limits | [#138](https://github.com/martinmayer-tech/event-storming/pull/138) | 0.24.87 |
+| 130 | 0000136-production-compose-split | Production Compose split | [#139](https://github.com/martinmayer-tech/event-storming/pull/139) | 0.24.88 |
+| 131 | 0000137-coturn-upgrade | coturn upgrade | [#140](https://github.com/martinmayer-tech/event-storming/pull/140) | 0.24.89 |
+| 132 | 0000138-nginx-upgrade | nginx upgrade | [#141](https://github.com/martinmayer-tech/event-storming/pull/141) | 0.24.90 |
+| 133 | 0000139-web-security-headers | Web security headers | [#142](https://github.com/martinmayer-tech/event-storming/pull/142) | 0.24.91 |
+| 134 | 0000140-mcp-token-endpoint-check | MCP token endpoint check | [#143](https://github.com/martinmayer-tech/event-storming/pull/143) | 0.24.92 |
+| 135 | 0000141-event-stream-url-token | Event stream URL token | [#144](https://github.com/martinmayer-tech/event-storming/pull/144) | 0.24.93 |
 
 ## Decisions
 
@@ -293,6 +302,16 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0145](../docs/adr/0145-events-stop-late-upgrade.md) | Events stop with a late upgrade | agent |
 | [ADR-0146](../docs/adr/0146-history-catch-up-after-failure.md) | History catch-up after a failed load | agent |
 | [ADR-0147](../docs/adr/0147-mcp-chat-trimmed-text.md) | MCP chat trimmed text | agent |
+| [ADR-0148](../docs/adr/0148-tenth-goal-roadmap-order.md) | Tenth goal roadmap order | agent |
+| [ADR-0149](../docs/adr/0149-rest-access-recheck.md) | REST access recheck | agent |
+| [ADR-0150](../docs/adr/0150-awareness-message-limits.md) | Awareness message limits | agent |
+| [ADR-0151](../docs/adr/0151-limits-for-signed-in-users.md) | Limits for signed-in users | agent |
+| [ADR-0152](../docs/adr/0152-production-compose-without-development-services.md) | Production Compose without development services | agent |
+| [ADR-0153](../docs/adr/0153-coturn-release-and-relay-limits.md) | coturn release and relay limits | agent |
+| [ADR-0154](../docs/adr/0154-pin-the-nginx-release.md) | Pin the nginx release | agent |
+| [ADR-0155](../docs/adr/0155-browser-security-headers.md) | Browser security headers | agent |
+| [ADR-0156](../docs/adr/0156-mcp-token-endpoint-transport.md) | MCP token endpoint transport | agent |
+| [ADR-0157](../docs/adr/0157-event-stream-token-in-headers-only.md) | Event stream token in headers only | agent |
 
 ## Stops
 
@@ -309,3 +328,8 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - The code review has now covered the areas the eighth goal named. Other review passes found no defect there.
 - The decisions index dropped its Status column to stay under the 800-word limit. Each ADR states its status.
 - The e2e suite cannot fail one request, so UI fault paths, such as 0000131, stay covered in jsdom only.
+- Three limits count inside one sync server process. A second process would double them (SS-R21).
+- Yjs document updates have no rate limit. The canvas cap bounds their result.
+- A person must watch coturn and nginx for new security releases, because the files pin both versions.
+- `canvas-api.test.ts` fails at times on macOS, in the case of an import over 5 MiB. The server closes the socket during the upload. The case passes in CI.
+- `phase-notes-api.test.ts` and `update-check.test.ts` failed in some local runs on a busy machine and passed on the next run. No one has found the cause.
