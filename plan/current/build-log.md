@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, the event stream takes its token from a header only. Acceptance, Vitest cases on a running server. Version, patch. (2026-12-19T23:34:56Z)
 - Design confirmed: agent (2026-12-19T23:34:56Z) (2026-12-19T23:34:56Z)
 - Complete: P0 (2026-12-19T23:34:56Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T23:34:56Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
