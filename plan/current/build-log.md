@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T22:18:23Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T22:18:24Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: the 0000136 clean-clone suite passed 1298 with 1 inherited macOS failure. CI passed on the merged tree. (2026-12-19T22:18:23Z)
 - Track: light (one image and its arguments in two Compose files). (2026-12-19T22:18:23Z)
 - Backlog pickup: pulled in 0000137. Left the entries of later rows. (2026-12-19T22:18:24Z)
+- Self-check: behaviour, coturn runs a supported release, refuses special-purpose peers, and limits relays per person. Acceptance, Vitest cases on both Compose files, and a probe against running relays. Version, patch. (2026-12-19T22:18:24Z)
+- Design confirmed: agent (2026-12-19T22:18:24Z) (2026-12-19T22:18:24Z)
+- Complete: P0 (2026-12-19T22:18:24Z)
