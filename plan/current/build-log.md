@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T21:50:49Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T21:50:50Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: the 0000135 clean-clone suite passed 1287 with 0 failed. CI passed on the merged tree. (2026-12-19T21:50:49Z)
 - Track: light (one deployment file with its test). (2026-12-19T21:50:49Z)
 - Backlog pickup: pulled in 0000136. Left the entries of later rows. (2026-12-19T21:50:50Z)
+- Self-check: behaviour, the production command starts no development service and takes no default secret. Acceptance, Vitest cases on the merged Compose result. Version, patch. (2026-12-19T21:50:50Z)
+- Design confirmed: agent (2026-12-19T21:50:50Z) (2026-12-19T21:50:50Z)
+- Complete: P0 (2026-12-19T21:50:50Z)
