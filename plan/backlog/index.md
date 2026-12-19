@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "6 backlog entries across 4 themes."
+summary: "5 backlog entries across 3 themes."
 ---
 # Backlog index
 
@@ -25,9 +25,3 @@ summary: "6 backlog entries across 4 themes."
 |----|-------|----------|--------|-------|
 | 0000137 | Supported coturn release and relay limits | low | open | 2026-12-19 |
 | 0000138 | Supported nginx release | low | open | 2026-12-19 |
-
-## deployment
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000136 | Production Compose without development services | medium | open | 2026-12-19 |
