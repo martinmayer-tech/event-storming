@@ -1,7 +1,7 @@
 ---
 title: "ADR 0152: Production Compose without development services"
 summary: "The production override removes Keycloak and requires the issuer, origins, database password, and sync URL."
-status: "proposed"
+status: "accepted"
 component: "deploy"
 version: "0.1.0"
 ---
