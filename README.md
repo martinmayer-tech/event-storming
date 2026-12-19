@@ -190,24 +190,32 @@ People near each other on the canvas talk by voice (ADR-0036).
 - When no direct route exists, coturn relays the audio. The sync server gives each person a TURN credential that lasts 1 hour.
 - A canvas holds at most 50 people in voice. Agents cannot join voice.
 
-### Production voice relay
+### Production deployment
 
-The Compose coturn suits one machine. A shared deployment adds `deploy/coturn/compose.production.yml` (ADR-0046).
+`docker-compose.yml` alone suits one machine. It runs a test sign-in service with published passwords. A shared deployment adds `deploy/coturn/compose.production.yml`, which removes that service (ADR-0046, ADR-0152).
 
 ```sh
 docker compose -f docker-compose.yml -f deploy/coturn/compose.production.yml up -d
 ```
 
-Set these variables first. The override has no defaults, so Compose stops and names any missing one.
+The command needs Docker Compose 2.24 or later and your own OpenID Connect provider. Set these variables first. They have no defaults, so Compose stops and names any missing one.
 
 | Variable | Effect |
 |----------|--------|
+| `OIDC_ISSUER` | Issuer URL of your identity provider. The page signs people in there, and the server trusts its tokens. |
+| `ALLOWED_ORIGINS` | Public origin of the canvas page, such as `https://canvas.example.com` |
+| `VITE_SYNC_URL` | Public URL of the sync server, such as `wss://sync.example.com` |
+| `POSTGRES_PASSWORD` | Random database password. Use letters and digits only, because it becomes part of a URL. |
 | `TURN_SECRET` | Random shared secret of at least 16 characters |
 | `TURN_EXTERNAL_IP` | Public IPv4 address of the host |
 | `TURN_REALM` | TURN host name, such as `turn.example.com` |
 | `TURN_TLS_DIR` | Folder with `cert.pem` and `key.pem` for that host name. coturn mounts it read-only. |
 | `TURN_URLS` | Public URLs for browsers, such as `turns:turn.example.com:5349?transport=tcp,turn:turn.example.com:3478?transport=udp` |
 
+- Your provider needs a public client with PKCE, `canvas-web` by default, and access tokens with the audience `sync-server`. Set `VITE_OIDC_CLIENT_ID`, `OIDC_AUDIENCE`, or `OIDC_JWKS_URL` when yours differ.
+- The canvas page and the sync server listen on `127.0.0.1`, ports 5173 and 1234. Put a reverse proxy with TLS in front of both.
+- The page keeps the `VITE_` values and the issuer from its build. After a change, add `--build` to the command.
+- PostgreSQL reads `POSTGRES_PASSWORD` only when it creates the `pgdata` volume. For an older volume, change the password in the database first with `ALTER USER`.
 - coturn serves TLS on 5349 and plain TURN on 3478. It relays on UDP ports 49160 to 49200. Open these ports in the firewall.
 - coturn refuses relays to private, loopback, link-local, and shared address ranges.
 - Renew the certificate before it expires. Replace `cert.pem` and `key.pem` in `TURN_TLS_DIR`. Within 60 s, `coturn-cert-reload` sends coturn a reload signal, and live calls keep running (ADR-0136).

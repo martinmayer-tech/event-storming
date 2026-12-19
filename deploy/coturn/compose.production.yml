@@ -1,10 +1,35 @@
-# Production voice relay (ADR-0046). Read it after the base file:
+# Production services (ADR-0046, ADR-0152). Read this file after the base file:
 #   docker compose -f docker-compose.yml -f deploy/coturn/compose.production.yml up -d
-# Every TURN setting comes from the environment and has no default. A missing one stops Compose.
+# Every required setting comes from the environment and has no default. A missing one stops Compose.
 # TURN_TLS_DIR holds cert.pem and key.pem for the TURN host name.
+# The `!reset` and `!override` tags need Docker Compose 2.24 or later.
 services:
-  sync-server:
+  # The base file runs a test identity provider whose users have published passwords.
+  keycloak: !reset null
+
+  postgres:
     environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD to a random password of letters and digits}
+
+  canvas-web:
+    build:
+      args:
+        # The build fixes these values in the page, so a change needs a new build.
+        VITE_SYNC_URL: ${VITE_SYNC_URL:?set VITE_SYNC_URL to the public wss URL of the sync server}
+        VITE_OIDC_AUTHORITY: ${OIDC_ISSUER:?set OIDC_ISSUER to the https URL of your identity provider}
+        VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-}
+
+  sync-server:
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://eventstorming:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD to a random password of letters and digits}@postgres:5432/eventstorming
+      OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER to the https URL of your identity provider}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-sync-server}
+      # Empty, the server reads the keys under the issuer.
+      OIDC_JWKS_URL: ${OIDC_JWKS_URL:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set ALLOWED_ORIGINS to the public https origin of the canvas page}
       # For example turns:turn.example.com:5349?transport=tcp,turn:turn.example.com:3478?transport=udp
       TURN_URLS: ${TURN_URLS:?set TURN_URLS to the public stun, turn, and turns URLs}
       TURN_SECRET: ${TURN_SECRET:?set TURN_SECRET to a random secret of at least 16 characters}
