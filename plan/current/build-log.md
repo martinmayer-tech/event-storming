@@ -86,9 +86,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T20:45:13Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T21:01:34Z` |
+| Wall clock | `16` |
+| Wall clock (s) | `981` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate |
 | Agents spawned | `0` |
@@ -97,3 +97,38 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Inherited: the 5 MiB import test failed 23 of 25 runs on `main` and 21 of 25 on this branch, on macOS (2026-12-19T21:01:32Z) (2026-12-19T21:01:32Z)
 - Suite runs: earlier runs had database timeouts, because Docker on this machine was slow. The final run used 60 s test time limits (2026-12-19T21:01:32Z) (2026-12-19T21:01:32Z)
+- Complete: P3 (2026-12-19T21:01:34Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T21:01:34Z` |
+| End | `2026-12-19T21:01:34Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 0 (2026-12-19T21:01:34Z) (2026-12-19T21:01:34Z)
+- Complete: P4 (2026-12-19T21:01:34Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `46` |
+| Total wall clock (s) | `2803` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |
