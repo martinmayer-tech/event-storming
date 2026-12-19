@@ -2,7 +2,7 @@
 
 **Feature:** Size and rate limits for signed-in users
 **Version:** 0.24.87
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#138](https://github.com/martinmayer-tech/event-storming/pull/138). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
