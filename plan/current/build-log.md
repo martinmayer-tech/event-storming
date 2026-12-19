@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T19:47:04Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T19:49:33Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `149` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: clean clone with install, started at 2026-12-19T19:48:30Z, output `/private/tmp/claude-501/s/571120681304/scratchpad/base133.txt`. (2026-12-19T19:49:32Z)
 - Track: light (one check in one module). (2026-12-19T19:49:32Z)
 - Backlog pickup: pulled in 0000133. Left the entries of later rows. (2026-12-19T19:49:32Z)
+- Self-check: behaviour, a write checks access again after its body arrives. Acceptance, Vitest cases that hold a body open while access changes. Version, patch. (2026-12-19T19:49:33Z)
+- Design confirmed: agent (2026-12-19T19:49:33Z) (2026-12-19T19:49:33Z)
+- Complete: P0 (2026-12-19T19:49:33Z)
