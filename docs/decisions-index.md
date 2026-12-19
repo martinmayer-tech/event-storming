@@ -153,6 +153,7 @@
 | [ADR-0145](adr/0145-events-stop-late-upgrade.md) | Events stop with a late upgrade |
 | [ADR-0146](adr/0146-history-catch-up-after-failure.md) | History catch-up after a failed load |
 | [ADR-0147](adr/0147-mcp-chat-trimmed-text.md) | MCP chat trimmed text |
+| [ADR-0148](adr/0148-tenth-goal-roadmap-order.md) | Tenth goal roadmap order |
 
 ## Status key
 
