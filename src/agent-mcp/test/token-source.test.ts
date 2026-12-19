@@ -1,5 +1,7 @@
 // 0000023 REQ-001: the token source renews an OpenID Connect access token (ADR-0034).
-import { describe, expect, it } from "vitest";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, describe, expect, it } from "vitest";
 import { parseConfig } from "../src/config";
 import type { LogEvent } from "../src/log";
 import { createRefreshingTokenSource, RENEW_BEFORE_MS, staticTokenSource } from "../src/tokenSource";
@@ -245,5 +247,88 @@ describe("0000127 REQ-001 short token renewal (ADR-0141)", () => {
     clock += 2_000;
     await tokens.current();
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe("0000140 REQ-001 token endpoint transport (ADR-0156)", () => {
+  const servers: Server[] = [];
+  afterEach(() => {
+    for (const server of servers.splice(0)) server.close();
+  });
+
+  function renewing(issuer: string, send?: typeof fetch) {
+    const logs: LogEvent[] = [];
+    const tokens = createRefreshingTokenSource({
+      token: jwt(1_600),
+      issuer,
+      clientId: "e2e-cli",
+      refreshToken: "refresh-1",
+      canvas: "team-board",
+      log: (event) => logs.push(event),
+      ...(send ? { fetch: send } : {}),
+      now: () => 1_000_000,
+    });
+    return { tokens, logs };
+  }
+
+  /** A real local provider, so the redirect rule of `fetch` itself runs. */
+  async function listen(answer: (url: string, origin: string) => { status: number; location?: string; body?: object }) {
+    const seen: string[] = [];
+    const server = createServer((request, response) => {
+      seen.push(`${request.method} ${request.url}`);
+      const reply = answer(request.url ?? "", `http://${request.headers.host}`);
+      response.writeHead(reply.status, reply.location ? { Location: reply.location } : {});
+      response.end(JSON.stringify(reply.body ?? {}));
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    return { origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, seen };
+  }
+
+  it.each(["http://idp.example.com/token", "ftp://127.0.0.1/token", "/token", ""])(
+    "AC-1: the endpoint %j gets no refresh token, and the log names the problem only",
+    async (tokenEndpoint) => {
+      const calls: string[] = [];
+      const { tokens, logs } = renewing("https://idp.example.com", (async (input: string | URL) => {
+        calls.push(String(input));
+        return new Response(JSON.stringify({ token_endpoint: tokenEndpoint }), { status: 200 });
+      }) as typeof fetch);
+      expect(await tokens.renewResult()).toBe("unreachable");
+      expect(calls).toEqual(["https://idp.example.com/.well-known/openid-configuration"]);
+      expect(logs).toEqual([
+        { event: "token-renewal-failed", canvas: "team-board", status: 0, refused: false, problem: "insecure-endpoint" },
+      ]);
+    },
+  );
+
+  it("AC-1: an https endpoint on another host still renews", async () => {
+    const calls: string[] = [];
+    const { tokens } = renewing("https://idp.example.com", (async (input: string | URL) => {
+      calls.push(String(input));
+      const body = calls.length === 1 ? { token_endpoint: "https://tokens.example.com/t?v=2" } : { access_token: jwt(1_900) };
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as typeof fetch);
+    expect(await tokens.renewResult()).toBe("renewed");
+    expect(calls[1]).toBe("https://tokens.example.com/t?v=2");
+  });
+
+  it("AC-2: a redirect from the token endpoint sends the refresh token nowhere else", async () => {
+    const elsewhere = await listen(() => ({ status: 200, body: { access_token: jwt(1_900) } }));
+    const provider = await listen((url, origin) =>
+      url === "/token"
+        ? { status: 307, location: `${elsewhere.origin}/collect` }
+        : { status: 200, body: { token_endpoint: `${origin}/token` } },
+    );
+    const { tokens } = renewing(provider.origin);
+    expect(await tokens.renewResult()).toBe("unreachable");
+    expect(provider.seen).toEqual(["GET /.well-known/openid-configuration", "POST /token"]);
+    expect(elsewhere.seen).toEqual([]);
+  });
+
+  it("AC-2: a redirect from discovery is not followed", async () => {
+    const elsewhere = await listen(() => ({ status: 200, body: { token_endpoint: "https://tokens.example.com/t" } }));
+    const provider = await listen(() => ({ status: 302, location: `${elsewhere.origin}/discovery` }));
+    expect(await renewing(provider.origin).tokens.renewResult()).toBe("unreachable");
+    expect(elsewhere.seen).toEqual([]);
   });
 });

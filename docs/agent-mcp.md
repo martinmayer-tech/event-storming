@@ -44,7 +44,7 @@ The process reads its environment variables once at start.
 | `EVENT_STORMING_URL` | `http://localhost:1234` | Sync server base URL: `https`, or `http` to `localhost`, `127.0.0.1`, or `[::1]`. No `?`, `#`, or user info (ADR-0131). The process drops trailing slashes. |
 | `EVENT_STORMING_CANVAS` | none, required | The canvas id. It must match `^[a-z0-9-]{1,64}$`. |
 | `EVENT_STORMING_TOKEN` | none, required | An agent token, or an OpenID Connect access token of a member. It holds 1 to 8,192 visible ASCII characters, with no space. |
-| `EVENT_STORMING_OIDC_ISSUER` | none | The issuer URL of the OpenID Connect provider. It follows the `EVENT_STORMING_URL` rule. |
+| `EVENT_STORMING_OIDC_ISSUER` | none | The issuer URL of the OpenID Connect provider. It follows the `EVENT_STORMING_URL` rule. Give the final address, because the process follows no redirect (ADR-0156). |
 | `EVENT_STORMING_OIDC_CLIENT_ID` | none | The public client that issued the refresh token, such as the web app client. |
 | `EVENT_STORMING_REFRESH_TOKEN` | none | The refresh token that goes with `EVENT_STORMING_TOKEN`. It follows the token rule. |
 
@@ -287,7 +287,7 @@ Stdout carries the MCP protocol only. The server writes one JSON line per event 
 | `stream-refused` | `status`, `code` | The sync server refused the upgrade |
 | `access-lost` | `code` | A 4401 close, a 401 refusal, or a 403 refusal ended access |
 | `token-renewed` | none | The process renewed the access token |
-| `token-renewal-failed` | `status`, `refused` | The provider refused the renewal, or did not answer. A status of 0 means no answer. `refused` is true for a 400 or 401 answer. |
+| `token-renewal-failed` | `status`, `refused` | The provider refused the renewal, or did not answer. A status of 0 means no answer. `refused` is true for a 400 or 401 answer. `problem` reads `insecure-endpoint` when the provider names a token endpoint on plain `http` (ADR-0156). |
 | `bad-message` | none | A stream message held no valid JSON |
 | `tool-error` | `tool`, `code`, `status` | A tool call failed. `file-too-large` holds no `status`. |
 

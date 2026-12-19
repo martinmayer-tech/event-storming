@@ -39,7 +39,16 @@ const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "
 /** The token travels in a header, so it must be visible ASCII with no space (security finding S-004). */
 const TOKEN_PATTERN = /^[\x21-\x7e]+$/;
 
-// Plain http sends the token in clear text, so it is allowed only to a loopback host (security finding S-002).
+/**
+ * Plain http sends a token in clear text, so only a loopback host may use it (security finding S-002).
+ * The settings and the token endpoint from discovery share this rule (ADR-0156).
+ */
+export function isProtectedUrl(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.protocol === "https:" || (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname));
+}
+
 // The client joins API paths to the base as a string, so a query or fragment would land before the path.
 // fetch refuses user info, and ws throws on a fragment. The check refuses all three (ADR-0131).
 const urlSchema = z
@@ -48,7 +57,7 @@ const urlSchema = z
     if (!URL.canParse(value) || value.includes("?") || value.includes("#")) return false;
     const url = new URL(value);
     if (url.username !== "" || url.password !== "") return false;
-    return url.protocol === "https:" || LOOPBACK_HOSTS.has(url.hostname);
+    return isProtectedUrl(value);
   });
 const canvasSchema = z.string().regex(CANVAS_PATTERN);
 const tokenSchema = z.string().min(1).max(MAX_TOKEN_LENGTH).regex(TOKEN_PATTERN);

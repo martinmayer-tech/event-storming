@@ -57,3 +57,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2026-12-19T23:15:21Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T23:15:21Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-19T23:15:21Z)
+- GREEN: U1 (2026-12-19T23:16:07Z)
+- Done: U1 (content, inline, none, 2026-12-19T23:16:08Z)
+- Tests run: REQ-001: src/agent-mcp/test/token-source.test.ts, src/agent-mcp/test/config.test.ts (2026-12-19T23:16:08Z) (2026-12-19T23:16:08Z)
+- RED: U2 (2026-12-19T23:16:08Z)
+- GREEN: U2 (2026-12-19T23:16:09Z)
+- Done: U2 (content, inline, none, 2026-12-19T23:16:10Z)

@@ -161,6 +161,7 @@
 | [ADR-0153](adr/0153-coturn-release-and-relay-limits.md) | coturn release and relay limits |
 | [ADR-0154](adr/0154-pin-the-nginx-release.md) | Pin the nginx release |
 | [ADR-0155](adr/0155-browser-security-headers.md) | Browser security headers |
+| [ADR-0156](adr/0156-mcp-token-endpoint-transport.md) | MCP token endpoint transport |
 
 ## Status key
 
