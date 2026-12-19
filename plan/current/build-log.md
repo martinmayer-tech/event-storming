@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, the server caps stickies per canvas, canvases per owner, and REST calls per caller. Acceptance, Vitest cases at each limit in the model, the server, and the page. Version, patch. (2026-12-19T21:12:29Z)
 - Design confirmed: agent (2026-12-19T21:12:29Z) (2026-12-19T21:12:29Z)
 - Complete: P0 (2026-12-19T21:12:29Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T21:12:30Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
