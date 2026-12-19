@@ -35,3 +35,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: the 0000140 clean-clone suite passed 1320 on its second run, with 1 inherited macOS failure. CI passed on the merged tree. (2026-12-19T23:34:55Z)
+- Track: light (one function in one module). (2026-12-19T23:34:55Z)
+- Backlog pickup: pulled in 0000141. Left the entries of later rows. (2026-12-19T23:34:55Z)
