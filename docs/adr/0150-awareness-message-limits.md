@@ -20,7 +20,7 @@ Hocuspocus relays awareness state to every connection on a canvas. The server ch
 - A `beforeHandleAwareness` hook keeps the `heartbeat` number of a state and drops every other field.
 - A connection speaks for the first client id it sends. If another person holds that id, the server drops the state.
 - The same person may reuse an id, because a reconnect can overlap the old connection.
-- Each connection may send 20 awareness updates in 10 s. The server drops the rest and logs one `awareness-dropped` line for each flood.
+- Each connection may send 20 awareness updates in 10 s. The server drops the rest. It logs `awareness-dropped` at most once in 10 s for each connection.
 - The hook never closes the connection.
 
 ## Alternatives Considered
