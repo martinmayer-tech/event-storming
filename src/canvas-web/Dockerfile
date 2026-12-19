@@ -14,9 +14,17 @@ ARG VITE_OIDC_AUTHORITY=""
 ENV VITE_OIDC_AUTHORITY=${VITE_OIDC_AUTHORITY}
 ARG VITE_OIDC_CLIENT_ID=""
 ENV VITE_OIDC_CLIENT_ID=${VITE_OIDC_CLIENT_ID}
+# Extra origins for an identity provider that spreads its endpoints, separated by commas.
+ARG VITE_CONNECT_ORIGINS=""
+ENV VITE_CONNECT_ORIGINS=${VITE_CONNECT_ORIGINS}
 RUN pnpm --filter @event-storming/canvas-web build
+# The response headers name the same servers as the page (ADR-0155).
+RUN node --experimental-strip-types --input-type=module -e \
+  "import { nginxHeaders } from './src/canvas-web/securityHeaders.ts'; process.stdout.write(nginxHeaders(process.env))" \
+  > security-headers.conf
 
 FROM nginx:1.30.9-alpine
 COPY src/canvas-web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/src/canvas-web/dist /usr/share/nginx/html
 EXPOSE 5173

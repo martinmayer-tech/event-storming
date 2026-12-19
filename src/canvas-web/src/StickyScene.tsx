@@ -1,3 +1,5 @@
+// Replaces the code that PixiJS builds from strings, which the page policy blocks (ADR-0155).
+import "pixi.js/unsafe-eval";
 import type { Sticky } from "@event-storming/board-model";
 import {
   Application,

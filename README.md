@@ -53,6 +53,7 @@ An invite turns into membership when a user with that verified email opens the c
 | `ALLOWED_ORIGINS` | Sync server | Comma-separated web origins that may connect, such as `http://localhost:5173`. Without it the server exits. |
 | `VITE_OIDC_AUTHORITY` | canvas-web build | Identity provider address. Default `http://localhost:8080/realms/eventstorming`. |
 | `VITE_OIDC_CLIENT_ID` | canvas-web build | OpenID Connect client. Default `canvas-web`. |
+| `VITE_CONNECT_ORIGINS` | canvas-web build | More origins that the page may call, separated by commas. Set it when your identity provider serves its endpoints from another origin (ADR-0155). |
 | `PORT` | Sync server | Listen port. Default 1234. |
 | `TURN_URLS` | Sync server | Comma-separated STUN and TURN URLs for voice. Compose sets the local coturn. Without it, voice links only on direct routes. |
 | `TURN_SECRET` | Sync server and coturn | Shared secret for TURN credentials, at least 16 characters. The default suits local use only. |
@@ -214,6 +215,7 @@ The command needs Docker Compose 2.24 or later and your own OpenID Connect provi
 
 - Your provider needs a public client with PKCE, `canvas-web` by default, and access tokens with the audience `sync-server`. Set `VITE_OIDC_CLIENT_ID`, `OIDC_AUDIENCE`, or `OIDC_JWKS_URL` when yours differ.
 - The canvas page and the sync server listen on `127.0.0.1`, ports 5173 and 1234. Put a reverse proxy with TLS in front of both.
+- The page sends a Content Security Policy that names the sync server and the issuer. Let the proxy add `Strict-Transport-Security`, and no second policy (ADR-0155).
 - The page keeps the `VITE_` values and the issuer from its build. After a change, add `--build` to the command.
 - PostgreSQL reads `POSTGRES_PASSWORD` only when it creates the `pgdata` volume. For an older volume, change the password in the database first with `ALTER USER`.
 - coturn serves TLS on 5349 and plain TURN on 3478. It relays on UDP ports 49160 to 49200. Open these ports in the firewall.

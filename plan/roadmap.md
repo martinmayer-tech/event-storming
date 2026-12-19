@@ -146,8 +146,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 132 | 0000135-signed-in-user-limits | Signed-in user limits | Caps on canvas size, canvases per owner, and REST calls keep one caller from slowing every canvas. | shipped | [#138](https://github.com/martinmayer-tech/event-storming/pull/138) |
 | 133 | 0000136-production-compose-split | Production Compose split | The production Compose path starts no development identity provider and has no default passwords. | shipped | [#139](https://github.com/martinmayer-tech/event-storming/pull/139) |
 | 134 | 0000137-coturn-upgrade | coturn upgrade | Voice relays on a supported coturn release with full peer blocks and quotas. | shipped | [#140](https://github.com/martinmayer-tech/event-storming/pull/140) |
-| 135 | 0000138-nginx-upgrade | nginx upgrade | The web image runs on a supported nginx release. | active | - |
-| 136 | 0000139-web-security-headers | Web security headers | The web page sends a Content Security Policy and framing, sniffing, and referrer rules. | planned | - |
+| 135 | 0000138-nginx-upgrade | nginx upgrade | The web image runs on a supported nginx release. | shipped | [#141](https://github.com/martinmayer-tech/event-storming/pull/141) |
+| 136 | 0000139-web-security-headers | Web security headers | The web page sends a Content Security Policy and framing, sniffing, and referrer rules. | active | - |
 | 137 | 0000140-mcp-token-endpoint-check | MCP token endpoint check | The MCP server sends its refresh token only over HTTPS or to loopback. | planned | - |
 | 138 | 0000141-event-stream-url-token | Event stream URL token | The event stream no longer needs a long-lived token in its URL. | planned | - |
 
@@ -508,3 +508,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-19T22:18:23Z: 0000137-coturn-upgrade set to active (first planned row).
 - 2026-12-19T22:37:13Z: 0000137-coturn-upgrade set to shipped (PR 140 squashed into main).
 - 2026-12-19T22:37:35Z: 0000138-nginx-upgrade set to active (first planned row).
+- 2026-12-19T22:53:50Z: 0000138-nginx-upgrade set to shipped (PR 141 squashed into main).
+- 2026-12-19T22:54:34Z: 0000139-web-security-headers set to active (first planned row).

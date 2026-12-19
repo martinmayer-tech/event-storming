@@ -18,6 +18,8 @@ services:
         VITE_SYNC_URL: ${VITE_SYNC_URL:?set VITE_SYNC_URL to the public wss URL of the sync server}
         VITE_OIDC_AUTHORITY: ${OIDC_ISSUER:?set OIDC_ISSUER to the https URL of your identity provider}
         VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-}
+        # Origins that the page may call besides the sync server and the issuer, separated by commas.
+        VITE_CONNECT_ORIGINS: ${VITE_CONNECT_ORIGINS:-}
 
   sync-server:
     depends_on: !override
