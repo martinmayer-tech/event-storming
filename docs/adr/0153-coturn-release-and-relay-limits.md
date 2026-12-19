@@ -1,7 +1,7 @@
 ---
 title: "ADR 0153: coturn release and relay limits"
 summary: "Both Compose files run coturn 4.19.2. Production blocks every special-purpose range and sets relay quotas."
-status: "proposed"
+status: "accepted"
 component: "deploy"
 version: "0.1.0"
 ---
