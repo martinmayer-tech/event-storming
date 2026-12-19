@@ -875,7 +875,8 @@ paths:
       summary: Open the JSON event stream WebSocket for a canvas
       description: |
         A WebSocket upgrade (ADR-0021). Any member or agent token for the canvas. The token comes from the
-        `Authorization: Bearer` header or the `token` query parameter. The origin check runs first.
+        `Authorization: Bearer` header, or from the WebSocket subprotocol `bearer.{token}` beside
+        `event-storming.v1` (ADR-0157). The server ignores a token in the URL. The origin check runs first.
         After the upgrade the server sends one `Snapshot`, then one message per sticky change:
         `StickyAdded`, `StickyUpdated`, or `StickyDeleted`. Each message is a JSON text frame.
         Changes from every writer reach the stream: browsers, REST routes, and Yjs agents.
