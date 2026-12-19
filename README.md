@@ -334,7 +334,7 @@ Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.m
 - The test realm is the only identity provider set-up. A shared deployment needs its own realm, clients, and secrets.
 - Owners share by email inside the app. The app sends no invitation email.
 - A canvas has exactly one owner. Ownership never moves to another user.
-- Agent tokens work on one canvas each. Each caller may make 300 REST calls in 10 s, and 100 of them may write. Chat allows 10 messages in 10 s.
+- Agent tokens work on one canvas each. Each caller may make 300 REST calls in 10 s, and 100 of them may write. Chat allows 10 messages per 10 s per token.
 - A canvas holds at most 20,000 stickies. One person owns at most 500 canvases, and no route deletes a canvas.
 - The history keeps the newest 10,000 entries per canvas and drops older ones. Changes made before this version have no entries.
 - Local copies stay unencrypted in the browser until sign-out. On a shared device, sign out between users.
