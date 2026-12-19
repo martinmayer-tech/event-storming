@@ -63,9 +63,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T20:14:56Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T20:45:13Z` |
+| Wall clock | `30` |
+| Wall clock (s) | `1817` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -79,3 +79,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-19T20:16:26Z)
 - GREEN: U2 (2026-12-19T20:16:45Z)
 - Done: U2 (content, inline, none, 2026-12-19T20:16:45Z)
+- Complete: P2 (2026-12-19T20:45:13Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-19T20:45:13Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Inherited: the 5 MiB import test failed 23 of 25 runs on `main` and 21 of 25 on this branch, on macOS (2026-12-19T21:01:32Z) (2026-12-19T21:01:32Z)
+- Suite runs: earlier runs had database timeouts, because Docker on this machine was slow. The final run used 60 s test time limits (2026-12-19T21:01:32Z) (2026-12-19T21:01:32Z)
