@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T23:15:16Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T23:15:18Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `2` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: the 0000139 clean-clone suite passed 1313 with 1 inherited macOS failure. CI passed on the merged tree. (2026-12-19T23:15:17Z)
 - Track: light (one check in one module). (2026-12-19T23:15:17Z)
 - Backlog pickup: pulled in 0000140. Left the entries of later rows. (2026-12-19T23:15:17Z)
+- Self-check: behaviour, the refresh token goes to a protected address only. Acceptance, Vitest cases with a stub and with real local servers. Version, patch. (2026-12-19T23:15:17Z)
+- Design confirmed: agent (2026-12-19T23:15:17Z) (2026-12-19T23:15:18Z)
+- Complete: P0 (2026-12-19T23:15:18Z)
