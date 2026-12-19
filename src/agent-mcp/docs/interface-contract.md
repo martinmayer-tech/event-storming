@@ -28,7 +28,7 @@ version: "0.14.0"
 | `EVENT_STORMING_URL` | `http://localhost:1234` | An `https` URL, or an `http` URL to `localhost`, `127.0.0.1`, or `[::1]`, with no `?`, `#`, or user info (ADR-0131). `parseConfig` drops trailing slashes. |
 | `EVENT_STORMING_CANVAS` | none, required | Matches `^[a-z0-9-]{1,64}$`. An empty value counts as missing. |
 | `EVENT_STORMING_TOKEN` | none, required | 1 to 8,192 visible ASCII characters, with no space. An empty value counts as missing. |
-| `EVENT_STORMING_OIDC_ISSUER` | none | Same rule as `EVENT_STORMING_URL`. Set all three renewal variables or none (ADR-0034). |
+| `EVENT_STORMING_OIDC_ISSUER` | none | Same rule as `EVENT_STORMING_URL`. Set all three renewal variables or none (ADR-0034). Discovery and renewal follow no redirect (ADR-0156). |
 | `EVENT_STORMING_OIDC_CLIENT_ID` | none | Matches `^[\w.-]{1,128}$`. |
 | `EVENT_STORMING_REFRESH_TOKEN` | none | Same rule as `EVENT_STORMING_TOKEN`. |
 
@@ -136,7 +136,7 @@ Each stderr line holds `time`, `event`, and `canvas`.
 | `stream-refused` | `status`, `code` |
 | `access-lost` | `code` |
 | `token-renewed` | none |
-| `token-renewal-failed` | `status`, `refused`. `refused` is true for a 400 or 401 answer (ADR-0074). |
+| `token-renewal-failed` | `status`, `refused`, and at times `problem`. `refused` is true for a 400 or 401 answer (ADR-0074). `problem` reads `insecure-endpoint` when the token endpoint is neither `https` nor on a loopback host (ADR-0156). |
 | `bad-message` | none |
 | `tool-error` | `tool`, `code`, and `status`. A `file-too-large` line holds no `status`. |
 

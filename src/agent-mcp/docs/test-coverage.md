@@ -2,7 +2,7 @@
 title: "Test Coverage: Agent MCP Server"
 summary: "The tests that cover the agent MCP server."
 status: "active"
-version: "0.16.17"
+version: "0.16.18"
 ---
 # Test Coverage - Agent MCP Server
 
@@ -23,8 +23,8 @@ version: "0.16.17"
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
 | `src/agent-mcp/test/docs.test.ts` | 9 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
-| `src/agent-mcp/test/token-source.test.ts` | 13 | Nothing. A fake `fetch` answers the token endpoint. |
-| Total | 137 | 111 unit, 26 integration |
+| `src/agent-mcp/test/token-source.test.ts` | 20 | Nothing. A fake `fetch` answers the token endpoint. The 2 redirect cases start small HTTP servers. |
+| Total | 144 | 118 unit, 26 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -57,6 +57,8 @@ The same files cover 0000058 (ADR-0074). A 400 or 401 answer reads `refused`, wh
 `chat-tools.test.ts` covers 0000110 (ADR-0126). `read_chat` with x alone or y alone gets the SDK text `MCP error -32602: Input validation error` and sends no request.
 
 `chat-tools.test.ts` covers 0000132 (ADR-0147). `send_chat` posts the normalised text, so padded text reaches the server trimmed.
+
+`token-source.test.ts` covers 0000140 (ADR-0156). A plain `http` endpoint on another host gets no refresh token. No redirect carries the token to a second address.
 
 `config.test.ts` covers 0000115 (ADR-0131). A base URL or issuer with a query, a fragment, or user info gets the one-line config error.
 

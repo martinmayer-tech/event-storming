@@ -2,7 +2,7 @@
 
 **Feature:** Browser security headers
 **Version:** 0.24.91
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#142](https://github.com/martinmayer-tech/event-storming/pull/142). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 

@@ -1,3 +1,4 @@
+import { isProtectedUrl } from "./config";
 import type { Logger } from "./log";
 
 /** The source renews this long before the access token expires (ADR-0034). */
@@ -10,6 +11,9 @@ const PROVIDER_TIMEOUT_MS = 10_000;
  * so only a new refresh token helps. `unreachable` means it did not answer the grant, so a later try may pass.
  */
 export type RenewResult = "renewed" | "refused" | "unreachable";
+
+/** The provider named a token endpoint that would carry the refresh token in clear text (ADR-0156). */
+class InsecureEndpointError extends Error {}
 
 /** Hands out the access token. A refreshing source renews it before expiry and on demand. */
 export interface TokenSource {
@@ -72,6 +76,8 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
       method: body ? "POST" : "GET",
       headers: body ? { "Content-Type": "application/x-www-form-urlencoded" } : {},
       body,
+      // A redirect could carry the refresh token to an address that no check has seen (ADR-0156).
+      redirect: "error",
       signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
   }
@@ -81,6 +87,7 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
     const response = await post(`${options.issuer}/.well-known/openid-configuration`);
     const document = (await response.json()) as { token_endpoint?: unknown };
     if (!response.ok || typeof document.token_endpoint !== "string") throw new Error("discovery");
+    if (!isProtectedUrl(document.token_endpoint)) throw new InsecureEndpointError();
     tokenEndpoint = document.token_endpoint;
     return tokenEndpoint;
   }
@@ -102,11 +109,12 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
       lifetimeMs = expiresAt === undefined ? undefined : expiresAt - receivedAt;
       log({ event: "token-renewed", canvas });
       return "renewed";
-    } catch {
+    } catch (error) {
       // A 400 or 401 answers the grant itself. Any other failure leaves the refresh token untested.
       const refused = status === 400 || status === 401;
       // The log names the status only. A provider body can echo the refresh token.
-      log({ event: "token-renewal-failed", canvas, status, refused });
+      const problem = error instanceof InsecureEndpointError ? { problem: "insecure-endpoint" } : {};
+      log({ event: "token-renewal-failed", canvas, status, refused, ...problem });
       return refused ? "refused" : "unreachable";
     }
   }

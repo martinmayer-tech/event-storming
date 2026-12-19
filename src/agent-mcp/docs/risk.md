@@ -23,3 +23,4 @@ version: "0.8.0"
 | R-008 | `zod` 4 and the SDK disagree on schema conversion | low | medium | Tests read `maxLength: 500` and the kind enum from the listed schemas |
 | R-009 | A revoked token leaves the process running | medium | low | The feed stops reconnecting and `get_changes` returns `401 access-lost`. The host must restart the process. |
 | R-010 | An MCP host logs tool results with sticky text | medium | medium | Outside the component. `docs/agent-mcp.md` warns about it. |
+| R-011 | A wrong discovery document or a redirect sends the refresh token in clear text | low | high | The process accepts an `https` or loopback token endpoint only, and follows no redirect (ADR-0156) |
