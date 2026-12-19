@@ -149,7 +149,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 135 | 0000138-nginx-upgrade | nginx upgrade | The web image runs on a supported nginx release. | shipped | [#141](https://github.com/martinmayer-tech/event-storming/pull/141) |
 | 136 | 0000139-web-security-headers | Web security headers | The web page sends a Content Security Policy and framing, sniffing, and referrer rules. | shipped | [#142](https://github.com/martinmayer-tech/event-storming/pull/142) |
 | 137 | 0000140-mcp-token-endpoint-check | MCP token endpoint check | The MCP server sends its refresh token only over HTTPS or to loopback. | shipped | [#143](https://github.com/martinmayer-tech/event-storming/pull/143) |
-| 138 | 0000141-event-stream-url-token | Event stream URL token | The event stream no longer needs a long-lived token in its URL. | planned | - |
+| 138 | 0000141-event-stream-url-token | Event stream URL token | The event stream no longer needs a long-lived token in its URL. | active | - |
 
 ## Change log
 
@@ -513,3 +513,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-19T23:14:34Z: 0000139-web-security-headers set to shipped (PR 142 squashed into main).
 - 2026-12-19T23:15:16Z: 0000140-mcp-token-endpoint-check set to active (first planned row).
 - 2026-12-19T23:34:32Z: 0000140-mcp-token-endpoint-check set to shipped (PR 143 squashed into main).
+- 2026-12-19T23:34:54Z: 0000141-event-stream-url-token set to active (first planned row).
