@@ -1,7 +1,7 @@
 ---
 title: "ADR 0155: Browser security headers"
 summary: "The page sends a strict Content Security Policy that the build derives from its settings."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---
