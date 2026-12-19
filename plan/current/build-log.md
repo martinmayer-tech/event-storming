@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T20:14:51Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T20:14:52Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: the 0000133 clean-clone suite ran on the same tree that PR #136 merged. It passed 1262 with 0 failed. (2026-12-19T20:14:51Z)
 - Track: light (one hook in one component). (2026-12-19T20:14:51Z)
 - Backlog pickup: pulled in 0000134. Left the entries of later rows. (2026-12-19T20:14:52Z)
+- Self-check: behaviour, the server relays one small heartbeat state for each connection. Acceptance, Vitest cases with forged awareness messages on a real server. Version, patch. (2026-12-19T20:14:52Z)
+- Design confirmed: agent (2026-12-19T20:14:52Z) (2026-12-19T20:14:52Z)
+- Complete: P0 (2026-12-19T20:14:52Z)
