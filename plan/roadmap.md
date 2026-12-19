@@ -143,8 +143,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 129 | 0000132-mcp-chat-trimmed-text | MCP chat trimmed text | `send_chat` posts the trimmed text, so padded input the schema accepts stays under the body cap. | shipped | [#133](https://github.com/martinmayer-tech/event-storming/pull/133) |
 | 130 | 0000133-rest-access-recheck | REST access recheck | A REST write lands only if the caller still has access after the body arrives. | shipped | [#136](https://github.com/martinmayer-tech/event-storming/pull/136) |
 | 131 | 0000134-awareness-message-limits | Awareness message limits | The server relays only the small heartbeat state, at a limited rate per connection. | shipped | [#137](https://github.com/martinmayer-tech/event-storming/pull/137) |
-| 132 | 0000135-signed-in-user-limits | Signed-in user limits | Caps on canvas size, canvases per owner, and REST calls keep one caller from slowing every canvas. | active | - |
-| 133 | 0000136-production-compose-split | Production Compose split | The production Compose path starts no development identity provider and has no default passwords. | planned | - |
+| 132 | 0000135-signed-in-user-limits | Signed-in user limits | Caps on canvas size, canvases per owner, and REST calls keep one caller from slowing every canvas. | shipped | [#138](https://github.com/martinmayer-tech/event-storming/pull/138) |
+| 133 | 0000136-production-compose-split | Production Compose split | The production Compose path starts no development identity provider and has no default passwords. | active | - |
 | 134 | 0000137-coturn-upgrade | coturn upgrade | Voice relays on a supported coturn release with full peer blocks and quotas. | planned | - |
 | 135 | 0000138-nginx-upgrade | nginx upgrade | The web image runs on a supported nginx release. | planned | - |
 | 136 | 0000139-web-security-headers | Web security headers | The web page sends a Content Security Policy and framing, sniffing, and referrer rules. | planned | - |
@@ -502,3 +502,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-19T20:14:51Z: 0000134-awareness-message-limits set to active (first planned row).
 - 2026-12-19T21:10:58Z: 0000134-awareness-message-limits set to shipped (PR 137 squashed into main).
 - 2026-12-19T21:12:28Z: 0000135-signed-in-user-limits set to active (first planned row).
+- 2026-12-19T21:50:01Z: 0000135-signed-in-user-limits set to shipped (PR 138 squashed into main).
+- 2026-12-19T21:50:49Z: 0000136-production-compose-split set to active (first planned row).

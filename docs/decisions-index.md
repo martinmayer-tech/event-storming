@@ -157,6 +157,7 @@
 | [ADR-0149](adr/0149-rest-access-recheck.md) | REST access recheck |
 | [ADR-0150](adr/0150-awareness-message-limits.md) | Awareness message limits |
 | [ADR-0151](adr/0151-limits-for-signed-in-users.md) | Limits for signed-in users |
+| [ADR-0152](adr/0152-production-compose-without-development-services.md) | Production Compose without development services |
 
 ## Status key
 
