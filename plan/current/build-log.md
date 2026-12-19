@@ -35,3 +35,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: the 0000133 clean-clone suite ran on the same tree that PR #136 merged. It passed 1262 with 0 failed. (2026-12-19T20:14:51Z)
+- Track: light (one hook in one component). (2026-12-19T20:14:51Z)
+- Backlog pickup: pulled in 0000134. Left the entries of later rows. (2026-12-19T20:14:52Z)
