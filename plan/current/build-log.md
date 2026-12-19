@@ -78,3 +78,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (content, inline, none, 2026-12-19T21:17:00Z)
 - Tests run: REQ-001: src/board-model/test/canvas-cap.test.ts, src/sync-server/test/user-limits.test.ts, src/canvas-web/test/canvas-full.test.tsx (2026-12-19T21:17:00Z) (2026-12-19T21:17:00Z)
 - RED: U2 (2026-12-19T21:17:00Z)
+- GREEN: U2 (2026-12-19T21:22:24Z)
+- Done: U2 (content, inline, none, 2026-12-19T21:22:25Z)
+- Test change: the history paging test writes 120 stickies at once, so two agents now share them (2026-12-19T21:22:25Z) (2026-12-19T21:22:25Z)

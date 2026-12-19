@@ -152,10 +152,12 @@ describe("req-004-presence-history-api: presence and history routes (U3)", () =>
     const canvasId = fresh("paging");
     await claim(canvasId);
     const { token } = await issue(canvasId, "editor", "Writer");
+    // One caller may write 100 times in 10 s, so two agents share the 120 writes (ADR-0151).
+    const second = await issue(canvasId, "editor", "Second writer");
     const created: string[] = [];
     for (let index = 0; index < 120; index += 1) {
       const response = await call("POST", `/api/v1/canvases/${canvasId}/stickies`, {
-        token,
+        token: index < 60 ? token : second.token,
         body: { text: `note ${index}`, x: index, y: 0 },
       });
       expect(response.status).toBe(201);
