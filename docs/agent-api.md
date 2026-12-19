@@ -461,6 +461,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Tutorial progress body | 262,144 bytes |
 | Event stream client message | 1 MiB |
 | Yjs message | 16 MiB (ADR-0087) |
+| Yjs awareness | The `heartbeat` number only, 20 updates per 10 s (ADR-0150) |
 | Sticky text | 500 characters |
 | Technology note | 500 characters |
 | Concurrent collaborators per canvas | No cap. The tests cover 20, people and agents together. |

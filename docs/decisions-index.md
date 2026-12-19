@@ -155,6 +155,7 @@
 | [ADR-0147](adr/0147-mcp-chat-trimmed-text.md) | MCP chat trimmed text |
 | [ADR-0148](adr/0148-tenth-goal-roadmap-order.md) | Tenth goal roadmap order |
 | [ADR-0149](adr/0149-rest-access-recheck.md) | REST access recheck |
+| [ADR-0150](adr/0150-awareness-message-limits.md) | Awareness message limits |
 
 ## Status key
 

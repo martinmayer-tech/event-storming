@@ -4,7 +4,7 @@
 
 ## System Summary
 
-Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators edit stickies of eight kinds, chat, and talk by voice. A tutorial teaches all three. Agents use a token-based API.
+Event Storming Canvas is a real-time canvas for EventStorming sessions. Collaborators edit stickies, chat, and talk by voice. A tutorial teaches all three. Agents use an API.
 
 ## Components
 
@@ -39,7 +39,7 @@ flowchart LR
 - The sync server relays updates and stores canvases within 2 s of a change (ADR-0011, ADR-0103).
 - Agents call REST, read event streams, or use Yjs (ADR-0021, ADR-0102, ADR-0145, ADR-0149).
 - `agent-mcp` calls REST and renews tokens per MCP host (ADR-0022, ADR-0034, ADR-0141, ADR-0048, ADR-0051, ADR-0074, ADR-0131, ADR-0133).
-- The sync server checks updates against the schema (ADR-0020, ADR-0127, ADR-0129).
+- The sync server checks updates against the schema (ADR-0020, ADR-0127, ADR-0129, ADR-0150).
 - The sync server records changes in `canvas_history` (ADR-0023, ADR-0028, ADR-0081, ADR-0088, ADR-0105).
 - Voice flows between browsers over WebRTC, and the tutorial reads link stats (ADR-0036, ADR-0043).
 
@@ -73,8 +73,8 @@ flowchart LR
 
 - Arrow keys pan the focusable "Canvas view" region, "+" and "-" zoom, and "0" resets (ADR-0025).
 - A **Move** button nudges a sticky by keyboard, and a polite live region reads its position.
-- Each panel takes focus on open and closes on Escape.
-- No two kinds share outline and size, so colour is never the only cue.
+- Panels take focus on open and close on Escape.
+- No two kinds share outline and size.
 - Playwright runs axe-core per page state and keyboard-drives the canvas in each engine (ADR-0138).
 
 ## Performance Suites

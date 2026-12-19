@@ -14,6 +14,7 @@ import {
 } from "./agentTokens";
 import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
+import { createAwarenessFilter } from "./awarenessFilter";
 import { createCanvasApiHandler } from "./canvasApi";
 import { createRateLimiter } from "./rateLimit";
 import {
@@ -309,6 +310,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   // The line names the canvas and the reason only, never a signal body or a point.
   const dropVoice = (canvasId: string, reason: VoiceDropReason) => log({ event: "voice-dropped", canvasId, reason });
 
+  /** Keeps one heartbeat per connection in the awareness of a canvas (ADR-0150). */
+  const filterAwareness = createAwarenessFilter({
+    ...(options.now ? { now: options.now } : {}),
+    onFlood: (canvasId) => log({ event: "awareness-dropped", canvasId, reason: "rate-limited" }),
+  });
+
   function release(entry: TrackedConnection): void {
     clearTimeout(entry.timer);
     tracked.delete(entry);
@@ -557,6 +564,17 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       detachHistory.get(data.documentName)?.();
       detachHistory.delete(data.documentName);
       await updateCheck.afterUnloadDocument(data);
+    },
+    async beforeHandleAwareness({ documentName, document, connection, states, removedClients }) {
+      if (!connection) return;
+      filterAwareness({
+        canvasId: documentName,
+        connection,
+        subject: (connection.context as ConnectionContext).subject,
+        connections: document.connections.keys(),
+        states,
+        removedClients,
+      });
     },
     beforeSync: (data) => updateCheck.beforeSync(data),
     async onStateless({ connection, documentName, payload }) {

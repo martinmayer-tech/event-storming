@@ -46,7 +46,7 @@
 - No client needs an awareness field other than `heartbeat`. Impact if wrong: That field stops reaching peers. The repository holds no reader of one.
 
 ## Risks
-- The hook drops a real heartbeat, and the link reconnects: likelihood low, impact medium. Mitigation: The limit allows 20 updates in 10 s against the 3 to 4 a client sends, and a test checks a reconnect with the same client id
+- The hook drops a real heartbeat, and the link reconnects: likelihood low, impact medium. Mitigation: The limit allows 20 updates in 10 s, and a client sends 3 or 4. A test checks a reconnect with the same client id
 - A Hocuspocus upgrade changes the hook: likelihood low, impact medium. Mitigation: The lockfile pins Hocuspocus, and integration tests cover the hook
 
 ## Dependencies

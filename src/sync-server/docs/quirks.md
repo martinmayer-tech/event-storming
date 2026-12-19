@@ -40,10 +40,11 @@ version: "0.7.0"
 | Q-26 | The event stream answers a JSON `{"type":"ping"}` with `{"type":"pong"}`. `ws` answers protocol ping frames itself. | The stream skips parsing a message over 256 bytes, and ignores every other message | `src/events.ts` |
 | Q-27 | Right after a trim, a full canvas holds 9,901 history entries, not 10,000 | The Postgres store trims on every 100th insert and keeps 9,901, so the table never passes 10,000 between trims (ADR-0028) | `src/history.ts`, `createPostgresHistoryStore` |
 | Q-28 | The insert counter that times the trim lives in memory, so each start trims on the first insert per canvas | A restart loses the counter. Trimming at once keeps the 10,000 bound. Two processes on one canvas can each add 99 rows before a trim. | `src/history.ts`, `createPostgresHistoryStore` |
+| Q-29 | The awareness hook drops a bad update in silence and never throws | A hook that throws closes the connection, and a harmless client with extra fields would reconnect in a loop (ADR-0150) | `src/awarenessFilter.ts` |
 
 ## Effect on change
 
-- A Hocuspocus upgrade can change Q-1, Q-2, Q-7, Q-8, Q-15, and Q-16 to Q-23. Run the integration suite after any upgrade.
+- A Hocuspocus upgrade can change Q-1, Q-2, Q-7, Q-8, Q-15, Q-16 to Q-23, and Q-29. Run the integration suite after any upgrade.
 - A route added to `src/canvasApi.ts` needs an entry in `CANVAS_API_ROUTES`, the OpenAPI file, and `docs/agent-api.md`. The AC-3 test checks all three.
 - Code that embeds `createSyncServer` must stop the server itself.
 - A new migration file needs the next `NNN_` number. The runner sorts file names and applies each one once.
