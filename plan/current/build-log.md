@@ -63,9 +63,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T19:49:58Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T20:05:43Z` |
+| Wall clock | `15` |
+| Wall clock (s) | `945` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -81,3 +81,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-19T19:51:30Z)
 - Done: U2 (content, inline, none, 2026-12-19T19:51:30Z)
 - Baseline: the first run failed 4 tests on Node 26 with a slow PostgreSQL container. A rerun of main on Node 22, as CI uses, passed 1256 with 0 failed (2026-12-19T20:00:39Z) (2026-12-19T20:00:39Z)
+- Tests run: full suite: 1262 passed, 0 failed (2026-12-19T20:05:43Z) (2026-12-19T20:05:43Z)
+- OS gap: local macos, CI ubuntu (2026-12-19T20:05:43Z)
+- Complete: P2 (2026-12-19T20:05:43Z)
