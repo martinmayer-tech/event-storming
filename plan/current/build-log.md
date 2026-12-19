@@ -35,3 +35,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean clone with install, started at 2026-12-19T19:48:30Z, output `/private/tmp/claude-501/s/571120681304/scratchpad/base133.txt`. (2026-12-19T19:49:32Z)
+- Track: light (one check in one module). (2026-12-19T19:49:32Z)
+- Backlog pickup: pulled in 0000133. Left the entries of later rows. (2026-12-19T19:49:32Z)
