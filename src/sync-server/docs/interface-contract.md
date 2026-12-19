@@ -171,6 +171,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 - A read opens a direct connection, reads, and disconnects with `{ unloadImmediately: false }`.
 - The sticky routes match `{stickyId}` in any case. An import before ADR-0077 may have stored an upper-case key. The answer carries the key as stored.
 - A write builds its change on a replica of the live state and checks the diff with `checkUpdate`. It then applies the diff to the live document in one transaction. No await sits between the check and the apply.
+- Each write checks the token, canvas, and role again after its body arrives (ADR-0149). A document write runs that check once its direct connection is open. A refusal gives the same answer as the first check.
 - The transaction origin carries a `RestContext` with the actor, so the event stream names the writer.
 - REST writes share one Yjs client id per server.
 - A sticky body holds at most 8,192 bytes (`MAX_STICKY_BODY_BYTES`, ADR-0029). An import body holds at most 5 MiB.

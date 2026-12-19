@@ -330,7 +330,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 429 | `rate-limited` | The caller sent 10 chat messages on this canvas in the last 10 s |
 | 500 | `server-error` | A store failed and logged its error code. Try again later. |
 
-A refused write leaves the canvas as it stood.
+A refused write leaves the canvas as it stood. A write checks access again after its body arrives (ADR-0149).
 
 ## Event stream
 

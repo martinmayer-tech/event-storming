@@ -429,6 +429,19 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     return role;
   }
 
+  /** Checks the token, the canvas, the role, and the route's own limits. Throws the refusal. */
+  async function requireAccess(
+    request: IncomingMessage,
+    route: CanvasRoute,
+    canvasId: string,
+  ): Promise<{ caller: Caller; role: Role }> {
+    const caller = await authenticate(request, canvasId);
+    const role = await roleOf(caller, canvasId);
+    if (route.write && role === "viewer") throw new ApiError(403, "read-only");
+    if (caller.kind !== "human" && PERSON_ONLY_OPERATIONS.has(route.operation)) throw new ApiError(403, "forbidden");
+    return { caller, role };
+  }
+
   /** Reads the live canvas through a direct connection that keeps the storage debounce. */
   async function read<T>(canvasId: string, context: RestContext, view: (doc: Y.Doc) => T): Promise<T> {
     const connection = await openDirectConnection(canvasId, context);
@@ -448,12 +461,15 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
   async function write<T>(
     canvasId: string,
     context: RestContext,
+    recheck: () => Promise<void>,
     refusal: string,
     change: (replica: Y.Doc) => T,
   ): Promise<T> {
     const connection = await openDirectConnection(canvasId, context);
     const replica = new Y.Doc();
     try {
+      // The last await before the change, so nobody who lost access meanwhile can write (ADR-0149).
+      await recheck();
       const live = connection.document;
       if (!live) throw new Error("direct connection closed");
       // Define the root types before any update applies (quirk Q1).
@@ -482,6 +498,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     canvasId: string,
     stickyId: string | undefined,
     context: RestContext,
+    recheck: () => Promise<void>,
     historyQuery: HistoryQuery | undefined,
     kind: StickyKind | undefined,
     chatQuery: ChatQuery | undefined,
@@ -500,6 +517,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       case "sendChat": {
         if (!options.chatStore) throw new Error("chat store missing");
         const input = await readChatBody(request);
+        await recheck();
         const actor = { kind: context.kind, id: context.actor.id, name: context.name };
         const result = options.chatStore.add(canvasId, actor, input);
         if (!result.ok) {
@@ -523,6 +541,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
           throw new ApiError(429, "rate-limited");
         }
         const record = await readProgressBody(request);
+        await recheck();
         // The subject comes from the verified token. No path or body names one.
         await options.tutorialProgressStore.put(canvasId, context.subject, record);
         return { status: 204 };
@@ -540,7 +559,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       case "setPhase": {
         const phase = await readPhaseBody(request);
         // setPhase writes nothing when the phase matches, so the diff is then empty and passes.
-        await write(canvasId, context, "invalid-body", (doc) => setPhase(doc, phase));
+        await write(canvasId, context, recheck, "invalid-body", (doc) => setPhase(doc, phase));
         return { status: 200, body: { phase } };
       }
       case "getSticky": {
@@ -551,12 +570,12 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       case "addSticky": {
         const input = parseSticky(parseStickyInput, await readStickyBody(request));
         // addSticky writes the whole sticky map at once and sets the id and createdAt.
-        const sticky = await write(canvasId, context, "invalid-sticky", (doc) => addSticky(doc, input));
+        const sticky = await write(canvasId, context, recheck, "invalid-sticky", (doc) => addSticky(doc, input));
         return { status: 201, body: sticky };
       }
       case "updateSticky": {
         const patch = parseSticky(parseStickyPatch, await readStickyBody(request));
-        const sticky = await write(canvasId, context, "invalid-sticky", (doc) => {
+        const sticky = await write(canvasId, context, recheck, "invalid-sticky", (doc) => {
           const key = findSticky(doc, id)?.id;
           if (key === undefined || !updateSticky(doc, key, patch)) throw new ApiError(404, "sticky-not-found");
           return findSticky(doc, id);
@@ -564,7 +583,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         return { status: 200, body: sticky };
       }
       case "deleteSticky":
-        await write(canvasId, context, "invalid-sticky", (doc) => {
+        await write(canvasId, context, recheck, "invalid-sticky", (doc) => {
           const key = findSticky(doc, id)?.id;
           if (key === undefined || !deleteSticky(doc, key)) throw new ApiError(404, "sticky-not-found");
         });
@@ -582,7 +601,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
           if (error instanceof CanvasJsonError) throw new ApiError(400, "invalid-canvas-file");
           throw error;
         }
-        const { added, skipped } = await write(canvasId, context, "invalid-canvas-file", (doc) =>
+        const { added, skipped } = await write(canvasId, context, recheck, "invalid-canvas-file", (doc) =>
           importCanvas(doc, file),
         );
         return { status: 200, body: { imported: added, skipped } };
@@ -639,11 +658,13 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       const kind = route.operation === "listStickies" ? parseKindQuery(request.url ?? "") : undefined;
       const chatQuery = route.operation === "listChat" ? parseChatQuery(request.url ?? "") : undefined;
 
-      const caller = await authenticate(request, canvasId);
-      const role = await roleOf(caller, canvasId);
+      const checkedId = canvasId;
       // Every 403 check runs before presence, so a refused call marks no presence (ADR-0134).
-      if (route.write && role === "viewer") throw new ApiError(403, "read-only");
-      if (caller.kind !== "human" && PERSON_ONLY_OPERATIONS.has(route.operation)) throw new ApiError(403, "forbidden");
+      const { caller, role } = await requireAccess(request, route, checkedId);
+      // Access can change while the body arrives, so each write checks again (ADR-0149).
+      const recheck = async (): Promise<void> => {
+        await requireAccess(request, route, checkedId);
+      };
       options.onCall?.(canvasId, caller);
       const context: RestContext = {
         source: "rest",
@@ -655,7 +676,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       };
       send(
         response,
-        await run(request, route.operation, canvasId, stickyId, context, historyQuery, kind, chatQuery),
+        await run(request, route.operation, canvasId, stickyId, context, recheck, historyQuery, kind, chatQuery),
         cors,
       );
     } catch (error) {
