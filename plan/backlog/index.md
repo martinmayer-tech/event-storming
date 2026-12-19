@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "4 backlog entries across 3 themes."
+summary: "3 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -18,9 +18,3 @@ summary: "4 backlog entries across 3 themes."
 |----|-------|----------|--------|-------|
 | 0000140 | MCP token endpoint check | low | open | 2026-12-19 |
 | 0000141 | Event stream token outside the URL | low | open | 2026-12-19 |
-
-## dependencies
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000138 | Supported nginx release | low | open | 2026-12-19 |

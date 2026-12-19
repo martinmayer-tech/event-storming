@@ -16,7 +16,7 @@ ARG VITE_OIDC_CLIENT_ID=""
 ENV VITE_OIDC_CLIENT_ID=${VITE_OIDC_CLIENT_ID}
 RUN pnpm --filter @event-storming/canvas-web build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.30.9-alpine
 COPY src/canvas-web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/src/canvas-web/dist /usr/share/nginx/html
 EXPOSE 5173

@@ -22,7 +22,7 @@ version: "0.7.0"
 | `@event-storming/sync-server` | workspace dev dependency | `test/sync-link.test.ts` starts a real sync server with `createSyncServer` and signs tokens with `createTestKeys`. No runtime code imports it. |
 | `react`, `react-dom` | npm runtime | Page and controls |
 | `pixi.js` | npm runtime | WebGL scene for the stickies |
-| `nginx` | container image | Serves the built page on port 5173 |
+| `nginx` | container image, 1.30.9, pinned exactly | Serves the built page on port 5173 (ADR-0154). Raise the number for each security fix. |
 
 ## Downstream
 

@@ -159,6 +159,7 @@
 | [ADR-0151](adr/0151-limits-for-signed-in-users.md) | Limits for signed-in users |
 | [ADR-0152](adr/0152-production-compose-without-development-services.md) | Production Compose without development services |
 | [ADR-0153](adr/0153-coturn-release-and-relay-limits.md) | coturn release and relay limits |
+| [ADR-0154](adr/0154-pin-the-nginx-release.md) | Pin the nginx release |
 
 ## Status key
 
