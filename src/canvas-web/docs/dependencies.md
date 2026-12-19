@@ -21,13 +21,13 @@ version: "0.7.0"
 | `y-indexeddb` | npm runtime, 9.0.12, pinned exactly | The local canvas copy in IndexedDB. Only `src/localStore.ts` imports it (ADR-0017). |
 | `@event-storming/sync-server` | workspace dev dependency | `test/sync-link.test.ts` starts a real sync server with `createSyncServer` and signs tokens with `createTestKeys`. No runtime code imports it. |
 | `react`, `react-dom` | npm runtime | Page and controls |
-| `pixi.js` | npm runtime | WebGL scene for the stickies |
+| `pixi.js` | npm runtime | WebGL scene for the stickies. `pixi.js/unsafe-eval` replaces the code that PixiJS builds from strings (ADR-0155). |
 | `nginx` | container image, 1.30.9, pinned exactly | Serves the built page on port 5173 (ADR-0154). Raise the number for each security fix. |
 
 ## Downstream
 
 | Consumer | Kind | Use |
 |----------|------|-----|
-| `src/e2e` | process | Playwright starts the Vite dev server and drives two browsers |
+| `src/e2e` | process | Playwright serves the built page and drives three browser engines |
 
 No component depends on Canvas Web. See `docs/dependency-graph.md` for the full graph.

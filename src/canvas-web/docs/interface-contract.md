@@ -19,7 +19,16 @@ version: "0.24.32"
 
 Every route needs a signed-in user. A visitor with no session, or with an expired access token, goes to the Keycloak sign-in page first.
 
-nginx sends every path to `index.html`.
+nginx sends every path to `index.html`. Every response carries these headers (ADR-0155):
+
+| Header | Value |
+|--------|-------|
+| `Content-Security-Policy` | Scripts and styles from the page origin only. Connections to the page, the sync server, and the identity provider only. No framing. |
+| `Referrer-Policy` | `no-referrer` |
+| `X-Content-Type-Options` | `nosniff` |
+| `X-Frame-Options` | `DENY` |
+
+`securityHeaders.ts` builds them from the settings below. The image build and `vite preview` use it. The Vite dev server sends none.
 
 ## Sign-in
 
@@ -46,6 +55,7 @@ nginx sends every path to `index.html`.
 | `VITE_SYNC_URL` | Build time | `ws://{page hostname}:1234` when empty |
 | `VITE_OIDC_AUTHORITY` | Build time | `http://localhost:8080/realms/eventstorming` when empty |
 | `VITE_OIDC_CLIENT_ID` | Build time | `canvas-web` when empty |
+| `VITE_CONNECT_ORIGINS` | Build time | Empty. More origins that the policy allows, separated by commas. |
 | `VITE_API_URL` | Build time | The HTTP origin of `VITE_SYNC_URL` when empty, such as `http://localhost:1234` |
 | `perf` query parameter | Each page load | Off. The value `1` turns on frame timing. |
 

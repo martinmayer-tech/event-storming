@@ -13,7 +13,7 @@ version: "0.7.0"
 | Dependency | Kind | Use |
 |------------|------|-----|
 | `sync-server` | process | Playwright starts it on port 1234 for the tests and on port 1240 for the performance suites. `agents.spec.ts` calls its sticky and agent token routes as a Node agent. |
-| `canvas-web` | process | Playwright starts the Vite dev server on port 5173 for the tests, and `vite preview` of the production build on port 5180 for the suites |
+| `canvas-web` | process | Playwright serves the production build with `vite preview`, on port 5173 for the tests and on port 5180 for the suites |
 | `board-model` | workspace import | `addSticky` and `STICKY_KINDS` in the seed script. `addSticky`, `listStickies`, and `stickiesOf` in the latency tests. |
 | `@hocuspocus/provider` | npm runtime | The seed script and both latency suites open providers |
 | `yjs` | npm runtime | The seed script writes one Yjs transaction |

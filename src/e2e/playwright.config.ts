@@ -42,8 +42,9 @@ export default defineConfig({
       timeout: 60000,
     },
     {
+      // The built page with the headers that the image sends, so every spec runs under the policy (ADR-0155).
       command:
-        "pnpm --filter @event-storming/canvas-web exec vite --port 5173 --strictPort --host 127.0.0.1",
+        "pnpm --filter @event-storming/canvas-web exec vite build && pnpm --filter @event-storming/canvas-web exec vite preview --port 5173 --strictPort --host 127.0.0.1",
       cwd: repoRoot,
       env: {
         VITE_SYNC_URL: "ws://127.0.0.1:1234",
