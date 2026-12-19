@@ -2,7 +2,7 @@
 
 **Feature:** Awareness message limits
 **Version:** 0.24.86
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#137](https://github.com/martinmayer-tech/event-storming/pull/137). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
