@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-19T22:54:34Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-19T22:54:36Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `2` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: the 0000138 clean-clone suite passed 1302 with 1 inherited macOS failure. CI passed on the merged tree. (2026-12-19T22:54:35Z)
 - Track: light (one header module that the image and the browser tests share). (2026-12-19T22:54:35Z)
 - Backlog pickup: pulled in 0000139. Left the entries of later rows. (2026-12-19T22:54:35Z)
+- Self-check: behaviour, the browser runs only the scripts of the page and talks only to the configured servers. Acceptance, Vitest cases on the header module, a Playwright spec, and the whole browser suite under the policy. Version, patch. (2026-12-19T22:54:36Z)
+- Design confirmed: agent (2026-12-19T22:54:36Z) (2026-12-19T22:54:36Z)
+- Complete: P0 (2026-12-19T22:54:36Z)
