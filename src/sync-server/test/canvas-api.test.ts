@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { CANVAS_API_ROUTES, createCanvasApiHandler, type RestContext } from "../src/canvasApi";
 import { MAX_BODY_BYTES, MAX_STICKY_BODY_BYTES } from "../src/api";
 import { createMemoryAccessStore, createSyncServer } from "../src/index";
+import { createCallLimiter } from "../src/rateLimit";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
 
@@ -814,6 +815,7 @@ describe("req-002-rest-canvas-actions: the write origin carries the actor (U5)",
     const contexts: RestContext[] = [];
     const checked: Uint8Array[] = [];
     const handler = createCanvasApiHandler({
+      callLimiter: createCallLimiter(),
       accessStore,
       resolveCaller: async () => ({
         kind: "agent",

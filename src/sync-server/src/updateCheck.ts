@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { CANVAS_ROOT, STICKIES_ROOT, checkChangedStickies } from "@event-storming/board-model";
+import { CANVAS_ROOT, STICKIES_ROOT, checkChangedStickies, exceedsCanvasCap, stickiesOf } from "@event-storming/board-model";
 import type { Logger } from "./index";
 
 /**
@@ -149,12 +149,19 @@ class Shadow {
         if (changes.listContent) rule = "stickies holds list content";
         else if (changes.canvasListContent) rule = "canvas holds list content";
         else rule = checkChangedStickies(this.doc, changes.keys, changes.roots);
+        // A change inside one sticky leaves the count alone, so only a change of the map counts.
+        if (rule === null && tr.changed.has(this.stickies) && this.growsPastCap()) rule = "canvas is full";
       });
     } catch {
       rule = "malformed update";
     }
     if (rule !== null) this.rebuild();
     return rule;
+  }
+
+  /** Holds when the shadow is over the cap and larger than the live document (ADR-0151). */
+  private growsPastCap(): boolean {
+    return exceedsCanvasCap(this.doc, 0) && stickiesOf(this.doc).size > stickiesOf(this.live).size;
   }
 
   detach(): void {

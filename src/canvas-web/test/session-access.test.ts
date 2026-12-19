@@ -11,6 +11,7 @@ describe("req-005 and req-003 canvas access from the sync server", () => {
   });
 
   it("names a known refusal reason", () => {
+    expect(accessFromFailure("canvas-limit")).toEqual({ state: "denied", reason: "canvas-limit" });
     expect(accessFromFailure("forbidden")).toEqual({ state: "denied", reason: "forbidden" });
     expect(accessFromFailure("invalid-token")).toEqual({ state: "denied", reason: "invalid-token" });
     expect(accessFromFailure("origin")).toEqual({ state: "denied", reason: "origin" });

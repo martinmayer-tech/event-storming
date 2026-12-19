@@ -1,9 +1,11 @@
 import {
   DEFAULT_STICKY_KIND,
+  MAX_CANVAS_STICKIES,
   MAX_COORDINATE,
   MAX_STICKY_TEXT_LENGTH,
   PHASE_KINDS,
   addSticky,
+  exceedsCanvasCap,
   listStickies,
   setPhase,
   updateSticky,
@@ -71,6 +73,8 @@ type CanvasPageProps = {
 };
 
 const DENIAL_MESSAGES: Record<DenialReason, string> = {
+  "canvas-limit":
+    "You own the most canvases that one person may have. Open one of your canvases instead.",
   forbidden:
     "You do not have access to this canvas. Ask its owner to share it with you.",
   "invalid-token":
@@ -243,8 +247,12 @@ export function CanvasPage({
     return session.onPresence?.(setPresence);
   }, [session]);
 
+  // The server refuses a sticky past the cap and ends the sync, so the page never adds one (ADR-0151).
+  const full = exceedsCanvasCap(session.doc);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (full) return;
     addSticky(session.doc, { text, kind: paletteKind, ...nextPosition(stickies.length) });
     setText("");
   }
@@ -270,6 +278,7 @@ export function CanvasPage({
 
   /** Restores the latest delete of this page, names it, and focuses it (ADR-0056). */
   function handleUndo(): void {
+    if (full) return;
     const id = deletes.undo();
     const sticky = id === null ? undefined : listStickies(session.doc).find((known) => known.id === id);
     if (!sticky) return;
@@ -441,6 +450,11 @@ export function CanvasPage({
           />
           <button type="submit">Add sticky</button>
         </form>
+      )}
+      {!readOnly && full && (
+        <p role="status" className="canvas-full-message">
+          This canvas is full. It holds {MAX_CANVAS_STICKIES.toLocaleString("en-GB")} stickies. Delete one to add another.
+        </p>
       )}
       <KindLegend kinds={phaseKinds} />
       <ZoomControls

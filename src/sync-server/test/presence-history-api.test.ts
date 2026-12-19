@@ -152,10 +152,12 @@ describe("req-004-presence-history-api: presence and history routes (U3)", () =>
     const canvasId = fresh("paging");
     await claim(canvasId);
     const { token } = await issue(canvasId, "editor", "Writer");
+    // One caller may write 100 times in 10 s, so two agents share the 120 writes (ADR-0151).
+    const second = await issue(canvasId, "editor", "Second writer");
     const created: string[] = [];
     for (let index = 0; index < 120; index += 1) {
       const response = await call("POST", `/api/v1/canvases/${canvasId}/stickies`, {
-        token,
+        token: index < 60 ? token : second.token,
         body: { text: `note ${index}`, x: index, y: 0 },
       });
       expect(response.status).toBe(201);
@@ -186,7 +188,11 @@ describe("req-004-presence-history-api: presence and history routes (U3)", () =>
     const ids = entries.map((entry) => BigInt(entry.id));
     expect(ids.every((value, index) => index === 0 || value < (ids[index - 1] ?? 0n))).toBe(true);
     expect(entries.map((entry) => entry.stickyId)).toEqual([...created].reverse());
-    expect(entries.every((entry) => entry.action === "add" && entry.actor.name === "Writer")).toBe(true);
+    expect(entries.every((entry) => entry.action === "add")).toBe(true);
+    expect(entries.map((entry) => entry.actor.name)).toEqual([
+      ...Array<string>(60).fill("Second writer"),
+      ...Array<string>(60).fill("Writer"),
+    ]);
 
     const defaulted = (await (await call("GET", historyPath(canvasId), { token })).json()) as HistoryBody;
     expect(defaulted.entries).toHaveLength(50);

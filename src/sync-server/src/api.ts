@@ -9,6 +9,7 @@ import {
 } from "./agentTokens";
 import { InvalidTokenError, type TokenVerifier, type VerifiedToken } from "./auth";
 import type { CloseCause, Logger, RequestHandler } from "./index";
+import type { CallLimiter } from "./rateLimit";
 
 /** The sharing API reads at most this many body bytes (ADR-0015). */
 export const MAX_BODY_BYTES = 4096;
@@ -114,6 +115,8 @@ export function createCallerResolver(options: CallerResolverOptions): CallerReso
 }
 
 export interface ApiHandlerOptions {
+  /** Limits the REST calls of each caller (ADR-0151). */
+  callLimiter: CallLimiter;
   accessStore: AccessStore;
   agentTokens: AgentTokenStore;
   resolveCaller: CallerResolver;
@@ -393,6 +396,9 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
     route: Route,
   ): Promise<{ status: number; body?: unknown }> {
     const caller = await authenticate(request, route.canvasId);
+    if (!options.callLimiter.take(caller.subject, request.method !== "GET")) {
+      throw new ApiError(429, "rate-limited");
+    }
     if (route.kind === "agent-tokens" || route.kind === "agent-token") {
       return handleAgentTokens(request, route, caller);
     }

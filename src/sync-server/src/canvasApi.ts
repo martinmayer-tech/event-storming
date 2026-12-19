@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import * as Y from "yjs";
 import {
   CANVAS_ROOT,
+  CanvasFullError,
   CanvasJsonError,
   STICKIES_ROOT,
   StickyInputError,
@@ -38,7 +39,7 @@ import {
 import { InvalidTokenError } from "./auth";
 import type { ChatInput, ChatMessage, ChatStore } from "./chat";
 import { iceServersFor, type TurnConfig } from "./iceServers";
-import type { RateLimiter } from "./rateLimit";
+import type { CallLimiter, RateLimiter } from "./rateLimit";
 import {
   MAX_PROGRESS_BODY_BYTES,
   isProgressRecord,
@@ -157,6 +158,8 @@ export type OpenDirectConnection = (
 ) => Promise<CanvasConnection>;
 
 export interface CanvasApiHandlerOptions {
+  /** Limits the REST calls of each caller (ADR-0151). */
+  callLimiter: CallLimiter;
   accessStore: AccessStore;
   resolveCaller: CallerResolver;
   allowedOrigins: readonly string[];
@@ -429,13 +432,18 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     return role;
   }
 
-  /** Checks the token, the canvas, the role, and the route's own limits. Throws the refusal. */
+  /**
+   * Checks the token, the canvas, and the role. Throws the refusal. A `counted` check also counts
+   * the call. The limit runs before any store read of the canvas.
+   */
   async function requireAccess(
     request: IncomingMessage,
     route: CanvasRoute,
     canvasId: string,
+    counted: boolean,
   ): Promise<{ caller: Caller; role: Role }> {
     const caller = await authenticate(request, canvasId);
+    if (counted && !options.callLimiter.take(caller.subject, route.write)) throw new ApiError(429, "rate-limited");
     const role = await roleOf(caller, canvasId);
     if (route.write && role === "viewer") throw new ApiError(403, "read-only");
     if (caller.kind !== "human" && PERSON_ONLY_OPERATIONS.has(route.operation)) throw new ApiError(403, "forbidden");
@@ -486,6 +494,9 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       // The nested applyUpdate joins the direct connection's transaction, whose origin holds the context.
       await connection.transact((doc) => Y.applyUpdate(doc, diff));
       return result;
+    } catch (error) {
+      if (error instanceof CanvasFullError) throw new ApiError(409, "canvas-full");
+      throw error;
     } finally {
       replica.destroy();
       await connection.disconnect({ unloadImmediately: false });
@@ -660,10 +671,10 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
 
       const checkedId = canvasId;
       // Every 403 check runs before presence, so a refused call marks no presence (ADR-0134).
-      const { caller, role } = await requireAccess(request, route, checkedId);
+      const { caller, role } = await requireAccess(request, route, checkedId, true);
       // Access can change while the body arrives, so each write checks again (ADR-0149).
       const recheck = async (): Promise<void> => {
-        await requireAccess(request, route, checkedId);
+        await requireAccess(request, route, checkedId, false);
       };
       options.onCall?.(canvasId, caller);
       const context: RestContext = {

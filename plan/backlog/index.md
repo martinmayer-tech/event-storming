@@ -1,16 +1,10 @@
 ---
 title: "Backlog index"
-summary: "7 backlog entries across 5 themes."
+summary: "6 backlog entries across 4 themes."
 ---
 # Backlog index
 
 `node ravintio-north-star/scripts/backlog-index.mjs` writes this file, and CI checks it.
-
-## abuse-limits
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000135 | Size and rate limits for signed-in users | medium | open | 2026-12-19 |
 
 ## browser-hardening
 

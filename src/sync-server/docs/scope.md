@@ -34,4 +34,4 @@ version: "0.7.0"
 
 ## Deferred
 
-- Rate limits per agent token. Each WebSocket message already has a size cap.
+- A rate limit on Yjs document updates. Each message and each canvas already has a size cap.

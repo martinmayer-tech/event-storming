@@ -156,6 +156,7 @@
 | [ADR-0148](adr/0148-tenth-goal-roadmap-order.md) | Tenth goal roadmap order |
 | [ADR-0149](adr/0149-rest-access-recheck.md) | REST access recheck |
 | [ADR-0150](adr/0150-awareness-message-limits.md) | Awareness message limits |
+| [ADR-0151](adr/0151-limits-for-signed-in-users.md) | Limits for signed-in users |
 
 ## Status key
 

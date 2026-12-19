@@ -27,8 +27,11 @@ export const RENEWAL_RETRY_FIRST_MS = 1000;
 /** The longest wait between renewal tries. */
 export const RENEWAL_RETRY_MAX_MS = 30_000;
 
-/** `invalid-update` means the server refused an update from this page (ADR-0020). */
-export type DenialReason = "forbidden" | "invalid-token" | "invalid-update" | "origin" | "unknown";
+/**
+ * `invalid-update` means the server refused an update from this page (ADR-0020). `canvas-limit` means
+ * this person owns the most canvases allowed, so they cannot claim this one (ADR-0151).
+ */
+export type DenialReason = "canvas-limit" | "forbidden" | "invalid-token" | "invalid-update" | "origin" | "unknown";
 
 /** The document close reason of an update the server refused (REQ-004). */
 export const INVALID_UPDATE_REASON = "invalid-update";
@@ -39,7 +42,7 @@ export type CanvasAccess =
   | { state: "granted"; readOnly: boolean }
   | { state: "denied"; reason: DenialReason };
 
-const KNOWN_REASONS: readonly DenialReason[] = ["forbidden", "invalid-token", "origin"];
+const KNOWN_REASONS: readonly DenialReason[] = ["canvas-limit", "forbidden", "invalid-token", "origin"];
 
 export function accessFromScope(scope: string): CanvasAccess {
   return { state: "granted", readOnly: scope === "readonly" };

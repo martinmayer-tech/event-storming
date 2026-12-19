@@ -69,6 +69,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Palette | `select`, label "Sticky kind" | The kind names of the current phase, in legend order. It starts on "Domain event". When the phase drops the chosen kind, it offers the first kind of the phase. |
 | Text box | label "Sticky text" | Up to 500 characters (`maxLength`) |
 | Button | "Add sticky" | Adds a sticky of the selected kind with the text box value, then clears the box |
+| Full canvas message | role `status` | Shows to an editor while the canvas holds 20,000 stickies. "Add sticky" and "Undo delete" then do nothing (ADR-0151). |
 | Legend | role `list`, label "Legend" | One item per kind of the current phase, in legend order: a hidden SVG swatch of its fill and outline, then its name. The swatch holds no text. |
 | Zoom group | role `group`, label "Zoom" | The three buttons below, then the zoom readout |
 | Zoom out | button "Zoom out" | Zooms by 1/1.25 about the centre of the scene. Disabled at 10% and until PixiJS starts. |
@@ -112,11 +113,12 @@ The open edit form hides "Delete". The form closes when another client or an age
 |--------|----------------|
 | `forbidden` | "You do not have access to this canvas. Ask its owner to share it with you." |
 | `invalid-token` | "Your sign-in has expired. Reload the page to sign in again." |
+| `canvas-limit` | "You own the most canvases that one person may have. Open one of your canvases instead." |
 | `invalid-update` | "The server refused a change from this page. Reload the page to continue." |
 | `origin` | "The sync server does not accept this web address." |
 | Any other reason (`unknown`) | "The sync server refused the connection." |
 
-The page maps any authentication refusal other than `forbidden`, `invalid-token`, and `origin` to `unknown`, so server text never reaches the page. After `forbidden`, `invalid-update`, `origin`, or `unknown`, the provider disconnects and stays off until a reload. A `forbidden` refusal also deletes the local copy of that canvas.
+The page maps any authentication refusal other than `canvas-limit`, `forbidden`, `invalid-token`, and `origin` to `unknown`, so server text never reaches the page. After `forbidden`, `invalid-update`, `origin`, or `unknown`, the provider disconnects and stays off until a reload. A `forbidden` refusal also deletes the local copy of that canvas.
 
 `invalid-update` comes from a document close, not an authentication refusal. The sync server sends it when its update check refuses an update from this page (ADR-0020). The close always arrives with code 1000, so `ProviderConfig.onClose` reads only its reason. The session treats it as final: it stops the heartbeat, disconnects the provider, sends no further sync message, and shows the reload prompt. The local copy stays.
 
@@ -397,7 +399,7 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `openCanvas(canvasId, url, getToken, store, options?)` | `src/session.ts` | Loads the local copy from `store` into a new document, then calls `connectCanvas`. Resolves the `CanvasSession`. |
 | `createLinkProvider(config)` | `src/session.ts` | Builds the socket with `maxDelay` and `messageReconnectTimeout`, attaches a `HocuspocusProvider` to it, and returns a `LinkProvider` with `provider`, `socket`, `connect`, `disconnect`, `authenticate`, `setAwarenessField`, and `destroy` |
 | `MAX_RECONNECT_DELAY_MS`, `DEAD_LINK_TIMEOUT_MS`, `HEARTBEAT_INTERVAL_MS` | `src/session.ts` | 5,000, 10,000, and 4,000 ms |
-| `INVALID_UPDATE_REASON`, `DenialReason` | `src/session.ts` | `"invalid-update"`, and the denial reasons `forbidden`, `invalid-token`, `invalid-update`, `origin`, and `unknown` |
+| `INVALID_UPDATE_REASON`, `DenialReason` | `src/session.ts` | `"invalid-update"`, and the denial reasons `canvas-limit`, `forbidden`, `invalid-token`, `invalid-update`, `origin`, and `unknown` |
 | `parseStatelessMessage(payload)`, `StatelessMessage`, `PresenceActor` | `src/session.ts` | Reads a `presence` or `history` push, or returns null. `PresenceActor` holds `kind`, `id`, `name`, and `lastSeenAt`. |
 | `ProviderConfig.onStateless` | `src/session.ts` | Optional. The provider calls it with `{ payload }` for each stateless message. |
 | `ProviderConfig.onClose` | `src/session.ts` | Optional. The provider calls it on each socket or document close with `{ event: { code, reason } }`. The session reads `invalid-update` from it. |
