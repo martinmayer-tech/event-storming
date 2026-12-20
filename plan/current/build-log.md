@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T03:20:31Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T03:20:32Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: the tenth goal left 1,322 passes and 1 inherited macOS failure, which this row fixes. CI passed on the merged tree. (2026-12-20T03:20:31Z)
 - Track: light (one module and its two callers). (2026-12-20T03:20:31Z)
 - Backlog pickup: pulled in 0000142. Left the entries of later rows. (2026-12-20T03:20:32Z)
+- Self-check: behaviour, a client always reads the answer to an oversized upload. Acceptance, Vitest cases that upload whole bodies to a running server. Version, patch. (2026-12-20T03:20:32Z)
+- Design confirmed: agent (2026-12-20T03:20:32Z) (2026-12-20T03:20:32Z)
+- Complete: P0 (2026-12-20T03:20:32Z)
