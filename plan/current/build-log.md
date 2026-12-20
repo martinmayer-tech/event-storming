@@ -73,3 +73,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1 (2026-12-20T10:24:32Z)
+- GREEN: U1 (2026-12-20T10:25:26Z)
+- Done: U1 (content, inline, none, 2026-12-20T10:25:26Z)
+- Tests run: The new tests of the server files failed first on a domain with a second line, and passed after the fix. The rehearsal of the files passed twice on the Mac (2026-12-20T10:25:26Z) (2026-12-20T10:25:26Z)
+- RED: U2 (2026-12-20T10:25:27Z)
+- GREEN: U2 (2026-12-20T10:25:28Z)
+- Done: U2 (content, inline, none, 2026-12-20T10:25:28Z)
