@@ -24,7 +24,7 @@ As a person who runs the app, I want a safe OVHcloud server from code, so that I
   - Given the Terraform files
   - When a person plans them
   - Then they order a 4 GB server in the UK by the month
-- [ ] AC-2: the server is closed
+- [ ] AC-2: the server takes keys only
   - Given a new Ubuntu server with an SSH key
   - When a person runs `prepare.sh`
   - Then passwords fail, the key works, and the firewall opens SSH only

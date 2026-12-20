@@ -12,17 +12,17 @@ These files put the whole app on one server that people can reach from anywhere 
 
 You need:
 
-- A Linux server with a public IPv4 address, 2 CPUs, and at least 4 GB of memory. AWS Lightsail and Azure both offer one in London.
+- A Linux server with a public IPv4 address, 2 CPUs, and at least 4 GB of memory. [OVHcloud](../ovh/README.md) and [AWS](../aws/README.md) both offer one in the UK.
 - A domain that you control.
 - [Docker Engine](https://docs.docker.com/engine/install/) with Compose 2.24 or later, and Git, on the server.
 
 ## Set up the server
 
-On AWS, [the Terraform files](../aws/README.md) do steps 1 to 3 and install Docker.
+Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md), and come back at the step that it names. On any other Ubuntu server, run `sudo deploy/server/prepare.sh` after step 4. It installs Docker, refuses SSH passwords, and closes the other ports.
 
 1. Give the server a static IP address, so a restart keeps it.
 2. Add four DNS `A` records that point at that address: `canvas`, `sync`, `id`, and `turn`. Add no `AAAA` records.
-3. Open these ports in the firewall of your cloud provider. Docker bypasses `ufw`, so a rule there does not protect a port.
+3. If your provider has a firewall of its own, open these ports there. Docker opens the ports of the app past `ufw`.
 
    | Port | Protocol | Use |
    |------|----------|-----|

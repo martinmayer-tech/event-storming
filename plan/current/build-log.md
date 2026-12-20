@@ -57,3 +57,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2026-12-20T13:33:17Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T13:33:17Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-20T13:33:18Z)
+- GREEN: U1 (2026-12-20T13:34:02Z)
+- Done: U1 (content, inline, none, 2026-12-20T13:34:02Z)
+- Tests run: 5 Terraform tests and 5 script tests passed. The script closed a real SSH server in an Ubuntu 24.04 container (2026-12-20T13:34:02Z) (2026-12-20T13:34:02Z)

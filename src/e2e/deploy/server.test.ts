@@ -1,6 +1,7 @@
-// 0000148 and 0000149 REQ-001: the files that run the app on one Linux server, and the AWS firewall (ADR-0165, ADR-0166).
+// 0000148, 0000149, and 0000151 REQ-001: the files that run the app on one Linux server, the AWS firewall, and the script
+// that closes a new server (ADR-0165, ADR-0166, ADR-0168).
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -56,6 +57,42 @@ describe("req-001-server-deployment settings (0000148)", () => {
     expect(realm.users).toBeUndefined();
     expect(realm.clients.map((client: { clientId: string }) => client.clientId)).toEqual(["canvas-web"]);
     expect(realm).toMatchObject({ registrationAllowed: false, bruteForceProtected: true, sslRequired: "external" });
+  });
+});
+
+describe("req-001-ovhcloud-server prepare.sh (0000151)", () => {
+  // Stand-ins make the test look like root and record each command that would change the server.
+  const bin = path.join(dir, "bin");
+  const home = path.join(dir, "home");
+  const changes = path.join(dir, "changes");
+  beforeAll(() => {
+    mkdirSync(bin);
+    mkdirSync(path.join(home, ".ssh"), { recursive: true });
+    const tool = (name: string, body: string) => writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+    tool("id", "echo 0");
+    tool("getent", `echo "ubuntu:x:1000:1000::${home}:/bin/bash"`);
+    tool("apt-get", `echo "$*" >>"${changes}"; exit 1`);
+    writeFileSync(changes, "");
+  });
+  const prepare = (person: string, ...args: string[]) =>
+    spawnSync(path.join(server, "prepare.sh"), args, { encoding: "utf8", env: { PATH: `${bin}:${PATH}`, SUDO_USER: person } });
+
+  it.each([
+    ["a person with no SSH key", "ubuntu", [], "ssh-copy-id ubuntu@"],
+    ["root", "root", [], "Root loses its SSH access"],
+    ["SSH from everywhere as a range", "ubuntu", ["0.0.0.0/0"], "/24 or smaller"],
+    ["a range with a command", "ubuntu", ["198.51.100.7/32;id"], "Not an IPv4 range"],
+  ])("AC-3: it refuses %s and changes nothing", (_name, person, args, message) => {
+    const { status, stderr } = prepare(person, ...args);
+    expect(status).toBe(2);
+    expect(stderr).toContain(message);
+    expect(readFileSync(changes, "utf8")).toBe("");
+  });
+
+  it("AC-3: it goes on once the person has a key", () => {
+    writeFileSync(path.join(home, ".ssh/authorized_keys"), "ssh-ed25519 AAAATestKeyOnly test\n");
+    expect(prepare("ubuntu", "198.51.100.7/32").stderr).toBe("");
+    expect(readFileSync(changes, "utf8")).toBe("update\n");
   });
 });
 

@@ -134,10 +134,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # Mocks stand in for AWS and Azure, so this job needs no account and creates nothing (ADR-0166, ADR-0167).
+      # Mocks stand in for each provider, so this job needs no account and creates nothing (ADR-0166 to ADR-0168).
       - run: >-
           docker run --rm -v "$PWD/deploy:/work" -w /work --entrypoint sh hashicorp/terraform:1.17.3 -ec
-          'for folder in aws azure-backup; do cd /work/$folder; terraform init -backend=false -lockfile=readonly; terraform fmt -check -recursive; terraform validate; terraform test; done'
+          'for folder in aws azure-backup ovh; do cd /work/$folder; terraform init -backend=false -lockfile=readonly; terraform fmt -check -recursive; terraform validate; terraform test; done'
 
   rehearsal:
     name: Production rehearsal
