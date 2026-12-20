@@ -13,7 +13,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 | `board-model` | component-pack | Defines canvas schema, schema check (ADR-0107), sticky kinds, phases, operations (ADR-0080, ADR-0160), and canvas JSON (ADR-0077, ADR-0082, ADR-0104, ADR-0112) | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves APIs (ADR-0029, ADR-0064, ADR-0084, ADR-0086, ADR-0115, ADR-0121, ADR-0128, ADR-0134) | active |
 | `canvas-web` | microfrontend | Renders canvases: editing (ADR-0083, ADR-0091), undo (ADR-0078), phases, pain points, pan, zoom, and JSON exchange (ADR-0072). Offers presence, history (ADR-0093, ADR-0095, ADR-0146), chat (ADR-0076, ADR-0096, ADR-0101), voice (ADR-0069), sharing, sign-out (ADR-0068, ADR-0113), tutorial, usability guard (ADR-0140) | active |
-| `e2e` | component-pack | Runs Playwright, performance, and Vitest repo checks | active |
+| `e2e` | component-pack | Runs Playwright, performance, and Vitest repo checks (ADR-0162) | active |
 | `agent-mcp` | component-pack | Serves per-canvas MCP tools over REST (ADR-0079, ADR-0090, ADR-0094, ADR-0097, ADR-0106, ADR-0111, ADR-0123, ADR-0125, ADR-0126, ADR-0147) | active |
 
 ## Communication Patterns
@@ -99,7 +99,7 @@ flowchart LR
 | Local canvas copies, browser IndexedDB (ADR-0120) | `canvas-web` | `canvas-web` |
 | Tutorial progress, `tutorial_progress` (ADR-0045, ADR-0049, ADR-0100, ADR-0108, ADR-0109, ADR-0119) | `sync-server` | `canvas-web` through routes (ADR-0050) |
 | Tutorial progress copy, localStorage | `canvas-web` | itself |
-| Performance baseline file | `e2e` | `e2e` (ADR-0027, ADR-0033) |
+| Performance baseline | `e2e` | `e2e` (ADR-0027, ADR-0033) |
 
 `board-model` and `agent-mcp` store nothing. Data contracts live in `src/{component-id}/docs/data-contract.md`.
 
