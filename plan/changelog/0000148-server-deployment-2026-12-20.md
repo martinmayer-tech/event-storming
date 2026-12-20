@@ -2,7 +2,7 @@
 
 **Feature:** Deployment files for one server
 **Version:** 0.24.100
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#157](https://github.com/martinmayer-tech/event-storming/pull/157). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
