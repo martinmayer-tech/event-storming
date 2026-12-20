@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-20T06:23:13Z
+**Achieved:** 2026-12-20T10:48:48Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.24.99. The eleventh goal fixed the open items of the tenth goal. The server slows a sender of too many live edits and drops none. An oversized upload always gets its answer, and the tests that failed by chance have known causes and fixes. `SECURITY.md` gives a private route for reports. A rehearsal runs the production stack in CI, and it found and fixed a fault in relayed voice. No one has tested the app on a public network. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents, at version 0.24.101. The twelfth goal prepared a public deployment. Scripts run the whole app on one Linux server, with certificates, Keycloak, and daily backups. Terraform creates that server on AWS in London. The rehearsal runs the same server files on the Mac of the human and in CI. No one has created a real server, so a public network stays untested. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -156,6 +156,8 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 139 | 0000145-security-policy | Private security reports | [#151](https://github.com/martinmayer-tech/event-storming/pull/151) | 0.24.97 |
 | 140 | 0000146-claude-attribution-settings | Agent attribution settings | [#152](https://github.com/martinmayer-tech/event-storming/pull/152) | 0.24.98 |
 | 141 | 0000147-production-rehearsal | Production rehearsal | [#154](https://github.com/martinmayer-tech/event-storming/pull/154) | 0.24.99 |
+| 142 | 0000148-server-deployment | Deployment files for one server | [#157](https://github.com/martinmayer-tech/event-storming/pull/157) | 0.24.100 |
+| 143 | 0000149-aws-terraform | Terraform for an AWS server | [#158](https://github.com/martinmayer-tech/event-storming/pull/158) | 0.24.101 |
 
 ## Decisions
 
@@ -325,6 +327,8 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0162](../docs/adr/0162-private-security-reports.md) | Private security reports | agent |
 | [ADR-0163](../docs/adr/0163-agent-attribution-settings.md) | Agent attribution settings | agent |
 | [ADR-0164](../docs/adr/0164-production-rehearsal-and-relay-address.md) | Production rehearsal and relay address | agent |
+| [ADR-0165](../docs/adr/0165-deployment-on-one-server.md) | Deployment on one server | agent |
+| [ADR-0166](../docs/adr/0166-terraform-for-lightsail.md) | Terraform for Lightsail | agent |
 
 ## Stops
 
@@ -342,7 +346,6 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - The decisions index dropped its Status column to stay under the 800-word limit. Each ADR states its status.
 - The e2e suite cannot fail one request, so UI fault paths, such as 0000131, stay covered in jsdom only.
 - Each sync server process counts its limits on its own. A second process would double them (SS-R21).
-- A person must watch coturn and nginx for new security releases, because the files pin both versions.
-- No one has tested a public deployment. The rehearsal covers no public DNS, firewall, or public certificate.
-- `pnpm rehearse` never completed on the Mac of the human. Its Docker VM has 2 GiB, which other containers share. The rehearsal passes in CI.
-- That VM pauses its containers when memory runs out. The database tests wait through pauses of up to 60 s.
+- A person must watch coturn, nginx, and Caddy for new security releases, because the files pin their versions.
+- No one has created the AWS server or tested a public deployment. The tests cover no public DNS, firewall, or public certificate.
+- The server keeps its backups on its own disk. A person must copy them to another machine.
