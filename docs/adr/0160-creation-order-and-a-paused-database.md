@@ -1,7 +1,7 @@
 ---
 title: "ADR 0160: Creation order and a paused database"
 summary: "Each new sticky gets a later creation time than the last, and the database tests wait through pauses."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
