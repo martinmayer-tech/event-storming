@@ -19,7 +19,7 @@ Two stickies made in one millisecond sort by random id. Two tests in `phase-note
 
 - The kind filter and export tests compare stickies by text, not by list position.
 - `resetDatabase` drops all eight tables in one statement.
-- The sync-server Vitest config sets `testTimeout` and `hookTimeout` to 30 s. That allows several pauses.
+- The sync-server Vitest config sets `testTimeout` and `hookTimeout` to 30 s, which allows several pauses.
 - Positive waits default to `WAIT_LIMIT_MS`, 20 s, from `test/limits.ts`. Negative waits keep their short limits.
 - The forged-update test waits for the stored row before its fixed pause.
 - The product sort stays: `createdAt`, then id.
