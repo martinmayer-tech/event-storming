@@ -151,8 +151,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 137 | 0000140-mcp-token-endpoint-check | MCP token endpoint check | The MCP server sends its refresh token only over HTTPS or to loopback. | shipped | [#143](https://github.com/martinmayer-tech/event-storming/pull/143) |
 | 138 | 0000141-event-stream-url-token | Event stream URL token | The event stream no longer needs a long-lived token in its URL. | shipped | [#144](https://github.com/martinmayer-tech/event-storming/pull/144) |
 | 139 | 0000142-oversized-body-answer | Answer to an oversized upload | A client that sends a body over the cap always gets the 400 answer, so the import test passes on macOS too. | shipped | [#148](https://github.com/martinmayer-tech/event-storming/pull/148) |
-| 140 | 0000143-database-test-stability | Stable database and order tests | The sync server suite passes on a busy machine, so a failure means a real fault. | active | - |
-| 141 | 0000144-live-edit-rate-limit | Live edit rate limit | One signed-in caller cannot slow every canvas with live edits, and no edit gets lost. | planned | - |
+| 140 | 0000143-database-test-stability | Stable database and order tests | The sync server suite passes on a busy machine, so a failure means a real fault. | shipped | [#149](https://github.com/martinmayer-tech/event-storming/pull/149) |
+| 141 | 0000144-live-edit-rate-limit | Live edit rate limit | One signed-in caller cannot slow every canvas with live edits, and no edit gets lost. | active | - |
 | 142 | 0000145-security-policy | Security policy and private reports | A person who finds a weakness can report it in private, and the project files an unfixed weakness outside the public repository. | planned | - |
 | 143 | 0000146-claude-attribution-settings | Claude Code attribution settings | Claude Code adds no attribution line or session link in this repository, so the commit checks and the tool agree. | planned | - |
 | 144 | 0000147-production-rehearsal | Production rehearsal with a voice call | One command runs the production stack with TLS and proves a relayed voice call between two real browsers. | planned | - |
@@ -525,3 +525,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-20T03:20:31Z: 0000142-oversized-body-answer set to active (first planned row).
 - 2026-12-20T03:52:47Z: 0000142-oversized-body-answer set to shipped (PR 148 squashed into main).
 - 2026-12-20T03:54:49Z: 0000143-database-test-stability set to active (first planned row).
+- 2026-12-20T04:50:53Z: 0000143-database-test-stability set to shipped (PR 149 squashed into main).
+- 2026-12-20T04:51:57Z: 0000144-live-edit-rate-limit set to active (first planned row).

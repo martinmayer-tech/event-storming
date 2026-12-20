@@ -17,6 +17,7 @@ import { createApiHandler, createCallerResolver, type CallerResolver } from "./a
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createAwarenessFilter } from "./awarenessFilter";
 import { createCanvasApiHandler } from "./canvasApi";
+import { createMessagePace, PACE_SYNC_REQUEST_MESSAGES } from "./messagePace";
 import { createCallLimiter, createRateLimiter } from "./rateLimit";
 import {
   createMemoryTutorialProgressStore,
@@ -168,6 +169,8 @@ const MAX_CANVAS_ID_LENGTH = 64;
 const CANVAS_ID_PATTERN = new RegExp(`^[a-z0-9-]{1,${MAX_CANVAS_ID_LENGTH}}$`);
 /** A provider sends all its offline changes as one message on reconnect, so the cap leaves room for them (ADR-0087). */
 const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
+/** The Yjs sync message that asks for the whole canvas. */
+const SYNC_STEP_1 = 0;
 /** WebSocket close code for a connection the server ends on purpose. */
 const CLOSE_CODE = 4401;
 
@@ -315,6 +318,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   const filterAwareness = createAwarenessFilter({
     ...(options.now ? { now: options.now } : {}),
     onFlood: (canvasId) => log({ event: "awareness-dropped", canvasId, reason: "rate-limited" }),
+  });
+
+  /** Slows a sender whose live messages come too fast (ADR-0161). */
+  const pace = createMessagePace({
+    ...(options.now ? { now: options.now } : {}),
+    onSlow: (canvasId, subject) => log({ event: "messages-slowed", canvasId, subject }),
   });
 
   function release(entry: TrackedConnection): void {
@@ -585,7 +594,20 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         removedClients,
       });
     },
-    beforeSync: (data) => updateCheck.beforeSync(data),
+    async beforeHandleMessage({ documentName, connection, context, update }) {
+      const { subject, accessVersion: version } = context as ConnectionContext;
+      await pace.take({ canvasId: documentName, connection, subject, messages: 1, bytes: update.byteLength });
+      // Access can change while a message waits. The throw also drops the messages behind it.
+      if (accessVersion(documentName, subject) !== version) throw { code: CLOSE_CODE, reason: "access-changed" };
+    },
+    async beforeSync(data) {
+      if (data.type === SYNC_STEP_1) {
+        const { subject } = data.context as ConnectionContext;
+        const messages = PACE_SYNC_REQUEST_MESSAGES - 1;
+        await pace.take({ canvasId: data.documentName, connection: data.connection, subject, messages, bytes: 0 });
+      }
+      await updateCheck.beforeSync(data);
+    },
     async onStateless({ connection, documentName, payload }) {
       const entry = [...byVoiceKey.values()].find((candidate) => candidate.connection === connection);
       if (!entry || entry.canvasId !== documentName) return;

@@ -45,7 +45,7 @@ flowchart LR
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts `createSyncServer` (ADR-0121). `sync-server/testing` signs tokens. Guards: `docs/usability/` (ADR-0140), `Dockerfile` (ADR-0154). |
 | `e2e` | `sync-server` | package, dev only | Latency tests start servers and sign tokens |
 | `canvas-web` | IndexedDB, localStorage | browser storage | IndexedDB: canvas copies (ADR-0017, ADR-0120, ADR-0124). localStorage: tutorial progress (ADR-0038, ADR-0050) |
-| Agent | `sync-server` | network | Calls REST, opens streams, or joins Yjs by token (ADR-0021, ADR-0086, ADR-0102, ADR-0130, ADR-0134, ADR-0145, ADR-0149, ADR-0150, ADR-0151, ADR-0157, ADR-0159) |
+| Agent | `sync-server` | network | Uses REST, streams, or Yjs by token (ADR-0021, ADR-0086, ADR-0102, ADR-0130, ADR-0134, ADR-0145, ADR-0149, ADR-0150, ADR-0151, ADR-0157, ADR-0159, ADR-0161) |
 | `agent-mcp` | `board-model` | import | Schemas (ADR-0106, ADR-0126) read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and length limits (ADR-0079, ADR-0097, ADR-0123). The change feed reads `Sticky` and `StickyPatch` |
 | `agent-mcp` | `sync-server` | network | Calls sticky, phase, export, import, presence, history, and chat routes, opens event streams (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090, ADR-0094, ADR-0098, ADR-0133, ADR-0147) |
 | `agent-mcp` | `sync-server` | package, dev only | Tests take servers from `createSyncServer` and tokens from `createTestKeys` |
