@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T05:15:16Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T05:15:17Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: row 0000144 passed 1,339 with no failure. CI passed on the merged tree. (2026-12-20T05:15:16Z)
 - Track: light (one policy file and one test). (2026-12-20T05:15:16Z)
 - Backlog pickup: pulled in 0000145. Left the entries of later rows. (2026-12-20T05:15:17Z)
+- Self-check: behaviour, a finder can report a weakness in private. Acceptance, a Vitest case and the GitHub setting. Version, patch. (2026-12-20T05:15:17Z)
+- Design confirmed: agent (2026-12-20T05:15:17Z) (2026-12-20T05:15:17Z)
+- Complete: P0 (2026-12-20T05:15:17Z)
