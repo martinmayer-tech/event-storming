@@ -22,4 +22,4 @@ version: "0.24.96"
 
 | ID | Assumption | Impact if Wrong | Status |
 |----|-----------|----------------|--------|
-| A-001 | A person never sends more than 200 live messages a second for more than 5 s. Likelihood medium. | Their edits arrive late, and none is lost. | open |
+| A-001 | A person never sends more than 200 live messages a second for more than 5 s. Likelihood medium. | Their edits arrive late, and all arrive. | open |

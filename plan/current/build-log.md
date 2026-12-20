@@ -57,3 +57,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2026-12-20T04:52:02Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T04:52:02Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-20T04:52:02Z)
+- GREEN: U1 (2026-12-20T04:52:13Z)
+- Done: U1 (content, inline, none, 2026-12-20T04:52:13Z)
+- Tests run: `test/message-pace.test.ts` failed before the pace, because no module set one. With the pause removed, the socket test failed. With the access check removed, about 355 waiting edits of a removed member landed. All 8 tests pass now (2026-12-20T04:52:13Z) (2026-12-20T04:52:13Z)
+- RED: U2 (2026-12-20T04:52:13Z)
+- GREEN: U2 (2026-12-20T04:52:15Z)
+- Done: U2 (content, inline, none, 2026-12-20T04:52:15Z)

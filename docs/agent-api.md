@@ -466,6 +466,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Event stream client message | 1 MiB |
 | Yjs message | 16 MiB (ADR-0087) |
 | Yjs awareness | The `heartbeat` number only, 20 updates per 10 s (ADR-0150) |
+| Yjs messages per caller | 200 and 4 MiB a second, with a burst of 1,000 or 16 MiB. The server slows a faster sender and drops nothing (ADR-0161). |
 | Stickies per canvas | 20,000 (ADR-0151) |
 | REST calls per caller | 300 per 10 s, and 100 of them may write |
 | Sticky text | 500 characters |

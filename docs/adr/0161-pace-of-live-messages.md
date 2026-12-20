@@ -37,7 +37,7 @@ REST calls have a limit, and Yjs edits had none. One editor could send edits as 
 
 **Positive:**
 - One sender cannot use the server alone, and others stay fast.
-- No edit is lost.
+- Every edit arrives.
 
 **Negative:**
 - A very fast script sees its edits arrive late.

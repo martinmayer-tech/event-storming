@@ -11,7 +11,7 @@
 - User stories:
   - US-001: As a canvas member, I want one fast sender to slow down, so that my own edits stay quick.
 - Acceptance criteria confirmed: 3. One fast sender cannot slow a canvas for others.
-- Constraints: no message is lost, and normal use never meets the limit.
+- Constraints: every message arrives, and normal use never meets the limit.
 - Integrations: none
 
 ## Architecture Layer
@@ -43,7 +43,7 @@
 - Deferred: none
 
 ## Assumptions
-- A person never sends more than 200 live messages a second for more than 5 s. Impact if wrong: Their edits arrive late, and none is lost.
+- A person never sends more than 200 live messages a second for more than 5 s. Impact if wrong: Their edits arrive late, and all arrive.
 
 ## Risks
 - A large offline edit waits: likelihood low, impact low. Mitigation: It travels as one message, and 16 MiB pass at once

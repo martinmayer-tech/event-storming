@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.18.35"
+version: "0.18.36"
 ---
 # Test Coverage - Sync Server
 
@@ -22,6 +22,7 @@ version: "0.18.35"
 | `src/sync-server/test/oversized-body.test.ts` | 6 | Nothing. It uploads whole bodies over their cap to a real server. |
 | `src/sync-server/test/user-limits.test.ts` | 9 | PostgreSQL for 2 cases |
 | `src/sync-server/test/awareness-limits.test.ts` | 8 | Nothing. It sends forged awareness updates to a real server. |
+| `src/sync-server/test/message-pace.test.ts` | 8 | Nothing. 4 use a fake clock, and 4 flood a real server. |
 | `src/sync-server/test/access-race.test.ts` | 1 | Nothing. It delays the role lookup and removes the member during it. |
 | `src/sync-server/test/offline.test.ts` | 3 | Nothing. A TCP relay in the test cuts and restores the link between providers and the server. |
 | `src/sync-server/test/agent-tokens.test.ts` | 35 | 16 run on the memory store or need nothing. 19 run on PostgreSQL, and 1 of them skips by design. |
@@ -47,7 +48,7 @@ version: "0.18.35"
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
 | `src/sync-server/test/storage-error.test.ts` | 4 | Nothing. A fake pool rejects each query. |
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
-| Total | 420 | 73 need PostgreSQL |
+| Total | 428 | 73 need PostgreSQL |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -196,6 +197,7 @@ The unit cases are the 14 token verifier cases, the 19 memory store cases, `isVa
 | REQ-001 AC-3 (0000135) | unit and integration | `test/user-limits.test.ts`: the call limit spans both API handlers, and writes have a lower limit |
 | REQ-001 AC-1 (0000134) | integration | `test/awareness-limits.test.ts`: peers get the `heartbeat` number and no other field (ADR-0150). |
 | REQ-001 AC-2 (0000134) | integration | `test/awareness-limits.test.ts`: a member cannot add, change, or remove another client, and a reconnect keeps its id (ADR-0150). |
+| REQ-001 AC-1 to AC-3 (0000144) | unit and integration | `test/message-pace.test.ts`: a flood runs at the set pace and loses no edit, while another person stays fast. The socket pauses. A server stop, a close, and a removed member each end the waits (ADR-0161). |
 | REQ-001 AC-3 (0000134) | unit and integration | `test/awareness-limits.test.ts`: a flood passes 20 updates in 10 s and logs once per window. The echo then returns (ADR-0150). |
 | REQ-001 AC-1 (0000142) | integration | `test/oversized-body.test.ts`: the import and invite routes answer 400 to an oversized body, declared or chunked, ten times each (ADR-0159). |
 | REQ-001 AC-2 (0000142) | integration | `test/oversized-body.test.ts`: the drain stops at its byte limit, at its time limit, and when the client leaves (ADR-0159). |
