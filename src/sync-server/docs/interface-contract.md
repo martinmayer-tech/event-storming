@@ -101,6 +101,7 @@ The routes follow `openapi.yaml` (ADR-0015). Each call needs `Authorization: Bea
 - Each caller may make 300 REST calls in 10 s across every route and canvas, and 100 of them may write. The next one gets 429 `rate-limited` (ADR-0151).
 - The `PUT` body is `{"role":"editor"}` or `{"role":"viewer"}` with `Content-Type: application/json`, and no other key.
 - The server reads at most 4,096 body bytes. A larger body gets 400 `body-too-large` and `Connection: close`.
+- On every route, the server sends that answer at once, so the client can read it. It then drops at most 32 MiB of the upload for at most 5 s, and closes (ADR-0159).
 - The server compares emails in lower case. It checks the 254-code-point limit after lower-casing, since a few characters, such as U+0130, grow (ADR-0099, ADR-0124).
 - An invite to the caller's own verified email gets 409 `is-owner`, even when their member row holds no email (ADR-0085).
 - A WebSocket connection with a verified email of at most 254 characters in lower case updates the member row when it differs (ADR-0085, ADR-0099).

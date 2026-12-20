@@ -50,6 +50,7 @@ import type { HistoryStore } from "./history";
 import type { Logger, RequestHandler } from "./index";
 import { callerName, type PresenceEntry } from "./presence";
 import type { UpdateCheck } from "./updateCheck";
+import { refuseUpload } from "./uploadDrain";
 
 /**
  * The sticky, export, and import routes under `/api/v1` (REQ-002, ADR-0021). Each route reads or
@@ -341,7 +342,8 @@ async function readCanvasFile(request: IncomingMessage): Promise<string> {
   }
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const chunk of request as AsyncIterable<Buffer>) {
+  // A break must not destroy the request, or the client never gets the answer (ADR-0159).
+  for await (const chunk of request.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
     size += chunk.length;
     if (size > MAX_IMPORT_BODY_BYTES) throw new ApiError(400, "body-too-large");
     chunks.push(chunk);
@@ -701,10 +703,9 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
             reason: error.code,
           });
         }
-        // A body over the cap stays unread: close the connection rather than drain it.
-        const close: Record<string, string> =
-          error.code === "body-too-large" ? { Connection: "close" } : {};
-        send(response, { status: error.status, body: { error: error.code } }, { ...cors, ...close });
+        const answer = { error: error.code };
+        if (error.code === "body-too-large") await refuseUpload(request, response, error.status, answer, cors);
+        else send(response, { status: error.status, body: answer }, cors);
       } else {
         // A store has logged its own storage-error code.
         log({ event: "api-error", route: route.operation, ...(canvasId !== undefined ? { canvasId } : {}) });

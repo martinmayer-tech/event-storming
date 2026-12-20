@@ -16,7 +16,7 @@
 | POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues agent tokens (ADR-0086, ADR-0130) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `sync-server` | Revokes agent tokens | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Lists stickies | any token, any role |
-| POST | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Adds a sticky (ADR-0029, ADR-0149) | any token, editor |
+| POST | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Adds a sticky (ADR-0029, ADR-0149, ADR-0159) | any token, editor |
 | GET | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Reads one sticky (ADR-0077) | any token, any role |
 | PATCH | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Changes a sticky | any token, editor |
 | DELETE | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Deletes a sticky | any token, editor |

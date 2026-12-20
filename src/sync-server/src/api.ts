@@ -10,6 +10,7 @@ import {
 import { InvalidTokenError, type TokenVerifier, type VerifiedToken } from "./auth";
 import type { CloseCause, Logger, RequestHandler } from "./index";
 import type { CallLimiter } from "./rateLimit";
+import { refuseUpload } from "./uploadDrain";
 
 /** The sharing API reads at most this many body bytes (ADR-0015). */
 export const MAX_BODY_BYTES = 4096;
@@ -222,7 +223,8 @@ export async function readJsonBody(request: IncomingMessage, maxBytes = MAX_BODY
   }
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const chunk of request as AsyncIterable<Buffer>) {
+  // A break must not destroy the request, or the client never gets the answer (ADR-0159).
+  for await (const chunk of request.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
     size += chunk.length;
     if (size > maxBytes) throw new ApiError(400, "body-too-large");
     chunks.push(chunk);
@@ -515,10 +517,9 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
       send(response, status, body, cors);
     } catch (error) {
       if (error instanceof ApiError) {
-        // A body over the cap stays unread: close the connection rather than drain it.
-        const close: Record<string, string> =
-          error.code === "body-too-large" ? { Connection: "close" } : {};
-        send(response, error.status, { error: error.code }, { ...cors, ...close });
+        const answer = { error: error.code };
+        if (error.code === "body-too-large") await refuseUpload(request, response, error.status, answer, cors);
+        else send(response, error.status, answer, cors);
       } else {
         // The store has logged the storage-error code.
         log({ event: "api-error" });
