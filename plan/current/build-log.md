@@ -76,3 +76,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-20T13:34:02Z)
 - Done: U1 (content, inline, none, 2026-12-20T13:34:02Z)
 - Tests run: 5 Terraform tests and 5 script tests passed. The script closed a real SSH server in an Ubuntu 24.04 container (2026-12-20T13:34:02Z) (2026-12-20T13:34:02Z)
+- RED: U2 (2026-12-20T13:34:03Z)
+- GREEN: U2 (2026-12-20T13:34:19Z)
+- Done: U2 (content, inline, none, 2026-12-20T13:34:19Z)

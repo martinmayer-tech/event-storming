@@ -173,6 +173,7 @@
 | [ADR-0165](adr/0165-deployment-on-one-server.md) | Deployment on one server |
 | [ADR-0166](adr/0166-terraform-for-lightsail.md) | Terraform for Lightsail |
 | [ADR-0167](adr/0167-encrypted-backups-in-azure.md) | Encrypted Azure backups |
+| [ADR-0168](adr/0168-ovhcloud-server.md) | OVHcloud server |
 
 ## Status key
 
