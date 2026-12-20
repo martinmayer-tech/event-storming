@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, one command creates a server that suits the app. Acceptance, the Terraform tests, and a comparison of the firewall with the Compose files. Version, patch. (2026-12-20T10:35:53Z)
 - Design confirmed: agent (2026-12-20T10:35:53Z) (2026-12-20T10:35:53Z)
 - Complete: P0 (2026-12-20T10:35:54Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T10:35:54Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
