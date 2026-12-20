@@ -4,13 +4,14 @@ import { addSticky, listStickies, phaseOf, setPhase } from "@event-storming/boar
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createSyncServer, isAllowedOrigin, isValidCanvasId } from "../src/index";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
 
 async function waitFor(
   condition: () => boolean,
-  timeoutMs = 2000,
+  timeoutMs = WAIT_LIMIT_MS,
   intervalMs = 25,
 ): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
@@ -21,7 +22,7 @@ async function waitFor(
   return condition();
 }
 
-function waitForSynced(provider: HocuspocusProvider, timeoutMs = 2000): Promise<void> {
+function waitForSynced(provider: HocuspocusProvider, timeoutMs = WAIT_LIMIT_MS): Promise<void> {
   return new Promise((resolve, reject) => {
     if (provider.isSynced) {
       resolve();
@@ -82,7 +83,7 @@ describe("req-002-sync-server", () => {
     return provider;
   }
 
-  function refusalReason(provider: HocuspocusProvider, timeoutMs = 2000): Promise<string> {
+  function refusalReason(provider: HocuspocusProvider, timeoutMs = WAIT_LIMIT_MS): Promise<string> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("no refusal")), timeoutMs);
       provider.on("authenticationFailed", ({ reason }: { reason: string }) => {

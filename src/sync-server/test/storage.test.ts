@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
@@ -14,7 +15,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function waitUntil(
   condition: () => boolean | Promise<boolean>,
-  timeoutMs = 5000,
+  timeoutMs = WAIT_LIMIT_MS,
 ): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -24,7 +25,7 @@ async function waitUntil(
   return condition();
 }
 
-function synced(provider: HocuspocusProvider, timeoutMs = 5000): Promise<void> {
+function synced(provider: HocuspocusProvider, timeoutMs = WAIT_LIMIT_MS): Promise<void> {
   return new Promise((resolve, reject) => {
     if (provider.isSynced) return resolve();
     const timer = setTimeout(() => reject(new Error("provider did not sync")), timeoutMs);

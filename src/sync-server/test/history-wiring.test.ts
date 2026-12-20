@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 
@@ -17,7 +18,7 @@ interface Entry {
   actor: { kind: string; id: string; name: string };
 }
 
-async function waitFor(condition: () => boolean | Promise<boolean>, timeoutMs = 5000): Promise<boolean> {
+async function waitFor(condition: () => boolean | Promise<boolean>, timeoutMs = WAIT_LIMIT_MS): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await condition()) return true;
@@ -26,7 +27,7 @@ async function waitFor(condition: () => boolean | Promise<boolean>, timeoutMs = 
   return condition();
 }
 
-function waitForSynced(provider: HocuspocusProvider, timeoutMs = 3000): Promise<void> {
+function waitForSynced(provider: HocuspocusProvider, timeoutMs = WAIT_LIMIT_MS): Promise<void> {
   return new Promise((resolve, reject) => {
     if (provider.isSynced) {
       resolve();

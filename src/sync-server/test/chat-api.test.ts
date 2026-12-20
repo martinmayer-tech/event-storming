@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { MAX_CHAT_BODY_BYTES } from "../src/canvasApi";
 import { createSyncServer } from "../src/index";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 
@@ -24,7 +25,7 @@ interface ChatPageBody {
   cursor: number;
 }
 
-async function waitFor(condition: () => boolean, timeoutMs = 5000): Promise<boolean> {
+async function waitFor(condition: () => boolean, timeoutMs = WAIT_LIMIT_MS): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (condition()) return true;

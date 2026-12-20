@@ -14,6 +14,7 @@ import { createMemoryAccessStore, createSyncServer } from "../src/index";
 import { createCallLimiter } from "../src/rateLimit";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
@@ -30,7 +31,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const UNKNOWN_STICKY = "00000000-0000-4000-8000-000000000000";
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
-async function waitFor(condition: () => boolean, timeoutMs = 3000): Promise<boolean> {
+async function waitFor(condition: () => boolean, timeoutMs = WAIT_LIMIT_MS): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (condition()) return true;
@@ -39,7 +40,7 @@ async function waitFor(condition: () => boolean, timeoutMs = 3000): Promise<bool
   return condition();
 }
 
-function waitForSynced(provider: HocuspocusProvider, timeoutMs = 3000): Promise<void> {
+function waitForSynced(provider: HocuspocusProvider, timeoutMs = WAIT_LIMIT_MS): Promise<void> {
   return new Promise((resolve, reject) => {
     if (provider.isSynced) {
       resolve();

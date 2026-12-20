@@ -6,6 +6,7 @@ import * as Y from "yjs";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
@@ -33,7 +34,7 @@ function lifeLeftMs(token: string): number {
   return payload.exp * 1000 - Date.now();
 }
 
-async function waitFor(condition: () => boolean, timeoutMs = 3000): Promise<boolean> {
+async function waitFor(condition: () => boolean, timeoutMs = WAIT_LIMIT_MS): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (condition()) return true;
@@ -42,7 +43,7 @@ async function waitFor(condition: () => boolean, timeoutMs = 3000): Promise<bool
   return condition();
 }
 
-function waitForSynced(provider: HocuspocusProvider, timeoutMs = 3000): Promise<void> {
+function waitForSynced(provider: HocuspocusProvider, timeoutMs = WAIT_LIMIT_MS): Promise<void> {
   return new Promise((resolve, reject) => {
     if (provider.isSynced) {
       resolve();
@@ -126,7 +127,7 @@ describe("req-003-event-stream: JSON event stream WebSocket (U6)", () => {
     function next(
       match: (message: Message) => boolean,
       from = 0,
-      timeoutMs = 3000,
+      timeoutMs = WAIT_LIMIT_MS,
     ): Promise<{ message: Message; at: number; index: number }> {
       return new Promise((resolve, reject) => {
         const check = () => {

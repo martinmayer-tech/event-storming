@@ -201,7 +201,7 @@ The unit cases are the 14 token verifier cases, the 19 memory store cases, `isVa
 | REQ-001 AC-1 (0000142) | integration | `test/oversized-body.test.ts`: the import and invite routes answer 400 to an oversized body, declared or chunked, ten times each (ADR-0159). |
 | REQ-001 AC-2 (0000142) | integration | `test/oversized-body.test.ts`: the drain stops at its byte limit, at its time limit, and when the client leaves (ADR-0159). |
 | REQ-001 AC-1 (0000143) | integration | `test/phase-notes-api.test.ts`: the kind filter and export cases freeze `Date.now` and compare stickies by text (ADR-0160). |
-| REQ-001 AC-2 (0000143) | integration | `test/test-stability.test.ts`: tests and hooks allow 30 s, and `resetDatabase` sends one drop statement (ADR-0160). |
+| REQ-001 AC-2 (0000143) | integration | `test/test-stability.test.ts`: tests and hooks allow 30 s, and `resetDatabase` sends one drop statement, and positive waits allow 20 s (ADR-0160). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

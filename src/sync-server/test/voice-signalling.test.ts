@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
 import { MAX_VOICE_PEOPLE, VOICE_RATE_LIMIT } from "../src/voice";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 
@@ -21,7 +22,7 @@ interface VoicePushBody {
   error?: string;
 }
 
-async function waitFor(condition: () => boolean, timeoutMs = 5000): Promise<boolean> {
+async function waitFor(condition: () => boolean, timeoutMs = WAIT_LIMIT_MS): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (condition()) return true;

@@ -17,6 +17,7 @@ import { createSyncServer } from "../src/index";
 import { INVALID_UPDATE_REASON, createUpdateCheck } from "../src/updateCheck";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
@@ -28,7 +29,7 @@ const P95_BUDGET_MS = 5;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function waitFor(condition: () => boolean | Promise<boolean>, timeoutMs = 3000): Promise<boolean> {
+async function waitFor(condition: () => boolean | Promise<boolean>, timeoutMs = WAIT_LIMIT_MS): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await condition()) return true;
@@ -562,6 +563,8 @@ describeWithDatabase("req-004 update check with stored state (U3)", () => {
 
   it.each(forgedCases)("AC-1: $name leaves the stored state unchanged", async (forged) => {
     const { canvasId, before } = await h.runForgedCase(forged);
+    // A paused machine can delay the first store, so wait for the row before the check (ADR-0160).
+    expect(await waitFor(async () => (await storedView(canvasId)) !== null, 20000)).toBe(true);
     // The store debounce is 500 ms, with at most 2 s.
     await sleep(2500);
     expect(await storedView(canvasId)).toBe(before);

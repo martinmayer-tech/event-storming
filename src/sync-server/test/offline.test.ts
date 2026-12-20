@@ -10,6 +10,7 @@ import {
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
@@ -145,7 +146,7 @@ describe("req-001-edit-through-outage", () => {
     return provider;
   }
 
-  async function synced(provider: HocuspocusProvider, timeoutMs = 5000): Promise<void> {
+  async function synced(provider: HocuspocusProvider, timeoutMs = WAIT_LIMIT_MS): Promise<void> {
     const ok = await waitFor(() => provider.isSynced, timeoutMs);
     if (!ok) throw new Error(`provider "${provider.configuration.name}" did not sync`);
   }

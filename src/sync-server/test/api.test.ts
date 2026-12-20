@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createSyncServer } from "../src/index";
 import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
@@ -15,7 +16,7 @@ const stranger: TestUser = {
   emailVerified: true,
 };
 
-async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<boolean> {
+async function waitFor(condition: () => boolean, timeoutMs = WAIT_LIMIT_MS): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (condition()) return true;
@@ -24,7 +25,7 @@ async function waitFor(condition: () => boolean, timeoutMs = 2000): Promise<bool
   return condition();
 }
 
-function waitForSynced(provider: HocuspocusProvider, timeoutMs = 3000): Promise<void> {
+function waitForSynced(provider: HocuspocusProvider, timeoutMs = WAIT_LIMIT_MS): Promise<void> {
   return new Promise((resolve, reject) => {
     if (provider.isSynced) {
       resolve();
@@ -38,7 +39,7 @@ function waitForSynced(provider: HocuspocusProvider, timeoutMs = 3000): Promise<
   });
 }
 
-function refusalReason(provider: HocuspocusProvider, timeoutMs = 3000): Promise<string> {
+function refusalReason(provider: HocuspocusProvider, timeoutMs = WAIT_LIMIT_MS): Promise<string> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("no refusal")), timeoutMs);
     provider.on("authenticationFailed", ({ reason }: { reason: string }) => {
@@ -197,7 +198,7 @@ describe("req-004-sharing: REST API", () => {
 
   it("AC-2: removal closes the editor's connection within 1 s and the reconnect gets forbidden", async () => {
     const { canvasId, member } = await withEditor("remove");
-    const refused = refusalReason(member, 4000);
+    const refused = refusalReason(member);
     let closedAt = 0;
     member.on("close", () => {
       if (!closedAt) closedAt = Date.now();
@@ -618,7 +619,7 @@ describeWithDatabase("req-004-sharing: REST API on PostgreSQL", () => {
       invites: [],
     });
 
-    const refused = refusalReason(member, 4000);
+    const refused = refusalReason(member);
     const removed = await h.call("DELETE", `/api/v1/canvases/${canvasId}/members/${editor.sub}`);
     expect(removed.status).toBe(204);
     expect(await refused).toBe("forbidden");

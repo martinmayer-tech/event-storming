@@ -4,6 +4,7 @@ import { MAX_STICKY_NOTE_LENGTH, listStickies, phaseOf, setPhase, type Sticky } 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createSyncServer } from "../src/index";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 /**
  * 0000010 REQ-004: the phase routes, the kind filter, and notes in the sticky routes.
@@ -22,7 +23,7 @@ const owner: TestUser = { sub: "phase-owner", email: "phase-owner@example.com", 
 const stranger: TestUser = { sub: "phase-stranger", email: "phase-stranger@example.com", emailVerified: true };
 const KAFKA = "Runs on Kafka";
 
-async function waitFor(condition: () => boolean, timeoutMs = 3000): Promise<boolean> {
+async function waitFor(condition: () => boolean, timeoutMs = WAIT_LIMIT_MS): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (condition()) return true;

@@ -10,6 +10,7 @@ import {
   type PresenceEntry,
 } from "../src/presence";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
+import { WAIT_LIMIT_MS } from "./limits";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 type LogEvent = Record<string, unknown>;
@@ -194,7 +195,7 @@ describe("req-001-presence-list: presence push through createSyncServer (U2)", (
     function next(
       match: (actors: PresenceEntry[]) => boolean,
       from = 0,
-      timeoutMs = 3000,
+      timeoutMs = WAIT_LIMIT_MS,
     ): Promise<{ at: number; index: number }> {
       return new Promise((resolve, reject) => {
         const check = () => {

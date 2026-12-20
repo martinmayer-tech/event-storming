@@ -81,3 +81,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-20T04:08:35Z)
 - Done: U2 (content, inline, none, 2026-12-20T04:08:35Z)
 - Baseline: clean clone with install exited 0. No failing suite. (2026-12-20T04:08:35Z)
+- Rework: REQ-001 (U1): a fixed 2.5 s wait in update-check AC-1 failed under 4.5 s database pauses (2026-12-20T04:17:06Z) (2026-12-20T04:17:06Z)
+- Rework: REQ-001 (U1): a 3 s wait helper in api.test.ts failed under pauses. Positive wait helpers now share a 20 s limit (2026-12-20T04:22:06Z) (2026-12-20T04:22:06Z)
