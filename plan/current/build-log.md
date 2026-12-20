@@ -35,3 +35,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+- Baseline: clean clone with install exited 0. Output `/tmp/claude-0/s/254905690561/scratchpad/base143.txt`.
+- Track: light (test files and one config).
+- Backlog pickup: 0000143 pulled in, as this row serves it. 0000144 to 0000147 left for later rows.
+- Self-check: behaviour, tie tests and database hooks hold on a busy machine. Acceptance, a frozen-clock run and a repo config test. Version, patch.
+- Design confirmed: agent (2026-12-20T04:06:06Z)
