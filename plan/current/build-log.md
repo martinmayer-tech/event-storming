@@ -35,3 +35,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: row 0000150 passed 1,369 with no failure. CI passed on the merged tree. (2026-12-20T13:33:13Z)
+- Track: light (one script, one Terraform folder, and their tests). (2026-12-20T13:33:13Z)
+- Backlog pickup: pulled in 0000151. Left the entries of later rows. (2026-12-20T13:33:14Z)
