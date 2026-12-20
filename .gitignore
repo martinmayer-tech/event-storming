@@ -1,6 +1,10 @@
 # Agent tool config
 .claude/
 CLAUDE.md
+# Git tracks one file of that folder, the shared agent settings (ADR-0163).
+!.claude/
+.claude/*
+!.claude/settings.json
 
 # Reply-prefix misses log, written by the check-reply-prefix hook (0000342).
 # Local to each machine and never committed.
