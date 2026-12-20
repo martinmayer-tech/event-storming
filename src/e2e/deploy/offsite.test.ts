@@ -1,0 +1,135 @@
+// 0000150 REQ-001: the script that encrypts backups, copies them to Azure Storage, and calls a monitor (ADR-0167).
+// Stand-ins replace `age`, `rclone`, and `curl`. `pnpm rehearse` runs the real tools.
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+const script = path.resolve(import.meta.dirname, "../../../deploy/server/offsite.sh");
+const STAMP = "20261220T030000Z";
+const FILES = [`${STAMP}-canvas.dump`, `${STAMP}-identity.dump`];
+const TOOLS = {
+  age: 'while [ "$1" != --output ]; do shift; done; { echo sealed; cat "$3"; } >"$2"',
+  md5sum: 'cksum <"$1" | tr " " -',
+  rclone: [
+    "case $1 in",
+    'copyto) shift; while [ $# -gt 2 ]; do shift; done; [ -z "$AZURE_DOWN" ] && cp "$1" "$AZURE/$(basename "$2")" ;;',
+    'md5sum) if [ -n "$AZURE_DAMAGE" ]; then echo "0 x"; else cksum <"$AZURE/$(basename "$2")" | tr " " -; fi ;;',
+    "esac",
+  ].join("\n"),
+  curl: 'case "$*" in *--config*) cat >>"$CALLS" ;; *) [ -z "$APP_DOWN" ] ;; esac',
+};
+
+let dir: string;
+const at = (...parts: string[]) => path.join(dir, ...parts);
+const azure = () => readdirSync(at("azure")).sort();
+const calls = () => (existsSync(at("calls")) ? readFileSync(at("calls"), "utf8") : "");
+
+function round(settings: Record<string, string> = {}) {
+  return spawnSync("sh", [script, "once"], {
+    encoding: "utf8",
+    env: {
+      PATH: `${at("bin")}:${process.env.PATH}`,
+      BACKUPS: at("backups"),
+      STATE: at("state"),
+      AZURE: at("azure"),
+      CALLS: at("calls"),
+      CHECKS: "https://canvas.example.com/",
+      OFFSITE_ACCOUNT: "examplebackups",
+      OFFSITE_CONTAINER: "backups",
+      OFFSITE_RECIPIENT: `age1${"q".repeat(58)}`,
+      HEARTBEAT_URL: "https://monitor.example.com/secret",
+      ...settings,
+    },
+  });
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(path.join(tmpdir(), "es-offsite-"));
+  for (const name of ["bin", "backups", "azure", "state"]) mkdirSync(at(name));
+  for (const [name, body] of Object.entries(TOOLS)) {
+    writeFileSync(at("bin", name), `#!/bin/sh\n${body}\n`);
+    chmodSync(at("bin", name), 0o755);
+  }
+  for (const name of FILES) writeFileSync(at("backups", name), name);
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+describe("req-001-azure-backup copies (0000150)", () => {
+  it("AC-1: both files arrive encrypted, once, and the monitor gets its call", () => {
+    const first = round();
+    expect(first.stderr).toBe("");
+    expect(first.status).toBe(0);
+    expect(azure()).toEqual(FILES.map((name) => `${name}.age`));
+    expect(readFileSync(at("azure", `${FILES[0]}.age`), "utf8")).toMatch(/^sealed/);
+    expect(readdirSync(at("state/staging"))).toEqual([]);
+    expect(calls()).toBe('url = "https://monitor.example.com/secret"\n');
+    expect(round().stdout).toBe("");
+  });
+
+  it.each([
+    ["no public key", { OFFSITE_RECIPIENT: "" }],
+    ["a secret key in its place", { OFFSITE_RECIPIENT: "AGE-SECRET-KEY-1QQQ" }],
+    ["an option in its place", { OFFSITE_RECIPIENT: "--help" }],
+    ["a path as the container", { OFFSITE_CONTAINER: "../x" }],
+  ])("AC-1: nothing leaves the server with %s", (_name, settings) => {
+    const { status, stderr } = round(settings);
+    expect(status).not.toBe(0);
+    expect(stderr).not.toContain("SECRET-KEY");
+    expect(azure()).toEqual([]);
+    expect(calls()).toBe("");
+  });
+
+  it.each([
+    ["Azure does not answer", { AZURE_DOWN: "1" }],
+    ["the checksum differs", { AZURE_DAMAGE: "1" }],
+  ])("AC-1: when %s, the file does not count, and the next round sends the same one", (_name, settings) => {
+    expect(round(settings).status).not.toBe(0);
+    expect(calls()).toBe("");
+    const staged = readFileSync(at("state/staging", `${FILES[0]}.age`), "utf8");
+    expect(round().status).toBe(0);
+    expect(readFileSync(at("azure", `${FILES[0]}.age`), "utf8")).toBe(staged);
+  });
+
+  it("AC-1: a half-written file never leaves the server", () => {
+    mkdirSync(at("state/staging"), { recursive: true });
+    writeFileSync(at("state/staging", `${FILES[0]}.age.partial`), "half");
+    expect(round().status).toBe(0);
+    expect(readFileSync(at("azure", `${FILES[0]}.age`), "utf8")).toBe(`sealed\n${FILES[0]}`);
+  });
+
+  it("AC-1: the script forgets files that the server deleted", () => {
+    round();
+    for (const name of FILES) rmSync(at("backups", name));
+    round();
+    expect(readdirSync(at("state/sent"))).toEqual([]);
+  });
+});
+
+describe("req-001-azure-backup monitor (0000150)", () => {
+  it("AC-3: no call when the app does not answer", () => {
+    expect(round({ APP_DOWN: "1" }).stderr).toContain("no good answer from https://canvas.example.com/");
+    expect(calls()).toBe("");
+  });
+
+  it("AC-3: no call when the last backup is over 26 hours old", () => {
+    const old = Date.now() / 1000 - 27 * 3600;
+    for (const name of FILES) utimesSync(at("backups", name), old, old);
+    expect(round().stderr).toContain("no complete backup in the last 26 hours");
+    expect(calls()).toBe("");
+  });
+
+  it("AC-3: no call when a backup misses one of its files", () => {
+    rmSync(at("backups", FILES[0]!));
+    expect(round().status).not.toBe(0);
+    expect(calls()).toBe("");
+  });
+
+  it("AC-3: the monitor works with Azure turned off, and both can be off", () => {
+    expect(round({ OFFSITE_ACCOUNT: "" }).status).toBe(0);
+    expect(azure()).toEqual([]);
+    expect(calls()).toContain("monitor.example.com");
+    expect(round({ OFFSITE_ACCOUNT: "", HEARTBEAT_URL: "" }).status).toBe(0);
+  });
+});

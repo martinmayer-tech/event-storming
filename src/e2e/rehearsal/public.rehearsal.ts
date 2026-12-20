@@ -1,4 +1,5 @@
-// 0000147 and 0000148 REQ-001: two browsers use the server of deploy/server and talk through its relay (ADR-0164, ADR-0165).
+// 0000147, 0000148, and 0000150 REQ-001: two browsers use the server of deploy/server and talk through its relay.
+// The test then restores a backup from the copies in an emulator of Azure Storage (ADR-0164, ADR-0165, ADR-0167).
 import { randomBytes } from "node:crypto";
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 import type { TestUser } from "../auth/signIn";
@@ -144,10 +145,21 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
   });
   await expect.poll(() => stack.script("compose.sh", "logs", "--no-color", "coturn"), { timeout: 20_000 }).toContain("A peer IP 10.11.12.13 denied in the range: 10.0.0.0-10.255.255.255");
 
-  // 0000148 AC-3: a backup brings back both databases.
+  // 0000148 AC-3 and 0000150 AC-1: the encrypted copies of a backup bring back both databases.
   for (const browser of browsers.splice(0)) await browser.close();
   await expect.poll(storedCounts, { timeout: 20_000 }).toEqual(["1", "2"]);
   const backup = stack.script("compose.sh", "exec", "-T", "backup", "sh", "/backup.sh", "now").trim();
+  const offsite = (...command: string[]) => stack.script("compose.sh", "exec", "-T", "offsite", ...command);
+  // Terraform creates the container in Azure. Here the test does it, with a right that the server never has.
+  stack.script("compose.sh", "exec", "-T", "-e", "RCLONE_CONFIG_AZURE_NO_CHECK_CONTAINER=false", "offsite", "rclone", "mkdir", "azure:backups");
+  expect(offsite("sh", "/offsite.sh", "once")).toContain(`copied ${backup}-identity.dump.age`);
+  expect(stack.script("compose.sh", "logs", "--no-color", "canvas-web")).toContain("GET /heartbeat ");
+  for (const name of ["canvas", "identity"].map((part) => `${backup}-${part}.dump`)) {
+    expect(offsite("sh", "-c", `rclone cat azure:backups/${name}.age | head -c 21`)).toBe("age-encryption.org/v1");
+    // The server loses its own file, and a person brings the copy back with the secret key.
+    const fetch = `rm /restored/${name}; rclone copyto azure:backups/${name}.age /tmp/copy; printf %s "$KEY" | age -d -i - -o /restored/${name} /tmp/copy`;
+    stack.script("compose.sh", "run", "--rm", "--no-deps", "-T", "-e", `KEY=${stack.secretKey}`, "-v", `${stack.backups}:/restored`, "--entrypoint", "sh", "offsite", "-ec", fetch);
+  }
   stack.script("compose.sh", "exec", "-T", "postgres", "psql", "-U", "eventstorming", "-c", "delete from canvas_documents");
   stack.script("compose.sh", "exec", "-T", "identity-db", "psql", "-U", "keycloak", "-c", "delete from credential; update user_entity set email = null");
   expect(storedCounts()).toEqual(["0", "0"]);
