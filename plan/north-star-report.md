@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-19T23:51:09Z
+**Achieved:** 2026-12-20T06:23:13Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.24.93. The tenth goal fixed the nine findings of the security scan of 2026-12-19. Access, message, and size limits now hold against a signed-in caller. The production command starts no development service and takes no default secret. The page sends a strict Content Security Policy. coturn and nginx run current releases. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents, at version 0.24.99. The eleventh goal fixed the open items of the tenth goal. The server slows a sender of too many live edits and drops none. An oversized upload always gets its answer, and the tests that failed by chance have known causes and fixes. `SECURITY.md` gives a private route for reports. A rehearsal runs the production stack in CI, and it found and fixed a fault in relayed voice. No one has tested the app on a public network. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -150,6 +150,12 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 133 | 0000139-web-security-headers | Web security headers | [#142](https://github.com/martinmayer-tech/event-storming/pull/142) | 0.24.91 |
 | 134 | 0000140-mcp-token-endpoint-check | MCP token endpoint check | [#143](https://github.com/martinmayer-tech/event-storming/pull/143) | 0.24.92 |
 | 135 | 0000141-event-stream-url-token | Event stream URL token | [#144](https://github.com/martinmayer-tech/event-storming/pull/144) | 0.24.93 |
+| 136 | 0000142-oversized-body-answer | Answer to an oversized upload | [#148](https://github.com/martinmayer-tech/event-storming/pull/148) | 0.24.94 |
+| 137 | 0000143-database-test-stability | Stable database and order tests | [#149](https://github.com/martinmayer-tech/event-storming/pull/149) | 0.24.95 |
+| 138 | 0000144-live-edit-rate-limit | Limit on live edits | [#150](https://github.com/martinmayer-tech/event-storming/pull/150) | 0.24.96 |
+| 139 | 0000145-security-policy | Private security reports | [#151](https://github.com/martinmayer-tech/event-storming/pull/151) | 0.24.97 |
+| 140 | 0000146-claude-attribution-settings | Agent attribution settings | [#152](https://github.com/martinmayer-tech/event-storming/pull/152) | 0.24.98 |
+| 141 | 0000147-production-rehearsal | Production rehearsal | [#154](https://github.com/martinmayer-tech/event-storming/pull/154) | 0.24.99 |
 
 ## Decisions
 
@@ -312,6 +318,13 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0155](../docs/adr/0155-browser-security-headers.md) | Browser security headers | agent |
 | [ADR-0156](../docs/adr/0156-mcp-token-endpoint-transport.md) | MCP token endpoint transport | agent |
 | [ADR-0157](../docs/adr/0157-event-stream-token-in-headers-only.md) | Event stream token in headers only | agent |
+| [ADR-0158](../docs/adr/0158-eleventh-goal-roadmap-order.md) | Eleventh goal roadmap order | agent |
+| [ADR-0159](../docs/adr/0159-answer-to-an-oversized-upload.md) | Answer to an oversized upload | agent |
+| [ADR-0160](../docs/adr/0160-creation-order-and-a-paused-database.md) | Creation order and a paused database | agent |
+| [ADR-0161](../docs/adr/0161-pace-of-live-messages.md) | Pace of live messages | agent |
+| [ADR-0162](../docs/adr/0162-private-security-reports.md) | Private security reports | agent |
+| [ADR-0163](../docs/adr/0163-agent-attribution-settings.md) | Agent attribution settings | agent |
+| [ADR-0164](../docs/adr/0164-production-rehearsal-and-relay-address.md) | Production rehearsal and relay address | agent |
 
 ## Stops
 
@@ -328,8 +341,8 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - The code review has now covered the areas the eighth goal named. Other review passes found no defect there.
 - The decisions index dropped its Status column to stay under the 800-word limit. Each ADR states its status.
 - The e2e suite cannot fail one request, so UI fault paths, such as 0000131, stay covered in jsdom only.
-- Three limits count inside one sync server process. A second process would double them (SS-R21).
-- Yjs document updates have no rate limit. The canvas cap bounds their result.
+- Each sync server process counts its limits on its own. A second process would double them (SS-R21).
 - A person must watch coturn and nginx for new security releases, because the files pin both versions.
-- `canvas-api.test.ts` fails at times on macOS, in the case of an import over 5 MiB. The server closes the socket during the upload. The case passes in CI.
-- `phase-notes-api.test.ts` and `update-check.test.ts` failed in some local runs on a busy machine and passed on the next run. No one has found the cause.
+- No one has tested a public deployment. The rehearsal covers no public DNS, firewall, or public certificate.
+- `pnpm rehearse` never completed on the Mac of the human. Its Docker VM has 2 GiB, which other containers share. The rehearsal passes in CI.
+- That VM pauses its containers when memory runs out. The database tests wait through pauses of up to 60 s.
