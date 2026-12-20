@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "3 backlog entries across 2 themes."
+summary: "2 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -16,5 +16,4 @@ summary: "3 backlog entries across 2 themes."
 
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
-| 0000145 | Security policy and private reports | medium | open | 2026-12-20 |
 | 0000146 | Claude Code attribution settings | low | open | 2026-12-20 |
