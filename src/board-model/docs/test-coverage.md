@@ -2,7 +2,7 @@
 title: "Test Coverage: Board Model"
 summary: "The tests that cover the board model."
 status: "active"
-version: "0.16.10"
+version: "0.16.11"
 ---
 # Test Coverage - Board Model
 
@@ -13,13 +13,13 @@ version: "0.16.10"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 274 |
+| Unit | 276 |
 | Integration | 0 |
 | End-to-end | 0 |
 
 | File | Tests |
 |------|-------|
-| `src/board-model/test/board-model.test.ts` | 7 |
+| `src/board-model/test/board-model.test.ts` | 9 |
 | `src/board-model/test/sticky-kinds.test.ts` | 11 |
 | `src/board-model/test/canvas-json.test.ts` | 58 |
 | `src/board-model/test/convergence.test.ts` | 100, one per seed |
@@ -29,7 +29,7 @@ version: "0.16.10"
 | `src/board-model/test/chat.test.ts` | 6 |
 | `src/board-model/test/voice.test.ts` | 4 |
 | `src/board-model/test/canvas-cap.test.ts` | 4 |
-| Total | 274 |
+| Total | 276 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -74,6 +74,7 @@ version: "0.16.10"
 | Validation | Coordinates that are not finite throw `RangeError` and write nothing |
 | Range (0000064) | A coordinate past `MAX_COORDINATE` throws `RangeError` on add and update and writes nothing. The edge passes (ADR-0080). |
 | Ordering | `listStickies` sorts by `createdAt`, then by id |
+| REQ-001 AC-1 (0000143) | 200 stickies made in one millisecond list in the order someone made them. `nextCreatedAt` passes each earlier time, and follows a clock that moved back (ADR-0160). |
 
 ## Cases: sticky-kinds.test.ts (REQ-001)
 

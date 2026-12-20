@@ -2,7 +2,7 @@
 
 ## Started
 
-- A clean clone of the commit ran the full suite with PostgreSQL 16. The first run had 1 failure in `storage.test.ts`, whose 2 s limit met a paused Docker VM. Row 0000143 covers it.
+- A clean clone of the commit ran the full suite with PostgreSQL 16. Two earlier runs each had 1 failure, in `storage.test.ts` and then in `phase-notes-api.test.ts`. The third run passed. Row 0000143 covers both tests.
 
 ## Criteria
 

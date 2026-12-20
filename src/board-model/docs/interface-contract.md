@@ -38,6 +38,7 @@ version: "0.16.9"
 | `phaseOf(doc)` | function | Returns the canvas phase. A missing root, key, or bad value reads as `big-picture`. Never creates the root. |
 | `setPhase(doc, phase)` | function | Writes the phase in one transaction. Writes nothing when the stored phase matches. Throws `RangeError` for an unknown phase. |
 | `addSticky(doc, input)` | function | Writes one sticky to `doc` and returns it |
+| `nextCreatedAt(now)` | function | Returns a creation time after every earlier one of the process, at most 10 s ahead of `now` (ADR-0160) |
 | `updateSticky(doc, id, patch)` | function | Writes the changed fields of one sticky. Returns `false` for an unknown id. |
 | `deleteSticky(doc, id)` | function | Removes one sticky. Returns `false` for an unknown id. |
 | `listStickies(doc)` | function | Returns every sticky in `doc`, sorted |
@@ -114,7 +115,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 ## addSticky
 
 - Input: a `Y.Doc` and a `StickyInput`.
-- Output: the written `Sticky`. The id comes from `crypto.randomUUID()`. `createdAt` comes from `Date.now()`. With no `kind`, the sticky gets `domain-event`.
+- Output: the written `Sticky`. The id comes from `crypto.randomUUID()`. `createdAt` comes from `nextCreatedAt(Date.now())`, which is later than that of every earlier sticky of the process (ADR-0160). With no `kind`, the sticky gets `domain-event`.
 - Effect: sets key `id` in the `stickies` map to a nested `Y.Map` with `id`, `kind`, `text`, `x`, `y`, and `createdAt`. A non-empty `note` adds the key `note`. An empty note stores no key.
 
 ## updateSticky

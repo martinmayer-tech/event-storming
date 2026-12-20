@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.18.34"
+version: "0.18.35"
 ---
 # Test Coverage - Sync Server
 
@@ -53,7 +53,7 @@ version: "0.18.34"
 
 `test/pg.ts` reads `TEST_DATABASE_URL`. Without it, the database suites skip and log a warning. When the `CI` variable exists and `TEST_DATABASE_URL` is missing, the suite throws, so CI cannot skip it. `resetDatabase` drops all eight tables, so point the variable at a throwaway database.
 
-`vitest.config.ts` sets `fileParallelism: false`. Several files reset the one test database, so the files run one at a time.
+`vitest.config.ts` gives tests and hooks 120 s, and `PATIENCE_MS` gives a wait 60 s, so a paused database fails no test (ADR-0160). It also sets `fileParallelism: false`. Several files reset the one test database, so the files run one at a time.
 
 ## Counts
 
