@@ -99,4 +99,18 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
     // The fake microphone sends a tone, so silence means that no real audio arrived.
     expect(stats.audioEnergy).toBeGreaterThan(0);
   }
+
+  // AC-3: the same credential opens no way to another private address.
+  await alice.evaluate(async () => {
+    const [link] = (window as unknown as { rehearsalPeers: RTCPeerConnection[] }).rehearsalPeers;
+    const near = new RTCPeerConnection(link.getConfiguration());
+    const far = new RTCPeerConnection();
+    near.createDataChannel("probe");
+    await near.setLocalDescription();
+    await far.setRemoteDescription(near.localDescription!);
+    await far.setLocalDescription();
+    await near.setRemoteDescription(far.localDescription!);
+    await near.addIceCandidate({ candidate: "candidate:1 1 udp 2122260223 10.11.12.13 5432 typ host", sdpMid: "0", sdpMLineIndex: 0 });
+  });
+  await expect.poll(() => stack.logs("coturn"), { timeout: 20_000 }).toContain("A peer IP 10.11.12.13 denied in the range: 10.0.0.0-10.255.255.255");
 });

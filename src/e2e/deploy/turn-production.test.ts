@@ -56,6 +56,12 @@ describe("0000033 req-001 production override", () => {
     ]);
   });
 
+  it("0000147 AC-2 and AC-3: coturn relays to its own address, and allows no other private one", () => {
+    // Without both settings, coturn answers 403 to two people who both need the relay (ADR-0164).
+    expect(override).toContain("- --relay-ip=$$(hostname -i)");
+    expect([...override.matchAll(/- --allowed-peer-ip=(.+)/g)].map((m) => m[1])).toEqual(["$$(hostname -i)"]);
+  });
+
   it("0000137 AC-3: one person holds at most 12 relays, and all people fit the relay ports", () => {
     expect(override).toContain("- --user-quota=12");
     expect(override).toContain("- --total-quota=40");

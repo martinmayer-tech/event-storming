@@ -16,8 +16,10 @@ const ISSUER_ORIGIN = at("id");
 
 const FILES = ["docker-compose.yml", "deploy/coturn/compose.production.yml", "deploy/rehearsal/compose.rehearsal.yml"];
 
+const composeArgs = (args: string[]) => ["compose", "-p", "es-rehearsal", ...FILES.flatMap((file) => ["-f", file]), ...args];
+
 function compose(env: Record<string, string>, ...args: string[]): void {
-  execFileSync("docker", ["compose", "-p", "es-rehearsal", ...FILES.flatMap((file) => ["-f", file]), ...args], {
+  execFileSync("docker", composeArgs(args), {
     cwd: repoRoot,
     env: { ...process.env, ...env },
     stdio: ["ignore", "inherit", "inherit"],
@@ -52,6 +54,8 @@ function writeRealm(dir: string): void {
 export interface Stack {
   /** The flags that make Chromium trust this certificate and find the host names. */
   browserArgs: string[];
+  /** Everything that one service has logged. */
+  logs(service: string): string;
   stop(): void;
 }
 
@@ -100,6 +104,8 @@ export function startStack(): Stack {
       "--use-fake-device-for-media-stream",
       "--use-fake-ui-for-media-stream",
     ],
+    logs: (service) =>
+      execFileSync("docker", composeArgs(["logs", "--no-color", service]), { cwd: repoRoot, env: { ...process.env, ...env }, encoding: "utf8" }),
     stop,
   };
 }
