@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T13:33:13Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T13:33:14Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: row 0000150 passed 1,369 with no failure. CI passed on the merged tree. (2026-12-20T13:33:13Z)
 - Track: light (one script, one Terraform folder, and their tests). (2026-12-20T13:33:13Z)
 - Backlog pickup: pulled in 0000151. Left the entries of later rows. (2026-12-20T13:33:14Z)
+- Self-check: behaviour, a person gets a safe OVHcloud server from code. Acceptance, Terraform tests, script tests, and a run in an Ubuntu container. Version, patch. (2026-12-20T13:33:14Z)
+- Design confirmed: agent (2026-12-20T13:33:14Z) (2026-12-20T13:33:14Z)
+- Complete: P0 (2026-12-20T13:33:14Z)
