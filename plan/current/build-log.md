@@ -64,9 +64,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T04:06:28Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T04:33:54Z` |
+| Wall clock | `27` |
+| Wall clock (s) | `1646` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -83,3 +83,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: clean clone with install exited 0. No failing suite. (2026-12-20T04:08:35Z)
 - Rework: REQ-001 (U1): a fixed 2.5 s wait in update-check AC-1 failed under 4.5 s database pauses (2026-12-20T04:17:06Z) (2026-12-20T04:17:06Z)
 - Rework: REQ-001 (U1): a 3 s wait helper in api.test.ts failed under pauses. Positive wait helpers now share a 20 s limit (2026-12-20T04:22:06Z) (2026-12-20T04:22:06Z)
+- Rework: REQ-001 (U1): api.test.ts passed an explicit 4 s refusal limit. It now uses the 20 s default (2026-12-20T04:33:31Z) (2026-12-20T04:33:31Z)
+- Complete: P2 (2026-12-20T04:33:54Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T04:33:57Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
