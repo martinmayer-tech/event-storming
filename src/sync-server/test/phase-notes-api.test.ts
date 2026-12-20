@@ -1,7 +1,7 @@
 import { performance } from "node:perf_hooks";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { MAX_STICKY_NOTE_LENGTH, listStickies, phaseOf, setPhase, type Sticky } from "@event-storming/board-model";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createSyncServer } from "../src/index";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
 
@@ -11,6 +11,11 @@ import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tok
  */
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
+
+/** Sorts stickies by text, so a check never depends on the order within one millisecond (ADR-0160). */
+function byText(stickies: unknown): Sticky[] {
+  return [...(stickies as Sticky[])].sort((a, b) => a.text.localeCompare(b.text));
+}
 type LogEvent = Record<string, unknown>;
 
 const owner: TestUser = { sub: "phase-owner", email: "phase-owner@example.com", emailVerified: true };
@@ -106,6 +111,7 @@ describe("0000010 req-004-phase-notes-api: phase routes, kind filter, and notes 
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     while (providers.length > 0) providers.pop()?.destroy();
   });
 
@@ -208,6 +214,8 @@ describe("0000010 req-004-phase-notes-api: phase routes, kind filter, and notes 
 
   describe("AC-2: the kind filter lists hotspots", () => {
     it("AC-2: kind=hotspot lists only hotspots, and a bad or repeated kind gets invalid-query", async () => {
+      // Every sticky shares one createdAt, so the order within it is the random id order (0000143, ADR-0160).
+      vi.spyOn(Date, "now").mockReturnValue(Date.now());
       const canvasId = fresh("kind");
       await open(canvasId);
       const token = await issue(canvasId, "editor");
@@ -231,11 +239,11 @@ describe("0000010 req-004-phase-notes-api: phase routes, kind filter, and notes 
         hotspots.push((await response.json()) as Sticky);
       }
       const listed = await call("GET", `${stickiesPath(canvasId)}?kind=hotspot`, { token });
-      expect(await listed.json()).toEqual(hotspots);
+      expect(byText(await listed.json())).toEqual(byText(hotspots));
       const all = (await (await call("GET", stickiesPath(canvasId), { token })).json()) as Sticky[];
       expect(all).toHaveLength(4);
       const events = (await (await call("GET", `${stickiesPath(canvasId)}?kind=domain-event`, { token })).json()) as Sticky[];
-      expect(events.map((s) => s.text)).toEqual(["Order placed", "Order shipped"]);
+      expect(byText(events).map((s) => s.text)).toEqual(["Order placed", "Order shipped"]);
 
       for (const query of ["kind=storm", "kind=", "kind=hotspot&kind=actor"]) {
         await expectError(await call("GET", `${stickiesPath(canvasId)}?${query}`, { token }), 400, "invalid-query");
@@ -293,6 +301,8 @@ describe("0000010 req-004-phase-notes-api: phase routes, kind filter, and notes 
     });
 
     it("REQ-003 AC-3: export writes version 2 with the phase and notes, and import restores both", async () => {
+      // Both stickies share one createdAt (0000143, ADR-0160).
+      vi.spyOn(Date, "now").mockReturnValue(Date.now());
       const source = fresh("file-source");
       await open(source);
       const sourceToken = await issue(source, "editor");
@@ -310,7 +320,7 @@ describe("0000010 req-004-phase-notes-api: phase routes, kind filter, and notes 
       };
       expect(file.version).toBe(2);
       expect(file.phase).toBe("process-modelling");
-      expect(file.stickies.map((s) => s.note)).toEqual([KAFKA, undefined]);
+      expect(byText(file.stickies).map((s) => s.note)).toEqual([KAFKA, undefined]);
 
       const target = fresh("file-target");
       const browser = await open(target);
