@@ -1,7 +1,7 @@
 ---
 title: "ADR 0167: Encrypted backups in Azure Storage"
 summary: "The server encrypts each backup with age and copies it to a dedicated Azure account that keeps every version for 30 days."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
