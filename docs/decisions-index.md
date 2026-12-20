@@ -167,6 +167,7 @@
 | [ADR-0159](adr/0159-answer-to-an-oversized-upload.md) | Answer to an oversized upload |
 | [ADR-0160](adr/0160-creation-order-and-a-paused-database.md) | Creation order and a paused database |
 | [ADR-0161](adr/0161-pace-of-live-messages.md) | Pace of live messages |
+| [ADR-0162](adr/0162-private-security-reports.md) | Private security reports |
 
 ## Status key
 

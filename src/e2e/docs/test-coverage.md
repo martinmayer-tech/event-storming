@@ -2,7 +2,7 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.24.14"
+version: "0.24.15"
 ---
 # Test Coverage - E2E and Performance Suites
 
@@ -32,7 +32,8 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/repo/agent-doc-limits.test.ts` | 3 | 0000101 REQ-001 AC-1: the agent guide and README state the chat limit per token from `src/sync-server/src/chat.ts` (ADR-0117). 0000102 REQ-001 AC-1: the MCP guide states the agent token expiry days (ADR-0118). 0000103 REQ-001 AC-1: the agent guide and the OpenAPI intro state the tutorial progress body cap (ADR-0119). |
 | `src/e2e/perf/load.test.ts` | 5 | 0000124 REQ-001 AC-2: load options refuse out-of-range counts, the p95 uses nearest rank, canvas copies compare without order, and the report renders |
 | `src/e2e/repo/baseline-command.test.ts` | 1 | 0000128 REQ-001 AC-1: `baselineCommand` in `product.yml` runs `pnpm install --frozen-lockfile`, then `pnpm test` (ADR-0143). |
-| Total | 90 | |
+| `src/e2e/repo/security-policy.test.ts` | 2 | 0000145 REQ-001: `SECURITY.md` links to the private GitHub report form, and the README links to the policy. The policy keeps an open weakness out of public files (ADR-0162). |
+| Total | 92 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 

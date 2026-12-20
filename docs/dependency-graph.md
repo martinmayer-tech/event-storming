@@ -51,9 +51,9 @@ flowchart LR
 | `agent-mcp` | `sync-server` | package, dev only | Tests take servers from `createSyncServer` and tokens from `createTestKeys` |
 | `agent-mcp` | Keycloak | network | Refresh-token renewal (ADR-0034, ADR-0074, ADR-0141, ADR-0156) |
 | MCP host | `agent-mcp` | process | Starts `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048, ADR-0131) |
-| `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio as an MCP client |
+| `e2e` | `agent-mcp` | package, dev only | `agent-mcp.spec.ts` starts the bin over stdio |
 
-Nothing depends on `canvas-web` or `e2e`. The graph is acyclic. Dev-only edges and doc reads (ADR-0075, ADR-0116 to ADR-0119, ADR-0125) never ship.
+Nothing depends on `canvas-web` or `e2e`. The graph is acyclic. Dev-only edges and doc reads (ADR-0075, ADR-0116 to ADR-0119, ADR-0125, ADR-0162) never ship.
 
 ## External packages
 

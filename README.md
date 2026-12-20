@@ -338,6 +338,10 @@ The `perf:gpu` and `perf:ci` suites seed 2,000 stickies, then pan and zoom with 
 
 Architecture decisions live in `docs/adr/`. The roadmap lives in `plan/roadmap.md`.
 
+## Security
+
+To report a weakness, use the private form in the [security policy](SECURITY.md). Never open a public issue for it.
+
 ## Limits in this version
 
 - PostgreSQL holds the full state of each canvas. A crash, not a graceful stop, can lose up to 2 s of edits. Connected clients resend them.
