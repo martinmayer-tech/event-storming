@@ -2,7 +2,7 @@
 
 **Feature:** Answer to an oversized upload
 **Version:** 0.24.94
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#148](https://github.com/martinmayer-tech/event-storming/pull/148). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
