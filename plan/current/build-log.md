@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, one Linux server runs the app for remote people. Acceptance, the tests of the files, and the rehearsal in CI and on this machine. Version, patch. (2026-12-20T10:24:28Z)
 - Design confirmed: agent (2026-12-20T10:24:28Z) (2026-12-20T10:24:28Z)
 - Complete: P0 (2026-12-20T10:24:28Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T10:24:28Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
