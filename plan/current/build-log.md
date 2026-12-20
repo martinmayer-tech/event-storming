@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, stickies list in creation order, and a paused database fails no test. Acceptance, Vitest cases, a fixed clock run, and repeated full suites. Version, patch. (2026-12-20T03:54:50Z)
 - Design confirmed: agent (2026-12-20T03:54:50Z) (2026-12-20T03:54:50Z)
 - Complete: P0 (2026-12-20T03:54:50Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T03:54:51Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
