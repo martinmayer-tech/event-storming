@@ -1,7 +1,7 @@
 ---
 title: "ADR 0168: OVHcloud server"
 summary: "Terraform orders one OVHcloud server in the UK, and a script on the server closes it and installs Docker."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
