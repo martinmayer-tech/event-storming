@@ -24,7 +24,7 @@ As a person who runs sessions, I want the app on a server, so that remote people
   - Given a new server
   - When the person runs `setup.sh`
   - Then it writes a private file with new secrets, and refuses bad values
-- [ ] AC-2: the server is closed by default
+- [ ] AC-2: outsiders find no open door
   - Given the server files
   - When someone from outside looks for a way in
   - Then only the proxy and coturn answer, and the admin pages do not
