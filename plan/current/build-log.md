@@ -86,12 +86,47 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T03:21:08Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T03:44:11Z` |
+| Wall clock | `23` |
+| Wall clock (s) | `1383` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Complete: P3 (2026-12-20T03:44:11Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T03:44:11Z` |
+| End | `2026-12-20T03:44:12Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 0 (2026-12-20T03:44:11Z) (2026-12-20T03:44:11Z)
+- Complete: P4 (2026-12-20T03:44:12Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `23` |
+| Total wall clock (s) | `1421` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |
