@@ -157,7 +157,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 143 | 0000146-claude-attribution-settings | Claude Code attribution settings | Claude Code adds no attribution line or session link in this repository, so the commit checks and the tool agree. | shipped | [#152](https://github.com/martinmayer-tech/event-storming/pull/152) |
 | 144 | 0000147-production-rehearsal | Production rehearsal with a voice call | One command runs the production stack with TLS and proves a relayed voice call between two real browsers. | shipped | [#154](https://github.com/martinmayer-tech/event-storming/pull/154) |
 | 145 | 0000148-server-deployment | Deployment files for one server | Anyone with a Linux server and a domain can run the app for remote people, with TLS, sign-in, and backups. | shipped | [#157](https://github.com/martinmayer-tech/event-storming/pull/157) |
-| 146 | 0000149-aws-terraform | Terraform for an AWS server | One command creates the server on AWS with the right firewall, and one command removes it. | active | - |
+| 146 | 0000149-aws-terraform | Terraform for an AWS server | One command creates the server on AWS with the right firewall, and one command removes it. | shipped | [#158](https://github.com/martinmayer-tech/event-storming/pull/158) |
 
 ## Change log
 
@@ -541,3 +541,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-20T10:35:51Z: 0000148-server-deployment set to shipped (PR 157 squashed into main).
 - 2026-12-20T10:35:52Z: the human added Terraform to the twelfth goal, as row 0000149 at order 146.
 - 2026-12-20T10:35:52Z: 0000149-aws-terraform set to active (first planned row).
+- 2026-12-20T10:48:33Z: 0000149-aws-terraform set to shipped (PR 158 squashed into main).
