@@ -193,7 +193,7 @@ People near each other on the canvas talk by voice (ADR-0036).
 
 ### Production deployment
 
-To run the whole app on one Linux server, follow [the guide to one server](deploy/server/README.md). It adds a TLS proxy, Keycloak, and backups (ADR-0165). [The backup files](deploy/azure-backup/README.md) keep encrypted copies in Azure Storage (ADR-0167). [The Terraform files](deploy/aws/README.md) create such a server on AWS (ADR-0166). The rest of this section describes the parts below it, for a deployment with a proxy and a sign-in service of your own.
+To run the whole app on one Linux server, follow [the guide to one server](deploy/server/README.md). It adds a TLS proxy, Keycloak, and backups (ADR-0165). [The backup files](deploy/azure-backup/README.md) keep encrypted copies in Azure Storage (ADR-0167). Terraform files create such a server at [OVHcloud](deploy/ovh/README.md) (ADR-0168) or [AWS](deploy/aws/README.md) (ADR-0166). The rest of this section describes the parts below it, for a deployment with a proxy and a sign-in service of your own.
 
 `docker-compose.yml` alone suits one machine. It runs a test sign-in service with published passwords. A shared deployment adds `deploy/coturn/compose.production.yml`, which removes that service (ADR-0046, ADR-0152).
 

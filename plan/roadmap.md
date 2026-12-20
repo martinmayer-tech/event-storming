@@ -158,8 +158,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 144 | 0000147-production-rehearsal | Production rehearsal with a voice call | One command runs the production stack with TLS and proves a relayed voice call between two real browsers. | shipped | [#154](https://github.com/martinmayer-tech/event-storming/pull/154) |
 | 145 | 0000148-server-deployment | Deployment files for one server | Anyone with a Linux server and a domain can run the app for remote people, with TLS, sign-in, and backups. | shipped | [#157](https://github.com/martinmayer-tech/event-storming/pull/157) |
 | 146 | 0000149-aws-terraform | Terraform for an AWS server | One command creates the server on AWS with the right firewall, and one command removes it. | shipped | [#158](https://github.com/martinmayer-tech/event-storming/pull/158) |
-| 147 | 0000150-azure-backup | Encrypted backups in Azure Storage | Each backup reaches Azure encrypted, nobody can change it for 30 days, and a monitor tells a person when the app or its backups stop. | active | - |
-| 148 | 0000151-ovhcloud-server | Files for an OVHcloud server | Terraform orders the server in the UK, and one script makes it safe and ready for the app. | planned | - |
+| 147 | 0000150-azure-backup | Encrypted backups in Azure Storage | Each backup reaches Azure encrypted, nobody can change it for 30 days, and a monitor tells a person when the app or its backups stop. | shipped | [#160](https://github.com/martinmayer-tech/event-storming/pull/160) |
+| 148 | 0000151-ovhcloud-server | Files for an OVHcloud server | Terraform orders the server in the UK, and one script makes it safe and ready for the app. | active | - |
 
 ## Change log
 
@@ -546,3 +546,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-20T10:48:33Z: 0000149-aws-terraform set to shipped (PR 158 squashed into main).
 - 2026-12-20T13:14:05Z: thirteenth goal added rows 0000150 and 0000151 as planned at orders 147 and 148.
 - 2026-12-20T13:14:43Z: 0000150-azure-backup set to active (first planned row).
+- 2026-12-20T13:30:58Z: 0000150-azure-backup set to shipped (PR 160 squashed into main).
+- 2026-12-20T13:33:13Z: 0000151-ovhcloud-server set to active (first planned row).
