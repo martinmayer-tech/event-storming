@@ -1,7 +1,7 @@
 id: "board-model"
 name: "Board Model"
-feature: "0000135-signed-in-user-limits"
-version: "0.16.10"
+feature: "0000143-database-test-stability"
+version: "0.16.11"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -11,6 +11,7 @@ systemContext: "A library that sync-server and canvas-web import so every client
 responsibilities:
   - "Define the Yjs canvas document schema"
   - "Provide the only functions that write stickies"
+  - "Give each new sticky a later creation time than the last one of its process (ADR-0160)"
   - "Own the canvas JSON format: export, parse with full validation, and merge import. Import stores sticky ids in lower case (ADR-0077)."
   - "Provide the schema check for a changed sticky and the REST body parsers that sync-server runs (ADR-0020)"
   - "Define the EventStorming phases, the kinds each phase offers, and the canvas phase (ADR-0024)"

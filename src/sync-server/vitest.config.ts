@@ -3,7 +3,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
-    testTimeout: 10000,
+    // A short of memory Docker VM pauses PostgreSQL for seconds, several times in one hook (ADR-0160).
+    testTimeout: 60000,
+    hookTimeout: 60000,
     // Several files reset the one shared test database, so files run one at a time.
     fileParallelism: false,
   },

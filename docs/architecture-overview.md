@@ -10,7 +10,7 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 
 | Component | Type | Purpose | Status |
 |-----------|------|---------|--------|
-| `board-model` | component-pack | Defines canvas schema, schema check (ADR-0107), sticky kinds, phases, operations (ADR-0080), and canvas JSON (ADR-0077, ADR-0082, ADR-0104, ADR-0112) | active |
+| `board-model` | component-pack | Defines canvas schema, schema check (ADR-0107), sticky kinds, phases, operations (ADR-0080, ADR-0160), and canvas JSON (ADR-0077, ADR-0082, ADR-0104, ADR-0112) | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves APIs (ADR-0029, ADR-0064, ADR-0084, ADR-0086, ADR-0115, ADR-0121, ADR-0128, ADR-0134) | active |
 | `canvas-web` | microfrontend | Renders canvases: editing (ADR-0083, ADR-0091), undo (ADR-0078), phases, pain points, pan, zoom, and JSON exchange (ADR-0072). Offers presence, history (ADR-0093, ADR-0095, ADR-0146), chat (ADR-0076, ADR-0096, ADR-0101), voice (ADR-0069), sharing, sign-out (ADR-0068, ADR-0113), tutorial, usability guard (ADR-0140) | active |
 | `e2e` | component-pack | Runs Playwright, performance, and Vitest repo checks | active |
@@ -95,7 +95,7 @@ flowchart LR
 | Chat, in memory (ADR-0035, ADR-0054, ADR-0098, ADR-0122, ADR-0132) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
 | User accounts | Keycloak | `sync-server` through token claims (ADR-0114) |
-| Canvas JSON format, version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
+| Canvas JSON version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, browser IndexedDB (ADR-0120) | `canvas-web` | `canvas-web` |
 | Tutorial progress, `tutorial_progress` (ADR-0045, ADR-0049, ADR-0100, ADR-0108, ADR-0109, ADR-0119) | `sync-server` | `canvas-web` through routes (ADR-0050) |
 | Tutorial progress copy, localStorage | `canvas-web` | itself |

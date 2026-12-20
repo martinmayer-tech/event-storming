@@ -204,7 +204,7 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
     text: input.text,
     x: input.x,
     y: input.y,
-    createdAt: Date.now(),
+    createdAt: nextCreatedAt(Date.now()),
   };
   if (input.note !== undefined && input.note !== "") {
     sticky.note = input.note;
@@ -264,6 +264,20 @@ export function deleteSticky(doc: Y.Doc, id: string): boolean {
   }
   stickies.delete(id);
   return true;
+}
+
+/** A last time further ahead than this means the clock moved back, so the next sticky follows the clock. */
+const MAX_CREATED_AHEAD_MS = 10_000;
+let lastCreatedAt = Number.NEGATIVE_INFINITY;
+
+/**
+ * Returns a creation time after every earlier one of this process (ADR-0160). Two stickies made
+ * in the same millisecond would otherwise list in the order of their random ids.
+ */
+export function nextCreatedAt(now: number): number {
+  const next = lastCreatedAt + 1;
+  lastCreatedAt = next > now && next - now <= MAX_CREATED_AHEAD_MS ? next : now;
+  return lastCreatedAt;
 }
 
 /** Orders by creation time, then by id so ties are deterministic. */

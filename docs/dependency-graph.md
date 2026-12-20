@@ -36,7 +36,7 @@ flowchart LR
 | `canvas-web` | Keycloak | network | PKCE sign-in, sign-out, and retried renewal through `oidc-client-ts` (ADR-0062, ADR-0073, ADR-0092, ADR-0113) |
 | `sync-server` | Keycloak | network | Fetches token-checking keys (ADR-0013) |
 | `e2e` | Keycloak | network | Signs in through the login page as client `e2e-cli` |
-| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` (ADR-0127, ADR-0129) and reads `CANVAS_ROOT`. REST routes (ADR-0077) call body parsers (ADR-0107), sticky operations, JSON functions (ADR-0104, ADR-0112), `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls checks (ADR-0035, ADR-0122, ADR-0132). |
+| `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` (ADR-0127, ADR-0129) and reads `CANVAS_ROOT`. REST (ADR-0077) calls body parsers (ADR-0107), sticky operations (ADR-0160), JSON functions (ADR-0104, ADR-0112), `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls checks (ADR-0035, ADR-0122, ADR-0132). |
 | `e2e` | Compose files | file | Reads `docker-compose.yml`, `deploy/coturn/`, and `product.yml` (ADR-0046, ADR-0057, ADR-0136, ADR-0143, ADR-0152, ADR-0153) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085, ADR-0099, ADR-0100, ADR-0115) |

@@ -15,7 +15,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
 import { INVALID_UPDATE_REASON, createUpdateCheck } from "../src/updateCheck";
-import { describeWithDatabase, resetDatabase, testDatabaseUrl } from "./pg";
+import { describeWithDatabase, PATIENCE_MS, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
@@ -28,7 +28,7 @@ const P95_BUDGET_MS = 5;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function waitFor(condition: () => boolean | Promise<boolean>, timeoutMs = 3000): Promise<boolean> {
+async function waitFor(condition: () => boolean | Promise<boolean>, timeoutMs = PATIENCE_MS): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await condition()) return true;
@@ -134,7 +134,7 @@ function harness(databaseUrl?: string) {
   }
 
   async function synced(provider: HocuspocusProvider): Promise<void> {
-    if (!(await waitFor(() => provider.isSynced, 5000))) throw new Error("provider did not sync");
+    if (!(await waitFor(() => provider.isSynced))) throw new Error("provider did not sync");
   }
 
   /** A fresh client syncs only the server copy, so its view is the live document. */
@@ -564,7 +564,8 @@ describeWithDatabase("req-004 update check with stored state (U3)", () => {
     const { canvasId, before } = await h.runForgedCase(forged);
     // The store debounce is 500 ms, with at most 2 s.
     await sleep(2500);
-    expect(await storedView(canvasId)).toBe(before);
+    // A paused database can hold the last good state back, but never store the forged one.
+    expect(await waitFor(async () => (await storedView(canvasId)) === before)).toBe(true);
   });
 
   it("AC-3: a canvas with old bad data loads and 200 valid updates to other stickies apply", { timeout: 60000 }, async () => {
@@ -589,7 +590,7 @@ describeWithDatabase("req-004 update check with stored state (U3)", () => {
 
     ids.slice(0, 200).forEach((id, i) => updateSticky(writer.doc, id, { x: 10000 + i }));
     const applied = () => ids.slice(0, 200).every((id, i) => stickiesOf(peer.doc).get(id)?.get("x") === 10000 + i);
-    expect(await waitFor(applied, 10000)).toBe(true);
+    expect(await waitFor(applied)).toBe(true);
     expect(h.refusals(canvasId)).toEqual([]);
     expect(writer.closes).not.toContain(INVALID_UPDATE_REASON);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { MAX_COORDINATE, addSticky, listStickies, updateSticky, type Sticky } from "../src/index";
+import { MAX_COORDINATE, addSticky, listStickies, nextCreatedAt, updateSticky, type Sticky } from "../src/index";
 
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -134,5 +134,23 @@ describe("0000064 REQ-001 coordinate range (ADR-0080)", () => {
     expect(() => updateSticky(doc, edge.id, { x: 1e9 })).toThrow(RangeError);
     expect(updates).toHaveLength(0);
     expect(listStickies(doc)).toEqual([edge]);
+  });
+});
+
+describe("0000143 REQ-001 creation order (ADR-0160)", () => {
+  it("AC-1: stickies made in one millisecond list in the order someone made them", () => {
+    const doc = new Y.Doc();
+    const texts = Array.from({ length: 200 }, (_, i) => `note ${i}`);
+    for (const text of texts) addSticky(doc, { text, x: 0, y: 0 });
+    expect(listStickies(doc).map((s) => s.text)).toEqual(texts);
+  });
+
+  it("AC-1: each time passes the last one, and follows a clock that moved back", () => {
+    const base = Date.now() + 60_000;
+    expect(nextCreatedAt(base)).toBe(base);
+    expect(nextCreatedAt(base)).toBe(base + 1);
+    expect(nextCreatedAt(base - 5)).toBe(base + 2);
+    expect(nextCreatedAt(base + 50)).toBe(base + 50);
+    expect(nextCreatedAt(base - 60_000)).toBe(base - 60_000);
   });
 });
