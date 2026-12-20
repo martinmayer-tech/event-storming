@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-20T10:48:48Z
+**Achieved:** 2026-12-20T13:43:45Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.24.101. The twelfth goal prepared a public deployment. Scripts run the whole app on one Linux server, with certificates, Keycloak, and daily backups. Terraform creates that server on AWS in London. The rehearsal runs the same server files on the Mac of the human and in CI. No one has created a real server, so a public network stays untested. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents, at version 0.24.103. The thirteenth goal prepared it for a few people in earnest. Terraform or the website orders an OVHcloud server in the UK, and one script closes it. The server copies encrypted backups to Azure Storage, which keeps every version for 30 days. An outside monitor alerts a person when the app or its backups stop. The rehearsal restores the app from an encrypted copy. No one has used a real server or a real Azure account yet. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -158,6 +158,8 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 141 | 0000147-production-rehearsal | Production rehearsal | [#154](https://github.com/martinmayer-tech/event-storming/pull/154) | 0.24.99 |
 | 142 | 0000148-server-deployment | Deployment files for one server | [#157](https://github.com/martinmayer-tech/event-storming/pull/157) | 0.24.100 |
 | 143 | 0000149-aws-terraform | Terraform for an AWS server | [#158](https://github.com/martinmayer-tech/event-storming/pull/158) | 0.24.101 |
+| 144 | 0000150-azure-backup | Encrypted backups in Azure Storage | [#160](https://github.com/martinmayer-tech/event-storming/pull/160) | 0.24.102 |
+| 145 | 0000151-ovhcloud-server | Files for an OVHcloud server | [#161](https://github.com/martinmayer-tech/event-storming/pull/161) | 0.24.103 |
 
 ## Decisions
 
@@ -329,6 +331,8 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0164](../docs/adr/0164-production-rehearsal-and-relay-address.md) | Production rehearsal and relay address | agent |
 | [ADR-0165](../docs/adr/0165-deployment-on-one-server.md) | Deployment on one server | agent |
 | [ADR-0166](../docs/adr/0166-terraform-for-lightsail.md) | Terraform for Lightsail | agent |
+| [ADR-0167](../docs/adr/0167-encrypted-backups-in-azure.md) | Encrypted backups in Azure Storage | agent |
+| [ADR-0168](../docs/adr/0168-ovhcloud-server.md) | OVHcloud server | agent |
 
 ## Stops
 
@@ -347,5 +351,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - The e2e suite cannot fail one request, so UI fault paths, such as 0000131, stay covered in jsdom only.
 - Each sync server process counts its limits on its own. A second process would double them (SS-R21).
 - A person must watch coturn, nginx, and Caddy for new security releases, because the files pin their versions.
-- No one has created the AWS server or tested a public deployment. The tests cover no public DNS, firewall, or public certificate.
-- The server keeps its backups on its own disk. A person must copy them to another machine.
+- No one has created a server at OVHcloud or AWS, or tested a public deployment. The tests cover no public DNS, provider firewall, or public certificate.
+- No one has used a real Azure account. The tests cover neither the sign-in with a certificate nor the 30-day rule.
+- The rule in Azure starts unlocked. A person must lock it after a proven copy and a proven restore.
+- The certificate for Azure expires after one year, and a person must renew it.
