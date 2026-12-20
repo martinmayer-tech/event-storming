@@ -1,7 +1,7 @@
 ---
 title: "ADR 0161: Pace of live messages"
 summary: "The server slows a sender of too many live messages and drops none of them."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
