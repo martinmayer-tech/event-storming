@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, Claude Code adds no attribution line in this repository. Acceptance, a Vitest case that reads the file and asks Git. Version, patch. (2026-12-20T05:27:58Z)
 - Design confirmed: agent (2026-12-20T05:27:59Z) (2026-12-20T05:27:59Z)
 - Complete: P0 (2026-12-20T05:27:59Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T05:27:59Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
