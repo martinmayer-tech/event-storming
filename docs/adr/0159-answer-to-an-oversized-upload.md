@@ -1,7 +1,7 @@
 ---
 title: "ADR 0159: Answer to an oversized upload"
 summary: "The server answers an oversized upload at once, then drops the rest within limits before it closes."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
