@@ -1,0 +1,132 @@
+# One Linux server for the whole app (ADR-0165). `deploy/server/compose.sh` reads it after the base and production files.
+# It adds a TLS proxy with automatic certificates, a Keycloak of its own, and daily backups.
+# `deploy/server/setup.sh` writes every setting.
+services:
+  canvas-web:
+    # Only the proxy is public.
+    ports: !reset []
+
+  sync-server:
+    environment:
+      # The server reads the signing keys inside Docker, so it needs no route through the public address.
+      OIDC_JWKS_URL: http://identity:8080/realms/eventstorming/protocol/openid-connect/certs
+    depends_on:
+      identity:
+        condition: service_healthy
+    ports: !reset []
+
+  coturn:
+    depends_on:
+      turn-cert:
+        condition: service_healthy
+
+  proxy:
+    image: caddy:2.11.9-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?run deploy/server/setup.sh}
+      ACME_EMAIL: ${ACME_EMAIL:?run deploy/server/setup.sh}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+      # One more global option. The rehearsal sets `local_certs`, because no public authority knows its names.
+      CADDY_GLOBAL_OPTION: ${CADDY_GLOBAL_OPTION:-}
+    volumes:
+      - ./deploy/server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+      - "443:443/udp"
+    restart: unless-stopped
+
+  # Copies the certificate of the TURN host from the proxy to coturn, also after each renewal.
+  # `coturn-cert-reload` then tells coturn to read it (ADR-0136).
+  turn-cert:
+    image: caddy:2.11.9-alpine
+    network_mode: none
+    environment:
+      TURN_HOST: ${TURN_REALM:?run deploy/server/setup.sh}
+    entrypoint: ["sh", "/turn-cert.sh"]
+    volumes:
+      - ./deploy/server/turn-cert.sh:/turn-cert.sh:ro
+      - caddy-data:/data:ro
+      - ${TURN_TLS_DIR:?run deploy/server/setup.sh}:/tls
+    healthcheck:
+      test: ["CMD", "test", "-s", "/tls/cert.pem"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+    restart: unless-stopped
+
+  identity:
+    image: keycloak/keycloak:26.4
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://identity-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?run deploy/server/setup.sh}
+      KC_HOSTNAME: ${IDENTITY_ORIGIN:?run deploy/server/setup.sh}
+      # TLS ends at the proxy, and only the proxy reaches this port.
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run deploy/server/setup.sh}
+      # Keycloak fills this value into the realm file on the first start.
+      CANVAS_ORIGIN: ${ALLOWED_ORIGINS:?run deploy/server/setup.sh}
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
+    volumes:
+      - ./deploy/server/realm:/opt/keycloak/data/import:ro
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 100
+      start_period: 20s
+    restart: unless-stopped
+
+  identity-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:?run deploy/server/setup.sh}
+      POSTGRES_DB: keycloak
+    volumes:
+      - identity-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Saves both databases once a day, and on demand with `backup.sh now`.
+  backup:
+    image: postgres:16-alpine
+    environment:
+      CANVAS_DB_PASSWORD: ${POSTGRES_PASSWORD:?run deploy/server/setup.sh}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?run deploy/server/setup.sh}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    entrypoint: ["sh", "/backup.sh"]
+    volumes:
+      - ./deploy/server/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:?run deploy/server/setup.sh}:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+      identity-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
+  identity-data:
