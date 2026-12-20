@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -50,6 +50,8 @@ Eleventh goal, set by the human on 2026-12-20: fix the open items of the tenth g
 - A rehearsal on one machine stands in for a public deployment.
 
 Twelfth goal, set by the human on 2026-12-20: build the files that run the app on one small Linux server. Keycloak is the sign-in service. Terraform creates the server on AWS, in London. The human owns the account and the domain, and runs each command that costs money.
+
+Thirteenth goal, set by the human on 2026-12-20: run the app in earnest for a few people on one OVHcloud server in the UK. Copy encrypted backups to Azure Storage, with the process that the human already runs for VictoriaLogs. Tell a person when the app or its backups stop. The human owns each account and runs each command that costs money.
 
 ## Limits
 

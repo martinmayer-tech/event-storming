@@ -126,7 +126,33 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Copies each backup to Azure Storage, encrypted, and reports to a monitor (ADR-0167). Empty settings turn both off.
+  offsite:
+    build:
+      context: ./deploy/server
+      dockerfile: offsite.Dockerfile
+    init: true
+    environment:
+      OFFSITE_ACCOUNT: ${OFFSITE_ACCOUNT:-}
+      OFFSITE_CONTAINER: ${OFFSITE_CONTAINER:-}
+      OFFSITE_RECIPIENT: ${OFFSITE_RECIPIENT:-}
+      HEARTBEAT_URL: ${HEARTBEAT_URL:-}
+      CHECKS: ${ALLOWED_ORIGINS}/ https://sync.${DOMAIN}:${HTTPS_PORT:-443}/health ${OIDC_ISSUER}/.well-known/openid-configuration
+      RCLONE_CONFIG_AZURE_TYPE: azureblob
+      RCLONE_CONFIG_AZURE_ACCOUNT: ${OFFSITE_ACCOUNT:-}
+      RCLONE_CONFIG_AZURE_TENANT: ${OFFSITE_TENANT:-}
+      RCLONE_CONFIG_AZURE_CLIENT_ID: ${OFFSITE_CLIENT:-}
+      RCLONE_CONFIG_AZURE_CLIENT_CERTIFICATE_PATH: /offsite/azure.pem
+      # The certificate may use one container and create none.
+      RCLONE_CONFIG_AZURE_NO_CHECK_CONTAINER: "true"
+    volumes:
+      - ${BACKUP_DIR:?run deploy/server/setup.sh}:/backups:ro
+      - ${OFFSITE_DIR:?run deploy/server/setup.sh}:/offsite:ro
+      - offsite-state:/state
+    restart: unless-stopped
+
 volumes:
   caddy-data:
   caddy-config:
   identity-data:
+  offsite-state:

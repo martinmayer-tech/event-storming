@@ -193,7 +193,7 @@ People near each other on the canvas talk by voice (ADR-0036).
 
 ### Production deployment
 
-To run the whole app on one Linux server, follow [the guide to one server](deploy/server/README.md). It adds a TLS proxy, Keycloak, and backups (ADR-0165). [The Terraform files](deploy/aws/README.md) create such a server on AWS (ADR-0166). The rest of this section describes the parts below it, for a deployment with a proxy and a sign-in service of your own.
+To run the whole app on one Linux server, follow [the guide to one server](deploy/server/README.md). It adds a TLS proxy, Keycloak, and backups (ADR-0165). [The backup files](deploy/azure-backup/README.md) keep encrypted copies in Azure Storage (ADR-0167). [The Terraform files](deploy/aws/README.md) create such a server on AWS (ADR-0166). The rest of this section describes the parts below it, for a deployment with a proxy and a sign-in service of your own.
 
 `docker-compose.yml` alone suits one machine. It runs a test sign-in service with published passwords. A shared deployment adds `deploy/coturn/compose.production.yml`, which removes that service (ADR-0046, ADR-0152).
 
@@ -228,7 +228,7 @@ The command needs Docker Compose 2.24 or later and your own OpenID Connect provi
 
 #### Rehearse the deployment
 
-`pnpm rehearse` runs the files of `deploy/server` on one machine and then removes them (ADR-0164). Two browsers sign in, share an edit, and talk through coturn alone. The command then restores a backup. Run `pnpm --filter @event-storming/e2e exec playwright install chromium` once first.
+`pnpm rehearse` runs the files of `deploy/server` on one machine and then removes them (ADR-0164). Two browsers sign in, share an edit, and talk through coturn alone. The command then restores a backup from an encrypted copy (ADR-0167). Run `pnpm --filter @event-storming/e2e exec playwright install chromium` once first.
 
 - The command uses ports 8543 and 15349 on `127.0.0.1`, so your local stack can keep running.
 - Give Docker more than 2 GiB of memory. With 2 GiB shared with other containers, the stack never started.

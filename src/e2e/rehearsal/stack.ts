@@ -1,7 +1,7 @@
 // Starts and stops the server of deploy/server on this machine (ADR-0164, ADR-0165).
 import { execFileSync } from "node:child_process";
 import { createHash, X509Certificate } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -17,6 +17,10 @@ export const IDENTITY_ORIGIN = at("id");
 export interface Stack {
   /** The flags that make Chromium trust this certificate authority and find the host names. */
   browserArgs: string[];
+  /** The folder of the server that holds its backups. */
+  backups: string;
+  /** The secret key that opens the copies in Azure Storage. The server never holds it. */
+  secretKey: string;
   /** Runs one script of deploy/server and returns what it printed. */
   script(name: string, ...args: string[]): string;
   stop(): void;
@@ -50,6 +54,17 @@ export function startStack(): Stack {
   // A documentation address. coturn maps it to its own address, so no packet leaves the machine.
   script("setup.sh", DOMAIN, "ops@example.com", "203.0.113.10");
   try {
+    script("compose.sh", "build", "offsite");
+    const pair = script("compose.sh", "run", "--rm", "--no-deps", "-T", "--entrypoint", "age-keygen", "offsite");
+    const settings: Record<string, string> = {
+      OFFSITE_ACCOUNT: "devstoreaccount1",
+      OFFSITE_CONTAINER: "backups",
+      OFFSITE_RECIPIENT: pair.match(/public key: (age1\w+)/)![1]!,
+      // The page answers any path, and its log shows the call.
+      HEARTBEAT_URL: "http://canvas-web:5173/heartbeat",
+    };
+    const lines = readFileSync(env.SETTINGS_FILE, "utf8").replace(/^(\w+)=$/gm, (line, name: string) => (settings[name] ? `${name}=${settings[name]}` : line));
+    writeFileSync(env.SETTINGS_FILE, lines);
     script("compose.sh", "up", "--detach", "--build", "--wait", "--wait-timeout", "600");
     const authority = script("compose.sh", "exec", "-T", "proxy", "cat", "/data/caddy/pki/authorities/local/intermediate.crt");
     const key = new X509Certificate(authority).publicKey.export({ type: "spki", format: "der" });
@@ -60,6 +75,8 @@ export function startStack(): Stack {
         "--use-fake-device-for-media-stream",
         "--use-fake-ui-for-media-stream",
       ],
+      backups: path.join(env.DATA_DIR, "backups"),
+      secretKey: pair.match(/AGE-SECRET-KEY-\w+/)![0],
       script,
       stop,
     };

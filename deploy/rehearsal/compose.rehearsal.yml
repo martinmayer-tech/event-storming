@@ -17,3 +17,20 @@ services:
 
   sync-server:
     mem_limit: 256m
+
+  # An emulator stands in for Azure Storage (ADR-0167). It knows no certificate, so `rclone` uses its published test key.
+  azure:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--inMemoryPersistence", "--skipApiVersionCheck", "--silent"]
+    mem_limit: 256m
+
+  offsite:
+    environment:
+      RCLONE_CONFIG_AZURE_USE_EMULATOR: "true"
+      RCLONE_CONFIG_AZURE_ENDPOINT: http://azure:10000/devstoreaccount1
+      RCLONE_CONFIG_AZURE_CLIENT_CERTIFICATE_PATH: ""
+      # The proxy signed its own certificates.
+      CURL_CA_BUNDLE: /proxy/caddy/pki/authorities/local/root.crt
+    volumes:
+      - caddy-data:/proxy:ro
+    mem_limit: 256m

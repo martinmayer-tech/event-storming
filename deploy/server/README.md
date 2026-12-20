@@ -4,7 +4,8 @@ These files put the whole app on one server that people can reach from anywhere 
 
 - a TLS proxy that gets and renews its own certificates
 - a Keycloak with no public admin pages
-- daily backups of both databases
+- daily backups of both databases, with encrypted copies in Azure Storage if you turn them on
+- a regular call to an outside monitor, if you give it an address
 - the coturn relay for voice
 
 ## Before you start
@@ -72,10 +73,25 @@ deploy/server/remove-user.sh p1
 
 The server saves both databases to `deploy/server/data/backups` once a day and keeps 14 days. To change that, set `BACKUP_KEEP_DAYS` in `deploy/server/.env`.
 
-- **Copy the backups to another machine.** A lost disk takes the local copies with it.
+- **Turn on the copies in Azure Storage.** A lost disk takes the local backups with it. Follow [the guide to the copies](../azure-backup/README.md).
 - To save now, run `deploy/server/compose.sh exec backup sh /backup.sh now`. It prints the name of the backup.
 - To restore, run `deploy/server/restore.sh <name>`. It replaces everything saved since that backup.
 - A browser that still holds a canvas sends its copy back when it connects. Close open canvases before a restore.
+
+## Get an alert when something stops
+
+The server can call an address every five minutes while all is well. It stays silent when one of these is true:
+
+- The page, the sync server, or the sign-in service does not answer through the proxy with a valid certificate.
+- The last complete backup is over 26 hours old. With Azure on, its copies must be there too.
+
+A monitor outside the server turns that silence into an alert.
+
+1. Create a check at a service that expects regular calls, such as [Healthchecks.io](https://healthchecks.io). Set a period of 5 minutes and a grace time of 30 minutes.
+2. Set `HEARTBEAT_URL` in `deploy/server/.env` to the address of the check.
+3. Run `deploy/server/compose.sh up -d offsite`.
+
+If an alert comes, read `deploy/server/compose.sh logs offsite`. It names what failed. The server checks itself from the inside, so it cannot notice a wrong DNS record or a closed port.
 
 ## Update the app
 
@@ -92,6 +108,8 @@ The files pin the proxy and coturn. Watch their releases for security fixes, and
 - [ ] Two people on different networks see each other's stickies.
 - [ ] The same two people hear each other in voice, with one of them on a mobile network.
 - [ ] `deploy/server/data/backups` holds two files for today.
+- [ ] The Azure container holds two encrypted files for today, and one test restore worked.
+- [ ] The monitor shows a call, and alerts you after `deploy/server/compose.sh stop offsite`.
 - [ ] A copy of `deploy/server/.env` is in your password manager.
 
 `pnpm rehearse` runs these same files on one machine. It covers no public DNS, firewall, or public certificate.

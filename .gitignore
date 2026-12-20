@@ -30,9 +30,9 @@ deploy/server/.env
 deploy/server/data/
 
 # The values and records of Terraform (ADR-0166). Git keeps its lock file.
-deploy/aws/.terraform/
-deploy/aws/*.tfvars
-deploy/aws/*.tfstate*
+deploy/*/.terraform/
+deploy/*/*.tfvars
+deploy/*/*.tfstate*
 
 # Base commit checkout for the same-runner frame-time gate (ADR-0027)
 .perf-base/

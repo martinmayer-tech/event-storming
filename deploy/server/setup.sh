@@ -23,7 +23,7 @@ if [ -e "$settings" ]; then
   fail "$settings exists. Its passwords match the databases, so this script never replaces it."
 fi
 port=${HTTPS_PORT:+:$HTTPS_PORT}
-mkdir -p "$data/backups" "$data/turn-tls"
+mkdir -p "$data/backups" "$data/turn-tls" "$data/offsite"
 # coturn runs as another user and needs to enter this folder. The key inside stays private to it.
 chmod 755 "$data" "$data/turn-tls"
 secret() { openssl rand -hex 24; }
@@ -42,9 +42,18 @@ TURN_REALM=turn.$domain
 TURN_URLS=turns:turn.$domain:5349?transport=tcp,turn:turn.$domain:3478?transport=udp
 TURN_TLS_DIR=$data/turn-tls
 BACKUP_DIR=$data/backups
+OFFSITE_DIR=$data/offsite
 POSTGRES_PASSWORD=$(secret)
 IDENTITY_DB_PASSWORD=$(secret)
 KEYCLOAK_ADMIN_PASSWORD=$(secret)
 TURN_SECRET=$(secret)
+# Copies in Azure Storage, as deploy/azure-backup/README.md describes. Empty values turn them off.
+OFFSITE_ACCOUNT=
+OFFSITE_CONTAINER=
+OFFSITE_TENANT=
+OFFSITE_CLIENT=
+OFFSITE_RECIPIENT=
+# The address that an outside monitor expects a call on. Empty turns the calls off.
+HEARTBEAT_URL=
 EOF
 echo "Wrote $settings"

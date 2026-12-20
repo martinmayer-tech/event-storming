@@ -1,6 +1,6 @@
 # Decisions Index
 
-> Lists each decision record in `docs/adr/`. Each record states its status in its front matter.
+> Lists each record in `docs/adr/`. The front matter states its status.
 
 ## All decision records
 
@@ -169,9 +169,10 @@
 | [ADR-0161](adr/0161-pace-of-live-messages.md) | Pace of live messages |
 | [ADR-0162](adr/0162-private-security-reports.md) | Private security reports |
 | [ADR-0163](adr/0163-agent-attribution-settings.md) | Agent attribution settings |
-| [ADR-0164](adr/0164-production-rehearsal-and-relay-address.md) | Production rehearsal and relay address |
+| [ADR-0164](adr/0164-production-rehearsal-and-relay-address.md) | Production rehearsal, relay address |
 | [ADR-0165](adr/0165-deployment-on-one-server.md) | Deployment on one server |
 | [ADR-0166](adr/0166-terraform-for-lightsail.md) | Terraform for Lightsail |
+| [ADR-0167](adr/0167-encrypted-backups-in-azure.md) | Encrypted Azure backups |
 
 ## Status key
 
