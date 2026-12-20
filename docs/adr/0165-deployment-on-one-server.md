@@ -1,7 +1,7 @@
 ---
 title: "ADR 0165: Deployment on one server"
 summary: "Scripts and Compose files run the whole app on one Linux server, with Caddy, Keycloak, and daily backups."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
