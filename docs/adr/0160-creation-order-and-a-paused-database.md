@@ -13,7 +13,7 @@ version: "0.1.0"
 
 ## Context
 
-Stickies sort by creation time and then by id. Two stickies made in one millisecond took a random order, so seven tests could fail by chance. Database tests also failed at the 10 s hook limit. On 2026-12-20 the Docker VM had no free swap and paused every container for up to 4.5 s at a time, and once for more than 30 s. A database with `fsync=off` paused as much.
+Stickies sort by creation time and then by id. Two stickies made in one millisecond took a random order, so seven tests could fail by chance. Database tests also failed at the 10 s hook limit. On 2026-12-20 the Docker VM had no free swap. It paused every container for up to 4.5 s at a time, and once for more than 30 s. A database with `fsync=off` paused as much.
 
 ## Decision
 
