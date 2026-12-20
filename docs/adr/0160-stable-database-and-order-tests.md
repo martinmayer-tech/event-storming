@@ -1,7 +1,7 @@
 ---
 title: "ADR 0160: Stable database and order tests"
 summary: "Tie tests compare by text, the reset is one statement, and sync-server tests allow 30 s."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
