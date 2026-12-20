@@ -1,0 +1,50 @@
+#!/bin/sh
+# Writes the settings of the server with new random secrets (ADR-0165).
+#   deploy/server/setup.sh <domain> <email for certificate notices> <public IPv4 address>
+set -eu
+umask 077
+cd "$(dirname "$0")/../.."
+
+if [ $# -ne 3 ]; then
+  echo "Usage: deploy/server/setup.sh <domain> <email> <public IPv4 address>" >&2
+  exit 2
+fi
+domain=$1 email=$2 address=$3
+fail() { echo "$1" >&2; exit 2; }
+# `grep` checks each line alone, so refuse every other character first, also a line break.
+case $domain$email$address in *[!A-Za-z0-9._%+@-]*) fail "A value holds a character that does not belong there." ;; esac
+printf '%s' "$domain" | grep -Eqx '([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}' || fail "Not a domain name in lower case: $domain"
+printf '%s' "$email" | grep -Eqx '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' || fail "Not an email address: $email"
+printf '%s' "$address" | grep -Eqx '([0-9]{1,3}\.){3}[0-9]{1,3}' || fail "Not an IPv4 address: $address"
+
+settings=${SETTINGS_FILE:-deploy/server/.env}
+data=${DATA_DIR:-$PWD/deploy/server/data}
+if [ -e "$settings" ]; then
+  fail "$settings exists. Its passwords match the databases, so this script never replaces it."
+fi
+port=${HTTPS_PORT:+:$HTTPS_PORT}
+mkdir -p "$data/backups" "$data/turn-tls"
+# coturn runs as another user and needs to enter this folder. The key inside stays private to it.
+chmod 755 "$data" "$data/turn-tls"
+secret() { openssl rand -hex 24; }
+
+cat > "$settings" <<EOF
+# Written by deploy/server/setup.sh. Keep a copy in a password manager, and never commit it.
+DOMAIN=$domain
+ACME_EMAIL=$email
+HTTPS_PORT=${HTTPS_PORT:-443}
+ALLOWED_ORIGINS=https://canvas.$domain$port
+VITE_SYNC_URL=wss://sync.$domain$port
+IDENTITY_ORIGIN=https://id.$domain$port
+OIDC_ISSUER=https://id.$domain$port/realms/eventstorming
+TURN_EXTERNAL_IP=$address
+TURN_REALM=turn.$domain
+TURN_URLS=turns:turn.$domain:5349?transport=tcp,turn:turn.$domain:3478?transport=udp
+TURN_TLS_DIR=$data/turn-tls
+BACKUP_DIR=$data/backups
+POSTGRES_PASSWORD=$(secret)
+IDENTITY_DB_PASSWORD=$(secret)
+KEYCLOAK_ADMIN_PASSWORD=$(secret)
+TURN_SECRET=$(secret)
+EOF
+echo "Wrote $settings"

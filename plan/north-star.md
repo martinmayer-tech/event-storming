@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -48,6 +48,8 @@ Eleventh goal, set by the human on 2026-12-20: fix the open items of the tenth g
 - The repository stays public and takes private security reports.
 - The ban on AI attribution and session links stays.
 - A rehearsal on one machine stands in for a public deployment.
+
+Twelfth goal, set by the human on 2026-12-20: build the files that run the app on one small Linux server. Keycloak is the sign-in service. The human rents the server and owns the domain.
 
 ## Limits
 

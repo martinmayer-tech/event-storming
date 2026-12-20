@@ -1,0 +1,41 @@
+# The public entry of the server (ADR-0165). Caddy gets and renews a certificate for each name.
+{
+	email {$ACME_EMAIL}
+	https_port {$HTTPS_PORT:443}
+	{$CADDY_GLOBAL_OPTION}
+}
+
+(common) {
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+canvas.{$DOMAIN} {
+	import common
+	reverse_proxy canvas-web:5173
+}
+
+sync.{$DOMAIN} {
+	import common
+	# An import may hold 5 MiB, so the proxy allows a little more and the server decides.
+	request_body {
+		max_size 6MiB
+	}
+	reverse_proxy sync-server:1234
+}
+
+id.{$DOMAIN} {
+	import common
+	# People need the sign-in pages of one realm only. The admin console and the master realm stay private.
+	@public path /realms/eventstorming/* /resources/*
+	handle @public {
+		reverse_proxy identity:8080
+	}
+	handle {
+		respond 404
+	}
+}
+
+# This name exists for its certificate, which `turn-cert` hands to coturn.
+turn.{$DOMAIN} {
+	respond 404
+}

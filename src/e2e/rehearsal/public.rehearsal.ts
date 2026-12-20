@@ -1,9 +1,9 @@
-// 0000147 REQ-001: two browsers use the production stack and talk through its relay (ADR-0164).
+// 0000147 and 0000148 REQ-001: two browsers use the server of deploy/server and talk through its relay (ADR-0164, ADR-0165).
 import { randomBytes } from "node:crypto";
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
-import { signIn, type TestUser } from "../auth/signIn";
+import type { TestUser } from "../auth/signIn";
 import { joinVoice, share, talkingWith } from "../voice/panel";
-import { CANVAS_ORIGIN, SYNC_ORIGIN, startStack, type Stack } from "./stack";
+import { CANVAS_ORIGIN, IDENTITY_ORIGIN, SYNC_ORIGIN, startStack, type Stack } from "./stack";
 
 interface VoiceStats {
   localType?: string;
@@ -25,6 +25,29 @@ test.afterAll(async () => {
   stack?.stop();
 });
 
+/** Adds a person with the script of the server, and signs in for the first time with the printed password. */
+async function firstSignIn(page: Page, user: TestUser, url: string): Promise<void> {
+  const password = stack.script("add-user.sh", user, `${user}@example.test`, user, "Test").match(/first sign-in: (\w+)/)?.[1];
+  expect(password).toBeTruthy();
+  await page.goto(url);
+  await page.locator("#username").fill(user);
+  await page.locator("#password").fill(password!);
+  await page.locator("#kc-login").click();
+  // Keycloak asks for a new password before it lets the person in.
+  const chosen = randomBytes(12).toString("hex");
+  await page.locator("#password-new").fill(chosen);
+  await page.locator("#password-confirm").fill(chosen);
+  await page.locator("[type=submit]").click();
+  await expect(page.getByTestId("user-menu")).toContainText(user, { timeout: 30_000 });
+}
+
+/** Counts the stored canvases and the people of the sign-in service. */
+function storedCounts(): string[] {
+  const count = (service: string, user: string, query: string) =>
+    stack.script("compose.sh", "exec", "-T", service, "psql", "-U", user, "-Atc", query).trim();
+  return [count("postgres", "eventstorming", "select count(*) from canvas_documents"), count("identity-db", "keycloak", "select count(*) from user_entity where email like '%@example.test'")];
+}
+
 /** Opens a browser of its own whose network allows no direct route, only the TURN relay. */
 async function openBrowser(user: TestUser, canvasId: string): Promise<Page> {
   const browser = await chromium.launch({ args: stack.browserArgs });
@@ -42,7 +65,7 @@ async function openBrowser(user: TestUser, canvasId: string): Promise<Page> {
     };
   });
   const page = await context.newPage();
-  await signIn(page, user, `${CANVAS_ORIGIN}/c/${canvasId}`);
+  await firstSignIn(page, user, `${CANVAS_ORIGIN}/c/${canvasId}`);
   await expect(page.getByRole("status")).toHaveText("Connected");
   await expect(page.getByRole("button", { name: "Reset view" })).toBeEnabled();
   return page;
@@ -100,6 +123,13 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
     expect(stats.audioEnergy).toBeGreaterThan(0);
   }
 
+  // The admin pages of the sign-in service answer nobody from outside.
+  for (const route of ["/admin/", "/realms/master/.well-known/openid-configuration"]) {
+    const visit = await alice.context().newPage();
+    expect((await visit.goto(`${IDENTITY_ORIGIN}${route}`))?.status()).toBe(404);
+    await visit.close();
+  }
+
   // AC-3: the same credential opens no way to another private address.
   await alice.evaluate(async () => {
     const [link] = (window as unknown as { rehearsalPeers: RTCPeerConnection[] }).rehearsalPeers;
@@ -112,5 +142,17 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
     await near.setRemoteDescription(far.localDescription!);
     await near.addIceCandidate({ candidate: "candidate:1 1 udp 2122260223 10.11.12.13 5432 typ host", sdpMid: "0", sdpMLineIndex: 0 });
   });
-  await expect.poll(() => stack.logs("coturn"), { timeout: 20_000 }).toContain("A peer IP 10.11.12.13 denied in the range: 10.0.0.0-10.255.255.255");
+  await expect.poll(() => stack.script("compose.sh", "logs", "--no-color", "coturn"), { timeout: 20_000 }).toContain("A peer IP 10.11.12.13 denied in the range: 10.0.0.0-10.255.255.255");
+
+  // 0000148 AC-3: a backup brings back both databases.
+  for (const browser of browsers.splice(0)) await browser.close();
+  await expect.poll(storedCounts, { timeout: 20_000 }).toEqual(["1", "2"]);
+  const backup = stack.script("compose.sh", "exec", "-T", "backup", "sh", "/backup.sh", "now").trim();
+  stack.script("compose.sh", "exec", "-T", "postgres", "psql", "-U", "eventstorming", "-c", "delete from canvas_documents");
+  stack.script("compose.sh", "exec", "-T", "identity-db", "psql", "-U", "keycloak", "-c", "delete from credential; update user_entity set email = null");
+  expect(storedCounts()).toEqual(["0", "0"]);
+  stack.script("restore.sh", backup);
+  expect(storedCounts()).toEqual(["1", "2"]);
+  stack.script("remove-user.sh", "bob");
+  expect(storedCounts()).toEqual(["1", "1"]);
 });

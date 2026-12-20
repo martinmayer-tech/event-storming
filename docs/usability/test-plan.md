@@ -23,8 +23,8 @@ This plan prepares one round of moderated sessions with real EventStorming facil
 
 ## Setup
 
-1. Start the app with `docker compose up` on a host the participant can reach.
-2. Create a Keycloak user for the participant and one for the moderator. Use the codes `p1` to `p5`, never names.
+1. Run the app on a server, as [the guide to one server](../../deploy/server/README.md) describes. `docker compose up` alone serves your own machine only.
+2. Add a user for the participant and one for the moderator with `deploy/server/add-user.sh`. Use the codes `p1` to `p5`, never names.
 3. Create a fresh canvas for each session. The moderator shares it with the participant as an editor.
 4. Join a video call with screen sharing. The moderator joins the canvas in a second browser, so presence, chat, and voice have a second person.
 5. Check that the participant's browser allows the microphone, for the voice step.

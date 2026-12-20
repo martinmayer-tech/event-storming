@@ -193,6 +193,8 @@ People near each other on the canvas talk by voice (ADR-0036).
 
 ### Production deployment
 
+To run the whole app on one Linux server, follow [the guide to one server](deploy/server/README.md). It adds a TLS proxy, Keycloak, and backups (ADR-0165). The rest of this section describes the parts below it, for a deployment with a proxy and a sign-in service of your own.
+
 `docker-compose.yml` alone suits one machine. It runs a test sign-in service with published passwords. A shared deployment adds `deploy/coturn/compose.production.yml`, which removes that service (ADR-0046, ADR-0152).
 
 ```sh
@@ -214,7 +216,7 @@ The command needs Docker Compose 2.24 or later and your own OpenID Connect provi
 | `TURN_URLS` | Public URLs for browsers, such as `turns:turn.example.com:5349?transport=tcp,turn:turn.example.com:3478?transport=udp` |
 
 - Your provider needs a public client with PKCE, `canvas-web` by default, and access tokens with the audience `sync-server`. Set `VITE_OIDC_CLIENT_ID`, `OIDC_AUDIENCE`, or `OIDC_JWKS_URL` when yours differ.
-- The canvas page and the sync server listen on `127.0.0.1`, ports 5173 and 1234. Put a reverse proxy with TLS in front of both. For the sync server, let it pass WebSocket upgrades, accept bodies of 6 MiB, and keep quiet sockets open. `deploy/rehearsal/nginx.conf` shows a working set-up.
+- The canvas page and the sync server listen on `127.0.0.1`, ports 5173 and 1234. Put a reverse proxy with TLS in front of both. For the sync server, let it pass WebSocket upgrades, accept bodies of 6 MiB, and keep quiet sockets open. `deploy/server/Caddyfile` shows a working set-up.
 - The page sends a Content Security Policy that names the sync server and the issuer. Let the proxy add `Strict-Transport-Security`, and no second policy (ADR-0155).
 - The page keeps the `VITE_` values and the issuer from its build. After a change, add `--build` to the command.
 - PostgreSQL reads `POSTGRES_PASSWORD` only when it creates the `pgdata` volume. For an older volume, change the password in the database first with `ALTER USER`.
@@ -226,10 +228,11 @@ The command needs Docker Compose 2.24 or later and your own OpenID Connect provi
 
 #### Rehearse the deployment
 
-`pnpm rehearse` runs the production files on one machine and then removes them (ADR-0164). It adds a TLS proxy and a Keycloak of its own. Two browsers sign in, share an edit, and talk through coturn alone. Run `pnpm --filter @event-storming/e2e exec playwright install chromium` once first.
+`pnpm rehearse` runs the files of `deploy/server` on one machine and then removes them (ADR-0164). Two browsers sign in, share an edit, and talk through coturn alone. The command then restores a backup. Run `pnpm --filter @event-storming/e2e exec playwright install chromium` once first.
 
 - The command uses ports 8543 and 15349 on `127.0.0.1`, so your local stack can keep running.
 - Give Docker more than 2 GiB of memory. With 2 GiB shared with other containers, the stack never started.
+- On a Mac, macOS can ask whether your terminal may use the microphone. The test uses a fake one, so you can refuse. If the test fails while the question is open, run it again.
 - CI runs the rehearsal on each pull request.
 - The rehearsal covers no public network, DNS, firewall, or public certificate. Test those on your own host.
 

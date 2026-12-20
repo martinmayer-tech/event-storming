@@ -13,6 +13,7 @@ Copy this file outside the repo for raw notes. Bring back only the tables, with 
 |-------|-------|
 | Dates | {first date} to {last date} |
 | App version | `{product.yml version}` |
+| App location | {server region, or one machine}. Never write the address. |
 | Participants | P1, P2, P3, P4, P5 |
 
 ## Task results

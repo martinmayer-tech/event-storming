@@ -25,5 +25,9 @@ dist/
 playwright-report/
 test-results/
 
+# Settings, certificates, and backups of a server (ADR-0165)
+deploy/server/.env
+deploy/server/data/
+
 # Base commit checkout for the same-runner frame-time gate (ADR-0027)
 .perf-base/
