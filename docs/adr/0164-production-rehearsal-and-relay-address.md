@@ -1,7 +1,7 @@
 ---
 title: "ADR 0164: Production rehearsal and relay address"
 summary: "One command runs the production stack on one machine, and coturn relays between two people who both need the relay."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
