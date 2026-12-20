@@ -9,7 +9,8 @@
     "e2e": "playwright test",
     "perf:gpu": "playwright test -c perf/gpu.config.ts",
     "perf:ci": "playwright test -c perf/ci.config.ts",
-    "perf:load": "playwright test -c perf/load.config.ts"
+    "perf:load": "playwright test -c perf/load.config.ts",
+    "rehearse": "playwright test -c rehearsal/rehearsal.config.ts"
   },
   "dependencies": {
     "@event-storming/board-model": "workspace:*",

@@ -2,7 +2,7 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.24.16"
+version: "0.24.17"
 ---
 # Test Coverage - E2E and Performance Suites
 
@@ -24,7 +24,7 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/auth/realm.test.ts` | 9 | REQ-001: the `eventstorming` realm, `canvas-web` as a public client with the code flow and PKCE only, the password grant on `e2e-cli` only, three users with verified emails, Keycloak 26.4 from Docker Hub with the realm import, a loopback-only port, the sync server's issuer, key set, and origins in Compose, brute-force protection off, and coturn on loopback ports with the shared secret |
 | `src/e2e/auth/tokens.test.ts` | 3 | REQ-002: the token source asks `e2e-cli` for a password grant, reuses a token until 30 s before expiry, and reports a refusal with its status |
 | `src/e2e/perf/scaleLatency.test.ts` | 9 | REQ-003 of 0000006: the proxy adds 50 ms per hop in each direction, keeps chunk order, and closes cleanly. A sample ends only when all other clients hold the sticky, the round check confirms each sticky through `listStickies`, and a sample times out when one client never sees it. The gate fails at 200 ms in either mode, and the report names the mode, p95, and sample count. 20 clients through the proxy stay below 200 ms in both modes. |
-| `src/e2e/deploy/turn-production.test.ts` | 5 | 0000033 REQ-001 and REQ-002: the production coturn override takes its secret, address, realm, and certificate. It serves TLS on 5349 and blocks 24 special-purpose peer ranges. 0000137 REQ-001 AC-3: it sets both relay quotas (ADR-0153). It binds public ports with `!override` and gives none of its five settings a default. |
+| `src/e2e/deploy/turn-production.test.ts` | 6 | 0000033 REQ-001 and REQ-002: the production coturn override takes its secret, address, realm, and certificate. It serves TLS on 5349 and blocks 24 special-purpose peer ranges. 0000137 REQ-001 AC-3: it sets both relay quotas (ADR-0153). It binds public ports with `!override` and gives none of its five settings a default. 0000147 REQ-001 AC-2 and AC-3: it relays to its own address and allows no other private one (ADR-0164). |
 | `src/e2e/deploy/production-compose.test.ts` | 12 | 0000136 REQ-001: the merged production result holds no Keycloak and no development default. Compose stops and names each of the 9 required settings (ADR-0152). Needs the `docker compose` command and no daemon. |
 | `src/e2e/deploy/coturn-start.test.ts` | 4 | 0000042 REQ-001 AC-1: the coturn commands in `docker-compose.yml` and the production override start with `-c` and `/dev/null`. Neither holds `-n` (ADR-0057). 0000137 REQ-001 AC-1: both pin coturn 4.19.2 and drop the options that it removed (ADR-0153). |
 | `src/e2e/deploy/coturn-cert-reload.test.ts` | 2 | 0000121 REQ-001 AC-1: the production override runs `coturn-cert-reload` as `nobody` in the coturn PID namespace, with the TLS folder read-only and no port. It hashes both files every 60 s and sends `SIGUSR2` on a change (ADR-0136). |
@@ -34,7 +34,7 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/repo/baseline-command.test.ts` | 1 | 0000128 REQ-001 AC-1: `baselineCommand` in `product.yml` runs `pnpm install --frozen-lockfile`, then `pnpm test` (ADR-0143). |
 | `src/e2e/repo/security-policy.test.ts` | 2 | 0000145 REQ-001: `SECURITY.md` links to the private GitHub report form, and the README links to the policy. The policy keeps an open weakness out of public files (ADR-0162). |
 | `src/e2e/repo/agent-settings.test.ts` | 2 | 0000146 REQ-001: `.claude/settings.json` turns off every attribution line of Claude Code. Git tracks that file and ignores the rest of the folder (ADR-0163). |
-| Total | 94 | |
+| Total | 95 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 
@@ -67,6 +67,14 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 ## Restart check (CI Compose job)
 
 `src/e2e/scripts/persist-check.ts` has no test file. The CI Compose job runs `write`, restarts the sync server, then runs `read`, as `alice` both times. The job covers REQ-001 of 0000004 across a restart of the real stack.
+
+## Production rehearsal (`pnpm rehearse`, not run by `pnpm test:e2e`)
+
+| File | Tests | Covers |
+|------|-------|--------|
+| `src/e2e/rehearsal/public.rehearsal.ts` | 1 | 0000147 REQ-001: the production Compose files run behind a TLS proxy with their own Keycloak. Two browsers sign in, and an edit of one reaches the other. Both may use the relay only, and each receives audio over TURN with TLS. coturn refuses another private address (ADR-0164). |
+
+`src/e2e/rehearsal/stack.ts` makes a certificate authority, the settings, and the secrets of one run, and removes them at the end. The CI job **Production rehearsal** runs the command on each pull request.
 
 ## Performance suites (not run by `pnpm test:e2e`)
 

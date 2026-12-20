@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { signIn, type TestUser } from "../auth/signIn";
+import { joinVoice, share, talkingWith, voicePanel } from "../voice/panel";
 
 /** AC-2: the near browsers list each other within this time. */
 const LINK_WITHIN_MS = 10_000;
@@ -13,32 +14,6 @@ const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
 
 function newCanvasId(): string {
   return `voice-${randomBytes(5).toString("hex")}`;
-}
-
-function voicePanel(page: Page) {
-  return page.getByRole("region", { name: "Voice" });
-}
-
-function talkingWith(page: Page) {
-  return voicePanel(page).getByRole("list", { name: "Talking with" });
-}
-
-async function share(owner: Page, email: string): Promise<void> {
-  const panel = owner.getByRole("region", { name: "Sharing" });
-  if ((await panel.getByLabel("Email").count()) === 0) {
-    await panel.getByRole("button", { name: "Share" }).click();
-  }
-  await panel.getByLabel("Email").fill(email);
-  await panel.getByLabel("Role").selectOption("editor");
-  await panel.getByRole("button", { name: "Invite" }).click();
-  await expect(panel.getByRole("list", { name: "Pending invites" })).toContainText(email);
-}
-
-async function joinVoice(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Voice", exact: true }).click();
-  await expect(voicePanel(page)).toBeVisible();
-  await voicePanel(page).getByRole("button", { name: "Join voice" }).click();
-  await expect(voicePanel(page).getByRole("button", { name: "Leave voice" })).toBeVisible();
 }
 
 async function blockingViolations(page: Page): Promise<string[]> {

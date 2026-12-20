@@ -55,6 +55,10 @@ services:
       - --cert=/etc/coturn/tls/cert.pem
       - --pkey=/etc/coturn/tls/key.pem
       - --no-multicast-peers
+      # Two people who both need the relay reach each other through the address of this container (ADR-0164).
+      # coturn maps its public address to --relay-ip before it checks a peer. The image fills in `$$(...)`.
+      - --relay-ip=$$(hostname -i)
+      - --allowed-peer-ip=$$(hostname -i)
       # One person gets 12 relays: six voice links on two TURN URLs. All people share the 41 ports (ADR-0153).
       - --user-quota=12
       - --total-quota=40

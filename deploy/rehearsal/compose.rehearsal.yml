@@ -1,0 +1,75 @@
+# Local rehearsal of a public deployment (ADR-0164). `pnpm rehearse` writes the settings and runs it:
+#   docker compose -p es-rehearsal -f docker-compose.yml -f deploy/coturn/compose.production.yml \
+#     -f deploy/rehearsal/compose.rehearsal.yml up
+# Never use this file for a real deployment. Its sign-in service has published passwords.
+services:
+  postgres:
+    mem_limit: 128m
+
+  sync-server:
+    environment:
+      # The server trusts the certificate authority of the rehearsal, as a host trusts a public one.
+      NODE_EXTRA_CA_CERTS: /rehearsal/ca.pem
+    volumes:
+      - ${REHEARSAL_DIR:?run pnpm rehearse}/ca.pem:/rehearsal/ca.pem:ro
+    mem_limit: 256m
+    # Only the proxy reaches the services, so the rehearsal runs beside a local stack.
+    ports: !reset []
+
+  canvas-web:
+    mem_limit: 64m
+    ports: !reset []
+
+  coturn:
+    mem_limit: 128m
+    # Both browsers reach coturn over TLS only. The relay ports stay inside Docker.
+    ports: !override
+      - "127.0.0.1:${REHEARSAL_TURN_PORT:?run pnpm rehearse}:5349/tcp"
+
+  coturn-cert-reload:
+    mem_limit: 32m
+
+  identity:
+    # Stands in for the identity provider of a real deployment.
+    image: keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HOSTNAME: ${REHEARSAL_ISSUER_ORIGIN:?run pnpm rehearse}
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_KC_HEAP: -Xms64m -Xmx400m
+    volumes:
+      - ${REHEARSAL_DIR:?run pnpm rehearse}/realm:/opt/keycloak/data/import:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 100
+      start_period: 20s
+    mem_limit: 768m
+
+  proxy:
+    # The TLS reverse proxy that a real deployment puts in front of the page and the sync server.
+    image: nginx:1.30.9-alpine
+    volumes:
+      - ./deploy/rehearsal/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${REHEARSAL_DIR:?run pnpm rehearse}/tls:/etc/nginx/tls:ro
+    networks:
+      default:
+        aliases:
+          - id.rehearsal.test
+    depends_on:
+      identity:
+        condition: service_healthy
+      sync-server:
+        condition: service_healthy
+      canvas-web:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8543:8543"
+    mem_limit: 64m
