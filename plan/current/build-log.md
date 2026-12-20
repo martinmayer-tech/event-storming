@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T10:24:27Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T10:24:28Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: row 0000147 passed 1,344 with no failure. CI passed on the merged tree. (2026-12-20T10:24:27Z)
 - Track: light (deployment files, scripts, and their tests). (2026-12-20T10:24:27Z)
 - Backlog pickup: pulled in 0000148. Left the entries of later rows. (2026-12-20T10:24:28Z)
+- Self-check: behaviour, one Linux server runs the app for remote people. Acceptance, the tests of the files, and the rehearsal in CI and on this machine. Version, patch. (2026-12-20T10:24:28Z)
+- Design confirmed: agent (2026-12-20T10:24:28Z) (2026-12-20T10:24:28Z)
+- Complete: P0 (2026-12-20T10:24:28Z)
