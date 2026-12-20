@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T03:58:23Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T04:06:17Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `474` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -41,3 +41,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog pickup: 0000143 pulled in, as this row serves it. 0000144 to 0000147 left for later rows.
 - Self-check: behaviour, tie tests and database hooks hold on a busy machine. Acceptance, a frozen-clock run and a repo config test. Version, patch.
 - Design confirmed: agent (2026-12-20T04:06:06Z)
+- Complete: P0 (2026-12-20T04:06:17Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T04:06:17Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
