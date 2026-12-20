@@ -134,7 +134,10 @@ function harness(databaseUrl?: string) {
   }
 
   async function synced(provider: HocuspocusProvider): Promise<void> {
-    if (!(await waitFor(() => provider.isSynced))) throw new Error("provider did not sync");
+    if (await waitFor(() => provider.isSynced)) return;
+    const canvasId = provider.configuration.name;
+    const events = logEvents.filter((e) => e.canvasId === canvasId).map((e) => `${e.event} ${e.reason ?? ""}`.trim());
+    throw new Error(`provider did not sync. Server events: ${events.join(", ") || "none"}`);
   }
 
   /** A fresh client syncs only the server copy, so its view is the live document. */
@@ -568,7 +571,7 @@ describeWithDatabase("req-004 update check with stored state (U3)", () => {
     expect(await waitFor(async () => (await storedView(canvasId)) === before)).toBe(true);
   });
 
-  it("AC-3: a canvas with old bad data loads and 200 valid updates to other stickies apply", { timeout: 60000 }, async () => {
+  it("AC-3: a canvas with old bad data loads and 200 valid updates to other stickies apply", { timeout: 120000 }, async () => {
     const canvasId = h.freshCanvas("old-data");
     const stored = new Y.Doc();
     const ids: string[] = [];

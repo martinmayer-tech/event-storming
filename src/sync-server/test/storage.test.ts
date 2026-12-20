@@ -142,7 +142,7 @@ describeWithDatabase("storage", () => {
   });
 
   describe("req-001 AC-1 restart keeps every sticky", () => {
-    it("restores 2,000 stickies after a graceful stop", { timeout: 60000 }, async () => {
+    it("restores 2,000 stickies after a graceful stop", async () => {
       const first = await start();
       const provider = await open(first, "big");
       provider.document.transact(() => {

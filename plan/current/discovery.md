@@ -22,7 +22,7 @@ summary: "Raw findings before the self-check for Stable database and order tests
 
 - Current version (`product.yml`): `0.24.94`.
 - `src/board-model/src/index.ts` sets `createdAt` from the clock and breaks a tie by random id.
-- With one fixed clock value for every sticky, eight tests in two packages failed at random over four runs.
+- With one fixed clock value for every sticky, seven order tests in two packages failed at random over four runs.
 - `src/sync-server/vitest.config.ts` sets 10 s for a test and leaves the 10 s default for hooks.
 - `resetDatabase` sends eight statements, so one hook can meet several pauses.
 - The slowest of 900 inserts took 4.4 s with disk sync on, and 4.1 s with it off.

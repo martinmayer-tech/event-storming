@@ -17,7 +17,7 @@ As a maintainer, I want a failed test to mean a real fault, so that I can trust 
 ## Functional Requirements
 - A new sticky has a later creation time than every earlier sticky of its process.
 - A creation time runs at most 10 s ahead of the clock.
-- Database tests wait up to 30 s for something that must happen.
+- Database tests wait up to 60 s for something that must happen.
 
 ## Acceptance Criteria
 - [ ] AC-1: stickies keep creation order

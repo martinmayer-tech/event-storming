@@ -12,7 +12,7 @@ if (!testDatabaseUrl) {
 }
 
 /** How long a test waits for something that must happen, also while the database pauses (ADR-0160). */
-export const PATIENCE_MS = 30_000;
+export const PATIENCE_MS = 60_000;
 
 /** Runs the suite only when a test database is configured. */
 export const describeWithDatabase = testDatabaseUrl ? describe : describe.skip;
