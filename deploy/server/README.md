@@ -11,11 +11,13 @@ These files put the whole app on one server that people can reach from anywhere 
 
 You need:
 
-- A Linux server with a public IPv4 address, 2 CPUs, and at least 4 GB of memory. Near Manchester, AWS Lightsail in London (`eu-west-2`) and Azure UK South both fit.
+- A Linux server with a public IPv4 address, 2 CPUs, and at least 4 GB of memory. AWS Lightsail and Azure both offer one in London.
 - A domain that you control.
 - [Docker Engine](https://docs.docker.com/engine/install/) with Compose 2.24 or later, and Git, on the server.
 
 ## Set up the server
+
+On AWS, [the Terraform files](../aws/README.md) do steps 1 to 3 and install Docker.
 
 1. Give the server a static IP address, so a restart keeps it.
 2. Add four DNS `A` records that point at that address: `canvas`, `sync`, `id`, and `turn`. Add no `AAAA` records.

@@ -1,4 +1,4 @@
-// 0000148 REQ-001: the files that run the app on one Linux server (ADR-0165).
+// 0000148 and 0000149 REQ-001: the files that run the app on one Linux server, and the AWS firewall (ADR-0165, ADR-0166).
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -80,6 +80,21 @@ describe.skipIf(!hasCompose)("req-001-server-deployment services (0000148)", { t
       ports.filter((port) => port.published.length < 6 && Number(port.published) < 49160).map((port) => `${name} ${port.published}/${port.protocol}`),
     );
     expect(open.sort()).toEqual(["coturn 3478/tcp", "coturn 3478/udp", "coturn 5349/tcp", "proxy 443/tcp", "proxy 443/udp", "proxy 80/tcp"]);
+  });
+
+  it("0000149 AC-2: the AWS firewall opens the same ports as the app, and the guide lists them", () => {
+    const compose = new Set(
+      Object.values(merged.services)
+        .flatMap(({ ports = [] }) => ports)
+        .map((port) => `${port.protocol} ${Number(port.published) >= 49160 ? "49160-49200" : port.published}`),
+    );
+    const terraform = readFileSync(path.join(server, "../aws/main.tf"), "utf8");
+    const firewall = [...terraform.matchAll(/\{ protocol = "(\w+)", from = (\d+), to = (\d+) \}/g)].map(([, protocol, from, to]) =>
+      from === to ? `${protocol} ${from}` : `${protocol} ${from}-${to}`,
+    );
+    expect(firewall.sort()).toEqual([...compose].sort());
+    const guide = readFileSync(path.join(server, "README.md"), "utf8");
+    for (const port of ["80", "443", "3478", "5349", "49160 to 49200"]) expect(guide).toContain(`| ${port} |`);
   });
 
   it("AC-2: the result holds no development password and no local address of the sign-in service", () => {
