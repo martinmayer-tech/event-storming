@@ -154,7 +154,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 140 | 0000143-database-test-stability | Stable database and order tests | The sync server suite passes on a busy machine, so a failure means a real fault. | shipped | [#149](https://github.com/martinmayer-tech/event-storming/pull/149) |
 | 141 | 0000144-live-edit-rate-limit | Live edit rate limit | One signed-in caller cannot slow every canvas with live edits, and no edit gets lost. | shipped | [#150](https://github.com/martinmayer-tech/event-storming/pull/150) |
 | 142 | 0000145-security-policy | Security policy and private reports | A person who finds a weakness can report it in private, and the project files an unfixed weakness outside the public repository. | shipped | [#151](https://github.com/martinmayer-tech/event-storming/pull/151) |
-| 143 | 0000146-claude-attribution-settings | Claude Code attribution settings | Claude Code adds no attribution line or session link in this repository, so the commit checks and the tool agree. | planned | - |
+| 143 | 0000146-claude-attribution-settings | Claude Code attribution settings | Claude Code adds no attribution line or session link in this repository, so the commit checks and the tool agree. | active | - |
 | 144 | 0000147-production-rehearsal | Production rehearsal with a voice call | One command runs the production stack with TLS and proves a relayed voice call between two real browsers. | planned | - |
 
 ## Change log
@@ -530,3 +530,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-20T05:14:21Z: 0000144-live-edit-rate-limit set to shipped (PR 150 squashed into main).
 - 2026-12-20T05:15:16Z: 0000145-security-policy set to active (first planned row).
 - 2026-12-20T05:27:33Z: 0000145-security-policy set to shipped (PR 151 squashed into main).
+- 2026-12-20T05:27:57Z: 0000146-claude-attribution-settings set to active (first planned row).
