@@ -127,6 +127,18 @@ jobs:
       - if: always()
         run: docker compose down
 
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # A mock stands in for AWS, so this job needs no account and creates nothing (ADR-0166).
+      - run: >-
+          docker run --rm -v "$PWD/deploy/aws:/work" -w /work --entrypoint sh hashicorp/terraform:1.17.3 -ec
+          "terraform init -backend=false -lockfile=readonly && terraform fmt -check -recursive && terraform validate && terraform test"
+
   rehearsal:
     name: Production rehearsal
     runs-on: ubuntu-latest
