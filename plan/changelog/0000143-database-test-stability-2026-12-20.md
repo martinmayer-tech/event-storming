@@ -2,7 +2,7 @@
 
 **Feature:** Stable database and order tests
 **Version:** 0.24.95
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#149](https://github.com/martinmayer-tech/event-storming/pull/149). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
