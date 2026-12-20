@@ -1,7 +1,7 @@
 ---
 title: "ADR 0163: Agent attribution settings"
 summary: "The repository tells Claude Code to add no attribution lines, so its commits pass the commit check."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
