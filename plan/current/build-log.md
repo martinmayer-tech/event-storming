@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, two people who both need the relay hear each other on the production stack. Acceptance, the rehearsal in CI and on this machine. Version, patch. (2026-12-20T05:57:02Z)
 - Design confirmed: agent (2026-12-20T05:57:02Z) (2026-12-20T05:57:02Z)
 - Complete: P0 (2026-12-20T05:57:02Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T05:57:03Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
