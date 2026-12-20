@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, a finder can report a weakness in private. Acceptance, a Vitest case and the GitHub setting. Version, patch. (2026-12-20T05:15:17Z)
 - Design confirmed: agent (2026-12-20T05:15:17Z) (2026-12-20T05:15:17Z)
 - Complete: P0 (2026-12-20T05:15:17Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T05:15:18Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
