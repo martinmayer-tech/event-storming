@@ -63,9 +63,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T13:14:48Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T13:20:19Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `331` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -75,7 +75,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U1 (2026-12-20T13:14:48Z)
 - GREEN: U1 (2026-12-20T13:20:02Z)
 - Done: U1 (content, inline, none, 2026-12-20T13:20:02Z)
-- Tests run: 12 script tests and 6 Terraform tests passed. The rehearsal restored both databases from the encrypted copies (2026-12-20T13:20:02Z) (2026-12-20T13:20:02Z)
+- Tests run: 13 script tests and 6 Terraform tests passed. The rehearsal restored both databases from the encrypted copies (2026-12-20T13:20:02Z) (2026-12-20T13:20:02Z)
 - RED: U2 (2026-12-20T13:20:03Z)
 - GREEN: U2 (2026-12-20T13:20:19Z)
 - Done: U2 (content, inline, none, 2026-12-20T13:20:19Z)
+- Complete: P2 (2026-12-20T13:20:19Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T13:20:19Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
