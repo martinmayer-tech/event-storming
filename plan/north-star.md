@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -43,6 +43,11 @@ Ninth goal, set by the human on 2026-12-17: close the gaps left by the eighth go
 - Check the backlog id counter against the ids already in use, so a reserve never returns a spent id.
 
 Tenth goal, set by the human on 2026-12-19: fix the nine findings of the security scan. The backlog entries 0000133 to 0000141 hold them.
+
+Eleventh goal, set by the human on 2026-12-20: fix the open items of the tenth goal. The backlog entries 0000142 to 0000147 hold them. The human made three choices:
+- The repository stays public and takes private security reports.
+- The ban on AI attribution and session links stays.
+- A rehearsal on one machine stands in for a public deployment.
 
 ## Limits
 
