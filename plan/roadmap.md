@@ -156,6 +156,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 142 | 0000145-security-policy | Security policy and private reports | A person who finds a weakness can report it in private, and the project files an unfixed weakness outside the public repository. | shipped | [#151](https://github.com/martinmayer-tech/event-storming/pull/151) |
 | 143 | 0000146-claude-attribution-settings | Claude Code attribution settings | Claude Code adds no attribution line or session link in this repository, so the commit checks and the tool agree. | shipped | [#152](https://github.com/martinmayer-tech/event-storming/pull/152) |
 | 144 | 0000147-production-rehearsal | Production rehearsal with a voice call | One command runs the production stack with TLS and proves a relayed voice call between two real browsers. | shipped | [#154](https://github.com/martinmayer-tech/event-storming/pull/154) |
+| 145 | 0000148-server-deployment | Deployment files for one server | Anyone with a Linux server and a domain can run the app for remote people, with TLS, sign-in, and backups. | planned |  |
 
 ## Change log
 
@@ -534,3 +535,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-20T05:56:31Z: 0000146-claude-attribution-settings set to shipped (PR 152 squashed into main).
 - 2026-12-20T05:57:01Z: 0000147-production-rehearsal set to active (first planned row).
 - 2026-12-20T06:22:58Z: 0000147-production-rehearsal set to shipped (PR 154 squashed into main).
+- 2026-12-20T10:23:52Z: twelfth goal added row 0000148 as planned at order 145.
