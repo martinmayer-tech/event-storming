@@ -78,3 +78,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (content, inline, none, 2026-12-20T04:07:25Z)
 - Tests run: REQ-001: src/sync-server/test/phase-notes-api.test.ts, src/sync-server/test/test-stability.test.ts, 6 runs with a database (2026-12-20T04:07:25Z)
 - RED: U2 (2026-12-20T04:07:35Z)
+- GREEN: U2 (2026-12-20T04:08:35Z)
+- Done: U2 (content, inline, none, 2026-12-20T04:08:35Z)
+- Baseline: clean clone with install exited 0. No failing suite. (2026-12-20T04:08:35Z)
