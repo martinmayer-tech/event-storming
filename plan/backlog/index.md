@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "4 backlog entries across 3 themes."
+summary: "3 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -11,12 +11,6 @@ summary: "4 backlog entries across 3 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000147 | Production rehearsal with a voice call | medium | open | 2026-12-20 |
-
-## limits
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000144 | Live edit rate limit | medium | open | 2026-12-20 |
 
 ## process
 
