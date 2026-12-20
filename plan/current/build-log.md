@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, a fast sender waits, others stay fast, and every edit arrives. Acceptance, Vitest cases with a fake clock and a real server. Version, patch. (2026-12-20T04:51:58Z)
 - Design confirmed: agent (2026-12-20T04:51:58Z) (2026-12-20T04:51:58Z)
 - Complete: P0 (2026-12-20T04:51:59Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T04:51:59Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
