@@ -291,6 +291,8 @@ SYNC_STORAGE=memory OIDC_ISSUER=http://localhost:8080/realms/eventstorming \
 pnpm --filter @event-storming/canvas-web dev
 ```
 
+`.claude/settings.json` turns off the attribution lines of Claude Code, because the commit check refuses them (ADR-0163).
+
 To run the sync server against a local PostgreSQL, set `DATABASE_URL` instead of `SYNC_STORAGE`. The server applies its SQL migrations at start-up.
 
 The storage tests need a PostgreSQL server. Point `TEST_DATABASE_URL` at a throwaway database, because the tests drop all seven sync-server tables:
