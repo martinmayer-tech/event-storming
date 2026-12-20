@@ -2,7 +2,7 @@
 
 **Feature:** Agent attribution settings
 **Version:** 0.24.98
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#152](https://github.com/martinmayer-tech/event-storming/pull/152). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
