@@ -1,7 +1,7 @@
 ---
 title: "ADR 0162: Private security reports"
 summary: "People report a weakness through a private GitHub advisory, and an open weakness stays out of public files."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
