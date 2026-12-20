@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-20T13:14:43Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-20T13:14:45Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `2` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: row 0000149 passed 1,356 with no failure. CI passed on the merged tree. (2026-12-20T13:14:44Z)
 - Track: light (one script, one Terraform folder, and their tests). (2026-12-20T13:14:44Z)
 - Backlog pickup: pulled in 0000150. Left the entries of later rows. (2026-12-20T13:14:44Z)
+- Self-check: behaviour, each backup reaches Azure encrypted, and silence alerts a person. Acceptance, script tests, Terraform tests, and a restore from the emulator. Version, patch. (2026-12-20T13:14:44Z)
+- Design confirmed: agent (2026-12-20T13:14:44Z) (2026-12-20T13:14:45Z)
+- Complete: P0 (2026-12-20T13:14:45Z)
