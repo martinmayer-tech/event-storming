@@ -1,7 +1,7 @@
 ---
 title: "ADR 0166: Terraform for Lightsail"
 summary: "Terraform creates one Lightsail server in London with a closed firewall, a static address, and daily snapshots."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
