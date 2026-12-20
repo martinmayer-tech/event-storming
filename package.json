@@ -15,6 +15,7 @@
     "perf:gpu": "pnpm --filter @event-storming/e2e run perf:gpu",
     "perf:ci": "pnpm --filter @event-storming/e2e run perf:ci",
     "perf:load": "pnpm --filter @event-storming/e2e run perf:load",
+    "rehearse": "pnpm --filter @event-storming/e2e run rehearse",
     "build": "pnpm -r --if-present run build"
   },
   "devDependencies": {
