@@ -2,7 +2,7 @@
 
 **Feature:** Limit on live edits
 **Version:** 0.24.96
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#150](https://github.com/martinmayer-tech/event-storming/pull/150). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
