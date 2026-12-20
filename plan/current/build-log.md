@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, each backup reaches Azure encrypted, and silence alerts a person. Acceptance, script tests, Terraform tests, and a restore from the emulator. Version, patch. (2026-12-20T13:14:44Z)
 - Design confirmed: agent (2026-12-20T13:14:44Z) (2026-12-20T13:14:45Z)
 - Complete: P0 (2026-12-20T13:14:45Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T13:14:45Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
