@@ -171,6 +171,7 @@
 | [ADR-0163](adr/0163-agent-attribution-settings.md) | Agent attribution settings |
 | [ADR-0164](adr/0164-production-rehearsal-and-relay-address.md) | Production rehearsal and relay address |
 | [ADR-0165](adr/0165-deployment-on-one-server.md) | Deployment on one server |
+| [ADR-0166](adr/0166-terraform-for-lightsail.md) | Terraform for Lightsail |
 
 ## Status key
 

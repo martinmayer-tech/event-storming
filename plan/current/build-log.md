@@ -57,3 +57,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2026-12-20T10:35:57Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T10:35:57Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-20T10:35:57Z)
+- GREEN: U1 (2026-12-20T10:37:47Z)
+- Done: U1 (content, inline, none, 2026-12-20T10:37:47Z)
+- Tests run: The Terraform tests and the comparison of the firewall with the Compose files passed. The first-boot script installed Docker Compose 2.40 in a clean Ubuntu container (2026-12-20T10:37:47Z) (2026-12-20T10:37:47Z)
+- RED: U2 (2026-12-20T10:37:47Z)
+- GREEN: U2 (2026-12-20T10:37:48Z)
+- Done: U2 (content, inline, none, 2026-12-20T10:37:49Z)
