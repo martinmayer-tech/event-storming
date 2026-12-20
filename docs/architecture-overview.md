@@ -95,7 +95,7 @@ flowchart LR
 | Chat, in memory (ADR-0035, ADR-0054, ADR-0098, ADR-0122, ADR-0132) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
 | User accounts | Keycloak | `sync-server` through token claims (ADR-0114) |
-| Canvas JSON version 2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
+| Canvas JSON v2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, browser IndexedDB (ADR-0120) | `canvas-web` | `canvas-web` |
 | Tutorial progress, `tutorial_progress` (ADR-0045, ADR-0049, ADR-0100, ADR-0108, ADR-0109, ADR-0119) | `sync-server` | `canvas-web` through routes (ADR-0050) |
 | Tutorial progress copy, localStorage | `canvas-web` | itself |
@@ -125,7 +125,7 @@ flowchart LR
 
 ## Runtime
 
-- Compose runs `postgres`, `keycloak` on 8080, `sync-server` on 1234, `canvas-web` on 5173, and `coturn` on 3478, bound to `127.0.0.1` (ADR-0057, ADR-0116). `deploy/coturn/compose.production.yml` drops Keycloak and adds TLS, public ports, and certificate reload (ADR-0046, ADR-0136, ADR-0152).
+- Compose runs `postgres`, `keycloak` on 8080, `sync-server` on 1234, `canvas-web` on 5173, and `coturn` on 3478, bound to `127.0.0.1` (ADR-0057, ADR-0116). `deploy/coturn/compose.production.yml` drops Keycloak and adds TLS, public ports, and certificate reload (ADR-0046, ADR-0136, ADR-0152, ADR-0164).
 - CI runs lint, typecheck, Vitest, `pnpm audit`, three-engine Playwright, and Compose restart checks.
 
 ## Key Architectural Decisions

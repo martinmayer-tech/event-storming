@@ -13,7 +13,7 @@ version: "0.1.0"
 
 ## Context
 
-No test ran the production settings as a whole. The first rehearsal found that two people who both need the relay heard nothing. `--listening-ip=0.0.0.0` made coturn use `0.0.0.0` as its relay address. coturn maps its public address to that relay address, and it always refuses `0.0.0.0` as a peer. The address of its container lies in a range that ADR-0153 refuses too.
+No test ran the production settings as a whole. The first rehearsal found that two people who both need the relay heard nothing. `--listening-ip=0.0.0.0` made coturn use `0.0.0.0` as its relay address. coturn maps its public address to that relay address. It always refuses `0.0.0.0` as a peer. The address of its container lies in a range that ADR-0153 refuses too.
 
 ## Decision
 
@@ -39,4 +39,5 @@ No test ran the production settings as a whole. The first rehearsal found that t
 
 **Negative:**
 - CI takes a few minutes longer.
+- A Docker VM with 2 GiB, shared with other containers, is too small for the rehearsal. On 2026-12-20 the stack never started on the Mac of the human, and it passed in CI.
 - A client can send relay traffic to the ports of the coturn container, which are public anyway.

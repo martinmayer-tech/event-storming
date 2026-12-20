@@ -34,6 +34,8 @@ version: "0.6.0"
 | Q-20 | The offline browser-event test cuts the sync link as well as calling `setOffline` | Only Chromium closes open sockets on `setOffline` (ADR-0137) | `src/e2e/tests/offline.spec.ts` |
 | Q-21 | The pan test waits for a still canvas before each drag | Firefox can shift the page by a pixel after `scrollIntoView` (ADR-0137) | `src/e2e/tests/pan-zoom.spec.ts` |
 | Q-22 | `tabTo` in the keyboard test presses Shift+Tab for a control earlier in page order | Headless Firefox never wraps Tab from the last control to the first (ADR-0138) | `src/e2e/tests/keyboard.spec.ts` |
+| Q-23 | The rehearsal trusts one certificate by its key hash, and maps `*.rehearsal.test` to `127.0.0.1` in the browser | It needs no change to the host file or to the trust store of the machine (ADR-0164) | `src/e2e/rehearsal/stack.ts` |
+| Q-24 | The rehearsal forces `iceTransportPolicy: "relay"` in the page | Two browsers on one machine would otherwise link directly and never test coturn | `src/e2e/rehearsal/public.rehearsal.ts` |
 
 ## Effect on change
 

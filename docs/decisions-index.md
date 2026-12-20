@@ -169,6 +169,7 @@
 | [ADR-0161](adr/0161-pace-of-live-messages.md) | Pace of live messages |
 | [ADR-0162](adr/0162-private-security-reports.md) | Private security reports |
 | [ADR-0163](adr/0163-agent-attribution-settings.md) | Agent attribution settings |
+| [ADR-0164](adr/0164-production-rehearsal-and-relay-address.md) | Production rehearsal and relay address |
 
 ## Status key
 

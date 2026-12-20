@@ -9,7 +9,7 @@
 
 ## Product Layer
 - User stories:
-  - US-001: As a person who deploys the app, I want a full rehearsal of the production stack, so that I find faults before my users do.
+  - US-001: As a person who deploys the app, I want to rehearse the production stack, so that I find faults before my users do.
 - Acceptance criteria confirmed: 3. One command proves the production stack on one machine.
 - Constraints: the rehearsal leaves a local stack alone and removes its own containers.
 - Integrations: none

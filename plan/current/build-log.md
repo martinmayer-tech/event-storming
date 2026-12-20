@@ -57,3 +57,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2026-12-20T05:57:05Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T05:57:06Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-20T05:57:06Z)
+- GREEN: U1 (2026-12-20T06:09:21Z)
+- Done: U1 (content, inline, none, 2026-12-20T06:09:21Z)
+- Tests run: The rehearsal ran in CI without the coturn fix, and voice failed after sign-in and the shared edit passed. With the fix it passed. Two runs on the Mac failed at the start of the stack, because the Docker VM has too little memory (2026-12-20T06:09:21Z) (2026-12-20T06:09:21Z)
+- RED: U2 (2026-12-20T06:09:21Z)
+- GREEN: U2 (2026-12-20T06:09:23Z)
+- Done: U2 (content, inline, none, 2026-12-20T06:09:23Z)

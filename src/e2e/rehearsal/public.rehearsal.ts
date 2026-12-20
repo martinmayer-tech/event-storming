@@ -103,7 +103,7 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
   // AC-3: the same credential opens no way to another private address.
   await alice.evaluate(async () => {
     const [link] = (window as unknown as { rehearsalPeers: RTCPeerConnection[] }).rehearsalPeers;
-    const near = new RTCPeerConnection(link.getConfiguration());
+    const near = new RTCPeerConnection(link?.getConfiguration());
     const far = new RTCPeerConnection();
     near.createDataChannel("probe");
     await near.setLocalDescription();
