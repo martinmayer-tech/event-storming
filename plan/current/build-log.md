@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, a person gets a safe OVHcloud server from code. Acceptance, Terraform tests, script tests, and a run in an Ubuntu container. Version, patch. (2026-12-20T13:33:14Z)
 - Design confirmed: agent (2026-12-20T13:33:14Z) (2026-12-20T13:33:14Z)
 - Complete: P0 (2026-12-20T13:33:14Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T13:33:14Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
