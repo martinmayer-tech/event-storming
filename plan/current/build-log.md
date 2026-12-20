@@ -41,3 +41,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, a client always reads the answer to an oversized upload. Acceptance, Vitest cases that upload whole bodies to a running server. Version, patch. (2026-12-20T03:20:32Z)
 - Design confirmed: agent (2026-12-20T03:20:32Z) (2026-12-20T03:20:32Z)
 - Complete: P0 (2026-12-20T03:20:32Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-20T03:20:32Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
