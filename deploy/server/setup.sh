@@ -33,10 +33,10 @@ cat > "$settings" <<EOF
 DOMAIN=$domain
 ACME_EMAIL=$email
 HTTPS_PORT=${HTTPS_PORT:-443}
-ALLOWED_ORIGINS=https://canvas.$domain$port
+ALLOWED_ORIGINS=https://$domain$port
 VITE_SYNC_URL=wss://sync.$domain$port
-IDENTITY_ORIGIN=https://id.$domain$port
-OIDC_ISSUER=https://id.$domain$port/realms/eventstorming
+IDENTITY_ORIGIN=https://auth.$domain$port
+OIDC_ISSUER=https://auth.$domain$port/realms/eventstorming
 TURN_EXTERNAL_IP=$address
 TURN_REALM=turn.$domain
 TURN_URLS=turns:turn.$domain:5349?transport=tcp,turn:turn.$domain:3478?transport=udp

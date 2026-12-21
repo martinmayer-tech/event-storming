@@ -32,7 +32,8 @@ describe("req-001-server-deployment settings (0000148)", () => {
     expect(statSync(path.join(dir, "settings")).mode & 0o777).toBe(0o600);
     const secrets = [...read().matchAll(/^\w+_(?:PASSWORD|SECRET)=([0-9a-f]{48})$/gm)].map((match) => match[1]);
     expect(new Set(secrets).size).toBe(4);
-    expect(read()).toContain("OIDC_ISSUER=https://id.example.com/realms/eventstorming\n");
+    expect(read()).toContain("ALLOWED_ORIGINS=https://example.com\n");
+    expect(read()).toContain("OIDC_ISSUER=https://auth.example.com/realms/eventstorming\n");
   });
 
   it("AC-1: setup.sh never replaces the settings, because the databases hold their passwords", () => {

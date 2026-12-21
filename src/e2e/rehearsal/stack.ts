@@ -9,10 +9,10 @@ const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const PORT = 8543;
 const TURN_PORT = 15349;
 const DOMAIN = "rehearsal.test";
-const at = (host: string) => `https://${host}.${DOMAIN}:${PORT}`;
-export const CANVAS_ORIGIN = at("canvas");
-export const SYNC_ORIGIN = at("sync");
-export const IDENTITY_ORIGIN = at("id");
+const at = (host: string) => `https://${host}:${PORT}`;
+export const CANVAS_ORIGIN = at(DOMAIN);
+export const SYNC_ORIGIN = at(`sync.${DOMAIN}`);
+export const IDENTITY_ORIGIN = at(`auth.${DOMAIN}`);
 
 export interface Stack {
   /** The flags that make Chromium trust this certificate authority and find the host names. */
@@ -70,7 +70,7 @@ export function startStack(): Stack {
     const key = new X509Certificate(authority).publicKey.export({ type: "spki", format: "der" });
     return {
       browserArgs: [
-        `--host-resolver-rules=MAP *.${DOMAIN} 127.0.0.1`,
+        `--host-resolver-rules=MAP ${DOMAIN} 127.0.0.1, MAP *.${DOMAIN} 127.0.0.1`,
         `--ignore-certificate-errors-spki-list=${createHash("sha256").update(key).digest("base64")}`,
         "--use-fake-device-for-media-stream",
         "--use-fake-ui-for-media-stream",

@@ -1,7 +1,7 @@
 # One Lightsail server for the app (ADR-0166). It installs Docker and leaves the app to deploy/server.
 locals {
   name  = "event-storming"
-  hosts = toset(["canvas", "sync", "id", "turn"])
+  hosts = toset([var.domain, "sync.${var.domain}", "auth.${var.domain}", "turn.${var.domain}"])
 
   # The same list as the firewall table in deploy/server/README.md. Lightsail closes every other port.
   public_ports = [
@@ -76,7 +76,7 @@ resource "aws_route53_record" "host" {
   for_each = var.route53_zone_id == null ? toset([]) : local.hosts
 
   zone_id = var.route53_zone_id
-  name    = "${each.key}.${var.domain}"
+  name    = each.key
   type    = "A"
   ttl     = 300
   records = [aws_lightsail_static_ip.server.ip_address]

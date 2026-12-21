@@ -1,5 +1,5 @@
 variable "domain" {
-  description = "The domain of the app, such as example.com. The app uses four names below it."
+  description = "The domain of the app, such as example.com. The app answers there, and uses three names below it."
   type        = string
   validation {
     condition     = can(regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$", var.domain))
