@@ -5,7 +5,7 @@ output "address" {
 
 output "dns_records" {
   description = "The A records that the domain needs. Terraform makes them when route53_zone_id has a value."
-  value       = { for host in local.hosts : "${host}.${var.domain}" => aws_lightsail_static_ip.server.ip_address }
+  value       = { for host in local.hosts : host => aws_lightsail_static_ip.server.ip_address }
 }
 
 output "ssh" {

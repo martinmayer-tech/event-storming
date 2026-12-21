@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
 feature: "0000151-ovhcloud-server"
-version: "0.24.21"
+version: "0.24.22"
 status: "active"
 type: "component-pack"
 domain: "canvas"

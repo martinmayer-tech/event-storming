@@ -5,5 +5,5 @@ output "address" {
 
 output "dns_records" {
   description = "The A records that the domain needs. Terraform makes them when dns_zone has a value."
-  value       = { for host in local.hosts : "${host}.${var.domain}" => local.address }
+  value       = { for host in local.hosts : host => local.address }
 }

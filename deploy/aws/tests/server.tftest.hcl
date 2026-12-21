@@ -52,7 +52,7 @@ run "makes_four_records_with_a_zone" {
     route53_zone_id = "Z0TESTONLY"
   }
   assert {
-    condition     = toset([for r in aws_route53_record.host : r.name]) == toset(["canvas.example.com", "sync.example.com", "id.example.com", "turn.example.com"])
+    condition     = toset([for r in aws_route53_record.host : r.name]) == toset(["example.com", "sync.example.com", "auth.example.com", "turn.example.com"])
     error_message = "The app needs four names."
   }
 }

@@ -9,7 +9,7 @@
 	header Strict-Transport-Security "max-age=31536000"
 }
 
-canvas.{$DOMAIN} {
+{$DOMAIN} {
 	import common
 	reverse_proxy canvas-web:5173
 }
@@ -23,7 +23,7 @@ sync.{$DOMAIN} {
 	reverse_proxy sync-server:1234
 }
 
-id.{$DOMAIN} {
+auth.{$DOMAIN} {
 	import common
 	# People need the sign-in pages of one realm only. The admin console and the master realm stay private.
 	@public path /realms/eventstorming/* /resources/*

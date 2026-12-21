@@ -21,7 +21,7 @@ You need:
 Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md), and come back at the step that it names. On any other Ubuntu server, run `sudo deploy/server/prepare.sh` after step 4. It installs Docker, refuses SSH passwords, and closes the other ports.
 
 1. Give the server a static IP address, so a restart keeps it.
-2. Add four DNS `A` records that point at that address: `canvas`, `sync`, `id`, and `turn`. Add no `AAAA` records.
+2. Add four DNS `A` records that point at that address. One is the domain of the app, such as `example.com`. The others are `sync`, `auth`, and `turn` below it. Add no `AAAA` records.
 3. If your provider has a firewall of its own, open these ports there. Docker opens the ports of the app past `ufw`.
 
    | Port | Protocol | Use |
@@ -47,7 +47,7 @@ Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md),
    deploy/server/compose.sh up -d --build --wait
    ```
 
-8. Open `https://canvas.example.com` with your own domain. The sign-in page shows.
+8. Open `https://example.com` with your own domain. The sign-in page shows.
 
 If a name has no certificate, read `deploy/server/compose.sh logs proxy`. A wrong DNS record or a closed port 80 is the usual cause.
 
@@ -103,8 +103,8 @@ The files pin the proxy and coturn. Watch their releases for security fixes, and
 
 ## Check the deployment
 
-- [ ] `https://canvas.example.com` shows the sign-in page with a valid certificate.
-- [ ] `https://id.example.com/admin/` answers 404.
+- [ ] `https://example.com` shows the sign-in page with a valid certificate.
+- [ ] `https://auth.example.com/admin/` answers 404.
 - [ ] Two people on different networks see each other's stickies.
 - [ ] The same two people hear each other in voice, with one of them on a mobile network.
 - [ ] `deploy/server/data/backups` holds two files for today.
