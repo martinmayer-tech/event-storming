@@ -97,6 +97,73 @@ describe("req-001-ovhcloud-server prepare.sh (0000151)", () => {
   });
 });
 
+describe("first-user.sh, for a server with only a root password", () => {
+  // Stand-ins for ssh and ssh-keygen record what the script would send, so no server is needed.
+  const bin = path.join(dir, "first-user-bin");
+  const log = path.join(dir, "first-user-log");
+  const key = path.join(dir, "first-user-key");
+  beforeAll(() => {
+    mkdirSync(bin);
+    const tool = (name: string, body: string) => writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+    tool("ssh-keygen", 'case " $* " in *" -y "*) [ -n "$NO_PASSPHRASE" ]; exit $? ;; esac\nwhile [ $# -gt 0 ]; do [ "$1" = -f ] && f=$2; shift; done\necho secret > "$f"; echo "ssh-ed25519 AAAATestKeyOnly test" > "$f.pub"');
+    tool("ssh", `case " $* " in *BatchMode=yes*) echo "alex@203.0.113.10: Permission denied ($\{ANSWER:-publickey}).">&2; exit 255 ;; esac\n{ echo "ARGS $*"; [ -t 0 ] || cat; } >>"${log}"`);
+  });
+  const firstUser = (args: string[], input: string, extra: Record<string, string> = {}) => {
+    rmSync(log, { force: true });
+    rmSync(key, { force: true });
+    rmSync(`${key}.pub`, { force: true });
+    return spawnSync(path.join(server, "first-user.sh"), args, { encoding: "utf8", input, env: { PATH: `${bin}:${PATH}`, HOME, KEY_FILE: key, ...extra } });
+  };
+  const PASSWORDS = "a-long-password-1\na-long-password-1\n";
+  const sent = () => readFileSync(log, "utf8");
+
+  it.each([
+    ["root as the user", ["root", "203.0.113.10"], PASSWORDS, "other than root"],
+    ["a user name with a command", ["alex;id", "203.0.113.10"], PASSWORDS, "lower case"],
+    ["an address with a command", ["alex", "203.0.113.10;id"], PASSWORDS, "Not a server address"],
+    ["passwords that differ", ["alex", "203.0.113.10"], "a-long-password-1\nanother-password-2\n", "differ"],
+    ["a short password", ["alex", "203.0.113.10"], "short\nshort\n", "12 characters"],
+  ])("refuses %s before it contacts the server", (_name, args, input, message) => {
+    const { status, stderr } = firstUser(args, input);
+    expect(status).toBe(2);
+    expect(stderr).toContain(message);
+    expect(() => sent()).toThrow();
+  });
+
+  it("refuses a key with no passphrase, deletes it, and contacts nothing", () => {
+    const { status, stderr } = firstUser(["alex", "203.0.113.10"], PASSWORDS, { NO_PASSPHRASE: "1" });
+    expect(status).toBe(2);
+    expect(stderr).toContain("needs a passphrase");
+    expect(() => readFileSync(key)).toThrow();
+    expect(() => sent()).toThrow();
+  });
+
+  it("makes the user as root, turns off passwords as the user, and checks from outside", () => {
+    const { status, stdout, stderr } = firstUser(["alex", "203.0.113.10"], PASSWORDS);
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    const [asRoot, asUser] = sent().split(/^(?=ARGS )/m);
+    expect(asRoot).toMatch(/ root@203\.0\.113\.10 /);
+    expect(asRoot).toContain("a-long-password-1\nssh-ed25519 AAAATestKeyOnly test\n");
+    expect(asUser).toMatch(/-i \S+first-user-key -o IdentitiesOnly=yes -t alex@203\.0\.113\.10 sudo sh -c/);
+    expect(asUser).toContain("PasswordAuthentication no");
+    expect(stdout).toContain("the server accepts only a key");
+  });
+
+  it("fails when the server still offers a password", () => {
+    const { status, stderr } = firstUser(["alex", "203.0.113.10"], PASSWORDS, { ANSWER: "publickey,password" });
+    expect(status).toBe(2);
+    expect(stderr).toContain("another way in");
+  });
+
+  it("keeps an existing key", () => {
+    firstUser(["alex", "203.0.113.10"], PASSWORDS);
+    const again = spawnSync(path.join(server, "first-user.sh"), ["alex", "203.0.113.10"], { encoding: "utf8", input: PASSWORDS, env: { PATH: `${bin}:${PATH}`, HOME, KEY_FILE: key } });
+    expect(again.status).toBe(2);
+    expect(again.stderr).toContain("exists already");
+  });
+});
+
 const hasCompose = spawnSync("docker", ["compose", "version"]).status === 0;
 if (!hasCompose && process.env.CI) throw new Error("Docker Compose is required when CI is set");
 

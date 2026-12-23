@@ -18,7 +18,7 @@ You need:
 
 ## Set up the server
 
-Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md), and come back at the step that it names. On any other Ubuntu server, run `sudo deploy/server/prepare.sh` after step 4. It installs Docker, refuses SSH passwords, and closes the other ports.
+Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md), and come back at the step that it names. If your server gives you only a `root` password, start with [Start from a root password](#start-from-a-root-password). On any other Ubuntu server, run `sudo deploy/server/prepare.sh` after step 4. It installs Docker, refuses SSH passwords, and closes the other ports.
 
 1. Give the server a static IP address, so a restart keeps it.
 2. Add four DNS `A` records that point at that address. One is the domain of the app, such as `example.com`. The others are `sync`, `auth`, and `turn` below it. Add no `AAAA` records.
@@ -50,6 +50,40 @@ Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md),
 8. Open `https://example.com` with your own domain. The sign-in page shows.
 
 If a name has no certificate, read `deploy/server/compose.sh logs proxy`. A wrong DNS record or a closed port 80 is the usual cause.
+
+## Start from a root password
+
+Some providers, such as Contabo, give you only a `root` password. `first-user.sh` makes your own user with a new SSH key, then turns off SSH passwords. Run it on your own computer, not on the server.
+
+1. Run the script with your user name and the address of the server.
+
+   ```sh
+   deploy/server/first-user.sh alex 203.0.113.10
+   ```
+
+   It asks for these, in order:
+
+   - a password for the new user, which `sudo` asks for
+   - a passphrase for the new key, which it saves as `~/.ssh/event-storming_ed25519`
+   - the `root` password from your provider
+   - the passphrase and the user password again, to prove that both work before passwords stop
+
+2. Sign in as the new user.
+
+   ```sh
+   ssh -i ~/.ssh/event-storming_ed25519 alex@203.0.113.10
+   ```
+
+3. Clone this repository, and run `sudo deploy/server/prepare.sh` in its folder. Keep that window open, and check in a second window that you can still sign in.
+4. Lock the password of `root`. Your user still reaches `root` through `sudo`.
+
+   ```sh
+   sudo passwd -l root
+   ```
+
+5. Sign out and sign in again, so that Docker works without `sudo`. Then go to step 5 of [Set up the server](#set-up-the-server).
+
+A web console at your provider still accepts the user password. Protect your provider account with two-factor sign-in, or turn the console off.
 
 ## Add people
 
