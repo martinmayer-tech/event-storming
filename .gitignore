@@ -36,3 +36,6 @@ deploy/*/*.tfstate*
 
 # Base commit checkout for the same-runner frame-time gate (ADR-0027)
 .perf-base/
+
+# macOS Finder files
+.DS_Store
