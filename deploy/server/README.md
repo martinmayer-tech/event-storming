@@ -40,7 +40,12 @@ Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md),
    deploy/server/setup.sh example.com ops@example.com 203.0.113.10
    ```
 
-6. Copy `deploy/server/.env` to your password manager. It holds every password of the server, and a restore on a new server needs it.
+6. Copy `deploy/server/.env` to your password manager. It holds every password of the server, and a restore on a new server needs it. Run this on your own computer, not the server. Then attach the file to an entry in your password manager, and delete the copy.
+
+   ```sh
+   scp -i ~/.ssh/event-storming_ed25519 alex@203.0.113.10:/srv/event-storming/deploy/server/.env ~/Desktop/event-storming.env
+   ```
+
 7. When all four names resolve to the server, start the app. The first build takes several minutes.
 
    ```sh
@@ -75,6 +80,15 @@ Some providers, such as Contabo, give you only a `root` password. `first-user.sh
    ```
 
 3. Clone this repository, and run `sudo deploy/server/prepare.sh` in its folder. Keep that window open, and check in a second window that you can still sign in.
+
+   ```sh
+   sudo apt-get update && sudo apt-get install -y git
+   sudo mkdir /srv/event-storming
+   sudo chown "$USER": /srv/event-storming
+   git clone https://github.com/martinmayer-tech/event-storming.git /srv/event-storming
+   cd /srv/event-storming
+   ```
+
 4. Lock the password of `root`. Your user still reaches `root` through `sudo`.
 
    ```sh
@@ -82,6 +96,10 @@ Some providers, such as Contabo, give you only a `root` password. `first-user.sh
    ```
 
 5. Sign out and sign in again, so that Docker works without `sudo`. Then go to step 5 of [Set up the server](#set-up-the-server).
+
+   ```sh
+   exit
+   ```
 
 A web console at your provider still accepts the user password. Protect your provider account with two-factor sign-in, or turn the console off.
 
