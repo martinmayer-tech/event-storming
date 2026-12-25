@@ -22,7 +22,7 @@ Owners and Admins manage the team through the team API (ADR-0169). They need a p
 - The page lists people, and adds, edits, removes, and restores them through the team API.
 - The page shows an action only when the caller's role allows it, by the rules of ADR-0169. The API still checks every call.
 - Removal opens a dialog that asks for an inheritor from the enabled people, other than the person removed.
-- A person reads as removed when disabled, and as waiting for set-up while their email is unverified.
+- A person reads as removed when disabled, and as waiting for set-up until Keycloak verifies their email.
 
 ## Alternatives Considered
 

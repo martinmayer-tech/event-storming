@@ -1,6 +1,6 @@
 ---
-version: "0.24.105"
-feature: "0000154-editor-invites"
+version: "0.25.0"
+feature: "0000155-admin-centre"
 updated: "25 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "25 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.24.105` |
-| Last feature | `0000154-editor-invites` |
+| Version | `0.25.0` |
+| Last feature | `0000155-admin-centre` |
 | Updated | `25 DEC 2026` |

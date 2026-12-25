@@ -1,14 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AuthSession } from "./auth";
+import type { TeamApi } from "./teamApi";
 
 export interface UserMenuProps {
   session: AuthSession;
+  /** Asks for the caller's team role. Owners and Admins get a Team link (ADR-0171). */
+  teamApi?: TeamApi;
 }
 
-/** Shows who is signed in, with a sign-out button. */
-export function UserMenu({ session }: UserMenuProps) {
+/** Shows who is signed in, a Team link for Owners and Admins, and a sign-out button. */
+export function UserMenu({ session, teamApi }: UserMenuProps) {
   const [signingOut, setSigningOut] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [manager, setManager] = useState(false);
+
+  useEffect(() => {
+    if (!teamApi) return;
+    let live = true;
+    // A refusal or a server without team features shows no link.
+    teamApi.me().then(
+      (me) => {
+        if (live) setManager(me.role === "owner" || me.role === "admin");
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [teamApi]);
 
   // A failed sign-out shows an alert and enables the button for a retry (ADR-0062).
   async function signOut() {
@@ -25,6 +44,7 @@ export function UserMenu({ session }: UserMenuProps) {
   return (
     <nav className="user-menu" aria-label="Account" data-testid="user-menu">
       <span className="user-name">{session.username}</span>
+      {manager && <a href="/team">Team</a>}
       <button type="button" disabled={signingOut} onClick={() => void signOut()}>
         {signingOut ? "Signing out" : "Sign out"}
       </button>

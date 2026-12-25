@@ -56,3 +56,29 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2026-12-25T09:53:47Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T09:53:47Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (code, 2026-12-25T09:54:07Z)
+- GREEN: U1 (code, 2026-12-25T09:54:09Z)
+- Done: U1 (code, inline, none, 2026-12-25T09:54:09Z)
+- RED: U2 (code, 2026-12-25T09:55:39Z)
+- GREEN: U2 (code, 2026-12-25T09:55:53Z)
+- Done: U2 (code, inline, none, 2026-12-25T09:55:53Z)
+- RED: U3 (code, 2026-12-25T09:56:08Z)
+- GREEN: U3 (code, 2026-12-25T09:56:26Z)
+- Done: U3 (code, inline, none, 2026-12-25T09:56:26Z)
+- U4 (test): Keycloak on port 8080 holds the old realm on this machine, so the Playwright test runs first in CI. U4 logs no RED or GREEN. (2026-12-25T09:56:58Z)
+- U5 (docs): no executable check failed first, so U5 logs no RED or GREEN. docs-check and prose-check pass. (2026-12-25T09:58:26Z)

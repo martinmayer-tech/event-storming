@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.38"
+version: "0.25.0"
 ---
 # Test Coverage - Canvas Web
 
@@ -47,7 +47,10 @@ version: "0.24.38"
 | `src/canvas-web/test/usability-kit.test.ts` | 3 |
 | `src/canvas-web/test/page-image.test.ts` | 1 |
 | `src/canvas-web/test/security-headers.test.ts` | 11 |
-| Total | 404 |
+| `src/canvas-web/test/team-api.test.ts` | 5 |
+| `src/canvas-web/test/team-page.test.tsx` | 11 |
+| `src/canvas-web/test/team-link.test.tsx` | 3 |
+| Total | 423 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -57,7 +60,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 400 |
+| Unit | 419 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -205,6 +208,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 AC-2 (0000108) | unit | `test/local-store.test.ts`: a subject of 255 emoji reads back, and 256 give null, as on the server (ADR-0124). |
 | REQ-001 AC-1 (0000131) | unit | `test/history-panel.test.tsx`: after a failed first load, a catch-up clears the alert and shows **Load older** (ADR-0146). |
 | REQ-001 AC-4 (0000154) | unit | `test/share-panel.test.tsx`: an editor sees the invite form and sends an invite, with no **Remove**, **Withdraw**, or **Agents**. A refused `already-shared` invite shows plain text. A viewer sees no controls (ADR-0170). |
+| REQ-001 AC-1 to AC-4 (0000155) | unit | `test/team-api.test.ts`: the client calls each team route with the bearer token, and the role rules match the server. `test/team-page.test.tsx`: the page lists roles and states, adds, edits only changed fields, removes with an inheritor, restores, and resends. An Admin gets actions on Members only. A Member reads that only Owners and Admins manage the team. `test/team-link.test.tsx`: **Team** shows to Owners and Admins only (ADR-0171). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |
