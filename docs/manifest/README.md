@@ -18,3 +18,4 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/usability/test-plan.md`: how to run a round of facilitator usability sessions. Manifest: `usability/test-plan.md.yml`.
 - `docs/usability/session-script.md`: the moderator's script for one session. Manifest: `usability/session-script.md.yml`.
 - `docs/usability/findings-template.md`: the table layout for a round's findings. Manifest: `usability/findings-template.md.yml`.
+- `docs/design/claude-design-brief.md`: the brief for a Claude Design prototype of the canvas UI. Manifest: `design/claude-design-brief.md.yml`.

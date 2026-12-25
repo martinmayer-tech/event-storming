@@ -1,0 +1,123 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createTokenVerifier } from "../src/auth";
+import { createSyncServer } from "../src/index";
+import { createKeycloakDirectory } from "../src/keycloakDirectory";
+import type { Person, TeamDirectory } from "../src/team";
+
+/** A Keycloak with the test realm, such as `http://127.0.0.1:8080`. Without it the suite skips. */
+const keycloakUrl = process.env.TEST_KEYCLOAK_URL;
+const describeWithKeycloak = keycloakUrl ? describe : describe.skip;
+const ORIGIN = "http://127.0.0.1:5173";
+
+async function passwordToken(username: string): Promise<string> {
+  const response = await fetch(`${keycloakUrl}/realms/eventstorming/protocol/openid-connect/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "password",
+      client_id: "e2e-cli",
+      username,
+      password: `${username}-test`,
+      scope: "openid",
+    }).toString(),
+  });
+  if (!response.ok) throw new Error(`no token for ${username}: ${response.status}`);
+  return ((await response.json()) as { access_token: string }).access_token;
+}
+
+describeWithKeycloak("req-001 team API against a real Keycloak", () => {
+  let directory: TeamDirectory;
+  let server: Awaited<ReturnType<typeof createSyncServer>>;
+  const name = `team-${randomUUID().slice(0, 8)}`;
+
+  beforeAll(async () => {
+    directory = createKeycloakDirectory({
+      baseUrl: keycloakUrl ?? "",
+      realm: "eventstorming",
+      clientId: "sync-server-team",
+      clientSecret: "eventstorming-team-secret",
+      appClientId: "canvas-web",
+      appUrl: ORIGIN,
+    });
+    // The verifier reads the issuer from a token, so the address matches what Keycloak signs.
+    const issuer = JSON.parse(atob((await passwordToken("carol")).split(".")[1] ?? "")).iss as string;
+    server = await createSyncServer({
+      port: 0,
+      auth: { verifier: createTokenVerifier({ issuer, audience: "sync-server", jwksUrl: `${keycloakUrl}/realms/eventstorming/protocol/openid-connect/certs` }) },
+      allowedOrigins: [ORIGIN],
+      logger: () => {},
+      teamDirectory: directory,
+    });
+  });
+
+  afterAll(async () => {
+    await server?.stop();
+  });
+
+  async function call(username: string, method: string, path: string, body?: unknown): Promise<Response> {
+    const headers: Record<string, string> = { Authorization: `Bearer ${await passwordToken(username)}`, Origin: ORIGIN };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    return fetch(`http://127.0.0.1:${server.port}${path}`, {
+      method,
+      headers,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  }
+
+  it("reads the team roles of the test realm and hides the service account", async () => {
+    const people = await directory.list();
+    const roles = Object.fromEntries(people.map((p) => [p.username, p.role]));
+    expect(roles).toMatchObject({ alice: "owner", bob: "admin", carol: "member" });
+    expect(people.some((p) => p.username.startsWith("service-account-"))).toBe(false);
+  });
+
+  it("AC-1 and AC-2: an Owner and an Admin manage a person in Keycloak", async () => {
+    const me = await call("bob", "GET", "/api/v1/team/me");
+    expect(((await me.json()) as Person).role).toBe("admin");
+
+    const added = await call("alice", "POST", "/api/v1/team/people", {
+      username: name,
+      email: `${name}@example.test`,
+      firstName: "Team",
+      lastName: "Test",
+    });
+    expect(added.status).toBe(201);
+    // The test realm has no mail server, so Keycloak can't send the email.
+    const { person, mailSent } = (await added.json()) as { person: Person; mailSent: boolean };
+    expect(person).toMatchObject({ username: name, role: "member", enabled: true, emailVerified: false });
+    expect(typeof mailSent).toBe("boolean");
+
+    const renamed = await call("bob", "PATCH", `/api/v1/team/people/${person.id}`, { lastName: "Renamed" });
+    expect(renamed.status).toBe(200);
+    expect((await directory.get(person.id))?.lastName).toBe("Renamed");
+    expect((await call("bob", "PATCH", `/api/v1/team/people/${person.id}`, { role: "admin" })).status).toBe(403);
+
+    for (const role of ["admin", "owner", "member"] as const) {
+      const changed = await call("alice", "PATCH", `/api/v1/team/people/${person.id}`, { role });
+      expect(changed.status).toBe(200);
+      expect((await directory.get(person.id))?.role).toBe(role);
+    }
+
+    const duplicate = await call("alice", "POST", "/api/v1/team/people", {
+      username: name,
+      email: `other-${name}@example.test`,
+      firstName: "Team",
+      lastName: "Test",
+    });
+    expect(duplicate.status).toBe(409);
+  });
+
+  it("AC-3: removal disables the account in Keycloak, and restore enables it", async () => {
+    const people = await directory.list();
+    const target = people.find((p) => p.username === name);
+    const heir = people.find((p) => p.username === "carol");
+    if (!target || !heir) throw new Error("fixtures missing");
+    const removed = await call("bob", "POST", `/api/v1/team/people/${target.id}/remove`, { inheritor: heir.id });
+    expect(removed.status).toBe(200);
+    expect((await directory.get(target.id))?.enabled).toBe(false);
+    const restored = await call("bob", "POST", `/api/v1/team/people/${target.id}/restore`);
+    expect(restored.status).toBe(200);
+    expect((await directory.get(target.id))?.enabled).toBe(true);
+  });
+});

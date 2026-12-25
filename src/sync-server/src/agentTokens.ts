@@ -69,6 +69,8 @@ export interface AgentTokenStore {
   list: (canvasId: string) => Promise<AgentToken[]>;
   /** Returns true when an active token of this canvas was revoked by this call. */
   revoke: (canvasId: string, tokenId: string) => Promise<boolean>;
+  /** Revokes every active token that one person created, and returns them (ADR-0169). */
+  revokeCreatedBy: (subject: string) => Promise<{ canvasId: string; tokenId: string }[]>;
   /** Returns the grant of an active token, or null for any other secret. */
   verify: (secret: string) => Promise<VerifiedAgentToken | null>;
 }
@@ -193,6 +195,17 @@ export function createMemoryAgentTokenStore(options: AgentTokenStoreOptions): Ag
       entry.revokedAt = now;
       log({ event: "agent-token-revoked", canvasId, tokenId });
       return true;
+    },
+    async revokeCreatedBy(subject) {
+      const now = clock();
+      const revoked: { canvasId: string; tokenId: string }[] = [];
+      for (const entry of byId.values()) {
+        if (entry.token.createdBy !== subject || !isActive(entry, now)) continue;
+        entry.revokedAt = now;
+        revoked.push({ canvasId: entry.canvasId, tokenId: entry.token.id });
+        log({ event: "agent-token-revoked", canvasId: entry.canvasId, tokenId: entry.token.id });
+      }
+      return revoked;
     },
     async verify(secret) {
       if (typeof secret !== "string" || !AGENT_TOKEN_PATTERN.test(secret)) return null;
@@ -343,6 +356,18 @@ export function createPostgresAgentTokenStore(options: PostgresAgentTokenStoreOp
       if (result.rowCount !== 1) return false;
       log({ event: "agent-token-revoked", canvasId, tokenId });
       return true;
+    },
+    async revokeCreatedBy(subject) {
+      const result = await query<{ canvas_id: string; token_id: string }>(
+        "team",
+        `update agent_tokens set revoked_at = $2
+         where created_by = $1 and revoked_at is null and expires_at > $2
+         returning canvas_id, token_id`,
+        [subject, clock()],
+      );
+      const revoked = result.rows.map((row) => ({ canvasId: row.canvas_id, tokenId: row.token_id }));
+      for (const token of revoked) log({ event: "agent-token-revoked", ...token });
+      return revoked;
     },
     async verify(secret) {
       if (typeof secret !== "string" || !AGENT_TOKEN_PATTERN.test(secret)) return null;

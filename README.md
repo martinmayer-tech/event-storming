@@ -22,11 +22,13 @@ Open the canvas page and sign in as a test user. The first user who opens a canv
 
 Compose runs Keycloak 26.4 with the test realm in `deploy/keycloak/eventstorming-realm.json` (ADR-0013). The realm holds three test users:
 
-| User | Email | Password |
-|------|-------|----------|
-| `alice` | `alice@example.test` | `alice-test` |
-| `bob` | `bob@example.test` | `bob-test` |
-| `carol` | `carol@example.test` | `carol-test` |
+| User | Email | Password | Team role |
+|------|-------|----------|-----------|
+| `alice` | `alice@example.test` | `alice-test` | Owner |
+| `bob` | `bob@example.test` | `bob-test` | Admin |
+| `carol` | `carol@example.test` | `carol-test` | Member |
+
+The realm also holds the `sync-server-team` client, whose service account manages people for the team API (ADR-0169).
 
 These passwords and the Keycloak admin default exist for local runs and tests only. Never reuse the realm file in a shared deployment.
 
@@ -57,6 +59,8 @@ An invite turns into membership when a user with that verified email opens the c
 | `PORT` | Sync server | Listen port. Default 1234. |
 | `TURN_URLS` | Sync server | Comma-separated STUN and TURN URLs for voice. Compose sets the local coturn. Without it, voice links only on direct routes. |
 | `TURN_SECRET` | Sync server and coturn | Shared secret for TURN credentials, at least 16 characters. The default suits local use only. |
+| `TEAM_CLIENT_SECRET` | Sync server | Secret of the Keycloak client that manages people (ADR-0169). Compose sets the one in the test realm. Without it the team API answers 503. |
+| `KEYCLOAK_URL` | Sync server | Keycloak address that the server reaches. Compose sets `http://keycloak:8080`. Default: the start of `OIDC_ISSUER`. |
 
 ## Sticky kinds
 

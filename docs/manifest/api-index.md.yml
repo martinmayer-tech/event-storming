@@ -9,7 +9,7 @@ sections:
   - "Versioning Strategy"
   - "Full Specifications"
 limits:
-  words: 400
+  words: 450
   list_items: 10
 owner: ravintio-implement
 update_when:

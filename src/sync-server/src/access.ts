@@ -50,6 +50,21 @@ export type PutInviteResult =
 
 export type RemoveMemberResult = "removed" | "is-owner" | "not-found";
 
+/** The person who takes over the boards of a removed person (ADR-0169). */
+export interface Heir {
+  subject: string;
+  /** Lower case and verified, or null. */
+  email: string | null;
+}
+
+/** The boards that a handover touched. */
+export interface HandOverResult {
+  /** The boards the removed person owned. The heir owns them now. */
+  owned: string[];
+  /** The boards the removed person had joined. They left them. */
+  left: string[];
+}
+
 /** The most canvases one person may own (ADR-0151). Canvases that others share do not count. */
 export const MAX_OWNED_CANVASES = 500;
 
@@ -83,6 +98,11 @@ export interface AccessStore {
   deleteInvite: (canvasId: string, email: string) => Promise<boolean>;
   /** Refuses to remove the owner. */
   removeMember: (canvasId: string, subject: string) => Promise<RemoveMemberResult>;
+  /**
+   * Gives every board that `from` owns to the heir, and takes `from` off every other board.
+   * The heir's own role on a handed board turns into owner. The owner cap does not apply.
+   */
+  handOver: (from: string, heir: Heir) => Promise<HandOverResult>;
 }
 
 export interface AccessStoreOptions {
@@ -188,6 +208,27 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
       if (member.role === "owner") return "is-owner";
       canvas.members.delete(subject);
       return "removed";
+    },
+    async handOver(from, heir) {
+      const result: HandOverResult = { owned: [], left: [] };
+      for (const [canvasId, canvas] of canvases) {
+        const member = canvas.members.get(from);
+        if (!member) continue;
+        canvas.members.delete(from);
+        if (member.role !== "owner") {
+          result.left.push(canvasId);
+          continue;
+        }
+        canvas.members.set(heir.subject, {
+          subject: heir.subject,
+          email: heir.email ?? canvas.members.get(heir.subject)?.email ?? null,
+          role: "owner",
+          addedAt: canvas.members.get(heir.subject)?.addedAt ?? new Date(),
+        });
+        result.owned.push(canvasId);
+      }
+      log({ event: "boards-handed-over", from, to: heir.subject, boards: result.owned.length });
+      return result;
     },
   };
 }
@@ -419,6 +460,36 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
       const role = result.rows[0]?.role;
       if (!role) return "not-found";
       return role === "owner" ? "is-owner" : "removed";
+    },
+    async handOver(from, heir) {
+      const result = await transaction<HandOverResult>("team", async (client) => {
+        const rows = await client.query<{ canvas_id: string; role: Role }>(
+          "select canvas_id, role from canvas_members where subject = $1 order by canvas_id for update",
+          [from],
+        );
+        const owned = rows.rows.filter((row) => row.role === "owner").map((row) => row.canvas_id);
+        const left = rows.rows.filter((row) => row.role !== "owner").map((row) => row.canvas_id);
+        if (owned.length > 0) {
+          // The heir's old row would clash with the owner row that moves to them.
+          await client.query(
+            "delete from canvas_members where canvas_id = any($1) and subject = $2",
+            [owned, heir.subject],
+          );
+          await client.query(
+            `update canvas_members set subject = $2, email = $3, added_at = now()
+             where canvas_id = any($1) and subject = $4`,
+            [owned, heir.subject, heir.email, from],
+          );
+          await client.query("update canvases set owner_subject = $2 where canvas_id = any($1)", [
+            owned,
+            heir.subject,
+          ]);
+        }
+        await client.query("delete from canvas_members where subject = $1", [from]);
+        return { owned, left };
+      });
+      log({ event: "boards-handed-over", from, to: heir.subject, boards: result.owned.length });
+      return result;
     },
   };
 }

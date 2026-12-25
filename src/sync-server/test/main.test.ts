@@ -14,6 +14,10 @@ function run(env: Record<string, string>) {
   delete base.ALLOWED_ORIGINS;
   delete base.TURN_URLS;
   delete base.TURN_SECRET;
+  delete base.TEAM_CLIENT_SECRET;
+  delete base.TEAM_CLIENT_ID;
+  delete base.TEAM_APP_CLIENT_ID;
+  delete base.KEYCLOAK_URL;
   const child = spawn("./node_modules/.bin/tsx", ["src/main.ts"], {
     cwd,
     env: { ...base, ...env },
@@ -88,6 +92,21 @@ describe("0000025 REQ-003: main entry point TURN settings (ADR-0036)", () => {
     expect(proc.out().stderr).toContain("TURN_URLS");
     expect(proc.out().stderr + proc.out().stdout).not.toContain("sentinel-turn-secret-main");
     expect(proc.out().stdout).not.toContain('"listening"');
+  });
+});
+
+describe("0000153 REQ-001: main entry point team settings (ADR-0169)", () => {
+  it("exits 1 with team-config-invalid for a bad KEYCLOAK_URL, and never prints the secret", { timeout: 20000 }, async () => {
+    const proc = run({
+      ...configured,
+      SYNC_STORAGE: "memory",
+      TEAM_CLIENT_SECRET: "sentinel-team-secret-main",
+      KEYCLOAK_URL: "ftp://keycloak",
+    });
+    expect(await proc.exited).toBe(1);
+    expect(proc.out().stderr).toContain('"event":"team-config-invalid"');
+    expect(proc.out().stderr).toContain("KEYCLOAK_URL");
+    expect(proc.out().stderr + proc.out().stdout).not.toContain("sentinel-team-secret-main");
   });
 });
 

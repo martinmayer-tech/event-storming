@@ -1,7 +1,7 @@
 ---
-version: "0.24.103"
-feature: "0000004-persistence-export"
-updated: "09 DEC 2026"
+version: "0.24.104"
+feature: "0000153-team-roles"
+updated: "25 DEC 2026"
 ---
 # About
 
@@ -10,6 +10,6 @@ updated: "09 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.24.103` |
-| Last feature | `0000004-persistence-export` |
-| Updated | `09 DEC 2026` |
+| Version | `0.24.104` |
+| Last feature | `0000153-team-roles` |
+| Updated | `25 DEC 2026` |

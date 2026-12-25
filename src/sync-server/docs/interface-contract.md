@@ -40,6 +40,10 @@ version: "0.18.28"
 | `ALLOWED_ORIGINS` | `src/main.ts` | Required. A comma-separated list of exact web origins. `parseAllowedOrigins` trims each entry and drops empty ones. |
 | `TURN_URLS` | `src/iceServers.ts` | Optional. At most 10 comma-separated `stun:`, `turn:`, or `turns:` URLs for the ICE route. |
 | `TURN_SECRET` | `src/iceServers.ts` | Optional. The coturn shared secret, at least 16 characters. It needs `TURN_URLS`. |
+| `TEAM_CLIENT_SECRET` | `src/teamConfig.ts` | Optional. The secret of the Keycloak client that manages people (ADR-0169). Without it the team API answers 503. |
+| `TEAM_CLIENT_ID` | `src/teamConfig.ts` | That client's id. Default `sync-server-team`. |
+| `TEAM_APP_CLIENT_ID` | `src/teamConfig.ts` | The client whose sign-in page the set-password email ends on. Default `canvas-web`. |
+| `KEYCLOAK_URL` | `src/teamConfig.ts` | The Keycloak address that the server reaches, such as `http://keycloak:8080`. Default: the start of `OIDC_ISSUER`. |
 
 `src/main.ts` checks its settings in this order and exits 1 on the first failure (ADR-0115). Each failure writes one JSON line to stderr.
 
@@ -50,6 +54,7 @@ version: "0.18.28"
 | `DATABASE_URL` unset, without `SYNC_STORAGE=memory` | `{"event":"storage-unavailable","reason":"DATABASE_URL is not set"}` |
 | `PORT` not an integer from 0 to 65535 | `{"event":"port-config-invalid","reason":"PORT must be an integer from 0 to 65535"}` (ADR-0121) |
 | A bad `TURN_URLS` entry, a short `TURN_SECRET`, or a secret without URLs | `{"event":"turn-config-invalid","reason":...}`. The reason never holds the secret. |
+| `TEAM_CLIENT_SECRET` set, with an issuer that has no `/realms/{realm}` or a bad `KEYCLOAK_URL` | `{"event":"team-config-invalid","reason":...}`. The reason never holds the secret. |
 
 It writes `storage-unavailable` with the error `code` when the database refuses. It never prints the connection string. When the port cannot open, as with `EADDRINUSE`, it writes `{"event":"listen-failed","code":...}` (ADR-0121).
 

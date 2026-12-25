@@ -57,7 +57,10 @@ describe("req-001 test realm", () => {
   });
 
   it("holds three test users with verified emails", () => {
-    const users = realm.users as { username: string; email: string; emailVerified: boolean }[];
+    // The service account of the team client is no person (ADR-0169).
+    const users = (realm.users as { username: string; email: string; emailVerified: boolean; serviceAccountClientId?: string }[]).filter(
+      (u) => u.serviceAccountClientId === undefined,
+    );
     expect(users.map((u) => u.username).sort()).toEqual(["alice", "bob", "carol"]);
     for (const user of users) {
       expect(user.emailVerified).toBe(true);
@@ -100,5 +103,42 @@ describe("req-001 test realm sign-in rate", () => {
 
   it("turns brute-force protection off, because tests sign one user in many times a second", () => {
     expect(realm.bruteForceProtected).toBe(false);
+  });
+});
+
+describe("0000153 REQ-001 team roles in the test realm (ADR-0169)", () => {
+  type User = { username: string; realmRoles?: string[]; serviceAccountClientId?: string; clientRoles?: Record<string, string[]> };
+  const users = realm.users as User[];
+  const user = (name: string): User => {
+    const found = users.find((u) => u.username === name);
+    if (!found) throw new Error(`user ${name} missing`);
+    return found;
+  };
+
+  it("holds the team-owner and team-admin realm roles", () => {
+    const names = (realm.roles.realm as { name: string }[]).map((r) => r.name);
+    expect(names).toEqual(expect.arrayContaining(["team-owner", "team-admin"]));
+  });
+
+  it("makes alice an Owner, bob an Admin, and carol a Member", () => {
+    expect(user("alice").realmRoles).toContain("team-owner");
+    expect(user("bob").realmRoles).toContain("team-admin");
+    expect(user("carol").realmRoles).not.toContain("team-owner");
+    expect(user("carol").realmRoles).not.toContain("team-admin");
+  });
+
+  it("gives the team client a service account that manages people and nothing more", () => {
+    const team = client("sync-server-team");
+    expect(team.publicClient).toBe(false);
+    expect(team.serviceAccountsEnabled).toBe(true);
+    expect(team.standardFlowEnabled).toBe(false);
+    expect(team.directAccessGrantsEnabled).toBe(false);
+    const account = users.find((u) => u.serviceAccountClientId === "sync-server-team");
+    expect(account?.clientRoles?.["realm-management"]?.sort()).toEqual(["manage-users", "query-users", "view-realm", "view-users"]);
+  });
+
+  it("gives the sync server the team settings in Compose", () => {
+    expect(compose).toContain("KEYCLOAK_URL: http://keycloak:8080");
+    expect(compose).toContain("TEAM_CLIENT_SECRET: ${TEAM_CLIENT_SECRET:-eventstorming-team-secret}");
   });
 });

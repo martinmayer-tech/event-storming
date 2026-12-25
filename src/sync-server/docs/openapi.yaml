@@ -925,6 +925,243 @@ paths:
           $ref: "#/components/responses/CanvasNotFound"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/team/me:
+    get:
+      operationId: getTeamMe
+      summary: Read your own team role
+      description: Any enabled person in the team calls this with an OIDC token. An agent token answers 403 `human-only` (ADR-0169).
+      responses:
+        "200":
+          description: The caller as a person, with their team role.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/people:
+    get:
+      operationId: listTeamPeople
+      summary: List every person in the team
+      description: Owners and Admins only. The list holds removed people too, with `enabled` false.
+      responses:
+        "200":
+          description: Every person, enabled or not.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [people]
+                properties:
+                  people:
+                    type: array
+                    maxItems: 1000
+                    items:
+                      $ref: "#/components/schemas/Person"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+    post:
+      operationId: addTeamPerson
+      summary: Add a person to the team
+      description: |
+        Owners add anyone. Admins add Members only. Keycloak creates the account with an unverified email,
+        then sends an email that asks the person to verify it and set a password. `mailSent` is false when
+        Keycloak could not send it. The person exists either way.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewPerson"
+      responses:
+        "201":
+          description: The new person, and whether the email left.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonChange"
+        "400":
+          $ref: "#/components/responses/TeamBadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "409":
+          $ref: "#/components/responses/TeamConflict"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/people/{personId}:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    patch:
+      operationId: updateTeamPerson
+      summary: Change a person's name, email, or team role
+      description: |
+        Owners change anyone. Admins change Members only, and give no team role. A changed email turns unverified,
+        and Keycloak sends a link to verify it. Demoting the last enabled Owner answers 409 `last-owner`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonPatch"
+      responses:
+        "200":
+          description: The changed person.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonChange"
+        "400":
+          $ref: "#/components/responses/TeamBadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "404":
+          $ref: "#/components/responses/PersonNotFound"
+        "409":
+          $ref: "#/components/responses/TeamConflict"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/people/{personId}/remove:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      operationId: removeTeamPerson
+      summary: Remove a person and hand their boards to an inheritor
+      description: |
+        Disables the account, ends its sessions, and refuses its tokens until they expire. The inheritor, any other
+        enabled person, becomes owner of every board the person owned. The person leaves every other board, and the
+        agent tokens they created stop working. Nobody removes themselves (`self`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [inheritor]
+              properties:
+                inheritor:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          description: The removed person, and how many boards the inheritor took over.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [person, boards]
+                properties:
+                  person:
+                    $ref: "#/components/schemas/Person"
+                  boards:
+                    type: integer
+                    minimum: 0
+        "400":
+          $ref: "#/components/responses/TeamBadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "404":
+          $ref: "#/components/responses/PersonNotFound"
+        "409":
+          $ref: "#/components/responses/TeamConflict"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/people/{personId}/restore:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      operationId: restoreTeamPerson
+      summary: Let a removed person sign in again
+      description: Enables the account. The boards stay with the inheritor. A person who is not removed answers 409 `not-removed`.
+      responses:
+        "200":
+          description: The restored person.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [person]
+                properties:
+                  person:
+                    $ref: "#/components/schemas/Person"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "404":
+          $ref: "#/components/responses/PersonNotFound"
+        "409":
+          $ref: "#/components/responses/TeamConflict"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/people/{personId}/setup-email:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      operationId: sendTeamSetupEmail
+      summary: Send the set-password email again
+      description: Asks Keycloak to send a set-password link, and a verify link when the email is unverified.
+      responses:
+        "200":
+          description: Whether the email left.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mailSent]
+                properties:
+                  mailSent:
+                    type: boolean
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "404":
+          $ref: "#/components/responses/PersonNotFound"
+        "409":
+          $ref: "#/components/responses/TeamConflict"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
 components:
   securitySchemes:
     bearerAuth:
@@ -940,6 +1177,14 @@ components:
         Agent token from `POST /api/v1/canvases/{canvasId}/agent-tokens`: `esa_` plus 43 base64url
         characters. It binds to one canvas and one role, `editor` or `viewer` (ADR-0019).
   parameters:
+    PersonId:
+      name: personId
+      in: path
+      required: true
+      description: The Keycloak user id of the person.
+      schema:
+        type: string
+        format: uuid
     CanvasId:
       name: canvasId
       in: path
@@ -962,6 +1207,81 @@ components:
         type: string
         format: uuid
   schemas:
+    TeamRole:
+      type: string
+      enum: [owner, admin, member]
+      description: The team role. Keycloak realm roles `team-owner` and `team-admin` hold the first two (ADR-0169).
+    Person:
+      type: object
+      required: [id, username, email, emailVerified, firstName, lastName, enabled, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The Keycloak user id, which is also the subject of the person's tokens.
+        username:
+          type: string
+        email:
+          type: [string, "null"]
+        emailVerified:
+          type: boolean
+        firstName:
+          type: string
+        lastName:
+          type: string
+        enabled:
+          type: boolean
+          description: False once someone removed the person.
+        role:
+          $ref: "#/components/schemas/TeamRole"
+    NewPerson:
+      type: object
+      additionalProperties: false
+      required: [username, email, firstName, lastName]
+      properties:
+        username:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9._-]{0,63}$"
+        email:
+          type: string
+          maxLength: 254
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        role:
+          $ref: "#/components/schemas/TeamRole"
+    PersonPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        email:
+          type: string
+          maxLength: 254
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        role:
+          $ref: "#/components/schemas/TeamRole"
+    PersonChange:
+      type: object
+      required: [person, mailSent]
+      properties:
+        person:
+          $ref: "#/components/schemas/Person"
+        mailSent:
+          type: boolean
+          description: True when Keycloak sent an email for this change.
     CanvasId:
       type: string
       pattern: "^[a-z0-9-]{1,64}$"
@@ -1609,6 +1929,50 @@ components:
           sticky.updated: "#/components/schemas/StickyUpdated"
           sticky.deleted: "#/components/schemas/StickyDeleted"
   responses:
+    TeamBadRequest:
+      description: |
+        A body that is not JSON or has an unknown field (`invalid-body`), or a field outside its limits:
+        `invalid-username`, `invalid-email`, `invalid-name`, `invalid-role`, or `invalid-inheritor`.
+        A malformed person id (`invalid-person-id`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TeamForbidden:
+      description: |
+        The origin is outside `ALLOWED_ORIGINS` (`origin`), the caller used an agent token (`human-only`), the caller is
+        not an enabled person in the team (`not-in-team`), or their team role does not allow the change (`not-allowed`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    PersonNotFound:
+      description: No person has that id (`person-not-found`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TeamConflict:
+      description: |
+        The user name or email is in use (`person-exists`), the change would leave no enabled Owner (`last-owner`),
+        the caller tried to remove themselves (`self`), or the person is removed already (`already-removed`) or not
+        removed (`not-removed`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    DirectoryError:
+      description: Keycloak gave an answer that the server can't use (`directory-error`). The log names the status.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TeamUnavailable:
+      description: The server has no `TEAM_CLIENT_SECRET`, so the team API is off (`team-unavailable`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     CallLimited:
       description: The caller made 300 calls, or 100 writes, in the last 10 s across every canvas. The error reads `rate-limited` (ADR-0151).
       content:
