@@ -72,7 +72,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Tests run: 462 sync-server tests passed with PostgreSQL and a real Keycloak, 138 e2e unit tests passed, lint and type checks clean (2026-12-25T02:26:06Z)
-- Done: U1 to U5 (content, inline, none) (2026-12-25T02:26:06Z)
+- Note: U1 to U5 were written with their tests in one pass, not test-first. P4 reran the team tests without and with the feature code to record RED and GREEN. (2026-12-25T02:26:06Z)
 - Complete: P2 (2026-12-25T02:26:06Z)
 
 ### P3: Validate and Accept
@@ -107,6 +107,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P4 (2026-12-25T02:26:41Z)
+- RED: U1 to U5 (code, 2026-12-25T08:57:39Z)
+- GREEN: U1 to U5 (code, 2026-12-25T08:57:57Z)
+- Done: U1 to U5 (code, inline, none, 2026-12-25T08:57:57Z)
 
 ---
 
