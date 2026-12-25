@@ -1,0 +1,80 @@
+import { randomUUID } from "node:crypto";
+import { PersonExistsError, type Person, type SetupAction, type TeamDirectory, type TeamRole } from "../src/team";
+
+export interface MemoryTeamDirectory extends TeamDirectory {
+  /** Adds a person directly, as a test fixture. */
+  seed: (person: Partial<Person> & { username: string; role?: TeamRole }) => Person;
+  /** Every email the directory was asked to send. */
+  mail: { id: string; actions: SetupAction[] }[];
+  /** People whose sessions ended. */
+  endedSessions: string[];
+  /** Set to false to act like Keycloak without a mail server. */
+  mailWorks: boolean;
+}
+
+/** A team directory in memory with the same rules as Keycloak. */
+export function createMemoryTeamDirectory(): MemoryTeamDirectory {
+  const people = new Map<string, Person>();
+  const copy = (person: Person): Person => ({ ...person });
+  const clash = (id: string | null, username?: string, email?: string | null) =>
+    [...people.values()].some(
+      (p) => p.id !== id && ((username !== undefined && p.username === username) || (email && p.email === email)),
+    );
+
+  const directory: MemoryTeamDirectory = {
+    mail: [],
+    endedSessions: [],
+    mailWorks: true,
+    seed(input) {
+      const person: Person = {
+        id: input.id ?? randomUUID(),
+        username: input.username,
+        email: input.email ?? `${input.username}@example.com`,
+        emailVerified: input.emailVerified ?? true,
+        firstName: input.firstName ?? input.username,
+        lastName: input.lastName ?? "Test",
+        enabled: input.enabled ?? true,
+        role: input.role ?? "member",
+      };
+      people.set(person.id, person);
+      return copy(person);
+    },
+    async list() {
+      return [...people.values()].map(copy);
+    },
+    async get(id) {
+      const person = people.get(id);
+      return person ? copy(person) : null;
+    },
+    async create(input) {
+      if (clash(null, input.username, input.email)) throw new PersonExistsError();
+      const id = randomUUID();
+      people.set(id, { id, ...input, emailVerified: false, enabled: true, role: "member" });
+      return id;
+    },
+    async update(id, patch) {
+      const person = people.get(id);
+      if (!person) throw new Error("no such person");
+      if (clash(id, undefined, patch.email)) throw new PersonExistsError();
+      Object.assign(person, patch);
+      if (patch.email !== undefined) person.emailVerified = false;
+    },
+    async setRole(id, role) {
+      const person = people.get(id);
+      if (person) person.role = role;
+    },
+    async setEnabled(id, enabled) {
+      const person = people.get(id);
+      if (person) person.enabled = enabled;
+    },
+    async endSessions(id) {
+      directory.endedSessions.push(id);
+    },
+    async sendSetupEmail(id, actions) {
+      if (!directory.mailWorks) return false;
+      directory.mail.push({ id, actions });
+      return true;
+    },
+  };
+  return directory;
+}

@@ -67,6 +67,16 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "sync-server-team",
+      "name": "Sync server team API (test realm)",
+      "publicClient": false,
+      "secret": "eventstorming-team-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
     }
   ],
   "users": [
@@ -83,6 +93,10 @@
           "value": "alice-test",
           "temporary": false
         }
+      ],
+      "realmRoles": [
+        "default-roles-eventstorming",
+        "team-owner"
       ]
     },
     {
@@ -98,6 +112,10 @@
           "value": "bob-test",
           "temporary": false
         }
+      ],
+      "realmRoles": [
+        "default-roles-eventstorming",
+        "team-admin"
       ]
     },
     {
@@ -113,7 +131,35 @@
           "value": "carol-test",
           "temporary": false
         }
+      ],
+      "realmRoles": [
+        "default-roles-eventstorming"
       ]
+    },
+    {
+      "username": "service-account-sync-server-team",
+      "enabled": true,
+      "serviceAccountClientId": "sync-server-team",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
     }
-  ]
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "team-owner",
+        "description": "Owner of the team: manages every person (ADR-0169)."
+      },
+      {
+        "name": "team-admin",
+        "description": "Admin of the team: manages Members (ADR-0169)."
+      }
+    ]
+  }
 }

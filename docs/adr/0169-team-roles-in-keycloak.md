@@ -18,7 +18,7 @@ The human wants Owners and Admins to manage the people of one team. Keycloak alr
 ## Decision
 
 - Two realm roles hold the team roles: `team-owner` and `team-admin`. Every other enabled person is a Member.
-- A confidential client, `sync-server-team`, has a service account with `manage-users`, `view-users`, and `query-users`. The sync server calls the Keycloak admin API with it.
+- A confidential client, `sync-server-team`, has a service account with `manage-users`, `view-users`, `query-users`, and `view-realm`. The sync server calls the Keycloak admin API with it. Keycloak needs `view-realm` to list the people in a role and to read a role.
 - The team API lives under `/api/v1/team`. It reads the caller's team role from Keycloak on every call, so a change applies at once.
 - Owners manage everyone. Admins manage Members only, and give no team role. The team always keeps one enabled Owner.
 - Removal disables the account, ends its sessions, and revokes the agent tokens that the person created. An inheritor takes over every board the person owned. The person leaves every other board.

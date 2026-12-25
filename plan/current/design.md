@@ -5,7 +5,7 @@
 - Adoption mode: standard-iterative (signal: archives of earlier features)
 - Feature ID: 0000153-team-roles
 - Discovery: see `plan/current/discovery.md`
-- Version: minor. sync-server gains the team API.
+- Version: sync-server minor, to 0.19.0, for the team API. e2e 0.24.24. The product 0.24.104.
 
 ## Product Layer
 - User stories:
@@ -41,7 +41,7 @@
 - Deferred: none
 
 ## Assumptions
-- `manage-users` lets the service account give and take the two realm roles. Impact if wrong: role changes fail with 403. The Keycloak test proves it.
+- `manage-users` lets the service account give and take the two realm roles. Impact if wrong: role changes fail with 403. The Keycloak test proved it, and showed that role reads also need `view-realm`.
 
 ## Risks
 - The client secret leaks: likelihood low, impact high. Mitigation: it lives only in the settings file, and Keycloak can rotate it

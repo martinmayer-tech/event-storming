@@ -36,6 +36,8 @@ export default defineConfig({
         OIDC_ISSUER: "http://localhost:8080/realms/eventstorming",
         OIDC_JWKS_URL: "http://127.0.0.1:8080/realms/eventstorming/protocol/openid-connect/certs",
         ALLOWED_ORIGINS: "http://127.0.0.1:5173",
+        KEYCLOAK_URL: "http://127.0.0.1:8080",
+        TEAM_CLIENT_SECRET: "eventstorming-team-secret",
       },
       url: "http://127.0.0.1:1234/health",
       reuseExistingServer,

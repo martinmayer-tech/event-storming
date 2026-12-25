@@ -40,3 +40,34 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, Owners and Admins manage people in Keycloak. Acceptance, unit tests, store tests, and tests against a real Keycloak. Version, minor. (2026-12-25T02:10:15Z)
 - Design confirmed: agent ('2026-12-25T02:10:15Z') (2026-12-25T02:10:15Z)
 - Complete: P0 (2026-12-25T02:10:15Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T02:10:15Z` |
+| End | `2026-12-25T02:10:24Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `9` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P1 (2026-12-25T02:10:24Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T02:10:24Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |

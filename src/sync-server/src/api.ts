@@ -23,10 +23,10 @@ const MAX_EMAIL_LENGTH = 254;
 const MAX_SUBJECT_LENGTH = 255;
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 /** One `@`, a non-empty local part and domain, no spaces or control characters. */
-const EMAIL_PATTERN = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+$/u;
+export const EMAIL_PATTERN = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+$/u;
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AGENT_TOKEN_FIELDS: readonly string[] = ["name", "role", "expiresInDays"];
-const PREFLIGHT_HEADERS = {
+export const PREFLIGHT_HEADERS = {
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
   "Access-Control-Max-Age": "600",
@@ -67,6 +67,8 @@ export interface CallerResolverOptions {
   verifier: TokenVerifier;
   agentTokens: AgentTokenStore;
   log: Logger;
+  /** True for a person removed from the team whose token has not expired yet (ADR-0169). */
+  isBlocked?: (subject: string) => boolean;
 }
 
 /**
@@ -87,7 +89,7 @@ export function agentSubject(tokenId: string): string {
  * The API routes and the Yjs `onAuthenticate` hook share it.
  */
 export function createCallerResolver(options: CallerResolverOptions): CallerResolver {
-  const { verifier, agentTokens, log } = options;
+  const { verifier, agentTokens, log, isBlocked } = options;
   return async (token, canvasId) => {
     if (AGENT_TOKEN_PATTERN.test(token)) {
       // A store failure rejects with its own error. The store has logged its code.
@@ -105,6 +107,7 @@ export function createCallerResolver(options: CallerResolverOptions): CallerReso
     }
     try {
       const verified = await verifier.verify(token);
+      if (isBlocked?.(verified.subject)) throw new InvalidTokenError("removed");
       return { kind: "human", subject: verified.subject, verified, expiresAt: verified.expiresAt };
     } catch (error) {
       if (error instanceof InvalidTokenError) throw error;

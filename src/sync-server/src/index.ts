@@ -14,6 +14,7 @@ import {
   type AgentTokenStore,
 } from "./agentTokens";
 import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
+import { createTeamHandler, type TeamDirectory } from "./team";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createAwarenessFilter } from "./awarenessFilter";
 import { createCanvasApiHandler } from "./canvasApi";
@@ -50,6 +51,8 @@ export {
   type InviteRole,
   type Member,
   type PutInviteResult,
+  type HandOverResult,
+  type Heir,
   type RemoveMemberResult,
   type Role,
 } from "./access";
@@ -82,6 +85,20 @@ export {
   type HistoryPage,
   type HistoryStore,
 } from "./history";
+export {
+  mayGrant,
+  mayManage,
+  PersonExistsError,
+  TEAM_REALM_ROLES,
+  TeamDirectoryError,
+  type NewPerson,
+  type Person,
+  type PersonPatch,
+  type SetupAction,
+  type TeamDirectory,
+  type TeamRole,
+} from "./team";
+export { createKeycloakDirectory, MAX_TEAM_SIZE, type KeycloakDirectoryOptions } from "./keycloakDirectory";
 export {
   createTokenVerifier,
   InvalidTokenError,
@@ -116,6 +133,8 @@ export interface SyncServerOptions {
   turn?: TurnConfig;
   /** The clock for TURN credentials. Defaults to `Date.now`. */
   now?: () => number;
+  /** The people of the team in Keycloak (ADR-0169). Without it the team API answers 503. */
+  teamDirectory?: TeamDirectory;
 }
 
 /**
@@ -173,6 +192,8 @@ const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 const SYNC_STEP_1 = 0;
 /** WebSocket close code for a connection the server ends on purpose. */
 const CLOSE_CODE = 4401;
+/** How long the server refuses a removed person's tokens: longer than any access token lives. */
+const BLOCK_MS = 60 * 60 * 1000;
 
 export function isValidCanvasId(id: string): boolean {
   return CANVAS_ID_PATTERN.test(id);
@@ -261,7 +282,21 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   const historyStore =
     options.historyStore ??
     (storage ? createPostgresHistoryStore({ pool: storage.pool, log }) : createMemoryHistoryStore());
-  const resolveCaller = createCallerResolver({ verifier, agentTokens, log });
+  // A removed person's access token stays valid for minutes, so the server refuses it meanwhile (ADR-0169).
+  const blockedUntil = new Map<string, number>();
+  const clock = options.now ?? Date.now;
+  function isBlocked(subject: string): boolean {
+    const until = blockedUntil.get(subject);
+    if (until === undefined) return false;
+    if (until > clock()) return true;
+    blockedUntil.delete(subject);
+    return false;
+  }
+  function blockSubject(subject: string, blocked: boolean): void {
+    if (blocked) blockedUntil.set(subject, clock() + BLOCK_MS);
+    else blockedUntil.delete(subject);
+  }
+  const resolveCaller = createCallerResolver({ verifier, agentTokens, log, isBlocked });
 
   const tracked = new Set<TrackedConnection>();
   // The update check on a shadow document per loaded canvas (REQ-004, ADR-0020).
@@ -406,6 +441,19 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       onChat: pushChat,
       ...(options.turn ? { turn: options.turn } : {}),
       ...(options.now ? { now: options.now } : {}),
+      log,
+    }),
+    // The team API under /api/v1/team (ADR-0169). It runs before the sharing API answers the rest of /api.
+    createTeamHandler({
+      directory: options.teamDirectory ?? null,
+      verifier,
+      callLimiter,
+      accessStore,
+      agentTokens,
+      allowedOrigins,
+      isAllowedOrigin,
+      closeConnections,
+      blockSubject,
       log,
     }),
     // The sharing API under /api (REQ-004, ADR-0015).

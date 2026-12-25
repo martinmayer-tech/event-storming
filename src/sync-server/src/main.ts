@@ -1,4 +1,5 @@
 import { createTokenVerifier } from "./auth";
+import { parseTeamConfig, TeamConfigError } from "./teamConfig";
 import { parseTurnConfig, TurnConfigError, type TurnConfig } from "./iceServers";
 import { createSyncServer, parseAllowedOrigins } from "./index";
 
@@ -44,6 +45,15 @@ try {
   throw error;
 }
 
+let teamDirectory;
+try {
+  teamDirectory = parseTeamConfig(process.env, issuer, allowedOrigins);
+} catch (error) {
+  // The message names the variable and never holds the secret.
+  if (error instanceof TeamConfigError) fail({ event: "team-config-invalid", reason: error.message });
+  throw error;
+}
+
 const server = await createSyncServer({
   port,
   host: "0.0.0.0",
@@ -51,6 +61,7 @@ const server = await createSyncServer({
   auth: { verifier: createTokenVerifier({ issuer, audience, jwksUrl }) },
   allowedOrigins,
   ...(turn ? { turn } : {}),
+  ...(teamDirectory ? { teamDirectory } : {}),
 }).catch((error: unknown) => {
   // Report the code only: the error message can hold the connection string.
   const { code, syscall } = (error ?? {}) as { code?: unknown; syscall?: unknown };

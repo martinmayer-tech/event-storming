@@ -2,7 +2,7 @@
 title: "Requirement: REQ-001 - The team API"
 summary: "Owners and Admins manage people in Keycloak through the sync server."
 status: "active"
-version: "0.25.0"
+version: "0.24.104"
 ---
 # Requirement: REQ-001 - The team API
 

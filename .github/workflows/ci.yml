@@ -64,6 +64,10 @@ jobs:
       - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium firefox webkit
       - name: Start Keycloak with the test realm
         run: docker compose up -d --wait keycloak
+      # The team API against a real Keycloak (ADR-0169).
+      - run: pnpm --filter @event-storming/sync-server exec vitest run test/team-keycloak.test.ts
+        env:
+          TEST_KEYCLOAK_URL: http://127.0.0.1:8080
       - run: pnpm test:e2e
         env:
           CI: "true"

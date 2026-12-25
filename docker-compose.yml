@@ -54,6 +54,9 @@ services:
       # Proximity voice (ADR-0036). Browsers reach coturn on the host, so the URLs name localhost.
       TURN_URLS: stun:localhost:3478,turn:localhost:3478?transport=udp,turn:localhost:3478?transport=tcp
       TURN_SECRET: ${TURN_SECRET:-eventstorming-turn-secret}
+      # The team API manages people in Keycloak (ADR-0169). The test realm holds this secret.
+      KEYCLOAK_URL: http://keycloak:8080
+      TEAM_CLIENT_SECRET: ${TEAM_CLIENT_SECRET:-eventstorming-team-secret}
     ports:
       - "127.0.0.1:1234:1234"
     depends_on:

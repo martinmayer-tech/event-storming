@@ -35,6 +35,9 @@ services:
       # For example turns:turn.example.com:5349?transport=tcp,turn:turn.example.com:3478?transport=udp
       TURN_URLS: ${TURN_URLS:?set TURN_URLS to the public stun, turn, and turns URLs}
       TURN_SECRET: ${TURN_SECRET:?set TURN_SECRET to a random secret of at least 16 characters}
+      # The team API (ADR-0169). Empty values turn it off, and an empty KEYCLOAK_URL means the issuer's own address.
+      TEAM_CLIENT_SECRET: ${TEAM_CLIENT_SECRET:-}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:-}
 
   coturn:
     command:
