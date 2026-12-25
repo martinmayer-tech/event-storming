@@ -161,7 +161,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 147 | 0000150-azure-backup | Encrypted backups in Azure Storage | Each backup reaches Azure encrypted, nobody can change it for 30 days, and a monitor tells a person when the app or its backups stop. | shipped | [#160](https://github.com/martinmayer-tech/event-storming/pull/160) |
 | 148 | 0000151-ovhcloud-server | Files for an OVHcloud server | Terraform orders the server in the UK, and one script makes it safe and ready for the app. | shipped | [#161](https://github.com/martinmayer-tech/event-storming/pull/161) |
 | 149 | 0000153-team-roles | Team roles and the team API | Owners and Admins manage people in Keycloak through the sync server. Removal disables the account and hands the boards to an inheritor. | shipped | [#166](https://github.com/martinmayer-tech/event-storming/pull/166) |
-| 150 | 0000154-editor-invites | Editors invite people | People with edit access invite others to a board as editor or viewer. | active | - |
+| 150 | 0000154-editor-invites | Editors invite people | People with edit access invite others to a board as editor or viewer. | shipped | [#167](https://github.com/martinmayer-tech/event-storming/pull/167) |
 | 151 | 0000155-admin-centre | The admin centre page | Owners and Admins add, update, remove, and restore people from a page in the app. | planned | - |
 | 152 | 0000156-team-mail | Team mail and server set-up | Keycloak sends the set-password email through Mailpit locally and through SMTP on the server. One script turns on the team features on an existing server. | planned | - |
 
@@ -557,3 +557,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-25T02:08:14Z: 0000153-team-roles set to active (first planned row).
 - 2026-12-25T09:27:15Z: 0000153-team-roles set to shipped (PR 166 squashed into main).
 - 2026-12-25T09:30:55Z: 0000154-editor-invites set to active (first planned row).
+- 2026-12-25T09:52:03Z: 0000154-editor-invites set to shipped (PR 167 squashed into main).
