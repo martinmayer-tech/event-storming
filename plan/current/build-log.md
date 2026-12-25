@@ -62,12 +62,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T02:10:24Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T02:26:06Z` |
+| Wall clock | `15` |
+| Wall clock (s) | `942` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Tests run: 462 sync-server tests passed with PostgreSQL and a real Keycloak, 138 e2e unit tests passed, lint and type checks clean (2026-12-25T02:26:06Z)
+- Done: U1 to U5 (content, inline, none) (2026-12-25T02:26:06Z)
+- Complete: P2 (2026-12-25T02:26:06Z)
