@@ -26,12 +26,17 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T02:08:14Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T02:10:15Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `121` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: CI passed on main at a50a72e after PR #165. (2026-12-25T02:10:15Z)
+- Track: standard (a new API, a Keycloak client, and a store change). (2026-12-25T02:10:15Z)
+- Self-check: behaviour, Owners and Admins manage people in Keycloak. Acceptance, unit tests, store tests, and tests against a real Keycloak. Version, minor. (2026-12-25T02:10:15Z)
+- Design confirmed: agent ('2026-12-25T02:10:15Z') (2026-12-25T02:10:15Z)
+- Complete: P0 (2026-12-25T02:10:15Z)
