@@ -174,6 +174,7 @@
 | [ADR-0166](adr/0166-terraform-for-lightsail.md) | Terraform for Lightsail |
 | [ADR-0167](adr/0167-encrypted-backups-in-azure.md) | Encrypted Azure backups |
 | [ADR-0168](adr/0168-ovhcloud-server.md) | OVHcloud server |
+| [ADR-0169](adr/0169-team-roles-in-keycloak.md) | Team roles in Keycloak |
 
 ## Status key
 

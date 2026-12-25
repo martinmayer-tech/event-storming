@@ -1,7 +1,7 @@
 ---
 title: "ADR 0169: Team roles in Keycloak"
 summary: "Keycloak realm roles hold the Owner and Admin team roles, and the sync server manages people through a service account."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
