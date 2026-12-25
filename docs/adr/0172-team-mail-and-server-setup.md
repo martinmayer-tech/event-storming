@@ -1,7 +1,7 @@
 ---
 title: "ADR 0172: Team mail and server set-up"
 summary: "Mailpit takes local mail. On the server, the realm and team-setup.sh add the team client, SMTP settings, and the first Owner."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---

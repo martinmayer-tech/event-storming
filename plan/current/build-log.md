@@ -102,3 +102,36 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: 148 e2e unit tests and the Keycloak tests with Mailpit pass. The rehearsal passes. Lint is clean. (2026-12-25T10:24:59Z)
 - Self-corrections: 1 (2026-12-25T10:24:59Z)
 - Complete: P3 (2026-12-25T10:25:00Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T10:25:00Z` |
+| End | `2026-12-25T10:25:00Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-25T10:25:00Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `8` |
+| Total wall clock (s) | `521` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
