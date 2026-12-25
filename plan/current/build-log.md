@@ -74,3 +74,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: 462 sync-server tests passed with PostgreSQL and a real Keycloak, 138 e2e unit tests passed, lint and type checks clean (2026-12-25T02:26:06Z)
 - Done: U1 to U5 (content, inline, none) (2026-12-25T02:26:06Z)
 - Complete: P2 (2026-12-25T02:26:06Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T02:26:29Z` |
+| End | `2026-12-25T02:26:29Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 2 (a vacuous token check, and the view-realm role) (2026-12-25T02:26:29Z)
+- Complete: P3 (2026-12-25T02:26:29Z)
