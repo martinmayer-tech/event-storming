@@ -1,7 +1,7 @@
 ---
 title: "ADR 0171: The team page"
 summary: "canvas-web serves the admin centre at /team. It calls the team API and shows only the changes the caller's team role allows."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---
