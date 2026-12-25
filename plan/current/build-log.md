@@ -40,3 +40,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check: behaviour, editors invite new people and change nobody. Unit tests, store tests on PostgreSQL, and panel tests. Version, minor. (2026-12-25T09:31:48Z)
 - Design confirmed: agent ('2026-12-25T09:31:48Z') (2026-12-25T09:31:48Z)
 - Complete: P0 (2026-12-25T09:31:48Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T09:32:08Z` |
+| End | `2026-12-25T09:32:08Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P1 (2026-12-25T09:32:08Z)
