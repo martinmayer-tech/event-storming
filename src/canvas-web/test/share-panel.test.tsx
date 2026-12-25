@@ -182,8 +182,37 @@ describe("req-004 Share panel", () => {
     await waitFor(() => expect(api.calls).toContain("delete-invite carol@example.test"));
   });
 
-  it("shows members, without controls, to an editor", async () => {
+  it("0000154 REQ-001 AC-4: an editor invites, but sees no Remove or Withdraw", async () => {
     const api = fakeApi({ ...OWNER_VIEW, role: "editor" });
+    render(<SharePanel api={api} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await screen.findByText("bob@example.test");
+    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Withdraw/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Agents" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "dave@example.test" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "viewer" } });
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    await waitFor(() => expect(api.calls).toContain("put dave@example.test viewer"));
+  });
+
+  it("0000154 REQ-001 AC-4: an editor sees why an invite for someone on the board changes nothing", async () => {
+    const api = fakeApi({ ...OWNER_VIEW, role: "editor" });
+    api.putInvite = vi.fn(async () => {
+      throw new ShareApiError(409, "already-shared");
+    });
+    render(<SharePanel api={api} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await screen.findByText("bob@example.test");
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "bob@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "That person already has access or an invite. Ask the owner to change their role.",
+    );
+  });
+
+  it("shows members, without controls, to a viewer", async () => {
+    const api = fakeApi({ ...OWNER_VIEW, role: "viewer" });
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await screen.findByText("bob@example.test");

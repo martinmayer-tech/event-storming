@@ -433,7 +433,10 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
       };
     }
 
-    if (role !== "owner") throw new ApiError(403, "not-owner");
+    // Editors invite new people. Every other change is the owner's (ADR-0170).
+    const invitePut = route.kind === "invite" && request.method === "PUT";
+    if (invitePut && role === "viewer") throw new ApiError(403, "not-editor");
+    if (!invitePut && role !== "owner") throw new ApiError(403, "not-owner");
 
     if (route.kind === "member") {
       const outcome = await accessStore.removeMember(canvasId, route.subject);
@@ -453,16 +456,21 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
     }
 
     const inviteRole = parseInviteRole(await readJsonBody(request));
-    // Only the owner gets here, and their member row may hold no email yet (ADR-0085).
-    if (caller.kind === "human" && isOwnEmail(caller.verified, route.email)) {
+    // The owner's member row may hold no email yet (ADR-0085).
+    if (role === "owner" && caller.kind === "human" && isOwnEmail(caller.verified, route.email)) {
       throw new ApiError(409, "is-owner");
     }
-    const result = await accessStore.putInvite(canvasId, route.email, inviteRole, actor);
+    // An editor's invite never changes a member or an invite (ADR-0170).
+    const result = await accessStore.putInvite(canvasId, route.email, inviteRole, actor, {
+      onlyNew: role !== "owner",
+    });
     switch (result.outcome) {
       case "not-found":
         throw new ApiError(404, "canvas-not-found");
       case "is-owner":
         throw new ApiError(409, "is-owner");
+      case "already-shared":
+        throw new ApiError(409, "already-shared");
       case "unchanged":
         // The member holds the role already, so no connection needs to meet a new one (ADR-0084).
         return {

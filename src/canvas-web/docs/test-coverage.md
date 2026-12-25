@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.24.37"
+version: "0.24.38"
 ---
 # Test Coverage - Canvas Web
 
@@ -30,7 +30,7 @@ version: "0.24.37"
 | `src/canvas-web/test/presence-list.test.tsx` | 9 |
 | `src/canvas-web/test/scene-culling.test.ts` | 4 |
 | `src/canvas-web/test/session-access.test.ts` | 4 |
-| `src/canvas-web/test/share-panel.test.tsx` | 35 |
+| `src/canvas-web/test/share-panel.test.tsx` | 37 |
 | `src/canvas-web/test/sticky-styles.test.ts` | 7 |
 | `src/canvas-web/test/sync-link.test.ts` | 4 |
 | `src/canvas-web/test/technology-note.test.tsx` | 6 |
@@ -47,7 +47,7 @@ version: "0.24.37"
 | `src/canvas-web/test/usability-kit.test.ts` | 3 |
 | `src/canvas-web/test/page-image.test.ts` | 1 |
 | `src/canvas-web/test/security-headers.test.ts` | 11 |
-| Total | 402 |
+| Total | 404 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -57,7 +57,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 398 |
+| Unit | 400 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -204,6 +204,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 AC-1 to AC-3 (0000125) | unit | `test/usability-kit.test.ts`: the test plan holds each section, the session script names every tutorial step id, and the findings template uses participant codes (ADR-0140). |
 | REQ-001 AC-2 (0000108) | unit | `test/local-store.test.ts`: a subject of 255 emoji reads back, and 256 give null, as on the server (ADR-0124). |
 | REQ-001 AC-1 (0000131) | unit | `test/history-panel.test.tsx`: after a failed first load, a catch-up clears the alert and shows **Load older** (ADR-0146). |
+| REQ-001 AC-4 (0000154) | unit | `test/share-panel.test.tsx`: an editor sees the invite form and sends an invite, with no **Remove**, **Withdraw**, or **Agents**. A refused `already-shared` invite shows plain text. A viewer sees no controls (ADR-0170). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |

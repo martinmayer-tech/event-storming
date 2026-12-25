@@ -45,10 +45,17 @@ export type PutInviteResult =
   | { outcome: "unchanged"; subject: string }
   /** The email belongs to the owner. Nothing changed. */
   | { outcome: "is-owner" }
+  /** A new-only invite met a member or an invite with that email. Nothing changed (ADR-0170). */
+  | { outcome: "already-shared" }
   /** No such canvas. Nothing changed. */
   | { outcome: "not-found" };
 
 export type RemoveMemberResult = "removed" | "is-owner" | "not-found";
+
+export interface PutInviteOptions {
+  /** Creates an invite only for an email that no member or invite holds. Editors invite so (ADR-0170). */
+  onlyNew?: boolean;
+}
 
 /** The person who takes over the boards of a removed person (ADR-0169). */
 export interface Heir {
@@ -93,6 +100,7 @@ export interface AccessStore {
     email: string,
     role: InviteRole,
     invitedBy: string,
+    options?: PutInviteOptions,
   ) => Promise<PutInviteResult>;
   /** Returns false when no such invite existed. */
   deleteInvite: (canvasId: string, email: string) => Promise<boolean>;
@@ -182,12 +190,13 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
         invites: [...(canvas?.invites.values() ?? [])].map((i) => ({ ...i })),
       };
     },
-    async putInvite(canvasId, rawEmail, role, invitedBy) {
+    async putInvite(canvasId, rawEmail, role, invitedBy, options = {}) {
       const canvas = canvases.get(canvasId);
       if (!canvas) return { outcome: "not-found" };
       const email = rawEmail.toLowerCase();
       const member = memberByEmail(canvas, email);
       if (member?.role === "owner") return { outcome: "is-owner" };
+      if (options.onlyNew && (member || canvas.invites.has(email))) return { outcome: "already-shared" };
       if (member?.role === role) return { outcome: "unchanged", subject: member.subject };
       if (member) {
         member.role = role;
@@ -404,7 +413,7 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
         })),
       };
     },
-    async putInvite(canvasId, rawEmail, role, invitedBy) {
+    async putInvite(canvasId, rawEmail, role, invitedBy, options = {}) {
       const email = rawEmail.toLowerCase();
       return transaction<PutInviteResult>(canvasId, async (client) => {
         // Lock the canvas row so a concurrent claim or removal cannot interleave.
@@ -419,6 +428,14 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
         );
         const found = member.rows[0];
         if (found?.role === "owner") return { outcome: "is-owner" };
+        if (options.onlyNew) {
+          // The canvas row lock above keeps a concurrent invite from slipping in between.
+          const invited = await client.query(
+            "select 1 from canvas_invites where canvas_id = $1 and email = $2",
+            [canvasId, email],
+          );
+          if (found || invited.rowCount === 1) return { outcome: "already-shared" };
+        }
         if (found?.role === role) return { outcome: "unchanged", subject: found.subject };
         if (found) {
           await client.query(

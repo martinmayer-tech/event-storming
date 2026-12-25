@@ -56,3 +56,28 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2026-12-25T09:32:08Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T09:32:09Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (code, 2026-12-25T09:33:02Z)
+- GREEN: U1 (code, 2026-12-25T09:33:05Z)
+- Done: U1 (code, inline, none, 2026-12-25T09:33:06Z)
+- RED: U2 (code, 2026-12-25T09:33:45Z)
+- GREEN: U2 (code, 2026-12-25T09:33:49Z)
+- Done: U2 (code, inline, none, 2026-12-25T09:33:50Z)
+- RED: U3 (code, 2026-12-25T09:34:18Z)
+- GREEN: U3 (code, 2026-12-25T09:34:20Z)
+- Done: U3 (code, inline, none, 2026-12-25T09:34:20Z)
+- U4 (docs): no executable check failed first, so U4 logs no RED or GREEN. docs-check and prose-check pass on the updated docs. (2026-12-25T09:37:32Z)

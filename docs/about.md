@@ -1,6 +1,6 @@
 ---
-version: "0.24.104"
-feature: "0000153-team-roles"
+version: "0.24.105"
+feature: "0000154-editor-invites"
 updated: "25 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "25 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.24.104` |
-| Last feature | `0000153-team-roles` |
+| Version | `0.24.105` |
+| Last feature | `0000154-editor-invites` |
 | Updated | `25 DEC 2026` |

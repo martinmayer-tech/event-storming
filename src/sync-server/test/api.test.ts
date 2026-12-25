@@ -9,6 +9,7 @@ type LogEvent = Record<string, unknown>;
 
 const owner: TestUser = { sub: "owner-sub", email: "owner@example.com", emailVerified: true };
 const editor: TestUser = { sub: "editor-sub", email: "editor@example.com", emailVerified: true };
+const viewer: TestUser = { sub: "viewer-sub", email: "viewer@example.com", emailVerified: true };
 const stranger: TestUser = {
   sub: "stranger-sub",
   email: "stranger@example.com",
@@ -279,15 +280,8 @@ describe("req-004-sharing: REST API", () => {
     expect(logs).toContainEqual({ event: "role-changed", canvasId, actor: owner.sub });
   });
 
-  it("AC-3: refuses an editor's PUT with 403, a missing token with 401, role admin with 400 and an unknown canvas with 404", async () => {
+  it("AC-3: refuses a missing token with 401, role admin with 400 and an unknown canvas with 404", async () => {
     const { canvasId } = await withEditor("refuse");
-
-    const byEditor = await call("PUT", invitePath(canvasId, "x@example.com"), {
-      user: editor,
-      body: { role: "editor" },
-    });
-    expect(byEditor.status).toBe(403);
-    expect(await byEditor.json()).toEqual({ error: "not-owner" });
 
     const noToken = await call("PUT", invitePath(canvasId, "x@example.com"), {
       user: null,
@@ -345,6 +339,64 @@ describe("req-004-sharing: REST API", () => {
     const response = await call("GET", `${base(canvasId)}/members`, { user: stranger });
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: "not-member" });
+  });
+
+  it("0000154 REQ-001 AC-1: an editor invites a new email as editor or viewer", async () => {
+    const { canvasId } = await withEditor("editor-invites");
+    const put = await call("PUT", invitePath(canvasId, "New@Example.com"), {
+      user: editor,
+      body: { role: "viewer" },
+    });
+    expect(put.status).toBe(200);
+    expect(await put.json()).toMatchObject({ kind: "invite", email: "new@example.com", role: "viewer" });
+    expect(logs).toContainEqual({ event: "invite-added", canvasId, actor: editor.sub });
+    const list = (await (await call("GET", `${base(canvasId)}/members`, { user: editor })).json()) as {
+      invites: { email: string; role: string }[];
+    };
+    expect(list.invites.map(({ email, role }) => ({ email, role }))).toEqual([
+      { email: "new@example.com", role: "viewer" },
+    ]);
+  });
+
+  it("0000154 REQ-001 AC-2: an editor's invite changes no member and no invite", async () => {
+    const { canvasId } = await withEditor("editor-no-change");
+    expect((await call("PUT", invitePath(canvasId, "pending@example.com"), { body: { role: "viewer" } })).status).toBe(200);
+    for (const email of ["Editor@Example.com", "pending@example.com"]) {
+      const put = await call("PUT", invitePath(canvasId, email), { user: editor, body: { role: "viewer" } });
+      expect(put.status, email).toBe(409);
+      expect(await put.json()).toEqual({ error: "already-shared" });
+    }
+    const ownerEmail = await call("PUT", invitePath(canvasId, owner.email ?? ""), {
+      user: editor,
+      body: { role: "viewer" },
+    });
+    expect(ownerEmail.status).toBe(409);
+    expect(await ownerEmail.json()).toEqual({ error: "is-owner" });
+    const list = (await (await call("GET", `${base(canvasId)}/members`)).json()) as {
+      members: { subject: string; role: string }[];
+      invites: { email: string; role: string }[];
+    };
+    expect(list.members.find((m) => m.subject === editor.sub)?.role).toBe("editor");
+    expect(list.invites.map(({ email, role }) => ({ email, role }))).toEqual([
+      { email: "pending@example.com", role: "viewer" },
+    ]);
+  });
+
+  it("0000154 REQ-001 AC-3: a viewer invites nobody, and only the owner withdraws or removes", async () => {
+    const { canvasId } = await withEditor("viewer-invites");
+    expect((await call("PUT", invitePath(canvasId, viewer.email ?? ""), { body: { role: "viewer" } })).status).toBe(200);
+    await waitForSynced(connect(canvasId, viewer));
+    const byViewer = await call("PUT", invitePath(canvasId, "x@example.com"), {
+      user: viewer,
+      body: { role: "viewer" },
+    });
+    expect(byViewer.status).toBe(403);
+    expect(await byViewer.json()).toEqual({ error: "not-editor" });
+    const withdraw = await call("DELETE", invitePath(canvasId, "x@example.com"), { user: editor });
+    expect(await withdraw.json()).toEqual({ error: "not-owner" });
+    const remove = await call("DELETE", memberPath(canvasId, viewer.sub), { user: editor });
+    expect(remove.status).toBe(403);
+    expect(await remove.json()).toEqual({ error: "not-owner" });
   });
 
   it("answers 403 to an editor's DELETE calls", async () => {

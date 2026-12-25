@@ -103,7 +103,9 @@ paths:
       operationId: putCanvasInvite
       summary: Share a canvas by email, or change a member's role
       description: |
-        Owner only. The server compares the email with the verified email of each current member, case-insensitively.
+        The owner or an editor. The server compares the email with the verified email of each current member, case-insensitively.
+        An editor invites only an email that no member or pending invite holds. Any other email answers 409
+        `already-shared`, and nothing changes. A viewer gets 403 `not-editor` (ADR-0170). For the owner:
         On a match with a new role, it changes that role and closes the member's Yjs connections.
         The client then reconnects with the new role. Event streams stay open. A match with the current role
         changes and closes nothing. Otherwise it creates the invite or updates its role. An invite turns into membership
@@ -138,7 +140,7 @@ paths:
     delete:
       operationId: deleteCanvasInvite
       summary: Withdraw a pending invite
-      description: Owner only.
+      description: Owner only. Editors and viewers get 403 `not-owner`.
       responses:
         "204":
           description: The server removed the invite.
@@ -1998,7 +2000,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     Forbidden:
-      description: The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), the caller is not a member (`not-member`), or the caller is not the owner (`not-owner`). An agent token holds no member row, so these routes refuse it with `not-member`.
+      description: The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), the caller is not a member (`not-member`), a viewer tried to invite (`not-editor`), or the caller is not the owner (`not-owner`). An agent token holds no member row, so these routes refuse it with `not-member`.
       content:
         application/json:
           schema:
@@ -2010,7 +2012,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     Conflict:
-      description: The target is the canvas owner. The owner cannot leave the canvas or change their own role.
+      description: The target is the canvas owner (`is-owner`). The owner cannot leave the canvas or change their own role. An editor's invite met a member or a pending invite (`already-shared`).
       content:
         application/json:
           schema:

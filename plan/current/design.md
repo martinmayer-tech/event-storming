@@ -9,7 +9,7 @@
 
 ## Product Layer
 - User stories:
-  - US-001: As an editor of a board, I want to invite a person as editor or viewer, so that I can bring in the people the board needs.
+  - US-001: As an editor of a board, I want to invite people as editor or viewer. Then I can bring in the people the board needs.
 - Acceptance criteria confirmed: 4. See `requirements/req-001-editor-invites.md`.
 - Constraints: only the owner changes a role, withdraws an invite, or removes a member.
 - Integrations: none

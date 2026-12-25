@@ -2,7 +2,7 @@
 title: "Test Coverage: Sync Server"
 summary: "The tests that cover the sync server."
 status: "active"
-version: "0.19.0"
+version: "0.20.0"
 ---
 # Test Coverage - Sync Server
 
@@ -12,12 +12,12 @@ version: "0.19.0"
 | File | Tests | Needs |
 |------|-------|-------|
 | `src/sync-server/test/auth.test.ts` | 15 | Nothing |
-| `src/sync-server/test/access.test.ts` | 40 | 19 run on the memory store. 21 run on PostgreSQL. |
+| `src/sync-server/test/access.test.ts` | 44 | 21 run on the memory store. 23 run on PostgreSQL. |
 | `src/sync-server/test/sync-server.test.ts` | 24 | Nothing |
 | `src/sync-server/test/main.test.ts` | 12 | Nothing. It starts `src/main.ts` as a process. |
 | `src/sync-server/test/storage.test.ts` | 9 | PostgreSQL |
 | `src/sync-server/test/import-sync.test.ts` | 3 | Nothing. It imports 10,000 stickies on one client and checks that a second client receives them all. It syncs an offline import and checks the 16 MiB cap. |
-| `src/sync-server/test/api.test.ts` | 21 | 20 run on the memory store. 1 runs on PostgreSQL. |
+| `src/sync-server/test/api.test.ts` | 24 | 23 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/access-recheck.test.ts` | 6 | Nothing. It holds each body open while access changes. |
 | `src/sync-server/test/oversized-body.test.ts` | 6 | Nothing. It uploads whole bodies over their cap to a real server. |
 | `src/sync-server/test/user-limits.test.ts` | 9 | PostgreSQL for 2 cases |
@@ -52,7 +52,7 @@ version: "0.19.0"
 | `src/sync-server/test/team-handover.test.ts` | 6 | 3 run on the memory stores. 3 run on PostgreSQL. |
 | `src/sync-server/test/team-keycloak.test.ts` | 3 | A Keycloak with the test realm at `TEST_KEYCLOAK_URL`. It skips without one. |
 | `src/sync-server/test/team-config.test.ts` | 3 | Nothing |
-| Total | 463 | 76 need PostgreSQL, and 3 need Keycloak |
+| Total | 470 | 78 need PostgreSQL, and 3 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -64,11 +64,11 @@ version: "0.19.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 117 |
-| Integration | 346 |
+| Unit | 119 |
+| Integration | 351 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 14 token verifier cases, the 19 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. Every other case counts as integration (ADR-0075).
+The unit cases are the 14 token verifier cases, the 21 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -205,6 +205,8 @@ The unit cases are the 14 token verifier cases, the 19 memory store cases, `isVa
 | REQ-001 AC-3 (0000134) | unit and integration | `test/awareness-limits.test.ts`: a flood passes 20 updates in 10 s and logs once per window. The echo then returns (ADR-0150). |
 | REQ-001 AC-1 (0000142) | integration | `test/oversized-body.test.ts`: the import and invite routes answer 400 to an oversized body, declared or chunked, ten times each (ADR-0159). |
 | REQ-001 AC-2 (0000142) | integration | `test/oversized-body.test.ts`: the drain stops at its byte limit, at its time limit, and when the client leaves (ADR-0159). |
+| REQ-001 AC-1 and AC-2 (0000154) | unit, integration | `test/access.test.ts`: on both stores, a new-only invite creates an invite for a new email, and answers `already-shared` for a member or a pending invite. `test/api.test.ts`: an editor invites a new email, and gets 409 `already-shared` for anyone on the board (ADR-0170). |
+| REQ-001 AC-3 (0000154) | integration | `test/api.test.ts`: a viewer's invite gets 403 `not-editor`, and an editor's withdraw or remove gets 403 `not-owner` (ADR-0170). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

@@ -12,7 +12,7 @@ version: "0.24.105"
 
 ## User Story
 
-As an editor of a board, I want to invite a person as editor or viewer, so that I can bring in the people the board needs.
+As an editor of a board, I want to invite people as editor or viewer. Then I can bring in the people the board needs.
 
 ## Functional Requirements
 - An editor invites an email that is new to the board, as editor or viewer.

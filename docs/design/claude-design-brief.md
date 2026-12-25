@@ -28,7 +28,7 @@ Design a full-screen canvas in the style of Miro or FigJam. Design these screens
 2. **The empty board.** It shows how to add a first domain event and offers the tutorial.
 3. **Editing a sticky in place.** The person types on the sticky itself. Kind, technology note, and delete sit in a small menu next to the selected sticky.
 4. **Side panels.** These are **History**, **Pain points**, **Chat**, **Voice**, and **Tutorial**. Each slides in from the side and leaves the board usable.
-5. **The share dialog.** The owner invites a person by email as editor or viewer, and sees who has access.
+5. **The share dialog.** The owner or an editor invites a person by email as editor or viewer. Everyone sees who has access. Only the owner changes a role or removes anyone.
 6. **The user menu.** It holds the person's name and team role, **Your account**, **Export JSON**, **Import JSON**, and **Sign out**. Owners and Admins also see **Team**.
 7. **The sign-in page.** Keycloak takes a custom theme, so design it to match the app.
 8. **The canvas list.** The app has no home page yet. Design one that lists the canvases a person can open and creates another.
