@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-20T13:43:45Z
+**Achieved:** 2026-12-25T10:42:06Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.24.103. The thirteenth goal prepared it for a few people in earnest. Terraform or the website orders an OVHcloud server in the UK, and one script closes it. The server copies encrypted backups to Azure Storage, which keeps every version for 30 days. An outside monitor alerts a person when the app or its backups stop. The rehearsal restores the app from an encrypted copy. No one has used a real server or a real Azure account yet. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents, at version 0.25.0. The fourteenth goal added a team with Owner, Admin, and Member roles in Keycloak. Owners and Admins add, change, remove, and restore people on the **Team** page. Removing a person disables the account and hands their boards to a chosen person. Editors invite others to a board as editor or viewer. Keycloak emails each new person a link to set a password. Locally the email lands in Mailpit. The live server needs SMTP settings and one run of `team-setup.sh` before it sends mail. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -160,6 +160,10 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 143 | 0000149-aws-terraform | Terraform for an AWS server | [#158](https://github.com/martinmayer-tech/event-storming/pull/158) | 0.24.101 |
 | 144 | 0000150-azure-backup | Encrypted backups in Azure Storage | [#160](https://github.com/martinmayer-tech/event-storming/pull/160) | 0.24.102 |
 | 145 | 0000151-ovhcloud-server | Files for an OVHcloud server | [#161](https://github.com/martinmayer-tech/event-storming/pull/161) | 0.24.103 |
+| 146 | 0000153-team-roles | Team roles and the team API | [#166](https://github.com/martinmayer-tech/event-storming/pull/166) | 0.24.104 |
+| 147 | 0000154-editor-invites | Editors invite people | [#167](https://github.com/martinmayer-tech/event-storming/pull/167) | 0.24.105 |
+| 148 | 0000155-admin-centre | The admin centre page | [#168](https://github.com/martinmayer-tech/event-storming/pull/168) | 0.25.0 |
+| 149 | 0000156-team-mail | Team mail and server set-up | [#169](https://github.com/martinmayer-tech/event-storming/pull/169) | 0.25.0 |
 
 ## Decisions
 
@@ -333,6 +337,10 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0166](../docs/adr/0166-terraform-for-lightsail.md) | Terraform for Lightsail | agent |
 | [ADR-0167](../docs/adr/0167-encrypted-backups-in-azure.md) | Encrypted backups in Azure Storage | agent |
 | [ADR-0168](../docs/adr/0168-ovhcloud-server.md) | OVHcloud server | agent |
+| [ADR-0169](../docs/adr/0169-team-roles-in-keycloak.md) | Team roles in Keycloak | human (roles, removal, inheritor, and first password), recorded by agent |
+| [ADR-0170](../docs/adr/0170-editors-invite-new-people.md) | Editors invite new people | human, recorded by agent |
+| [ADR-0171](../docs/adr/0171-team-page.md) | The team page | agent |
+| [ADR-0172](../docs/adr/0172-team-mail-and-server-setup.md) | Team mail and server set-up | agent |
 
 ## Stops
 
@@ -343,7 +351,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 
 ## Open items
 
-- The backlog holds 0 entries.
+- The backlog holds 1 entry: `0000152-miro-smooth-ui`.
 - The roadmap holds 3 dropped rows: 0000119, 0000120, and 0000122. They repeated shipped rows 0000035, 0000042, and 0000034.
 - The usability sessions wait for the human, with the kit in `docs/usability/`.
 - The code review has now covered the areas the eighth goal named. Other review passes found no defect there.
@@ -355,3 +363,5 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - No one has used a real Azure account. The tests cover neither the sign-in with a certificate nor the 30-day rule.
 - The rule in Azure starts unlocked. A person must lock it after a proven copy and a proven restore.
 - The certificate for Azure expires after one year, and a person must renew it.
+- The live server sends no mail until a person adds SMTP settings from a mail provider to `deploy/server/.env`. Then they run `deploy/server/team-setup.sh`.
+- The redesign of the canvas interface waits in the backlog as `0000152-miro-smooth-ui`, with the brief in `docs/design/claude-design-brief.md`.

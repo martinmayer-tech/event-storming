@@ -163,7 +163,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 149 | 0000153-team-roles | Team roles and the team API | Owners and Admins manage people in Keycloak through the sync server. Removal disables the account and hands the boards to an inheritor. | shipped | [#166](https://github.com/martinmayer-tech/event-storming/pull/166) |
 | 150 | 0000154-editor-invites | Editors invite people | People with edit access invite others to a board as editor or viewer. | shipped | [#167](https://github.com/martinmayer-tech/event-storming/pull/167) |
 | 151 | 0000155-admin-centre | The admin centre page | Owners and Admins add, update, remove, and restore people from a page in the app. | shipped | [#168](https://github.com/martinmayer-tech/event-storming/pull/168) |
-| 152 | 0000156-team-mail | Team mail and server set-up | Keycloak sends the set-password email through Mailpit locally and through SMTP on the server. One script turns on the team features on an existing server. | active | - |
+| 152 | 0000156-team-mail | Team mail and server set-up | Keycloak sends the set-password email through Mailpit locally and through SMTP on the server. One script turns on the team features on an existing server. | shipped | [#169](https://github.com/martinmayer-tech/event-storming/pull/169) |
 
 ## Change log
 
@@ -561,3 +561,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-25T09:52:51Z: 0000155-admin-centre set to active (first planned row).
 - 2026-12-25T10:13:14Z: 0000155-admin-centre set to shipped (PR 168 squashed into main).
 - 2026-12-25T10:16:19Z: 0000156-team-mail set to active (first planned row).
+- 2026-12-25T10:42:06Z: 0000156-team-mail set to shipped (PR 169 squashed into main).
