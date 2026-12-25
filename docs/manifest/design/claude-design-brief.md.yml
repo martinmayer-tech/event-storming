@@ -1,0 +1,24 @@
+doc: docs/design/claude-design-brief.md
+type: reference
+scope: "The brief that the human pastes into Claude Design to get a prototype of the canvas UI."
+out_of_scope:
+  - "Decisions about the build belong in docs/adr/."
+  - "History and plans belong in plan/."
+sections:
+  - "The product"
+  - "What is wrong now"
+  - "What to design"
+  - "How people work on the board"
+  - "What must not change"
+  - "Sticky kinds"
+  - "Phases"
+  - "Features"
+  - "Quality"
+  - "What to hand over"
+limits:
+  words: 1200
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/canvas-web/src/stickyStyles.ts"
+  - "src/board-model/src/index.ts"
