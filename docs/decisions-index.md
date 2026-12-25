@@ -176,6 +176,7 @@
 | [ADR-0168](adr/0168-ovhcloud-server.md) | OVHcloud server |
 | [ADR-0169](adr/0169-team-roles-in-keycloak.md) | Team roles in Keycloak |
 | [ADR-0170](adr/0170-editors-invite-new-people.md) | Editors invite new people |
+| [ADR-0171](adr/0171-team-page.md) | The team page |
 
 ## Status key
 

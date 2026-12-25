@@ -29,6 +29,7 @@ Canvas Web signs a person in, then renders and edits one canvas in the browser. 
 - Show an access message when the sync server refuses the connection.
 - Show a "View only" badge to a viewer, and offer a viewer no edit, import, or drag (ADR-0014).
 - Show the **Share** panel. The owner invites, withdraws invites, and removes members. Editors invite new people (ADR-0170). Viewers see the list (ADR-0015).
+- Serve the team page at `/team`, where Owners and Admins manage people. Show the **Team** link in the user menu to them only (ADR-0171).
 - Show the owner the **Agents** section of the **Share** panel, to issue, list, and revoke agent tokens (ADR-0019).
 - Stop syncing and show a reload prompt when the sync server refuses an update with `invalid-update` (ADR-0020).
 

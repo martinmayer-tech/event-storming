@@ -16,6 +16,8 @@ import {
   pullTutorialProgress,
 } from "./tutorialProgress";
 import { createTutorialProgressApi } from "./tutorialProgressApi";
+import { createTeamApi } from "./teamApi";
+import { TeamPage } from "./TeamPage";
 import { UserMenu } from "./UserMenu";
 import "./styles.css";
 
@@ -56,11 +58,38 @@ async function boot(): Promise<void> {
     // The page is on its way to the identity provider.
     return;
   }
+  const apiBase = import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl);
+  const teamApi = createTeamApi(apiBase, () => auth.getAccessToken());
+  // The team page opens no canvas (ADR-0171).
+  if (/^\/team\/?$/.test(window.location.pathname)) {
+    const teamAccount: AuthSession = {
+      username: auth.username,
+      getAccessToken: (options) => auth.getAccessToken(options),
+      currentAccessToken: () => auth.currentAccessToken(),
+      async signOut() {
+        await signOutInOrder({
+          stopSession: () => undefined,
+          closeStore: async () => undefined,
+          clearCopies: async () => {
+            clearAllTutorialProgress();
+            await clearLocalCopies([]);
+          },
+          leave: () => auth.signOut(),
+        });
+      },
+    };
+    root.render(
+      <StrictMode>
+        <UserMenu session={teamAccount} teamApi={teamApi} />
+        <TeamPage api={teamApi} />
+      </StrictMode>,
+    );
+    return;
+  }
   const canvasId = resolveCanvasId();
   const subject = subjectFromToken(auth.currentAccessToken());
   // Without a subject or IndexedDB, the page runs without a local copy (ADR-0017).
   const store = subject ? createLocalStore(subject, canvasId) : null;
-  const apiBase = import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl);
   const localProgress = subject ? createTutorialProgress(subject, canvasId) : undefined;
   const progressApi = createTutorialProgressApi(apiBase, canvasId, () => auth.getAccessToken());
   // The server record reaches the browser copy before the panel reads it (ADR-0045).
@@ -108,7 +137,7 @@ async function boot(): Promise<void> {
   );
   root.render(
     <StrictMode>
-      <UserMenu session={account} />
+      <UserMenu session={account} teamApi={teamApi} />
       <CanvasPage
         canvasId={canvasId}
         session={session}

@@ -41,6 +41,15 @@ Each canvas has one owner, and any number of editors and viewers (ADR-0014):
 
 An invite turns into membership when a user with that verified email opens the canvas. A removed member loses the open connection within 1 s.
 
+## Team page
+
+Owners and Admins choose **Team** in the user menu to open `/team`. The page lists every person with their team role and state.
+
+- An Owner adds, edits, removes, and restores anyone, and gives any team role.
+- An Admin does the same for Members only, and gives no team role.
+- Removal asks who inherits the person's boards. Restore turns the account back on, and the boards stay with the inheritor.
+- A new person gets an email to set a password. The email needs mail settings in Keycloak.
+
 ## Settings
 
 | Variable | Used by | Effect |
