@@ -27,7 +27,7 @@ Sync Server relays canvas documents between signed-in clients and stores each on
 - Give an unclaimed canvas to its first signed-in opener as owner (ADR-0014).
 - Refuse a signed-in user who holds no membership and no matching invite.
 - Open a viewer's connection read-only, so the server drops every update from it.
-- Serve the sharing API under `/api/v1`, so an owner invites, withdraws, changes roles, and removes members.
+- Serve the sharing API under `/api/v1`, so an owner invites, withdraws, changes roles, and removes members. An editor invites new people (ADR-0170).
 - Close a member's connections on a canvas after a role change or a removal.
 - Log connection, access, and membership events as JSON lines on stdout, with no token and no email address.
 - Store each canvas in PostgreSQL, and load it when a client first opens it (ADR-0011).

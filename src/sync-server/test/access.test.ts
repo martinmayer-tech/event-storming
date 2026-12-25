@@ -211,6 +211,37 @@ function accessContract(harness: Harness): void {
       });
     });
 
+    it("0000154 REQ-001 AC-1: a new-only invite creates an invite for a new email", async () => {
+      const store = harness.store();
+      await store.resolveRole("editor-new", alice);
+      expect(
+        await store.putInvite("editor-new", "Carol@Example.com", "viewer", bob.subject, { onlyNew: true }),
+      ).toEqual({ outcome: "invited" });
+      const [invite] = (await store.listAccess("editor-new")).invites;
+      expect(invite).toMatchObject({ email: "carol@example.com", role: "viewer", invitedBy: "bob-sub" });
+    });
+
+    it("0000154 REQ-001 AC-2: a new-only invite changes no member and no invite", async () => {
+      const store = harness.store();
+      await store.resolveRole("editor-old", alice);
+      await store.putInvite("editor-old", "bob@example.com", "viewer", alice.subject);
+      await store.resolveRole("editor-old", bob);
+      await store.putInvite("editor-old", "carol@example.com", "viewer", alice.subject);
+      const onlyNew = { onlyNew: true };
+      expect(await store.putInvite("editor-old", "BOB@example.com", "editor", bob.subject, onlyNew)).toEqual({
+        outcome: "already-shared",
+      });
+      expect(await store.putInvite("editor-old", "carol@example.com", "editor", bob.subject, onlyNew)).toEqual({
+        outcome: "already-shared",
+      });
+      expect(await store.putInvite("editor-old", "alice@example.com", "editor", bob.subject, onlyNew)).toEqual({
+        outcome: "is-owner",
+      });
+      expect(await store.resolveRole("editor-old", bob)).toBe("viewer");
+      const [invite] = (await store.listAccess("editor-old")).invites;
+      expect(invite).toMatchObject({ email: "carol@example.com", role: "viewer", invitedBy: "alice-sub" });
+    });
+
     it("withdraws an invite", async () => {
       const store = harness.store();
       await store.resolveRole("withdraw", alice);

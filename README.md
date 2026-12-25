@@ -34,7 +34,7 @@ These passwords and the Keycloak admin default exist for local runs and tests on
 
 Each canvas has one owner, and any number of editors and viewers (ADR-0014):
 
-- An owner shares the canvas, changes roles, and removes members.
+- An owner shares the canvas, changes roles, and removes members. An editor invites new people as editor or viewer.
 - An editor changes the canvas.
 - A viewer reads the canvas and exports it, but the server drops any change from a viewer.
 - The server refuses everyone else.

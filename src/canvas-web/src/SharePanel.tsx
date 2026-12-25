@@ -16,8 +16,14 @@ export interface SharePanelProps {
   onInvite?: () => void;
 }
 
+/** Plain text for the sharing refusals a person can act on (ADR-0170). */
+const SHARE_ERRORS: Record<string, string> = {
+  "already-shared": "That person already has access or an invite. Ask the owner to change their role.",
+};
+
 function errorText(error: unknown): string {
-  return error instanceof ShareApiError ? error.message : "The server could not be reached.";
+  if (!(error instanceof ShareApiError)) return "The server could not be reached.";
+  return (error.code && SHARE_ERRORS[error.code]) ?? error.message;
 }
 
 /** Plain text for the agent token refusals the spec names. Other refusals keep the generic text. */
@@ -196,7 +202,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
   );
 }
 
-/** Lists who can open the canvas. The owner also invites, withdraws, and removes. */
+/** Lists who can open the canvas. The owner and editors invite. Only the owner withdraws and removes. */
 export function SharePanel({ api, onInvite }: SharePanelProps) {
   const [open, setOpen] = useState(false);
   const focus = usePanelFocus(open, () => setOpen(false));
@@ -259,6 +265,8 @@ export function SharePanel({ api, onInvite }: SharePanelProps) {
   }
 
   const isOwner = access?.role === "owner";
+  // Editors invite new people, and the server refuses them any other change (ADR-0170).
+  const canInvite = isOwner || access?.role === "editor";
 
   return (
     <section className="share-panel" aria-label="Sharing">
@@ -270,7 +278,7 @@ export function SharePanel({ api, onInvite }: SharePanelProps) {
           <h2 ref={focus.heading} tabIndex={-1}>
             Sharing
           </h2>
-          {isOwner && (
+          {canInvite && (
             <form className="share-invite" onSubmit={handleInvite}>
               <label htmlFor="share-email">Email</label>
               <input

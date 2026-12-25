@@ -99,7 +99,7 @@ The routes follow `openapi.yaml` (ADR-0015). Each call needs `Authorization: Bea
 | Method and path | Who | Success |
 |-----------------|-----|---------|
 | `GET /api/v1/canvases/{canvasId}/members` | Any member | 200 with `canvasId`, the caller's `role`, `members` (`subject`, `email`, `role`), and `invites` (`email`, `role`, `invitedAt`) |
-| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Owner | 200 with `kind: "invite"`, or with `kind: "member"` when the email belongs to a member whose role changed |
+| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Owner or editor | 200 with `kind: "invite"`, or with `kind: "member"` when the email belongs to a member whose role changed |
 | `DELETE /api/v1/canvases/{canvasId}/invites/{email}` | Owner | 204 |
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Owner | 204 |
 
@@ -108,7 +108,8 @@ The routes follow `openapi.yaml` (ADR-0015). Each call needs `Authorization: Bea
 - The server reads at most 4,096 body bytes. A larger body gets 400 `body-too-large` and `Connection: close`.
 - On every route, the server sends that answer at once, so the client can read it. It then drops at most 32 MiB of the upload for at most 5 s, and closes (ADR-0159).
 - The server compares emails in lower case. It checks the 254-code-point limit after lower-casing, since a few characters, such as U+0130, grow (ADR-0099, ADR-0124).
-- An invite to the caller's own verified email gets 409 `is-owner`, even when their member row holds no email (ADR-0085).
+- An editor invites only an email that no member or pending invite holds. Any other email gets 409 `already-shared`, and nothing changes. A viewer's invite gets 403 `not-editor` (ADR-0170).
+- An owner's invite to their own verified email gets 409 `is-owner`, even when their member row holds no email (ADR-0085).
 - A WebSocket connection with a verified email of at most 254 characters in lower case updates the member row when it differs (ADR-0085, ADR-0099).
 - An API call never claims a canvas and never accepts an invite. Only a WebSocket connection does.
 - A role change or a removal closes the member's Yjs connections on that canvas at once. A role change keeps the member's event streams open (ADR-0084).
@@ -121,9 +122,9 @@ Each error carries a JSON body `{"error":"{code}"}`.
 |--------|-------|
 | 400 | `invalid-path`, `invalid-canvas-id`, `invalid-email`, `invalid-subject`, `invalid-content-type`, `body-too-large`, `invalid-json`, `invalid-body`, `invalid-role` |
 | 401 | `invalid-token` |
-| 403 | `origin`, `not-member`, `not-owner` |
+| 403 | `origin`, `not-member`, `not-editor`, `not-owner` |
 | 404 | `not-found`, `canvas-not-found`, `invite-not-found`, `member-not-found` |
-| 409 | `is-owner` |
+| 409 | `is-owner`, `already-shared` |
 | 429 | `rate-limited` |
 | 500 | `server-error` |
 

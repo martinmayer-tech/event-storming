@@ -28,10 +28,35 @@ Design a full-screen canvas in the style of Miro or FigJam. Design these screens
 2. **The empty board.** It shows how to add a first domain event and offers the tutorial.
 3. **Editing a sticky in place.** The person types on the sticky itself. Kind, technology note, and delete sit in a small menu next to the selected sticky.
 4. **Side panels.** These are **History**, **Pain points**, **Chat**, **Voice**, and **Tutorial**. Each slides in from the side and leaves the board usable.
-5. **The share dialog.** The owner invites a person by email as editor or viewer, and sees who has access.
-6. **The user menu.** It holds the person's name, **Export JSON**, **Import JSON**, and **Sign out**.
+5. **The share dialog.** The owner or an editor invites a person by email as editor or viewer. Everyone sees who has access. Only the owner changes a role or removes anyone.
+6. **The user menu.** It holds the person's name and team role, **Your account**, **Export JSON**, **Import JSON**, and **Sign out**. Owners and Admins also see **Team**.
 7. **The sign-in page.** Keycloak takes a custom theme, so design it to match the app.
 8. **The canvas list.** The app has no home page yet. Design one that lists the canvases a person can open and creates another.
+9. **Your account.** A person sees their name, username, email, and team role. They can change their name and email, and change their password. An email change waits until the person confirms it from the email.
+10. **The team page.** Owners and Admins manage the people in the team here. The next section sets out what it holds.
+
+## The team page
+
+The team page is the admin centre. It lists every person with their name, username, email, team role, and state. The state is active, waiting for the first sign-in, or removed.
+
+Each person has one team role:
+
+| Role | What the role can do |
+|---|---|
+| Owner | Adds, edits, and removes anyone, and makes people Owners or Admins. A team can have several Owners. |
+| Admin | Adds, edits, and removes Members only. An Admin can't give anyone a team role. |
+| Member | Uses boards. A Member doesn't see the team page. |
+
+Design these parts of the page:
+
+- **Add a person.** The form asks for a username, email, name, and team role. Keycloak then emails the person a link to verify their email and set a password.
+- **Edit a person.** The form changes the name, email, or team role. Show **Send the set-up email again** for a person who hasn't signed in.
+- **Remove a person.** Removal disables the account. The dialog asks who inherits the person's boards, from any person in the team, and says that the person loses access at once.
+- **Restore a person.** Restore turns the account back on. The boards stay with the inheritor.
+- **Actions a role can't take.** Hide them, or show them disabled with the reason. For example, an Admin sees no actions on an Owner.
+- **Errors.** Show the reason in plain words: the email is in use, or the team would lose its last Owner.
+
+The team role gives no rights on other people's boards. Board access comes only from **Share**, where a board owner or editor invites a person as editor or viewer.
 
 ## How people work on the board
 
