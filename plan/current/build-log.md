@@ -62,9 +62,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T09:53:47Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T09:58:26Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `279` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -82,3 +82,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3 (code, inline, none, 2026-12-25T09:56:26Z)
 - U4 (test): Keycloak on port 8080 holds the old realm on this machine, so the Playwright test runs first in CI. U4 logs no RED or GREEN. (2026-12-25T09:56:58Z)
 - U5 (docs): no executable check failed first, so U5 logs no RED or GREEN. docs-check and prose-check pass. (2026-12-25T09:58:26Z)
+- Complete: P2 (2026-12-25T09:58:26Z)
