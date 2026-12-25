@@ -62,9 +62,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T09:32:09Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T09:37:33Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `324` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -81,3 +81,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (code, 2026-12-25T09:34:20Z)
 - Done: U3 (code, inline, none, 2026-12-25T09:34:20Z)
 - U4 (docs): no executable check failed first, so U4 logs no RED or GREEN. docs-check and prose-check pass on the updated docs. (2026-12-25T09:37:32Z)
+- Complete: P2 (2026-12-25T09:37:33Z)
