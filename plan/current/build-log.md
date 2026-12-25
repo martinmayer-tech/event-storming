@@ -83,3 +83,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - U4 (test): Keycloak on port 8080 holds the old realm on this machine, so the Playwright test runs first in CI. U4 logs no RED or GREEN. (2026-12-25T09:56:58Z)
 - U5 (docs): no executable check failed first, so U5 logs no RED or GREEN. docs-check and prose-check pass. (2026-12-25T09:58:26Z)
 - Complete: P2 (2026-12-25T09:58:26Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T09:58:26Z` |
+| End | `2026-12-25T09:58:48Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `22` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Tests run: 423 canvas-web and 138 e2e unit tests pass. Lint and types are clean. (2026-12-25T09:58:26Z)
+- Self-corrections: 0 (2026-12-25T09:58:48Z)
+- Complete: P3 (2026-12-25T09:58:48Z)
