@@ -26,12 +26,17 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T09:30:55Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T09:31:48Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `53` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: CI passed on main at 805e490 after PR #166. (2026-12-25T09:31:48Z)
+- Track: standard (an API rule, a store mode, and a panel change). (2026-12-25T09:31:48Z)
+- Self-check: behaviour, editors invite new people and change nobody. Unit tests, store tests on PostgreSQL, and panel tests. Version, minor. (2026-12-25T09:31:48Z)
+- Design confirmed: agent ('2026-12-25T09:31:48Z') (2026-12-25T09:31:48Z)
+- Complete: P0 (2026-12-25T09:31:48Z)
