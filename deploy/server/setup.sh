@@ -47,6 +47,16 @@ POSTGRES_PASSWORD=$(secret)
 IDENTITY_DB_PASSWORD=$(secret)
 KEYCLOAK_ADMIN_PASSWORD=$(secret)
 TURN_SECRET=$(secret)
+# The team API manages people in Keycloak (ADR-0169). Keycloak reads the same secret on its first start.
+TEAM_CLIENT_SECRET=$(secret)
+# The mail server that sends the set-up email of a new person (ADR-0172). team-setup.sh hands them to Keycloak.
+# Empty SMTP_PORT means 587, and empty SMTP_STARTTLS means true.
+SMTP_HOST=
+SMTP_PORT=
+SMTP_FROM=
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_STARTTLS=
 # Copies in Azure Storage, as deploy/azure-backup/README.md describes. Empty values turn them off.
 OFFSITE_ACCOUNT=
 OFFSITE_CONTAINER=

@@ -1,10 +1,11 @@
 // 0000147, 0000148, and 0000150 REQ-001: two browsers use the server of deploy/server and talk through its relay.
 // The test then restores a backup from the copies in an emulator of Azure Storage (ADR-0164, ADR-0165, ADR-0167).
+// 0000156 REQ-001: team-setup.sh makes an Owner, whose team page sends a set-up email through SMTP (ADR-0172).
 import { randomBytes } from "node:crypto";
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 import type { TestUser } from "../auth/signIn";
 import { joinVoice, share, talkingWith } from "../voice/panel";
-import { CANVAS_ORIGIN, IDENTITY_ORIGIN, SYNC_ORIGIN, startStack, type Stack } from "./stack";
+import { CANVAS_ORIGIN, IDENTITY_ORIGIN, MAILPIT_ORIGIN, SYNC_ORIGIN, startStack, type Stack } from "./stack";
 
 interface VoiceStats {
   localType?: string;
@@ -145,9 +146,31 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
   });
   await expect.poll(() => stack.script("compose.sh", "logs", "--no-color", "coturn"), { timeout: 20_000 }).toContain("A peer IP 10.11.12.13 denied in the range: 10.0.0.0-10.255.255.255");
 
+  // 0000156 AC-3 and AC-4: the script makes alice an Owner, and her team page sends the set-up email.
+  expect(stack.script("team-setup.sh", "alice")).toContain("alice is an Owner.");
+  const team = await alice.context().newPage();
+  await team.goto(`${CANVAS_ORIGIN}/team`);
+  const people = team.getByRole("table", { name: "People" });
+  await expect(people.getByRole("row").filter({ hasText: "alice" })).toContainText("Owner", { timeout: 30_000 });
+  await expect(people.getByRole("row").filter({ hasText: "bob" })).toContainText("Member");
+  const form = team.getByRole("form", { name: "Add a person" });
+  await form.getByLabel("User name").fill("dave");
+  await form.getByLabel("Email").fill("dave@example.test");
+  await form.getByLabel("First name").fill("Dave");
+  await form.getByLabel("Last name").fill("Test");
+  await form.getByRole("button", { name: "Add person" }).click();
+  await expect(team.getByText("Added dave. Keycloak sent them an email to set a password.")).toBeVisible();
+  const inbox = async () => {
+    const answer = await fetch(`${MAILPIT_ORIGIN}/api/v1/search?query=${encodeURIComponent("to:dave@example.test")}`);
+    return ((await answer.json()) as { messages_count: number }).messages_count;
+  };
+  await expect.poll(inbox, { timeout: 20_000 }).toBe(1);
+  await team.close();
+
   // 0000148 AC-3 and 0000150 AC-1: the encrypted copies of a backup bring back both databases.
   for (const browser of browsers.splice(0)) await browser.close();
-  await expect.poll(storedCounts, { timeout: 20_000 }).toEqual(["1", "2"]);
+  // alice, bob, and dave.
+  await expect.poll(storedCounts, { timeout: 20_000 }).toEqual(["1", "3"]);
   const backup = stack.script("compose.sh", "exec", "-T", "backup", "sh", "/backup.sh", "now").trim();
   const offsite = (...command: string[]) => stack.script("compose.sh", "exec", "-T", "offsite", ...command);
   // Terraform creates the container in Azure. Here the test does it, with a right that the server never has.
@@ -164,7 +187,7 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
   stack.script("compose.sh", "exec", "-T", "identity-db", "psql", "-U", "keycloak", "-c", "delete from credential; update user_entity set email = null");
   expect(storedCounts()).toEqual(["0", "0"]);
   stack.script("restore.sh", backup);
-  expect(storedCounts()).toEqual(["1", "2"]);
+  expect(storedCounts()).toEqual(["1", "3"]);
   stack.script("remove-user.sh", "bob");
-  expect(storedCounts()).toEqual(["1", "1"]);
+  expect(storedCounts()).toEqual(["1", "2"]);
 });

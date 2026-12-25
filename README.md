@@ -13,6 +13,7 @@ docker compose up --build
 - Canvas page: <http://localhost:5173>
 - Sync server health: <http://localhost:1234/health>
 - Keycloak, the test identity provider: <http://localhost:8080>
+- Mailpit, the inbox for mail that Keycloak sends: <http://localhost:8025>
 
 Compose starts a PostgreSQL 16 service with the named volume `pgdata`. The sync server waits for its health check, then reads `DATABASE_URL`. Compose binds the two web ports to `127.0.0.1`, so other machines can't reach them. A canvas survives `docker compose restart sync-server`. Compose also runs coturn on port 3478 for voice, bound to `127.0.0.1`.
 
@@ -28,7 +29,7 @@ Compose runs Keycloak 26.4 with the test realm in `deploy/keycloak/eventstorming
 | `bob` | `bob@example.test` | `bob-test` | Admin |
 | `carol` | `carol@example.test` | `carol-test` | Member |
 
-The realm also holds the `sync-server-team` client, whose service account manages people for the team API (ADR-0169).
+The realm also holds the `sync-server-team` client, whose service account manages people for the team API (ADR-0169). It sends mail to Mailpit, so the set-up email of a new person shows in the Mailpit inbox (ADR-0172).
 
 These passwords and the Keycloak admin default exist for local runs and tests only. Never reuse the realm file in a shared deployment.
 
@@ -48,7 +49,7 @@ Owners and Admins choose **Team** in the user menu to open `/team`. The page lis
 - An Owner adds, edits, removes, and restores anyone, and gives any team role.
 - An Admin does the same for Members only, and gives no team role.
 - Removal asks who inherits the person's boards. Restore turns the account back on, and the boards stay with the inheritor.
-- A new person gets an email to set a password. The email needs mail settings in Keycloak.
+- A new person gets an email to set a password. Locally it lands in Mailpit. On a server, it needs the SMTP settings in `deploy/server/README.md`.
 
 ## Settings
 

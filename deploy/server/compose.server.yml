@@ -10,6 +10,9 @@ services:
     environment:
       # The server reads the signing keys inside Docker, so it needs no route through the public address.
       OIDC_JWKS_URL: http://identity:8080/realms/eventstorming/protocol/openid-connect/certs
+      # The team API calls Keycloak inside Docker too (ADR-0172).
+      KEYCLOAK_URL: http://identity:8080
+      TEAM_CLIENT_SECRET: ${TEAM_CLIENT_SECRET:?run deploy/server/team-setup.sh}
     depends_on:
       identity:
         condition: service_healthy
@@ -72,8 +75,9 @@ services:
       KC_HEALTH_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run deploy/server/setup.sh}
-      # Keycloak fills this value into the realm file on the first start.
+      # Keycloak fills these values into the realm file on the first start.
       CANVAS_ORIGIN: ${ALLOWED_ORIGINS:?run deploy/server/setup.sh}
+      TEAM_CLIENT_SECRET: ${TEAM_CLIENT_SECRET:?run deploy/server/team-setup.sh}
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
     volumes:
       - ./deploy/server/realm:/opt/keycloak/data/import:ro

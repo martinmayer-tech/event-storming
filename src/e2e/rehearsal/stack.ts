@@ -13,6 +13,8 @@ const at = (host: string) => `https://${host}:${PORT}`;
 export const CANVAS_ORIGIN = at(DOMAIN);
 export const SYNC_ORIGIN = at(`sync.${DOMAIN}`);
 export const IDENTITY_ORIGIN = at(`auth.${DOMAIN}`);
+/** The inbox of the Mailpit in deploy/rehearsal/compose.rehearsal.yml. */
+export const MAILPIT_ORIGIN = "http://127.0.0.1:18125";
 
 export interface Stack {
   /** The flags that make Chromium trust this certificate authority and find the host names. */
@@ -62,6 +64,11 @@ export function startStack(): Stack {
       OFFSITE_RECIPIENT: pair.match(/public key: (age1\w+)/)![1]!,
       // The page answers any path, and its log shows the call.
       HEARTBEAT_URL: "http://canvas-web:5173/heartbeat",
+      // Keycloak sends the set-up email to Mailpit, which needs no sign-in and offers no TLS (ADR-0172).
+      SMTP_HOST: "mailpit",
+      SMTP_PORT: "1025",
+      SMTP_FROM: "noreply@rehearsal.test",
+      SMTP_STARTTLS: "false",
     };
     const lines = readFileSync(env.SETTINGS_FILE, "utf8").replace(/^(\w+)=$/gm, (line, name: string) => (settings[name] ? `${name}=${settings[name]}` : line));
     writeFileSync(env.SETTINGS_FILE, lines);

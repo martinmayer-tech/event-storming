@@ -9,6 +9,18 @@
   "ssoSessionIdleTimeout": 1800,
   "bruteForceProtected": true,
   "passwordPolicy": "length(12) and notUsername(undefined) and notEmail(undefined)",
+  "roles": {
+    "realm": [
+      {
+        "name": "team-owner",
+        "description": "Owner of the team: manages every person (ADR-0169)."
+      },
+      {
+        "name": "team-admin",
+        "description": "Admin of the team: manages Members (ADR-0169)."
+      }
+    ]
+  },
   "clients": [
     {
       "clientId": "canvas-web",
@@ -41,6 +53,31 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "sync-server-team",
+      "name": "Sync server team API (test realm)",
+      "publicClient": false,
+      "secret": "${TEAM_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-sync-server-team",
+      "enabled": true,
+      "serviceAccountClientId": "sync-server-team",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
     }
   ]
 }

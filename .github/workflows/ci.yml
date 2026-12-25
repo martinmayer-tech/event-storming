@@ -65,9 +65,11 @@ jobs:
       - name: Start Keycloak with the test realm
         run: docker compose up -d --wait keycloak
       # The team API against a real Keycloak (ADR-0169).
+      # Mailpit starts with Keycloak and takes the set-up email (ADR-0172).
       - run: pnpm --filter @event-storming/sync-server exec vitest run test/team-keycloak.test.ts
         env:
           TEST_KEYCLOAK_URL: http://127.0.0.1:8080
+          TEST_MAILPIT_URL: http://127.0.0.1:8025
       - run: pnpm test:e2e
         env:
           CI: "true"

@@ -56,3 +56,30 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2026-12-25T10:16:34Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T10:16:34Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (config, 2026-12-25T10:17:35Z)
+- GREEN: U1 (config, 2026-12-25T10:18:02Z)
+- Done: U1 (config, inline, none, 2026-12-25T10:18:02Z)
+- RED: U2 (config, 2026-12-25T10:18:34Z)
+- GREEN: U2 (config, 2026-12-25T10:18:37Z)
+- Done: U2 (config, inline, none, 2026-12-25T10:18:37Z)
+- RED: U3 (code, 2026-12-25T10:20:00Z)
+- GREEN: U3 (code, 2026-12-25T10:20:15Z)
+- Done: U3 (code, inline, none, 2026-12-25T10:20:15Z)
+- U4 (test): the rehearsal tests U2 and U3 on the server files, so no RED came first. It runs below and in CI. (2026-12-25T10:22:09Z)
+- U4 GREEN in the rehearsal: 1 passed in 2.2 min on this machine. (2026-12-25T10:24:59Z)
+- U5 (docs): no executable check failed first, so U5 logs no RED or GREEN. docs-check and prose-check pass. (2026-12-25T10:24:59Z)

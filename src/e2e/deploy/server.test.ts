@@ -28,10 +28,15 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("req-001-server-deployment settings (0000148)", () => {
-  it("AC-1: setup.sh writes a private file with four different secrets", () => {
+  it("AC-1: setup.sh writes a private file with five different secrets", () => {
     expect(statSync(path.join(dir, "settings")).mode & 0o777).toBe(0o600);
     const secrets = [...read().matchAll(/^\w+_(?:PASSWORD|SECRET)=([0-9a-f]{48})$/gm)].map((match) => match[1]);
-    expect(new Set(secrets).size).toBe(4);
+    expect(new Set(secrets).size).toBe(5);
+    // 0000156 REQ-001 AC-2: the team client gets a secret, and the mail settings wait for a provider (ADR-0172).
+    expect(read()).toMatch(/^TEAM_CLIENT_SECRET=[0-9a-f]{48}$/m);
+    for (const name of ["SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASSWORD", "SMTP_STARTTLS"]) {
+      expect(read(), name).toMatch(new RegExp(`^${name}=$`, "m"));
+    }
     expect(read()).toContain("ALLOWED_ORIGINS=https://example.com\n");
     expect(read()).toContain("OIDC_ISSUER=https://auth.example.com/realms/eventstorming\n");
   });
@@ -55,9 +60,26 @@ describe("req-001-server-deployment settings (0000148)", () => {
 
   it("AC-2: the realm holds no person, no test client, and no open registration", () => {
     const realm = JSON.parse(readFileSync(path.join(server, "realm/eventstorming-realm.json"), "utf8"));
-    expect(realm.users).toBeUndefined();
-    expect(realm.clients.map((client: { clientId: string }) => client.clientId)).toEqual(["canvas-web"]);
+    // The only user is the service account of the team client (ADR-0172).
+    expect(realm.users.map((user: { username: string }) => user.username)).toEqual(["service-account-sync-server-team"]);
+    expect(realm.clients.map((client: { clientId: string }) => client.clientId)).toEqual(["canvas-web", "sync-server-team"]);
     expect(realm).toMatchObject({ registrationAllowed: false, bruteForceProtected: true, sslRequired: "external" });
+  });
+
+  it("0000156 REQ-001 AC-2: the realm holds the team roles and a team client whose secret comes from the settings", () => {
+    const realm = JSON.parse(readFileSync(path.join(server, "realm/eventstorming-realm.json"), "utf8"));
+    expect(realm.roles.realm.map((role: { name: string }) => role.name).sort()).toEqual(["team-admin", "team-owner"]);
+    const team = realm.clients.find((client: { clientId: string }) => client.clientId === "sync-server-team");
+    expect(team).toMatchObject({
+      publicClient: false,
+      serviceAccountsEnabled: true,
+      standardFlowEnabled: false,
+      directAccessGrantsEnabled: false,
+      secret: "${TEAM_CLIENT_SECRET}",
+    });
+    const account = realm.users[0];
+    expect(account.serviceAccountClientId).toBe("sync-server-team");
+    expect(account.clientRoles["realm-management"].sort()).toEqual(["manage-users", "query-users", "view-realm", "view-users"]);
   });
 });
 
@@ -164,6 +186,98 @@ describe("first-user.sh, for a server with only a root password", () => {
   });
 });
 
+describe("0000156 REQ-001 team-setup.sh, for new and existing servers (ADR-0172)", () => {
+  // A stand-in for docker records each call and its input, so no server is needed.
+  const bin = path.join(dir, "team-bin");
+  const calls = path.join(dir, "team-calls");
+  const settings = path.join(dir, "team-settings");
+  beforeAll(() => {
+    mkdirSync(bin);
+    // One line per argument, with line breaks inside an argument turned into spaces, then the input.
+    writeFileSync(path.join(bin, "docker"), `#!/bin/sh\n{ echo CALL; for a in "$@"; do printf 'ARG %s' "$a" | tr '\\n' ' '; echo; done; echo INPUT; [ -t 0 ] || cat; } >>"${calls}"\n`, { mode: 0o755 });
+  });
+  /** Copies the settings of setup.sh, changes some lines, and runs the script on the copy. */
+  const teamSetup = (args: string[], change: (text: string) => string = (text) => text) => {
+    writeFileSync(settings, change(read()), { mode: 0o600 });
+    rmSync(calls, { force: true });
+    return spawnSync(path.join(server, "team-setup.sh"), args, {
+      encoding: "utf8",
+      env: { PATH: `${bin}:${PATH}`, HOME, SETTINGS_FILE: settings },
+    });
+  };
+  const sent = () => readFileSync(calls, "utf8");
+  /** Each call as its arguments and the lines of its input. */
+  const parsed = () =>
+    sent()
+      .split(/^CALL\n/m)
+      .filter(Boolean)
+      .map((call) => {
+        const [head = "", input = ""] = call.split(/^INPUT\n/m);
+        return { args: head.split("\n").filter(Boolean).map((line) => line.replace(/^ARG /, "")), input: input.split("\n") };
+      });
+  const withMail = (text: string) =>
+    text
+      .replace(/^SMTP_HOST=$/m, "SMTP_HOST=smtp.example.com")
+      .replace(/^SMTP_FROM=$/m, "SMTP_FROM=team@example.com")
+      .replace(/^SMTP_USER=$/m, "SMTP_USER=team@example.com")
+      .replace(/^SMTP_PASSWORD=$/m, 'SMTP_PASSWORD=pa"ss\\word');
+
+  it.each([
+    ["no user name", [], "Usage"],
+    ["a user name with a command", ["alice;id"], "Not a user name"],
+    ["a user name in upper case", ["Alice"], "Not a user name"],
+  ])("refuses %s and calls nothing", (_name, args, message) => {
+    const { status, stderr } = teamSetup(args);
+    expect(status).toBe(2);
+    expect(stderr).toContain(message);
+    expect(() => sent()).toThrow();
+  });
+
+  it("refuses a mail host with a command, and changes nothing", () => {
+    const { status, stderr } = teamSetup(["alice"], (text) => withMail(text).replace("SMTP_HOST=smtp.example.com", "SMTP_HOST=smtp;id"));
+    expect(status).toBe(2);
+    expect(stderr).toContain("SMTP_HOST");
+    expect(() => sent()).toThrow();
+  });
+
+  it("AC-3: writes a missing secret into the settings of an older server, and keeps every other line", () => {
+    const old = (text: string) => text.replace(/^TEAM_CLIENT_SECRET=.*\n/m, "");
+    const { status, stdout, stderr } = teamSetup(["alice"], old);
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    const after = readFileSync(settings, "utf8");
+    expect(after).toMatch(/^TEAM_CLIENT_SECRET=[0-9a-f]{48}$/m);
+    expect(after.replace(/^TEAM_CLIENT_SECRET=.*\n/m, "")).toBe(old(read()));
+    expect(statSync(settings).mode & 0o777).toBe(0o600);
+    expect(stdout).toContain("password manager");
+  });
+
+  it("AC-3: keeps a secret that exists, so Keycloak and the sync server still match", () => {
+    expect(teamSetup(["alice"]).status).toBe(0);
+    expect(readFileSync(settings, "utf8")).toBe(read());
+  });
+
+  it("AC-3 and AC-4: hands the secrets to Keycloak through the input only, then restarts the sync server", () => {
+    const { status, stderr } = teamSetup(["alice"], withMail);
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    const secret = read().match(/^TEAM_CLIENT_SECRET=(\w+)$/m)?.[1] ?? "";
+    const [exec, restart] = parsed();
+    const args = exec?.args ?? [];
+    expect(args.slice(args.indexOf("exec"), args.indexOf("exec") + 4)).toEqual(["exec", "-T", "identity", "bash"]);
+    expect(args.slice(-7)).toEqual(["team-setup", "alice", "smtp.example.com", "587", "team@example.com", "team@example.com", "true"]);
+    expect(args.join(" ")).not.toContain(secret);
+    expect(args.join(" ")).not.toContain('pa"ss');
+    expect(exec?.input.slice(0, 2)).toEqual([secret, 'pa"ss\\word']);
+    expect(restart?.args.slice(-4)).toEqual(["up", "-d", "--wait", "sync-server"]);
+  });
+
+  it("AC-3: skips the mail settings while SMTP_HOST is empty", () => {
+    expect(teamSetup(["alice"]).status).toBe(0);
+    expect(parsed()[0]?.args.slice(-7)).toEqual(["team-setup", "alice", "", "587", "", "", "true"]);
+  });
+});
+
 const hasCompose = spawnSync("docker", ["compose", "version"]).status === 0;
 if (!hasCompose && process.env.CI) throw new Error("Docker Compose is required when CI is set");
 
@@ -200,6 +314,15 @@ describe.skipIf(!hasCompose)("req-001-server-deployment services (0000148)", { t
     expect(firewall.sort()).toEqual([...compose].sort());
     const guide = readFileSync(path.join(server, "README.md"), "utf8");
     for (const port of ["80", "443", "3478", "5349", "49160 to 49200"]) expect(guide).toContain(`| ${port} |`);
+  });
+
+  it("0000156 REQ-001 AC-2: Keycloak and the sync server share the team secret, inside Docker", () => {
+    const env = (name: string) => (merged.services[name] as { environment?: Record<string, string> }).environment ?? {};
+    const secret = read().match(/^TEAM_CLIENT_SECRET=(\w+)$/m)?.[1];
+    expect(secret).toBeTruthy();
+    expect(env("identity").TEAM_CLIENT_SECRET).toBe(secret);
+    expect(env("sync-server")).toMatchObject({ TEAM_CLIENT_SECRET: secret, KEYCLOAK_URL: "http://identity:8080" });
+    expect(merged.services).not.toHaveProperty("mailpit");
   });
 
   it("AC-2: the result holds no development password and no local address of the sign-in service", () => {

@@ -6,6 +6,8 @@
 services:
   # The base file runs a test identity provider whose users have published passwords.
   keycloak: !reset null
+  # The base file runs a local mail catcher for the test realm (ADR-0172).
+  mailpit: !reset null
 
   postgres:
     environment:

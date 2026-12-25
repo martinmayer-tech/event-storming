@@ -18,6 +18,13 @@ services:
   sync-server:
     mem_limit: 256m
 
+  # Takes the set-up email that Keycloak sends, so the test can read it (ADR-0172).
+  mailpit:
+    image: axllent/mailpit:v1.27.11
+    ports:
+      - "127.0.0.1:18125:8025"
+    mem_limit: 128m
+
   # An emulator stands in for Azure Storage (ADR-0167). It knows no certificate, so `rclone` uses its published test key.
   azure:
     image: mcr.microsoft.com/azure-storage/azurite:3.38.0
