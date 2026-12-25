@@ -53,6 +53,7 @@ Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md),
    ```
 
 8. Open `https://example.com` with your own domain. The sign-in page shows.
+9. Add yourself with `deploy/server/add-user.sh`, as [Add people](#add-people) shows. Then make yourself an Owner, as [Turn on the team features](#turn-on-the-team-features) shows.
 
 If a name has no certificate, read `deploy/server/compose.sh logs proxy`. A wrong DNS record or a closed port 80 is the usual cause.
 
@@ -121,6 +122,34 @@ To remove a person, replace `p1` in this command:
 deploy/server/remove-user.sh p1
 ```
 
+## Turn on the team features
+
+The team page lets Owners and Admins manage people from the app (ADR-0169). Keycloak emails each new person a link to set a password, so the server needs a mail account.
+
+1. Get SMTP settings from a mail provider. Most providers give a host, port 587 with STARTTLS, a user name, and a password.
+2. Fill in the SMTP settings in `deploy/server/.env`:
+
+   | Setting | Value |
+   |---------|-------|
+   | `SMTP_HOST` | The mail server, such as `smtp.example.com` |
+   | `SMTP_PORT` | The port. Empty means 587. |
+   | `SMTP_FROM` | The address that sends the mail |
+   | `SMTP_USER` | The user name of the mail account. Empty means no sign-in. |
+   | `SMTP_PASSWORD` | The password of the mail account |
+   | `SMTP_STARTTLS` | `true` or `false`. Empty means `true`. |
+
+3. Run the script with your own user name in Keycloak:
+
+   ```sh
+   deploy/server/team-setup.sh mjm
+   ```
+
+The script adds the team roles and the team client when the realm lacks them, and hands the SMTP settings to Keycloak. It then makes that person an Owner, and restarts the sync server. A server set up before this script has no `TEAM_CLIENT_SECRET`, so the script adds one to `deploy/server/.env`. Copy the file to your password manager again afterwards.
+
+If the SMTP settings change, run the script again. It changes only what differs.
+
+Open the app, choose **Team** in the user menu, and add a person. The page says whether Keycloak sent the email.
+
 ## Back up and restore
 
 The server saves both databases to `deploy/server/data/backups` once a day and keeps 14 days. To change that, set `BACKUP_KEEP_DAYS` in `deploy/server/.env`.
@@ -149,7 +178,8 @@ If an alert comes, read `deploy/server/compose.sh logs offsite`. It names what f
 
 1. Save a backup.
 2. Run `git pull`.
-3. Run `deploy/server/compose.sh up -d --build --wait`.
+3. If the server ran before the team features, run `deploy/server/team-setup.sh` with your user name once. Until then, `compose.sh` stops and names the script.
+4. Run `deploy/server/compose.sh up -d --build --wait`.
 
 The files pin the proxy and coturn. Watch their releases for security fixes, and keep the system packages of the server current.
 

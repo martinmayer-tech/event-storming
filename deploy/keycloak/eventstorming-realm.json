@@ -2,6 +2,15 @@
   "realm": "eventstorming",
   "displayName": "EventStorming (test realm)",
   "enabled": true,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "noreply@eventstorming.test",
+    "fromDisplayName": "EventStorming",
+    "auth": "false",
+    "starttls": "false",
+    "ssl": "false"
+  },
   "sslRequired": "external",
   "registrationAllowed": false,
   "accessTokenLifespan": 300,

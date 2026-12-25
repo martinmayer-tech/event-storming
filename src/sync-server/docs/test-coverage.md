@@ -50,9 +50,9 @@ version: "0.20.0"
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
 | `src/sync-server/test/team.test.ts` | 22 | Nothing. It runs the team API on a memory directory (ADR-0169). |
 | `src/sync-server/test/team-handover.test.ts` | 6 | 3 run on the memory stores. 3 run on PostgreSQL. |
-| `src/sync-server/test/team-keycloak.test.ts` | 3 | A Keycloak with the test realm at `TEST_KEYCLOAK_URL`. It skips without one. |
+| `src/sync-server/test/team-keycloak.test.ts` | 4 | A Keycloak with the test realm at `TEST_KEYCLOAK_URL`. It skips without one. The mail case also needs Mailpit at `TEST_MAILPIT_URL` (ADR-0172). |
 | `src/sync-server/test/team-config.test.ts` | 3 | Nothing |
-| Total | 470 | 78 need PostgreSQL, and 3 need Keycloak |
+| Total | 471 | 78 need PostgreSQL, and 4 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -65,7 +65,7 @@ version: "0.20.0"
 | Kind | Cases |
 |------|-------|
 | Unit | 119 |
-| Integration | 351 |
+| Integration | 352 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
 The unit cases are the 14 token verifier cases, the 21 memory store cases, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. Every other case counts as integration (ADR-0075).

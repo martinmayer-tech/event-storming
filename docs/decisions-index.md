@@ -177,6 +177,7 @@
 | [ADR-0169](adr/0169-team-roles-in-keycloak.md) | Team roles in Keycloak |
 | [ADR-0170](adr/0170-editors-invite-new-people.md) | Editors invite new people |
 | [ADR-0171](adr/0171-team-page.md) | The team page |
+| [ADR-0172](adr/0172-team-mail-and-server-setup.md) | Team mail and server set-up |
 
 ## Status key
 

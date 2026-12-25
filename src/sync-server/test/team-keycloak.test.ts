@@ -8,6 +8,8 @@ import type { Person, TeamDirectory } from "../src/team";
 /** A Keycloak with the test realm, such as `http://127.0.0.1:8080`. Without it the suite skips. */
 const keycloakUrl = process.env.TEST_KEYCLOAK_URL;
 const describeWithKeycloak = keycloakUrl ? describe : describe.skip;
+/** The Mailpit that the test realm sends mail to, such as `http://127.0.0.1:8025` (ADR-0172). */
+const mailpitUrl = process.env.TEST_MAILPIT_URL;
 const ORIGIN = "http://127.0.0.1:5173";
 
 async function passwordToken(username: string): Promise<string> {
@@ -83,7 +85,7 @@ describeWithKeycloak("req-001 team API against a real Keycloak", () => {
       lastName: "Test",
     });
     expect(added.status).toBe(201);
-    // The test realm has no mail server, so Keycloak can't send the email.
+    // Keycloak sends the email only when Mailpit runs beside it (ADR-0172).
     const { person, mailSent } = (await added.json()) as { person: Person; mailSent: boolean };
     expect(person).toMatchObject({ username: name, role: "member", enabled: true, emailVerified: false });
     expect(typeof mailSent).toBe("boolean");
@@ -106,6 +108,21 @@ describeWithKeycloak("req-001 team API against a real Keycloak", () => {
       lastName: "Test",
     });
     expect(duplicate.status).toBe(409);
+  });
+
+  it.skipIf(!mailpitUrl)("0000156 REQ-001 AC-1: a new person gets the set-up email in Mailpit", async () => {
+    const username = `mail-${randomUUID().slice(0, 8)}`;
+    const email = `${username}@example.test`;
+    const added = await call("alice", "POST", "/api/v1/team/people", { username, email, firstName: "Mail", lastName: "Test" });
+    expect(added.status).toBe(201);
+    expect(((await added.json()) as { mailSent: boolean }).mailSent).toBe(true);
+    const found = (await (await fetch(`${mailpitUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json()) as {
+      messages: { ID: string }[];
+    };
+    expect(found.messages).toHaveLength(1);
+    const message = (await (await fetch(`${mailpitUrl}/api/v1/message/${found.messages[0]?.ID}`)).json()) as { Text: string };
+    // The link opens the Keycloak page that verifies the address and sets a password.
+    expect(message.Text).toContain("/realms/eventstorming/login-actions/action-token?key=");
   });
 
   it("AC-3: removal disables the account in Keycloak, and restore enables it", async () => {
