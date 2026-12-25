@@ -26,12 +26,17 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T10:16:19Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T10:16:21Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `2` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: CI passed on main at c5024a7 after PR #168. (2026-12-25T10:16:20Z)
+- Track: standard (deploy files, a script, and tests). (2026-12-25T10:16:20Z)
+- Self-check: behaviour, mail reaches new people and the server gets team features. Deploy tests, a Keycloak mail test, and the rehearsal. Version, patch. (2026-12-25T10:16:20Z)
+- Design confirmed: agent ('2026-12-25T10:16:00Z') (2026-12-25T10:16:20Z)
+- Complete: P0 (2026-12-25T10:16:21Z)
