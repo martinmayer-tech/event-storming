@@ -84,3 +84,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - U4 GREEN in the rehearsal: 1 passed in 2.2 min on this machine. (2026-12-25T10:24:59Z)
 - U5 (docs): no executable check failed first, so U5 logs no RED or GREEN. docs-check and prose-check pass. (2026-12-25T10:24:59Z)
 - Complete: P2 (2026-12-25T10:24:59Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-25T10:24:59Z` |
+| End | `2026-12-25T10:25:00Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Tests run: 148 e2e unit tests and the Keycloak tests with Mailpit pass. The rehearsal passes. Lint is clean. (2026-12-25T10:24:59Z)
+- Self-corrections: 1 (2026-12-25T10:24:59Z)
+- Complete: P3 (2026-12-25T10:25:00Z)
