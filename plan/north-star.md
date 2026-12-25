@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -52,6 +52,14 @@ Eleventh goal, set by the human on 2026-12-20: fix the open items of the tenth g
 Twelfth goal, set by the human on 2026-12-20: build the files that run the app on one small Linux server. Keycloak is the sign-in service. Terraform creates the server on AWS, in London. The human owns the account and the domain, and runs each command that costs money.
 
 Thirteenth goal, set by the human on 2026-12-20: run the app in earnest for a few people on one OVHcloud server in the UK. Copy encrypted backups to Azure Storage, with the process that the human already runs for VictoriaLogs. Tell a person when the app or its backups stop. The human owns each account and runs each command that costs money.
+
+Fourteenth goal, set by the human on 2026-12-25: add an admin centre, so that Owners control the team. Keycloak holds the people and their team roles.
+- A team has Owners, Admins, and Members. Owners add, update, and remove anyone, including Admins and other Owners. Admins add, update, and remove Members only.
+- The team keeps at least one Owner, and can have several.
+- Anyone can create boards, and gives other people edit or view access. People with edit access can also invite others as editor or viewer.
+- Team roles give no access to the boards of current people.
+- Removing a person disables their Keycloak account, so an Owner or Admin can restore it. The remover picks an inheritor, any remaining person, who becomes owner of the removed person's boards.
+- A person added in the admin centre gets an email from Keycloak to set their password.
 
 ## Limits
 
