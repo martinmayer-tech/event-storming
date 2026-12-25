@@ -1,7 +1,7 @@
 ---
 title: "ADR 0170: Editors invite new people"
 summary: "An editor of a board invites an email that is new to the board. Only the owner changes roles, withdraws invites, and removes members."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
