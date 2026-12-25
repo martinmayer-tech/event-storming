@@ -62,9 +62,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-25T10:16:34Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-25T10:24:59Z` |
+| Wall clock | `8` |
+| Wall clock (s) | `505` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -83,3 +83,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - U4 (test): the rehearsal tests U2 and U3 on the server files, so no RED came first. It runs below and in CI. (2026-12-25T10:22:09Z)
 - U4 GREEN in the rehearsal: 1 passed in 2.2 min on this machine. (2026-12-25T10:24:59Z)
 - U5 (docs): no executable check failed first, so U5 logs no RED or GREEN. docs-check and prose-check pass. (2026-12-25T10:24:59Z)
+- Complete: P2 (2026-12-25T10:24:59Z)
