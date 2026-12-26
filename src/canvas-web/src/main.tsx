@@ -16,8 +16,9 @@ import {
   pullTutorialProgress,
 } from "./tutorialProgress";
 import { createTutorialProgressApi } from "./tutorialProgressApi";
-import { createTeamApi } from "./teamApi";
+import { blockEmailChange, createTeamApi } from "./teamApi";
 import { TeamPage } from "./TeamPage";
+import { BlockEmailChangePage } from "./BlockEmailChangePage";
 import { UserMenu } from "./UserMenu";
 import "./styles.css";
 
@@ -51,6 +52,18 @@ if (!rootElement) {
 const root = createRoot(rootElement);
 
 async function boot(): Promise<void> {
+  const apiBase = import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl);
+  // The block link works signed out, so it comes before sign-in (0000161).
+  if (/^\/team\/block-email-change\/?$/.test(window.location.pathname)) {
+    const token = new URLSearchParams(window.location.search).get("token");
+    const block = (value: string) => blockEmailChange(apiBase, value);
+    root.render(
+      <StrictMode>
+        <BlockEmailChangePage token={token} block={block} />
+      </StrictMode>,
+    );
+    return;
+  }
   const auth = await startAuth(oidcClient, window.location, (path) =>
     window.history.replaceState(null, "", path),
   );
@@ -58,7 +71,6 @@ async function boot(): Promise<void> {
     // The page is on its way to the identity provider.
     return;
   }
-  const apiBase = import.meta.env.VITE_API_URL || apiBaseFromSyncUrl(syncUrl);
   const teamApi = createTeamApi(apiBase, () => auth.getAccessToken());
   // The team page opens no canvas (ADR-0171).
   if (/^\/team\/?$/.test(window.location.pathname)) {

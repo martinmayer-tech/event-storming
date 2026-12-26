@@ -1018,8 +1018,12 @@ paths:
       summary: Change a person's name, email, or team role
       description: |
         Owners change Admins and Members, and Admins change Members only and give no team role (ADR-0174). A person
-        changes their own name and email, but a change to their own role answers 409 `self`. A changed email turns
-        unverified, and Keycloak sends a link to verify it.
+        changes their own name and email, but a change to their own role answers 409 `self`. An Owner changes another
+        Owner's name and email, but a body with `role` answers 403 `not-allowed` (ADR-0176).
+
+        A changed email turns unverified, and Keycloak sends a link to verify it. An Owner's email, their own or
+        another Owner's, does not change at once. The server answers 202, emails the old address with a link that
+        blocks the change, and applies it three days later. A new request replaces the pending one (ADR-0176).
       requestBody:
         required: true
         content:
@@ -1033,6 +1037,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PersonChange"
+        "202":
+          description: |
+            The name changed, and the new email waits. `person` still holds the old email. `mailSent` is false when
+            the email to the old address did not go out.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [person, pendingEmail, mailSent]
+                properties:
+                  person:
+                    $ref: "#/components/schemas/Person"
+                  pendingEmail:
+                    $ref: "#/components/schemas/PendingEmail"
+                  mailSent:
+                    type: boolean
         "400":
           $ref: "#/components/responses/TeamBadRequest"
         "401":
@@ -1049,6 +1069,58 @@ paths:
           $ref: "#/components/responses/DirectoryError"
         "503":
           $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/email-change/block:
+    post:
+      operationId: blockTeamEmailChange
+      summary: Block a pending email change
+      description: |
+        The link in the email to an Owner's old address leads here (ADR-0176). Holding the token proves the right to
+        block, so the call needs no sign-in. A used, replaced, or unknown token answers 404 `change-not-found`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  description: 32 random bytes in base64url. The server keeps only its SHA-256 hash.
+      responses:
+        "200":
+          description: The change is blocked, and the email stays as it was.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [blocked]
+        "400":
+          description: A body that is not JSON or not `{token}` with a string (`invalid-body`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: The origin is outside `ALLOWED_ORIGINS` (`origin`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No pending change holds this token (`change-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/team/people/{personId}/remove:
     parameters:
       - $ref: "#/components/parameters/PersonId"
@@ -1306,6 +1378,11 @@ components:
                   format: uuid
                 kind:
                   $ref: "#/components/schemas/SupportRequestKind"
+        pendingEmail:
+          description: The email change that waits for its time, or null. The list of people carries it (ADR-0176).
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/PendingEmail"
     SupportRequestKind:
       type: string
       enum: [remove-owner, change-owner-role]
@@ -1402,6 +1479,17 @@ components:
           maxLength: 64
         role:
           $ref: "#/components/schemas/TeamRole"
+    PendingEmail:
+      type: object
+      required: [newEmail, appliesAt]
+      properties:
+        newEmail:
+          type: string
+          maxLength: 254
+        appliesAt:
+          type: string
+          format: date-time
+          description: Three days after the request, unless someone blocks it first.
     PersonChange:
       type: object
       required: [person, mailSent]

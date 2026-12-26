@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import {
   mayGrant,
+  mayEdit,
   mayInherit,
   mayManage,
   personState,
@@ -60,6 +61,11 @@ const WITHDRAW_ERRORS: Record<string, string> = {
 function errorText(error: unknown, overrides: Record<string, string> = {}): string {
   if (!(error instanceof TeamApiError)) return "The server could not be reached.";
   return (error.code && (overrides[error.code] ?? TEAM_ERRORS[error.code])) ?? error.message;
+}
+
+/** A date in British style, such as "29 December 2026" (0000161). */
+function dateText(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
 function fullName(person: Person): string {
@@ -131,7 +137,8 @@ function EditDialog(props: {
   }
 
   // An Owner may give any role to someone else. Nobody changes their own role (0000159).
-  const roleChoice = mayGrant(actor.role, "owner") && target.id !== actor.id;
+  // An Owner edits another Owner's name and email, but never their role (0000161).
+  const roleChoice = mayManage(actor.role, target.role) && mayGrant(actor.role, "owner") && target.id !== actor.id;
   return (
     <Dialog title={`Edit ${target.username}`} onClose={props.onClose}>
       <form className="team-form" onSubmit={handleSubmit}>
@@ -464,6 +471,7 @@ export function TeamPage({ api }: TeamPageProps) {
             <tbody>
               {people.map((p) => {
                 const manage = mayManage(me.role, p.role);
+                const edit = mayEdit(me.role, p.role);
                 const self = p.id === me.id;
                 const state = personState(p);
                 const pending = p.pendingRequest ?? null;
@@ -475,7 +483,14 @@ export function TeamPage({ api }: TeamPageProps) {
                       {p.firstName} {p.lastName}
                     </td>
                     <td>{p.username}</td>
-                    <td>{p.email}</td>
+                    <td>
+                      {p.email}
+                      {p.pendingEmail && (
+                        <p className="team-pending">
+                          Email changes to {p.pendingEmail.newEmail} on {dateText(p.pendingEmail.appliesAt)} unless blocked
+                        </p>
+                      )}
+                    </td>
                     <td>{ROLE_LABELS[p.role]}</td>
                     <td>
                       {STATE_LABELS[state]}
@@ -487,7 +502,7 @@ export function TeamPage({ api }: TeamPageProps) {
                       )}
                     </td>
                     <td>
-                      {(manage || self) && p.enabled && (
+                      {(edit || self) && p.enabled && (
                         <button type="button" aria-label={`Edit ${p.username}`} onClick={() => setOpen({ kind: "edit", person: p })}>
                           Edit
                         </button>
@@ -572,7 +587,15 @@ export function TeamPage({ api }: TeamPageProps) {
           onClose={() => setOpen(null)}
           onSave={(patch) =>
             change(async () => {
-              const { mailSent } = await api.update(open.person.id, patch);
+              const { mailSent, pendingEmail } = await api.update(open.person.id, patch);
+              if (pendingEmail) {
+                // A 202: the old address gets a block link, and the change waits (0000161).
+                const waits = `The email changes to ${pendingEmail.newEmail} on ${dateText(pendingEmail.appliesAt)} unless someone blocks it.`;
+                const oldEmail = open.person.email ?? open.person.username;
+                return mailSent
+                  ? `We sent a message to ${oldEmail}. ${waits}`
+                  : `The message to ${oldEmail} did not go out. ${waits}`;
+              }
               return mailSent
                 ? `Saved ${open.person.username}. They'll get an email to confirm the new address.`
                 : `Saved ${open.person.username}.`;

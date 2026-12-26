@@ -1,5 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import { createTeamApi, mayGrant, mayInherit, mayManage, personState, TeamApiError, type Person } from "../src/teamApi";
+import {
+  blockEmailChange,
+  createTeamApi,
+  mayEdit,
+  mayGrant,
+  mayInherit,
+  mayManage,
+  personState,
+  TeamApiError,
+  type Person,
+} from "../src/teamApi";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -143,5 +153,55 @@ describe("0000160 support requests in the team API client", () => {
     );
     const withdrawn = api(vi.fn(async () => jsonResponse(403, { error: "not-allowed" })));
     await expect(withdrawn.withdrawRequest("request-1")).rejects.toEqual(new TeamApiError(403, "not-allowed"));
+  });
+});
+
+describe("0000161 owner email change in the team API client", () => {
+  const PENDING = { newEmail: "carol@new.test", appliesAt: "2026-12-29T10:00:00.000Z" };
+
+  it("an edit answered 202 carries the pending change, and a 200 carries none", async () => {
+    const team = api(vi.fn(async () => jsonResponse(202, { person: CAROL, pendingEmail: PENDING, mailSent: false })));
+    expect(await team.update(CAROL.id, { email: "carol@new.test" })).toEqual({
+      person: CAROL,
+      mailSent: false,
+      pendingEmail: PENDING,
+    });
+    const plain = api(vi.fn(async () => jsonResponse(200, { person: CAROL, mailSent: true })));
+    expect(await plain.update(CAROL.id, { firstName: "Caro" })).toEqual({ person: CAROL, mailSent: true });
+  });
+
+  it("the list carries the pending change of a person", async () => {
+    const team = api(vi.fn(async () => jsonResponse(200, { people: [{ ...CAROL, pendingEmail: PENDING }] })));
+    expect((await team.list())[0]?.pendingEmail).toEqual(PENDING);
+  });
+
+  it("an Owner edits another Owner, and an Admin does not", () => {
+    expect(mayEdit("owner", "owner")).toBe(true);
+    expect(mayEdit("owner", "member")).toBe(true);
+    expect(mayEdit("admin", "owner")).toBe(false);
+    expect(mayEdit("admin", "admin")).toBe(false);
+    expect(mayEdit("admin", "member")).toBe(true);
+    expect(mayEdit("member", "member")).toBe(false);
+  });
+
+  it("blocks a change with the token and no Authorization header", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { status: "blocked" }));
+    expect(await blockEmailChange("http://127.0.0.1:1234", "tok-1", fetchMock as unknown as typeof fetch)).toBe("blocked");
+    const [url, init] = lastCall(fetchMock);
+    expect(url).toBe("http://127.0.0.1:1234/api/v1/team/email-change/block");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ token: "tok-1" });
+    expect(new Headers(init.headers).get("Authorization")).toBeNull();
+  });
+
+  it("an unknown token is gone, and other failures throw", async () => {
+    const gone = vi.fn(async () => jsonResponse(404, { error: "change-not-found" }));
+    expect(await blockEmailChange("http://h", "old", gone as unknown as typeof fetch)).toBe("gone");
+    const broken = vi.fn(async () => jsonResponse(400, { error: "invalid-body" }));
+    await expect(blockEmailChange("http://h", "x", broken as unknown as typeof fetch)).rejects.toEqual(
+      new TeamApiError(400, "invalid-body"),
+    );
+    const down = vi.fn(async () => jsonResponse(503, undefined));
+    await expect(blockEmailChange("http://h", "x", down as unknown as typeof fetch)).rejects.toBeInstanceOf(TeamApiError);
   });
 });

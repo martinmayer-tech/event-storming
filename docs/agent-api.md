@@ -303,6 +303,7 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `GET /api/v1/team/people` | Lists the people of the team |
 | `POST /api/v1/team/people` | Adds a person |
 | `PATCH /api/v1/team/people/{personId}` | Changes a person's name, email, or team role |
+| `POST /api/v1/team/email-change/block` | Blocks a pending Owner email change with the token from the email to the old address. Needs no sign-in (ADR-0176) |
 | `POST /api/v1/team/people/{personId}/remove` | Removes a person, deletes their account, and hands any boards to an inheritor (ADR-0174) |
 | `POST /api/v1/team/people/{personId}/setup-email` | Sends the set-password email again |
 | `POST /api/v1/team/people/{personId}/support-request` | Asks support to remove another Owner or change their role (ADR-0175) |

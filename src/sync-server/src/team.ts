@@ -4,6 +4,7 @@ import { AGENT_TOKEN_PATTERN, type AgentTokenStore } from "./agentTokens";
 import { agentSubject, ApiError, bearerToken, EMAIL_PATTERN, PREFLIGHT_HEADERS, readJsonBody, UUID_PATTERN } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import type { CloseCause, Logger, RequestHandler } from "./index";
+import { BLOCK_TOKEN_PATTERN, type EmailChange, type EmailChangeStore } from "./emailChanges";
 import type { Mailer } from "./mailer";
 import type { CallLimiter } from "./rateLimit";
 import { REASONS_MAX, REASONS_MIN, type SupportRequest, type SupportRequestKind, type SupportRequestStore } from "./supportRequests";
@@ -329,8 +330,101 @@ export function supportRequestBody(request: SupportRequest): Record<string, unkn
   };
 }
 
+/** The block token, or null when the body has none of the right shape (0000161). */
+function parseBlockToken(body: unknown): string | null {
+  if (!isObject(body) || Object.keys(body).length !== 1 || typeof body.token !== "string") {
+    throw new ApiError(400, "invalid-body");
+  }
+  return BLOCK_TOKEN_PATTERN.test(body.token) ? body.token : null;
+}
+
+/** The date and time a change applies, as the email states it. */
+export function applyTimeText(date: Date): string {
+  // Built by hand, so the text never depends on the locale data of the runtime.
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const time = `${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}`;
+  return `${days[date.getUTCDay()]} ${date.getUTCDate()} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()} at ${time} UTC`;
+}
+
+function displayName(person: Person): string {
+  return `${person.firstName} ${person.lastName}`.trim() || person.username;
+}
+
+/** The email to the old address, which tells the Owner about the change and how to block it (0000161). */
+export function emailChangeMessage(input: {
+  target: Person;
+  actor: Person;
+  change: EmailChange;
+  blockUrl: string;
+}): { to: string; subject: string; text: string } {
+  const { target, actor, change, blockUrl } = input;
+  const who = actor.id === target.id ? "You" : displayName(actor);
+  const asker = actor.email ? `${who} (${actor.email})` : who;
+  return {
+    to: change.oldEmail,
+    subject: "Your EventStorming email address is changing",
+    text: [
+      `Hello ${displayName(target)},`,
+      "",
+      `${asker} asked to change the email address of your EventStorming account.`,
+      "",
+      `New address: ${change.newEmail}`,
+      `The change applies on ${applyTimeText(change.appliesAt)}.`,
+      "",
+      "If you did not expect this, block the change with this link before then:",
+      blockUrl,
+      "",
+      "If you agree with the change, you need to do nothing.",
+    ].join("\n"),
+  };
+}
+
+/** The public form of a pending change. */
+function pendingBody(change: EmailChange): { newEmail: string; appliesAt: string } {
+  return { newEmail: change.newEmail, appliesAt: change.appliesAt.toISOString() };
+}
+
+export interface ApplyEmailChangesOptions {
+  directory: TeamDirectory;
+  store: EmailChangeStore;
+  log: Logger;
+}
+
+/**
+ * Applies every pending email change that is due at `now` (0000161). The new address turns
+ * unverified and gets the email that confirms it. Returns how many changes applied.
+ */
+export async function applyDueEmailChanges(options: ApplyEmailChangesOptions, now: Date): Promise<number> {
+  const { directory, store, log } = options;
+  let applied = 0;
+  for (const change of await store.due(now)) {
+    const person = await directory.get(change.subject);
+    if (!person) {
+      await store.settle(change.id, "blocked");
+      log({ event: "email-change-dropped", change: change.id, target: change.subject, reason: "person-not-found" });
+      continue;
+    }
+    // Claim the change first, so a block that arrives meanwhile finds it used.
+    if (!(await store.settle(change.id, "applied"))) continue;
+    try {
+      await directory.update(change.subject, { email: change.newEmail });
+    } catch (error) {
+      await store.settle(change.id, "blocked", "applied");
+      const reason = error instanceof PersonExistsError ? "person-exists" : "directory-error";
+      log({ event: "email-change-dropped", change: change.id, target: change.subject, reason });
+      continue;
+    }
+    const mailSent = await directory.sendVerifyEmail(change.subject);
+    applied += 1;
+    log({ event: "email-change-applied", change: change.id, target: change.subject, mailSent });
+  }
+  return applied;
+}
+
 type Route =
   | { kind: "me" }
+  | { kind: "block" }
   | { kind: "people" }
   | { kind: "person"; id: string }
   | { kind: "action"; id: string; action: "remove" | "setup-email" | "support-request" }
@@ -345,6 +439,9 @@ function matchRoute(method: string, path: string): Route | null {
   if (parts[0] !== "api" || parts[1] !== "v1" || parts[2] !== "team") return null;
   const [, , , collection, rawId, action, ...rest] = parts;
   if (rest.length > 0) return null;
+  if (collection === "email-change" && rawId === "block" && action === undefined && method === "POST") {
+    return { kind: "block" };
+  }
   if (collection === "me" && rawId === undefined && method === "GET") return { kind: "me" };
   if (collection === "support-requests") {
     if (rawId === undefined || action !== undefined || method !== "DELETE") return null;
@@ -380,6 +477,11 @@ export interface TeamHandlerOptions {
   mailer?: Mailer;
   /** Where support requests go. Defaults to DEFAULT_SUPPORT_EMAIL. */
   supportEmail?: string;
+  /** The pending email changes of Owners (0000161, ADR-0176). */
+  emailChanges: EmailChangeStore;
+  /** The canvas web address that block links point at. */
+  appUrl: string;
+  now: () => number;
   log: Logger;
 }
 
@@ -467,9 +569,50 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
     return { request: supportRequestBody(created), mailSent };
   }
 
+  async function delayEmailChange(
+    team: TeamDirectory,
+    actor: Person,
+    target: Person,
+    fields: PersonPatch,
+  ): Promise<{ status: number; body: unknown }> {
+    const { email: newEmail, ...names } = fields;
+    const oldEmail = target.email;
+    if (newEmail === undefined || oldEmail === null) throw new Error("no email change");
+    // Refuse a taken address now, not three days later.
+    if ((await team.list()).some((p) => p.id !== target.id && p.email === newEmail)) {
+      throw new ApiError(409, "person-exists");
+    }
+    if (Object.keys(names).length > 0) await team.update(target.id, names);
+    const { change, token } = await options.emailChanges.request({
+      subject: target.id,
+      oldEmail,
+      newEmail,
+      requestedBy: actor.id,
+      now: new Date(options.now()),
+    });
+    const blockUrl = `${options.appUrl}/team/block-email-change?token=${token}`;
+    const mailSent = options.mailer
+      ? await options.mailer.send(emailChangeMessage({ target, actor, change, blockUrl }))
+      : false;
+    log({ event: "email-change-requested", actor: actor.id, target: target.id, change: change.id, mailSent });
+    return {
+      status: 202,
+      body: { person: personBody(await person(team, target.id)), pendingEmail: pendingBody(change), mailSent },
+    };
+  }
+
+  /** Blocks a pending change for whoever holds the link from the email (0000161). */
+  async function block(request: IncomingMessage): Promise<{ status: number; body: unknown }> {
+    const token = parseBlockToken(await readJsonBody(request));
+    const change = token === null ? null : await options.emailChanges.block(token);
+    if (!change) throw new ApiError(404, "change-not-found");
+    log({ event: "email-change-blocked", change: change.id, target: change.subject });
+    return { status: 200, body: { status: "blocked" } };
+  }
+
   async function handle(
     request: IncomingMessage,
-    route: Route,
+    route: Exclude<Route, { kind: "block" }>,
     team: TeamDirectory,
   ): Promise<{ status: number; body?: unknown }> {
     const actor = await callerOf(request, team);
@@ -484,6 +627,7 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       const boards = await Promise.all(people.map((p) => accessStore.ownedBoards(p.id)));
       // A row with a request that waits for support says so (0000160).
       const pending = new Map((await options.supportRequests.list("pending")).map((r) => [r.target, r]));
+      const changes = new Map((await options.emailChanges.pending()).map((change) => [change.subject, change]));
       const pendingOf = (id: string) => {
         const request = pending.get(id);
         return request ? { id: request.id, kind: request.kind } : null;
@@ -491,7 +635,15 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       return {
         status: 200,
         body: {
-          people: people.map((p, i) => ({ ...personBody(p), boards: boards[i] ?? 0, pendingRequest: pendingOf(p.id) })),
+          people: people.map((p, i) => {
+            const change = changes.get(p.id);
+            return {
+              ...personBody(p),
+              boards: boards[i] ?? 0,
+              pendingRequest: pendingOf(p.id),
+              pendingEmail: change ? pendingBody(change) : null,
+            };
+          }),
         },
       };
     }
@@ -527,7 +679,10 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       const patch = parsePatch(await readJsonBody(request));
       // Everyone on the team page edits their own name and email, but not their own role (0000159).
       const self = target.id === actor.id;
-      if (!self && !mayManage(actor.role, target.role)) throw new ApiError(403, "not-allowed");
+      // An Owner edits another Owner's name and email, but never their role (0000161).
+      const ownerPeer = !self && actor.role === "owner" && target.role === "owner";
+      if (!self && !ownerPeer && !mayManage(actor.role, target.role)) throw new ApiError(403, "not-allowed");
+      if (ownerPeer && patch.role !== undefined) throw new ApiError(403, "not-allowed");
       const newRole = patch.role !== undefined && patch.role !== target.role ? patch.role : undefined;
       if (newRole !== undefined && self) throw new ApiError(409, "self");
       if (newRole !== undefined && !mayGrant(actor.role, newRole)) throw new ApiError(403, "not-allowed");
@@ -537,6 +692,10 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
         ...(patch.lastName !== undefined ? { lastName: patch.lastName } : {}),
       };
       const emailChanged = fields.email !== undefined && fields.email !== target.email;
+      // An Owner's new email waits, and the old address hears of it first, so a stolen session can't take the account.
+      if (emailChanged && target.role === "owner" && target.email !== null) {
+        return delayEmailChange(team, actor, target, fields);
+      }
       try {
         if (Object.keys(fields).length > 0) await team.update(target.id, fields);
       } catch (error) {
@@ -592,6 +751,12 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
     try {
       const route = matchRoute(request.method ?? "", path);
       if (!route) throw new ApiError(404, "not-found");
+      // The link holder proves the right to block, so this route needs no sign-in or directory.
+      if (route.kind === "block") {
+        const { status, body } = await block(request);
+        send(response, status, body, cors);
+        return true;
+      }
       if (!directory) throw new ApiError(503, "team-unavailable");
       const { status, body } = await handle(request, route, directory);
       send(response, status, body, cors);

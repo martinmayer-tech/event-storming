@@ -201,9 +201,9 @@ describe("0000155 REQ-001 team page", () => {
     expect(within(dialog).queryByLabelText("Team role")).toBeNull();
   });
 
-  it("0000159 AC-1: an Owner gets no edit or removal on another Owner", async () => {
+  it("0000159 AC-1: an Owner gets no Remove on another Owner", async () => {
     render(<TeamPage api={fakeApi(ALICE, [...PEOPLE, person("otto", "owner")])} />);
-    expect(within(await rowOf("otto")).queryByRole("button", { name: /^(Edit|Remove) otto$/ })).toBeNull();
+    expect(within(await rowOf("otto")).queryByRole("button", { name: "Remove otto" })).toBeNull();
     expect(within(await rowOf("bob")).getByRole("button", { name: "Remove bob" })).toBeTruthy();
   });
 
@@ -246,15 +246,107 @@ describe("0000155 REQ-001 team page", () => {
   });
 });
 
+describe("0000161 owner email change on the team page", () => {
+  const OTTO = person("otto", "owner");
+  const APPLIES_AT = "2026-12-29T10:00:00.000Z";
+
+  function pendingApi(mailSent: boolean) {
+    const api = fakeApi(ALICE, [...PEOPLE, OTTO]);
+    api.update = vi.fn(async (id: string, patch: PersonPatch) => {
+      api.calls.push(`update ${id} ${JSON.stringify(patch)}`);
+      return { person: OTTO, mailSent, pendingEmail: { newEmail: "otto@new.test", appliesAt: APPLIES_AT } };
+    });
+    return api;
+  }
+
+  async function changeOttoEmail(): Promise<void> {
+    fireEvent.click(within(await rowOf("otto")).getByRole("button", { name: "Edit otto" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit otto" });
+    fireEvent.change(within(dialog).getByLabelText("Email"), { target: { value: "otto@new.test" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  }
+
+  it("an Owner edits the name and email of another Owner, with no role control", async () => {
+    render(<TeamPage api={fakeApi(ALICE, [...PEOPLE, OTTO])} />);
+    fireEvent.click(within(await rowOf("otto")).getByRole("button", { name: "Edit otto" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit otto" });
+    expect(within(dialog).getByLabelText("First name")).toBeTruthy();
+    expect(within(dialog).getByLabelText("Last name")).toBeTruthy();
+    expect(within(dialog).getByLabelText("Email")).toBeTruthy();
+    expect(within(dialog).queryByLabelText("Team role")).toBeNull();
+  });
+
+  it("an Admin gets no Edit on an Owner row", async () => {
+    render(<TeamPage api={fakeApi(BOB, [...PEOPLE, OTTO])} />);
+    expect(within(await rowOf("otto")).queryByRole("button", { name: "Edit otto" })).toBeNull();
+    expect(within(await rowOf("alice")).queryByRole("button", { name: "Edit alice" })).toBeNull();
+  });
+
+  it("a row with a pending email change says when it applies", async () => {
+    const pending = { ...OTTO, pendingEmail: { newEmail: "otto@new.test", appliesAt: APPLIES_AT } };
+    render(<TeamPage api={fakeApi(ALICE, [...PEOPLE, pending])} />);
+    expect(
+      within(await rowOf("otto")).getByText("Email changes to otto@new.test on 29 December 2026 unless blocked"),
+    ).toBeTruthy();
+    expect(within(await rowOf("carol")).queryByText(/unless blocked/)).toBeNull();
+  });
+
+  it("an Owner row on another Owner offers Edit and the ask buttons together", async () => {
+    render(<TeamPage api={fakeApi(ALICE, [...PEOPLE, OTTO])} />);
+    const otto = await rowOf("otto");
+    expect(within(otto).getByRole("button", { name: "Edit otto" })).toBeTruthy();
+    expect(within(otto).getByRole("button", { name: "Ask support to remove otto" })).toBeTruthy();
+    expect(within(otto).getByRole("button", { name: "Ask support to change the role of otto" })).toBeTruthy();
+    expect(within(otto).queryByRole("button", { name: "Remove otto" })).toBeNull();
+  });
+
+  it("a row shows a waiting support request and a pending email change together", async () => {
+    const both = {
+      ...OTTO,
+      pendingRequest: { id: "request-1", kind: "remove-owner" as const },
+      pendingEmail: { newEmail: "otto@new.test", appliesAt: APPLIES_AT },
+    };
+    render(<TeamPage api={fakeApi(ALICE, [...PEOPLE, both])} />);
+    const otto = await rowOf("otto");
+    expect(within(otto).getByText("Waiting for support")).toBeTruthy();
+    expect(within(otto).getByText("Email changes to otto@new.test on 29 December 2026 unless blocked")).toBeTruthy();
+  });
+
+  it("after a 202 save, says the old address got a message, and reloads the list", async () => {
+    const api = pendingApi(true);
+    render(<TeamPage api={api} />);
+    await changeOttoEmail();
+    await waitFor(() => expect(api.calls).toContain(`update otto-id ${JSON.stringify({ email: "otto@new.test" })}`));
+    expect(
+      await screen.findByText(
+        "We sent a message to otto@example.test. The email changes to otto@new.test on 29 December 2026 unless someone blocks it.",
+      ),
+    ).toBeTruthy();
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+  });
+
+  it("after a 202 save, says so when the message to the old address did not go out", async () => {
+    render(<TeamPage api={pendingApi(false)} />);
+    await changeOttoEmail();
+    expect(
+      await screen.findByText(
+        "The message to otto@example.test did not go out. The email changes to otto@new.test on 29 December 2026 unless someone blocks it.",
+      ),
+    ).toBeTruthy();
+  });
+});
+
 describe("0000157 REQ-001 team page wording", () => {
   it("AC-1: no text that people see names the sign-in software", async () => {
     // Code comments may name it, but no string in the page may.
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
-    const source = readFileSync(join(__dirname, "../src/TeamPage.tsx"), "utf8");
-    const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-    const strings = code.match(/"[^"\n]*"|`[^`]*`|>[^<>{}\n]+</g) ?? [];
-    expect(strings.filter((text) => /keycloak/i.test(text))).toEqual([]);
+    for (const file of ["../src/TeamPage.tsx", "../src/BlockEmailChangePage.tsx"]) {
+      const source = readFileSync(join(__dirname, file), "utf8");
+      const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+      const strings = code.match(/"[^"\n]*"|`[^`]*`|>[^<>{}\n]+</g) ?? [];
+      expect(strings.filter((text) => /keycloak/i.test(text))).toEqual([]);
+    }
   });
 });
 

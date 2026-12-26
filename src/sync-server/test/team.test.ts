@@ -197,10 +197,11 @@ describe("req-001 team API", () => {
     expect((await team.list()).length).toBe(4);
   });
 
-  it("0000159 AC-1: an Owner can't edit or remove another Owner, or change their own role", async () => {
+  it("0000159 AC-1: an Owner can't change another Owner's role, remove them, or change their own role", async () => {
     await start();
     const second = team.seed({ username: "otto", role: "owner" });
-    const edit = await call(owner, "PATCH", `/api/v1/team/people/${second.id}`, { firstName: "X" });
+    // 0000161: an Owner renames another Owner, but the role stays out of reach.
+    const edit = await call(owner, "PATCH", `/api/v1/team/people/${second.id}`, { firstName: "X", role: "owner" });
     expect([edit.status, await errorOf(edit)]).toEqual([403, "not-allowed"]);
     const remove = await call(owner, "POST", `/api/v1/team/people/${second.id}/remove`, {});
     expect([remove.status, await errorOf(remove)]).toEqual([403, "not-allowed"]);
