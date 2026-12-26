@@ -42,7 +42,7 @@ function contractTableNames(): string[] {
 }
 
 describe("0000048 REQ-001 sync-server configuration in its manifest (ADR-0064)", () => {
-  it("reads the thirteen settings the docs name", () => {
+  it("reads the twenty settings the docs name", () => {
     expect(namesReadInSource()).toEqual([
       "ALLOWED_ORIGINS",
       "DATABASE_URL",
@@ -51,6 +51,13 @@ describe("0000048 REQ-001 sync-server configuration in its manifest (ADR-0064)",
       "OIDC_ISSUER",
       "OIDC_JWKS_URL",
       "PORT",
+      "SMTP_FROM",
+      "SMTP_HOST",
+      "SMTP_PASSWORD",
+      "SMTP_PORT",
+      "SMTP_STARTTLS",
+      "SMTP_USER",
+      "SUPPORT_EMAIL",
       "SYNC_STORAGE",
       "TEAM_APP_CLIENT_ID",
       "TEAM_CLIENT_ID",

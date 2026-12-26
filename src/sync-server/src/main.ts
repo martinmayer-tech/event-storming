@@ -1,4 +1,5 @@
 import { createTokenVerifier } from "./auth";
+import { createSmtpMailer, MailConfigError, parseMailConfig } from "./mailer";
 import { parseTeamConfig, TeamConfigError } from "./teamConfig";
 import { parseTurnConfig, TurnConfigError, type TurnConfig } from "./iceServers";
 import { createSyncServer, parseAllowedOrigins } from "./index";
@@ -54,6 +55,22 @@ try {
   throw error;
 }
 
+let mailer;
+try {
+  const mail = parseMailConfig(process.env);
+  // The server logs each send itself, and never the password (ADR-0175).
+  if (mail) mailer = createSmtpMailer(mail, (event) => console.log(JSON.stringify(event)));
+} catch (error) {
+  if (error instanceof MailConfigError) fail({ event: "mail-config-invalid", reason: error.message });
+  throw error;
+}
+
+// Requests to remove an Owner or change their role go here (0000160).
+const supportEmail = process.env.SUPPORT_EMAIL?.trim() || undefined;
+if (supportEmail && !/^[^\s@<>"]+@[^\s@<>"]+$/.test(supportEmail)) {
+  fail({ event: "support-config-invalid", reason: "SUPPORT_EMAIL is not an email address" });
+}
+
 const server = await createSyncServer({
   port,
   host: "0.0.0.0",
@@ -62,6 +79,8 @@ const server = await createSyncServer({
   allowedOrigins,
   ...(turn ? { turn } : {}),
   ...(teamDirectory ? { teamDirectory } : {}),
+  ...(mailer ? { mailer } : {}),
+  ...(supportEmail ? { supportEmail } : {}),
 }).catch((error: unknown) => {
   // Report the code only: the error message can hold the connection string.
   const { code, syscall } = (error ?? {}) as { code?: unknown; syscall?: unknown };

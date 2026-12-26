@@ -98,3 +98,50 @@ describe("0000155 REQ-001 team API client", () => {
     expect(personState({ ...CAROL, enabled: false })).toBe("removed");
   });
 });
+
+describe("0000160 support requests in the team API client", () => {
+  const REQUEST = {
+    id: "request-1",
+    kind: "change-owner-role" as const,
+    requester: "alice-id",
+    target: CAROL.id,
+    role: "admin" as const,
+    inheritor: null,
+    reasons: "They moved to another team.",
+    status: "pending" as const,
+    createdAt: "2026-12-26T10:00:00.000Z",
+    decidedAt: null,
+    note: null,
+  };
+
+  it("asks support with the route and body of the spec", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(201, { request: REQUEST, mailSent: true }));
+    const team = api(fetchMock);
+    const input = { kind: "change-owner-role" as const, reasons: "They moved to another team.", role: "admin" as const };
+    expect(await team.requestSupport(CAROL.id, input)).toEqual({ request: REQUEST, mailSent: true });
+    const [url, init] = lastCall(fetchMock);
+    expect(url).toBe(`http://127.0.0.1:1234/api/v1/team/people/${CAROL.id}/support-request`);
+    expect(init.method).toBe("POST");
+    expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+    expect(JSON.parse(String(init.body))).toEqual(input);
+  });
+
+  it("withdraws a request and reads no body from the 204", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    const team = api(fetchMock);
+    await expect(team.withdrawRequest("request-1")).resolves.toBeUndefined();
+    const [url, init] = lastCall(fetchMock);
+    expect(url).toBe("http://127.0.0.1:1234/api/v1/team/support-requests/request-1");
+    expect(init.method).toBe("DELETE");
+    expect(init.body).toBeUndefined();
+  });
+
+  it("raises TeamApiError with the code of a refused request or withdrawal", async () => {
+    const asked = api(vi.fn(async () => jsonResponse(409, { error: "request-pending" })));
+    await expect(asked.requestSupport(CAROL.id, { kind: "remove-owner", reasons: "Left the company." })).rejects.toEqual(
+      new TeamApiError(409, "request-pending"),
+    );
+    const withdrawn = api(vi.fn(async () => jsonResponse(403, { error: "not-allowed" })));
+    await expect(withdrawn.withdrawRequest("request-1")).rejects.toEqual(new TeamApiError(403, "not-allowed"));
+  });
+});

@@ -4,7 +4,9 @@ import { AGENT_TOKEN_PATTERN, type AgentTokenStore } from "./agentTokens";
 import { agentSubject, ApiError, bearerToken, EMAIL_PATTERN, PREFLIGHT_HEADERS, readJsonBody, UUID_PATTERN } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import type { CloseCause, Logger, RequestHandler } from "./index";
+import type { Mailer } from "./mailer";
 import type { CallLimiter } from "./rateLimit";
+import { REASONS_MAX, REASONS_MIN, type SupportRequest, type SupportRequestKind, type SupportRequestStore } from "./supportRequests";
 
 /** The team role of a person (ADR-0169). Every enabled person without a team realm role is a Member. */
 export type TeamRole = "owner" | "admin" | "member";
@@ -95,6 +97,113 @@ export function mayGrant(actor: TeamRole, role: TeamRole): boolean {
   return actor === "admin" && role === "member";
 }
 
+/** True when the person may take over boards: a confirmed, enabled Owner or Admin (0000159). */
+export function mayInherit(heir: Person | null, target: Person): heir is Person {
+  return !!heir && heir.id !== target.id && heir.enabled && heir.emailVerified && heir.role !== "member";
+}
+
+/** What carrying out a removal needs. The support script has no live connections, so it leaves the last two out. */
+export interface RemovalDeps {
+  directory: TeamDirectory;
+  accessStore: AccessStore;
+  agentTokens: AgentTokenStore;
+  log: Logger;
+  closeConnections?: (canvasId: string, subject: string, cause?: CloseCause) => number;
+  /** Refuses the person's tokens until they expire, or lets them in again. */
+  blockSubject?: (subject: string, blocked: boolean) => void;
+}
+
+/**
+ * Hands the person's boards over, closes every way in, and deletes the account (REQ-001 AC-3,
+ * 0000159). The team API and the support script both remove people through it (0000160).
+ * The caller checks the rules first. Throws 409 `inheritor-needed` when the person owns boards and
+ * there is no inheritor. Nothing changed then.
+ */
+export async function carryOutRemoval(
+  deps: RemovalDeps,
+  actorId: string,
+  target: Person,
+  inheritor: Person | null,
+): Promise<{ boards: number }> {
+  const { directory: team, accessStore, agentTokens, log } = deps;
+  const close = deps.closeConnections ?? (() => 0);
+  const block = deps.blockSubject ?? (() => undefined);
+  // Close every way in first, so the person can't make a board after the count.
+  block(target.id, true);
+  await team.setEnabled(target.id, false);
+  await team.endSessions(target.id);
+  if (!inheritor && (await accessStore.ownedBoards(target.id)) > 0) {
+    await team.setEnabled(target.id, true);
+    block(target.id, false);
+    throw new ApiError(409, "inheritor-needed");
+  }
+  const handed = await accessStore.handOver(
+    target.id,
+    inheritor ? { subject: inheritor.id, email: inheritor.email } : null,
+  );
+  const revoked = await agentTokens.revokeCreatedBy(target.id);
+  for (const canvasId of handed.owned) {
+    close(canvasId, target.id);
+    if (inheritor) close(canvasId, inheritor.id, "role-changed");
+  }
+  for (const canvasId of handed.left) close(canvasId, target.id);
+  for (const token of revoked) close(token.canvasId, agentSubject(token.tokenId));
+  log({
+    event: "person-removed",
+    actor: actorId,
+    target: target.id,
+    inheritor: inheritor?.id ?? null,
+    boards: handed.owned.length,
+    tokens: revoked.length,
+  });
+  await team.delete(target.id);
+  return { boards: handed.owned.length };
+}
+
+/** The full name and user name of a person, as support mail shows them. */
+export function personLabel(person: Person): string {
+  return `${person.firstName} ${person.lastName} (${person.username})`;
+}
+
+/** The support address when SUPPORT_EMAIL is not set (0000160). */
+export const DEFAULT_SUPPORT_EMAIL = "event-storming@martinmayer.tech";
+
+/** The email that tells support about a new request (0000160). */
+export function supportRequestMail(
+  request: SupportRequest,
+  requester: Person,
+  target: Person,
+  inheritor: Person | null,
+): { subject: string; text: string } {
+  const what =
+    request.kind === "remove-owner"
+      ? `remove the Owner ${target.username}`
+      : `change the role of the Owner ${target.username} to ${request.role}`;
+  const lines = [
+    `${personLabel(requester)} asks support to ${what}.`,
+    "",
+    `Request: ${request.id}`,
+    `Kind: ${request.kind}`,
+    `Asked by: ${personLabel(requester)}`,
+    `About: ${personLabel(target)}`,
+    ...(request.kind === "change-owner-role" ? [`New role: ${request.role}`] : []),
+    ...(request.kind === "remove-owner"
+      ? [`Takes over the boards: ${inheritor ? personLabel(inheritor) : "nobody, the Owner owns no boards"}`]
+      : []),
+    "",
+    "Reasons:",
+    request.reasons,
+    "",
+    "To approve it, run this on the server:",
+    `  deploy/server/support.sh approve ${request.id} "<note>"`,
+    "To decline it, run this on the server:",
+    `  deploy/server/support.sh decline ${request.id} "<note>"`,
+    "",
+    "The person who asked gets an email with the outcome and the note.",
+  ];
+  return { subject: `Support request: ${what}`, text: lines.join("\n") };
+}
+
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const MAX_EMAIL_LENGTH = 254;
 const MAX_NAME_LENGTH = 64;
@@ -171,14 +280,64 @@ function parseInheritor(body: unknown): string | null {
   return body.inheritor.toLowerCase();
 }
 
+const SUPPORT_FIELDS: readonly string[] = ["kind", "reasons", "role", "inheritor"];
+
+interface SupportInput {
+  kind: SupportRequestKind;
+  reasons: string;
+  role: "admin" | "member" | null;
+  inheritor: string | null;
+}
+
+function parseSupportRequest(body: unknown): SupportInput {
+  if (!isObject(body) || !Object.keys(body).every((key) => SUPPORT_FIELDS.includes(key))) {
+    throw new ApiError(400, "invalid-body");
+  }
+  const { kind } = body;
+  if (kind !== "remove-owner" && kind !== "change-owner-role") throw new ApiError(400, "invalid-body");
+  if (typeof body.reasons !== "string") throw new ApiError(400, "invalid-reasons");
+  const reasons = body.reasons.trim();
+  const length = Array.from(reasons).length;
+  if (length < REASONS_MIN || length > REASONS_MAX) throw new ApiError(400, "invalid-reasons");
+  if (kind === "change-owner-role") {
+    if ("inheritor" in body) throw new ApiError(400, "invalid-body");
+    if (body.role !== "admin" && body.role !== "member") throw new ApiError(400, "invalid-role");
+    return { kind, reasons, role: body.role, inheritor: null };
+  }
+  if ("role" in body) throw new ApiError(400, "invalid-body");
+  if (body.inheritor === undefined) return { kind, reasons, role: null, inheritor: null };
+  if (typeof body.inheritor !== "string" || !UUID_PATTERN.test(body.inheritor)) {
+    throw new ApiError(400, "invalid-inheritor");
+  }
+  return { kind, reasons, role: null, inheritor: body.inheritor.toLowerCase() };
+}
+
+/** The public form of a support request. */
+export function supportRequestBody(request: SupportRequest): Record<string, unknown> {
+  return {
+    id: request.id,
+    kind: request.kind,
+    requester: request.requester,
+    target: request.target,
+    role: request.role,
+    inheritor: request.inheritor,
+    reasons: request.reasons,
+    status: request.status,
+    createdAt: request.createdAt.toISOString(),
+    decidedAt: request.decidedAt?.toISOString() ?? null,
+    note: request.note,
+  };
+}
+
 type Route =
   | { kind: "me" }
   | { kind: "people" }
   | { kind: "person"; id: string }
-  | { kind: "action"; id: string; action: "remove" | "setup-email" };
+  | { kind: "action"; id: string; action: "remove" | "setup-email" | "support-request" }
+  | { kind: "withdraw"; id: string };
 
 // Nobody restores a removed person (0000159). They come back through a new invitation.
-const ACTIONS: readonly string[] = ["remove", "setup-email"];
+const ACTIONS: readonly string[] = ["remove", "setup-email", "support-request"];
 
 /** Matches a path under `/api/v1/team`. Returns null for any other path or method. */
 function matchRoute(method: string, path: string): Route | null {
@@ -187,6 +346,11 @@ function matchRoute(method: string, path: string): Route | null {
   const [, , , collection, rawId, action, ...rest] = parts;
   if (rest.length > 0) return null;
   if (collection === "me" && rawId === undefined && method === "GET") return { kind: "me" };
+  if (collection === "support-requests") {
+    if (rawId === undefined || action !== undefined || method !== "DELETE") return null;
+    if (!UUID_PATTERN.test(rawId)) throw new ApiError(400, "invalid-request-id");
+    return { kind: "withdraw", id: rawId.toLowerCase() };
+  }
   if (collection !== "people") return null;
   if (rawId === undefined) return method === "GET" || method === "POST" ? { kind: "people" } : null;
   const known = action === undefined ? method === "PATCH" : method === "POST" && ACTIONS.includes(action);
@@ -195,7 +359,7 @@ function matchRoute(method: string, path: string): Route | null {
   const id = rawId.toLowerCase();
   return action === undefined
     ? { kind: "person", id }
-    : { kind: "action", id, action: action as "remove" | "setup-email" };
+    : { kind: "action", id, action: action as "remove" | "setup-email" | "support-request" };
 }
 
 export interface TeamHandlerOptions {
@@ -210,6 +374,12 @@ export interface TeamHandlerOptions {
   closeConnections: (canvasId: string, subject: string, cause?: CloseCause) => number;
   /** Refuses the person's tokens until they expire, or lets them in again. */
   blockSubject: (subject: string, blocked: boolean) => void;
+  /** Requests to support about another Owner (0000160). */
+  supportRequests: SupportRequestStore;
+  /** Sends the mail to support. Without it no mail goes out and `mailSent` is false. */
+  mailer?: Mailer;
+  /** Where support requests go. Defaults to DEFAULT_SUPPORT_EMAIL. */
+  supportEmail?: string;
   log: Logger;
 }
 
@@ -255,51 +425,46 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
     return found;
   }
 
-  /** True when the person may take over boards: a confirmed, enabled Owner or Admin (0000159). */
-  function mayInherit(heir: Person | null, target: Person): heir is Person {
-    return !!heir && heir.id !== target.id && heir.enabled && heir.emailVerified && heir.role !== "member";
-  }
-
-  /**
-   * Hands the person's boards over, closes every way in, and deletes the account (REQ-001 AC-3,
-   * 0000159). A person who owns no boards needs no inheritor.
-   */
+  /** Checks the rules of a removal through the team API, then carries it out (0000159). */
   async function remove(team: TeamDirectory, actor: Person, target: Person, inheritorId: string | null) {
     if (target.id === actor.id) throw new ApiError(409, "self");
     if (!mayManage(actor.role, target.role)) throw new ApiError(403, "not-allowed");
     const inheritor = inheritorId === null ? null : await team.get(inheritorId);
     if (inheritorId !== null && !mayInherit(inheritor, target)) throw new ApiError(400, "invalid-inheritor");
-
-    // Close every way in first, so the person can't make a board after the count.
-    options.blockSubject(target.id, true);
-    await team.setEnabled(target.id, false);
-    await team.endSessions(target.id);
-    if (!inheritor && (await accessStore.ownedBoards(target.id)) > 0) {
-      await team.setEnabled(target.id, true);
-      options.blockSubject(target.id, false);
-      throw new ApiError(409, "inheritor-needed");
-    }
-    const handed = await accessStore.handOver(
-      target.id,
-      inheritor ? { subject: inheritor.id, email: inheritor.email } : null,
+    return carryOutRemoval(
+      { directory: team, accessStore, agentTokens, log, closeConnections, blockSubject: options.blockSubject },
+      actor.id,
+      target,
+      inheritor,
     );
-    const revoked = await agentTokens.revokeCreatedBy(target.id);
-    for (const canvasId of handed.owned) {
-      closeConnections(canvasId, target.id);
-      if (inheritor) closeConnections(canvasId, inheritor.id, "role-changed");
+  }
+
+  /** Stores a request to support about another Owner, and mails support (0000160). */
+  async function askSupport(team: TeamDirectory, actor: Person, target: Person, input: SupportInput) {
+    if (actor.role !== "owner") throw new ApiError(403, "not-allowed");
+    if (target.id === actor.id) throw new ApiError(409, "self");
+    if (target.role !== "owner" || !target.enabled) throw new ApiError(400, "not-an-owner");
+    let inheritor: Person | null = null;
+    if (input.kind === "remove-owner") {
+      inheritor = input.inheritor === null ? null : await team.get(input.inheritor);
+      if (input.inheritor !== null && !mayInherit(inheritor, target)) throw new ApiError(400, "invalid-inheritor");
+      if (!inheritor && (await accessStore.ownedBoards(target.id)) > 0) throw new ApiError(409, "inheritor-needed");
     }
-    for (const canvasId of handed.left) closeConnections(canvasId, target.id);
-    for (const token of revoked) closeConnections(token.canvasId, agentSubject(token.tokenId));
-    log({
-      event: "person-removed",
-      actor: actor.id,
+    const created = await options.supportRequests.create({
+      kind: input.kind,
+      requester: actor.id,
       target: target.id,
+      role: input.role,
       inheritor: inheritor?.id ?? null,
-      boards: handed.owned.length,
-      tokens: revoked.length,
+      reasons: input.reasons,
     });
-    await team.delete(target.id);
-    return { boards: handed.owned.length };
+    if (created === "request-pending") throw new ApiError(409, "request-pending");
+    const mail = supportRequestMail(created, actor, target, inheritor);
+    const mailSent = options.mailer
+      ? await options.mailer.send({ to: options.supportEmail ?? DEFAULT_SUPPORT_EMAIL, ...mail })
+      : false;
+    log({ event: "support-requested", actor: actor.id, target: target.id, kind: created.kind, request: created.id, mailSent });
+    return { request: supportRequestBody(created), mailSent };
   }
 
   async function handle(
@@ -317,7 +482,27 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       // Each row says how many boards the person owns, so the page asks for an inheritor only when needed.
       const people = await team.list();
       const boards = await Promise.all(people.map((p) => accessStore.ownedBoards(p.id)));
-      return { status: 200, body: { people: people.map((p, i) => ({ ...personBody(p), boards: boards[i] ?? 0 })) } };
+      // A row with a request that waits for support says so (0000160).
+      const pending = new Map((await options.supportRequests.list("pending")).map((r) => [r.target, r]));
+      const pendingOf = (id: string) => {
+        const request = pending.get(id);
+        return request ? { id: request.id, kind: request.kind } : null;
+      };
+      return {
+        status: 200,
+        body: {
+          people: people.map((p, i) => ({ ...personBody(p), boards: boards[i] ?? 0, pendingRequest: pendingOf(p.id) })),
+        },
+      };
+    }
+
+    if (route.kind === "withdraw") {
+      const outcome = await options.supportRequests.withdraw(route.id, actor.id);
+      if (outcome === "not-found") throw new ApiError(404, "request-not-found");
+      if (outcome === "not-allowed") throw new ApiError(403, "not-allowed");
+      if (outcome === "decided") throw new ApiError(409, "request-decided");
+      log({ event: "support-request-withdrawn", actor: actor.id, request: route.id });
+      return { status: 204 };
     }
 
     if (route.kind === "people") {
@@ -364,6 +549,12 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       const mailSent = emailChanged ? await team.sendVerifyEmail(target.id) : false;
       log({ event: "person-updated", actor: actor.id, target: target.id, roleChanged: newRole !== undefined, emailChanged });
       return { status: 200, body: { person: personBody(await person(team, target.id)), mailSent } };
+    }
+
+    if (route.action === "support-request") {
+      if (actor.role !== "owner") throw new ApiError(403, "not-allowed");
+      const input = parseSupportRequest(await readJsonBody(request));
+      return { status: 201, body: await askSupport(team, actor, target, input) };
     }
 
     if (route.action === "remove") {

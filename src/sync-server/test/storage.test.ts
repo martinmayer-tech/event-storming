@@ -111,6 +111,7 @@ describeWithDatabase("storage", () => {
           "003_agent_tokens",
           "004_canvas_history",
           "005_tutorial_progress",
+          "006_support_requests",
         ],
         [],
       ]);
@@ -121,6 +122,7 @@ describeWithDatabase("storage", () => {
         { version: "003_agent_tokens" },
         { version: "004_canvas_history" },
         { version: "005_tutorial_progress" },
+        { version: "006_support_requests" },
       ]);
     });
 
@@ -137,6 +139,7 @@ describeWithDatabase("storage", () => {
         "003_agent_tokens",
         "004_canvas_history",
         "005_tutorial_progress",
+        "006_support_requests",
       ]);
     });
   });

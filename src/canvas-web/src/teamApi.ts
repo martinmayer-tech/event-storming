@@ -17,7 +17,51 @@ export interface Person {
   role: TeamRole;
   /** How many boards the person owns. The list of people carries it (0000159). */
   boards?: number;
+  /** The support request that waits for this person, if any. Owners and Admins see it (0000160). */
+  pendingRequest?: PendingRequest | null;
 }
+
+/** What an Owner asks support to do to another Owner (0000160). */
+export type SupportRequestKind = "remove-owner" | "change-owner-role";
+
+/** The short form of a waiting support request, as a row of the people list carries it. */
+export interface PendingRequest {
+  id: string;
+  kind: SupportRequestKind;
+}
+
+/** What an Owner sends to ask support. `role` goes with a role change, `inheritor` with a removal. */
+export interface SupportRequestInput {
+  kind: SupportRequestKind;
+  reasons: string;
+  role?: "admin" | "member";
+  inheritor?: string;
+}
+
+/** A request to customer support about another Owner (0000160). */
+export interface SupportRequest {
+  id: string;
+  kind: SupportRequestKind;
+  requester: string;
+  target: string;
+  role: "admin" | "member" | null;
+  inheritor: string | null;
+  reasons: string;
+  status: "pending" | "approved" | "declined";
+  createdAt: string;
+  decidedAt: string | null;
+  note: string | null;
+}
+
+/** The answer to a support request. `mailSent` tells whether the email to support went out. */
+export interface SupportRequestChange {
+  request: SupportRequest;
+  mailSent: boolean;
+}
+
+/** The shortest and longest reasons support accepts, counted after trimming (0000160). */
+export const REASONS_MIN = 10;
+export const REASONS_MAX = 2000;
 
 export interface NewPerson {
   username: string;
@@ -52,6 +96,10 @@ export interface TeamApi {
   remove(id: string, inheritor: string | null): Promise<{ boards: number }>;
   /** Returns false when Keycloak could not send the email. */
   sendSetupEmail(id: string): Promise<boolean>;
+  /** Asks support to remove another Owner or change their role (0000160). */
+  requestSupport(id: string, input: SupportRequestInput): Promise<SupportRequestChange>;
+  /** Withdraws a waiting support request. Only the person who asked may. */
+  withdrawRequest(requestId: string): Promise<void>;
 }
 
 export class TeamApiError extends Error {
@@ -113,7 +161,7 @@ export function createTeamApi(
 ): TeamApi {
   const teamPath = `${baseUrl}/api/v1/team`;
 
-  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async function send(method: string, path: string, body?: unknown): Promise<Response> {
     const headers = new Headers({ Authorization: `Bearer ${await getToken()}` });
     if (body !== undefined) headers.set("Content-Type", "application/json");
     const response = await doFetch(`${teamPath}${path}`, {
@@ -122,7 +170,11 @@ export function createTeamApi(
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (!response.ok) throw new TeamApiError(response.status, await errorCode(response));
-    return (await response.json()) as T;
+    return response;
+  }
+
+  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    return (await (await send(method, path, body)).json()) as T;
   }
 
   const personPath = (id: string) => `/people/${encodeURIComponent(id)}`;
@@ -150,6 +202,14 @@ export function createTeamApi(
     },
     async sendSetupEmail(id) {
       return (await call<{ mailSent: boolean }>("POST", `${personPath(id)}/setup-email`)).mailSent;
+    },
+    async requestSupport(id, input) {
+      const { request, mailSent } = await call<SupportRequestChange>("POST", `${personPath(id)}/support-request`, input);
+      return { request, mailSent };
+    },
+    async withdrawRequest(requestId) {
+      // The answer is a 204 with no body, so nothing is parsed.
+      await send("DELETE", `/support-requests/${encodeURIComponent(requestId)}`);
     },
   };
 }

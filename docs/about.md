@@ -1,6 +1,6 @@
 ---
-version: "0.26.0"
-feature: "0000159-team-rules"
+version: "0.27.0"
+feature: "0000160-support-requests"
 updated: "26 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "26 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.26.0` |
-| Last feature | `0000159-team-rules` |
+| Version | `0.27.0` |
+| Last feature | `0000160-support-requests` |
 | Updated | `26 DEC 2026` |

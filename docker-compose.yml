@@ -69,6 +69,11 @@ services:
       # The team API manages people in Keycloak (ADR-0169). The test realm holds this secret.
       KEYCLOAK_URL: http://keycloak:8080
       TEAM_CLIENT_SECRET: ${TEAM_CLIENT_SECRET:-eventstorming-team-secret}
+      # The server's own mail goes to Mailpit too (ADR-0175).
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: noreply@eventstorming.test
+      SMTP_STARTTLS: "false"
     ports:
       - "127.0.0.1:1234:1234"
     depends_on:

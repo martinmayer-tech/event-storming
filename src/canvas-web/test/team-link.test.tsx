@@ -24,6 +24,8 @@ function teamApi(me: () => Promise<Person>): TeamApi {
     update: unused,
     remove: unused,
     sendSetupEmail: unused,
+    requestSupport: unused,
+    withdrawRequest: unused,
   };
 }
 

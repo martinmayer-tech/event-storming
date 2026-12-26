@@ -4,9 +4,13 @@ import {
   mayInherit,
   mayManage,
   personState,
+  REASONS_MAX,
+  REASONS_MIN,
   TeamApiError,
   type Person,
   type PersonPatch,
+  type SupportRequestInput,
+  type SupportRequestKind,
   type TeamApi,
   type TeamRole,
 } from "./teamApi";
@@ -33,11 +37,29 @@ const TEAM_ERRORS: Record<string, string> = {
   "already-removed": "That person is removed already.",
   "team-unavailable": "The team features are off on this server.",
   "directory-error": "The account service gave an answer the server can't use. Try again.",
+  "not-an-owner": "That person is no longer an Owner. Reload the page to see their role.",
+  "request-pending": "A request about that person already waits for support.",
+  "invalid-reasons": `Give reasons of ${REASONS_MIN} to ${REASONS_MAX} characters.`,
+  "invalid-role": "Choose Admin or Member as the new role.",
+  "invalid-body": "The server could not read the request. Try again.",
+  "request-not-found": "That request no longer exists.",
+  "request-decided": "Support has answered that request already.",
 };
 
-function errorText(error: unknown): string {
+/** Plain text for the refusals of a support request, where the shared text would mislead (0000160). */
+const SUPPORT_ERRORS: Record<string, string> = {
+  self: "You can't ask support about yourself.",
+  "not-allowed": "Only an Owner can ask support about another Owner.",
+};
+
+/** Plain text for the refusals of a withdrawal. Only the Owner who asked may withdraw (0000160). */
+const WITHDRAW_ERRORS: Record<string, string> = {
+  "not-allowed": "Only the Owner who asked can withdraw the request.",
+};
+
+function errorText(error: unknown, overrides: Record<string, string> = {}): string {
   if (!(error instanceof TeamApiError)) return "The server could not be reached.";
-  return (error.code && TEAM_ERRORS[error.code]) ?? error.message;
+  return (error.code && (overrides[error.code] ?? TEAM_ERRORS[error.code])) ?? error.message;
 }
 
 function fullName(person: Person): string {
@@ -54,7 +76,7 @@ interface DialogProps {
 function Dialog({ title, onClose, children }: DialogProps) {
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    body.current?.querySelector<HTMLElement>("input, select, button")?.focus();
+    body.current?.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
   }, []);
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if (event.key === "Escape") onClose();
@@ -193,6 +215,108 @@ function RemoveDialog(props: {
   );
 }
 
+const SUPPORT_TITLES: Record<SupportRequestKind, string> = {
+  "remove-owner": "Ask support to remove",
+  "change-owner-role": "Ask support to change the role of",
+};
+
+/** Asks customer support to remove another Owner or change their role (0000160). */
+function SupportDialog(props: {
+  kind: SupportRequestKind;
+  target: Person;
+  heirs: Person[];
+  onSend: (input: SupportRequestInput) => Promise<void>;
+  onClose: () => void;
+}) {
+  const { kind, target } = props;
+  const [reasons, setReasons] = useState("");
+  const [role, setRole] = useState<"admin" | "member">("admin");
+  const [heirId, setHeirId] = useState(props.heirs[0]?.id ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const boards = target.boards ?? 0;
+  // As with a removal, only an Owner who owns boards needs an inheritor (0000159).
+  const needsHeir = kind === "remove-owner" && boards > 0;
+  const length = reasons.trim().length;
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (length < REASONS_MIN || length > REASONS_MAX) {
+      setError(TEAM_ERRORS["invalid-reasons"] ?? null);
+      return;
+    }
+    const input: SupportRequestInput = { kind, reasons: reasons.trim() };
+    if (kind === "change-owner-role") input.role = role;
+    if (needsHeir) {
+      const heir = props.heirs.find((candidate) => candidate.id === heirId);
+      if (!heir) return;
+      input.inheritor = heir.id;
+    }
+    props.onSend(input).catch((caught: unknown) => setError(errorText(caught, SUPPORT_ERRORS)));
+  }
+
+  const blocked = needsHeir && props.heirs.length === 0;
+  return (
+    <Dialog title={`${SUPPORT_TITLES[kind]} ${target.username}`} onClose={props.onClose}>
+      <form className="team-form" onSubmit={handleSubmit}>
+        <p>
+          {target.username} is an Owner, so only customer support can{" "}
+          {kind === "remove-owner" ? "remove them" : "change their role"}. Support reads your reasons and replies by email.
+        </p>
+        {kind === "change-owner-role" && (
+          <>
+            <label htmlFor="team-support-role">New team role</label>
+            <select
+              id="team-support-role"
+              value={role}
+              onChange={(event) => setRole(event.target.value as "admin" | "member")}
+            >
+              <option value="admin">{ROLE_LABELS.admin}</option>
+              <option value="member">{ROLE_LABELS.member}</option>
+            </select>
+          </>
+        )}
+        {needsHeir && props.heirs.length > 0 && (
+          <>
+            <p>
+              Choose who takes over their {boards} {boards === 1 ? "board" : "boards"}. Only a confirmed Owner or Admin can.
+            </p>
+            <label htmlFor="team-support-heir">Inheritor</label>
+            <select id="team-support-heir" value={heirId} onChange={(event) => setHeirId(event.target.value)}>
+              {props.heirs.map((heir) => (
+                <option key={heir.id} value={heir.id}>
+                  {fullName(heir)}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        {blocked && (
+          <p role="alert">
+            Only a confirmed Owner or Admin can take over their boards, and the team has none to choose. Add or confirm one
+            first.
+          </p>
+        )}
+        <label htmlFor="team-support-reasons">Reasons</label>
+        <textarea
+          id="team-support-reasons"
+          aria-describedby="team-support-reasons-hint"
+          rows={5}
+          value={reasons}
+          onChange={(event) => setReasons(event.target.value)}
+        />
+        <p id="team-support-reasons-hint">
+          Write {REASONS_MIN} to {REASONS_MAX} characters. You have written {length}.
+        </p>
+        {error && <p role="alert">{error}</p>}
+        {!blocked && <button type="submit">Send to support</button>}{" "}
+        <button type="button" onClick={props.onClose}>
+          Cancel
+        </button>
+      </form>
+    </Dialog>
+  );
+}
+
 function AddForm(props: { actor: TeamRole; onAdd: (input: Parameters<TeamApi["create"]>[0]) => Promise<void> }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -236,7 +360,11 @@ function AddForm(props: { actor: TeamRole; onAdd: (input: Parameters<TeamApi["cr
   );
 }
 
-type Open = { kind: "edit"; person: Person } | { kind: "remove"; person: Person } | null;
+type Open =
+  | { kind: "edit"; person: Person }
+  | { kind: "remove"; person: Person }
+  | { kind: "support"; request: SupportRequestKind; person: Person }
+  | null;
 
 /** The admin centre: Owners and Admins manage the people of the team (ADR-0171). */
 export function TeamPage({ api }: TeamPageProps) {
@@ -338,6 +466,9 @@ export function TeamPage({ api }: TeamPageProps) {
                 const manage = mayManage(me.role, p.role);
                 const self = p.id === me.id;
                 const state = personState(p);
+                const pending = p.pendingRequest ?? null;
+                // An Owner can't change another Owner, so they ask support instead (0000160).
+                const ask = me.role === "owner" && p.role === "owner" && !self && p.enabled && !pending;
                 return (
                   <tr key={p.id}>
                     <td>
@@ -346,7 +477,15 @@ export function TeamPage({ api }: TeamPageProps) {
                     <td>{p.username}</td>
                     <td>{p.email}</td>
                     <td>{ROLE_LABELS[p.role]}</td>
-                    <td>{STATE_LABELS[state]}</td>
+                    <td>
+                      {STATE_LABELS[state]}
+                      {pending && (
+                        <>
+                          <br />
+                          <span>Waiting for support</span>
+                        </>
+                      )}
+                    </td>
                     <td>
                       {(manage || self) && p.enabled && (
                         <button type="button" aria-label={`Edit ${p.username}`} onClick={() => setOpen({ kind: "edit", person: p })}>
@@ -372,6 +511,39 @@ export function TeamPage({ api }: TeamPageProps) {
                           }
                         >
                           Resend invitation
+                        </button>
+                      )}
+                      {ask && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label={`Ask support to remove ${p.username}`}
+                            onClick={() => setOpen({ kind: "support", request: "remove-owner", person: p })}
+                          >
+                            Ask support to remove
+                          </button>{" "}
+                          <button
+                            type="button"
+                            aria-label={`Ask support to change the role of ${p.username}`}
+                            onClick={() => setOpen({ kind: "support", request: "change-owner-role", person: p })}
+                          >
+                            Ask support to change role
+                          </button>
+                        </>
+                      )}
+                      {/* The server lets only the Owner who asked withdraw, and nobody asks about themselves. */}
+                      {me.role === "owner" && pending && !self && (
+                        <button
+                          type="button"
+                          aria-label={`Withdraw the request about ${p.username}`}
+                          onClick={() =>
+                            void change(async () => {
+                              await api.withdrawRequest(pending.id);
+                              return `Withdrew the request about ${p.username}.`;
+                            }).catch((caught: unknown) => setError(errorText(caught, WITHDRAW_ERRORS)))
+                          }
+                        >
+                          Withdraw request
                         </button>
                       )}
                     </td>
@@ -418,6 +590,22 @@ export function TeamPage({ api }: TeamPageProps) {
               const { boards } = await api.remove(open.person.id, heir?.id ?? null);
               if (!heir || boards === 0) return `Removed ${open.person.username}.`;
               return `Removed ${open.person.username}. ${fullName(heir)} now owns their ${boards} ${boards === 1 ? "board" : "boards"}.`;
+            })
+          }
+        />
+      )}
+      {open?.kind === "support" && (
+        <SupportDialog
+          kind={open.request}
+          target={open.person}
+          heirs={heirsFor(open.person)}
+          onClose={() => setOpen(null)}
+          onSend={(input) =>
+            change(async () => {
+              const { mailSent } = await api.requestSupport(open.person.id, input);
+              return mailSent
+                ? `Sent your request about ${open.person.username} to support. Support will reply by email.`
+                : `Saved your request about ${open.person.username}, but the email to support did not send. Withdraw it and ask again later.`;
             })
           }
         />
