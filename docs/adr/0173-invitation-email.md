@@ -1,7 +1,7 @@
 ---
 title: "ADR 0173: Invitation email"
 summary: "An EventStorming email theme words the set-up email as an invitation, and a changed address gets its own email."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
