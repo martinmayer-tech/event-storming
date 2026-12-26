@@ -60,9 +60,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-26T15:15:33Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-26T15:22:55Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `442` |
 | Model tier | primary |
 | Skills loaded | ravintio-build |
 | Agents spawned | `0` |
@@ -76,3 +76,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (config, 2026-12-26T15:17:26Z)
 - Done: U2 (config, inline, none, 2026-12-26T15:17:26Z)
 - Keycloak 26.4 with Mailpit sent both emails with the new subjects. The 6 Keycloak tests pass. (2026-12-26T15:17:26Z)
+- Complete: P2 (2026-12-26T15:22:55Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-26T15:22:55Z` |
+| End | `2026-12-26T15:22:55Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Tests run: 472 sync server tests with PostgreSQL, Keycloak, and Mailpit pass. 153 e2e tests pass. Lint and types pass. (2026-12-26T15:22:55Z)
+- Self-corrections: 0 (2026-12-26T15:22:55Z)
+- Complete: P3 (2026-12-26T15:22:55Z)
