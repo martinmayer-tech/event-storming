@@ -36,4 +36,4 @@ ADR-0169 let an Owner change or remove anyone, Owners included. Removal disabled
 - An Owner can't lock another Owner out. Support handles those changes.
 - A removed person's history in the access log keeps their old subject. A new account gets a new subject.
 - The last-owner check goes. Nobody can remove or demote an Owner through the team API, so the team always keeps one.
-- People who were disabled before this change stay in the list as removed. An Owner can't restore them.
+- Accounts that removal disabled before this change stay in the list as removed. An Owner can't restore them.
