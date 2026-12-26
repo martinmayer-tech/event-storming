@@ -1,7 +1,7 @@
 ---
-version: "0.25.0"
-feature: "0000156-team-mail"
-updated: "25 DEC 2026"
+version: "0.25.1"
+feature: "0000157-team-page-wording"
+updated: "26 DEC 2026"
 ---
 # About
 
@@ -10,6 +10,6 @@ updated: "25 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.25.0` |
-| Last feature | `0000156-team-mail` |
-| Updated | `25 DEC 2026` |
+| Version | `0.25.1` |
+| Last feature | `0000157-team-page-wording` |
+| Updated | `26 DEC 2026` |

@@ -148,7 +148,7 @@ The script adds the team roles and the team client when the realm lacks them, an
 
 If the SMTP settings change, run the script again. It changes only what differs.
 
-Open the app, choose **Team** in the user menu, and add a person. The page says whether Keycloak sent the email.
+Open the app, choose **Team** in the user menu, and add a person. The page says whether the invitation went out.
 
 ## Back up and restore
 
