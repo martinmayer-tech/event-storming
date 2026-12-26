@@ -32,7 +32,7 @@ const TEAM_ERRORS: Record<string, string> = {
   "already-removed": "That person is removed already.",
   "not-removed": "That person isn't removed.",
   "team-unavailable": "The team features are off on this server.",
-  "directory-error": "Keycloak gave an answer the server can't use. Try again.",
+  "directory-error": "The account service gave an answer the server can't use. Try again.",
 };
 
 function errorText(error: unknown): string {
@@ -357,16 +357,16 @@ export function TeamPage({ api }: TeamPageProps) {
                       {manage && state === "waiting" && (
                         <button
                           type="button"
-                          aria-label={`Resend set-up email to ${p.username}`}
+                          aria-label={`Resend invitation to ${p.username}`}
                           onClick={() =>
                             void changeFromPage(async () =>
                               (await api.sendSetupEmail(p.id))
-                                ? `Sent the set-up email to ${p.username}.`
-                                : "The set-up email did not send. Check the mail settings.",
+                                ? `Sent the invitation to ${p.username} again.`
+                                : "The invitation did not send. Check the mail settings.",
                             ).catch(() => undefined)
                           }
                         >
-                          Resend set-up email
+                          Resend invitation
                         </button>
                       )}
                     </td>
@@ -381,8 +381,8 @@ export function TeamPage({ api }: TeamPageProps) {
               changeFromPage(async () => {
                 const { mailSent } = await api.create(input);
                 return mailSent
-                  ? `Added ${input.username}. Keycloak sent them an email to set a password.`
-                  : `Added ${input.username}, but the set-up email did not send. Check the mail settings, then resend it.`;
+                  ? `Added ${input.username}. They'll get an email inviting them to set a password.`
+                  : `Added ${input.username}, but the invitation did not send. Check the mail settings, then resend it.`;
               })
             }
           />
@@ -397,7 +397,7 @@ export function TeamPage({ api }: TeamPageProps) {
             change(async () => {
               const { mailSent } = await api.update(open.person.id, patch);
               return mailSent
-                ? `Saved ${open.person.username}. Keycloak sent an email to verify the new address.`
+                ? `Saved ${open.person.username}. They'll get an email to confirm the new address.`
                 : `Saved ${open.person.username}.`;
             })
           }

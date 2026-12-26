@@ -159,7 +159,7 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
   await form.getByLabel("First name").fill("Dave");
   await form.getByLabel("Last name").fill("Test");
   await form.getByRole("button", { name: "Add person" }).click();
-  await expect(team.getByText("Added dave. Keycloak sent them an email to set a password.")).toBeVisible();
+  await expect(team.getByText("Added dave. They'll get an email inviting them to set a password.")).toBeVisible();
   const inbox = async () => {
     const answer = await fetch(`${MAILPIT_ORIGIN}/api/v1/search?query=${encodeURIComponent("to:dave@example.test")}`);
     return ((await answer.json()) as { messages_count: number }).messages_count;

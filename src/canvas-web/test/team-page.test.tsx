@@ -91,11 +91,11 @@ describe("0000155 REQ-001 team page", () => {
         `create ${JSON.stringify({ username: "frank", email: "frank@example.test", firstName: "Frank", lastName: "New", role: "admin" })}`,
       ),
     );
-    expect(await screen.findByText("Added frank. Keycloak sent them an email to set a password.")).toBeTruthy();
+    expect(await screen.findByText("Added frank. They'll get an email inviting them to set a password.")).toBeTruthy();
     expect(api.list).toHaveBeenCalledTimes(2);
   });
 
-  it("AC-2: says so when the set-up email did not go out", async () => {
+  it("AC-2: says so when the invitation did not go out", async () => {
     const api = fakeApi(ALICE);
     api.create = vi.fn(async (input: NewPerson) => ({ person: person(input.username, input.role), mailSent: false }));
     render(<TeamPage api={api} />);
@@ -107,7 +107,7 @@ describe("0000155 REQ-001 team page", () => {
     fireEvent.change(within(form).getByLabelText("Last name"), { target: { value: "New" } });
     fireEvent.click(within(form).getByRole("button", { name: "Add person" }));
     expect(
-      await screen.findByText("Added frank, but the set-up email did not send. Check the mail settings, then resend it."),
+      await screen.findByText("Added frank, but the invitation did not send. Check the mail settings, then resend it."),
     ).toBeTruthy();
   });
 
@@ -137,12 +137,12 @@ describe("0000155 REQ-001 team page", () => {
     expect(await screen.findByText("Removed carol. Bob Test (bob) now owns their 3 boards.")).toBeTruthy();
   });
 
-  it("AC-2: restores a removed person and resends a set-up email", async () => {
+  it("AC-2: restores a removed person and resends the invitation", async () => {
     const api = fakeApi(ALICE);
     render(<TeamPage api={api} />);
     fireEvent.click(within(await rowOf("erin")).getByRole("button", { name: "Restore erin" }));
     await waitFor(() => expect(api.calls).toContain("restore erin-id"));
-    fireEvent.click(within(await rowOf("dave")).getByRole("button", { name: "Resend set-up email to dave" }));
+    fireEvent.click(within(await rowOf("dave")).getByRole("button", { name: "Resend invitation to dave" }));
     await waitFor(() => expect(api.calls).toContain("setup-email dave-id"));
     expect(within(await rowOf("carol")).queryByRole("button", { name: /Resend/ })).toBeNull();
   });
@@ -193,5 +193,17 @@ describe("0000155 REQ-001 team page", () => {
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Remove carol" }), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(api.calls).toEqual([]);
+  });
+});
+
+describe("0000157 REQ-001 team page wording", () => {
+  it("AC-1: no text that people see names the sign-in software", async () => {
+    // Code comments may name it, but no string in the page may.
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const source = readFileSync(join(__dirname, "../src/TeamPage.tsx"), "utf8");
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    const strings = code.match(/"[^"\n]*"|`[^`]*`|>[^<>{}\n]+</g) ?? [];
+    expect(strings.filter((text) => /keycloak/i.test(text))).toEqual([]);
   });
 });
