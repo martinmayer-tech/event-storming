@@ -34,6 +34,8 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     volumes:
       - ./deploy/keycloak:/opt/keycloak/data/import:ro
+      # The wording of the emails that Keycloak sends (ADR-0173).
+      - ./deploy/keycloak/themes/eventstorming:/opt/keycloak/themes/eventstorming:ro
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

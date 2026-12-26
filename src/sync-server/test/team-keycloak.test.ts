@@ -124,6 +124,49 @@ describeWithKeycloak("req-001 team API against a real Keycloak", () => {
     // The link opens the Keycloak page that verifies the address and sets a password.
     expect(message.Text).toContain("/realms/eventstorming/login-actions/action-token?key=");
   });
+  /** The one message Mailpit holds for an address, with its subject and text. */
+  async function mailTo(email: string): Promise<{ Subject: string; Text: string; HTML: string }> {
+    const found = (await (await fetch(`${mailpitUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json()) as {
+      messages: { ID: string }[];
+    };
+    expect(found.messages).toHaveLength(1);
+    return (await (await fetch(`${mailpitUrl}/api/v1/message/${found.messages[0]?.ID}`)).json()) as {
+      Subject: string;
+      Text: string;
+      HTML: string;
+    };
+  }
+
+  it.skipIf(!mailpitUrl)("0000158 REQ-001 AC-1: a new person gets an invitation, not an account update", async () => {
+    const username = `invite-${randomUUID().slice(0, 8)}`;
+    const email = `${username}@example.test`;
+    const added = await call("alice", "POST", "/api/v1/team/people", { username, email, firstName: "Invite", lastName: "Test" });
+    expect(((await added.json()) as { mailSent: boolean }).mailSent).toBe(true);
+    const message = await mailTo(email);
+    expect(message.Subject).toBe("Your invitation to EventStorming");
+    expect(message.Text).toContain("invited to join EventStorming");
+    expect(message.HTML).toContain("Choose a password");
+    expect(`${message.Subject} ${message.Text}`).not.toMatch(/administrator|Update Your Account|Verify Email/i);
+  });
+
+  it.skipIf(!mailpitUrl)("0000158 REQ-001 AC-2: a changed address gets a request to confirm it", async () => {
+    const username = `change-${randomUUID().slice(0, 8)}`;
+    const added = await call("alice", "POST", "/api/v1/team/people", {
+      username,
+      email: `${username}@example.test`,
+      firstName: "Change",
+      lastName: "Test",
+    });
+    const { person } = (await added.json()) as { person: Person };
+    const email = `${username}-new@example.test`;
+    const changed = await call("alice", "PATCH", `/api/v1/team/people/${person.id}`, { email });
+    expect(((await changed.json()) as { mailSent: boolean }).mailSent).toBe(true);
+    const message = await mailTo(email);
+    expect(message.Subject).toBe("Confirm your email address for EventStorming");
+    expect(message.Text).toContain("/realms/eventstorming/login-actions/action-token?key=");
+    expect(message.Text).not.toMatch(/invit/i);
+  });
+
 
   it("AC-3: removal disables the account in Keycloak, and restore enables it", async () => {
     const people = await directory.list();

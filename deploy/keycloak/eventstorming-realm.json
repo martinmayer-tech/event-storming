@@ -1,6 +1,7 @@
 {
   "realm": "eventstorming",
   "displayName": "EventStorming (test realm)",
+  "emailTheme": "eventstorming",
   "enabled": true,
   "smtpServer": {
     "host": "mailpit",

@@ -1,6 +1,6 @@
 ---
 version: "0.25.1"
-feature: "0000157-team-page-wording"
+feature: "0000158-invitation-email"
 updated: "26 DEC 2026"
 ---
 # About
@@ -11,5 +11,5 @@ updated: "26 DEC 2026"
 | Field | Value |
 |-------|-------|
 | Version | `0.25.1` |
-| Last feature | `0000157-team-page-wording` |
+| Last feature | `0000158-invitation-email` |
 | Updated | `26 DEC 2026` |

@@ -82,6 +82,55 @@ describe("req-001-server-deployment settings (0000148)", () => {
     expect(account.clientRoles["realm-management"].sort()).toEqual(["manage-users", "query-users", "view-realm", "view-users"]);
   });
 });
+describe("0000158 REQ-001 invitation email theme (ADR-0173)", () => {
+  const theme = path.resolve(server, "../keycloak/themes/eventstorming/email");
+  const messages = () =>
+    Object.fromEntries(
+      readFileSync(path.join(theme, "messages/messages_en.properties"), "utf8")
+        .split("\n")
+        .filter((line) => line.includes("=") && !line.startsWith("#"))
+        .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
+    ) as Record<string, string>;
+
+  it("AC-3: both realms send mail with the EventStorming theme", () => {
+    for (const file of [path.join(server, "realm/eventstorming-realm.json"), path.resolve(server, "../keycloak/eventstorming-realm.json")]) {
+      expect(JSON.parse(readFileSync(file, "utf8")).emailTheme).toBe("eventstorming");
+    }
+    expect(readFileSync(path.join(theme, "theme.properties"), "utf8")).toMatch(/^parent=base$/m);
+    expect(readFileSync(path.resolve(server, "../../docker-compose.yml"), "utf8")).toContain(
+      "./deploy/keycloak/themes/eventstorming:/opt/keycloak/themes/eventstorming:ro",
+    );
+  });
+
+  it("AC-1: the email to a new person is an invitation, with no administrator and no list of actions", () => {
+    const text = messages();
+    expect(text.executeActionsSubject).toMatch(/invitation/i);
+    for (const key of ["executeActionsBody", "executeActionsBodyHtml"]) {
+      expect(text[key]).toMatch(/invited/);
+      expect(text[key]).toContain("{0}");
+      expect(text[key]).toContain("{4}");
+      expect(text[key]).not.toContain("{3}");
+      expect(text[key]).not.toMatch(/administrator|update your/i);
+    }
+  });
+
+  it("AC-2: the email for a changed address asks the person to confirm it", () => {
+    const text = messages();
+    expect(text.emailVerificationSubject).toMatch(/confirm your email address/i);
+    for (const key of ["emailVerificationBody", "emailVerificationBodyHtml"]) {
+      expect(text[key]).toContain("{0}");
+      expect(text[key]).toContain("{3}");
+      expect(text[key]).not.toMatch(/someone has created/i);
+    }
+  });
+
+  it("AC-1: every apostrophe in a message with values is doubled, as Java message formats need", () => {
+    for (const [key, value] of Object.entries(messages())) {
+      if (value.includes("{")) expect([key, value.replaceAll("''", "")]).toEqual([key, value.replaceAll("''", "").replaceAll("'", "")]);
+    }
+  });
+});
+
 
 describe("req-001-ovhcloud-server prepare.sh (0000151)", () => {
   // Stand-ins make the test look like root and record each command that would change the server.
@@ -270,6 +319,8 @@ describe("0000156 REQ-001 team-setup.sh, for new and existing servers (ADR-0172)
     expect(args.join(" ")).not.toContain('pa"ss');
     expect(exec?.input.slice(0, 2)).toEqual([secret, 'pa"ss\\word']);
     expect(restart?.args.slice(-4)).toEqual(["up", "-d", "--wait", "sync-server"]);
+    // 0000158 AC-3: an older realm gets the invitation email too.
+    expect(args.join(" ")).toContain("emailTheme=eventstorming");
   });
 
   it("AC-3: skips the mail settings while SMTP_HOST is empty", () => {
@@ -323,6 +374,13 @@ describe.skipIf(!hasCompose)("req-001-server-deployment services (0000148)", { t
     expect(env("identity").TEAM_CLIENT_SECRET).toBe(secret);
     expect(env("sync-server")).toMatchObject({ TEAM_CLIENT_SECRET: secret, KEYCLOAK_URL: "http://identity:8080" });
     expect(merged.services).not.toHaveProperty("mailpit");
+  });
+
+  it("0000158 REQ-001 AC-3: Keycloak reads the EventStorming email theme", () => {
+    const volumes = (merged.services.identity as { volumes?: { source: string; target: string; read_only?: boolean }[] }).volumes ?? [];
+    const mount = volumes.find((volume) => volume.target === "/opt/keycloak/themes/eventstorming");
+    expect(mount?.source).toMatch(/deploy\/keycloak\/themes\/eventstorming$/);
+    expect(mount?.read_only).toBe(true);
   });
 
   it("AC-2: the result holds no development password and no local address of the sign-in service", () => {

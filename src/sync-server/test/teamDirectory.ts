@@ -6,6 +6,8 @@ export interface MemoryTeamDirectory extends TeamDirectory {
   seed: (person: Partial<Person> & { username: string; role?: TeamRole }) => Person;
   /** Every email the directory was asked to send. */
   mail: { id: string; actions: SetupAction[] }[];
+  /** People sent the email that confirms a changed address (0000158). */
+  verifyMail: string[];
   /** People whose sessions ended. */
   endedSessions: string[];
   /** Set to false to act like Keycloak without a mail server. */
@@ -23,6 +25,7 @@ export function createMemoryTeamDirectory(): MemoryTeamDirectory {
 
   const directory: MemoryTeamDirectory = {
     mail: [],
+    verifyMail: [],
     endedSessions: [],
     mailWorks: true,
     seed(input) {
@@ -73,6 +76,11 @@ export function createMemoryTeamDirectory(): MemoryTeamDirectory {
     async sendSetupEmail(id, actions) {
       if (!directory.mailWorks) return false;
       directory.mail.push({ id, actions });
+      return true;
+    },
+    async sendVerifyEmail(id) {
+      if (!directory.mailWorks) return false;
+      directory.verifyMail.push(id);
       return true;
     },
   };

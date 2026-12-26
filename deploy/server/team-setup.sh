@@ -78,6 +78,8 @@ printf '%s\n%s\n' "$secret" "$password" | "$(dirname "$0")/compose.sh" exec -T i
   else
     echo "SMTP_HOST is empty, so Keycloak sends no mail yet."
   fi
+  # The EventStorming theme words the emails as an invitation (ADR-0173).
+  kcadm update "realms/$realm" -s emailTheme=eventstorming
   kcadm add-roles -r $realm --uusername "$1" --rolename team-owner
   echo "$1 is an Owner."
 ' team-setup "$user" "$host" "$port" "$from" "$smtp_user" "$starttls"

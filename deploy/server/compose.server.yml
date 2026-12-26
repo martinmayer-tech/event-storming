@@ -81,6 +81,8 @@ services:
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
     volumes:
       - ./deploy/server/realm:/opt/keycloak/data/import:ro
+      # The wording of the emails that Keycloak sends (ADR-0173).
+      - ./deploy/keycloak/themes/eventstorming:/opt/keycloak/themes/eventstorming:ro
     depends_on:
       identity-db:
         condition: service_healthy
