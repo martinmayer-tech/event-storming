@@ -1,6 +1,7 @@
 {
   "realm": "eventstorming",
   "displayName": "EventStorming",
+  "emailTheme": "eventstorming",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,

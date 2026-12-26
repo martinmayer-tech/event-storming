@@ -74,6 +74,8 @@ export interface TeamDirectory {
   endSessions: (id: string) => Promise<void>;
   /** Returns false when Keycloak could not send the email. */
   sendSetupEmail: (id: string, actions: SetupAction[]) => Promise<boolean>;
+  /** Sends the email that confirms a changed address (0000158, ADR-0173). Returns false when it did not send. */
+  sendVerifyEmail: (id: string) => Promise<boolean>;
 }
 
 /** True when a person with `actor` may change, remove, or restore a person with `target`. */
@@ -337,8 +339,9 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
         throw error;
       }
       if (newRole !== undefined) await team.setRole(target.id, newRole);
-      // A new address must prove itself before invites to it open a board.
-      const mailSent = emailChanged ? await team.sendSetupEmail(target.id, ["VERIFY_EMAIL"]) : false;
+      // A new address must prove itself before invites to it open a board. Its own email asks for that,
+      // so the invitation stays for new people (ADR-0173).
+      const mailSent = emailChanged ? await team.sendVerifyEmail(target.id) : false;
       log({ event: "person-updated", actor: actor.id, target: target.id, roleChanged: newRole !== undefined, emailChanged });
       return { status: 200, body: { person: personBody(await person(team, target.id)), mailSent } };
     }

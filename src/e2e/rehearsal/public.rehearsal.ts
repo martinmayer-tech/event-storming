@@ -160,11 +160,12 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
   await form.getByLabel("Last name").fill("Test");
   await form.getByRole("button", { name: "Add person" }).click();
   await expect(team.getByText("Added dave. They'll get an email inviting them to set a password.")).toBeVisible();
+  // 0000158 AC-1 and AC-3: the server realm words it as an invitation (ADR-0173).
   const inbox = async () => {
     const answer = await fetch(`${MAILPIT_ORIGIN}/api/v1/search?query=${encodeURIComponent("to:dave@example.test")}`);
-    return ((await answer.json()) as { messages_count: number }).messages_count;
+    return ((await answer.json()) as { messages: { Subject: string }[] }).messages.map((message) => message.Subject);
   };
-  await expect.poll(inbox, { timeout: 20_000 }).toBe(1);
+  await expect.poll(inbox, { timeout: 20_000 }).toEqual(["Your invitation to EventStorming"]);
   await team.close();
 
   // 0000148 AC-3 and 0000150 AC-1: the encrypted copies of a backup bring back both databases.

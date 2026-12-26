@@ -148,6 +148,8 @@ The script adds the team roles and the team client when the realm lacks them, an
 
 If the SMTP settings change, run the script again. It changes only what differs.
 
+The script also tells Keycloak to word the email as an invitation (ADR-0173). A server that ran the script before 2026-12-26 sends "Update Your Account" instead. To fix that, run `git pull`, run the script again, then run `deploy/server/compose.sh up -d --wait identity`.
+
 Open the app, choose **Team** in the user menu, and add a person. The page says whether the invitation went out.
 
 ## Back up and restore

@@ -55,7 +55,7 @@ Thirteenth goal, set by the human on 2026-12-20: run the app in earnest for a fe
 
 Fourteenth goal, set by the human on 2026-12-25: add an admin centre, so that Owners control the team. Keycloak holds the people and their team roles.
 
-Fifteenth goal, set by the human on 2026-12-26: the team page treats a new person's email as an invitation. Keycloak is an underlying technology that people never see named.
+Fifteenth goal, set by the human on 2026-12-26: the team page treats a new person's email as an invitation. Keycloak is an underlying technology that people never see named. The emails Keycloak sends read as invitations, so spam filters trust them.
 - A team has Owners, Admins, and Members. Owners add, update, and remove anyone, including Admins and other Owners. Admins add, update, and remove Members only.
 - The team keeps at least one Owner, and can have several.
 - Anyone can create boards, and gives other people edit or view access. People with edit access can also invite others as editor or viewer.

@@ -168,7 +168,9 @@ describe("req-001 team API", () => {
     const body = (await response.json()) as { person: Person; mailSent: boolean };
     expect(body.person).toMatchObject({ firstName: "Mira", email: "mira@example.com", emailVerified: false, role: "admin" });
     expect(body.mailSent).toBe(true);
-    expect(team.mail).toEqual([{ id: member.id, actions: ["VERIFY_EMAIL"] }]);
+    // 0000158 AC-2: a changed address gets the email that confirms it, not the invitation.
+    expect(team.verifyMail).toEqual([member.id]);
+    expect(team.mail).toEqual([]);
   });
 
   it("AC-2: an Admin adds and changes Members", async () => {
