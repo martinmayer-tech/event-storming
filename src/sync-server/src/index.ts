@@ -1,3 +1,4 @@
+import type { Mailer } from "./mailer";
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Server, type Connection } from "@hocuspocus/server";
@@ -135,6 +136,8 @@ export interface SyncServerOptions {
   now?: () => number;
   /** The people of the team in Keycloak (ADR-0169). Without it the team API answers 503. */
   teamDirectory?: TeamDirectory;
+  /** Sends the server's own email, such as support requests (ADR-0175). Without it no such mail goes out. */
+  mailer?: Mailer;
 }
 
 /**

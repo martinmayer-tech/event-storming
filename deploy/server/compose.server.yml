@@ -13,6 +13,13 @@ services:
       # The team API calls Keycloak inside Docker too (ADR-0172).
       KEYCLOAK_URL: http://identity:8080
       TEAM_CLIENT_SECRET: ${TEAM_CLIENT_SECRET:?run deploy/server/team-setup.sh}
+      # The same mail account as Keycloak, for the server's own mail (ADR-0175).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-}
     depends_on:
       identity:
         condition: service_healthy
