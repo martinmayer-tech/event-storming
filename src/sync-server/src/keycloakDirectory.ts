@@ -232,6 +232,9 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
       // Keycloak answers 500 when it has no mail server. The person still exists.
       return response.ok;
     },
+    async delete(id) {
+      await expectOk(await call("DELETE", `/users/${encodeURIComponent(id)}`), "delete");
+    },
     async sendVerifyEmail(id) {
       const query = new URLSearchParams({ client_id: options.appClientId, redirect_uri: options.appUrl });
       const response = await call("PUT", `/users/${encodeURIComponent(id)}/send-verify-email?${query.toString()}`);

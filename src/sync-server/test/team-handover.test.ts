@@ -46,6 +46,22 @@ function handOverContract(stores: Stores): void {
     expect(await access.handOver("nobody", { subject: heir.subject, email: null })).toEqual({ owned: [], left: [] });
     expect((await access.listAccess("other-2")).members.map((m) => m.subject)).toEqual([other.subject]);
   });
+  it("0000159 AC-3: counts the boards a person owns, and lets a person with none leave without an heir", async () => {
+    const access = stores.access();
+    await access.resolveRole("count-1", leaver);
+    await access.resolveRole("count-2", other);
+    await access.putInvite("count-2", "leaver@example.com", "viewer", other.subject);
+    await access.resolveRole("count-2", leaver);
+    expect(await access.ownedBoards(leaver.subject)).toBe(1);
+    expect(await access.ownedBoards(heir.subject)).toBe(0);
+
+    // With no heir, the person leaves the boards they joined and keeps the boards they own.
+    const result = await access.handOver(leaver.subject, null);
+    expect(result).toEqual({ owned: ["count-1"], left: ["count-2"] });
+    expect(await access.ownedBoards(leaver.subject)).toBe(1);
+    expect((await access.listAccess("count-2")).members.map((m) => m.subject)).toEqual([other.subject]);
+  });
+
 
   it("revokes every active token that one person created, on any canvas", async () => {
     const access = stores.access();

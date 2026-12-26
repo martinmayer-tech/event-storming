@@ -12,9 +12,11 @@ export interface Person {
   emailVerified: boolean;
   firstName: string;
   lastName: string;
-  /** False once someone removed the person. */
+  /** False for an account disabled before removal deleted accounts (0000159). */
   enabled: boolean;
   role: TeamRole;
+  /** How many boards the person owns. The list of people carries it (0000159). */
+  boards?: number;
 }
 
 export interface NewPerson {
@@ -43,9 +45,11 @@ export interface TeamApi {
   list(): Promise<Person[]>;
   create(input: NewPerson): Promise<PersonChange>;
   update(id: string, patch: PersonPatch): Promise<PersonChange>;
-  /** Removes the person. `boards` counts the boards the inheritor took over. */
-  remove(id: string, inheritor: string): Promise<{ person: Person; boards: number }>;
-  restore(id: string): Promise<Person>;
+  /**
+   * Removes the person and deletes their account. `boards` counts the boards the inheritor took
+   * over. A person with no boards needs no inheritor (0000159).
+   */
+  remove(id: string, inheritor: string | null): Promise<{ boards: number }>;
   /** Returns false when Keycloak could not send the email. */
   sendSetupEmail(id: string): Promise<boolean>;
 }
@@ -64,13 +68,21 @@ export class TeamApiError extends Error {
   }
 }
 
-/** True when a person with `actor` may change, remove, or restore a person with `target` (ADR-0169). */
+/**
+ * True when a person with `actor` may change or remove a person with `target`. Each role manages
+ * only the roles below it (ADR-0169, ADR-0174).
+ */
 export function mayManage(actor: TeamRole, target: TeamRole): boolean {
-  if (actor === "owner") return true;
+  if (actor === "owner") return target !== "owner";
   return actor === "admin" && target === "member";
 }
 
-/** True when a person with `actor` may give `role` to someone. Admins give Member only. */
+/** True when `heir` may take over the boards of `target`: a confirmed, enabled Owner or Admin (0000159). */
+export function mayInherit(heir: Person, target: Person): boolean {
+  return heir.id !== target.id && heir.enabled && heir.emailVerified && heir.role !== "member";
+}
+
+/** True when a person with `actor` may give `role` to someone. Owners add Owners, and Admins give Member only. */
 export function mayGrant(actor: TeamRole, role: TeamRole): boolean {
   if (actor === "owner") return true;
   return actor === "admin" && role === "member";
@@ -129,15 +141,12 @@ export function createTeamApi(
       return { person, mailSent };
     },
     async remove(id, inheritor) {
-      const { person, boards } = await call<{ person: Person; boards: number }>(
+      const { boards } = await call<{ boards: number }>(
         "POST",
         `${personPath(id)}/remove`,
-        { inheritor },
+        inheritor === null ? {} : { inheritor },
       );
-      return { person, boards };
-    },
-    async restore(id) {
-      return (await call<{ person: Person }>("POST", `${personPath(id)}/restore`)).person;
+      return { boards };
     },
     async sendSetupEmail(id) {
       return (await call<{ mailSent: boolean }>("POST", `${personPath(id)}/setup-email`)).mailSent;

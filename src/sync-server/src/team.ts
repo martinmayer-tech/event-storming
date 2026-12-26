@@ -76,15 +76,20 @@ export interface TeamDirectory {
   sendSetupEmail: (id: string, actions: SetupAction[]) => Promise<boolean>;
   /** Sends the email that confirms a changed address (0000158, ADR-0173). Returns false when it did not send. */
   sendVerifyEmail: (id: string) => Promise<boolean>;
+  /** Deletes the account, so the person comes back only through a new invitation (0000159). */
+  delete: (id: string) => Promise<void>;
 }
 
-/** True when a person with `actor` may change, remove, or restore a person with `target`. */
+/**
+ * True when a person with `actor` may change or remove a person with `target`. Each role manages
+ * only the roles below it, so no Owner manages another Owner (0000159, ADR-0174).
+ */
 export function mayManage(actor: TeamRole, target: TeamRole): boolean {
-  if (actor === "owner") return true;
+  if (actor === "owner") return target !== "owner";
   return actor === "admin" && target === "member";
 }
 
-/** True when a person with `actor` may give `role` to someone. Admins give Member only. */
+/** True when a person with `actor` may give `role` to someone. Owners add Owners, and Admins give Member only. */
 export function mayGrant(actor: TeamRole, role: TeamRole): boolean {
   if (actor === "owner") return true;
   return actor === "admin" && role === "member";
@@ -156,7 +161,9 @@ function parsePatch(body: unknown): PersonPatch & { role?: TeamRole } {
   };
 }
 
-function parseInheritor(body: unknown): string {
+/** The inheritor's id, or null when the body names none (0000159). */
+function parseInheritor(body: unknown): string | null {
+  if (isObject(body) && Object.keys(body).length === 0) return null;
   if (!isObject(body) || Object.keys(body).length !== 1 || typeof body.inheritor !== "string") {
     throw new ApiError(400, "invalid-body");
   }
@@ -168,9 +175,10 @@ type Route =
   | { kind: "me" }
   | { kind: "people" }
   | { kind: "person"; id: string }
-  | { kind: "action"; id: string; action: "remove" | "restore" | "setup-email" };
+  | { kind: "action"; id: string; action: "remove" | "setup-email" };
 
-const ACTIONS: readonly string[] = ["remove", "restore", "setup-email"];
+// Nobody restores a removed person (0000159). They come back through a new invitation.
+const ACTIONS: readonly string[] = ["remove", "setup-email"];
 
 /** Matches a path under `/api/v1/team`. Returns null for any other path or method. */
 function matchRoute(method: string, path: string): Route | null {
@@ -187,7 +195,7 @@ function matchRoute(method: string, path: string): Route | null {
   const id = rawId.toLowerCase();
   return action === undefined
     ? { kind: "person", id }
-    : { kind: "action", id, action: action as "remove" | "restore" | "setup-email" };
+    : { kind: "action", id, action: action as "remove" | "setup-email" };
 }
 
 export interface TeamHandlerOptions {
@@ -247,30 +255,38 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
     return found;
   }
 
-  async function enabledOwners(team: TeamDirectory): Promise<number> {
-    return (await team.list()).filter((p) => p.enabled && p.role === "owner").length;
+  /** True when the person may take over boards: a confirmed, enabled Owner or Admin (0000159). */
+  function mayInherit(heir: Person | null, target: Person): heir is Person {
+    return !!heir && heir.id !== target.id && heir.enabled && heir.emailVerified && heir.role !== "member";
   }
 
-  /** Disables the person, hands their boards over, and closes every way in (REQ-001 AC-3). */
-  async function remove(team: TeamDirectory, actor: Person, target: Person, inheritorId: string) {
+  /**
+   * Hands the person's boards over, closes every way in, and deletes the account (REQ-001 AC-3,
+   * 0000159). A person who owns no boards needs no inheritor.
+   */
+  async function remove(team: TeamDirectory, actor: Person, target: Person, inheritorId: string | null) {
     if (target.id === actor.id) throw new ApiError(409, "self");
     if (!mayManage(actor.role, target.role)) throw new ApiError(403, "not-allowed");
-    if (!target.enabled) throw new ApiError(409, "already-removed");
-    const inheritor = await team.get(inheritorId);
-    if (!inheritor?.enabled || inheritor.id === target.id) throw new ApiError(400, "invalid-inheritor");
-    if (target.role === "owner" && (await enabledOwners(team)) <= 1) throw new ApiError(409, "last-owner");
+    const inheritor = inheritorId === null ? null : await team.get(inheritorId);
+    if (inheritorId !== null && !mayInherit(inheritor, target)) throw new ApiError(400, "invalid-inheritor");
 
-    await team.setEnabled(target.id, false);
+    // Close every way in first, so the person can't make a board after the count.
     options.blockSubject(target.id, true);
+    await team.setEnabled(target.id, false);
     await team.endSessions(target.id);
-    const handed = await accessStore.handOver(target.id, {
-      subject: inheritor.id,
-      email: inheritor.emailVerified ? inheritor.email : null,
-    });
+    if (!inheritor && (await accessStore.ownedBoards(target.id)) > 0) {
+      await team.setEnabled(target.id, true);
+      options.blockSubject(target.id, false);
+      throw new ApiError(409, "inheritor-needed");
+    }
+    const handed = await accessStore.handOver(
+      target.id,
+      inheritor ? { subject: inheritor.id, email: inheritor.email } : null,
+    );
     const revoked = await agentTokens.revokeCreatedBy(target.id);
     for (const canvasId of handed.owned) {
       closeConnections(canvasId, target.id);
-      closeConnections(canvasId, inheritor.id, "role-changed");
+      if (inheritor) closeConnections(canvasId, inheritor.id, "role-changed");
     }
     for (const canvasId of handed.left) closeConnections(canvasId, target.id);
     for (const token of revoked) closeConnections(token.canvasId, agentSubject(token.tokenId));
@@ -278,11 +294,12 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       event: "person-removed",
       actor: actor.id,
       target: target.id,
-      inheritor: inheritor.id,
+      inheritor: inheritor?.id ?? null,
       boards: handed.owned.length,
       tokens: revoked.length,
     });
-    return { person: personBody(await person(team, target.id)), boards: handed.owned.length };
+    await team.delete(target.id);
+    return { boards: handed.owned.length };
   }
 
   async function handle(
@@ -297,7 +314,10 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
     if (actor.role === "member") throw new ApiError(403, "not-allowed");
 
     if (route.kind === "people" && request.method === "GET") {
-      return { status: 200, body: { people: (await team.list()).map(personBody) } };
+      // Each row says how many boards the person owns, so the page asks for an inheritor only when needed.
+      const people = await team.list();
+      const boards = await Promise.all(people.map((p) => accessStore.ownedBoards(p.id)));
+      return { status: 200, body: { people: people.map((p, i) => ({ ...personBody(p), boards: boards[i] ?? 0 })) } };
     }
 
     if (route.kind === "people") {
@@ -320,12 +340,12 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
 
     if (route.kind === "person") {
       const patch = parsePatch(await readJsonBody(request));
-      if (!mayManage(actor.role, target.role)) throw new ApiError(403, "not-allowed");
+      // Everyone on the team page edits their own name and email, but not their own role (0000159).
+      const self = target.id === actor.id;
+      if (!self && !mayManage(actor.role, target.role)) throw new ApiError(403, "not-allowed");
       const newRole = patch.role !== undefined && patch.role !== target.role ? patch.role : undefined;
+      if (newRole !== undefined && self) throw new ApiError(409, "self");
       if (newRole !== undefined && !mayGrant(actor.role, newRole)) throw new ApiError(403, "not-allowed");
-      if (newRole !== undefined && target.role === "owner" && target.enabled && (await enabledOwners(team)) <= 1) {
-        throw new ApiError(409, "last-owner");
-      }
       const fields: PersonPatch = {
         ...(patch.email !== undefined ? { email: patch.email } : {}),
         ...(patch.firstName !== undefined ? { firstName: patch.firstName } : {}),
@@ -352,14 +372,6 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
     }
 
     if (!mayManage(actor.role, target.role)) throw new ApiError(403, "not-allowed");
-
-    if (route.action === "restore") {
-      if (target.enabled) throw new ApiError(409, "not-removed");
-      await team.setEnabled(target.id, true);
-      options.blockSubject(target.id, false);
-      log({ event: "person-restored", actor: actor.id, target: target.id });
-      return { status: 200, body: { person: personBody(await person(team, target.id)) } };
-    }
 
     if (!target.enabled) throw new ApiError(409, "already-removed");
     const actions: SetupAction[] = target.emailVerified ? ["UPDATE_PASSWORD"] : ["VERIFY_EMAIL", "UPDATE_PASSWORD"];

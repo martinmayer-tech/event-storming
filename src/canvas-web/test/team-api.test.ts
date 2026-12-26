@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createTeamApi, mayGrant, mayManage, personState, TeamApiError, type Person } from "../src/teamApi";
+import { createTeamApi, mayGrant, mayInherit, mayManage, personState, TeamApiError, type Person } from "../src/teamApi";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -40,7 +40,7 @@ describe("0000155 REQ-001 team API client", () => {
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer token-a");
   });
 
-  it("AC-2: adds, edits, removes, restores, and resends with the routes of the spec", async () => {
+  it("AC-2: adds, edits, removes, and resends with the routes of the spec", async () => {
     const fetchMock = vi.fn(async () => jsonResponse(200, { person: CAROL, mailSent: true, boards: 2 }));
     const team = api(fetchMock);
     const input = { username: "dave", email: "dave@example.test", firstName: "Dave", lastName: "New", role: "member" as const };
@@ -53,24 +53,26 @@ describe("0000155 REQ-001 team API client", () => {
     expect(lastCall(fetchMock)[0]).toBe(`http://127.0.0.1:1234/api/v1/team/people/${CAROL.id}`);
     expect(lastCall(fetchMock)[1].method).toBe("PATCH");
 
-    expect(await team.remove(CAROL.id, "alice-id")).toEqual({ person: CAROL, boards: 2 });
+    expect(await team.remove(CAROL.id, "alice-id")).toEqual({ boards: 2 });
     expect(lastCall(fetchMock)[0]).toBe(`http://127.0.0.1:1234/api/v1/team/people/${CAROL.id}/remove`);
     expect(JSON.parse(String(lastCall(fetchMock)[1].body))).toEqual({ inheritor: "alice-id" });
-
-    await team.restore(CAROL.id);
-    expect(lastCall(fetchMock)[0]).toMatch(/\/restore$/);
+    // 0000159 AC-3: a person with no boards goes without an inheritor.
+    await team.remove(CAROL.id, null);
+    expect(JSON.parse(String(lastCall(fetchMock)[1].body))).toEqual({});
     expect(await team.sendSetupEmail(CAROL.id)).toBe(true);
     expect(lastCall(fetchMock)[0]).toMatch(/\/setup-email$/);
     expect(lastCall(fetchMock)[1].method).toBe("POST");
   });
 
   it("AC-2: raises TeamApiError with the code of a refusal", async () => {
-    const team = api(vi.fn(async () => jsonResponse(409, { error: "last-owner" })));
-    await expect(team.restore(CAROL.id)).rejects.toEqual(new TeamApiError(409, "last-owner"));
+    const team = api(vi.fn(async () => jsonResponse(409, { error: "inheritor-needed" })));
+    await expect(team.remove(CAROL.id, null)).rejects.toEqual(new TeamApiError(409, "inheritor-needed"));
   });
 
-  it("AC-3: an Owner manages anyone, and an Admin manages and grants Member only", () => {
-    expect(mayManage("owner", "owner")).toBe(true);
+  it("0000159 AC-1: an Owner manages Admins and Members, and an Admin manages and grants Member only", () => {
+    expect(mayManage("owner", "owner")).toBe(false);
+    expect(mayManage("owner", "admin")).toBe(true);
+    expect(mayGrant("owner", "owner")).toBe(true);
     expect(mayManage("admin", "member")).toBe(true);
     expect(mayManage("admin", "admin")).toBe(false);
     expect(mayManage("admin", "owner")).toBe(false);
@@ -78,6 +80,16 @@ describe("0000155 REQ-001 team API client", () => {
     expect(mayGrant("owner", "admin")).toBe(true);
     expect(mayGrant("admin", "member")).toBe(true);
     expect(mayGrant("admin", "admin")).toBe(false);
+  });
+
+  it("0000159 AC-2: only a confirmed, enabled Owner or Admin other than the person may inherit", () => {
+    const owner = { ...CAROL, id: "owner-id", role: "owner" as const };
+    expect(mayInherit(owner, CAROL)).toBe(true);
+    expect(mayInherit({ ...owner, role: "admin" }, CAROL)).toBe(true);
+    expect(mayInherit({ ...owner, role: "member" }, CAROL)).toBe(false);
+    expect(mayInherit({ ...owner, emailVerified: false }, CAROL)).toBe(false);
+    expect(mayInherit({ ...owner, enabled: false }, CAROL)).toBe(false);
+    expect(mayInherit(CAROL, CAROL)).toBe(false);
   });
 
   it("AC-1: reads the state of a person", () => {

@@ -9,11 +9,10 @@ type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 describe("req-001 team rules", () => {
   const roles: TeamRole[] = ["owner", "admin", "member"];
 
-  it("lets Owners manage and grant every role", () => {
-    for (const role of roles) {
-      expect(mayManage("owner", role)).toBe(true);
-      expect(mayGrant("owner", role)).toBe(true);
-    }
+  it("0000159 AC-1: lets Owners manage Admins and Members, and grant every role", () => {
+    // An Owner never manages another Owner. Support handles that (0000160).
+    expect(roles.map((role) => mayManage("owner", role))).toEqual([false, true, true]);
+    expect(roles.map((role) => mayGrant("owner", role))).toEqual([true, true, true]);
   });
 
   it("lets Admins manage Members only and grant nothing above Member", () => {
@@ -198,25 +197,34 @@ describe("req-001 team API", () => {
     expect((await team.list()).length).toBe(4);
   });
 
-  it("AC-4: the team keeps one enabled Owner", async () => {
+  it("0000159 AC-1: an Owner can't edit or remove another Owner, or change their own role", async () => {
     await start();
-    const demote = await call(owner, "PATCH", `/api/v1/team/people/${owner.id}`, { role: "admin" });
-    expect([demote.status, await errorOf(demote)]).toEqual([409, "last-owner"]);
     const second = team.seed({ username: "otto", role: "owner" });
-    const remove = await call(second, "POST", `/api/v1/team/people/${owner.id}/remove`, { inheritor: second.id });
-    expect(remove.status).toBe(200);
-    const last = await call(second, "PATCH", `/api/v1/team/people/${second.id}`, { role: "member" });
-    expect([last.status, await errorOf(last)]).toEqual([409, "last-owner"]);
+    const edit = await call(owner, "PATCH", `/api/v1/team/people/${second.id}`, { firstName: "X" });
+    expect([edit.status, await errorOf(edit)]).toEqual([403, "not-allowed"]);
+    const remove = await call(owner, "POST", `/api/v1/team/people/${second.id}/remove`, {});
+    expect([remove.status, await errorOf(remove)]).toEqual([403, "not-allowed"]);
+    const demote = await call(owner, "PATCH", `/api/v1/team/people/${owner.id}`, { role: "admin" });
+    expect([demote.status, await errorOf(demote)]).toEqual([409, "self"]);
+    expect((await team.get(second.id))?.firstName).toBe("otto");
+    expect((await team.get(owner.id))?.role).toBe("owner");
   });
 
-  it("lets an Owner hand the role on and then step down", async () => {
+  it("0000159 AC-1: everyone on the team page edits their own name and email", async () => {
     await start();
-    expect((await call(owner, "PATCH", `/api/v1/team/people/${admin.id}`, { role: "owner" })).status).toBe(200);
-    expect((await call(owner, "PATCH", `/api/v1/team/people/${owner.id}`, { role: "member" })).status).toBe(200);
-    expect((await team.get(owner.id))?.role).toBe("member");
+    const response = await call(admin, "PATCH", `/api/v1/team/people/${admin.id}`, { firstName: "Adele" });
+    expect(response.status).toBe(200);
+    expect((await team.get(admin.id))?.firstName).toBe("Adele");
   });
 
-  it("refuses to remove yourself, a removed person, or with a bad inheritor", async () => {
+  it("0000159 AC-1: an Owner adds an Owner, and makes an Admin an Owner", async () => {
+    await start();
+    expect((await call(owner, "POST", "/api/v1/team/people", { ...newPerson, role: "owner" })).status).toBe(201);
+    expect((await call(owner, "PATCH", `/api/v1/team/people/${admin.id}`, { role: "owner" })).status).toBe(200);
+    expect((await team.get(admin.id))?.role).toBe("owner");
+  });
+
+  it("refuses to remove yourself, or with a bad inheritor", async () => {
     await start();
     const self = await call(owner, "POST", `/api/v1/team/people/${owner.id}/remove`, { inheritor: admin.id });
     expect([self.status, await errorOf(self)]).toEqual([409, "self"]);
@@ -228,12 +236,39 @@ describe("req-001 team API", () => {
     expect(await errorOf(unknown)).toBe("invalid-inheritor");
     const notUuid = await call(owner, "POST", `/api/v1/team/people/${member.id}/remove`, { inheritor: "bob" });
     expect(await errorOf(notUuid)).toBe("invalid-inheritor");
-    await team.setEnabled(admin.id, false);
-    const disabledHeir = await call(owner, "POST", `/api/v1/team/people/${member.id}/remove`, { inheritor: admin.id });
-    expect(await errorOf(disabledHeir)).toBe("invalid-inheritor");
-    const twice = await call(owner, "POST", `/api/v1/team/people/${admin.id}/remove`, { inheritor: owner.id });
-    expect([twice.status, await errorOf(twice)]).toEqual([409, "already-removed"]);
     expect((await team.get(member.id))?.enabled).toBe(true);
+  });
+
+  it("0000159 AC-2: only a confirmed, enabled Owner or Admin inherits boards", async () => {
+    await start();
+    const asUser = (p: Person) => ({ subject: p.id, email: p.email ?? undefined, emailVerified: true });
+    await server.accessStore.resolveRole("mia-board", asUser(member));
+    const otherMember = team.seed({ username: "max" });
+    const unconfirmed = team.seed({ username: "una", role: "admin", emailVerified: false });
+    const disabled = team.seed({ username: "dan", role: "admin", enabled: false });
+    for (const heir of [otherMember, unconfirmed, disabled]) {
+      const response = await call(owner, "POST", `/api/v1/team/people/${member.id}/remove`, { inheritor: heir.id });
+      expect([heir.username, response.status, await errorOf(response)]).toEqual([heir.username, 400, "invalid-inheritor"]);
+    }
+    expect((await team.get(member.id))?.enabled).toBe(true);
+    expect((await call(owner, "POST", `/api/v1/team/people/${member.id}/remove`, { inheritor: owner.id })).status).toBe(200);
+  });
+
+  it("0000159 AC-3: a person with no boards needs no inheritor, and one with boards does", async () => {
+    await start();
+    const asUser = (p: Person) => ({ subject: p.id, email: p.email ?? undefined, emailVerified: true });
+    await server.accessStore.resolveRole("adam-board", asUser(admin));
+    const listed = (await (await call(owner, "GET", "/api/v1/team/people")).json()) as { people: (Person & { boards: number })[] };
+    expect(Object.fromEntries(listed.people.map((p) => [p.username, p.boards]))).toEqual({ olive: 0, adam: 1, mia: 0 });
+
+    const needed = await call(owner, "POST", `/api/v1/team/people/${admin.id}/remove`, {});
+    expect([needed.status, await errorOf(needed)]).toEqual([409, "inheritor-needed"]);
+    expect((await team.get(admin.id))?.enabled).toBe(true);
+    expect((await call(admin, "GET", "/api/v1/team/me")).status).toBe(200);
+
+    const none = await call(owner, "POST", `/api/v1/team/people/${member.id}/remove`, {});
+    expect([none.status, await none.json()]).toEqual([200, { boards: 0 }]);
+    expect(await team.get(member.id)).toBeNull();
   });
 
   it("AC-3: removal hands the boards over and closes every way in", async () => {
@@ -257,8 +292,9 @@ describe("req-001 team API", () => {
 
     const response = await call(owner, "POST", `/api/v1/team/people/${member.id}/remove`, { inheritor: admin.id });
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { person: Person; boards: number };
-    expect(body).toMatchObject({ boards: 1, person: { id: member.id, enabled: false } });
+    expect(await response.json()).toEqual({ boards: 1 });
+    // 0000159 AC-4: the account is gone, not disabled.
+    expect(await team.get(member.id)).toBeNull();
 
     const mine = await server.accessStore.listAccess("mia-board");
     expect(mine.members.map((m) => [m.subject, m.role])).toEqual([[admin.id, "owner"]]);
@@ -273,15 +309,20 @@ describe("req-001 team API", () => {
     );
   });
 
-  it("restores a removed person, whose boards stay with the inheritor", async () => {
+  it("0000159 AC-4: nobody restores a removed person, who comes back only through a new invitation", async () => {
     await start();
-    expect((await call(owner, "POST", `/api/v1/team/people/${member.id}/remove`, { inheritor: admin.id })).status).toBe(200);
-    const notRemoved = await call(owner, "POST", `/api/v1/team/people/${admin.id}/restore`);
-    expect([notRemoved.status, await errorOf(notRemoved)]).toEqual([409, "not-removed"]);
-    const response = await call(admin, "POST", `/api/v1/team/people/${member.id}/restore`);
-    expect(response.status).toBe(200);
-    expect(((await response.json()) as { person: Person }).person.enabled).toBe(true);
-    expect((await call(member, "GET", "/api/v1/team/me")).status).toBe(200);
+    expect((await call(owner, "POST", `/api/v1/team/people/${member.id}/remove`, {})).status).toBe(200);
+    const restore = await call(owner, "POST", `/api/v1/team/people/${member.id}/restore`);
+    expect(restore.status).toBe(404);
+    const again = await call(owner, "POST", "/api/v1/team/people", {
+      username: "mia",
+      email: member.email,
+      firstName: "Mia",
+      lastName: "Again",
+    });
+    expect(again.status).toBe(201);
+    const { person } = (await again.json()) as { person: Person };
+    expect(person.id).not.toBe(member.id);
   });
 
   it("sends the set-password email again on request", async () => {

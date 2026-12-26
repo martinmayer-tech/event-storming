@@ -22,7 +22,7 @@ function person(username: string, role: Person["role"], extra: Partial<Person> =
 
 const ALICE = person("alice", "owner");
 const BOB = person("bob", "admin");
-const CAROL = person("carol", "member");
+const CAROL = person("carol", "member", { boards: 3 });
 const DAVE = person("dave", "member", { emailVerified: false });
 const ERIN = person("erin", "member", { enabled: false });
 const PEOPLE = [ALICE, BOB, CAROL, DAVE, ERIN];
@@ -41,13 +41,9 @@ function fakeApi(me: Person, people: Person[] = PEOPLE): TeamApi & { calls: stri
       calls.push(`update ${id} ${JSON.stringify(patch)}`);
       return { person: CAROL, mailSent: false };
     }),
-    remove: vi.fn(async (id: string, inheritor: string) => {
-      calls.push(`remove ${id} ${inheritor}`);
-      return { person: CAROL, boards: 3 };
-    }),
-    restore: vi.fn(async (id: string) => {
-      calls.push(`restore ${id}`);
-      return ERIN;
+    remove: vi.fn(async (id: string, inheritor: string | null) => {
+      calls.push(`remove ${id} ${inheritor ?? "without inheritor"}`);
+      return { boards: inheritor ? 3 : 0 };
     }),
     sendSetupEmail: vi.fn(async (id: string) => {
       calls.push(`setup-email ${id}`);
@@ -123,25 +119,36 @@ describe("0000155 REQ-001 team page", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("AC-2: removal asks for an inheritor among the other enabled people", async () => {
-    const api = fakeApi(ALICE);
+  it("0000159 AC-2: removal offers only confirmed, enabled Owners and Admins as inheritors", async () => {
+    const api = fakeApi(ALICE, [...PEOPLE, person("una", "admin", { emailVerified: false })]);
     render(<TeamPage api={api} />);
     fireEvent.click(within(await rowOf("carol")).getByRole("button", { name: "Remove carol" }));
     const dialog = screen.getByRole("dialog", { name: "Remove carol" });
     expect(within(dialog).getByText(/loses access at once/)).toBeTruthy();
     const options = within(within(dialog).getByLabelText("Inheritor")).getAllByRole("option").map((o) => o.textContent);
-    expect(options).toEqual(["Alice Test (alice)", "Bob Test (bob)", "Dave Test (dave)"]);
+    expect(options).toEqual(["Alice Test (alice)", "Bob Test (bob)"]);
     fireEvent.change(within(dialog).getByLabelText("Inheritor"), { target: { value: "bob-id" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(api.calls).toContain("remove carol-id bob-id"));
     expect(await screen.findByText("Removed carol. Bob Test (bob) now owns their 3 boards.")).toBeTruthy();
   });
 
-  it("AC-2: restores a removed person and resends the invitation", async () => {
+  it("0000159 AC-3: a person with no boards is removed without an inheritor question", async () => {
     const api = fakeApi(ALICE);
     render(<TeamPage api={api} />);
-    fireEvent.click(within(await rowOf("erin")).getByRole("button", { name: "Restore erin" }));
-    await waitFor(() => expect(api.calls).toContain("restore erin-id"));
+    fireEvent.click(within(await rowOf("dave")).getByRole("button", { name: "Remove dave" }));
+    const dialog = screen.getByRole("dialog", { name: "Remove dave" });
+    expect(within(dialog).queryByLabelText("Inheritor")).toBeNull();
+    expect(within(dialog).getByText(/owns no boards/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(api.calls).toContain("remove dave-id without inheritor"));
+    expect(await screen.findByText("Removed dave.")).toBeTruthy();
+  });
+
+  it("0000159 AC-4: a removed person has no Restore, and a waiting person gets the invitation again", async () => {
+    const api = fakeApi(ALICE);
+    render(<TeamPage api={api} />);
+    expect(within(await rowOf("erin")).queryByRole("button")).toBeNull();
     fireEvent.click(within(await rowOf("dave")).getByRole("button", { name: "Resend invitation to dave" }));
     await waitFor(() => expect(api.calls).toContain("setup-email dave-id"));
     expect(within(await rowOf("carol")).queryByRole("button", { name: /Resend/ })).toBeNull();
@@ -150,18 +157,34 @@ describe("0000155 REQ-001 team page", () => {
   it("AC-3: an Admin gets no action on an Owner or an Admin, and grants Member only", async () => {
     render(<TeamPage api={fakeApi(BOB)} />);
     expect(within(await rowOf("alice")).queryByRole("button")).toBeNull();
-    expect(within(await rowOf("bob")).queryByRole("button")).toBeNull();
+    expect(within(await rowOf("bob")).queryByRole("button", { name: "Remove bob" })).toBeNull();
     expect(within(await rowOf("carol")).getByRole("button", { name: "Edit carol" })).toBeTruthy();
     const form = screen.getByRole("form", { name: "Add a person" });
     const roles = within(within(form).getByLabelText("Team role")).getAllByRole("option").map((o) => o.textContent);
     expect(roles).toEqual(["Member"]);
   });
 
-  it("AC-3: an Owner gets no Remove on their own row", async () => {
+  it("AC-3: an Owner gets no Remove on their own row, and no role choice for themselves", async () => {
     render(<TeamPage api={fakeApi(ALICE)} />);
     const own = await rowOf("alice");
-    expect(within(own).getByRole("button", { name: "Edit alice" })).toBeTruthy();
     expect(within(own).queryByRole("button", { name: "Remove alice" })).toBeNull();
+    fireEvent.click(within(own).getByRole("button", { name: "Edit alice" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit alice" });
+    expect(within(dialog).getByLabelText("First name")).toBeTruthy();
+    expect(within(dialog).queryByLabelText("Team role")).toBeNull();
+  });
+
+  it("0000159 AC-1: an Owner gets no action on another Owner", async () => {
+    render(<TeamPage api={fakeApi(ALICE, [...PEOPLE, person("otto", "owner")])} />);
+    expect(within(await rowOf("otto")).queryByRole("button")).toBeNull();
+    expect(within(await rowOf("bob")).getByRole("button", { name: "Remove bob" })).toBeTruthy();
+  });
+
+  it("0000159 AC-1: an Admin edits their own name, but not their role", async () => {
+    render(<TeamPage api={fakeApi(BOB)} />);
+    fireEvent.click(within(await rowOf("bob")).getByRole("button", { name: "Edit bob" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit bob" });
+    expect(within(dialog).queryByLabelText("Team role")).toBeNull();
   });
 
   it("AC-4: a Member reads that only Owners and Admins manage the team", async () => {
@@ -175,15 +198,15 @@ describe("0000155 REQ-001 team page", () => {
   it("shows a refusal in plain words and keeps the dialog open", async () => {
     const api = fakeApi(ALICE);
     api.update = vi.fn(async () => {
-      throw new TeamApiError(409, "last-owner");
+      throw new TeamApiError(403, "not-allowed");
     });
     render(<TeamPage api={api} />);
-    fireEvent.click(within(await rowOf("alice")).getByRole("button", { name: "Edit alice" }));
-    const dialog = screen.getByRole("dialog", { name: "Edit alice" });
-    fireEvent.change(within(dialog).getByLabelText("Team role"), { target: { value: "member" } });
+    fireEvent.click(within(await rowOf("carol")).getByRole("button", { name: "Edit carol" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit carol" });
+    fireEvent.change(within(dialog).getByLabelText("Team role"), { target: { value: "admin" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect((await within(dialog).findByRole("alert")).textContent).toBe("The team needs at least one enabled Owner.");
-    expect(screen.getByRole("dialog", { name: "Edit alice" })).toBeTruthy();
+    expect((await within(dialog).findByRole("alert")).textContent).toBe("Your team role doesn't allow that change.");
+    expect(screen.getByRole("dialog", { name: "Edit carol" })).toBeTruthy();
   });
 
   it("Escape closes a dialog and sends nothing", async () => {
