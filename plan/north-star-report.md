@@ -4,7 +4,7 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-25T10:42:06Z
+**Achieved:** 2026-12-26T15:30:21Z
 **North star:** `plan/north-star.md`
 
 ## Summary
@@ -164,6 +164,8 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 147 | 0000154-editor-invites | Editors invite people | [#167](https://github.com/martinmayer-tech/event-storming/pull/167) | 0.24.105 |
 | 148 | 0000155-admin-centre | The admin centre page | [#168](https://github.com/martinmayer-tech/event-storming/pull/168) | 0.25.0 |
 | 149 | 0000156-team-mail | Team mail and server set-up | [#169](https://github.com/martinmayer-tech/event-storming/pull/169) | 0.25.0 |
+| 150 | 0000157-team-page-wording | Team page wording | [#172](https://github.com/martinmayer-tech/event-storming/pull/172) | 0.25.1 |
+| 151 | 0000158-invitation-email | Invitation email | [#173](https://github.com/martinmayer-tech/event-storming/pull/173) | 0.25.1 |
 
 ## Decisions
 
@@ -341,6 +343,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0170](../docs/adr/0170-editors-invite-new-people.md) | Editors invite new people | human, recorded by agent |
 | [ADR-0171](../docs/adr/0171-team-page.md) | The team page | agent |
 | [ADR-0172](../docs/adr/0172-team-mail-and-server-setup.md) | Team mail and server set-up | agent |
+| [ADR-0173](../docs/adr/0173-invitation-email.md) | Invitation email | agent, on the human's request |
 
 ## Stops
 
