@@ -1132,6 +1132,91 @@ paths:
           $ref: "#/components/responses/DirectoryError"
         "503":
           $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/people/{personId}/support-request:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      operationId: requestTeamSupport
+      summary: Ask support to remove another Owner or change their role
+      description: |
+        Owners only (0000160). No Owner removes another Owner or changes their role. They ask support instead and give
+        their reasons. The person must be another enabled Owner (`not-an-owner`), and nobody asks about themselves
+        (`self`). One request per person waits at a time (`request-pending`). A removal of an Owner who owns boards
+        needs an inheritor (`inheritor-needed`), a confirmed and enabled Owner or Admin (`invalid-inheritor`).
+        The server stores the request and emails the support address, `SUPPORT_EMAIL`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewSupportRequest"
+      responses:
+        "201":
+          description: The stored request, and whether the email to support left.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request, mailSent]
+                properties:
+                  request:
+                    $ref: "#/components/schemas/SupportRequest"
+                  mailSent:
+                    type: boolean
+                    description: False when the server has no mail settings or the mail server refused it.
+        "400":
+          $ref: "#/components/responses/TeamBadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "404":
+          $ref: "#/components/responses/PersonNotFound"
+        "409":
+          $ref: "#/components/responses/TeamConflict"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/support-requests/{requestId}:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: withdrawTeamSupportRequest
+      summary: Withdraw a request to support
+      description: |
+        Only the Owner who asked withdraws it (`not-allowed`), and only while it waits (`request-decided`). An unknown
+        id answers 404 `request-not-found`, and a malformed one 400 `invalid-request-id`.
+      responses:
+        "204":
+          description: The request is gone.
+        "400":
+          $ref: "#/components/responses/TeamBadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "404":
+          description: No such request (`request-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/TeamConflict"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
 components:
   securitySchemes:
     bearerAuth:
@@ -1208,6 +1293,75 @@ components:
           type: integer
           minimum: 0
           description: How many boards the person owns. Only the list of people carries it.
+        pendingRequest:
+          description: The request to support about the person that waits, or null. The list of people carries it (0000160).
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [id, kind]
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                kind:
+                  $ref: "#/components/schemas/SupportRequestKind"
+    SupportRequestKind:
+      type: string
+      enum: [remove-owner, change-owner-role]
+    NewSupportRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, reasons]
+      properties:
+        kind:
+          $ref: "#/components/schemas/SupportRequestKind"
+        reasons:
+          type: string
+          minLength: 10
+          maxLength: 2000
+          description: 10 to 2000 code points after trimming (`invalid-reasons`).
+        role:
+          type: string
+          enum: [admin, member]
+          description: Required for `change-owner-role`, and refused for `remove-owner`.
+        inheritor:
+          type: string
+          format: uuid
+          description: For `remove-owner` only. Required when the Owner owns boards.
+    SupportRequest:
+      type: object
+      required: [id, kind, requester, target, role, inheritor, reasons, status, createdAt, decidedAt, note]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/SupportRequestKind"
+        requester:
+          type: string
+          description: The id of the Owner who asked.
+        target:
+          type: string
+          description: The id of the Owner the request is about.
+        role:
+          type: [string, "null"]
+          enum: [admin, member, null]
+        inheritor:
+          type: [string, "null"]
+        reasons:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, declined]
+        createdAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: [string, "null"]
+          format: date-time
+        note:
+          type: [string, "null"]
+          description: The note support gave with its decision.
     NewPerson:
       type: object
       additionalProperties: false
@@ -1906,8 +2060,9 @@ components:
     TeamBadRequest:
       description: |
         A body that is not JSON or has an unknown field (`invalid-body`), or a field outside its limits:
-        `invalid-username`, `invalid-email`, `invalid-name`, `invalid-role`, or `invalid-inheritor`.
-        A malformed person id (`invalid-person-id`).
+        `invalid-username`, `invalid-email`, `invalid-name`, `invalid-role`, `invalid-inheritor`, or `invalid-reasons`.
+        A malformed person id (`invalid-person-id`) or request id (`invalid-request-id`). A support request about
+        someone who is not an Owner (`not-an-owner`).
       content:
         application/json:
           schema:
@@ -1930,7 +2085,8 @@ components:
       description: |
         The user name or email is in use (`person-exists`), the caller tried to remove themselves or change their
         own role (`self`), the person owns boards and the call named no inheritor (`inheritor-needed`), or the person
-        is removed already (`already-removed`).
+        is removed already (`already-removed`). A request to support about the person waits already
+        (`request-pending`), or support decided it (`request-decided`).
       content:
         application/json:
           schema:

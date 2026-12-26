@@ -19,6 +19,11 @@ import { createTeamHandler, type TeamDirectory } from "./team";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createAwarenessFilter } from "./awarenessFilter";
 import { createCanvasApiHandler } from "./canvasApi";
+import {
+  createMemorySupportRequestStore,
+  createPostgresSupportRequestStore,
+  type SupportRequestStore,
+} from "./supportRequests";
 import { createMessagePace, PACE_SYNC_REQUEST_MESSAGES } from "./messagePace";
 import { createCallLimiter, createRateLimiter } from "./rateLimit";
 import {
@@ -87,7 +92,18 @@ export {
   type HistoryStore,
 } from "./history";
 export {
+  createMemorySupportRequestStore,
+  createPostgresSupportRequestStore,
+  type SupportRequest,
+  type SupportRequestKind,
+  type SupportRequestStatus,
+  type SupportRequestStore,
+} from "./supportRequests";
+export {
+  carryOutRemoval,
+  DEFAULT_SUPPORT_EMAIL,
   mayGrant,
+  mayInherit,
   mayManage,
   PersonExistsError,
   TEAM_REALM_ROLES,
@@ -138,6 +154,10 @@ export interface SyncServerOptions {
   teamDirectory?: TeamDirectory;
   /** Sends the server's own email, such as support requests (ADR-0175). Without it no such mail goes out. */
   mailer?: Mailer;
+  /** Where support requests about Owners go (0000160). Defaults to `event-storming@martinmayer.tech`. */
+  supportEmail?: string;
+  /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
+  supportRequestStore?: SupportRequestStore;
 }
 
 /**
@@ -285,6 +305,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   const historyStore =
     options.historyStore ??
     (storage ? createPostgresHistoryStore({ pool: storage.pool, log }) : createMemoryHistoryStore());
+  const supportRequests =
+    options.supportRequestStore ??
+    (storage ? createPostgresSupportRequestStore({ pool: storage.pool, log }) : createMemorySupportRequestStore());
   // A removed person's access token stays valid for minutes, so the server refuses it meanwhile (ADR-0169).
   const blockedUntil = new Map<string, number>();
   const clock = options.now ?? Date.now;
@@ -457,6 +480,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       isAllowedOrigin,
       closeConnections,
       blockSubject,
+      supportRequests,
+      ...(options.mailer ? { mailer: options.mailer } : {}),
+      ...(options.supportEmail ? { supportEmail: options.supportEmail } : {}),
       log,
     }),
     // The sharing API under /api (REQ-004, ADR-0015).

@@ -44,6 +44,13 @@ version: "0.18.28"
 | `TEAM_CLIENT_ID` | `src/teamConfig.ts` | That client's id. Default `sync-server-team`. |
 | `TEAM_APP_CLIENT_ID` | `src/teamConfig.ts` | The client whose sign-in page the set-password email ends on. Default `canvas-web`. |
 | `KEYCLOAK_URL` | `src/teamConfig.ts` | The Keycloak address that the server reaches, such as `http://keycloak:8080`. Default: the start of `OIDC_ISSUER`. |
+| `SMTP_HOST` | `src/mailer.ts` | Optional. The mail server for the server's own mail (ADR-0175). Without it no such mail goes out. |
+| `SMTP_PORT` | `src/mailer.ts` | The mail server port. Default 587. |
+| `SMTP_FROM` | `src/mailer.ts` | The address the mail comes from. Required with `SMTP_HOST`. |
+| `SMTP_USER` | `src/mailer.ts` | The mail account. Empty for a relay that knows the server by its address. |
+| `SMTP_PASSWORD` | `src/mailer.ts` | The password of the mail account. The server never logs it. |
+| `SMTP_STARTTLS` | `src/mailer.ts` | `false` turns off STARTTLS. Default `true`. |
+| `SUPPORT_EMAIL` | `src/main.ts` | Where requests about Owners go (0000160). Default `event-storming@martinmayer.tech`. |
 
 `src/main.ts` checks its settings in this order and exits 1 on the first failure (ADR-0115). Each failure writes one JSON line to stderr.
 
@@ -55,6 +62,8 @@ version: "0.18.28"
 | `PORT` not an integer from 0 to 65535 | `{"event":"port-config-invalid","reason":"PORT must be an integer from 0 to 65535"}` (ADR-0121) |
 | A bad `TURN_URLS` entry, a short `TURN_SECRET`, or a secret without URLs | `{"event":"turn-config-invalid","reason":...}`. The reason never holds the secret. |
 | `TEAM_CLIENT_SECRET` set, with an issuer that has no `/realms/{realm}` or a bad `KEYCLOAK_URL` | `{"event":"team-config-invalid","reason":...}`. The reason never holds the secret. |
+| A bad `SMTP_HOST`, `SMTP_PORT`, or `SMTP_FROM` | `{"event":"mail-config-invalid","reason":...}`. The reason never holds the password. |
+| `SUPPORT_EMAIL` set to something that is not an email address | `{"event":"support-config-invalid","reason":"SUPPORT_EMAIL is not an email address"}` |
 
 It writes `storage-unavailable` with the error `code` when the database refuses. It never prints the connection string. When the port cannot open, as with `EADDRINUSE`, it writes `{"event":"listen-failed","code":...}` (ADR-0121).
 

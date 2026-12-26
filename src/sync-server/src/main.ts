@@ -65,6 +65,12 @@ try {
   throw error;
 }
 
+// Requests to remove an Owner or change their role go here (0000160).
+const supportEmail = process.env.SUPPORT_EMAIL?.trim() || undefined;
+if (supportEmail && !/^[^\s@<>"]+@[^\s@<>"]+$/.test(supportEmail)) {
+  fail({ event: "support-config-invalid", reason: "SUPPORT_EMAIL is not an email address" });
+}
+
 const server = await createSyncServer({
   port,
   host: "0.0.0.0",
@@ -74,6 +80,7 @@ const server = await createSyncServer({
   ...(turn ? { turn } : {}),
   ...(teamDirectory ? { teamDirectory } : {}),
   ...(mailer ? { mailer } : {}),
+  ...(supportEmail ? { supportEmail } : {}),
 }).catch((error: unknown) => {
   // Report the code only: the error message can hold the connection string.
   const { code, syscall } = (error ?? {}) as { code?: unknown; syscall?: unknown };

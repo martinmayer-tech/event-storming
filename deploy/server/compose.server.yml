@@ -20,6 +20,8 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-}
+      # Requests to remove an Owner or change their role go here (0000160).
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
     depends_on:
       identity:
         condition: service_healthy
