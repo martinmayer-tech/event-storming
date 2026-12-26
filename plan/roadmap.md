@@ -165,7 +165,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 151 | 0000155-admin-centre | The admin centre page | Owners and Admins add, update, remove, and restore people from a page in the app. | shipped | [#168](https://github.com/martinmayer-tech/event-storming/pull/168) |
 | 152 | 0000156-team-mail | Team mail and server set-up | Keycloak sends the set-password email through Mailpit locally and through SMTP on the server. One script turns on the team features on an existing server. | shipped | [#169](https://github.com/martinmayer-tech/event-storming/pull/169) |
 | 153 | 0000157-team-page-wording | Team page wording | The team page calls the set-up email an invitation, and no text on it names Keycloak. | shipped | [#172](https://github.com/martinmayer-tech/event-storming/pull/172) |
-| 154 | 0000158-invitation-email | Invitation email | A new person gets an invitation to join EventStorming, and a changed address gets a request to confirm it. Neither email reads like an account warning. | active | - |
+| 154 | 0000158-invitation-email | Invitation email | A new person gets an invitation to join EventStorming, and a changed address gets a request to confirm it. Neither email reads like an account warning. | shipped | [#173](https://github.com/martinmayer-tech/event-storming/pull/173) |
 
 ## Change log
 
@@ -567,3 +567,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-26T14:49:10Z: 0000157-team-page-wording set to active (first planned row).
 - 2026-12-26T15:14:14Z: 0000157-team-page-wording set to shipped (PR 172 squashed into main).
 - 2026-12-26T15:14:24Z: 0000158-invitation-email set to active (first planned row).
+- 2026-12-26T15:36:41Z: 0000158-invitation-email set to shipped (PR 173 squashed into main).
