@@ -22,7 +22,6 @@ const STATE_LABELS = { active: "Active", waiting: "Waiting for set-up", removed:
 /** Plain text for the refusals of the team API (ADR-0169). Other refusals keep the generic text. */
 const TEAM_ERRORS: Record<string, string> = {
   "person-exists": "That user name or email is in use.",
-  "last-owner": "The team needs at least one enabled Owner.",
   self: "You can't remove yourself.",
   "not-allowed": "Your team role doesn't allow that change.",
   "not-in-team": "Only Owners and Admins manage the team.",

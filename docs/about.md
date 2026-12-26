@@ -1,6 +1,6 @@
 ---
-version: "0.25.1"
-feature: "0000158-invitation-email"
+version: "0.26.0"
+feature: "0000159-team-rules"
 updated: "26 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "26 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.25.1` |
-| Last feature | `0000158-invitation-email` |
+| Version | `0.26.0` |
+| Last feature | `0000159-team-rules` |
 | Updated | `26 DEC 2026` |
