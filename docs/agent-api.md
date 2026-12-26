@@ -303,11 +303,10 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `GET /api/v1/team/people` | Lists the people of the team |
 | `POST /api/v1/team/people` | Adds a person |
 | `PATCH /api/v1/team/people/{personId}` | Changes a person's name, email, or team role |
-| `POST /api/v1/team/people/{personId}/remove` | Removes a person and hands their boards to an inheritor |
-| `POST /api/v1/team/people/{personId}/restore` | Restores a removed person |
+| `POST /api/v1/team/people/{personId}/remove` | Removes a person, deletes their account, and hands any boards to an inheritor (ADR-0174) |
 | `POST /api/v1/team/people/{personId}/setup-email` | Sends the set-password email again |
-| `POST /api/v1/team/people/{personId}/support-request` | Asks support to remove another Owner or change their role (0000160) |
-| `DELETE /api/v1/team/support-requests/{requestId}` | Withdraws a request to support |
+| `POST /api/v1/team/people/{personId}/support-request` | Asks support to remove another Owner or change their role (ADR-0175) |
+| `DELETE /api/v1/team/support-requests/{requestId}` | Withdraws a request to support (ADR-0175) |
 | `PUT /api/v1/canvases/{canvasId}/tutorial-progress` | Stores the caller's own tutorial progress, at most 20 times in 10 s. Each `start.stickies` item must be an object (ADR-0108). The step id and event name limits count code points (ADR-0109). |
 
 An agent token on the ICE servers route gets 403 `forbidden`, because agents do not join voice (ADR-0036). The tutorial progress routes answer an agent the same way (ADR-0045). The team routes answer an agent token with 403 `human-only`.

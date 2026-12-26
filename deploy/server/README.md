@@ -176,6 +176,16 @@ A monitor outside the server turns that silence into an alert.
 
 If an alert comes, read `deploy/server/compose.sh logs offsite`. It names what failed. The server checks itself from the inside, so it cannot notice a wrong DNS record or a closed port.
 
+## Answer a support request
+
+An Owner can't remove another Owner or change their role. They ask support instead, and give their reasons. The sync server emails each request to `SUPPORT_EMAIL`, which defaults to `event-storming@martinmayer.tech`. The email holds the request id.
+
+1. To see what waits, run `deploy/server/support.sh list`.
+2. To carry out a request, run `deploy/server/support.sh approve <id> "note"`.
+3. To refuse it, run `deploy/server/support.sh decline <id> "note"`.
+
+Both decisions email the Owner who asked, with your note. Approval checks the request again first. If the team changed meanwhile, nothing changes and the script names the reason.
+
 ## Update the app
 
 1. Save a backup.

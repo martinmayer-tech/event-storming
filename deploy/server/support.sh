@@ -5,6 +5,7 @@
 #   deploy/server/support.sh decline <request id> ["note to the person who asked"]
 # Approval carries out the change at once. Both decisions email the person who asked.
 set -eu
-cd "$(dirname "$0")/../.."
+here="$(cd "$(dirname "$0")" && pwd)"
+cd "$here/../.."
 [ $# -ge 1 ] || { echo "Usage: deploy/server/support.sh list | approve <id> [note] | decline <id> [note]" >&2; exit 2; }
-exec "$(dirname "$0")/compose.sh" exec -T sync-server node --import tsx src/supportCli.ts "$@"
+exec "$here/compose.sh" exec -T sync-server node --import tsx src/supportCli.ts "$@"
