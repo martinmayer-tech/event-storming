@@ -78,6 +78,9 @@ export function createMemoryTeamDirectory(): MemoryTeamDirectory {
       directory.mail.push({ id, actions });
       return true;
     },
+    async delete(id) {
+      people.delete(id);
+    },
     async sendVerifyEmail(id) {
       if (!directory.mailWorks) return false;
       directory.verifyMail.push(id);

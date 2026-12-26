@@ -109,8 +109,12 @@ export interface AccessStore {
   /**
    * Gives every board that `from` owns to the heir, and takes `from` off every other board.
    * The heir's own role on a handed board turns into owner. The owner cap does not apply.
+   * With no heir, `from` leaves the boards they joined and keeps the boards they own, which
+   * `owned` lists (0000159). The caller checks `ownedBoards` first.
    */
-  handOver: (from: string, heir: Heir) => Promise<HandOverResult>;
+  handOver: (from: string, heir: Heir | null) => Promise<HandOverResult>;
+  /** How many boards the person owns (0000159). */
+  ownedBoards: (subject: string) => Promise<number>;
 }
 
 export interface AccessStoreOptions {
@@ -223,8 +227,12 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
       for (const [canvasId, canvas] of canvases) {
         const member = canvas.members.get(from);
         if (!member) continue;
+        if (member.role === "owner" && !heir) {
+          result.owned.push(canvasId);
+          continue;
+        }
         canvas.members.delete(from);
-        if (member.role !== "owner") {
+        if (member.role !== "owner" || !heir) {
           result.left.push(canvasId);
           continue;
         }
@@ -236,8 +244,11 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
         });
         result.owned.push(canvasId);
       }
-      log({ event: "boards-handed-over", from, to: heir.subject, boards: result.owned.length });
+      log({ event: "boards-handed-over", from, to: heir?.subject ?? null, boards: result.owned.length });
       return result;
+    },
+    async ownedBoards(subject) {
+      return [...canvases.values()].filter((canvas) => canvas.members.get(subject)?.role === "owner").length;
     },
   };
 }
@@ -486,6 +497,11 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
         );
         const owned = rows.rows.filter((row) => row.role === "owner").map((row) => row.canvas_id);
         const left = rows.rows.filter((row) => row.role !== "owner").map((row) => row.canvas_id);
+        if (!heir) {
+          // With no heir, the person keeps the boards they own and leaves the rest (0000159).
+          await client.query("delete from canvas_members where subject = $1 and role <> 'owner'", [from]);
+          return { owned, left };
+        }
         if (owned.length > 0) {
           // The heir's old row would clash with the owner row that moves to them.
           await client.query(
@@ -505,8 +521,16 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
         await client.query("delete from canvas_members where subject = $1", [from]);
         return { owned, left };
       });
-      log({ event: "boards-handed-over", from, to: heir.subject, boards: result.owned.length });
+      log({ event: "boards-handed-over", from, to: heir?.subject ?? null, boards: result.owned.length });
       return result;
+    },
+    async ownedBoards(subject) {
+      const result = await query<{ count: string }>(
+        "team",
+        "select count(*) from canvas_members where subject = $1 and role = 'owner'",
+        [subject],
+      );
+      return Number(result.rows[0]?.count ?? 0);
     },
   };
 }

@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -56,6 +56,8 @@ Thirteenth goal, set by the human on 2026-12-20: run the app in earnest for a fe
 Fourteenth goal, set by the human on 2026-12-25: add an admin centre, so that Owners control the team. Keycloak holds the people and their team roles.
 
 Fifteenth goal, set by the human on 2026-12-26: the team page treats a new person's email as an invitation. Keycloak is an underlying technology that people never see named. The emails Keycloak sends read as invitations, so spam filters trust them.
+
+Sixteenth goal, set by the human on 2026-12-26: tighten the team rules. A person manages only lower roles, and an Owner manages no other Owner without support. Only a confirmed Owner or Admin inherits boards, and nobody asks about boards a person doesn't have. A removed account can't come back except through a new invitation. An Owner's removal or role change goes to support with reasons, and an Owner's email change can be blocked from the old address.
 - A team has Owners, Admins, and Members. Owners add, update, and remove anyone, including Admins and other Owners. Admins add, update, and remove Members only.
 - The team keeps at least one Owner, and can have several.
 - Anyone can create boards, and gives other people edit or view access. People with edit access can also invite others as editor or viewer.

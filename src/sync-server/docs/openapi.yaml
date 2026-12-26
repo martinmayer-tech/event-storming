@@ -1053,71 +1053,39 @@ paths:
       - $ref: "#/components/parameters/PersonId"
     post:
       operationId: removeTeamPerson
-      summary: Remove a person and hand their boards to an inheritor
+      summary: Remove a person, delete their account, and hand their boards to an inheritor
       description: |
-        Disables the account, ends its sessions, and refuses its tokens until they expire. The inheritor, any other
-        enabled person, becomes owner of every board the person owned. The person leaves every other board, and the
-        agent tokens they created stop working. Nobody removes themselves (`self`).
+        Ends the person's sessions, refuses their tokens until they expire, and deletes the account (ADR-0174).
+        Nobody can restore it. To bring the person back, add them again. The inheritor becomes owner of every board
+        the person owned. Only a confirmed, enabled Owner or Admin other than the person can inherit
+        (`invalid-inheritor`). A person who owns no boards needs no inheritor. Without one, a person who owns boards
+        answers 409 `inheritor-needed`. The person leaves every other board, and the agent tokens they created stop
+        working. An Owner removes Admins and Members, and an Admin removes Members. Nobody removes themselves (`self`).
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               type: object
               additionalProperties: false
-              required: [inheritor]
               properties:
                 inheritor:
                   type: string
                   format: uuid
       responses:
         "200":
-          description: The removed person, and how many boards the inheritor took over.
+          description: How many boards the inheritor took over.
           content:
             application/json:
               schema:
                 type: object
-                required: [person, boards]
+                required: [boards]
                 properties:
-                  person:
-                    $ref: "#/components/schemas/Person"
                   boards:
                     type: integer
                     minimum: 0
         "400":
           $ref: "#/components/responses/TeamBadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/TeamForbidden"
-        "404":
-          $ref: "#/components/responses/PersonNotFound"
-        "409":
-          $ref: "#/components/responses/TeamConflict"
-        "429":
-          $ref: "#/components/responses/CallLimited"
-        "502":
-          $ref: "#/components/responses/DirectoryError"
-        "503":
-          $ref: "#/components/responses/TeamUnavailable"
-  /api/v1/team/people/{personId}/restore:
-    parameters:
-      - $ref: "#/components/parameters/PersonId"
-    post:
-      operationId: restoreTeamPerson
-      summary: Let a removed person sign in again
-      description: Enables the account. The boards stay with the inheritor. A person who is not removed answers 409 `not-removed`.
-      responses:
-        "200":
-          description: The restored person.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [person]
-                properties:
-                  person:
-                    $ref: "#/components/schemas/Person"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1233,9 +1201,13 @@ components:
           type: string
         enabled:
           type: boolean
-          description: False once someone removed the person.
+          description: False for an account disabled before removal deleted accounts (ADR-0174).
         role:
           $ref: "#/components/schemas/TeamRole"
+        boards:
+          type: integer
+          minimum: 0
+          description: How many boards the person owns. Only the list of people carries it.
     NewPerson:
       type: object
       additionalProperties: false
@@ -1956,9 +1928,9 @@ components:
             $ref: "#/components/schemas/Error"
     TeamConflict:
       description: |
-        The user name or email is in use (`person-exists`), the change would leave no enabled Owner (`last-owner`),
-        the caller tried to remove themselves (`self`), or the person is removed already (`already-removed`) or not
-        removed (`not-removed`).
+        The user name or email is in use (`person-exists`), the caller tried to remove themselves or change their
+        own role (`self`), the person owns boards and the call named no inheritor (`inheritor-needed`), or the person
+        is removed already (`already-removed`).
       content:
         application/json:
           schema:

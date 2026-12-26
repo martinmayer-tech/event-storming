@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import {
   mayGrant,
+  mayInherit,
   mayManage,
   personState,
   TeamApiError,
@@ -21,16 +22,15 @@ const STATE_LABELS = { active: "Active", waiting: "Waiting for set-up", removed:
 /** Plain text for the refusals of the team API (ADR-0169). Other refusals keep the generic text. */
 const TEAM_ERRORS: Record<string, string> = {
   "person-exists": "That user name or email is in use.",
-  "last-owner": "The team needs at least one enabled Owner.",
   self: "You can't remove yourself.",
   "not-allowed": "Your team role doesn't allow that change.",
   "not-in-team": "Only Owners and Admins manage the team.",
   "invalid-username": "Use lower-case letters, digits, dots, hyphens, or underscores for the user name.",
   "invalid-email": "Enter a valid email.",
   "invalid-name": "Enter a name of 1 to 64 characters.",
-  "invalid-inheritor": "Choose an enabled person other than the one you remove.",
+  "invalid-inheritor": "Choose a confirmed Owner or Admin other than the person you remove.",
+  "inheritor-needed": "That person owns boards, so choose who takes them over.",
   "already-removed": "That person is removed already.",
-  "not-removed": "That person isn't removed.",
   "team-unavailable": "The team features are off on this server.",
   "directory-error": "The account service gave an answer the server can't use. Try again.",
 };
@@ -108,8 +108,8 @@ function EditDialog(props: {
     props.onSave(patch).catch((caught: unknown) => setError(errorText(caught)));
   }
 
-  // An Owner may give any role. Anyone else keeps the target's role, which the API allows unchanged.
-  const roleChoice = mayGrant(actor.role, "owner");
+  // An Owner may give any role to someone else. Nobody changes their own role (0000159).
+  const roleChoice = mayGrant(actor.role, "owner") && target.id !== actor.id;
   return (
     <Dialog title={`Edit ${target.username}`} onClose={props.onClose}>
       <form className="team-form" onSubmit={handleSubmit}>
@@ -138,36 +138,53 @@ function EditDialog(props: {
 function RemoveDialog(props: {
   target: Person;
   heirs: Person[];
-  onRemove: (inheritor: Person) => Promise<void>;
+  onRemove: (inheritor: Person | null) => Promise<void>;
   onClose: () => void;
 }) {
   const [heirId, setHeirId] = useState(props.heirs[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
+  const { target } = props;
+  const boards = target.boards ?? 0;
+  // Only a person who owns boards needs an inheritor (0000159).
+  const needsHeir = boards > 0;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const heir = props.heirs.find((candidate) => candidate.id === heirId);
-    if (!heir) return;
-    props.onRemove(heir).catch((caught: unknown) => setError(errorText(caught)));
+    const heir = props.heirs.find((candidate) => candidate.id === heirId) ?? null;
+    if (needsHeir && !heir) return;
+    props.onRemove(needsHeir ? heir : null).catch((caught: unknown) => setError(errorText(caught)));
   }
 
   return (
-    <Dialog title={`Remove ${props.target.username}`} onClose={props.onClose}>
+    <Dialog title={`Remove ${target.username}`} onClose={props.onClose}>
       <form className="team-form" onSubmit={handleSubmit}>
         <p>
-          {props.target.username} loses access at once. Their boards go to the person you choose. Restore turns the
-          account back on, but the boards stay with that person.
+          {target.username} loses access at once, and their account is deleted. To bring them back, invite them again.
         </p>
-        <label htmlFor="team-remove-heir">Inheritor</label>
-        <select id="team-remove-heir" value={heirId} onChange={(event) => setHeirId(event.target.value)}>
-          {props.heirs.map((heir) => (
-            <option key={heir.id} value={heir.id}>
-              {fullName(heir)}
-            </option>
-          ))}
-        </select>
+        {!needsHeir && <p>{target.username} owns no boards.</p>}
+        {needsHeir && props.heirs.length > 0 && (
+          <>
+            <p>
+              Choose who takes over their {boards} {boards === 1 ? "board" : "boards"}. Only a confirmed Owner or Admin can.
+            </p>
+            <label htmlFor="team-remove-heir">Inheritor</label>
+            <select id="team-remove-heir" value={heirId} onChange={(event) => setHeirId(event.target.value)}>
+              {props.heirs.map((heir) => (
+                <option key={heir.id} value={heir.id}>
+                  {fullName(heir)}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        {needsHeir && props.heirs.length === 0 && (
+          <p role="alert">
+            Only a confirmed Owner or Admin can take over their boards, and the team has none to choose. Add or confirm one
+            first.
+          </p>
+        )}
         {error && <p role="alert">{error}</p>}
-        <button type="submit">Remove</button>{" "}
+        {(!needsHeir || props.heirs.length > 0) && <button type="submit">Remove</button>}{" "}
         <button type="button" onClick={props.onClose}>
           Cancel
         </button>
@@ -290,7 +307,7 @@ export function TeamPage({ api }: TeamPageProps) {
     );
   }
 
-  const heirsFor = (target: Person) => (people ?? []).filter((p) => p.enabled && p.id !== target.id);
+  const heirsFor = (target: Person) => (people ?? []).filter((p) => mayInherit(p, target));
 
   return (
     <main className="team-page">
@@ -319,6 +336,7 @@ export function TeamPage({ api }: TeamPageProps) {
             <tbody>
               {people.map((p) => {
                 const manage = mayManage(me.role, p.role);
+                const self = p.id === me.id;
                 const state = personState(p);
                 return (
                   <tr key={p.id}>
@@ -330,30 +348,17 @@ export function TeamPage({ api }: TeamPageProps) {
                     <td>{ROLE_LABELS[p.role]}</td>
                     <td>{STATE_LABELS[state]}</td>
                     <td>
-                      {manage && p.enabled && (
+                      {(manage || self) && p.enabled && (
                         <button type="button" aria-label={`Edit ${p.username}`} onClick={() => setOpen({ kind: "edit", person: p })}>
                           Edit
                         </button>
                       )}{" "}
-                      {manage && p.enabled && p.id !== me.id && (
+                      {manage && p.enabled && !self && (
                         <button type="button" aria-label={`Remove ${p.username}`} onClick={() => setOpen({ kind: "remove", person: p })}>
                           Remove
                         </button>
                       )}
-                      {manage && !p.enabled && (
-                        <button
-                          type="button"
-                          aria-label={`Restore ${p.username}`}
-                          onClick={() =>
-                            void changeFromPage(async () => {
-                              await api.restore(p.id);
-                              return `Restored ${p.username}.`;
-                            }).catch(() => undefined)
-                          }
-                        >
-                          Restore
-                        </button>
-                      )}{" "}
+{" "}
                       {manage && state === "waiting" && (
                         <button
                           type="button"
@@ -410,7 +415,8 @@ export function TeamPage({ api }: TeamPageProps) {
           onClose={() => setOpen(null)}
           onRemove={(heir) =>
             change(async () => {
-              const { boards } = await api.remove(open.person.id, heir.id);
+              const { boards } = await api.remove(open.person.id, heir?.id ?? null);
+              if (!heir || boards === 0) return `Removed ${open.person.username}.`;
               return `Removed ${open.person.username}. ${fullName(heir)} now owns their ${boards} ${boards === 1 ? "board" : "boards"}.`;
             })
           }

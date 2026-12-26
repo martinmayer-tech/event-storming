@@ -95,7 +95,8 @@ describeWithKeycloak("req-001 team API against a real Keycloak", () => {
     expect((await directory.get(person.id))?.lastName).toBe("Renamed");
     expect((await call("bob", "PATCH", `/api/v1/team/people/${person.id}`, { role: "admin" })).status).toBe(403);
 
-    for (const role of ["admin", "owner", "member"] as const) {
+    // 0000159: an Owner can't demote another Owner, so the loop stops short of Owner.
+    for (const role of ["admin", "member"] as const) {
       const changed = await call("alice", "PATCH", `/api/v1/team/people/${person.id}`, { role });
       expect(changed.status).toBe(200);
       expect((await directory.get(person.id))?.role).toBe(role);
@@ -168,16 +169,25 @@ describeWithKeycloak("req-001 team API against a real Keycloak", () => {
   });
 
 
-  it("AC-3: removal disables the account in Keycloak, and restore enables it", async () => {
+  it("0000159 AC-2 and AC-4: removal deletes the account in Keycloak, and a Member can't inherit", async () => {
     const people = await directory.list();
     const target = people.find((p) => p.username === name);
-    const heir = people.find((p) => p.username === "carol");
-    if (!target || !heir) throw new Error("fixtures missing");
-    const removed = await call("bob", "POST", `/api/v1/team/people/${target.id}/remove`, { inheritor: heir.id });
-    expect(removed.status).toBe(200);
-    expect((await directory.get(target.id))?.enabled).toBe(false);
-    const restored = await call("bob", "POST", `/api/v1/team/people/${target.id}/restore`);
-    expect(restored.status).toBe(200);
-    expect((await directory.get(target.id))?.enabled).toBe(true);
+    const member = people.find((p) => p.username === "carol");
+    if (!target || !member) throw new Error("fixtures missing");
+    const refused = await call("bob", "POST", `/api/v1/team/people/${target.id}/remove`, { inheritor: member.id });
+    expect(refused.status).toBe(400);
+    // The person owns no boards, so the removal needs no inheritor.
+    const removed = await call("bob", "POST", `/api/v1/team/people/${target.id}/remove`, {});
+    expect([removed.status, await removed.json()]).toEqual([200, { boards: 0 }]);
+    expect(await directory.get(target.id)).toBeNull();
+    expect((await call("bob", "POST", `/api/v1/team/people/${target.id}/restore`)).status).toBe(404);
+    const again = await call("bob", "POST", "/api/v1/team/people", {
+      username: name,
+      email: `${name}@example.test`,
+      firstName: "Team",
+      lastName: "Again",
+    });
+    expect(again.status).toBe(201);
   });
+
 });

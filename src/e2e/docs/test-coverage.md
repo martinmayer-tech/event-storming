@@ -2,7 +2,7 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.24.28"
+version: "0.24.29"
 ---
 # Test Coverage - E2E and Performance Suites
 

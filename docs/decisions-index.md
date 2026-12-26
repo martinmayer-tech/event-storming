@@ -179,6 +179,7 @@
 | [ADR-0171](adr/0171-team-page.md) | The team page |
 | [ADR-0172](adr/0172-team-mail-and-server-setup.md) | Team mail and server set-up |
 | [ADR-0173](adr/0173-invitation-email.md) | Invitation email |
+| [ADR-0174](adr/0174-team-rules.md) | Team rules |
 
 ## Status key
 
