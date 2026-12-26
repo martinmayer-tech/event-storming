@@ -13,7 +13,7 @@ version: "0.1.0"
 
 ## Context
 
-The team API asks Keycloak to email a new person (ADR-0169). Keycloak's default email says "Your administrator has just requested that you update your account" and lists the actions. The human's first invitation landed in spam, and it read as an account warning rather than an invitation. The same email also confirmed a changed address, so one wording had to fit both cases.
+The team API asks Keycloak to email a new person (ADR-0169). Keycloak's default email says that an administrator asked the person to update their account, and it lists the actions. The human's first invitation landed in spam, and it read as an account warning rather than an invitation. The same email also confirmed a changed address, so one wording had to fit both cases.
 
 ## Decision
 
