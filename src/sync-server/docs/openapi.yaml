@@ -1017,8 +1017,9 @@ paths:
       operationId: updateTeamPerson
       summary: Change a person's name, email, or team role
       description: |
-        Owners change anyone. Admins change Members only, and give no team role. A changed email turns unverified,
-        and Keycloak sends a link to verify it. Demoting the last enabled Owner answers 409 `last-owner`.
+        Owners change Admins and Members, and Admins change Members only and give no team role (ADR-0174). A person
+        changes their own name and email, but a change to their own role answers 409 `self`. A changed email turns
+        unverified, and Keycloak sends a link to verify it.
       requestBody:
         required: true
         content:
