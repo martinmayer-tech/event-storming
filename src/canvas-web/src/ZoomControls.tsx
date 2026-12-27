@@ -1,3 +1,7 @@
+import { useEffect } from "react";
+import { Icon } from "./Icon";
+import { IconButton } from "./IconButton";
+import { installTooltips } from "./tooltip";
 import { MAX_SCALE, MIN_SCALE } from "./viewport";
 
 type ZoomControlsProps = {
@@ -27,22 +31,24 @@ export function ZoomControls({
   onFit,
 }: ZoomControlsProps) {
   const level = `${Math.round(scale * 100)}%`;
+  useEffect(() => installTooltips(), []);
   return (
     <div role="group" aria-label="Zoom" className="zoom-controls board-float">
       <button
         type="button"
         className="zoom-step"
         aria-label="Zoom out"
+        data-tooltip="Zoom out"
         onClick={onZoomOut}
         disabled={!ready || scale <= MIN_SCALE + EPSILON}
       >
-        <span aria-hidden="true">−</span>
+        <Icon name="minus" />
       </button>
       <button
         type="button"
         className="zoom-level"
         aria-label={`Reset view, zoom level ${level}`}
-        title="Reset view to 100%"
+        data-tooltip="Reset view to 100%"
         onClick={onReset}
         disabled={!ready}
       >
@@ -52,15 +58,14 @@ export function ZoomControls({
         type="button"
         className="zoom-step"
         aria-label="Zoom in"
+        data-tooltip="Zoom in"
         onClick={onZoomIn}
         disabled={!ready || scale >= MAX_SCALE - EPSILON}
       >
-        <span aria-hidden="true">+</span>
+        <Icon name="plus" />
       </button>
       {onFit && (
-        <button type="button" className="zoom-fit" aria-label="Fit all stickies" onClick={onFit} disabled={!ready}>
-          Fit
-        </button>
+        <IconButton icon="fit" label="Fit all stickies" className="zoom-fit" onClick={onFit} disabled={!ready} />
       )}
     </div>
   );

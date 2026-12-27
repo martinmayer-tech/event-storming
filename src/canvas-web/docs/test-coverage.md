@@ -58,7 +58,8 @@ version: "0.30.0"
 | `src/canvas-web/test/board-chrome.test.tsx` | 22 |
 | `src/canvas-web/test/edit-in-place.test.tsx` | 20 |
 | `src/canvas-web/test/sticky-shadow.test.ts` | 15 |
-| Total | 573 |
+| `src/canvas-web/test/icon-buttons.test.tsx` | 14 |
+| Total | 587 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -68,9 +69,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 569 |
+| Unit | 583 |
 | Integration | 4, in `sync-link.test.ts` |
-| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. |
+| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. |
 
 ## Cases
 
@@ -222,6 +223,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 to REQ-004 (0000166) | unit | `test/account-page.test.tsx`: **Your account** shows the name, email, username, and team role, with no role control. A person outside the team sees the sign-in's name and email, read-only. **Save changes** sends only changed fields, checks them first, and shows a waiting email and each refusal. **Change password** runs the action through the identity client and shows its outcome. The user menu links to the page, and the confirm page posts once and words each outcome. `test/team-page.test.tsx`: a person's own waiting email reads "once confirmed" (ADR-0182). |
 | REQ-001 and REQ-002 (0000167) | unit | `test/board-chrome.test.tsx`: the tool rail follows the phase, and a press, a drop, or a double-click on empty board adds a sticky there and opens its edit form. A viewer gets the legend and adds nothing. Panels stack in the side column and close back to the dock. Fit and the 100% reset work. The CSS grid follows the view. The empty board, the user menu, the top bar, and the read model label. `test/share-panel.test.tsx`: the share dialog is modal, names the canvas, keeps Tab inside, and states that a team role gives no board access. `test/viewport.test.ts`: `fitRect` (ADR-0183). |
 | REQ-001 to REQ-003 (0000168) | unit | `test/edit-in-place.test.tsx`: a press selects a sticky and shows its edit menu, and a press on empty board or Escape clears it. A new sticky, a double-click, or Enter opens its text on the board. Escape and a blur write it through Yjs. Tab, Shift+Tab, and Enter add the next sticky to the right, left, and below. The menu changes the kind, duplicates, and deletes. A viewer selects nothing. The selected edge is 3 px of accent, and one mesh of one atlas draws every shadow, or a sprite each under the canvas renderer, and an off-screen sticky gets none. `test/sticky-shadow.test.ts`: the shadow values, layout, drawing, atlas, mesh, and the page canvas that stands in for `OffscreenCanvas` (ADR-0184). |
+| REQ-001 and REQ-002 (0000169) | unit | `test/icon-buttons.test.tsx`: each icon is a hidden outline in the current colour. An icon button keeps its name in `aria-label` and the tooltip. The tooltip shows after a hover delay or at once on keyboard focus, skips a touch, hides on Escape, a press, or a blur, and stays inside the window. The zoom control shows icons. A press on the board's canvas name opens a field that Enter or a blur saves and Escape leaves, and a viewer gets plain text. A press on a home card's name renames the canvas through `PUT /name`, shows it at once, and puts the old name back on a refusal. A viewer or a pending invite gets no rename. `test/canvas-home.test.tsx`: the card link takes its name from the card (ADR-0185). |
 | REQ-001 AC-1 to AC-4 (0000160) | unit | `test/team-api.test.ts` and `test/team-page.test.tsx`: an Owner asks support to remove another Owner or change their role, with reasons and an inheritor when needed. The row shows **Waiting for support**, and the Owner can withdraw the request (ADR-0175). |
 | REQ-001 AC-1 to AC-3 (0000163) | unit | `test/design-tokens.test.ts`: `tokens.css` declares exactly the shared names with the light values, and `main.tsx` imports it once. The fonts come from the app itself under `font-src 'self'`, with their Open Font License, and `styles.css` holds the base controls (ADR-0179). |
 | REQ-002 AC-1 to AC-6 (0000163) | unit | `test/team-page.test.tsx`: the app header, role badges, state marks, and reason text. Dialogs are modal, keep Tab inside, and give focus back. Add, remove, and ask-support run in dialogs, with radio cards for the inheritor and the request. `test/block-email-change-page.test.tsx`: the block page shows the app header (ADR-0179). |

@@ -1,5 +1,6 @@
 import { createContext, useContext, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { IconButton } from "./IconButton";
 
 /** The element that holds the open side panels of the board, or null outside the board. */
 export const SidePanelHost = createContext<HTMLElement | null>(null);
@@ -27,9 +28,7 @@ export function SidePanel({ onClose, children }: SidePanelProps) {
 
   const body = (
     <div className="side-panel" onKeyDown={handleKeyDown}>
-      <button type="button" className="side-panel-close" aria-label="Close panel" onClick={onClose}>
-        <span aria-hidden="true">×</span>
-      </button>
+      <IconButton icon="close" label="Close panel" className="side-panel-close" onClick={onClose} />
       {children}
     </div>
   );

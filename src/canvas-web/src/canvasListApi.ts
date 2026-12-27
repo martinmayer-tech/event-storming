@@ -17,9 +17,11 @@ export interface CanvasEntry {
 
 export interface CanvasListApi {
   list(): Promise<CanvasEntry[]>;
+  /** Renames a canvas through `PUT /api/v1/canvases/{canvasId}/name`, and returns the stored name (ADR-0185). */
+  rename(canvasId: string, name: string): Promise<string>;
 }
 
-/** A refused list call. `status` is the HTTP status. */
+/** A refused list or rename call. `status` is the HTTP status. */
 export class CanvasListError extends Error {
   constructor(readonly status: number) {
     super(`canvas list failed with ${status}`);
@@ -40,6 +42,15 @@ export function createCanvasListApi(
       });
       if (!response.ok) throw new CanvasListError(response.status);
       return ((await response.json()) as { canvases: CanvasEntry[] }).canvases;
+    },
+    async rename(canvasId, name) {
+      const response = await doFetch(`${baseUrl}/api/v1/canvases/${encodeURIComponent(canvasId)}/name`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${await getToken()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      if (!response.ok) throw new CanvasListError(response.status);
+      return ((await response.json()) as { name: string }).name;
     },
   };
 }

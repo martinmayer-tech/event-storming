@@ -190,6 +190,7 @@
 | [ADR-0182](adr/0182-account-page.md) | Your account page |
 | [ADR-0183](adr/0183-board-chrome.md) | Board chrome |
 | [ADR-0184](adr/0184-edit-in-place.md) | Edit stickies in place |
+| [ADR-0185](adr/0185-icon-buttons.md) | Icon buttons and titles renamed in place |
 
 ## Status key
 
