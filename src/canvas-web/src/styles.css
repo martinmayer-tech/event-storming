@@ -1307,18 +1307,37 @@ button {
   outline-offset: -4px;
 }
 
-/* The board colour and its dot grid. StickyScene moves the grid with the view through the custom properties. */
+/* The board colour. The dot grid sits on its own layer inside, under the canvas. */
 .sticky-scene {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   background-color: #f5f5f2;
-  background-image: radial-gradient(circle, #d3d2cb 1px, transparent 1.5px);
-  background-position: var(--grid-x, 0) var(--grid-y, 0);
-  background-size: var(--grid-size, 24px) var(--grid-size, 24px);
 }
 
-.sticky-scene[data-grid="off"] {
-  background-image: none;
+/* The canvas paints over the grid layer, which comes first. */
+.sticky-scene > canvas {
+  position: relative;
+}
+
+/*
+ * The dot grid (ADR-0186). The layer reaches one cell past each edge, and StickyScene moves it by a
+ * transform of less than a cell, so a pan never repaints it. Only a zoom changes the cell size.
+ */
+.board-grid {
+  position: absolute;
+  top: calc(-1 * var(--grid-size, 24px));
+  left: calc(-1 * var(--grid-size, 24px));
+  width: calc(100% + 2 * var(--grid-size, 24px));
+  height: calc(100% + 2 * var(--grid-size, 24px));
+  background-image: radial-gradient(circle, #d3d2cb 1px, transparent 1.5px);
+  background-size: var(--grid-size, 24px) var(--grid-size, 24px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.board-grid[data-grid="off"] {
+  display: none;
 }
 
 /*
@@ -2026,9 +2045,15 @@ button {
   margin-bottom: 8px;
 }
 
+/*
+ * A row out of view skips its layout and paint, so a long list opens and updates quickly (ADR-0186).
+ * Each row stays in the accessibility tree and in find in page. A row keeps its last measured height.
+ */
 .sticky-list li {
   padding: 6px 0 6px 8px;
   border-bottom: 1px solid var(--es-divider);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 45px;
 }
 
 .edit-sticky label {

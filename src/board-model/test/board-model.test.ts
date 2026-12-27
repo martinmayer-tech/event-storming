@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { MAX_COORDINATE, addSticky, listStickies, nextCreatedAt, updateSticky, type Sticky } from "../src/index";
+import { MAX_COORDINATE, addSticky, compareStickies, getSticky, listStickies, nextCreatedAt, updateSticky, type Sticky } from "../src/index";
 
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -152,5 +152,22 @@ describe("0000143 REQ-001 creation order (ADR-0160)", () => {
     expect(nextCreatedAt(base - 5)).toBe(base + 2);
     expect(nextCreatedAt(base + 50)).toBe(base + 50);
     expect(nextCreatedAt(base - 60_000)).toBe(base - 60_000);
+  });
+});
+
+describe("getSticky (ADR-0186)", () => {
+  it("reads one sticky as listStickies does, and gives undefined for an unknown id", () => {
+    const doc = new Y.Doc();
+    const sticky = addSticky(doc, { text: "Order placed", x: 1, y: 2, note: "Kafka" });
+    expect(getSticky(doc, sticky.id)).toEqual(listStickies(doc)[0]);
+    expect(getSticky(doc, "missing")).toBeUndefined();
+  });
+
+  it("sorts with compareStickies into the list order", () => {
+    const doc = new Y.Doc();
+    addSticky(doc, { text: "a", x: 0, y: 0 });
+    addSticky(doc, { text: "b", x: 0, y: 0 });
+    const list = listStickies(doc);
+    expect([...list].reverse().sort(compareStickies)).toEqual(list);
   });
 });

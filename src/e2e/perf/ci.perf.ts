@@ -4,9 +4,15 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { compareToBaseline, type PerfMetrics } from "./gate";
 import { applyPairedFrameGate, comparePaired, headTopUp, runOrder, STORED_RUNS } from "./pairedGate";
-import { buildCiReport, median, renderCiMarkdown, trimmedMean } from "./report";
+import {
+  compareMainThread,
+  medianMainThread,
+  renderMainThreadMarkdown,
+  type MainThreadMetrics,
+} from "./mainThread";
+import { buildCiReport, median, p95, renderCiMarkdown, trimmedMean } from "./report";
 import { measureScaleLatency, renderScaleMarkdown, scaleGate } from "./scaleLatency";
-import { BASE_TARGET, newCanvasId, runScenario, SYNC_URL, type ScenarioResult } from "./scenario";
+import { BASE_TARGET, FRAME_PHASES, newCanvasId, runScenario, SYNC_URL, type ScenarioResult } from "./scenario";
 import { measureSyncLatency } from "./syncLatency";
 import { createTokenSource } from "../auth/tokens";
 
@@ -19,12 +25,34 @@ const SYNC_ROUNDS = STORED_RUNS;
 const SYNC_SAMPLES = 20;
 const MAX_NOTE_CHARS = 200;
 
-/** The 10% trimmed mean keeps sensitivity because measures round to 0.1 ms. */
+/**
+ * The 10% trimmed mean keeps sensitivity because measures round to 0.1 ms.
+ * Only the three original phases count, so the stored baseline keeps its meaning (ADR-0186).
+ */
 function frameTimeOf(result: ScenarioResult): number {
   return trimmedMean(
-    result.phases.flatMap((phase) => phase.renderDurations),
+    result.phases.filter((phase) => FRAME_PHASES.includes(phase.name)).flatMap((phase) => phase.renderDurations),
     0.1,
   );
+}
+
+/** One run's summary per phase, for the report and the ADR numbers. */
+function phaseSummary(side: "head" | "base", result: ScenarioResult) {
+  return {
+    side,
+    remoteEdits: result.remoteEdits,
+    mainThread: result.mainThread,
+    phases: result.phases.map((phase) => ({
+      name: phase.name,
+      frames: phase.frameIntervals.length,
+      frameIntervalP95Ms: p95(phase.frameIntervals),
+      renderMeanMs: trimmedMean(phase.renderDurations, 0.1),
+      inputs: phase.inputLatencies.length,
+      inputLatencyP95Ms: p95(phase.inputLatencies),
+      longTasks: phase.longTasks.length,
+      longTaskMs: phase.longTasks.reduce((sum, duration) => sum + duration, 0),
+    })),
+  };
 }
 
 type Baseline = PerfMetrics & {
@@ -77,6 +105,9 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
 
   const frameTimes: number[] = [];
   const baseFrameTimes: number[] = [];
+  const mainThreads: MainThreadMetrics[] = [];
+  const baseMainThreads: MainThreadMetrics[] = [];
+  const summaries: Array<ReturnType<typeof phaseSummary>> = [];
   let baseFailed = false;
   const calibrations: number[] = [];
   const syncSamples: number[] = [];
@@ -88,6 +119,8 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
       try {
         const result = await runScenario(browser, newCanvasId("perf-base"), BASE_TARGET);
         baseFrameTimes.push(frameTimeOf(result));
+        baseMainThreads.push(result.mainThread);
+        summaries.push(phaseSummary("base", result));
       } catch (error) {
         // A PR that changes the perf hooks can break the base run. The stored gate then stands.
         baseFailed = true;
@@ -108,6 +141,8 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
     // The frame time stays in milliseconds. Calibration only appears in the report.
     frameTimes.push(frameTimeOf(result));
     calibrations.push(result.calibrationMs);
+    mainThreads.push(result.mainThread);
+    summaries.push(phaseSummary("head", result));
   }
 
   for (let round = 0; round < SYNC_ROUNDS; round++) {
@@ -126,6 +161,10 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
     console.log(`Per-run base frameTimeMs: ${baseFrameTimes.map((v) => v.toFixed(4)).join(", ")}`);
   }
   console.log(`Per-run syncLatencyMs medians: ${syncRunMedians.map((v) => v.toFixed(2)).join(", ")}`);
+  const runLine = (runs: MainThreadMetrics[]) =>
+    runs.map((run) => `${run.inputLatencyMs.toFixed(1)}/${run.blockingTimeMs.toFixed(0)}/${run.panelOpenMs.toFixed(0)}`).join(", ");
+  console.log(`Per-run input latency/blocking/panel open ms: ${runLine(mainThreads)}`);
+  if (baseMainThreads.length > 0) console.log(`Per-run base input latency/blocking/panel open ms: ${runLine(baseMainThreads)}`);
 
   const metrics: PerfMetrics = {
     frameTimeMs: median(frameTimes),
@@ -134,6 +173,11 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
   const pairedResult =
     paired && !baseFailed ? comparePaired(metrics.frameTimeMs, median(baseFrameTimes)) : null;
   const gate = baseline ? applyPairedFrameGate(compareToBaseline(metrics, baseline), pairedResult) : null;
+  // ADR-0186: the main-thread measures compare with the same runner only, as runners differ too much.
+  const mainThread = medianMainThread(mainThreads);
+  const baseMainThread = baseMainThreads.length > 0 && !baseFailed ? medianMainThread(baseMainThreads) : null;
+  const mainThreadResults = baseMainThread ? compareMainThread(mainThread, baseMainThread) : null;
+  const mainThreadPass = mainThreadResults === null || mainThreadResults.every((result) => result.pass);
   const report = buildCiReport({
     renderer,
     runs: frameTimes.length,
@@ -145,8 +189,14 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
 
   mkdirSync(REPORT_DIR, { recursive: true });
   writeFileSync(path.join(REPORT_DIR, "ci-report.json"), `${JSON.stringify(report, null, 2)}\n`);
-  writeFileSync(path.join(REPORT_DIR, "ci-report.md"), renderCiMarkdown(report));
+  const mainThreadMarkdown = renderMainThreadMarkdown(mainThread, mainThreadResults);
+  writeFileSync(
+    path.join(REPORT_DIR, "ci-main-thread.json"),
+    `${JSON.stringify({ head: mainThread, base: baseMainThread, results: mainThreadResults, pass: mainThreadPass, runs: summaries }, null, 2)}\n`,
+  );
+  writeFileSync(path.join(REPORT_DIR, "ci-report.md"), `${renderCiMarkdown(report)}\n${mainThreadMarkdown}`);
   console.log(renderCiMarkdown(report));
+  console.log(mainThreadMarkdown);
 
   if (update) {
     const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
@@ -156,6 +206,7 @@ test("REQ-005 AC-2: frame time and sync latency stay within the baseline", async
     return;
   }
   expect(report.pass, report.verdict).toBe(true);
+  expect(mainThreadPass, "a main-thread measure rose past its same-runner limit").toBe(true);
 });
 
 // ADR-0018: an absolute gate, apart from the 10% baseline gate above.

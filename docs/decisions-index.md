@@ -191,6 +191,7 @@
 | [ADR-0183](adr/0183-board-chrome.md) | Board chrome |
 | [ADR-0184](adr/0184-edit-in-place.md) | Edit stickies in place |
 | [ADR-0185](adr/0185-icon-buttons.md) | Icon buttons and titles renamed in place |
+| [ADR-0186](adr/0186-smooth-board.md) | A smooth board that draws only what shows |
 | [ADR-0187](adr/0187-nineteenth-goal-book-split.md) | Nineteenth goal book split |
 
 ## Status key

@@ -348,8 +348,8 @@ export function nextCreatedAt(now: number): number {
   return lastCreatedAt;
 }
 
-/** Orders by creation time, then by id so ties are deterministic. */
-function compareStickies(a: Sticky, b: Sticky): number {
+/** Orders by creation time, then by id so ties are deterministic. The board page sorts with it too (ADR-0186). */
+export function compareStickies(a: Sticky, b: Sticky): number {
   if (a.createdAt !== b.createdAt) {
     return a.createdAt - b.createdAt;
   }
@@ -368,6 +368,12 @@ function readSticky(entry: Y.Map<unknown>): Sticky {
   return isStickyKind(sticky.kind)
     ? sticky
     : { ...sticky, kind: DEFAULT_STICKY_KIND };
+}
+
+/** Reads one sticky by id, or undefined. It reads that sticky alone, so it costs the same on any canvas size. */
+export function getSticky(doc: Y.Doc, id: string): Sticky | undefined {
+  const entry = stickiesOf(doc).get(id);
+  return entry instanceof Y.Map ? readSticky(entry) : undefined;
 }
 
 export function listStickies(doc: Y.Doc): Sticky[] {

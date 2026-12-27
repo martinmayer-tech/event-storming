@@ -1,6 +1,6 @@
 ---
-version: "0.35.0"
-feature: "0000169-icon-buttons"
+version: "0.36.0"
+feature: "0000170-smooth-board"
 updated: "27 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "27 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.35.0` |
-| Last feature | `0000169-icon-buttons` |
+| Version | `0.36.0` |
+| Last feature | `0000170-smooth-board` |
 | Updated | `27 DEC 2026` |

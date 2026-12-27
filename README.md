@@ -114,10 +114,10 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 | Aggregate | teal `#2ec4b6` | 220 by 160 | octagon, with its four corners cut |
 | Hotspot | neon pink `#ff3d9a` | 120 by 120 | square turned 45 degrees, a diamond |
 
-- **Add:** use the tool rail or a double-click, then type the text on the sticky. Or open **Stickies**, pick a kind in the palette, type the text, and select "Add sticky".
+- **Add:** use the tool rail or a double-click, then type the text on the sticky. Or open **Stickies**, pick a kind in the palette, type the text, and select "Add sticky". If a new sticky lands off screen, the view pans to show it (ADR-0186).
 - **Edit:** type on the sticky, or use its edit menu. Or select "Edit" next to a sticky in the list of the **Stickies** panel. Change the kind, the text, the technology note, or the x and y position, then save.
 - **Move:** drag the sticky on the canvas, or set x and y in the edit form. By keyboard, select "Move" in the list and press the arrow keys.
-- **Delete:** select "Delete" in the sticky's edit menu, or next to the sticky in the list.
+- **Delete:** select "Delete" in the sticky's edit menu, or next to the sticky in the list. Or select the sticky and press Delete, or Backspace on a Mac. Ctrl+Z brings it back (ADR-0186).
 
 Stickies from an older canvas with no kind show as domain events.
 

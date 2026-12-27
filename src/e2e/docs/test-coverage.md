@@ -32,11 +32,12 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/deploy/coturn-cert-reload.test.ts` | 2 | 0000121 REQ-001 AC-1: the production override runs `coturn-cert-reload` as `nobody` in the coturn PID namespace, with the TLS folder read-only and no port. It hashes both files every 60 s and sends `SIGUSR2` on a change (ADR-0136). |
 | `src/e2e/repo/api-index-host.test.ts` | 1 | 0000100 REQ-001 AC-1: the API index states the host and default port that `src/sync-server/src/main.ts` binds (ADR-0116). |
 | `src/e2e/repo/agent-doc-limits.test.ts` | 3 | 0000101 REQ-001 AC-1: the agent guide and README state the chat limit per token from `src/sync-server/src/chat.ts` (ADR-0117). 0000102 REQ-001 AC-1: the MCP guide states the agent token expiry days (ADR-0118). 0000103 REQ-001 AC-1: the agent guide and the OpenAPI intro state the tutorial progress body cap (ADR-0119). |
+| `src/e2e/perf/mainThread.test.ts` | 11 | 0000170 REQ-001: blocking time sums each long task past 50 ms, and input latency is the p95 over the phases. The same-runner main-thread gate fails a measure only past 10% and past its floor. The remote editor alternates a near and a far sticky (ADR-0186). |
 | `src/e2e/perf/load.test.ts` | 5 | 0000124 REQ-001 AC-2: load options refuse out-of-range counts, the p95 uses nearest rank, canvas copies compare without order, and the report renders |
 | `src/e2e/repo/baseline-command.test.ts` | 1 | 0000128 REQ-001 AC-1: `baselineCommand` in `product.yml` runs `pnpm install --frozen-lockfile`, then `pnpm test` (ADR-0143). |
 | `src/e2e/repo/security-policy.test.ts` | 2 | 0000145 REQ-001: `SECURITY.md` links to the private GitHub report form, and the README links to the policy. The policy keeps an open weakness out of public files (ADR-0162). |
 | `src/e2e/repo/agent-settings.test.ts` | 2 | 0000146 REQ-001: `.claude/settings.json` turns off every attribution line of Claude Code. Git tracks that file and ignores the rest of the folder (ADR-0163). |
-| Total | 147 | |
+| Total | 158 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 
@@ -71,7 +72,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/board-chrome.spec.ts` | 1 | 0000167 REQ-001 and REQ-002: the board fills the window. The empty board points at the domain event and opens the tutorial. A rail press, a dropped Actor swatch, and a double-click each add a sticky where expected and open its text on the board. Fit zooms out to a far sticky, and the level resets to 100%. Three panels stack in the side column, and Escape closes the newest. The user menu holds **Your account**, **Export JSON**, **Import JSON**, and **Sign out**. The share dialog invites a viewer, names the team rule, and offers **Cancel invite**. The viewer gets the legend, no rail, and no sticky from a double-click. axe-core finds no serious or critical violation in each state (ADR-0183). |
 | `src/e2e/tests/edit-in-place.spec.ts` | 1 | 0000168 REQ-001 to REQ-003: a rail press opens the new sticky's text on the board with the key hint. Tab adds the next sticky to the right and Enter the next one below, a grid step apart. Escape writes the text and keeps the edit menu. The sticky casts a shadow. The menu changes the kind, duplicates, and deletes. A double-click opens a sticky's text, and a press on empty board writes it. A viewer can't select or edit. axe-core finds no serious or critical violation (ADR-0184). |
 | `src/e2e/tests/icon-buttons.spec.ts` | 2 | 0000169 REQ-001 and REQ-002: the pencil beside the canvas name is an icon button of 32 px or more, and hover or keyboard focus shows its name as a tooltip that Escape hides. A press on the name opens a field with no buttons. Enter keeps a new name, Escape leaves it, and a press elsewhere keeps it. **Fit**, the **Stickies** panel's Move, Edit, and Delete, **Close panel**, and the share dialog's **Cancel invite** and **Close** are icon buttons, and **Invite** keeps its word. A viewer sees the name as plain text with no pencil. On the home page, a press on a card's name renames the canvas in place without opening it, the name holds after a reload, and a press on the card's details opens it. axe-core finds no serious or critical violation in each state (ADR-0185). |
-| Total | 59 | |
+| `src/e2e/tests/smooth-board.spec.ts` | 2 | 0000170 REQ-004: Delete on the Canvas view deletes the selected sticky and Ctrl+Z brings it back. A sticky that Tab adds past the right edge pans into the clear area at the same zoom. axe-core finds no serious or critical violation (ADR-0186). |
+| Total | 61 | |
 
 ## Restart check (CI Compose job)
 
@@ -90,7 +92,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | File | Tests | Covers |
 |------|-------|--------|
 | `src/e2e/perf/gpu.perf.ts` | 1 | `pnpm perf:gpu`: three phases and the report verdict |
-| `src/e2e/perf/ci.perf.ts` | 2 | `pnpm perf:ci`: with a base build, it runs 5 head and 5 base scenarios in ABBA order. Without one, it runs 9 head scenarios. It then runs 9 sync rounds, checks the gate, and writes the report (ADR-0033). REQ-003 AC-3 of 0000006: the 20-client p95 stays below 200 ms with 50 ms per hop. |
+| `src/e2e/perf/ci.perf.ts` | 2 | `pnpm perf:ci`: with a base build, it runs 5 head and 5 base scenarios in ABBA order. Without one, it runs 9 head scenarios. Each scenario adds a remote-edit pan and a pan with the Stickies panel open, which measure input latency, blocking time, and the panel open time against the same runner (ADR-0186). It then runs 9 sync rounds, checks the gate, and writes the report (ADR-0033). REQ-003 AC-3 of 0000006: the 20-client p95 stays below 200 ms with 50 ms per hop. |
 | `src/e2e/perf/load.perf.ts` | 1 | `pnpm perf:load`: 50 people and 10 agents edit one canvas, then every copy must agree with 0 mismatches |
 
 The performance suites check frame time against a threshold, so they have no separate unit tests for the frame figures. The report helpers have Vitest coverage.

@@ -1,6 +1,5 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { CanvasPage } from "./CanvasPage";
 import { createHistoryApi } from "./historyApi";
 import { createChatApi } from "./chatApi";
 import { createVoiceApi } from "./voiceApi";
@@ -17,11 +16,8 @@ import {
 } from "./tutorialProgress";
 import { createTutorialProgressApi } from "./tutorialProgressApi";
 import { blockEmailChange, confirmEmailChange, createTeamApi } from "./teamApi";
-import { TeamPage } from "./TeamPage";
-import { HomePage } from "./HomePage";
 import { createCanvasListApi } from "./canvasListApi";
 import { BlockEmailChangePage } from "./BlockEmailChangePage";
-import { AccountPage } from "./AccountPage";
 import { ConfirmEmailPage } from "./ConfirmEmailPage";
 import { UserMenu } from "./UserMenu";
 // The app serves its fonts itself, so the strict policy holds (ADR-0155, ADR-0179).
@@ -32,6 +28,15 @@ import "@fontsource/space-grotesk/500.css";
 import "@fontsource/space-grotesk/600.css";
 import "./tokens.css";
 import "./styles.css";
+
+/**
+ * The pages load as their own chunks, so the home page never fetches the board and its PixiJS renderer
+ * (ADR-0186). Each import starts as soon as the path is known, beside the sign-in.
+ */
+const loadCanvasPage = () => import("./CanvasPage");
+const loadTeamPage = () => import("./TeamPage");
+const loadAccountPage = () => import("./AccountPage");
+const loadHomePage = () => import("./HomePage");
 
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 
@@ -92,6 +97,18 @@ async function boot(): Promise<void> {
   }
   // A password change comes back through the callback with its outcome (ADR-0182).
   const passwordStatus = window.location.pathname === CALLBACK_PATH ? actionStatusOf(window.location.search) : null;
+  const startPath = window.location.pathname;
+  const pagePromise = /^\/team\/?$/.test(startPath)
+    ? loadTeamPage()
+    : /^\/account\/?$/.test(startPath)
+      ? loadAccountPage()
+      : /^\/new\/?$/.test(startPath) || canvasIdFromPath(startPath) !== null
+        ? loadCanvasPage()
+        : startPath === CALLBACK_PATH
+          ? null
+          : loadHomePage();
+  // An early import that fails is retried where the page needs it, so it never stops the sign-in.
+  pagePromise?.catch(() => undefined);
   const auth = await startAuth(oidcClient, window.location, (path) =>
     window.history.replaceState(null, "", path),
   );
@@ -125,6 +142,7 @@ async function boot(): Promise<void> {
     };
     const account = <UserMenu session={pageAccount} teamApi={teamApi} />;
     if (isAccount) {
+      const { AccountPage } = await loadAccountPage();
       root.render(
         <StrictMode>
           <AccountPage
@@ -140,6 +158,7 @@ async function boot(): Promise<void> {
       return;
     }
     if (isTeam) {
+      const { TeamPage } = await loadTeamPage();
       root.render(
         <StrictMode>
           <TeamPage api={teamApi} account={account} />
@@ -150,6 +169,7 @@ async function boot(): Promise<void> {
     // Any other path shows the home page at `/`.
     if (pathname !== "/") window.history.replaceState(null, "", "/");
     const canvasListApi = createCanvasListApi(apiBase, () => auth.getAccessToken());
+    const { HomePage } = await loadHomePage();
     root.render(
       <StrictMode>
         <HomePage api={canvasListApi} account={account} />
@@ -164,8 +184,9 @@ async function boot(): Promise<void> {
   const localProgress = subject ? createTutorialProgress(subject, canvasId) : undefined;
   const progressApi = createTutorialProgressApi(apiBase, canvasId, () => auth.getAccessToken());
   // The server record reaches the browser copy before the panel reads it (ADR-0045).
-  const [session] = await Promise.all([
+  const [session, { CanvasPage }] = await Promise.all([
     openCanvas(canvasId, syncUrl, (options) => auth.getAccessToken(options), store),
+    loadCanvasPage(),
     localProgress ? pullTutorialProgress(localProgress, progressApi) : undefined,
   ]);
   // Sign-out stops the session, then deletes every local copy before the page leaves for the identity provider.

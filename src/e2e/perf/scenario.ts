@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Browser, Page } from "@playwright/test";
+import { blockingTime, inputLatency, type MainThreadMetrics, type MainThreadSamples } from "./mainThread";
+import { startRemoteEditor } from "./remoteEditor";
 import { seedCanvas } from "./seed";
 import { signIn } from "../auth/signIn";
 import { createTokenSource } from "../auth/tokens";
@@ -22,9 +24,18 @@ export const BASE_TARGET: ScenarioTarget = {
 export const STICKY_COUNT = 2000;
 export const COLUMNS = 50;
 
-export type PhaseName = "pan-100" | "zoom-sweep" | "pan-25";
+export type PhaseName = "pan-100" | "zoom-sweep" | "pan-25" | "remote-pan" | "panel-remote";
 
-export type PhaseSamples = {
+/** The phases whose render times make the frame-time measure, as before ADR-0186. */
+export const FRAME_PHASES: readonly PhaseName[] = ["pan-100", "zoom-sweep", "pan-25"];
+
+/** The phases whose main-thread samples make the input latency and blocking time (ADR-0186). */
+export const MAIN_THREAD_PHASES: readonly PhaseName[] = ["remote-pan", "panel-remote"];
+
+/** Remote edits per second while the page pans in the main-thread phases. */
+export const REMOTE_EDIT_RATE = 20;
+
+export type PhaseSamples = MainThreadSamples & {
   name: PhaseName;
   /** rAF frame intervals in milliseconds. */
   frameIntervals: number[];
@@ -38,6 +49,10 @@ export type ScenarioResult = {
   renderer: string;
   calibrationMs: number;
   phases: PhaseSamples[];
+  /** The main-thread measures of the run (ADR-0186). */
+  mainThread: MainThreadMetrics;
+  /** The edits the second client made in the main-thread phases. */
+  remoteEdits: number;
 };
 
 const PAN_MS = 4000;
@@ -48,9 +63,12 @@ export function newCanvasId(prefix: string): string {
   return `${prefix}-${randomBytes(4).toString("hex")}`;
 }
 
-/** Opens a canvas page with perf measures on and waits for the connection. */
+/**
+ * Opens a canvas page with perf measures on and waits for the connection.
+ * The Stickies panel stays shut, so only the panel phase draws its list (ADR-0186).
+ */
 export async function openCanvas(page: Page, canvasId: string): Promise<void> {
-  await signIn(page, "alice", `/c/${canvasId}?perf=1`);
+  await signIn(page, "alice", `/c/${canvasId}?perf=1`, { stickies: false });
   await page.getByText("Connected", { exact: true }).waitFor({ timeout: 30000 });
 }
 
@@ -80,10 +98,23 @@ export async function readRenderer(page: Page): Promise<string> {
   });
 }
 
+/**
+ * Starts the frame, input, and long task collectors in the page.
+ * Each input event's latency runs from its time stamp to a task posted from the next animation frame,
+ * which runs once that frame has painted. Events in one frame share that end, as Event Timing has it.
+ */
 async function startCollector(page: Page): Promise<void> {
   await page.evaluate(() => {
     performance.clearMeasures("canvas-render");
-    const state = { intervals: [] as number[], last: 0, running: true };
+    const state = {
+      intervals: [] as number[],
+      last: 0,
+      running: true,
+      inputLatencies: [] as number[],
+      longTasks: [] as number[],
+      pending: null as number[] | null,
+      stop: () => undefined as void,
+    };
     (window as unknown as { __perf: typeof state }).__perf = state;
     const tick = (now: number) => {
       if (!state.running) return;
@@ -92,6 +123,42 @@ async function startCollector(page: Page): Promise<void> {
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
+    const onInput = (event: Event) => {
+      if (!state.running) return;
+      if (!state.pending) {
+        const batch: number[] = [];
+        state.pending = batch;
+        requestAnimationFrame(() => {
+          state.pending = null;
+          const channel = new MessageChannel();
+          channel.port1.onmessage = () => {
+            const now = performance.now();
+            for (const stamp of batch) state.inputLatencies.push(now - stamp);
+            channel.port1.close();
+          };
+          channel.port2.postMessage(0);
+        });
+      }
+      state.pending.push(event.timeStamp);
+    };
+    const types = ["wheel", "pointerdown", "pointerup", "click", "keydown"];
+    for (const type of types) window.addEventListener(type, onInput, { capture: true, passive: true });
+    let observer: PerformanceObserver | null = null;
+    try {
+      observer = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) state.longTasks.push(entry.duration);
+      });
+      observer.observe({ type: "longtask" });
+    } catch {
+      observer = null;
+    }
+    state.stop = () => {
+      for (const type of types) window.removeEventListener(type, onInput, { capture: true });
+      if (observer) {
+        for (const entry of observer.takeRecords()) state.longTasks.push(entry.duration);
+        observer.disconnect();
+      }
+    };
   });
 }
 
@@ -99,16 +166,23 @@ async function stopCollector(
   page: Page,
   name: PhaseName,
 ): Promise<PhaseSamples> {
+  // Two frames let the latency of the last inputs land.
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)))),
+  );
   const data = await page.evaluate(() => {
     const state = (window as unknown as {
-      __perf: { intervals: number[]; running: boolean };
+      __perf: { intervals: number[]; running: boolean; inputLatencies: number[]; longTasks: number[]; stop: () => void };
     }).__perf;
     state.running = false;
+    state.stop();
     return {
       frameIntervals: state.intervals,
       renderDurations: performance
         .getEntriesByName("canvas-render")
         .map((entry) => entry.duration),
+      inputLatencies: state.inputLatencies,
+      longTasks: state.longTasks,
     };
   });
   const zoomLabel = await readZoom(page);
@@ -150,15 +224,73 @@ async function zoomTo(page: Page, target: number, direction: "out" | "in"): Prom
   throw new Error(`Zoom did not reach ${target}% (now ${await readZoom(page)})`);
 }
 
-async function waitForStickies(page: Page, count: number): Promise<void> {
-  await page.waitForFunction(
-    (n) => document.querySelectorAll('ul[aria-label="Stickies"] > li').length >= n,
-    count,
-    { timeout: 60000 },
-  );
+/** Whether the Stickies panel lists `count` stickies. */
+function listed(count: number): boolean {
+  return document.querySelectorAll('ul[aria-label="Stickies"] > li').length >= count;
 }
 
-/** Seeds 2,000 stickies while the page holds the canvas, then drives the three phases. */
+function stickiesToggle(page: Page) {
+  return page.getByRole("navigation", { name: "Panels" }).getByRole("button", { name: "Stickies", exact: true });
+}
+
+/** Waits until the page holds `count` stickies: the Stickies panel opens to count them, then shuts. */
+async function waitForStickies(page: Page, count: number): Promise<void> {
+  const toggle = stickiesToggle(page);
+  await toggle.click();
+  await page.waitForFunction(listed, count, { timeout: 60000 });
+  await toggle.click();
+  await page.waitForFunction(() => document.querySelector('ul[aria-label="Stickies"]') === null, undefined, {
+    timeout: 60000,
+  });
+}
+
+/**
+ * Presses the Stickies button and gives the ms until the frame after the panel lists every sticky.
+ * The press runs in the page, so the time holds the React render and the paint, and no driver round trip.
+ */
+async function openStickiesPanel(page: Page, count: number): Promise<number> {
+  return page.evaluate(async (n) => {
+    const button = Array.from(document.querySelectorAll<HTMLButtonElement>('nav[aria-label="Panels"] button')).find(
+      (candidate) => candidate.textContent?.trim() === "Stickies",
+    );
+    if (!button) throw new Error("The Stickies button is missing");
+    if (button.getAttribute("aria-expanded") === "true") throw new Error("The Stickies panel is open already");
+    const start = performance.now();
+    button.click();
+    await new Promise<void>((resolve, reject) => {
+      const deadline = start + 60000;
+      const check = () => {
+        if (document.querySelectorAll('ul[aria-label="Stickies"] > li').length >= n) {
+          requestAnimationFrame(() => setTimeout(resolve, 0));
+        } else if (performance.now() > deadline) {
+          reject(new Error("The Stickies panel did not list every sticky"));
+        } else {
+          requestAnimationFrame(check);
+        }
+      };
+      check();
+    });
+    return performance.now() - start;
+  }, count);
+}
+
+/** Pans for `ms` while a second client edits the canvas `REMOTE_EDIT_RATE` times a second. */
+async function panWithRemoteEdits(page: Page, target: ScenarioTarget, canvasId: string, ms: number): Promise<number> {
+  const editor = await startRemoteEditor(
+    { url: target.syncUrl, canvasId, token: createTokenSource("alice"), rate: REMOTE_EDIT_RATE },
+    COLUMNS,
+  );
+  try {
+    await panFor(page, ms);
+  } catch (error) {
+    await editor.stop().catch(() => 0);
+    throw error;
+  }
+  // The count comes back once the server takes the last edit.
+  return editor.stop();
+}
+
+/** Seeds 2,000 stickies while the page holds the canvas, then drives the five phases. */
 export async function runScenario(
   browser: Browser,
   canvasId: string,
@@ -203,7 +335,26 @@ export async function runScenario(
     await panFor(page, PAN_MS);
     phases.push(await stopCollector(page, "pan-25"));
 
-    return { renderer, calibrationMs, phases };
+    // ADR-0186: a second client edits while the page pans, with the Stickies panel shut and then open.
+    await zoomTo(page, 100, "in");
+    let remoteEdits = 0;
+    await startCollector(page);
+    remoteEdits += await panWithRemoteEdits(page, target, canvasId, PAN_MS);
+    phases.push(await stopCollector(page, "remote-pan"));
+
+    await startCollector(page);
+    const panelOpenMs = await openStickiesPanel(page, STICKY_COUNT);
+    await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2);
+    remoteEdits += await panWithRemoteEdits(page, target, canvasId, PAN_MS);
+    phases.push(await stopCollector(page, "panel-remote"));
+
+    const measured = phases.filter((phase) => MAIN_THREAD_PHASES.includes(phase.name));
+    const mainThread: MainThreadMetrics = {
+      inputLatencyMs: inputLatency(measured),
+      blockingTimeMs: blockingTime(measured),
+      panelOpenMs,
+    };
+    return { renderer, calibrationMs, phases, mainThread, remoteEdits };
   } finally {
     await context.close();
   }

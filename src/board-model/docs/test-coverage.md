@@ -13,13 +13,13 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 286 |
+| Unit | 288 |
 | Integration | 0 |
 | End-to-end | 0 |
 
 | File | Tests |
 |------|-------|
-| `src/board-model/test/board-model.test.ts` | 9 |
+| `src/board-model/test/board-model.test.ts` | 11 |
 | `src/board-model/test/sticky-kinds.test.ts` | 11 |
 | `src/board-model/test/canvas-json.test.ts` | 58 |
 | `src/board-model/test/convergence.test.ts` | 100, one per seed |
@@ -30,7 +30,7 @@ version: "0.16.11"
 | `src/board-model/test/voice.test.ts` | 4 |
 | `src/board-model/test/canvas-cap.test.ts` | 4 |
 | `src/board-model/test/canvas-name.test.ts` | 10 |
-| Total | 286 |
+| Total | 288 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
