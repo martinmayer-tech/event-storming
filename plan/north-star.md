@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -66,6 +66,14 @@ Seventeenth goal, set by the human on 2026-12-27: move around the board as in Mi
 - Team roles give no access to the boards of current people.
 - Removing a person disables their Keycloak account, so an Owner or Admin can restore it. The remover picks an inheritor, any remaining person, who becomes owner of the removed person's boards.
 - A person added in the admin centre gets an email from Keycloak to set their password.
+
+Eighteenth goal, set by the human on 2026-12-27: build the new app UI that the human approved in Claude Design. The app should look and work like Miro or FigJam, with every current feature kept. The design handoff, `plan/design/ui-handoff.md`, holds the decisions, tokens, and screens. The prototype artboards sit beside it in `plan/design/prototype/`.
+- The board fills the window. A floating top bar, tool rail, panel dock, and zoom control sit over it. Side panels slide in and leave the board usable.
+- People create stickies by dragging a kind from the rail or by a double-click, and edit them in place. Tab, Shift+Tab, and Enter create the next sticky.
+- An empty board shows how to start, a home page lists the canvases a person can open, and a page shows their account.
+- The share dialog, team page, and user menu follow the design.
+- The sign-in pages use a theme that matches the app, with Keycloak never named.
+- Every sticky shape has the same thin outline and a drop shadow down and to the right. Pan and zoom still hold 60 frames per second with 2,000 stickies.
 
 ## Limits
 

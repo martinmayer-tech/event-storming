@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Share dialog</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F2328}
+a{color:#2F5BD3}a:hover{color:#1E3F9E}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #2F5BD3;outline-offset:2px}
+.dots{background-color:#F5F5F2;background-image:radial-gradient(#D3D2CB 1px,transparent 1px);background-size:24px 24px}
+</style>
+</helmet>
+<div class="dots" style="position: relative; width: 100%; height: 900px; overflow: hidden; font-size: 14px">
+  <div aria-hidden="true" style="position: absolute; left: 260px; top: 220px; width: 150px; height: 150px; background: #ff9f1c; opacity: .9"></div>
+  <div aria-hidden="true" style="position: absolute; left: 450px; top: 230px; width: 170px; height: 120px; background: #4fa3f7; clip-path: polygon(0 0,84% 0,100% 50%,84% 100%,0 100%)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 900px; top: 420px; width: 150px; height: 150px; background: #ff9f1c"></div>
+  <div style="position: absolute; inset: 0; background: rgba(20,22,26,.45)"></div>
+
+  <div role="dialog" aria-modal="true" aria-labelledby="share-title" style="position: absolute; left: 50%; top: 40px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); box-sizing: border-box; background: #FFFFFF; border-radius: 14px; box-shadow: 0 24px 64px rgba(20,20,20,.28)">
+    <div style="display: flex; align-items: center; padding: 20px 24px 0">
+      <h1 id="share-title" style="flex: 1; margin: 0; font: 600 20px 'Space Grotesk',Inter,sans-serif">Share “Checkout flow”</h1>
+      <a href="Main.dc.html" aria-label="Close" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; background: #F1F1EE; color: #1F2328; text-decoration: none; font-size: 18px">×</a>
+    </div>
+    <form style="display: flex; flex-wrap: wrap; gap: 8px; padding: 20px 24px 8px">
+      <label for="invite-email" style="width: 100%; font-size: 13px; font-weight: 600">Invite by email</label>
+      <input id="invite-email" type="email" value="dana.k@example.com" style="flex: 1 1 220px; height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #C9C9C2; border-radius: 8px">
+      <div role="radiogroup" aria-label="Access" style="display: flex; padding: 3px; gap: 2px; background: #F1F1EE; border-radius: 9px">
+        <sc-for list="{{roles}}" as="r" hint-placeholder-count="2">
+          <button type="button" role="radio" aria-checked="{{r.on}}" onClick="{{r.pick}}" style="{{r.style}}">{{r.label}}</button>
+        </sc-for>
+      </div>
+      <button type="button" style="height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-weight: 600">Invite</button>
+      <p style="width: 100%; margin: 4px 0 0; font-size: 13px; color: #5B616B">{{roleHelp}}</p>
+    </form>
+    <h2 style="margin: 0; padding: 16px 24px 8px; font-size: 13px; font-weight: 600">Who has access</h2>
+    <ul style="margin: 0; padding: 0 12px 12px; list-style: none">
+      <li style="display: flex; align-items: center; gap: 12px; padding: 10px 12px">
+        <span style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #1F2328; color: #FFFFFF; font-size: 13px; font-weight: 600">SO</span>
+        <div style="flex: 1"><div style="font-weight: 600">Sam Okafor (you)</div><div style="font-size: 13px; color: #5B616B">sam@acme.example</div></div>
+        <span style="font-size: 13px; color: #5B616B">Board owner</span>
+      </li>
+      <li style="display: flex; align-items: center; gap: 12px; padding: 10px 12px">
+        <span style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #7A3FC2; color: #FFFFFF; font-size: 13px; font-weight: 600">PS</span>
+        <div style="flex: 1"><div style="font-weight: 600">Priya Shah</div><div style="font-size: 13px; color: #5B616B">priya@acme.example</div></div>
+        <span style="font-size: 13px; color: #5B616B">Editor</span>
+        <button type="button" style="height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #B42318; font-weight: 500">Remove</button>
+      </li>
+      <li style="display: flex; align-items: center; gap: 12px; padding: 10px 12px">
+        <span style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #B4531B; color: #FFFFFF; font-size: 13px; font-weight: 600">MC</span>
+        <div style="flex: 1"><div style="font-weight: 600">Mei Chen</div><div style="font-size: 13px; color: #5B616B">mei@acme.example</div></div>
+        <span style="font-size: 13px; color: #5B616B">Viewer</span>
+        <button type="button" style="height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #B42318; font-weight: 500">Remove</button>
+      </li>
+      <li style="display: flex; align-items: center; gap: 12px; padding: 10px 12px">
+        <span style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; border: 1.5px dashed #8A8A82; color: #5B616B; font-size: 13px; font-weight: 600; box-sizing: border-box">TK</span>
+        <div style="flex: 1"><div style="font-weight: 600">tom.k@example.com</div><div style="font-size: 13px; color: #5B616B">Invited · hasn’t signed in yet</div></div>
+        <span style="font-size: 13px; color: #5B616B">Editor</span>
+        <button type="button" style="height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #B42318; font-weight: 500">Cancel invite</button>
+      </li>
+    </ul>
+    <h2 style="margin: 0; padding: 12px 24px 8px; border-top: 1px solid #ECECE8; font-size: 13px; font-weight: 600">AI agents</h2>
+    <ul style="margin: 0; padding: 0 12px 8px; list-style: none">
+      <li style="display: flex; align-items: center; gap: 12px; padding: 10px 12px">
+        <span style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; border: 1.5px dashed #1F2328; box-sizing: border-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="2"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg></span>
+        <div style="flex: 1"><div style="font-weight: 600">Scout</div><div style="font-size: 13px; color: #5B616B">Editor · token ends on 2027-03-21</div></div>
+        <button type="button" style="height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #B42318; font-weight: 500">Revoke</button>
+      </li>
+    </ul>
+    <div style="padding: 0 24px 16px"><button type="button" style="height: 40px; padding: 0 14px; border: 1px solid #C9C9C2; border-radius: 8px; background: #FFFFFF; font-weight: 600">Add an AI agent</button></div>
+    <p style="margin: 0; padding: 14px 24px 20px; border-top: 1px solid #ECECE8; font-size: 13px; color: #5B616B">A team role gives no access to boards. Only the people on this list can open “Checkout flow”.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { role: 'editor' }; }
+  renderVals() {
+    const roles = [['editor', 'Editor'], ['viewer', 'Viewer']].map(([id, label]) => {
+      const on = this.state.role === id;
+      return { label, on, pick: () => this.setState({ role: id }), style: 'height:38px;padding:0 14px;border:0;border-radius:7px;font-size:13px;font-weight:500;background:' + (on ? '#FFFFFF' : 'transparent') + ';box-shadow:' + (on ? '0 1px 2px rgba(20,20,20,.15)' : 'none') };
+    });
+    return { roles, roleHelp: this.state.role === 'editor' ? 'Editors add, move, and change stickies, and can share the board.' : 'Viewers see the board and its panels, but can’t change anything.' };
+  }
+}
+</script>
+</body>
+</html>
