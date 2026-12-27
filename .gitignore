@@ -39,3 +39,6 @@ deploy/*/*.tfstate*
 
 # macOS Finder files
 .DS_Store
+
+# Local reference material, such as books. Never commit it.
+/reference/
