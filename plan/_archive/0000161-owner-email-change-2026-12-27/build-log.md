@@ -102,9 +102,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T01:55:50Z` |
-| End | `2026-12-27T01:55:50Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `0` |
+| End | `2026-12-27T02:04:27Z` |
+| Wall clock | `8` |
+| Wall clock (s) | `517` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -113,6 +113,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Complete: P4 (2026-12-27T01:55:50Z)
 
+- P4 closed: 2026-12-27T02:04:27Z
 ---
 
 ## Summary
@@ -120,8 +121,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `499` |
-| Total wall clock (s) | `29941` |
+| Total wall clock | `507` |
+| Total wall clock (s) | `30458` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -129,3 +130,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `1` |
 | Phases skipped | `none` |
+- CI duration: 28s (run 52041001354, 2026-12-27T02:11:30Z)
+- Merged: PR #177 (2026-12-27T02:04:27Z)
