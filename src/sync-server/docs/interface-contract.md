@@ -180,6 +180,8 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | `POST /api/v1/canvases/{canvasId}/import` | Owner, editor, editor token | 200 with `{"imported", "skipped"}` |
 | `GET /api/v1/canvases/{canvasId}/phase` | Any member or token | 200 with `{"phase"}` |
 | `PUT /api/v1/canvases/{canvasId}/phase` | Owner, editor, editor token | 200 with `{"phase"}` after the change |
+| `GET /api/v1/canvases/{canvasId}/name` | Any member or token | 200 with `{"name"}`. A canvas with no name reads `Untitled canvas`. |
+| `PUT /api/v1/canvases/{canvasId}/name` | Owner, editor, editor token | 200 with `{"name"}` after the trim. A bad name gets 400 `invalid-name` (ADR-0181). |
 | `GET /api/v1/canvases/{canvasId}/presence` | Any member or token | 200 with `{"actors"}` |
 | `GET /api/v1/canvases/{canvasId}/history` | Any member or token | 200 with `{"entries", "next"}` |
 | `POST /api/v1/canvases/{canvasId}/chat` | Any member or token | 201 with the message |
@@ -200,10 +202,11 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 - `PUT /phase` takes `{"phase"}` with no other key, at most 4,096 bytes. An unknown phase, an extra key, or bad JSON gets 400 `invalid-body`.
 - The phase routes write the `canvas` root through `setPhase` (ADR-0024). A matching phase writes nothing. No route refuses a sticky kind because of the phase.
 - An import of a file that names a `phase` sets the canvas phase.
+- The name routes write the `canvas` root through `setCanvasName`. An import sets the name only on a canvas with no name (ADR-0181).
 
 | Status | Codes |
 |--------|-------|
-| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-sticky`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history and the `kind` filter) |
+| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-name`, `invalid-sticky`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history and the `kind` filter) |
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
 | 404 | `canvas-not-found`, `sticky-not-found` |
@@ -212,6 +215,8 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | 500 | `server-error` |
 
 A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-file` for an import. The canvas stays unchanged.
+
+`src/canvasList.ts` serves `GET /api/v1/canvases` for a person with an OIDC token (ADR-0181). It answers 200 with `{"canvases"}`, newest change first, at most 1,000 entries. Each entry holds `canvasId`, `name`, `role`, `phase`, `changedAt`, `preview`, and `invited`. An agent token gets 403 `human-only`, and a missing or bad token gets 401.
 
 ## Event stream
 

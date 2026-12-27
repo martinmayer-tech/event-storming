@@ -16,6 +16,7 @@ sections:
   - "Presence and history"
   - "Chat"
   - "Phases"
+  - "Canvas name"
   - "Errors"
   - "Change feed"
   - "Logs"

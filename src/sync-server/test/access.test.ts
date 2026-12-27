@@ -24,6 +24,38 @@ interface Harness {
 
 /** The rules every AccessStore implementation must keep. */
 function accessContract(harness: Harness): void {
+  describe("0000165 REQ-002 canvasesOf (ADR-0181)", () => {
+    it("AC-1: lists the canvases a person belongs to with their role, and pending invites to their verified email", async () => {
+      const store = harness.store();
+      await store.resolveRole("own-a", alice);
+      await store.resolveRole("own-b", bob);
+      await store.putInvite("own-b", "alice@example.com", "editor", bob.subject);
+      await store.resolveRole("own-b", alice);
+      await store.resolveRole("own-c", bob);
+      await store.putInvite("own-c", "alice@example.com", "viewer", bob.subject);
+      await store.resolveRole("own-d", bob);
+
+      const listed = await store.canvasesOf(alice);
+      const byId = Object.fromEntries(listed.map((entry) => [entry.canvasId, entry]));
+      expect(Object.keys(byId).sort()).toEqual(["own-a", "own-b", "own-c"]);
+      expect(byId["own-a"]).toMatchObject({ role: "owner", invited: false });
+      expect(byId["own-b"]).toMatchObject({ role: "editor", invited: false });
+      expect(byId["own-c"]).toMatchObject({ role: "viewer", invited: true });
+      expect(byId["own-a"]?.createdAt).toBeInstanceOf(Date);
+      // Listing reads only: the invite still waits for the first visit.
+      expect((await store.listAccess("own-c")).invites).toHaveLength(1);
+      expect(await store.canvasesOf(mallory)).toEqual([]);
+    });
+
+    it("AC-1: an unverified email sees no invite", async () => {
+      const store = harness.store();
+      await store.resolveRole("invite-only", bob);
+      await store.putInvite("invite-only", "mallory@example.com", "editor", bob.subject);
+      expect(await store.canvasesOf({ ...mallory, emailVerified: false })).toEqual([]);
+      expect((await store.canvasesOf(mallory)).map((entry) => entry.canvasId)).toEqual(["invite-only"]);
+    });
+  });
+
   describe("req-003-canvas-owner", () => {
     it("AC-1: the first opener claims an unclaimed canvas as owner", async () => {
       expect(await harness.store().canvasExists("fresh")).toBe(false);

@@ -1,6 +1,6 @@
 ---
-version: "0.30.0"
-feature: "0000164-sign-in-theme"
+version: "0.31.0"
+feature: "0000165-canvas-home"
 updated: "27 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "27 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.30.0` |
-| Last feature | `0000164-sign-in-theme` |
+| Version | `0.31.0` |
+| Last feature | `0000165-canvas-home` |
 | Updated | `27 DEC 2026` |

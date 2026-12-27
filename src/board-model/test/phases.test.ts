@@ -169,7 +169,7 @@ describe("req-001 AC-3 model side: the schema check covers the canvas root", () 
     expect(checkChangedStickies(doc, [], [CANVAS_ROOT])).toMatch(/phase/);
   });
 
-  it("refuses a canvas key other than phase", () => {
+  it("refuses a canvas key other than phase and name", () => {
     const doc = new Y.Doc();
     doc.getMap(CANVAS_ROOT).set("colour", "red");
     expect(checkChangedStickies(doc, [], [CANVAS_ROOT])).toMatch(/colour/);

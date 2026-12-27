@@ -50,10 +50,12 @@ A failure message reads `{variable} is missing` or `{variable} is invalid`. It n
 | `get_history` | `{ before?, limit? }` | `{ entries, next }`, newest first | `GET /api/v1/canvases/{canvasId}/history` |
 | `get_phase` | none | `{ phase }` | `GET /api/v1/canvases/{canvasId}/phase` |
 | `set_phase` | `{ phase }` | `{ phase }` after the change | `PUT /api/v1/canvases/{canvasId}/phase` |
+| `get_canvas_name` | none | `{ name }` | `GET /api/v1/canvases/{canvasId}/name` |
+| `set_canvas_name` | `{ name }` | `{ name }` as stored | `PUT /api/v1/canvases/{canvasId}/name` |
 | `send_chat` | `{ text, x, y }` | the stored message | `POST /api/v1/canvases/{canvasId}/chat` |
 | `read_chat` | `{ after?, x?, y? }`, with x and y together | `{ messages, cursor }`, oldest first | `GET /api/v1/canvases/{canvasId}/chat` |
 
-The server registers 14 tools.
+The server registers 16 tools.
 
 Input schemas in `src/schemas.ts`:
 
@@ -61,6 +63,7 @@ Input schemas in `src/schemas.ts`:
 - `text` holds 0 to `MAX_STICKY_TEXT_LENGTH` (500) UTF-16 code units, as board-model counts them. A code point above U+FFFF, as in most emoji, counts as 2 (ADR-0097).
 - `note` holds 0 to `MAX_STICKY_NOTE_LENGTH` (500) UTF-16 code units. The SDK refuses a longer note and never cuts it.
 - `phase` is one of `PHASES` from `board-model`.
+- `name` passes `normaliseCanvasName` from `board-model`: 1 to 80 code points after a trim, with no control character, line break, or bidirectional override. The tool sends the name as given, and the server trims it (ADR-0181).
 - `kind` is one of `STICKY_KINDS` from `board-model`.
 - `x` and `y` are finite numbers from -100,000,000 to 100,000,000 (ADR-0080).
 - `after` is an integer of 0 or more. `waitMs` is an integer from 0 to 30,000.

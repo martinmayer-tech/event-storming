@@ -113,6 +113,7 @@ describeWithDatabase("storage", () => {
           "005_tutorial_progress",
           "006_support_requests",
           "007_pending_email_changes",
+          "008_canvas_summaries",
         ],
         [],
       ]);
@@ -125,6 +126,7 @@ describeWithDatabase("storage", () => {
         { version: "005_tutorial_progress" },
         { version: "006_support_requests" },
         { version: "007_pending_email_changes" },
+        { version: "008_canvas_summaries" },
       ]);
     });
 
@@ -143,6 +145,7 @@ describeWithDatabase("storage", () => {
         "005_tutorial_progress",
         "006_support_requests",
         "007_pending_email_changes",
+        "008_canvas_summaries",
       ]);
     });
   });

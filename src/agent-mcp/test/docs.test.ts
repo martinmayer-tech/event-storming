@@ -21,6 +21,8 @@ const TOOLS = [
   "get_history",
   "get_phase",
   "set_phase",
+  "get_canvas_name",
+  "set_canvas_name",
   "send_chat",
   "read_chat",
 ];
@@ -39,7 +41,7 @@ function openapiRoutes(): Set<string> {
 describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   const page = read("docs/agent-mcp.md");
 
-  it("names all 14 tools and all 3 env vars", () => {
+  it("names all 16 tools and all 3 env vars", () => {
     for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
     for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
   });

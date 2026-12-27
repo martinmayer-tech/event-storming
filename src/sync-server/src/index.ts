@@ -25,6 +25,7 @@ import {
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createAwarenessFilter } from "./awarenessFilter";
 import { createCanvasApiHandler } from "./canvasApi";
+import { createCanvasListHandler } from "./canvasList";
 import {
   createMemorySupportRequestStore,
   createPostgresSupportRequestStore,
@@ -65,6 +66,7 @@ export {
   type PutInviteResult,
   type HandOverResult,
   type Heir,
+  type OpenableCanvas,
   type RemoveMemberResult,
   type Role,
 } from "./access";
@@ -306,7 +308,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   // Fail fast: migrate before the server accepts any connection.
   await storage?.start();
   // Memory mode keeps each canvas state too, so a canvas survives its unload (ADR-0103).
-  const documentStore = storage?.extension ?? createMemoryDocumentStore(log);
+  const documentStore = storage ?? createMemoryDocumentStore(log, options.now);
 
   const accessStore =
     options.accessStore ??
@@ -490,6 +492,16 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   // Handlers run in order; the first that answers ends the request.
   const requestHandlers: RequestHandler[] = [
     healthHandler,
+    // The list of the caller's canvases for the home page (ADR-0181).
+    createCanvasListHandler({
+      callLimiter,
+      accessStore,
+      summaries: documentStore.summaries,
+      resolveCaller,
+      allowedOrigins,
+      isAllowedOrigin,
+      log,
+    }),
     // The sticky, export, and import routes (REQ-002, ADR-0021). It claims only its own
     // methods and paths, so it runs before the sharing API answers the rest of /api.
     createCanvasApiHandler({
@@ -559,7 +571,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   });
 
   const server = new Server({
-    extensions: [documentStore],
+    extensions: [documentStore.extension],
     debounce: 500,
     maxDebounce: 2000,
     port: options.port,

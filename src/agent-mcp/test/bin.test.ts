@@ -11,6 +11,7 @@ const TOOL_NAMES = [
   "add_sticky",
   "delete_sticky",
   "export_canvas",
+  "get_canvas_name",
   "get_changes",
   "get_history",
   "get_phase",
@@ -20,6 +21,7 @@ const TOOL_NAMES = [
   "list_stickies",
   "read_chat",
   "send_chat",
+  "set_canvas_name",
   "set_phase",
   "update_sticky",
 ];
@@ -49,7 +51,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 14 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 16 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");
@@ -74,7 +76,7 @@ describe("event-storming-mcp bin", () => {
     await client.connect(transport);
 
     try {
-      expect(client.getServerVersion()).toMatchObject({ name: "event-storming", version: "0.10.0" });
+      expect(client.getServerVersion()).toMatchObject({ name: "event-storming", version: "0.11.0" });
 
       const { tools } = await client.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOL_NAMES);
@@ -113,7 +115,7 @@ describe("event-storming-mcp bin", () => {
     expect(occurrences(stderr, token)).toBe(0);
   });
 
-  it("REQ-004 AC-1: stdout holds only JSON-RPC lines and no token over all 14 tools", async () => {
+  it("REQ-004 AC-1: stdout holds only JSON-RPC lines and no token over all 16 tools", async () => {
     const canvas = h.fresh("bin-stdout");
     await h.claim(canvas);
     const sentinel = await h.issue(canvas, "editor");
@@ -145,9 +147,11 @@ describe("event-storming-mcp bin", () => {
       await call("get_history", { limit: 2 });
       await call("set_phase", { phase: "software-design" });
       await call("get_phase");
+      await call("set_canvas_name", { name: "From the bin" });
+      await call("get_canvas_name");
       await call("send_chat", { text: "Hello from the bin", x: 1, y: 2 });
       await call("read_chat", { x: 0, y: 0 });
-      expect(results.map((result) => result.isError ?? false)).toEqual(new Array(14).fill(false));
+      expect(results.map((result) => result.isError ?? false)).toEqual(new Array(16).fill(false));
     } finally {
       await client.close();
     }

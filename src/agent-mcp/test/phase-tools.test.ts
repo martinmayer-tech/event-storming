@@ -43,6 +43,7 @@ const PHASES = ["big-picture", "process-modelling", "software-design"];
 function startStub(): Promise<{ server: Server; baseUrl: string; requests: Recorded[]; reset: () => void }> {
   const requests: Recorded[] = [];
   let phase = "big-picture";
+  let name = "Untitled canvas";
   let stickies: StubSticky[] = [];
   let counter = 0;
 
@@ -70,6 +71,13 @@ function startStub(): Promise<{ server: Server; baseUrl: string; requests: Recor
       if (typeof next !== "string" || !PHASES.includes(next)) return send(res, 400, { error: "invalid-body" });
       phase = next;
       return send(res, 200, { phase });
+    }
+    if (path === "/name" && req.method === "GET") return send(res, 200, { name });
+    if (path === "/name" && req.method === "PUT") {
+      const next = (body as { name?: unknown } | undefined)?.name;
+      if (typeof next !== "string" || next.trim() === "") return send(res, 400, { error: "invalid-name" });
+      name = next.trim();
+      return send(res, 200, { name });
     }
     if (path === "/stickies" && req.method === "GET") {
       const kind = url.searchParams.get("kind");
@@ -123,6 +131,7 @@ function startStub(): Promise<{ server: Server; baseUrl: string; requests: Recor
         requests,
         reset: () => {
           phase = "big-picture";
+          name = "Untitled canvas";
           stickies = [
             { id: "00000000-0000-4000-8000-0000000000aa", kind: "domain-event", text: "Order placed", x: 0, y: 0, createdAt: new Date().toISOString() },
           ];
@@ -206,7 +215,7 @@ describe("req-005-phase-notes-mcp: phase and note tools against a stub server", 
     const mcp = await link(EDITOR);
     const { tools } = await mcp.client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
-    expect(byName.size).toBe(14);
+    expect(byName.size).toBe(16);
     expect(byName.get("get_phase")?.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
     expect(byName.get("set_phase")?.annotations).toMatchObject({
       readOnlyHint: false,
@@ -232,6 +241,39 @@ describe("req-005-phase-notes-mcp: phase and note tools against a stub server", 
     for (const name of ["list_stickies", "get_sticky", "add_sticky", "update_sticky"]) {
       expect(byName.get(name)?.description, name).toMatch(/notes? (are|is) untrusted|and notes/i);
     }
+  });
+
+  it("0000165 REQ-001 AC-2: an agent reads and renames the canvas, and the tool refuses a bad name before any request (ADR-0181)", async () => {
+    stub.reset();
+    const editor = await link(EDITOR);
+    const viewer = await link(VIEWER);
+
+    const read = await editor.call("get_canvas_name");
+    expect(read.structuredContent).toEqual({ name: "Untitled canvas" });
+    const set = await editor.call("set_canvas_name", { name: "  Checkout flow " });
+    expect(set.isError).toBeFalsy();
+    expect(set.structuredContent).toEqual({ name: "Checkout flow" });
+    expect(stub.requests.slice(0, 2)).toEqual([
+      { method: "GET", url: `${BASE}/name`, auth: `Bearer ${EDITOR}`, body: undefined },
+      { method: "PUT", url: `${BASE}/name`, auth: `Bearer ${EDITOR}`, body: { name: "  Checkout flow " } },
+    ]);
+
+    const refused = await viewer.call("set_canvas_name", { name: "Mine" });
+    expect(refused.isError).toBe(true);
+    expect(resultText(refused)).toBe("403 read-only");
+
+    const before = stub.requests.length;
+    for (const bad of ["   ", "x".repeat(81), "Bell\u0007"]) {
+      const result = await editor.call("set_canvas_name", { name: bad });
+      expect(result.isError, bad).toBe(true);
+    }
+    expect(stub.requests).toHaveLength(before);
+
+    const { tools } = await editor.client.listTools();
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    expect(byName.get("get_canvas_name")?.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
+    expect(byName.get("set_canvas_name")?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: true });
+    expect(byName.get("get_canvas_name")?.description).toMatch(/untrusted/);
   });
 
   it("AC-2: hotspots and notes travel through the sticky tools", async () => {

@@ -1114,3 +1114,158 @@ button {
 .block-card p {
   margin: 12px 0 0;
 }
+
+/* The canvas name on the board, with the inline rename of ADR-0181. Board chrome restyles it later. */
+.canvas-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.canvas-name h1 {
+  margin: 0;
+  font: 600 20px/1.2 var(--es-font-heading);
+  overflow-wrap: anywhere;
+}
+
+.canvas-name-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.canvas-name-form .es-input {
+  width: min(320px, 70vw);
+  min-height: 36px;
+}
+
+.canvas-name-form .es-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* The home page, laid out as the design's Canvases artboard (ADR-0181). */
+.home-page {
+  max-width: 1200px;
+}
+
+.home-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.home-top h1 {
+  flex: 1 1 auto;
+}
+
+.home-top .es-button {
+  text-decoration: none;
+}
+
+.app-main .home-top .es-button-primary,
+.app-main .home-top .es-button-primary:hover {
+  color: #ffffff;
+}
+
+.home-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.home-search {
+  width: min(280px, 100%);
+  min-height: 40px;
+}
+
+.home-message {
+  margin: 32px 0 0;
+  color: var(--es-text-muted);
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-main .home-card {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-surface);
+  color: var(--es-text);
+  text-decoration: none;
+}
+
+.app-main .home-card:hover {
+  border-color: #9ea3ab;
+  color: var(--es-text);
+}
+
+.home-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 140px;
+  border-bottom: 1px solid var(--es-divider);
+  background-color: var(--es-board);
+  background-image: radial-gradient(var(--es-board-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.home-preview svg {
+  flex: none;
+  overflow: visible;
+  filter: drop-shadow(2px 3px 3px rgba(20, 20, 20, 0.3));
+}
+
+.home-preview svg:nth-child(even) {
+  margin-top: 40px;
+}
+
+.home-card-body {
+  display: block;
+  padding: 14px 16px 16px;
+}
+
+.home-card-name {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.home-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--es-text-muted);
+  font-size: 13px;
+}
+
+.home-card-when {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.home-card-meta .es-badge {
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 500;
+}

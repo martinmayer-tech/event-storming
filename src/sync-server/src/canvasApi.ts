@@ -14,11 +14,14 @@ import {
   isPhase,
   isStickyKind,
   listStickies,
+  nameOf,
+  normaliseCanvasName,
   parseCanvasJson,
   parseStickyInput,
   parseStickyPatch,
   phaseOf,
   serialiseCanvas,
+  setCanvasName,
   setPhase,
   updateSticky,
   type ChatPoint,
@@ -80,6 +83,7 @@ const IMPORT = "/api/v1/canvases/{canvasId}/import";
 const PRESENCE = "/api/v1/canvases/{canvasId}/presence";
 const HISTORY = "/api/v1/canvases/{canvasId}/history";
 const PHASE = "/api/v1/canvases/{canvasId}/phase";
+const NAME = "/api/v1/canvases/{canvasId}/name";
 const CHAT = "/api/v1/canvases/{canvasId}/chat";
 const ICE_SERVERS = "/api/v1/canvases/{canvasId}/voice/ice-servers";
 const TUTORIAL_PROGRESS = "/api/v1/canvases/{canvasId}/tutorial-progress";
@@ -112,6 +116,8 @@ export const CANVAS_API_ROUTES = [
   { method: "GET", path: HISTORY, operation: "listHistory", write: false },
   { method: "GET", path: PHASE, operation: "getPhase", write: false },
   { method: "PUT", path: PHASE, operation: "setPhase", write: true },
+  { method: "GET", path: NAME, operation: "getName", write: false },
+  { method: "PUT", path: NAME, operation: "setName", write: true },
   // Chat does not change the canvas, so viewers may send (ADR-0035).
   { method: "POST", path: CHAT, operation: "sendChat", write: false },
   { method: "GET", path: CHAT, operation: "listChat", write: false },
@@ -210,6 +216,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "presence" && rawStickyId === undefined) template = PRESENCE;
   else if (collection === "history" && rawStickyId === undefined) template = HISTORY;
   else if (collection === "phase" && rawStickyId === undefined) template = PHASE;
+  else if (collection === "name" && rawStickyId === undefined) template = NAME;
   else if (collection === "chat" && rawStickyId === undefined) template = CHAT;
   else if (collection === "voice" && rawStickyId === "ice-servers") template = ICE_SERVERS;
   else if (collection === "tutorial-progress" && rawStickyId === undefined) template = TUTORIAL_PROGRESS;
@@ -322,6 +329,32 @@ async function readPhaseBody(request: IncomingMessage): Promise<Phase> {
   const { phase } = body as { phase?: unknown };
   if (keys.length !== 1 || !isPhase(phase)) throw new ApiError(400, "invalid-body");
   return phase;
+}
+
+/**
+ * Reads a `PUT /name` body: `{ name }` and no other key, else 400 `invalid-body`. The server trims
+ * the name. A name that is then empty, too long, or holds a control character gets 400 `invalid-name`
+ * (ADR-0181).
+ */
+async function readNameBody(request: IncomingMessage): Promise<string> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") {
+      throw new ApiError(400, "invalid-body");
+    }
+    throw error;
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new ApiError(400, "invalid-body");
+  }
+  const keys = Object.keys(body);
+  const { name } = body as { name?: unknown };
+  if (keys.length !== 1 || typeof name !== "string") throw new ApiError(400, "invalid-body");
+  const trimmed = normaliseCanvasName(name);
+  if (trimmed === null) throw new ApiError(400, "invalid-name");
+  return trimmed;
 }
 
 function decode(segment: string): string {
@@ -574,6 +607,14 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         // setPhase writes nothing when the phase matches, so the diff is then empty and passes.
         await write(canvasId, context, recheck, "invalid-body", (doc) => setPhase(doc, phase));
         return { status: 200, body: { phase } };
+      }
+      case "getName":
+        return { status: 200, body: { name: await read(canvasId, context, nameOf) } };
+      case "setName": {
+        const name = await readNameBody(request);
+        // setCanvasName writes nothing when the name matches, so the diff is then empty and passes.
+        await write(canvasId, context, recheck, "invalid-name", (doc) => setCanvasName(doc, name));
+        return { status: 200, body: { name } };
       }
       case "getSticky": {
         const sticky = await read(canvasId, context, (doc) => findSticky(doc, id));

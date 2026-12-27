@@ -18,6 +18,8 @@ import {
 import { createTutorialProgressApi } from "./tutorialProgressApi";
 import { blockEmailChange, createTeamApi } from "./teamApi";
 import { TeamPage } from "./TeamPage";
+import { HomePage } from "./HomePage";
+import { createCanvasListApi } from "./canvasListApi";
 import { BlockEmailChangePage } from "./BlockEmailChangePage";
 import { UserMenu } from "./UserMenu";
 // The app serves its fonts itself, so the strict policy holds (ADR-0155, ADR-0179).
@@ -31,13 +33,17 @@ import "./styles.css";
 
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 
-/** Reads the canvas id from `/c/{canvasId}`, or redirects to a new canvas. */
-function resolveCanvasId(): string {
-  const match = /^\/c\/([^/]+)\/?$/.exec(window.location.pathname);
-  const candidate = match?.[1];
-  if (candidate && CANVAS_ID_PATTERN.test(candidate)) {
-    return candidate;
-  }
+/** Reads the canvas id from `/c/{canvasId}`, or returns null for any other path. */
+function canvasIdFromPath(pathname: string): string | null {
+  const candidate = /^\/c\/([^/]+)\/?$/.exec(pathname)?.[1];
+  return candidate && CANVAS_ID_PATTERN.test(candidate) ? candidate : null;
+}
+
+/**
+ * `/new` makes a new canvas id and opens it, as `/` did before the home page (ADR-0181).
+ * The first person to open a canvas owns it, so the server claims it on the first visit.
+ */
+function newCanvasId(): string {
   const canvasId = crypto.randomUUID().toLowerCase();
   window.history.replaceState(null, "", `/c/${canvasId}`);
   return canvasId;
@@ -79,9 +85,13 @@ async function boot(): Promise<void> {
     return;
   }
   const teamApi = createTeamApi(apiBase, () => auth.getAccessToken());
-  // The team page opens no canvas (ADR-0171).
-  if (/^\/team\/?$/.test(window.location.pathname)) {
-    const teamAccount: AuthSession = {
+  const pathname = window.location.pathname;
+  const isTeam = /^\/team\/?$/.test(pathname);
+  const isNew = /^\/new\/?$/.test(pathname);
+  const pathCanvasId = canvasIdFromPath(pathname);
+  // The team page and the home page open no canvas (ADR-0171, ADR-0181).
+  if (isTeam || (!isNew && pathCanvasId === null)) {
+    const pageAccount: AuthSession = {
       username: auth.username,
       getAccessToken: (options) => auth.getAccessToken(options),
       currentAccessToken: () => auth.currentAccessToken(),
@@ -97,14 +107,26 @@ async function boot(): Promise<void> {
         });
       },
     };
+    const account = <UserMenu session={pageAccount} teamApi={teamApi} />;
+    if (isTeam) {
+      root.render(
+        <StrictMode>
+          <TeamPage api={teamApi} account={account} />
+        </StrictMode>,
+      );
+      return;
+    }
+    // Any other path shows the home page at `/`.
+    if (pathname !== "/") window.history.replaceState(null, "", "/");
+    const canvasListApi = createCanvasListApi(apiBase, () => auth.getAccessToken());
     root.render(
       <StrictMode>
-        <TeamPage api={teamApi} account={<UserMenu session={teamAccount} teamApi={teamApi} />} />
+        <HomePage api={canvasListApi} account={account} />
       </StrictMode>,
     );
     return;
   }
-  const canvasId = resolveCanvasId();
+  const canvasId = pathCanvasId ?? newCanvasId();
   const subject = subjectFromToken(auth.currentAccessToken());
   // Without a subject or IndexedDB, the page runs without a local copy (ADR-0017).
   const store = subject ? createLocalStore(subject, canvasId) : null;

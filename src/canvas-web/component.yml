@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000163-design-tokens"
-version: "0.30.0"
+feature: "0000165-canvas-home"
+version: "0.31.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -54,6 +54,7 @@ responsibilities:
   - "Show only the latest access list in the Share panel: clear it on open and drop stale answers (ADR-0061)"
   - "Show a pending state while sign-out runs, and an alert with a retry when it fails (ADR-0062)"
   - "Hold the shared design tokens in tokens.css, serve Inter and Space Grotesk from the app itself, and style the base controls, the team page, and the block page with them (ADR-0179)"
+  - "Show the home page at /, open a new canvas at /new, and show and rename the canvas name on the board (ADR-0181)"
 
 exceptions:
   - "Owning canonical canvas data"

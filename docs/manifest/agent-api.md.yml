@@ -13,6 +13,8 @@ sections:
   - "Use the token"
   - "Sticky routes"
   - "Phase routes"
+  - "Name routes"
+  - "Canvas list"
   - "Presence and history routes"
   - "Chat routes"
   - "Routes for people only"

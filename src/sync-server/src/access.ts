@@ -72,6 +72,19 @@ export interface HandOverResult {
   left: string[];
 }
 
+/** A canvas the caller can open, with their role on it (ADR-0181). */
+export interface OpenableCanvas {
+  canvasId: string;
+  role: Role;
+  /** When the canvas was claimed. */
+  createdAt: Date;
+  /** True for a pending invite to the caller's verified email. Opening the canvas accepts it. */
+  invited: boolean;
+}
+
+/** The most canvases that one list holds, newest first (ADR-0181). */
+export const MAX_LISTED_CANVASES = 1000;
+
 /** The most canvases one person may own (ADR-0151). Canvases that others share do not count. */
 export const MAX_OWNED_CANVASES = 500;
 
@@ -115,6 +128,11 @@ export interface AccessStore {
   handOver: (from: string, heir: Heir | null) => Promise<HandOverResult>;
   /** How many boards the person owns (0000159). */
   ownedBoards: (subject: string) => Promise<number>;
+  /**
+   * The canvases the person can open: those they belong to, then pending invites to their
+   * verified email. At most MAX_LISTED_CANVASES, newest claim first. Reads only (ADR-0181).
+   */
+  canvasesOf: (user: AccessUser) => Promise<OpenableCanvas[]>;
 }
 
 export interface AccessStoreOptions {
@@ -146,6 +164,7 @@ interface MemoryCanvas {
 export function createMemoryAccessStore(options: AccessStoreOptions): AccessStore {
   const { log, maxOwnedCanvases = MAX_OWNED_CANVASES } = options;
   const canvases = new Map<string, MemoryCanvas>();
+  const createdAt = new Map<string, Date>();
 
   function memberByEmail(canvas: MemoryCanvas, email: string): Member | undefined {
     return [...canvas.members.values()].find((member) => member.email === email);
@@ -163,6 +182,7 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
           members: new Map([[user.subject, member]]),
           invites: new Map(),
         });
+        createdAt.set(canvasId, member.addedAt);
         log({ event: "canvas-claimed", canvasId, subject: user.subject });
         return "owner";
       }
@@ -249,6 +269,20 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
     },
     async ownedBoards(subject) {
       return [...canvases.values()].filter((canvas) => canvas.members.get(subject)?.role === "owner").length;
+    },
+    async canvasesOf(user) {
+      const email = verifiedEmail(user);
+      const found: OpenableCanvas[] = [];
+      for (const [canvasId, canvas] of canvases) {
+        const member = canvas.members.get(user.subject);
+        const invite = email ? canvas.invites.get(email) : undefined;
+        const role = member?.role ?? invite?.role;
+        if (!role) continue;
+        found.push({ canvasId, role, createdAt: createdAt.get(canvasId) ?? new Date(0), invited: !member });
+      }
+      return found
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.canvasId.localeCompare(b.canvasId))
+        .slice(0, MAX_LISTED_CANVASES);
     },
   };
 }
@@ -531,6 +565,32 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
         [subject],
       );
       return Number(result.rows[0]?.count ?? 0);
+    },
+    async canvasesOf(user) {
+      const result = await query<{ canvas_id: string; role: Role; created_at: Date; invited: boolean }>(
+        "list",
+        `select canvas_id, role, created_at, invited from (
+           select m.canvas_id, m.role, c.created_at, false as invited
+           from canvas_members m join canvases c on c.canvas_id = m.canvas_id
+           where m.subject = $1
+           union all
+           select i.canvas_id, i.role, c.created_at, true as invited
+           from canvas_invites i join canvases c on c.canvas_id = i.canvas_id
+           where $2::text is not null and i.email = $2
+             and not exists (
+               select 1 from canvas_members held where held.canvas_id = i.canvas_id and held.subject = $1
+             )
+         ) openable
+         order by created_at desc, canvas_id
+         limit $3`,
+        [user.subject, verifiedEmail(user), MAX_LISTED_CANVASES],
+      );
+      return result.rows.map((row) => ({
+        canvasId: row.canvas_id,
+        role: row.role,
+        createdAt: row.created_at,
+        invited: row.invited,
+      }));
     },
   };
 }

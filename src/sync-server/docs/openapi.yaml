@@ -2,7 +2,7 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: sync-server
-  version: 0.18.0
+  version: 0.19.0
   description: |
     HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
     The sharing API lives under `/api/v1` and runs inside the Hocuspocus `onRequest` hook (ADR-0015).
@@ -10,6 +10,7 @@ info:
     The event stream WebSocket at `/api/v1/canvases/{canvasId}/events` sends sticky changes as JSON (ADR-0021).
     The presence and history routes show who is on a canvas and who changed what (ADR-0023).
     The phase routes read and set the EventStorming phase of a canvas (ADR-0024).
+    The name routes read and set the name of a canvas, and `GET /api/v1/canvases` lists the caller's canvases (ADR-0181).
     The chat routes send and read proximity text chat, kept in memory only (ADR-0035).
     The ICE servers route gives browsers the STUN and TURN servers for proximity voice (ADR-0036).
 
@@ -69,6 +70,44 @@ paths:
                   status:
                     type: string
                     const: ok
+  /api/v1/canvases:
+    get:
+      operationId: listCanvases
+      summary: List the canvases you can open
+      description: |
+        A person with an OIDC token reads every canvas they belong to, then every pending invite to their verified
+        email, at most 1,000 (ADR-0181). The list holds each canvas's name, the caller's role, the phase, a preview
+        of up to six sticky kinds, and the time of the last stored change, newest first. A canvas with nothing
+        stored yet reads `Untitled canvas`, `big-picture`, and no preview, with its claim time.
+        The first visit to an invited canvas accepts the invite. An agent token answers 403 `human-only`,
+        because it belongs to one canvas.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The canvases the caller can open.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CanvasList"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          description: The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), or carried an agent token (`human-only`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Any method other than GET (`not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/members:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -587,6 +626,76 @@ paths:
                 $ref: "#/components/schemas/PhaseBody"
         "400":
           $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/name:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: getName
+      summary: Read the name of a canvas
+      description: Any member or agent token for the canvas (ADR-0181). A canvas with no stored name reads as `Untitled canvas`.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: The name of the canvas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NameBody"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    put:
+      operationId: setName
+      summary: Rename a canvas
+      description: |
+        Owner, editor, or editor agent token (ADR-0181). The server trims the name, then writes it to the `canvas`
+        root of the canvas document, and every open browser sees the change through Yjs. The body holds `name`
+        only, at most 4096 bytes. A name that is empty after trimming, longer than 80 code points, or holds a
+        control character, a line or paragraph separator, a bidirectional override, or a lone surrogate answers
+        400 `invalid-name`. Any other bad body answers 400 `invalid-body`.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NameBody"
+      responses:
+        "200":
+          description: The name of the canvas after the change, as stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NameBody"
+        "400":
+          description: A malformed canvas id or body (`invalid-body`), a body over 4096 bytes (`body-too-large`), or a bad name (`invalid-name`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/InvalidToken"
         "403":
@@ -1713,6 +1822,57 @@ components:
       properties:
         phase:
           $ref: "#/components/schemas/Phase"
+    CanvasName:
+      description: |
+        The name of a canvas (ADR-0181): 1 to 80 code points with no space at either end, and no control character,
+        line or paragraph separator, bidirectional override or isolate, or lone surrogate. A canvas with no stored
+        name reads as `Untitled canvas`.
+      type: string
+      minLength: 1
+      maxLength: 80
+    NameBody:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          $ref: "#/components/schemas/CanvasName"
+    CanvasListEntry:
+      type: object
+      required: [canvasId, name, role, phase, changedAt, preview, invited]
+      additionalProperties: false
+      properties:
+        canvasId:
+          $ref: "#/components/schemas/CanvasId"
+        name:
+          $ref: "#/components/schemas/CanvasName"
+        role:
+          $ref: "#/components/schemas/Role"
+        phase:
+          $ref: "#/components/schemas/Phase"
+        changedAt:
+          description: The time of the last stored change, or of the claim when nothing is stored yet.
+          type: string
+          format: date-time
+        preview:
+          description: Up to six sticky kinds, picked at even steps from left to right on the board.
+          type: array
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/StickyKind"
+        invited:
+          description: True for a pending invite to the caller's verified email. The first visit accepts it.
+          type: boolean
+    CanvasList:
+      type: object
+      required: [canvases]
+      additionalProperties: false
+      properties:
+        canvases:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: "#/components/schemas/CanvasListEntry"
     Sticky:
       type: object
       required: [id, kind, text, x, y, createdAt]
@@ -1787,6 +1947,7 @@ components:
       description: |
         The canvas file format (ADR-0012). Export writes version 2. Import accepts version 1 or 2.
         Version 2 adds an optional top-level `phase` and an optional `note` per sticky (ADR-0024).
+        Version 2 files may also hold a top-level `name` (ADR-0181).
         Import refuses a sticky whose x or y lies past 100,000,000 either way (ADR-0080).
         Export clamps each x and y into that range, so every export imports again (ADR-0082).
         Import takes any sticky count in a body under 5 MiB (ADR-0112).
@@ -1802,6 +1963,11 @@ components:
         phase:
           description: The canvas phase. Absent from version 1 files. Import sets the canvas phase when present.
           $ref: "#/components/schemas/Phase"
+        name:
+          description: |
+            The canvas name, when the canvas holds one. Import trims it, and sets it only on a canvas that holds no
+            name (ADR-0181). A bad name makes the file invalid.
+          $ref: "#/components/schemas/CanvasName"
         canvasId:
           $ref: "#/components/schemas/CanvasId"
         exportedAt:
