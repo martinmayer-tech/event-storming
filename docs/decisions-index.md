@@ -184,6 +184,7 @@
 | [ADR-0176](adr/0176-owner-email-change.md) | Owner email change |
 | [ADR-0177](adr/0177-right-drag-pan-and-aggregate-octagon.md) | Right-drag pan and the aggregate octagon |
 | [ADR-0178](adr/0178-eighteenth-goal-ui-split.md) | Eighteenth goal UI split |
+| [ADR-0179](adr/0179-design-tokens-and-restyled-pages.md) | Design tokens and the restyled team pages |
 
 ## Status key
 

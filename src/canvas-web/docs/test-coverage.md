@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.29.0"
+version: "0.30.0"
 ---
 # Test Coverage - Canvas Web
 
@@ -48,11 +48,12 @@ version: "0.29.0"
 | `src/canvas-web/test/page-image.test.ts` | 1 |
 | `src/canvas-web/test/security-headers.test.ts` | 11 |
 | `src/canvas-web/test/team-api.test.ts` | 14 |
-| `src/canvas-web/test/team-page.test.tsx` | 33 |
+| `src/canvas-web/test/team-page.test.tsx` | 40 |
 | `src/canvas-web/test/team-link.test.tsx` | 3 |
-| `src/canvas-web/test/block-email-change-page.test.tsx` | 4 |
+| `src/canvas-web/test/block-email-change-page.test.tsx` | 5 |
 | `src/canvas-web/test/right-drag-pan.test.tsx` | 4 |
-| Total | 464 |
+| `src/canvas-web/test/design-tokens.test.ts` | 8 |
+| Total | 480 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -62,7 +63,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 460 |
+| Unit | 476 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -214,6 +215,8 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 AC-1 and AC-2 (0000157) | unit | `test/team-page.test.tsx`: no string in `TeamPage.tsx` names Keycloak, and the page calls the email to a new person an invitation. |
 | REQ-001 AC-1 to AC-4 (0000159) | unit | `test/team-api.test.ts` and `test/team-page.test.tsx`: an Owner gets no action on another Owner, and nobody picks their own role. Only a confirmed Owner or Admin can inherit. A person with no boards goes without an inheritor, and no row offers Restore (ADR-0174). |
 | REQ-001 AC-1 to AC-4 (0000160) | unit | `test/team-api.test.ts` and `test/team-page.test.tsx`: an Owner asks support to remove another Owner or change their role, with reasons and an inheritor when needed. The row shows **Waiting for support**, and the Owner can withdraw the request (ADR-0175). |
+| REQ-001 AC-1 to AC-3 (0000163) | unit | `test/design-tokens.test.ts`: `tokens.css` declares exactly the shared names with the light values, and `main.tsx` imports it once. The fonts come from the app itself under `font-src 'self'`, with their Open Font License, and `styles.css` holds the base controls (ADR-0179). |
+| REQ-002 AC-1 to AC-6 (0000163) | unit | `test/team-page.test.tsx`: the app header, role badges, state marks, and reason text. Dialogs are modal, keep Tab inside, and give focus back. Add, remove, and ask-support run in dialogs, with radio cards for the inheritor and the request. `test/block-email-change-page.test.tsx`: the block page shows the app header (ADR-0179). |
 | REQ-001 AC-1 to AC-5 (0000162) | unit | `test/right-drag-pan.test.tsx`: a right or middle drag on the stage pans the view, for a viewer too. The canvas stops the browser menu and the middle-button autoscroll until the scene ends. `test/sticky-styles.test.ts`: the aggregate is a teal `octagon` with 28 px cuts at 45 degrees, and its labels clear the cuts (ADR-0177). |
 | REQ-001 AC-1 to AC-4 (0000161) | unit | `test/team-page.test.tsx`: an Owner edits another Owner's name and email, and the row shows when a new address applies. `test/block-email-change-page.test.tsx`: the link from the old address blocks the change, signed out (ADR-0176). |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |

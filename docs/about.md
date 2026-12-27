@@ -1,6 +1,6 @@
 ---
-version: "0.29.0"
-feature: "0000162-right-drag-pan-and-aggregate"
+version: "0.30.0"
+feature: "0000163-design-tokens"
 updated: "27 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "27 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.29.0` |
-| Last feature | `0000162-right-drag-pan-and-aggregate` |
+| Version | `0.30.0` |
+| Last feature | `0000163-design-tokens` |
 | Updated | `27 DEC 2026` |

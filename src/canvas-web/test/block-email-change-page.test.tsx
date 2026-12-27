@@ -41,3 +41,13 @@ describe("0000161 block email change page", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Something went wrong. Try the link again later.");
   });
 });
+
+describe("0000163 REQ-002 block email change page design", () => {
+  it("AC-6: the page shows the app header with no account controls", () => {
+    render(<BlockEmailChangePage token={null} block={vi.fn(async () => "gone" as const)} />);
+    const banner = screen.getByRole("banner");
+    expect(banner.querySelector("a")?.textContent).toBe("Event Storming");
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Email change" })).toBeTruthy();
+  });
+});

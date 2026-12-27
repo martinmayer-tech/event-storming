@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AppHeader } from "./AppHeader";
 
 export interface BlockEmailChangePageProps {
   /** The token from the link in the message to the old address, or null when the link has none. */
@@ -39,10 +40,16 @@ export function BlockEmailChangePage({ token, block }: BlockEmailChangePageProps
     };
   }, [token, block]);
 
+  // The page works signed out, so its header carries no account controls (ADR-0179).
   return (
-    <main className="team-page">
-      <h1>Email change</h1>
-      <p role={outcome === "working" ? "status" : "alert"}>{TEXT[outcome]}</p>
-    </main>
+    <div className="app-shell">
+      <AppHeader />
+      <main className="app-main">
+        <div className="block-card">
+          <h1>Email change</h1>
+          <p role={outcome === "working" ? "status" : "alert"}>{TEXT[outcome]}</p>
+        </div>
+      </main>
+    </div>
   );
 }

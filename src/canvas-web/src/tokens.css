@@ -1,0 +1,41 @@
+/*
+ * The shared design tokens of the light theme (ADR-0179). Every screen uses these names.
+ * The values come from the tokens table of plan/design/ui-handoff.md.
+ */
+:root {
+  --es-ground: #fafaf8;
+  --es-board: #f5f5f2;
+  --es-board-dot: #d3d2cb;
+  --es-surface: #ffffff;
+  --es-surface-sunken: #f1f1ee;
+  --es-border: #e2e2dd;
+  --es-border-strong: #c9c9c2;
+  --es-divider: #ecece8;
+  --es-text: #1f2328;
+  --es-text-muted: #5b616b;
+  --es-accent: #2f5bd3;
+  --es-accent-hover: #1e3f9e;
+  --es-accent-tint: #e8eefb;
+  --es-success: #1f7a4d;
+  --es-warning: #8a4b00;
+  --es-warning-mark: #c77700;
+  --es-warning-fill: #fff6e5;
+  --es-warning-edge: #f0d29a;
+  --es-danger: #b42318;
+  --es-danger-fill: #fdecea;
+  --es-danger-edge: #f3b8b1;
+  --es-scrim: rgba(20, 22, 26, 0.45);
+
+  /* The app serves both fonts itself. Each falls back to the system font. */
+  --es-font-body: "Inter", system-ui, sans-serif;
+  --es-font-heading: "Space Grotesk", "Inter", system-ui, sans-serif;
+
+  --es-radius-sm: 6px;
+  --es-radius-md: 8px;
+  --es-radius-lg: 12px;
+  --es-radius-xl: 14px;
+
+  --es-elevation-1: 0 2px 8px rgba(20, 20, 20, 0.08);
+  --es-elevation-2: 0 12px 32px rgba(20, 20, 20, 0.16);
+  --es-elevation-3: 0 24px 64px rgba(20, 20, 20, 0.28);
+}
