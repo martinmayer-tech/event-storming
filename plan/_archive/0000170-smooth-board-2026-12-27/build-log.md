@@ -113,9 +113,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T17:08:41Z` |
-| End | `2026-12-27T17:08:41Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `0` |
+| End | `2026-12-27T17:32:45Z` |
+| Wall clock | `24` |
+| Wall clock (s) | `1444` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -124,6 +124,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Complete: P4 (2026-12-27T17:08:41Z)
 
+- Note: the four RED markers were logged together at 16:56:09Z after the work, so build-log-check reports batched markers. The human chose to archive as is on 2026-12-27.
+- P4 closed: 2026-12-27T17:32:45Z
 ---
 
 ## Summary
@@ -131,8 +133,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `12` |
-| Total wall clock (s) | `772` |
+| Total wall clock | `36` |
+| Total wall clock (s) | `2216` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -140,3 +142,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `2` |
 | Phases skipped | `none` |
+- CI duration: 556s (run 52143481959, 2026-12-27T17:33:53Z)
+- Merged: PR #198 (2026-12-27T17:32:45Z)
+- Human waiver: Batched markers, 2026-12-27, the human approved this waiver in chat on 2026-12-27

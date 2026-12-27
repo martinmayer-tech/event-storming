@@ -32,7 +32,9 @@
  *      Without git or an artifact, it skips.
  *
  *  11. Three or more units do not share one RED or GREEN time (0000617). The
- *      finding names each unit and its line numbers.
+ *      finding names each unit and its line numbers. A line of the form
+ *      "Human waiver: Batched markers, YYYY-MM-DD, reason" turns these findings
+ *      into warnings. A waiver with no valid date or no reason is a finding.
  *
  *  12. A RED line is not timed before the In progress line of its unit (0000617).
  *
@@ -219,10 +221,24 @@ function commitTimes(path) {
     const units = byTime.get(time[0]);
     units.set(m[1], [...(units.get(m[1]) ?? []), i + 1]);
   });
+  // A "Human waiver: Batched markers, <YYYY-MM-DD>, <reason>" line outside a fence turns
+  // these findings into warnings. A waiver with no valid date or no reason is a finding.
+  let waived = false;
+  fence = null;
+  text.split("\n").forEach((row) => {
+    const f = /^\s*(```|~~~)/.exec(row);
+    if (f) { fence = fence === null ? f[1] : fence === f[1] ? null : fence; return; }
+    if (fence !== null || !/^\s*(?:[-*]\s*)?Human waiver:\s*Batched markers\b/.test(row)) return;
+    const w = /Batched markers,\s*(\d{4}-\d{2}-\d{2}),\s*(\S.*)$/.exec(row);
+    if (w && !Number.isNaN(Date.parse(w[1]))) waived = true;
+    else findings.push("Human waiver: needs a date and a reason, as \"Human waiver: Batched markers, YYYY-MM-DD, reason\"");
+  });
   for (const [time, units] of byTime) {
     if (units.size < 3) continue;
     const named = [...units].map(([unit, lines]) => `${unit} (line ${lines.join(", ")})`).join(", ");
-    findings.push(`Batched markers: ${units.size} units share the time ${time}: ${named}`);
+    const finding = `Batched markers: ${units.size} units share the time ${time}: ${named}`;
+    if (waived) console.log(`  ⚠ waived by a human: ${finding}`);
+    else findings.push(finding);
   }
 }
 
