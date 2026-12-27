@@ -1,7 +1,7 @@
 ---
 version: "0.28.0"
 feature: "0000161-owner-email-change"
-updated: "26 DEC 2026"
+updated: "27 DEC 2026"
 ---
 # About
 
@@ -12,4 +12,4 @@ updated: "26 DEC 2026"
 |-------|-------|
 | Version | `0.28.0` |
 | Last feature | `0000161-owner-email-change` |
-| Updated | `26 DEC 2026` |
+| Updated | `27 DEC 2026` |
