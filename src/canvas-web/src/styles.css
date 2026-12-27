@@ -1188,6 +1188,118 @@ button {
   background-image: none;
 }
 
+/*
+ * The overlay of the selected sticky (ADR-0184). StickyScene sets its box over the sticky in screen pixels.
+ * The box lets presses through to the board, and only its controls take them.
+ */
+.sticky-overlay {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.sticky-menu {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--es-border);
+  border-radius: 10px;
+  background: var(--es-surface);
+  box-shadow: 0 6px 20px rgba(20, 20, 20, 0.12);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.sticky-menu-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 10px;
+  border-radius: var(--es-radius-sm);
+  background: var(--es-surface-sunken);
+}
+
+.sticky-menu-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #1a1a1a;
+}
+
+.sticky-menu select {
+  height: 36px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--es-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.board .sticky-menu button {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--es-radius-sm);
+  font-size: 13px;
+}
+
+.board .sticky-menu button:hover {
+  background: var(--es-surface-sunken);
+}
+
+.board .sticky-menu .sticky-menu-delete {
+  color: var(--es-danger);
+}
+
+/* The sticky's own box at canvas size, scaled with the view, so the text field sits where the drawn text was. */
+.sticky-editor-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--sticky-width);
+  height: var(--sticky-height);
+  transform: scale(var(--sticky-scale));
+  transform-origin: 0 0;
+}
+
+/* The accent edge of the selected sticky marks the field, so the field draws no box of its own. */
+.sticky-editor {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #1a1a1a;
+  font: 14px/1.25 system-ui, sans-serif;
+  resize: none;
+  pointer-events: auto;
+}
+
+.sticky-hint {
+  position: absolute;
+  top: calc(100% + 22px);
+  left: 0;
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--es-radius-md);
+  background: #1f2328;
+  color: #ffffff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.sticky-hint kbd {
+  font: inherit;
+  font-weight: 700;
+}
+
 .board-float {
   box-sizing: border-box;
   border: 1px solid var(--es-border);

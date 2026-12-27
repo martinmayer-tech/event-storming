@@ -29,12 +29,19 @@ export function createPixiFake() {
     get y(): number {
       return this.position.y;
     }
+    parent: FakeContainer | null = null;
     addChild(...children: FakeContainer[]): void {
       this.children.push(...children);
+      for (const child of children) child.parent = this;
     }
     addChildAt(child: FakeContainer, index: number): void {
       this.children = this.children.filter((entry) => entry !== child);
       this.children.splice(index, 0, child);
+      child.parent = this;
+    }
+    removeChild(child: FakeContainer): void {
+      this.children = this.children.filter((entry) => entry !== child);
+      child.parent = null;
     }
     on(name: string, handler: (event: unknown) => void): this {
       this.handlers.set(name, [...(this.handlers.get(name) ?? []), handler]);
@@ -58,7 +65,10 @@ export function createPixiFake() {
     destroy(): void {}
   }
   class FakeGraphics extends FakeContainer {
+    /** The stroke styles since the last clear, so a test can read the edge. */
+    strokes: unknown[] = [];
     clear(): this {
+      this.strokes = [];
       return this;
     }
     rect(): this {
@@ -70,8 +80,58 @@ export function createPixiFake() {
     fill(): this {
       return this;
     }
-    stroke(): this {
+    stroke(style?: unknown): this {
+      this.strokes.push(style);
       return this;
+    }
+  }
+  class FakeCanvasSource {
+    resource: unknown;
+    constructor(options: { resource: unknown }) {
+      this.resource = options.resource;
+    }
+  }
+  class FakeTexture {
+    source: FakeCanvasSource | null;
+    frame: FakeRectangle | null;
+    constructor(options: { source?: FakeCanvasSource; frame?: FakeRectangle } = {}) {
+      this.source = options.source ?? null;
+      this.frame = options.frame ?? null;
+    }
+  }
+  class FakeSprite extends FakeContainer {
+    texture: unknown;
+    constructor(texture?: unknown) {
+      super();
+      this.texture = texture;
+    }
+  }
+  class FakeRectangle {
+    constructor(
+      public x: number,
+      public y: number,
+      public width: number,
+      public height: number,
+    ) {}
+  }
+  class FakeMeshGeometry {
+    batchMode = "auto";
+    positions: Float32Array;
+    uvs: Float32Array;
+    indices: Uint32Array;
+    constructor(options: { positions: Float32Array; uvs: Float32Array; indices: Uint32Array }) {
+      this.positions = options.positions;
+      this.uvs = options.uvs;
+      this.indices = options.indices;
+    }
+  }
+  class FakeMesh extends FakeContainer {
+    texture: FakeTexture;
+    geometry: FakeMeshGeometry;
+    constructor(options: { texture: FakeTexture; geometry: FakeMeshGeometry }) {
+      super();
+      this.texture = options.texture;
+      this.geometry = options.geometry;
     }
   }
   class FakeText extends FakeContainer {
@@ -89,13 +149,25 @@ export function createPixiFake() {
     screen = { width: 800, height: 600 };
     canvas = document.createElement("canvas");
     renderer = {
+      /** WebGL, as PixiJS's `RendererType.WEBGL`. A test sets 4 for the canvas renderer. */
+      type: 1,
       on: () => undefined,
       runners: { prerender: { add: () => undefined }, postrender: { add: () => undefined } },
     };
     constructor() {
       apps.push(this);
     }
-    ticker = { add: () => undefined, remove: () => undefined };
+    private frames: Array<() => void> = [];
+    ticker = {
+      add: (callback: () => void) => {
+        this.frames.push(callback);
+      },
+      remove: () => undefined,
+    };
+    /** Runs one ticker frame, as PixiJS does before it draws. */
+    frame(): void {
+      for (const callback of this.frames) callback();
+    }
     render(): void {}
     init(): Promise<void> {
       return Promise.resolve();
@@ -109,6 +181,13 @@ export function createPixiFake() {
       Container: FakeContainer,
       Graphics: FakeGraphics,
       Text: FakeText,
+      Mesh: FakeMesh,
+      Sprite: FakeSprite,
+      Rectangle: FakeRectangle,
+      RendererType: { WEBGL: 1, WEBGPU: 2, CANVAS: 4 },
+      MeshGeometry: FakeMeshGeometry,
+      Texture: FakeTexture,
+      CanvasSource: FakeCanvasSource,
     },
   };
 }

@@ -85,7 +85,7 @@ describe("REQ-001 the tool rail", () => {
     }
   });
 
-  it("AC-2: a press adds an empty sticky in the middle of the view and opens its edit form", async () => {
+  it("AC-2: a press adds an empty sticky in the middle of the view and opens its text on the board", async () => {
     const session = createSession();
     await renderBoard(session);
     fireEvent.click(screen.getByRole("button", { name: "Add Hotspot" }));
@@ -99,9 +99,9 @@ describe("REQ-001 the tool rail", () => {
       x: Math.round(400 - HOME_VIEWPORT.x - style.width / 2),
       y: Math.round(300 - HOME_VIEWPORT.y - style.height / 2),
     });
-    const form = screen.getByRole("form", { name: "Edit sticky" });
-    expect(document.activeElement).toBe(within(form).getByLabelText("Text"));
-    expect(screen.getByRole("region", { name: "Stickies" })).toBeTruthy();
+    // The text opens on the sticky itself, so the Stickies panel stays closed (ADR-0184).
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Hotspot text" }));
+    expect(screen.queryByRole("region", { name: "Stickies" })).toBeNull();
   });
 
   it("AC-3: a drag carries the kind, and a drop on the board adds that kind where it lands", async () => {
@@ -153,12 +153,13 @@ describe("REQ-001 a double-click on the board", () => {
     });
   });
 
-  it("AC-4: a double-click on a sticky adds nothing", async () => {
+  it("AC-4: a double-click on a sticky adds nothing, and opens its text instead (ADR-0184)", async () => {
     const session = createSession();
     addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
     await renderBoard(session);
     fireEvent.doubleClick(canvas(), { clientX: HOME_VIEWPORT.x + 20, clientY: HOME_VIEWPORT.y + 20 });
     expect(listStickies(session.doc)).toHaveLength(1);
+    expect(screen.getByRole("textbox", { name: "Domain event text" })).toBeTruthy();
   });
 
   it("AC-5: a viewer's board adds nothing on a double-click or a drop, and shows a legend for the rail", async () => {

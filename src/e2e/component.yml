@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000167-board-chrome"
-version: "0.27.0"
+feature: "0000168-edit-in-place"
+version: "0.28.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -49,6 +49,7 @@ responsibilities:
   - "Check the files of the sign-in theme, and run the sign-in spec against its pages with axe-core (ADR-0180)"
   - "Run the home page spec: New canvas, an inline rename, the card list and its filter, and an invited viewer, with axe-core (ADR-0181)"
   - "Run the board chrome spec: the empty board, a rail press, a dropped swatch, a double-click, Fit, the side panels, the user menu, the share dialog, and a viewer with no tools, with axe-core (ADR-0183)"
+  - "Run the edit in place spec: text typed on new stickies, Tab and Enter, the edit menu, a double-click, the shadow, and a viewer who can't edit, with axe-core (ADR-0184)"
   - "Share the board steps in auth/board.ts: open the Stickies panel and the user menu, pick a phase or an invite role, and close the share dialog (ADR-0183)"
 
 exceptions:

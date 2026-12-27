@@ -3,25 +3,46 @@ import "pixi.js/unsafe-eval";
 import { isStickyKind, type Sticky, type StickyKind } from "@event-storming/board-model";
 import {
   Application,
+  CanvasSource,
   Container,
   Graphics,
+  Mesh,
+  MeshGeometry,
+  Rectangle,
+  RendererType,
+  Sprite,
   Text,
+  Texture,
   type FederatedPointerEvent,
 } from "pixi.js";
 import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type DragEvent as ReactDragEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type Ref,
 } from "react";
 import { KIND_DRAG_TYPE } from "./boardDrag";
 import { createDragHandler, type DragHandler, type Point } from "./dragHandler";
 import { isVisible, labelsVisible } from "./sceneCulling";
 import {
-  OCTAGON_CUT,
+  buildShadowAtlas,
+  createShadowCanvas,
+  shadowKey,
+  writeShadows,
+  type PlacedShadow,
+  type ShadowAtlas,
+} from "./stickyShadow";
+import {
+  KIND_LABEL_HEIGHT,
   OUTLINE_INSET,
+  STICKY_STYLES,
   STICKY_TEXT_COLOUR,
+  boundingBox,
+  labelArea,
   outlinePoints,
   styleForKind,
   type StickyStyle,
@@ -40,6 +61,8 @@ import {
   type Viewport,
 } from "./viewport";
 
+export { labelArea };
+
 
 /** The spacing of the board grid, in canvas pixels. `styles.css` holds its colours. */
 const GRID_SPACING = 24;
@@ -56,10 +79,14 @@ export const FIT_INSETS: ViewInsets = { top: 80, right: 32, bottom: 80, left: 11
  */
 export const HOME_VIEWPORT: Viewport = { x: FIT_INSETS.left, y: FIT_INSETS.top, scale: 1 };
 
-const STICKY_PADDING = 8;
-const KIND_LABEL_HEIGHT = 18;
 /** Outlines pale fills, such as the aggregate, against the light scene. */
 const STICKY_OUTLINE = { width: 1, color: STICKY_TEXT_COLOUR, alpha: 0.35 };
+
+/** The accent colour of the selected sticky's edge (ADR-0184). */
+export const SELECTED_EDGE_COLOUR = "#2F5BD3";
+
+/** The selected sticky's edge: 3 px inside its own outline, so the sticky keeps its size. */
+const SELECTED_EDGE = { width: 3, color: SELECTED_EDGE_COLOUR, alpha: 1, alignment: 1 };
 
 const KIND_LABEL_STYLE = {
   fontFamily: "system-ui, sans-serif",
@@ -103,6 +130,21 @@ type StickySceneProps = {
    * Without it, as for a viewer, the board ignores both.
    */
   onCreateAt?: (point: ViewPoint, kind?: StickyKind) => void;
+  /** The selected sticky, which shows the accent edge and carries the overlay. */
+  selectedId?: string | null;
+  /** The sticky whose text is open on the board. The scene hides its drawn text meanwhile. */
+  editingId?: string | null;
+  /**
+   * Selects a sticky on a press, or clears the selection with null on a press of empty board.
+   * Without it, as for a viewer, nothing selects.
+   */
+  onSelect?: (id: string | null) => void;
+  /** Opens a sticky's text on the board: a double-click on it, or Enter with it selected. */
+  onEdit?: (id: string) => void;
+  /** The edit menu, the text field, and the key hint, laid over the selected sticky. */
+  overlay?: ReactNode;
+  /** Takes the Canvas view region, so the page can give it focus back. */
+  regionRef?: Ref<HTMLDivElement>;
 };
 
 /** The view controls that the scene gives to the page. */
@@ -204,6 +246,7 @@ const RENDER_MARK = "canvas-render-start";
 
 /** The drawn sticky, its shape, and its labels, kept so updates reuse them. */
 type StickyNode = {
+  id: string;
   node: Container;
   shape: Graphics;
   kindLabel: Text;
@@ -215,12 +258,23 @@ type StickyNode = {
   style: StickyStyle;
   /** The width and height of the shape box, kept for culling. */
   box: { width: number; height: number };
+  /** Whether the shape shows the selected edge. */
+  selected: boolean;
+  /** Whether the shadow is the deeper one of a drag. */
+  lifted: boolean;
 };
 
 /** A started PixiJS app with the layer, the nodes drawn on it, and the drag. */
 type Scene = {
   app: Application;
   layer: Container;
+  /**
+   * The container under every sticky that holds the one shadow mesh (ADR-0184).
+   * A shadow then never falls on another sticky.
+   */
+  shadowLayer: Container;
+  /** The sticky nodes, in list order, above the shadows. */
+  stickyLayer: Container;
   /** The element behind the canvas. Its CSS background draws the dot grid (ADR-0183). */
   surface: HTMLElement;
   /** True once the scene changed since the last frame it drew. */
@@ -234,36 +288,18 @@ type Scene = {
   onScaleChange: (scale: number) => void;
   /** False when the page passes no move handler, as for a viewer. */
   canMove: () => boolean;
+  /** Selects a sticky, or clears the selection with null. It does nothing for a viewer. */
+  select: (id: string | null) => void;
+  /** Every shadow on show, drawn from one atlas. Null where the browser has no 2D canvas. */
+  shadows: SceneShadows | null;
+  /** True once a sticky moved, culled, or changed kind or drag state since the shadows were written. */
+  shadowsDirty: boolean;
+  /** The selected sticky and the one whose text is open, as the page last gave them. */
+  selectedId: string | null;
+  editingId: string | null;
+  /** Tells the overlay that the view or a dragged sticky moved. */
+  onFrame: () => void;
 };
-
-/** The bounding box of a shape turned about its centre. */
-function boundingBox(style: StickyStyle): { width: number; height: number } {
-  const radians = (style.rotation * Math.PI) / 180;
-  const cos = Math.abs(Math.cos(radians));
-  const sin = Math.abs(Math.sin(radians));
-  return {
-    width: style.width * cos + style.height * sin,
-    height: style.width * sin + style.height * cos,
-  };
-}
-
-/**
- * The upright area for the labels. An upright shape uses its whole box.
- * A square turned 45 degrees holds an upright square half its box wide.
- * An octagon moves the labels in by half its corner cut, so they clear the corners.
- */
-export function labelArea(style: StickyStyle): { x: number; y: number; width: number } {
-  const box = boundingBox(style);
-  const inset = style.rotation === 0 ? 0 : box.width / 4;
-  const side = style.outline === "octagon" ? OCTAGON_CUT / 2 : 0;
-  // The cut-top corners take the top-left of the box, so the labels start below the cut (ADR-0183).
-  const top = style.outline === "cut-top" ? OUTLINE_INSET / 2 : 0;
-  return {
-    x: inset + side + STICKY_PADDING,
-    y: inset + side + top + STICKY_PADDING,
-    width: box.width - inset * 2 - side * 2 - STICKY_PADDING * 2,
-  };
-}
 
 /** The width that an outline cuts from the top-right corner of its box. */
 function topRightCut(style: StickyStyle): number {
@@ -314,18 +350,147 @@ function createNoteMarker(): Container {
 }
 
 /**
+ * How the shadows draw. With WebGL or WebGPU, every shadow on show is one mesh of the atlas, so a pan
+ * or a cull changes its points and never the objects the render group draws. The canvas renderer
+ * draws no mesh, so there each shadow is a sprite of its part of the atlas.
+ */
+type SceneShadows =
+  | { kind: "mesh"; atlas: ShadowAtlas; mesh: Mesh; geometry: MeshGeometry; last: PlacedShadow[] }
+  | {
+      kind: "sprites";
+      atlas: ShadowAtlas;
+      layer: Container;
+      frames: Map<string, Texture>;
+      sprites: Map<string, Sprite>;
+    };
+
+/**
+ * Paints the atlas of every kind's shadow once and sets up what draws it.
+ * Every sticky shares the atlas texture, and the board draws no filter and no blur (ADR-0184).
+ */
+function startShadows(layer: Container, renderer: { type: number }): SceneShadows | null {
+  const atlas = buildShadowAtlas(Object.values(STICKY_STYLES), createShadowCanvas);
+  if (!atlas) return null;
+  const source = new CanvasSource({ resource: atlas.canvas as unknown as HTMLCanvasElement });
+  const texture = new Texture({ source });
+  if (renderer.type === RendererType.CANVAS) {
+    const frames = new Map<string, Texture>();
+    for (const [key, slot] of atlas.slots) {
+      const frame = new Rectangle(slot.left, slot.top, slot.layout.width, slot.layout.height);
+      frames.set(key, new Texture({ source, frame }));
+    }
+    return { kind: "sprites", atlas, layer, frames, sprites: new Map() };
+  }
+  const geometry = new MeshGeometry(writeShadows(atlas, []));
+  // The mesh grows past the batch limit, so it draws on its own with its points on the GPU.
+  geometry.batchMode = "no-batch";
+  const mesh = new Mesh({ geometry, texture });
+  mesh.visible = false;
+  layer.addChild(mesh);
+  return { kind: "mesh", atlas, mesh, geometry, last: [] };
+}
+
+/**
+ * Writes the shadow of every sticky on show, before a frame draws.
+ * Below the label scale a shadow spans a pixel or two, so the shadows hide with the labels.
+ */
+function writeSceneShadows(scene: Scene): void {
+  const { shadows } = scene;
+  if (!scene.shadowsDirty || !shadows) return;
+  scene.shadowsDirty = false;
+  const placed: Array<PlacedShadow & { id: string }> = [];
+  if (scene.labelsOn) {
+    for (const entry of scene.nodes.values()) {
+      if (!entry.node.visible) continue;
+      placed.push({ id: entry.id, key: shadowKey(entry.style, entry.lifted), x: entry.node.x, y: entry.node.y });
+    }
+  }
+  if (shadows.kind === "sprites") {
+    writeShadowSprites(scene, shadows, placed);
+    return;
+  }
+  const { mesh, geometry, atlas } = shadows;
+  // A pan moves the layer, not the stickies, so most frames find the same shadows and upload nothing.
+  if (samePlaces(shadows.last, placed)) return;
+  shadows.last = placed;
+  const shown = placed.length > 0;
+  if (shown) {
+    const next = writeShadows(atlas, placed);
+    geometry.positions = next.positions;
+    geometry.uvs = next.uvs;
+    geometry.indices = next.indices;
+  }
+  // A change of visibility rebuilds the render group, so it changes only when the count crosses zero.
+  if (mesh.visible !== shown) mesh.visible = shown;
+}
+
+/** Whether two lists place the same shadows at the same points. */
+function samePlaces(before: readonly PlacedShadow[], after: readonly PlacedShadow[]): boolean {
+  if (before.length !== after.length) return false;
+  return before.every((place, index) => {
+    const next = after[index];
+    return next !== undefined && place.key === next.key && place.x === next.x && place.y === next.y;
+  });
+}
+
+/** Shows a sprite for each shadow on show, for the canvas renderer, and hides or drops the rest. */
+function writeShadowSprites(
+  scene: Scene,
+  shadows: Extract<SceneShadows, { kind: "sprites" }>,
+  placed: ReadonlyArray<PlacedShadow & { id: string }>,
+): void {
+  const { atlas, frames, sprites, layer } = shadows;
+  const shown = new Set<string>();
+  for (const { id, key, x, y } of placed) {
+    const slot = atlas.slots.get(key);
+    const frame = frames.get(key);
+    if (!slot || !frame) continue;
+    let sprite = sprites.get(id);
+    if (!sprite) {
+      sprite = new Sprite(frame);
+      sprites.set(id, sprite);
+      layer.addChild(sprite);
+    }
+    sprite.texture = frame;
+    sprite.position.set(x + slot.layout.x, y + slot.layout.y);
+    sprite.visible = true;
+    shown.add(id);
+  }
+  for (const [id, sprite] of sprites) {
+    if (!scene.nodes.has(id)) {
+      sprites.delete(id);
+      sprite.destroy();
+    } else if (!shown.has(id)) {
+      sprite.visible = false;
+    }
+  }
+}
+
+/** Marks the shadows for a rewrite before the next frame. */
+function placeShadow(scene: Scene): void {
+  scene.shadowsDirty = true;
+}
+
+/** Draws the outline path with the thin edge, or the accent edge when the sticky is selected. */
+function drawShape(entry: StickyNode): void {
+  entry.shape
+    .clear()
+    .poly(outlinePoints(entry.style))
+    .fill(entry.style.fill)
+    .stroke(entry.selected ? SELECTED_EDGE : STICKY_OUTLINE);
+}
+
+/**
  * Draws the kind outline as one path inside its bounding box and places the labels upright.
  * It runs when a sticky first draws or changes kind, never once per frame.
  */
-function applyStyle(entry: StickyNode, style: StickyStyle): void {
+function applyStyle(scene: Scene, entry: StickyNode, style: StickyStyle): void {
   const { shape, kindLabel, label } = entry;
   const box = boundingBox(style);
   entry.box = box;
-  shape
-    .clear()
-    .poly(outlinePoints(style))
-    .fill(style.fill)
-    .stroke(STICKY_OUTLINE);
+  entry.style = style;
+  drawShape(entry);
+  placeShadow(scene);
   shape.pivot.set(style.width / 2, style.height / 2);
   shape.position.set(box.width / 2, box.height / 2);
   shape.angle = style.rotation;
@@ -337,12 +502,12 @@ function applyStyle(entry: StickyNode, style: StickyStyle): void {
   label.style.wordWrapWidth = area.width;
   const marker = noteMarkerRect(style);
   entry.noteMarker.position.set(marker.x, marker.y);
-  entry.style = style;
 }
 
 function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
-  const { layer, drag } = scene;
+  const { stickyLayer: layer, drag } = scene;
   const entry: StickyNode = {
+    id: sticky.id,
     node: new Container({
       x: sticky.x,
       y: sticky.y,
@@ -356,10 +521,12 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
     hasNote: sticky.note !== undefined,
     style: styleForKind(sticky.kind),
     box: { width: 0, height: 0 },
+    selected: sticky.id === scene.selectedId,
+    lifted: false,
   };
-  applyStyle(entry, entry.style);
+  applyStyle(scene, entry, entry.style);
   entry.kindLabel.visible = scene.labelsOn;
-  entry.label.visible = scene.labelsOn;
+  entry.label.visible = scene.labelsOn && sticky.id !== scene.editingId;
   entry.noteMarker.visible = scene.labelsOn && entry.hasNote;
   entry.node.addChild(entry.shape, entry.kindLabel, entry.label, entry.noteMarker);
   entry.node.on("pointerdown", (event: FederatedPointerEvent) => {
@@ -372,15 +539,33 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
     }
     // The stage pans on pointer down, so a sticky keeps the event.
     event.stopPropagation();
+    scene.select(sticky.id);
     const { node } = entry;
     drag.start(sticky.id, { x: node.x, y: node.y }, layer.toLocal(event.global));
     node.cursor = "grabbing";
+    entry.lifted = true;
+    placeShadow(scene);
+    requestRender(scene);
   });
   return entry;
 }
 
+/** Shows the selected edge on one sticky and hides the drawn text of the one under edit. */
+function markStickies(scene: Scene): void {
+  for (const entry of scene.nodes.values()) {
+    const selected = entry.id === scene.selectedId;
+    if (entry.selected !== selected) {
+      entry.selected = selected;
+      drawShape(entry);
+    }
+    entry.label.visible = scene.labelsOn && entry.id !== scene.editingId;
+  }
+  requestRender(scene);
+}
+
 /** Updates a drawn sticky. A sticky under drag keeps its local position. */
 function updateSticky(
+  scene: Scene,
   entry: StickyNode,
   sticky: Sticky,
   dragged: boolean,
@@ -388,10 +573,11 @@ function updateSticky(
 ): void {
   if (!dragged) {
     entry.node.position.set(sticky.x, sticky.y);
+    placeShadow(scene);
   }
   const style = styleForKind(sticky.kind);
   if (entry.style !== style) {
-    applyStyle(entry, style);
+    applyStyle(scene, entry, style);
   }
   if (entry.label.text !== sticky.text) {
     entry.label.text = sticky.text;
@@ -402,19 +588,19 @@ function updateSticky(
 
 /** Adds, updates and removes nodes so the layer matches the stickies. */
 function syncScene(scene: Scene, stickies: Sticky[]): void {
-  const { layer, nodes, drag } = scene;
+  const { stickyLayer: layer, nodes, drag } = scene;
   const seen = new Set<string>();
   stickies.forEach((sticky, index) => {
     seen.add(sticky.id);
     let entry = nodes.get(sticky.id);
     if (entry) {
-      updateSticky(entry, sticky, drag.activeId() === sticky.id, scene.labelsOn);
+      updateSticky(scene, entry, sticky, drag.activeId() === sticky.id, scene.labelsOn);
     } else {
       entry = drawSticky(sticky, scene);
       nodes.set(sticky.id, entry);
     }
-    // Keep draw order equal to list order.
-    layer.addChildAt(entry.node, index);
+    // Keep draw order equal to list order. A move in PixiJS walks the children, so an unmoved node stays.
+    if (layer.children[index] !== entry.node) layer.addChildAt(entry.node, index);
   });
   for (const [id, { node }] of nodes) {
     if (!seen.has(id)) {
@@ -424,32 +610,38 @@ function syncScene(scene: Scene, stickies: Sticky[]): void {
   }
   cullScene(scene);
   requestRender(scene);
+  scene.onFrame();
 }
 
 /** Hides each sticky outside the view and its margin. */
-function cullScene({ app, nodes, view }: Scene): void {
+function cullScene(scene: Scene): void {
+  const { app, nodes, view } = scene;
   const bounds = visibleRect(view, app.screen.width, app.screen.height);
-  for (const { node, box } of nodes.values()) {
+  for (const entry of nodes.values()) {
+    const { node, box } = entry;
     node.visible = isVisible(
       { x: node.x, y: node.y, width: box.width, height: box.height },
       bounds,
       view.scale,
     );
   }
+  placeShadow(scene);
 }
 
-/** Shows or hides the labels of every sticky when the scale crosses the limit. */
+/** Shows or hides the labels and shadows of every sticky when the scale crosses the limit (ADR-0184). */
 function updateLabels(scene: Scene): void {
   const on = labelsVisible(scene.view.scale);
   if (on === scene.labelsOn) {
     return;
   }
   scene.labelsOn = on;
-  for (const { kindLabel, label, noteMarker, hasNote } of scene.nodes.values()) {
+  for (const entry of scene.nodes.values()) {
+    const { id, kindLabel, label, noteMarker, hasNote } = entry;
     kindLabel.visible = on;
-    label.visible = on;
+    label.visible = on && id !== scene.editingId;
     noteMarker.visible = on && hasNote;
   }
+  placeShadow(scene);
 }
 
 /**
@@ -481,14 +673,15 @@ function stickyBounds(nodes: Map<string, StickyNode>): { x: number; y: number; w
   return left === Infinity ? null : { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** Tells whether a canvas point falls on the box of any drawn sticky. */
-function stickyAt(nodes: Map<string, StickyNode>, point: ViewPoint): boolean {
-  for (const { node, box } of nodes.values()) {
+/** Gives the id of the topmost drawn sticky whose box holds a canvas point, or null. */
+function stickyAt(nodes: Map<string, StickyNode>, point: ViewPoint): string | null {
+  let found: string | null = null;
+  for (const { id, node, box } of nodes.values()) {
     if (point.x >= node.x && point.x <= node.x + box.width && point.y >= node.y && point.y <= node.y + box.height) {
-      return true;
+      found = id;
     }
   }
-  return false;
+  return found;
 }
 
 /**
@@ -509,6 +702,7 @@ function setView(scene: Scene, next: Viewport): void {
   placeGrid(scene);
   updateLabels(scene);
   cullScene(scene);
+  scene.onFrame();
   if (scaleChanged) {
     scene.onScaleChange(next.scale);
   }
@@ -571,6 +765,8 @@ function listenForPan(scene: Scene): () => void {
   const { app } = scene;
   let last: Point | null = null;
   const start = (event: FederatedPointerEvent) => {
+    // A left press on empty board clears the selection. A sticky stops its own press first.
+    if (event.button === 0) scene.select(null);
     if (isPanButton(event.button)) {
       last = { x: event.global.x, y: event.global.y };
     }
@@ -661,9 +857,14 @@ function listenForDrag(scene: Scene): void {
   app.stage.hitArea = app.screen;
   app.stage.on("pointermove", (event: FederatedPointerEvent) => {
     const position = drag.move(layer.toLocal(event.global));
+    const entry = position ? nodes.get(position.id) : undefined;
+    if (position && entry) {
+      entry.node.position.set(position.x, position.y);
+      placeShadow(scene);
+    }
     if (position) {
-      nodes.get(position.id)?.node.position.set(position.x, position.y);
       requestRender(scene);
+      scene.onFrame();
     }
   });
   const endDrag = (event: FederatedPointerEvent) => {
@@ -674,6 +875,9 @@ function listenForDrag(scene: Scene): void {
     const entry = nodes.get(id);
     if (entry) {
       entry.node.cursor = "grab";
+      entry.lifted = false;
+      placeShadow(scene);
+      requestRender(scene);
     }
     drag.end(layer.toLocal(event.global));
   };
@@ -688,21 +892,33 @@ export function StickyScene({
   onViewReady,
   onScaleChange,
   onCreateAt,
+  selectedId = null,
+  editingId = null,
+  onSelect,
+  onEdit,
+  overlay,
+  regionRef,
 }: StickySceneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
   const [controls, setControls] = useState<SceneNavigation | null>(null);
+  // Counts the view and drag steps, so the overlay renders again and follows its sticky.
+  const [, setFrame] = useState(0);
   const onMoveRef = useRef(onMove);
   const onViewReadyRef = useRef(onViewReady);
   const onScaleChangeRef = useRef(onScaleChange);
   const onCreateAtRef = useRef(onCreateAt);
+  const onSelectRef = useRef(onSelect);
+  const onEditRef = useRef(onEdit);
 
   useEffect(() => {
     onMoveRef.current = onMove;
     onViewReadyRef.current = onViewReady;
     onScaleChangeRef.current = onScaleChange;
     onCreateAtRef.current = onCreateAt;
-  }, [onMove, onViewReady, onScaleChange, onCreateAt]);
+    onSelectRef.current = onSelect;
+    onEditRef.current = onEdit;
+  }, [onMove, onViewReady, onScaleChange, onCreateAt, onSelect, onEdit]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -729,6 +945,9 @@ export function StickyScene({
         // A render group applies the pan and zoom on the GPU.
         // Each frame of a pan then moves no sticky vertex on the CPU.
         const layer = new Container({ isRenderGroup: true });
+        const shadowLayer = new Container();
+        const stickyLayer = new Container();
+        layer.addChild(shadowLayer, stickyLayer);
         pixi.stage.addChild(layer);
         const drag = createDragHandler((id, position) =>
           onMoveRef.current?.(id, position),
@@ -736,6 +955,8 @@ export function StickyScene({
         const started: Scene = {
           app: pixi,
           layer,
+          shadowLayer,
+          stickyLayer,
           surface: container,
           dirty: true,
           nodes: new Map(),
@@ -744,6 +965,15 @@ export function StickyScene({
           labelsOn: true,
           onScaleChange: (scale) => onScaleChangeRef.current?.(scale),
           canMove: () => onMoveRef.current !== undefined,
+          select: (id) => onSelectRef.current?.(id),
+          shadows: startShadows(shadowLayer, pixi.renderer),
+          shadowsDirty: true,
+          selectedId: null,
+          editingId: null,
+          // Only a selection shows an overlay, so an idle board renders nothing in React on a pan.
+          onFrame: () => {
+            if (started.selectedId !== null) setFrame((count) => count + 1);
+          },
         };
         listenForDrag(started);
         stopPan = listenForPan(started);
@@ -752,6 +982,7 @@ export function StickyScene({
         pixi.ticker.add(() => {
           if (!started.dirty) return;
           started.dirty = false;
+          writeSceneShadows(started);
           pixi.render();
         });
         pixi.renderer.on("resize", () => {
@@ -760,12 +991,16 @@ export function StickyScene({
         });
         layer.position.set(HOME_VIEWPORT.x, HOME_VIEWPORT.y);
         placeGrid(started);
-        // A double-click on empty board creates a sticky there. A double-click on a sticky does nothing yet.
+        // A double-click on empty board creates a sticky there, and one on a sticky opens its text (ADR-0184).
         const onDoubleClick = (event: MouseEvent) => {
-          const create = onCreateAtRef.current;
           const point = canvasPointAt(started, event.clientX, event.clientY);
-          if (!create || !point || stickyAt(started.nodes, point)) return;
-          create(point);
+          if (!point) return;
+          const hit = stickyAt(started.nodes, point);
+          if (hit !== null) {
+            onEditRef.current?.(hit);
+            return;
+          }
+          onCreateAtRef.current?.(point);
         };
         pixi.canvas.addEventListener("dblclick", onDoubleClick);
         stopDoubleClick = () => pixi.canvas.removeEventListener("dblclick", onDoubleClick);
@@ -802,7 +1037,27 @@ export function StickyScene({
     }
   }, [scene, stickies]);
 
+  useEffect(() => {
+    if (!scene) return;
+    scene.selectedId = selectedId;
+    scene.editingId = editingId;
+    markStickies(scene);
+  }, [scene, stickies, selectedId, editingId]);
+
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>): void {
+    // Keys from the overlay's own controls bubble through the region, so only the region's own keys count.
+    if (event.target !== event.currentTarget) return;
+    // Enter opens the selected sticky's text, and Escape clears the selection (ADR-0184).
+    if (selectedId !== null && onEdit && event.key === "Enter") {
+      event.preventDefault();
+      onEdit(selectedId);
+      return;
+    }
+    if (selectedId !== null && onSelect && event.key === "Escape") {
+      event.preventDefault();
+      onSelect(null);
+      return;
+    }
     if (controls && applyViewKey(controls, event)) {
       event.preventDefault();
     }
@@ -823,20 +1078,59 @@ export function StickyScene({
     if (point) onCreateAt(point, kind);
   }
 
+  const frame = scene && overlay ? overlayFrame(scene, stickies, selectedId) : null;
+
   // The region takes focus and keys. The canvas inside stays hidden from assistive tech.
+  // The overlay follows the region, so Tab from the region reaches the edit menu next.
   return (
-    <div
-      role="region"
-      aria-label="Canvas view"
-      className="canvas-view"
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
-    >
-      <div ref={containerRef} className="sticky-scene" aria-hidden="true" />
-    </div>
+    <>
+      <div
+        ref={regionRef}
+        role="region"
+        aria-label="Canvas view"
+        className="canvas-view"
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+      >
+        <div ref={containerRef} className="sticky-scene" aria-hidden="true" />
+      </div>
+      {frame && (
+        <div className="sticky-overlay" style={frame}>
+          {overlay}
+        </div>
+      )}
+    </>
   );
+}
+
+/**
+ * Places the overlay over the selected sticky, in screen pixels relative to the board.
+ * A sticky under drag gives its drawn position, which the document only takes at the drop.
+ * The custom properties let the text field scale with the view.
+ */
+function overlayFrame(scene: Scene, stickies: Sticky[], selectedId: string | null): CSSProperties | null {
+  if (selectedId === null) return null;
+  const sticky = stickies.find((known) => known.id === selectedId);
+  if (!sticky) return null;
+  const entry = scene.nodes.get(selectedId);
+  const dragged = scene.drag.activeId() === selectedId && entry;
+  const position = dragged ? { x: entry.node.x, y: entry.node.y } : { x: sticky.x, y: sticky.y };
+  const style = styleForKind(sticky.kind);
+  const box = boundingBox(style);
+  const { view } = scene;
+  const bounds = scene.app.canvas.getBoundingClientRect();
+  const parent = scene.surface.closest(".board")?.getBoundingClientRect() ?? bounds;
+  return {
+    left: bounds.left - parent.left + view.x + position.x * view.scale,
+    top: bounds.top - parent.top + view.y + position.y * view.scale,
+    width: box.width * view.scale,
+    height: box.height * view.scale,
+    ["--sticky-scale" as string]: String(view.scale),
+    ["--sticky-width" as string]: `${box.width}px`,
+    ["--sticky-height" as string]: `${box.height}px`,
+  };
 }
 
 export default StickyScene;

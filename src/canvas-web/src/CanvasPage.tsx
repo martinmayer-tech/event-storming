@@ -51,6 +51,7 @@ import { SharePanel } from "./SharePanel";
 import type { ShareApi } from "./shareApi";
 import { SidePanel, SidePanelHost } from "./SidePanel";
 import { StickyEditForm } from "./StickyEditForm";
+import { StickyOverlay, nextStickyPosition, type NextDirection } from "./StickyOverlay";
 import { StickyScene, type SceneNavigation } from "./StickyScene";
 import type { TeamApi } from "./teamApi";
 import { ToolRail } from "./ToolRail";
@@ -143,6 +144,9 @@ function positionMessage(sticky: Sticky, position: Point): string {
   return `${name} ${sticky.text} at x ${Math.round(position.x)}, y ${Math.round(position.y)}`;
 }
 
+/** The offset in canvas pixels of a duplicate from its original, one grid step down and to the right. */
+const NEXT_STICKY_OFFSET = 24;
+
 /** Spreads new stickies over a grid of 5 columns. A cell fits any kind. */
 function nextPosition(count: number): { x: number; y: number } {
   return {
@@ -221,6 +225,12 @@ export function CanvasPage({
   const focusEditText = useRef(false);
   // The sticky whose Edit button takes focus once an undo has rendered it (ADR-0056).
   const focusAfterUndo = useRef<string | null>(null);
+  // The selected sticky on the board, and the one whose text is open on it with the text so far (ADR-0184).
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [inPlace, setInPlace] = useState<{ id: string; draft: string } | null>(null);
+  // The ref moves at once, so a blur or a key in the same event sees the latest edit.
+  const inPlaceRef = useRef(inPlace);
+  const regionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const stickiesMap = session.doc.getMap("stickies");
@@ -272,12 +282,99 @@ export function CanvasPage({
   // The server refuses a sticky past the cap and ends the sync, so the page never adds one (ADR-0151).
   const full = exceedsCanvasCap(session.doc);
 
+  /** Opens a sticky's text on the board with a draft, and selects it. */
+  function openInPlace(id: string, draft: string): void {
+    const open = { id, draft };
+    inPlaceRef.current = open;
+    setInPlace(open);
+    setSelectedId(id);
+  }
+
+  /** Writes the open text through Yjs when it changed, and closes it (ADR-0184). */
+  function commitInPlace(): void {
+    const open = inPlaceRef.current;
+    if (!open) return;
+    inPlaceRef.current = null;
+    setInPlace(null);
+    if (readOnly) return;
+    const current = listStickies(session.doc).find((sticky) => sticky.id === open.id);
+    if (current && current.text !== open.draft) updateSticky(session.doc, open.id, { text: open.draft });
+  }
+
+  /** Selects a sticky on the board, or clears the selection. A different sticky writes the open text first. */
+  function selectSticky(id: string | null): void {
+    if (inPlaceRef.current && inPlaceRef.current.id !== id) commitInPlace();
+    setSelectedId(id);
+  }
+
+  /** Opens a sticky's text on the board: a double-click on it, or Enter with it selected. */
+  function editInPlace(id: string): void {
+    if (readOnly || inPlaceRef.current?.id === id) return;
+    commitInPlace();
+    const sticky = listStickies(session.doc).find((known) => known.id === id);
+    if (sticky) openInPlace(id, sticky.text);
+  }
+
+  /** Escape: writes the text, closes it, and gives the Canvas view focus with the sticky still selected. */
+  function finishInPlace(): void {
+    commitInPlace();
+    regionRef.current?.focus();
+  }
+
+  /** Tab, Shift+Tab, or Enter: writes the text and adds the next sticky of the same kind, open for its text. */
+  function nextInPlace(direction: NextDirection): void {
+    const open = inPlaceRef.current;
+    if (!open) return;
+    commitInPlace();
+    const current = listStickies(session.doc).find((sticky) => sticky.id === open.id);
+    if (!current || readOnly || exceedsCanvasCap(session.doc)) {
+      regionRef.current?.focus();
+      return;
+    }
+    const position = nextStickyPosition(current, direction);
+    const next = addSticky(session.doc, {
+      text: "",
+      kind: current.kind,
+      x: clampCoordinate(Math.round(position.x)),
+      y: clampCoordinate(Math.round(position.y)),
+    });
+    openInPlace(next.id, "");
+    setLiveMessage(`Added ${styleForKind(current.kind).name} ${direction === "below" ? "below" : `to the ${direction}`}.`);
+  }
+
+  /** The edit menu's Duplicate: a copy a grid step down and to the right, which takes the selection. */
+  function duplicateSticky(id: string): void {
+    commitInPlace();
+    const sticky = listStickies(session.doc).find((known) => known.id === id);
+    if (!sticky || readOnly || exceedsCanvasCap(session.doc)) return;
+    const copy = addSticky(session.doc, {
+      text: sticky.text,
+      kind: sticky.kind,
+      ...(sticky.note === undefined ? {} : { note: sticky.note }),
+      x: clampCoordinate(sticky.x + NEXT_STICKY_OFFSET),
+      y: clampCoordinate(sticky.y + NEXT_STICKY_OFFSET),
+    });
+    setSelectedId(copy.id);
+    setLiveMessage(`Duplicated ${stickyLabel(sticky)}`);
+  }
+
+  /** The edit menu's Delete. Undo delete and Ctrl+Z bring it back, as for the list (ADR-0056). */
+  function deleteSelected(id: string): void {
+    commitInPlace();
+    const sticky = listStickies(session.doc).find((known) => known.id === id);
+    if (deletes.remove(id) && sticky) setLiveMessage(`Deleted ${stickyLabel(sticky)}`);
+    setSelectedId(null);
+    regionRef.current?.focus();
+  }
+
   /**
-   * Adds an empty sticky centred on a canvas point, then opens its edit form in the Stickies panel,
-   * so the person writes its text next (ADR-0183). A viewer and a full canvas add nothing.
+   * Adds an empty sticky centred on a canvas point and opens its text on the board, so the person types
+   * on it next (ADR-0184). Without the scene, its edit form opens in the Stickies panel instead
+   * (ADR-0183). A viewer and a full canvas add nothing.
    */
   function createAt(centre: Point, chosen: StickyKind = paletteKind): void {
     if (readOnly || full) return;
+    commitInPlace();
     const style = styleForKind(chosen);
     const sticky = addSticky(session.doc, {
       text: "",
@@ -285,6 +382,11 @@ export function CanvasPage({
       x: clampCoordinate(Math.round(centre.x - style.width / 2)),
       y: clampCoordinate(Math.round(centre.y - style.height / 2)),
     });
+    if (controls) {
+      openInPlace(sticky.id, "");
+      setLiveMessage(`Added ${style.name}. Type its text, then press Escape.`);
+      return;
+    }
     focusEditText.current = true;
     setEditingId(sticky.id);
     setStickiesOpen(true);
@@ -429,6 +531,19 @@ export function CanvasPage({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [readOnly]);
 
+  // A selected sticky that leaves, here or in another client, takes the selection and any open text with it.
+  // A viewer has no selection at all.
+  useEffect(() => {
+    if (selectedId !== null && (readOnly || !stickies.some((sticky) => sticky.id === selectedId))) {
+      setSelectedId(null);
+    }
+    const open = inPlaceRef.current;
+    if (open && (readOnly || !stickies.some((sticky) => sticky.id === open.id))) {
+      inPlaceRef.current = null;
+      setInPlace(null);
+    }
+  }, [stickies, selectedId, readOnly]);
+
   // A new sticky's edit form takes focus after the panel heading would, since this effect runs later.
   useEffect(() => {
     if (!focusEditText.current || editingId === null) return;
@@ -464,6 +579,7 @@ export function CanvasPage({
 
   const granted = access.state === "granted";
   const empty = stickies.length === 0;
+  const selected = readOnly ? undefined : stickies.find((sticky) => sticky.id === selectedId);
 
   return (
     <SidePanelHost.Provider value={sideHost}>
@@ -518,6 +634,33 @@ export function CanvasPage({
           onViewReady={setControls}
           onScaleChange={setScale}
           onCreateAt={readOnly || full ? undefined : (point, chosen) => createAt(point, chosen)}
+          selectedId={selected?.id ?? null}
+          editingId={inPlace?.id ?? null}
+          onSelect={readOnly ? undefined : selectSticky}
+          onEdit={readOnly ? undefined : editInPlace}
+          regionRef={regionRef}
+          overlay={
+            selected && (
+              <StickyOverlay
+                sticky={selected}
+                phaseKinds={phaseKinds}
+                draft={inPlace?.id === selected.id ? inPlace.draft : null}
+                onDraft={(draft) => {
+                  const open = { id: selected.id, draft };
+                  inPlaceRef.current = open;
+                  setInPlace(open);
+                }}
+                onDone={finishInPlace}
+                onLeave={() => {
+                  if (inPlaceRef.current?.id === selected.id) commitInPlace();
+                }}
+                onNext={nextInPlace}
+                onKind={(next) => updateSticky(session.doc, selected.id, { kind: next })}
+                onDuplicate={() => duplicateSticky(selected.id)}
+                onDelete={() => deleteSelected(selected.id)}
+              />
+            )
+          }
         />
         {empty && granted && (
           <EmptyBoard
