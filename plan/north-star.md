@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -74,6 +74,20 @@ Eighteenth goal, set by the human on 2026-12-27: build the new app UI that the h
 - The share dialog, team page, and user menu follow the design.
 - The sign-in pages use a theme that matches the app, with Keycloak never named.
 - Every sticky shape has the same thin outline and a drop shadow down and to the right. Pan and zoom still hold 60 frames per second with 2,000 stickies.
+
+Nineteenth goal, set by the human on 2026-12-27: a facilitator runs a full Big Picture workshop on the board. The workshop follows the book "Introducing EventStorming". It runs from a seeded timeline to a vote and a wrap-up. The book stays outside the repository, in the ignored `reference/` folder. The aggregate keeps its teal octagon.
+- Hotspots turn purple. Opportunity and value stickies join Big Picture, and the pain points panel lists problems and opportunities together.
+- A person selects many stickies at once and moves, deletes, duplicates, or changes them as a group.
+- A person marks a domain event as pivotal. The event grows, and a named line crosses the board.
+- Swimlanes, free labels, and frames give the timeline structure. A frame moves its contents with it.
+- A facilitator runs an arrow vote. Each person gets two votes, and the votes stay hidden until the facilitator reveals them.
+- The tutorial follows the book's order, from seeded milestones to the vote and the wrap-up checks.
+- A facilitator has a shared timer, a strip of the workshop steps, and a "follow me" view. They can hold hotspots back until the problems step.
+- A new board can start from a template with seeded milestones and frames.
+- The walk-through ticks off each event the group checks. Hotspots show as open or resolved, with a count of the open ones.
+- Each person has a colour on their stickies, and people pin their avatar to the items they care about.
+- Glossary stickies, a "rephrase this" flag, connectors between stickies, and a wrap-up checklist complete the notation.
+- An LLM session helps fill a board through the MCP server. It adds many stickies at once in timeline order and builds lanes, frames, and pivotal events. It follows the book's steps through prompts, and a person reviews what it adds.
 
 ## Limits
 
