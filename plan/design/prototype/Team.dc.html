@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F2328}
+a{color:#2F5BD3}a:hover{color:#1E3F9E}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2F5BD3;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; min-height: 1000px; background: #FAFAF8; font-size: 14px">
+  <header style="display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: #FFFFFF; border-bottom: 1px solid #E2E2DD">
+    <a href="Canvases.dc.html" aria-label="All canvases" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; background: #1F2328">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" fill="#ff9f1c"/><rect x="11" y="2" width="7" height="7" fill="#4fa3f7"/><rect x="2" y="11" width="7" height="7" fill="#c9a7eb"/><rect x="11" y="11" width="7" height="7" fill="#ff3d9a"/></svg>
+    </a>
+    <a href="Canvases.dc.html" style="flex: 1; font: 600 16px 'Space Grotesk',Inter,sans-serif; color: #1F2328; text-decoration: none">Event Storming</a>
+    <a href="Account.dc.html" aria-label="Your account" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: #1F2328; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none">{{meInitials}}</a>
+  </header>
+
+  <main style="max-width: 1120px; margin: 0 auto; padding: 40px 24px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+      <div style="flex: 1 1 400px">
+        <h1 style="margin: 0; font: 600 32px 'Space Grotesk',Inter,sans-serif">Team</h1>
+        <p style="margin: 8px 0 0; color: #5B616B">{{intro}}</p>
+      </div>
+      <button onClick="{{openAdd}}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-weight: 600">Add a person</button>
+    </div>
+
+    <div style="margin-top: 24px; overflow-x: auto; background: #FFFFFF; border: 1px solid #E2E2DD; border-radius: 12px">
+      <table style="width: 100%; min-width: 860px; border-collapse: collapse">
+        <thead><tr style="text-align: left; font-size: 12px; color: #5B616B; text-transform: uppercase; letter-spacing: .04em">
+          <th style="padding: 12px 16px; font-weight: 600">Person</th><th style="padding: 12px 16px; font-weight: 600">Team role</th><th style="padding: 12px 16px; font-weight: 600">State</th><th style="padding: 12px 16px; font-weight: 600">Boards</th><th style="padding: 12px 16px; font-weight: 600; text-align: right">Actions</th>
+        </tr></thead>
+        <tbody>
+          <sc-for list="{{people}}" as="p" hint-placeholder-count="6">
+            <tr style="border-top: 1px solid #ECECE8; vertical-align: top">
+              <td style="padding: 14px 16px"><div style="font-weight: 600">{{p.name}}</div><div style="font-size: 13px; color: #5B616B">{{p.username}} · {{p.email}}</div>
+                <sc-if value="{{p.hasNotice}}" hint-placeholder-val="{{false}}"><div style="margin-top: 6px; font-size: 13px; color: #6B3D00">{{p.notice}}</div></sc-if></td>
+              <td style="padding: 14px 16px"><span style="{{p.roleStyle}}">{{p.role}}</span></td>
+              <td style="padding: 14px 16px"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="{{p.stateDot}}"></span>{{p.state}}</span></td>
+              <td style="padding: 14px 16px">{{p.boards}}</td>
+              <td style="padding: 10px 16px; text-align: right">
+                <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px">
+                  <sc-for list="{{p.actions}}" as="a" hint-placeholder-count="2">
+                    <button onClick="{{a.pick}}" style="{{a.style}}">{{a.label}}</button>
+                  </sc-for>
+                  <sc-if value="{{p.hasReason}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: #5B616B; padding-top: 8px">{{p.reason}}</span></sc-if>
+                </div>
+              </td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin: 16px 0 0; font-size: 13px; color: #5B616B">A team role gives no access to other people’s boards. Board access comes only from <b>Share</b>.</p>
+  </main>
+
+  <sc-if value="{{dialogOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; background: rgba(20,22,26,.45)"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="dlg-title" style="position: absolute; left: 50%; top: 120px; transform: translateX(-50%); width: min(520px, calc(100% - 32px)); box-sizing: border-box; padding: 24px; background: #FFFFFF; border-radius: 14px; box-shadow: 0 24px 64px rgba(20,20,20,.28); display: flex; flex-direction: column; gap: 16px">
+      <h2 id="dlg-title" style="margin: 0; font: 600 20px 'Space Grotesk',Inter,sans-serif">{{dlgTitle}}</h2>
+
+      <sc-if value="{{isAdd}}" hint-placeholder-val="{{false}}">
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="a-user" style="font-weight: 600">Username</label><input id="a-user" value="jwong" style="height: 44px; padding: 0 12px; border: 1px solid #C9C9C2; border-radius: 8px"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="a-name" style="font-weight: 600">Name</label><input id="a-name" value="Jun Wong" style="height: 44px; padding: 0 12px; border: 1px solid #C9C9C2; border-radius: 8px"></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="a-email" style="font-weight: 600">Email</label><input id="a-email" type="email" value="priya@acme.example" aria-describedby="a-email-err" style="height: 44px; padding: 0 12px; border: 2px solid #B42318; border-radius: 8px"><span id="a-email-err" style="font-size: 13px; color: #B42318; font-weight: 500">Someone in the team already uses this email.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="a-role" style="font-weight: 600">Team role</label>
+          <select id="a-role" style="height: 44px; padding: 0 10px; border: 1px solid #C9C9C2; border-radius: 8px; background: #FFFFFF"><sc-for list="{{roleOptions}}" as="o" hint-placeholder-count="3"><option>{{o}}</option></sc-for></select>
+          <span style="font-size: 13px; color: #5B616B">{{roleHelp}}</span></div>
+        <p style="margin: 0; color: #5B616B">We email them a link to confirm their email and set a password.</p>
+      </sc-if>
+
+      <sc-if value="{{isRemove}}" hint-placeholder-val="{{false}}">
+        <p style="margin: 0">{{target.first}} loses access at once. Removal deletes the account, and you can’t undo it. To come back, they need a new invitation and start from scratch.</p>
+        <sc-if value="{{target.hasBoards}}" hint-placeholder-val="{{true}}">
+          <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+            <legend style="padding: 0; margin-bottom: 8px; font-weight: 600">Who takes over {{target.first}}’s {{target.boards}} boards?</legend>
+            <sc-for list="{{heirs}}" as="h" hint-placeholder-count="3">
+              <label style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #E2E2DD; border-radius: 8px"><input type="radio" name="heir" checked="{{h.first}}" style="width: 18px; height: 18px"><span style="flex: 1"><b>{{h.name}}</b> · {{h.role}}</span></label>
+            </sc-for>
+            <span style="font-size: 13px; color: #5B616B">Only Owners and Admins who have signed in can take over boards.</span>
+          </fieldset>
+        </sc-if>
+      </sc-if>
+
+      <sc-if value="{{isSupport}}" hint-placeholder-val="{{false}}">
+        <p style="margin: 0">Only support can remove an Owner or change their role. We send your request to support, and email you when they approve or decline it.</p>
+        <div role="radiogroup" aria-label="Request" style="display: flex; flex-direction: column; gap: 8px">
+          <label style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #E2E2DD; border-radius: 8px"><input type="radio" name="req" checked style="width: 18px; height: 18px">Remove {{target.first}} from the team</label>
+          <label style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #E2E2DD; border-radius: 8px"><input type="radio" name="req" style="width: 18px; height: 18px">Make {{target.first}} an Admin or a Member</label>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="why" style="font-weight: 600">Your reasons</label><textarea id="why" rows="4" style="padding: 10px 12px; border: 1px solid #C9C9C2; border-radius: 8px; resize: vertical">Rhea left the company on 2026-12-20.</textarea></div>
+      </sc-if>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px">
+        <button onClick="{{close}}" style="height: 44px; padding: 0 18px; border: 1px solid #C9C9C2; border-radius: 8px; background: #FFFFFF; font-weight: 600">Cancel</button>
+        <button onClick="{{close}}" style="{{confirmStyle}}">{{confirmLabel}}</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"viewAs":{"editor":"enum","options":["Owner","Admin"],"default":"Owner"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dlg: null, target: null }; }
+  renderVals() {
+    const asOwner = (this.props.viewAs ?? 'Owner') === 'Owner';
+    const me = asOwner ? 'sam' : 'priya';
+    const people = [
+      { id: 'sam', name: 'Sam Okafor', username: 'sokafor', email: 'sam@acme.example', role: 'Owner', state: 'Active', boards: 6 },
+      { id: 'rhea', name: 'Rhea Patel', username: 'rpatel', email: 'rhea@acme.example', role: 'Owner', state: 'Active', boards: 4, notice: 'New email rhea.p@acme.example takes effect on 2026-12-30 unless Rhea blocks it.' },
+      { id: 'jo', name: 'Jo Ward', username: 'jward', email: 'jo@acme.example', role: 'Owner', state: 'Active', boards: 2, pending: true, notice: 'Removal waiting for support. You asked on 2026-12-26.' },
+      { id: 'priya', name: 'Priya Shah', username: 'pshah', email: 'priya@acme.example', role: 'Admin', state: 'Active', boards: 3 },
+      { id: 'tomas', name: 'Tomás Ortega', username: 'tortega', email: 'tomas@acme.example', role: 'Member', state: 'Active', boards: 3 },
+      { id: 'mei', name: 'Mei Chen', username: 'mchen', email: 'mei@acme.example', role: 'Member', state: 'Waiting for first sign-in', boards: 0 }
+    ];
+    const rank = { Owner: 3, Admin: 2, Member: 1 };
+    const myRank = asOwner ? 3 : 2;
+    const btn = (danger) => 'height:36px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:600;background:#FFFFFF;border:1px solid ' + (danger ? '#E8B4AE' : '#C9C9C2') + ';color:' + (danger ? '#B42318' : '#1F2328');
+    const open = (dlg, p) => () => this.setState({ dlg, target: p.id });
+    const rows = people.map((p) => {
+      const self = p.id === me;
+      const acts = [];
+      let reason = '';
+      if (self) acts.push({ label: 'Edit', style: btn(false), pick: () => {} });
+      else if (p.role === 'Owner' && asOwner) {
+        acts.push({ label: 'Edit name or email', style: btn(false), pick: () => {} });
+        if (!p.pending) acts.push({ label: 'Ask support', style: btn(true), pick: open('support', p) });
+      } else if (rank[p.role] < myRank) {
+        acts.push({ label: 'Edit', style: btn(false), pick: () => {} });
+        if (p.state !== 'Active') acts.push({ label: 'Send the set-up email again', style: btn(false), pick: () => {} });
+        acts.push({ label: 'Remove', style: btn(true), pick: open('remove', p) });
+      } else reason = 'Only an Owner can change ' + (p.role === 'Owner' ? 'an Owner' : 'an Admin') + '.';
+      const active = p.state === 'Active';
+      return Object.assign({}, p, {
+        name: p.name + (self ? ' (you)' : ''), actions: acts, reason, hasReason: !!reason, hasNotice: !!p.notice, notice: p.notice || '',
+        boards: p.boards === 0 ? 'None' : String(p.boards),
+        roleStyle: 'display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:600;' + (p.role === 'Owner' ? 'background:#1F2328;color:#FFFFFF' : p.role === 'Admin' ? 'background:#E8EEFB;color:#1E3F9E' : 'border:1px solid #C9C9C2'),
+        stateDot: 'width:8px;height:8px;' + (active ? 'border-radius:50%;background:#1F7A4D' : 'border-radius:50%;border:2px solid #9A5B00;box-sizing:border-box')
+      });
+    });
+    const t = people.find((p) => p.id === this.state.target) || people[4];
+    const heirs = people.filter((p) => p.id !== t.id && p.role !== 'Member' && p.state === 'Active' && !p.pending).map((p, i) => ({ name: p.name, role: p.role, first: i === 0 }));
+    const d = this.state.dlg;
+    const first = t.name.split(' ')[0];
+    const titles = { add: 'Add a person', remove: 'Remove ' + t.name + '?', support: 'Ask support about ' + t.name };
+    const labels = { add: 'Add and send the email', remove: 'Remove ' + first, support: 'Send to support' };
+    return {
+      people: rows, heirs, meInitials: asOwner ? 'SO' : 'PS',
+      intro: asOwner ? 'You’re an Owner. You manage Admins and Members, and add Owners.' : 'You’re an Admin. You add, edit, and remove Members.',
+      roleOptions: asOwner ? ['Member', 'Admin', 'Owner'] : ['Member'],
+      roleHelp: asOwner ? 'Admins manage Members. Owners manage everyone but other Owners.' : 'Only an Owner can add an Admin or an Owner.',
+      openAdd: () => this.setState({ dlg: 'add', target: null }), close: () => this.setState({ dlg: null }),
+      dialogOpen: !!d, isAdd: d === 'add', isRemove: d === 'remove', isSupport: d === 'support',
+      target: { first, boards: t.boards, hasBoards: t.boards > 0 },
+      dlgTitle: titles[d] || '', confirmLabel: labels[d] || '',
+      confirmStyle: 'height:44px;padding:0 18px;border:0;border-radius:8px;font-weight:600;color:#FFFFFF;background:' + (d === 'remove' ? '#B42318' : '#2F5BD3')
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F2328}
+a{color:#2F5BD3}a:hover{color:#1E3F9E}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #2F5BD3;outline-offset:2px}
+.dots{background-color:#F5F5F2;background-image:radial-gradient(#D3D2CB 1px,transparent 1px);background-size:24px 24px}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; height: 900px; overflow: hidden; font-size: 14px">
+  <div class="dots" ref="{{boardRef}}" style="{{boardStyle}}" aria-label="Board. Right-drag to pan. Ctrl or Cmd and scroll to zoom." role="application" onPointerDown="{{panStart}}" onPointerMove="{{panMove}}" onPointerUp="{{panEnd}}" onPointerCancel="{{panEnd}}" onContextMenu="{{noMenu}}">
+    <div style="{{worldStyle}}">
+    <sc-for list="{{stickies}}" as="s" hint-placeholder-count="10">
+      <div style="{{s.shadow}}" onPointerDown="{{s.grab}}"><div style="{{s.outer}}"><div style="{{s.style}}">
+        <span style="font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase">{{s.kindLabel}}</span>
+        <span style="font-size: 14px; font-weight: 500; line-height: 1.3">{{s.text}}</span>
+        <sc-if value="{{s.hasNote}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-style: italic">Tech: {{s.note}}</span></sc-if>
+      </div></div></div>
+    </sc-for>
+    <sc-if value="{{editing}}" hint-placeholder-val="{{true}}">
+      <div style="{{menuPos}}; display: flex; gap: 2px; padding: 4px; background: #FFFFFF; border: 1px solid #E2E2DD; border-radius: 10px; box-shadow: 0 6px 20px rgba(20,20,20,.12)">
+        <button style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: #F1F1EE"><span style="{{selSwatch}}"></span>{{selKind}}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button style="height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent">Tech note</button>
+        <button style="height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #B42318">Delete</button>
+      </div>
+      <div style="{{hintPos}}; display: flex; gap: 12px; padding: 6px 10px; background: #1F2328; color: #FFFFFF; border-radius: 8px; font-size: 12px">
+        <span><b>Tab</b> next right</span><span><b>Shift+Tab</b> left</span><span><b>Enter</b> below</span><span><b>Esc</b> done</span>
+      </div>
+    </sc-if>
+    <div style="position: absolute; left: 820px; top: 318px; display: flex; align-items: flex-start; gap: 2px" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 2l7 19 3-8 8-3z" fill="#7A3FC2" stroke="#FFFFFF" stroke-width="1.5"/></svg>
+      <span style="margin-top: 12px; padding: 2px 6px; border-radius: 4px; background: #7A3FC2; color: #FFFFFF; font-size: 11px">Priya</span>
+    </div>
+    <div style="position: absolute; left: 1190px; top: 390px; display: flex; align-items: flex-start; gap: 2px" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 2l7 19 3-8 8-3z" fill="#1F2328" stroke="#FFFFFF" stroke-width="1.5"/></svg>
+      <span style="margin-top: 12px; padding: 2px 6px; border-radius: 4px; background: #FFFFFF; color: #1F2328; border: 1.5px dashed #1F2328; font-size: 11px">Scout · AI agent</span>
+    </div>
+    </div>
+  </div>
+
+  <header style="position: absolute; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px; background: #FFFFFF; border: 1px solid #E2E2DD; border-radius: 12px; box-shadow: 0 2px 8px rgba(20,20,20,.08)">
+    <a href="Canvases.dc.html" aria-label="All canvases" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; background: #1F2328">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" fill="#ff9f1c"/><rect x="11" y="2" width="7" height="7" fill="#4fa3f7"/><rect x="2" y="11" width="7" height="7" fill="#c9a7eb"/><rect x="11" y="11" width="7" height="7" fill="#ff3d9a"/></svg>
+    </a>
+    <h1 style="margin: 0; font: 600 16px 'Space Grotesk',Inter,sans-serif">Checkout flow</h1>
+    <div role="group" aria-label="Phase" style="display: flex; padding: 3px; gap: 2px; background: #F1F1EE; border-radius: 9px">
+      <sc-for list="{{phases}}" as="p" hint-placeholder-count="3">
+        <button onClick="{{p.pick}}" aria-pressed="{{p.pressed}}" style="{{p.style}}">{{p.label}}</button>
+      </sc-for>
+    </div>
+    <div style="flex: 1 1 0"></div>
+    <div style="display: flex; align-items: center" aria-label="4 people here">
+      <span title="Priya Shah" style="display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #7A3FC2; color: #FFFFFF; font-size: 12px; font-weight: 600; border: 2px solid #FFFFFF">PS</span>
+      <span title="Tomás Ortega" style="display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-left: -6px; border-radius: 50%; background: #1F7A4D; color: #FFFFFF; font-size: 12px; font-weight: 600; border: 2px solid #FFFFFF">TO</span>
+      <span title="Mei Chen" style="display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-left: -6px; border-radius: 50%; background: #B4531B; color: #FFFFFF; font-size: 12px; font-weight: 600; border: 2px solid #FFFFFF">MC</span>
+      <span title="Scout, AI agent" style="display: flex; align-items: center; justify-content: center; gap: 3px; height: 26px; margin-left: 4px; padding: 0 8px; border-radius: 6px; border: 1.5px dashed #1F2328; font-size: 12px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="2"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg>Scout</span>
+    </div>
+    <span style="{{conn.style}}" role="status"><span style="{{conn.dot}}"></span>{{conn.label}}</span>
+    <sc-if value="{{viewer}}" hint-placeholder-val="{{false}}"><span style="padding: 4px 10px; border-radius: 6px; background: #F1F1EE; font-size: 13px; font-weight: 600">View only</span></sc-if>
+    <a href="Share.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-weight: 600; text-decoration: none">Share</a>
+    <button onClick="{{toggleMenu}}" aria-label="Your menu" aria-expanded="{{menuOpen}}" style="width: 36px; height: 36px; border-radius: 50%; border: 0; background: #1F2328; color: #FFFFFF; font-size: 13px; font-weight: 600">SO</button>
+  </header>
+
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+    <div role="menu" style="position: absolute; top: 72px; right: 12px; width: 260px; padding: 6px; background: #FFFFFF; border: 1px solid #E2E2DD; border-radius: 12px; box-shadow: 0 12px 32px rgba(20,20,20,.16); z-index: 5">
+      <div style="padding: 10px 10px 12px; border-bottom: 1px solid #ECECE8"><div style="font-weight: 600">Sam Okafor</div><div style="font-size: 13px; color: #5B616B">Owner · Acme Workshops</div></div>
+      <a role="menuitem" href="Account.dc.html" style="display: block; padding: 10px; border-radius: 6px; color: #1F2328; text-decoration: none">Your account</a>
+      <a role="menuitem" href="Team.dc.html" style="display: block; padding: 10px; border-radius: 6px; color: #1F2328; text-decoration: none">Team</a>
+      <div style="border-top: 1px solid #ECECE8; margin: 4px 0"></div>
+      <button role="menuitem" style="display: block; width: 100%; text-align: left; padding: 10px; border: 0; border-radius: 6px; background: transparent">Export JSON</button>
+      <button role="menuitem" style="display: block; width: 100%; text-align: left; padding: 10px; border: 0; border-radius: 6px; background: transparent">Import JSON</button>
+      <div style="border-top: 1px solid #ECECE8; margin: 4px 0"></div>
+      <a role="menuitem" href="SignIn.dc.html" style="display: block; padding: 10px; border-radius: 6px; color: #1F2328; text-decoration: none">Sign out</a>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showRail}}" hint-placeholder-val="{{true}}">
+    <nav aria-label="Sticky kinds" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; padding: 6px; background: #FFFFFF; border: 1px solid #E2E2DD; border-radius: 12px; box-shadow: 0 2px 8px rgba(20,20,20,.08)">
+      <sc-for list="{{tools}}" as="t" hint-placeholder-count="8">
+        <button draggable="true" style="display: flex; flex-direction: column; align-items: center; gap: 4px; width: 76px; padding: 8px 4px; border: 0; border-radius: 8px; background: transparent; font-size: 11px; font-weight: 500">
+          <span style="{{t.edge}}"><span style="{{t.swatch}}"></span></span>{{t.label}}
+        </button>
+      </sc-for>
+    </nav>
+  </sc-if>
+
+  <nav aria-label="Panels" style="position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; background: #FFFFFF; border: 1px solid #E2E2DD; border-radius: 12px; box-shadow: 0 2px 8px rgba(20,20,20,.08)">
+    <sc-for list="{{panels}}" as="p" hint-placeholder-count="5">
+      <button onClick="{{p.pick}}" aria-pressed="{{p.pressed}}" style="{{p.style}}">{{p.label}}<sc-if value="{{p.hasCount}}" hint-placeholder-val="{{false}}"><span style="min-width: 18px; padding: 0 5px; border-radius: 9px; background: #ff3d9a; color: #1a1a1a; font-size: 11px; font-weight: 600">{{p.count}}</span></sc-if></button>
+    </sc-for>
+  </nav>
+
+  <div role="group" aria-label="Zoom" style="{{zoomStyle}}">
+    <button onClick="{{zoomOut}}" aria-label="Zoom out" style="width: 36px; height: 36px; border: 0; background: transparent; font-size: 18px">−</button>
+    <button onClick="{{zoomReset}}" aria-label="Reset zoom to 100%" style="min-width: 56px; height: 36px; border: 0; background: transparent; font-size: 13px; font-weight: 500">{{zoomLabel}}</button>
+    <button onClick="{{zoomIn}}" aria-label="Zoom in" style="width: 36px; height: 36px; border: 0; background: transparent; font-size: 18px">+</button>
+    <button onClick="{{zoomFit}}" aria-label="Fit all stickies" style="height: 36px; padding: 0 10px; border: 0; border-left: 1px solid #ECECE8; background: transparent; font-size: 13px">Fit</button>
+  </div>
+
+  <sc-if value="{{panelOpen}}" hint-placeholder-val="{{false}}">
+    <aside aria-label="{{panelTitle}}" style="position: absolute; top: 72px; right: 12px; bottom: 12px; width: min(360px, calc(100% - 24px)); display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid #E2E2DD; border-radius: 12px; box-shadow: 0 12px 32px rgba(20,20,20,.14); z-index: 4">
+      <div style="display: flex; align-items: center; padding: 14px 16px; border-bottom: 1px solid #ECECE8">
+        <h2 style="flex: 1; margin: 0; font: 600 16px 'Space Grotesk',Inter,sans-serif">{{panelTitle}}</h2>
+        <button onClick="{{closePanel}}" aria-label="Close panel" style="width: 32px; height: 32px; border: 0; border-radius: 6px; background: #F1F1EE; font-size: 16px">×</button>
+      </div>
+      <sc-if value="{{isHistory}}" hint-placeholder-val="{{false}}">
+        <ol style="margin: 0; padding: 8px 16px; list-style: none; display: flex; flex-direction: column; gap: 14px; font-size: 13px">
+          <li><b>Priya Shah</b> moved “Order placed”<div style="color: #5B616B">2 minutes ago</div></li>
+          <li><b>Scout</b> <span style="font-size: 11px; border: 1px dashed #1F2328; border-radius: 4px; padding: 0 4px">AI</span> added 3 hotspots<div style="color: #5B616B">6 minutes ago</div></li>
+          <li><b>You</b> changed the phase to Software Design<div style="color: #5B616B">12 minutes ago</div></li>
+          <li><b>Mei Chen</b> added a tech note to “Payment provider”<div style="color: #5B616B">20 minutes ago</div></li>
+        </ol>
+      </sc-if>
+      <sc-if value="{{isPain}}" hint-placeholder-val="{{false}}">
+        <ul style="margin: 0; padding: 8px 16px; list-style: none; display: flex; flex-direction: column; gap: 8px">
+          <li><button style="width: 100%; text-align: left; padding: 10px 12px; border: 1px solid #E2E2DD; border-radius: 8px; background: #FFFFFF"><b>Who refunds a partial order?</b><div style="font-size: 12px; color: #5B616B">Hotspot · near “Payment provider”</div></button></li>
+          <li><button style="width: 100%; text-align: left; padding: 10px 12px; border: 1px solid #E2E2DD; border-radius: 8px; background: #FFFFFF"><b>Retries double-charge customers</b><div style="font-size: 12px; color: #5B616B">Hotspot · near “Payment failed”</div></button></li>
+        </ul>
+      </sc-if>
+      <sc-if value="{{isChat}}" hint-placeholder-val="{{false}}">
+        <div style="flex: 1; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+          <div><b>Tomás</b> <span style="color: #5B616B">10:42</span><div>Is “Payment failed” a separate event or a state?</div></div>
+          <div><b>Scout</b> <span style="font-size: 11px; border: 1px dashed #1F2328; border-radius: 4px; padding: 0 4px">AI</span> <span style="color: #5B616B">10:43</span><div>Separate. The policy reacts to it differently.</div></div>
+        </div>
+        <div style="padding: 12px 16px; border-top: 1px solid #ECECE8; display: flex; gap: 8px"><label for="chat-msg" style="position: absolute; left: -9999px">Message</label><input id="chat-msg" placeholder="Message the board" style="flex: 1; height: 36px; padding: 0 10px; border: 1px solid #C9C9C2; border-radius: 8px; font: inherit"><button style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-weight: 600">Send</button></div>
+      </sc-if>
+      <sc-if value="{{isVoice}}" hint-placeholder-val="{{false}}">
+        <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
+          <p style="margin: 0">You hear the people whose cursors are near yours. Move away to leave a conversation.</p>
+          <button style="height: 40px; border: 0; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-weight: 600">Join voice</button>
+          <div style="color: #5B616B">Near you: Priya Shah, Tomás Ortega</div>
+        </div>
+      </sc-if>
+      <sc-if value="{{isTutorial}}" hint-placeholder-val="{{false}}">
+        <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
+          <div style="color: #5B616B">Step 2 of 6</div>
+          <div style="height: 6px; border-radius: 3px; background: #ECECE8"><div style="width: 33%; height: 6px; border-radius: 3px; background: #2F5BD3"></div></div>
+          <h3 style="margin: 0; font-size: 15px">Tell the story with events</h3>
+          <p style="margin: 0">Add orange domain events in the order they happen, left to right. Write each one in the past tense, such as “Order placed”.</p>
+          <div style="display: flex; gap: 8px"><button style="height: 36px; padding: 0 14px; border: 1px solid #C9C9C2; border-radius: 8px; background: #FFFFFF">Back</button><button style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-weight: 600">Next</button></div>
+        </div>
+      </sc-if>
+    </aside>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"connection":{"editor":"enum","options":["synced","offline"],"default":"synced"},"viewer":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { phase: 'design', panel: null, menu: false, z: 1 }; }
+  componentWillUnmount() { if (this.boardEl) this.boardEl.removeEventListener('wheel', this.onWheel); }
+  zoomAt(cx, cy, f) {
+    const z = this.state.z || 1, px = this.state.px || 0, py = this.state.py || 0;
+    const nz = Math.min(3, Math.max(0.25, z * f)), k = nz / z;
+    this.setState({ z: nz, px: cx - (cx - px) * k, py: cy - (cy - py) * k });
+  }
+  centre() {
+    const r = this.boardEl ? this.boardEl.getBoundingClientRect() : { width: 1440, height: 900 };
+    return { x: r.width / 2, y: r.height / 2, w: r.width, h: r.height };
+  }
+  renderVals() {
+    const K = {
+      event: { label: 'Event', fill: '#ff9f1c', w: 150, h: 150, clip: '', r: 2, pad: '12px' },
+      command: { label: 'Command', fill: '#4fa3f7', w: 170, h: 120, clip: 'polygon(0 0,84% 0,100% 50%,84% 100%,0 100%)', r: 0, pad: '12px 34px 12px 12px' },
+      actor: { label: 'Actor', fill: '#fff275', w: 110, h: 90, clip: '', r: 2, pad: '10px' },
+      policy: { label: 'Policy', fill: '#c9a7eb', w: 170, h: 130, clip: '', r: 22, pad: '14px' },
+      readmodel: { label: 'Read model', fill: '#8fd694', w: 160, h: 130, clip: 'polygon(14% 0,86% 0,100% 18%,100% 100%,0 100%,0 18%)', r: 0, pad: '26px 12px 12px' },
+      external: { label: 'External system', fill: '#f7a1c4', w: 180, h: 130, clip: 'polygon(14% 0,86% 0,100% 50%,86% 100%,14% 100%,0 50%)', r: 0, pad: '12px 30px' },
+      aggregate: { label: 'Aggregate', fill: '#2ec4b6', w: 210, h: 170, clip: 'polygon(30px 0,calc(100% - 30px) 0,100% 30px,100% calc(100% - 30px),calc(100% - 30px) 100%,30px 100%,0 calc(100% - 30px),0 30px)', r: 0, pad: '20px 26px' },
+      hotspot: { label: 'Hotspot', fill: '#ff3d9a', w: 180, h: 180, clip: 'polygon(50% 0,100% 50%,50% 100%,0 50%)', r: 0, pad: '40px', center: true }
+    };
+    const data = [
+      ['actor', 'Customer', 130, 240], ['command', 'Place order', 260, 225], ['aggregate', 'Order', 450, 200, 'PostgreSQL'],
+      ['event', 'Order placed', 690, 210], ['policy', 'When an order is placed, take payment', 870, 220],
+      ['external', 'Payment provider', 1070, 220, 'REST API, webhooks'], ['readmodel', 'Order summary', 440, 440],
+      ['event', 'Payment taken', 640, 430, '', true], ['event', 'Payment failed', 830, 430], ['hotspot', 'Who refunds a partial order?', 1075, 400]
+    ];
+    const pos = this.state.pos || {};
+    const selIdx = this.state.sel === undefined ? 7 : this.state.sel;
+    let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+    const stickies = data.map(([k, text, x0, y0, note], i) => {
+      const d = K[k];
+      const x = pos[i] ? pos[i].x : x0, y = pos[i] ? pos[i].y : y0;
+      const sel = i === selIdx;
+      bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x + d.w); by1 = Math.max(by1, y + d.h);
+      if (sel) this.selBox = { x, y, h: d.h, label: d.label, fill: d.fill };
+      const edge = sel ? 3 : 1, edgeCol = sel ? '#2F5BD3' : 'rgba(26,26,26,.35)';
+      const clip = d.clip ? 'clip-path:' + d.clip + ';' : '';
+      return {
+        grab: (e) => {
+          if (e.button !== 0 || this.props.viewer) return;
+          e.stopPropagation();
+          this.move = { i, x: e.clientX, y: e.clientY, x0: x, y0: y };
+          if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+          this.setState({ sel: i, moving: true });
+        },
+        kindLabel: d.label, text: text, note: note || '', hasNote: !!note,
+        shadow: 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + d.w + 'px;height:' + d.h + 'px;filter:drop-shadow(' + (sel && this.state.moving ? '10px 12px 12px rgba(20,20,20,.48)' : '5px 6px 8px rgba(20,20,20,.40)') + ')',
+        outer: 'position:relative;width:100%;height:100%;box-sizing:border-box;padding:' + edge + 'px;background:' + edgeCol + ';border-radius:' + d.r + 'px;' + clip + 'cursor:' + (this.state.moving && sel ? 'grabbing' : 'grab') + ';touch-action:none;user-select:none',
+        style: 'width:100%;height:100%;box-sizing:border-box;padding:' + d.pad + ';background:' + d.fill + ';color:#1a1a1a;border-radius:' + Math.max(d.r - edge, 0) + 'px;' + clip + 'display:flex;flex-direction:column;gap:4px;' + (d.center ? 'align-items:center;justify-content:center;text-align:center;' : '')
+      };
+    });
+    const sets = { big: ['event', 'actor', 'external', 'hotspot'], process: ['event', 'command', 'actor', 'policy', 'readmodel', 'external', 'hotspot'], design: ['event', 'command', 'actor', 'policy', 'readmodel', 'external', 'aggregate', 'hotspot'] };
+    const tools = sets[this.state.phase].map((k) => {
+      const d = K[k];
+      const h = k === 'command' || k === 'external' || k === 'readmodel' ? 22 : 28;
+      const sc = d.clip ? 'clip-path:' + d.clip.replace(/30px/g, '6px') + ';' : '';
+      const r = Math.min(d.r, 8);
+      return { label: d.label, edge: 'display:block;width:28px;height:' + h + 'px;box-sizing:border-box;padding:1px;background:rgba(26,26,26,.35);border-radius:' + r + 'px;' + sc, swatch: 'display:block;width:100%;height:100%;background:' + d.fill + ';border-radius:' + Math.max(r - 1, 0) + 'px;' + sc };
+    });
+    const seg = (on) => 'height:30px;padding:0 12px;border:0;border-radius:7px;font-size:13px;font-weight:500;background:' + (on ? '#FFFFFF' : 'transparent') + ';box-shadow:' + (on ? '0 1px 2px rgba(20,20,20,.15)' : 'none');
+    const phases = [['big', 'Big Picture'], ['process', 'Process Modelling'], ['design', 'Software Design']].map(([id, label]) => ({ label, pressed: this.state.phase === id, style: seg(this.state.phase === id), pick: () => this.setState({ phase: id }) }));
+    const P = [['history', 'History'], ['pain', 'Pain points', 2], ['chat', 'Chat'], ['voice', 'Voice'], ['tutorial', 'Tutorial']];
+    const panels = P.map(([id, label, count]) => {
+      const on = this.state.panel === id;
+      return { label, count: count || 0, hasCount: !!count, pressed: on, pick: () => this.setState({ panel: on ? null : id }), style: 'display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:8px;font-size:13px;font-weight:500;background:' + (on ? '#E8EEFB' : 'transparent') + ';color:' + (on ? '#1E3F9E' : '#1F2328') };
+    });
+    const offline = (this.props.connection ?? 'synced') === 'offline';
+    const viewer = this.props.viewer ?? false;
+    const panel = this.state.panel;
+    const titles = { history: 'History', pain: 'Pain points', chat: 'Chat', voice: 'Proximity voice', tutorial: 'Tutorial' };
+    const sb = selIdx === null ? null : this.selBox;
+    const px = this.state.px || 0, py = this.state.py || 0, z = this.state.z || 1;
+    const zoomVals = {
+      zoomLabel: Math.round(z * 100) + '%',
+      zoomIn: () => { const c = this.centre(); this.zoomAt(c.x, c.y, 1.25); },
+      zoomOut: () => { const c = this.centre(); this.zoomAt(c.x, c.y, 0.8); },
+      zoomReset: () => { const c = this.centre(); this.zoomAt(c.x, c.y, 1 / z); },
+      zoomFit: () => {
+        const c = this.centre(), top = 80, pad = 100;
+        const nz = Math.min(3, Math.max(0.25, Math.min((c.w - pad * 2) / (bx1 - bx0), (c.h - top - pad * 2) / (by1 - by0))));
+        this.setState({ z: nz, px: c.w / 2 - ((bx0 + bx1) / 2) * nz, py: top + (c.h - top) / 2 - ((by0 + by1) / 2) * nz });
+      },
+      boardRef: (el) => {
+        if (!el || el === this.boardEl) return;
+        if (this.boardEl) this.boardEl.removeEventListener('wheel', this.onWheel);
+        this.boardEl = el;
+        this.onWheel = (e) => {
+          e.preventDefault();
+          const r = el.getBoundingClientRect();
+          if (e.ctrlKey || e.metaKey) this.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.01));
+          else this.setState({ px: (this.state.px || 0) - e.deltaX, py: (this.state.py || 0) - e.deltaY });
+        };
+        el.addEventListener('wheel', this.onWheel, { passive: false });
+      }
+    };
+    const panning = !!this.state.panning;
+    return {
+      ...zoomVals,
+      boardStyle: 'position:absolute;inset:0;overflow:hidden;touch-action:none;background-position:' + px + 'px ' + py + 'px;background-size:' + (24 * z) + 'px ' + (24 * z) + 'px;cursor:' + (panning ? 'grabbing' : 'default'),
+      worldStyle: 'position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;transform:translate(' + px + 'px,' + py + 'px) scale(' + z + ')',
+      panStart: (e) => {
+        if (e.button === 0) { this.setState({ sel: null }); return; }
+        if (e.button !== 2 && e.button !== 1) return;
+        e.preventDefault();
+        this.drag = { x: e.clientX, y: e.clientY, px: px, py: py };
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        this.setState({ panning: true });
+      },
+      panMove: (e) => {
+        if (this.move) {
+          const m = this.move, next = Object.assign({}, this.state.pos || {});
+          next[m.i] = { x: m.x0 + (e.clientX - m.x) / z, y: m.y0 + (e.clientY - m.y) / z };
+          this.setState({ pos: next });
+          return;
+        }
+        if (!this.drag) return;
+        this.setState({ px: this.drag.px + e.clientX - this.drag.x, py: this.drag.py + e.clientY - this.drag.y });
+      },
+      panEnd: () => { if (this.move) { this.move = null; this.setState({ moving: false }); } if (this.drag) { this.drag = null; this.setState({ panning: false }); } },
+      noMenu: (e) => e.preventDefault(),
+      stickies, tools, phases, panels, viewer, showRail: !viewer, editing: !viewer && selIdx !== null,
+      menuPos: sb ? 'position:absolute;left:' + sb.x + 'px;top:' + (sb.y - 54) + 'px' : '',
+      hintPos: sb ? 'position:absolute;left:' + sb.x + 'px;top:' + (sb.y + sb.h + 22) + 'px' : '',
+      selKind: sb ? sb.label : '', selSwatch: 'width:12px;height:12px;border:1px solid #1a1a1a;background:' + (sb ? sb.fill : '#ff9f1c'),
+      conn: {
+        label: offline ? 'Offline · 3 changes waiting' : 'Saved',
+        style: 'display:flex;align-items:center;gap:6px;font-size:13px;color:' + (offline ? '#8A4B00' : '#1F7A4D') + ';font-weight:500',
+        dot: 'width:8px;height:8px;border-radius:' + (offline ? '1px' : '50%') + ';background:' + (offline ? '#C77700' : '#1F7A4D')
+      },
+      menuOpen: this.state.menu, toggleMenu: () => this.setState({ menu: !this.state.menu }),
+      panelOpen: !!panel, panelTitle: titles[panel] || '', closePanel: () => this.setState({ panel: null }),
+      isHistory: panel === 'history', isPain: panel === 'pain', isChat: panel === 'chat', isVoice: panel === 'voice', isTutorial: panel === 'tutorial',
+      zoomStyle: 'position:absolute;bottom:16px;left:12px;display:flex;align-items:center;padding:2px;background:#FFFFFF;border:1px solid #E2E2DD;border-radius:10px;box-shadow:0 2px 8px rgba(20,20,20,.08)'
+    };
+  }
+}
+</script>
+</body>
+</html>

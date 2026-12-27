@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design tokens and components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F2328}
+button{font:inherit}
+code{font:12px ui-monospace,Menlo,monospace}
+</style>
+</helmet>
+<div style="min-height: 1200px; box-sizing: border-box; padding: 48px; background: #FFFFFF; font-size: 14px">
+  <h1 style="margin: 0; font: 600 32px 'Space Grotesk',Inter,sans-serif">Design tokens and components</h1>
+  <p style="margin: 8px 0 32px; color: #5B616B; max-width: 720px">The chrome stays neutral so the sticky colours carry the board. Floating chrome takes elevation. Stickies take a soft drop shadow that lifts while you drag one.</p>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 40px">
+    <section style="flex: 1 1 560px; min-width: 0">
+      <h2 style="margin: 0 0 12px; font-size: 16px">Colour</h2>
+      <div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 13px">
+        <thead><tr style="text-align: left; color: #5B616B"><th style="padding: 6px 8px">Token</th><th style="padding: 6px 8px">Light</th><th style="padding: 6px 8px">Dark</th><th style="padding: 6px 8px">Use</th></tr></thead>
+        <tbody>
+          <sc-for list="{{colours}}" as="c" hint-placeholder-count="10">
+            <tr style="border-top: 1px solid #ECECE8">
+              <td style="padding: 8px"><code>{{c.name}}</code></td>
+              <td style="padding: 8px"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="{{c.lightSw}}"></span><code>{{c.light}}</code></span></td>
+              <td style="padding: 8px"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="{{c.darkSw}}"></span><code>{{c.dark}}</code></span></td>
+              <td style="padding: 8px; color: #4A4F57">{{c.use}}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+      <div>
+        <h2 style="margin: 0 0 12px; font-size: 16px">Type</h2>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: baseline; gap: 16px"><code style="width: 110px">display</code><span style="font: 600 32px 'Space Grotesk',Inter,sans-serif">Your canvases</span></div>
+          <div style="display: flex; align-items: baseline; gap: 16px"><code style="width: 110px">title</code><span style="font: 600 20px 'Space Grotesk',Inter,sans-serif">Share “Checkout flow”</span></div>
+          <div style="display: flex; align-items: baseline; gap: 16px"><code style="width: 110px">heading</code><span style="font: 600 16px Inter,sans-serif">Who has access</span></div>
+          <div style="display: flex; align-items: baseline; gap: 16px"><code style="width: 110px">body</code><span style="font: 400 14px/1.5 Inter,sans-serif">Body and controls, 14 px</span></div>
+          <div style="display: flex; align-items: baseline; gap: 16px"><code style="width: 110px">caption</code><span style="font: 400 13px Inter,sans-serif; color: #5B616B">Helper text, 13 px</span></div>
+          <div style="display: flex; align-items: baseline; gap: 16px"><code style="width: 110px">sticky-kind</code><span style="font: 600 10px Inter,sans-serif; letter-spacing: .06em; text-transform: uppercase">Domain event</span></div>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+        <div><h2 style="margin: 0 0 10px; font-size: 16px">Spacing</h2><div style="font-size: 13px; line-height: 1.8">4 · 8 · 12 · 16 · 24 · 32 · 48<br><span style="color: #5B616B">Base unit 4 px</span></div></div>
+        <div><h2 style="margin: 0 0 10px; font-size: 16px">Radius</h2><div style="display: flex; gap: 8px; align-items: flex-end"><span style="width: 28px; height: 28px; border: 2px solid #1F2328; border-radius: 6px"></span><span style="width: 28px; height: 28px; border: 2px solid #1F2328; border-radius: 8px"></span><span style="width: 28px; height: 28px; border: 2px solid #1F2328; border-radius: 12px"></span><span style="width: 28px; height: 28px; border: 2px solid #1F2328; border-radius: 14px"></span></div><div style="font-size: 13px; color: #5B616B; margin-top: 6px">6 · 8 · 12 · 14</div></div>
+        <div><h2 style="margin: 0 0 10px; font-size: 16px">Elevation</h2><div style="display: flex; flex-direction: column; gap: 10px; font-size: 12px"><span style="padding: 6px 8px; border-radius: 8px; border: 1px solid #E2E2DD; box-shadow: 0 2px 8px rgba(20,20,20,.08)">1 · bars, rail</span><span style="padding: 6px 8px; border-radius: 8px; box-shadow: 0 12px 32px rgba(20,20,20,.16)">2 · menus, panels</span><span style="padding: 6px 8px; border-radius: 8px; box-shadow: 0 24px 64px rgba(20,20,20,.28)">3 · dialogs</span></div></div>
+      </div>
+    </section>
+  </div>
+
+  <h2 style="margin: 40px 0 12px; font-size: 16px">Sticky kinds</h2>
+  <p style="margin: 0 0 16px; color: #5B616B">Each kind has its own shape and a kind label, so colour is never the only cue. Text on every sticky is <code>#1a1a1a</code>.</p>
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end">
+    <sc-for list="{{kinds}}" as="k" hint-placeholder-count="8">
+      <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+        <div style="filter: drop-shadow(5px 6px 8px rgba(20,20,20,.40))"><div style="{{k.outer}}"><div style="{{k.style}}"><span style="font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase">{{k.label}}</span></div></div></div>
+        <code>{{k.fill}}</code>
+      </div>
+    </sc-for>
+  </div>
+
+  <h2 style="margin: 40px 0 12px; font-size: 16px">Component states</h2>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+    <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5B616B">Primary button</span>
+      <button style="height: 40px; border: 0; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-weight: 600">Default</button>
+      <button style="height: 40px; border: 0; border-radius: 8px; background: #1E3F9E; color: #FFFFFF; font-weight: 600">Hover</button>
+      <button style="height: 40px; border: 0; border-radius: 8px; background: #2F5BD3; color: #FFFFFF; font-weight: 600; outline: 2px solid #2F5BD3; outline-offset: 2px">Focus</button>
+      <button disabled style="height: 40px; border: 0; border-radius: 8px; background: #E2E2DD; color: #6B7079; font-weight: 600">Disabled</button></div>
+    <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5B616B">Connection</span>
+      <span style="display: flex; align-items: center; gap: 6px; font-weight: 500; color: #1F7A4D"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1F7A4D"></span>Saved</span>
+      <span style="display: flex; align-items: center; gap: 6px; font-weight: 500; color: #2F5BD3"><span style="width: 8px; height: 8px; border-radius: 50%; border: 2px solid #2F5BD3; box-sizing: border-box"></span>Saving…</span>
+      <span style="display: flex; align-items: center; gap: 6px; font-weight: 500; color: #8A4B00"><span style="width: 8px; height: 8px; border-radius: 1px; background: #C77700"></span>Offline · 3 changes waiting</span>
+      <span style="display: flex; align-items: center; gap: 6px; font-weight: 500; color: #B42318"><span style="width: 8px; height: 8px; background: #B42318; transform: rotate(45deg)"></span>Can’t connect · retrying</span></div>
+    <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5B616B">Presence</span>
+      <span style="display: flex; align-items: center; gap: 8px"><span style="display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #7A3FC2; color: #FFFFFF; font-size: 12px; font-weight: 600">PS</span>Person · round, solid</span>
+      <span style="display: flex; align-items: center; gap: 8px"><span style="display: flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 6px; border: 1.5px dashed #1F2328; font-size: 12px; font-weight: 600">Scout</span>AI agent · square, dashed</span>
+      <span style="display: flex; align-items: center; gap: 8px"><span style="padding: 4px 10px; border-radius: 6px; background: #F1F1EE; font-size: 13px; font-weight: 600">View only</span>Viewer badge</span></div>
+    <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5B616B">Sticky</span>
+      <span style="width: 110px; height: 70px; padding: 8px; box-sizing: border-box; background: #ff9f1c; font-size: 12px; color: #1a1a1a">Idle</span>
+      <span style="width: 110px; height: 70px; padding: 8px; box-sizing: border-box; background: #ff9f1c; font-size: 12px; color: #1a1a1a; outline: 3px solid #2F5BD3; outline-offset: 3px">Selected or editing</span>
+      <span style="width: 110px; height: 70px; padding: 8px; box-sizing: border-box; border: 2px dashed #B45F00; font-size: 12px; color: #8A4B00">Drop target</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sw = (c) => 'display:inline-block;width:18px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.15);background:' + c;
+    const colours = [
+      ['ground', '#FAFAF8', '#15171A', 'Page background'], ['board', '#F5F5F2', '#1B1E22', 'Board, with a 24 px dot grid'],
+      ['surface', '#FFFFFF', '#23272D', 'Bars, panels, dialogs'], ['border', '#E2E2DD', '#3A3F47', 'Outlines and dividers'],
+      ['text', '#1F2328', '#ECEDEE', 'Body text'], ['text-muted', '#5B616B', '#A6ACB4', 'Helper text, 4.5:1 or more'],
+      ['accent', '#2F5BD3', '#7C9DF0', 'Primary actions, focus ring'], ['success', '#1F7A4D', '#5CC08C', 'Saved, active'],
+      ['warning', '#8A4B00', '#E6A23C', 'Offline, pending'], ['danger', '#B42318', '#F07A6E', 'Remove, errors']
+    ].map(([name, light, dark, use]) => ({ name, light, dark, use, lightSw: sw(light), darkSw: sw(dark) }));
+    const kinds = [
+      ['Domain event', '#ff9f1c', 120, 120, ''], ['Command', '#4fa3f7', 140, 100, 'polygon(0 0,84% 0,100% 50%,84% 100%,0 100%)'],
+      ['Actor', '#fff275', 90, 74, ''], ['Policy', '#c9a7eb', 130, 104, 'R'], ['Read model', '#8fd694', 130, 104, 'polygon(14% 0,86% 0,100% 18%,100% 100%,0 100%,0 18%)'],
+      ['External system', '#f7a1c4', 150, 104, 'polygon(14% 0,86% 0,100% 50%,86% 100%,14% 100%,0 50%)'], ['Aggregate', '#2ec4b6', 170, 136, 'polygon(24px 0,calc(100% - 24px) 0,100% 24px,100% calc(100% - 24px),calc(100% - 24px) 100%,24px 100%,0 calc(100% - 24px),0 24px)'], ['Hotspot', '#ff3d9a', 124, 124, 'polygon(50% 0,100% 50%,50% 100%,0 50%)']
+    ].map(([label, fill, w, h, clip]) => {
+      const poly = clip && clip !== 'R';
+      const diamond = label === 'Hotspot';
+      const cp = poly ? 'clip-path:' + clip + ';' : '';
+      const r = clip === 'R' ? 20 : 2;
+      return { label, fill, outer: 'position:relative;width:' + w + 'px;height:' + h + 'px;box-sizing:border-box;padding:1px;background:rgba(26,26,26,.35);border-radius:' + r + 'px;' + cp,
+        style: 'width:100%;height:100%;box-sizing:border-box;padding:' + (diamond ? '0' : poly ? '22px 22px 10px' : '10px') + ';background:' + fill + ';color:#1a1a1a;display:flex;' + (diamond ? 'align-items:center;justify-content:center;' : '') + cp + 'border-radius:' + (r - 1) + 'px' };
+    });
+    return { colours, kinds };
+  }
+}
+</script>
+</body>
+</html>
