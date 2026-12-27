@@ -4,7 +4,7 @@ import { CanvasPage } from "./CanvasPage";
 import { createHistoryApi } from "./historyApi";
 import { createChatApi } from "./chatApi";
 import { createVoiceApi } from "./voiceApi";
-import { SignInError, startAuth, type AuthSession } from "./auth";
+import { actionStatusOf, CALLBACK_PATH, SignInError, startAuth, type AuthSession } from "./auth";
 import { clearLocalCopies, createLocalStore, signOutInOrder, subjectFromToken } from "./localStore";
 import { createOidcClient } from "./oidcClient";
 import { apiBaseFromSyncUrl, createShareApi } from "./shareApi";
@@ -16,11 +16,13 @@ import {
   pullTutorialProgress,
 } from "./tutorialProgress";
 import { createTutorialProgressApi } from "./tutorialProgressApi";
-import { blockEmailChange, createTeamApi } from "./teamApi";
+import { blockEmailChange, confirmEmailChange, createTeamApi } from "./teamApi";
 import { TeamPage } from "./TeamPage";
 import { HomePage } from "./HomePage";
 import { createCanvasListApi } from "./canvasListApi";
 import { BlockEmailChangePage } from "./BlockEmailChangePage";
+import { AccountPage } from "./AccountPage";
+import { ConfirmEmailPage } from "./ConfirmEmailPage";
 import { UserMenu } from "./UserMenu";
 // The app serves its fonts itself, so the strict policy holds (ADR-0155, ADR-0179).
 import "@fontsource/inter/400.css";
@@ -77,6 +79,19 @@ async function boot(): Promise<void> {
     );
     return;
   }
+  // The link to a new address works signed out too, as it may open in another browser (ADR-0182).
+  if (/^\/account\/confirm-email\/?$/.test(window.location.pathname)) {
+    const token = new URLSearchParams(window.location.search).get("token");
+    const confirm = (value: string) => confirmEmailChange(apiBase, value);
+    root.render(
+      <StrictMode>
+        <ConfirmEmailPage token={token} confirm={confirm} />
+      </StrictMode>,
+    );
+    return;
+  }
+  // A password change comes back through the callback with its outcome (ADR-0182).
+  const passwordStatus = window.location.pathname === CALLBACK_PATH ? actionStatusOf(window.location.search) : null;
   const auth = await startAuth(oidcClient, window.location, (path) =>
     window.history.replaceState(null, "", path),
   );
@@ -87,10 +102,11 @@ async function boot(): Promise<void> {
   const teamApi = createTeamApi(apiBase, () => auth.getAccessToken());
   const pathname = window.location.pathname;
   const isTeam = /^\/team\/?$/.test(pathname);
+  const isAccount = /^\/account\/?$/.test(pathname);
   const isNew = /^\/new\/?$/.test(pathname);
   const pathCanvasId = canvasIdFromPath(pathname);
   // The team page and the home page open no canvas (ADR-0171, ADR-0181).
-  if (isTeam || (!isNew && pathCanvasId === null)) {
+  if (isTeam || isAccount || (!isNew && pathCanvasId === null)) {
     const pageAccount: AuthSession = {
       username: auth.username,
       getAccessToken: (options) => auth.getAccessToken(options),
@@ -108,6 +124,21 @@ async function boot(): Promise<void> {
       },
     };
     const account = <UserMenu session={pageAccount} teamApi={teamApi} />;
+    if (isAccount) {
+      root.render(
+        <StrictMode>
+          <AccountPage
+            api={teamApi}
+            username={auth.username}
+            profile={auth.profile ?? {}}
+            changePassword={() => auth.startAction?.("UPDATE_PASSWORD", "/account") ?? Promise.reject(new Error("no actions"))}
+            passwordStatus={passwordStatus}
+            account={account}
+          />
+        </StrictMode>,
+      );
+      return;
+    }
     if (isTeam) {
       root.render(
         <StrictMode>

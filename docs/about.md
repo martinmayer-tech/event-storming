@@ -1,6 +1,6 @@
 ---
-version: "0.31.0"
-feature: "0000165-canvas-home"
+version: "0.32.0"
+feature: "0000166-account-page"
 updated: "27 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "27 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.31.0` |
-| Last feature | `0000165-canvas-home` |
+| Version | `0.32.0` |
+| Last feature | `0000166-account-page` |
 | Updated | `27 DEC 2026` |

@@ -4,7 +4,14 @@ import { AGENT_TOKEN_PATTERN, type AgentTokenStore } from "./agentTokens";
 import { agentSubject, ApiError, bearerToken, EMAIL_PATTERN, PREFLIGHT_HEADERS, readJsonBody, UUID_PATTERN } from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import type { CloseCause, Logger, RequestHandler } from "./index";
-import { BLOCK_TOKEN_PATTERN, type EmailChange, type EmailChangeStore } from "./emailChanges";
+import {
+  BLOCK_TOKEN_PATTERN,
+  CONFIRM_LINK_MS,
+  CONFIRM_TOKEN_PATTERN,
+  isReady,
+  type EmailChange,
+  type EmailChangeStore,
+} from "./emailChanges";
 import type { Mailer } from "./mailer";
 import type { CallLimiter } from "./rateLimit";
 import { REASONS_MAX, REASONS_MIN, type SupportRequest, type SupportRequestKind, type SupportRequestStore } from "./supportRequests";
@@ -40,6 +47,11 @@ export interface PersonPatch {
   email?: string;
   firstName?: string;
   lastName?: string;
+  /**
+   * With `email`: true when the person already proved the new address through the confirm link
+   * (ADR-0182). Otherwise a new address turns unverified.
+   */
+  emailVerified?: boolean;
 }
 
 /** What Keycloak asks a person to do through the email it sends. */
@@ -211,6 +223,8 @@ const MAX_NAME_LENGTH = 64;
 const CONTROL = /\p{Cc}/u;
 const CREATE_FIELDS: readonly string[] = ["username", "email", "firstName", "lastName", "role"];
 const PATCH_FIELDS: readonly string[] = ["email", "firstName", "lastName", "role"];
+/** What a person changes about themselves on the account page. Never their role (ADR-0182). */
+const SELF_FIELDS: readonly string[] = ["email", "firstName", "lastName"];
 const ROLES: readonly string[] = ["owner", "admin", "member"];
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -268,6 +282,20 @@ function parsePatch(body: unknown): PersonPatch & { role?: TeamRole } {
     ...("firstName" in body ? { firstName: parseName(body.firstName) } : {}),
     ...("lastName" in body ? { lastName: parseName(body.lastName) } : {}),
     ...("role" in body ? { role: parseRole(body.role) } : {}),
+  };
+}
+
+/** The name and email a person sets for themselves (ADR-0182). A role answers 403, as no one sets their own. */
+function parseSelfPatch(body: unknown): PersonPatch {
+  const keys = isObject(body) ? Object.keys(body) : [];
+  if (keys.includes("role")) throw new ApiError(403, "not-allowed");
+  if (!isObject(body) || keys.length === 0 || !keys.every((key) => SELF_FIELDS.includes(key))) {
+    throw new ApiError(400, "invalid-body");
+  }
+  return {
+    ...("email" in body ? { email: parseEmail(body.email) } : {}),
+    ...("firstName" in body ? { firstName: parseName(body.firstName) } : {}),
+    ...("lastName" in body ? { lastName: parseName(body.lastName) } : {}),
   };
 }
 
@@ -338,6 +366,14 @@ function parseBlockToken(body: unknown): string | null {
   return BLOCK_TOKEN_PATTERN.test(body.token) ? body.token : null;
 }
 
+/** The confirm token, or null when it has the wrong shape (ADR-0182). */
+function parseConfirmToken(body: unknown): string | null {
+  if (!isObject(body) || Object.keys(body).length !== 1 || typeof body.token !== "string") {
+    throw new ApiError(400, "invalid-body");
+  }
+  return CONFIRM_TOKEN_PATTERN.test(body.token) ? body.token : null;
+}
+
 /** The date and time a change applies, as the email states it. */
 export function applyTimeText(date: Date): string {
   // Built by hand, so the text never depends on the locale data of the runtime.
@@ -370,7 +406,9 @@ export function emailChangeMessage(input: {
       `${asker} asked to change the email address of your EventStorming account.`,
       "",
       `New address: ${change.newEmail}`,
-      `The change applies on ${applyTimeText(change.appliesAt)}.`,
+      change.appliesAt.getTime() > change.createdAt.getTime()
+        ? `The change applies on ${applyTimeText(change.appliesAt)}.`
+        : "The change applies once someone opens the link sent to the new address.",
       "",
       "If you did not expect this, block the change with this link before then:",
       blockUrl,
@@ -380,9 +418,37 @@ export function emailChangeMessage(input: {
   };
 }
 
-/** The public form of a pending change. */
-function pendingBody(change: EmailChange): { newEmail: string; appliesAt: string } {
-  return { newEmail: change.newEmail, appliesAt: change.appliesAt.toISOString() };
+/** The email to the new address, which the person opens to confirm it (ADR-0182). */
+export function confirmEmailMessage(input: {
+  person: Person;
+  change: EmailChange;
+  confirmUrl: string;
+}): { to: string; subject: string; text: string } {
+  const { person, change, confirmUrl } = input;
+  const waits = change.appliesAt.getTime() > change.createdAt.getTime();
+  return {
+    to: change.newEmail,
+    subject: "Confirm your new email address for EventStorming",
+    text: [
+      `Hello ${displayName(person)},`,
+      "",
+      `You asked to use this address for your EventStorming account (${person.username}).`,
+      "",
+      "Open this link to confirm it:",
+      confirmUrl,
+      "",
+      `The link works until ${applyTimeText(new Date(change.createdAt.getTime() + CONFIRM_LINK_MS))}.`,
+      ...(waits ? [`As an Owner, the change applies on ${applyTimeText(change.appliesAt)} at the earliest.`] : []),
+      "Until the change applies, you keep your current address.",
+      "",
+      "If you did not ask for this, ignore this email. Nothing changes.",
+    ].join("\n"),
+  };
+}
+
+/** The public form of a pending change. `needsConfirm` says the new address has not confirmed it yet. */
+function pendingBody(change: EmailChange): { newEmail: string; appliesAt: string; needsConfirm: boolean } {
+  return { newEmail: change.newEmail, appliesAt: change.appliesAt.toISOString(), needsConfirm: !isReady(change) };
 }
 
 export interface ApplyEmailChangesOptions {
@@ -396,35 +462,50 @@ export interface ApplyEmailChangesOptions {
  * unverified and gets the email that confirms it. Returns how many changes applied.
  */
 export async function applyDueEmailChanges(options: ApplyEmailChangesOptions, now: Date): Promise<number> {
-  const { directory, store, log } = options;
   let applied = 0;
-  for (const change of await store.due(now)) {
-    const person = await directory.get(change.subject);
-    if (!person) {
-      await store.settle(change.id, "blocked");
-      log({ event: "email-change-dropped", change: change.id, target: change.subject, reason: "person-not-found" });
-      continue;
-    }
-    // Claim the change first, so a block that arrives meanwhile finds it used.
-    if (!(await store.settle(change.id, "applied"))) continue;
-    try {
-      await directory.update(change.subject, { email: change.newEmail });
-    } catch (error) {
-      await store.settle(change.id, "blocked", "applied");
-      const reason = error instanceof PersonExistsError ? "person-exists" : "directory-error";
-      log({ event: "email-change-dropped", change: change.id, target: change.subject, reason });
-      continue;
-    }
-    const mailSent = await directory.sendVerifyEmail(change.subject);
-    applied += 1;
-    log({ event: "email-change-applied", change: change.id, target: change.subject, mailSent });
+  for (const change of await options.store.due(now)) {
+    if ((await applyEmailChange(options, change)) === "applied") applied += 1;
   }
   return applied;
 }
 
+/**
+ * Applies one pending change that is ready and due. A change that the new address confirmed turns
+ * verified at once (ADR-0182). Any other new address gets the email that confirms it (ADR-0173).
+ */
+export async function applyEmailChange(
+  options: ApplyEmailChangesOptions,
+  change: EmailChange,
+): Promise<"applied" | "gone" | "person-exists"> {
+  const { directory, store, log } = options;
+  const person = await directory.get(change.subject);
+  if (!person) {
+    await store.settle(change.id, "blocked");
+    log({ event: "email-change-dropped", change: change.id, target: change.subject, reason: "person-not-found" });
+    return "gone";
+  }
+  // Claim the change first, so a block that arrives meanwhile finds it used.
+  if (!(await store.settle(change.id, "applied"))) return "gone";
+  const verified = change.needsConfirm && change.confirmedAt !== null;
+  try {
+    await directory.update(change.subject, { email: change.newEmail, ...(verified ? { emailVerified: true } : {}) });
+  } catch (error) {
+    await store.settle(change.id, "blocked", "applied");
+    const reason = error instanceof PersonExistsError ? "person-exists" : "directory-error";
+    log({ event: "email-change-dropped", change: change.id, target: change.subject, reason });
+    if (reason === "person-exists") return "person-exists";
+    throw error;
+  }
+  const mailSent = verified ? false : await directory.sendVerifyEmail(change.subject);
+  log({ event: "email-change-applied", change: change.id, target: change.subject, verified, mailSent });
+  return "applied";
+}
+
 type Route =
   | { kind: "me" }
+  | { kind: "update-me" }
   | { kind: "block" }
+  | { kind: "confirm" }
   | { kind: "people" }
   | { kind: "person"; id: string }
   | { kind: "action"; id: string; action: "remove" | "setup-email" | "support-request" }
@@ -442,7 +523,11 @@ function matchRoute(method: string, path: string): Route | null {
   if (collection === "email-change" && rawId === "block" && action === undefined && method === "POST") {
     return { kind: "block" };
   }
+  if (collection === "email-change" && rawId === "confirm" && action === undefined && method === "POST") {
+    return { kind: "confirm" };
+  }
   if (collection === "me" && rawId === undefined && method === "GET") return { kind: "me" };
+  if (collection === "me" && rawId === undefined && method === "PATCH") return { kind: "update-me" };
   if (collection === "support-requests") {
     if (rawId === undefined || action !== undefined || method !== "DELETE") return null;
     if (!UUID_PATTERN.test(rawId)) throw new ApiError(400, "invalid-request-id");
@@ -479,7 +564,7 @@ export interface TeamHandlerOptions {
   supportEmail?: string;
   /** The pending email changes of Owners (0000161, ADR-0176). */
   emailChanges: EmailChangeStore;
-  /** The canvas web address that block links point at. */
+  /** The canvas web address that block and confirm links point at. */
   appUrl: string;
   now: () => number;
   log: Logger;
@@ -569,6 +654,11 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
     return { request: supportRequestBody(created), mailSent };
   }
 
+  /**
+   * Records an email change that waits. An Owner's change waits three days, and the old address can
+   * block it (ADR-0176). A person's own change also waits until they confirm the new address
+   * (ADR-0182). `mailSent` tells whether the confirm email went out, or else the notice to the old address.
+   */
   async function delayEmailChange(
     team: TeamDirectory,
     actor: Person,
@@ -576,29 +666,94 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
     fields: PersonPatch,
   ): Promise<{ status: number; body: unknown }> {
     const { email: newEmail, ...names } = fields;
+    if (newEmail === undefined) throw new Error("no email change");
+    const self = actor.id === target.id;
     const oldEmail = target.email;
-    if (newEmail === undefined || oldEmail === null) throw new Error("no email change");
-    // Refuse a taken address now, not three days later.
+    const delayed = target.role === "owner" && oldEmail !== null;
+    // Refuse a taken address now, not days later.
     if ((await team.list()).some((p) => p.id !== target.id && p.email === newEmail)) {
       throw new ApiError(409, "person-exists");
     }
     if (Object.keys(names).length > 0) await team.update(target.id, names);
-    const { change, token } = await options.emailChanges.request({
+    const { change, token, confirmToken } = await options.emailChanges.request({
       subject: target.id,
-      oldEmail,
+      oldEmail: oldEmail ?? "",
       newEmail,
       requestedBy: actor.id,
       now: new Date(options.now()),
+      ...(delayed ? {} : { delayMs: 0 }),
+      confirm: self,
     });
-    const blockUrl = `${options.appUrl}/team/block-email-change?token=${token}`;
-    const mailSent = options.mailer
-      ? await options.mailer.send(emailChangeMessage({ target, actor, change, blockUrl }))
-      : false;
-    log({ event: "email-change-requested", actor: actor.id, target: target.id, change: change.id, mailSent });
+    let noticeSent = false;
+    // The old address hears of every Owner change and of every own change, so a stolen session can't move it quietly.
+    if (oldEmail !== null && (delayed || self)) {
+      const blockUrl = `${options.appUrl}/team/block-email-change?token=${token}`;
+      noticeSent = options.mailer
+        ? await options.mailer.send(emailChangeMessage({ target, actor, change, blockUrl }))
+        : false;
+    }
+    let confirmSent = false;
+    if (confirmToken !== undefined) {
+      const confirmUrl = `${options.appUrl}/account/confirm-email?token=${confirmToken}`;
+      confirmSent = options.mailer
+        ? await options.mailer.send(confirmEmailMessage({ person: target, change, confirmUrl }))
+        : false;
+    }
+    const mailSent = confirmToken !== undefined ? confirmSent : noticeSent;
+    log({
+      event: "email-change-requested",
+      actor: actor.id,
+      target: target.id,
+      change: change.id,
+      mailSent,
+      ...(self && oldEmail !== null ? { noticeSent } : {}),
+    });
     return {
       status: 202,
       body: { person: personBody(await person(team, target.id)), pendingEmail: pendingBody(change), mailSent },
     };
+  }
+
+  /** The person's own pending email change, or null. */
+  async function ownPending(id: string): Promise<EmailChange | null> {
+    return (await options.emailChanges.pending()).find((change) => change.subject === id) ?? null;
+  }
+
+  /** Changes the caller's own name and email from the account page (ADR-0182). */
+  async function updateSelf(
+    request: IncomingMessage,
+    team: TeamDirectory,
+    actor: Person,
+  ): Promise<{ status: number; body: unknown }> {
+    const fields = parseSelfPatch(await readJsonBody(request));
+    if (fields.email !== undefined && fields.email !== actor.email) return delayEmailChange(team, actor, actor, fields);
+    const names: PersonPatch = {
+      ...(fields.firstName !== undefined ? { firstName: fields.firstName } : {}),
+      ...(fields.lastName !== undefined ? { lastName: fields.lastName } : {}),
+    };
+    if (Object.keys(names).length > 0) await team.update(actor.id, names);
+    log({ event: "person-updated", actor: actor.id, target: actor.id, roleChanged: false, emailChanged: false });
+    const pending = await ownPending(actor.id);
+    return {
+      status: 200,
+      body: { person: personBody(await person(team, actor.id)), pendingEmail: pending ? pendingBody(pending) : null, mailSent: false },
+    };
+  }
+
+  /** Confirms the new address for whoever holds the link from the email (ADR-0182). */
+  async function confirm(request: IncomingMessage, team: TeamDirectory): Promise<{ status: number; body: unknown }> {
+    const token = parseConfirmToken(await readJsonBody(request));
+    const now = new Date(options.now());
+    const change = token === null ? null : await options.emailChanges.confirm(token, now);
+    if (!change) throw new ApiError(404, "change-not-found");
+    log({ event: "email-change-confirmed", change: change.id, target: change.subject });
+    if (change.appliesAt.getTime() > now.getTime()) {
+      return { status: 200, body: { status: "confirmed", appliesAt: change.appliesAt.toISOString() } };
+    }
+    const outcome = await applyEmailChange({ directory: team, store: options.emailChanges, log }, change);
+    if (outcome === "person-exists") throw new ApiError(409, "person-exists");
+    if (outcome === "gone") throw new ApiError(404, "change-not-found");
+    return { status: 200, body: { status: "applied", email: change.newEmail } };
   }
 
   /** Blocks a pending change for whoever holds the link from the email (0000161). */
@@ -612,12 +767,16 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
 
   async function handle(
     request: IncomingMessage,
-    route: Exclude<Route, { kind: "block" }>,
+    route: Exclude<Route, { kind: "block" | "confirm" }>,
     team: TeamDirectory,
   ): Promise<{ status: number; body?: unknown }> {
     const actor = await callerOf(request, team);
     if (!options.callLimiter.take(actor.id, request.method !== "GET")) throw new ApiError(429, "rate-limited");
-    if (route.kind === "me") return { status: 200, body: personBody(actor) };
+    if (route.kind === "me") {
+      const pending = await ownPending(actor.id);
+      return { status: 200, body: { ...personBody(actor), pendingEmail: pending ? pendingBody(pending) : null } };
+    }
+    if (route.kind === "update-me") return updateSelf(request, team, actor);
     // Members see nobody else's name or email.
     if (actor.role === "member") throw new ApiError(403, "not-allowed");
 
@@ -693,7 +852,8 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       };
       const emailChanged = fields.email !== undefined && fields.email !== target.email;
       // An Owner's new email waits, and the old address hears of it first, so a stolen session can't take the account.
-      if (emailChanged && target.role === "owner" && target.email !== null) {
+      // A person's own new email waits until they confirm it from the new address (ADR-0182).
+      if (emailChanged && (self || (target.role === "owner" && target.email !== null))) {
         return delayEmailChange(team, actor, target, fields);
       }
       try {
@@ -758,6 +918,12 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
         return true;
       }
       if (!directory) throw new ApiError(503, "team-unavailable");
+      // The link holder proves the new address, so confirming needs no sign-in either (ADR-0182).
+      if (route.kind === "confirm") {
+        const { status, body } = await confirm(request, directory);
+        send(response, status, body, cors);
+        return true;
+      }
       const { status, body } = await handle(request, route, directory);
       send(response, status, body, cors);
     } catch (error) {

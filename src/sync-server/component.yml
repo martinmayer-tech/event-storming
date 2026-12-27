@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000165-canvas-home"
-version: "0.26.0"
+feature: "0000166-account-page"
+version: "0.27.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -40,6 +40,7 @@ responsibilities:
   - "Serve the team API under /api/v1/team, and manage people and their team roles in Keycloak through a service account (ADR-0169)"
   - "Hand a removed person's boards to an inheritor, revoke their agent tokens, and refuse their tokens for an hour (ADR-0169)"
   - "Keep a summary of name, phase, and kind preview beside each stored canvas, and serve the canvas list and the name routes (ADR-0181)"
+  - "Let each person change their own name and email, and hold a new email until a link to the new address confirms it (ADR-0182)"
 
 exceptions:
   - "Rendering"
@@ -82,6 +83,9 @@ contract:
     - name: "GET /api/v1/team/me and GET and POST /api/v1/team/people"
       type: "http"
       description: "Any enabled person reads their own team role. Owners and Admins list every person, and add one, who gets a Keycloak email to verify the address and set a password. Admins add Members only. An agent token answers 403 human-only. Without TEAM_CLIENT_SECRET the routes answer 503 team-unavailable (ADR-0169)."
+    - name: "PATCH /api/v1/team/me and POST /api/v1/team/email-change/confirm"
+      type: "http"
+      description: "Any enabled person changes their own firstName, lastName, and email. A role answers 403 not-allowed. A new email answers 202 and waits until the person posts the token from the link sent to the new address, which needs no sign-in. The old address gets a block link. The confirm link works for seven days. An Owner's new email also waits three days (ADR-0176, ADR-0182)."
     - name: "PATCH /api/v1/team/people/{personId} and POST .../remove, .../restore, and .../setup-email"
       type: "http"
       description: "Owners change, remove, or restore anyone. Admins do so for Members only, and give no team role. The team keeps one enabled Owner (409 last-owner). Removal names an inheritor, who owns the person's boards afterwards (ADR-0169)."

@@ -193,10 +193,11 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
       return id;
     },
     async update(id, patch: PersonPatch) {
+      const { emailVerified, ...fields } = patch;
       const response = await call("PUT", `/users/${encodeURIComponent(id)}`, {
-        ...patch,
-        // A new address is unproven until the person follows the link.
-        ...(patch.email !== undefined ? { emailVerified: false } : {}),
+        ...fields,
+        // A new address is unproven until the person follows a link. The confirm link proves it (ADR-0182).
+        ...(patch.email !== undefined ? { emailVerified: emailVerified === true } : {}),
       });
       await expectOk(response, "update");
     },

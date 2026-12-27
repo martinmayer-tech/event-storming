@@ -260,6 +260,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | M-007 | 0.10.0 | Add canvas phase and sticky note | applied | no |
 | M-008 | 0.11.0 | Create `tutorial_progress` | applied | no |
 | M-009 | 0.12.0 | Add the canvas summary columns and the list indexes | proposed | no |
+| M-010 | 0.13.0 | Add the confirm token columns to `pending_email_changes` | proposed | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -276,5 +277,7 @@ M-007 is additive (ADR-0024). It changes no table. The `board-model` code adds t
 M-008 is additive (ADR-0045). The file `src/sync-server/migrations/005_tutorial_progress.sql` creates `tutorial_progress` and changes no existing table. The proposal is `migrations/proposed-tutorial-progress.md`.
 
 M-009 is additive (ADR-0181). The file `src/sync-server/migrations/008_canvas_summaries.sql` adds three nullable columns to `canvas_documents` and two indexes. It rewrites no stored data. The proposal is `migrations/proposed-canvas-summaries.md`.
+
+M-010 is additive (ADR-0182). The file `src/sync-server/migrations/009_email_change_confirm.sql` adds two nullable columns to `pending_email_changes`: `confirm_token_hash`, unique, and `confirmed_at`. A row from before them needs no confirmation. The proposal is `migrations/proposed-email-change-confirm.md`.
 
 With `SYNC_STORAGE=memory`, `createMemoryAccessStore`, `createMemoryAgentTokenStore`, `createMemoryHistoryStore`, and `createMemoryTutorialProgressStore` keep the same data in memory under the same rules. A restart loses it.

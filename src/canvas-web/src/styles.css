@@ -1115,6 +1115,139 @@ button {
   margin: 12px 0 0;
 }
 
+.block-card a {
+  display: inline-block;
+  margin-top: 12px;
+  font-weight: 500;
+}
+
+/* Your account (ADR-0182), laid out as the design's Account artboard. */
+.account-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 720px;
+}
+
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-surface);
+}
+
+.account-card h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.account-card > p {
+  margin: 0;
+}
+
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.account-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.account-pending {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--es-warning-edge);
+  border-radius: var(--es-radius-md);
+  background: var(--es-warning-fill);
+  color: var(--es-warning);
+}
+
+.account-pending svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.account-pending p {
+  margin: 0;
+}
+
+.account-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.account-facts dt {
+  font-size: 13px;
+  color: var(--es-text-muted);
+}
+
+.account-facts dd {
+  margin: 4px 0 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.account-notice {
+  margin: 0;
+  color: var(--es-success);
+  font-weight: 500;
+}
+
+.account-failure {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--es-danger-edge);
+  border-radius: var(--es-radius-md);
+  background: var(--es-danger-fill);
+  color: var(--es-danger);
+  font-weight: 500;
+}
+
+.account-password {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.account-password > div {
+  flex: 1 1 300px;
+}
+
+.account-password .es-help {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.account-password-status,
+.account-password .account-failure {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.account-back {
+  align-self: flex-start;
+  font-weight: 500;
+}
+
 /* The canvas name on the board, with the inline rename of ADR-0181. Board chrome restyles it later. */
 .canvas-name {
   display: flex;

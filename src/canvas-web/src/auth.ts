@@ -14,6 +14,9 @@ export type BearerSource = () => string | Promise<string>;
 export interface AuthUser {
   accessToken: string;
   username: string;
+  /** The full name and email from the ID token, when the identity provider sends them (ADR-0182). */
+  name?: string;
+  email?: string;
   /** Expiry of the access token, in milliseconds since the epoch. */
   expiresAt: number;
 }
@@ -24,10 +27,36 @@ export interface IdentityClient {
   /** Completes the code flow and returns the user and the path to return to. */
   signinCallback(): Promise<{ user: AuthUser; returnTo: unknown }>;
   signoutRedirect(): Promise<void>;
+  /**
+   * Sends the browser to the identity provider for an action, such as a new password, then back to
+   * `returnTo` (ADR-0182).
+   */
+  actionRedirect?(action: AccountAction, returnTo: string): Promise<void>;
   /** Fetches a fresh access token through silent renewal. Rejects when renewal fails. */
   renew(): Promise<AuthUser>;
   /** Calls the listener after each silent renewal. Returns an unsubscribe function. */
   onUserLoaded(listener: (user: AuthUser) => void): () => void;
+}
+
+/** An action the identity provider runs for a signed-in person (ADR-0182). */
+export type AccountAction = "UPDATE_PASSWORD";
+
+/** The query parameter that the identity provider adds to the callback after an action. */
+export const ACTION_STATUS_PARAM = "kc_action_status";
+
+/** The outcome of an action, as the callback reports it, or null when there was none. */
+export type ActionStatus = "success" | "cancelled" | "error";
+
+/** Reads the outcome of an action from a callback query string. Any other value counts as none. */
+export function actionStatusOf(search: string): ActionStatus | null {
+  const value = new URLSearchParams(search).get(ACTION_STATUS_PARAM);
+  return value === "success" || value === "cancelled" || value === "error" ? value : null;
+}
+
+/** The name and email the ID token carries, for a person the team API doesn't know (ADR-0182). */
+export interface Profile {
+  name?: string;
+  email?: string;
 }
 
 export interface TokenOptions {
@@ -45,6 +74,10 @@ export interface AuthSession {
   /** Returns the last token without renewal, for callers that cannot wait. */
   currentAccessToken(): string;
   signOut(): Promise<void>;
+  /** The name and email from the ID token at sign-in. */
+  readonly profile?: Profile;
+  /** Runs an action at the identity provider, such as a new password, and comes back to `returnTo`. */
+  startAction?(action: AccountAction, returnTo: string): Promise<void>;
 }
 
 /** Silent renewal failed. `offline` tells whether the browser had no network at the time. */
@@ -138,6 +171,14 @@ function sessionFor(
     },
     currentAccessToken: () => current.accessToken,
     signOut: () => client.signoutRedirect(),
+    profile: {
+      ...(first.name ? { name: first.name } : {}),
+      ...(first.email ? { email: first.email } : {}),
+    },
+    async startAction(action, returnTo) {
+      if (!client.actionRedirect) throw new Error("The identity provider runs no actions");
+      await client.actionRedirect(action, safeReturnPath(returnTo));
+    },
   };
 }
 

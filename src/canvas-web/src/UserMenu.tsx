@@ -8,7 +8,7 @@ export interface UserMenuProps {
   teamApi?: TeamApi;
 }
 
-/** Shows who is signed in, a Team link for Owners and Admins, and a sign-out button. */
+/** Shows who is signed in, links to Your account and, for Owners and Admins, Team, and a sign-out button. */
 export function UserMenu({ session, teamApi }: UserMenuProps) {
   const [signingOut, setSigningOut] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -44,6 +44,7 @@ export function UserMenu({ session, teamApi }: UserMenuProps) {
   return (
     <nav className="user-menu" aria-label="Account" data-testid="user-menu">
       <span className="user-name">{session.username}</span>
+      <a href="/account">Your account</a>
       {manager && <a href="/team">Team</a>}
       <button
         type="button"

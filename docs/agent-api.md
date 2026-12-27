@@ -337,11 +337,13 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Removes a member |
 | `GET /api/v1/canvases/{canvasId}/voice/ice-servers` | Gives a browser its STUN and TURN servers for proximity voice |
 | `GET /api/v1/canvases/{canvasId}/tutorial-progress` | Reads the caller's own tutorial progress |
-| `GET /api/v1/team/me` | Reads the caller's own team role (ADR-0169) |
+| `GET /api/v1/team/me` | Reads the caller's own team role and any waiting email change (ADR-0169, ADR-0182) |
+| `PATCH /api/v1/team/me` | Changes the caller's own name and email, never their role. An email change waits for its confirmation (ADR-0182) |
 | `GET /api/v1/team/people` | Lists the people of the team |
 | `POST /api/v1/team/people` | Adds a person |
 | `PATCH /api/v1/team/people/{personId}` | Changes a person's name, email, or team role |
-| `POST /api/v1/team/email-change/block` | Blocks a pending Owner email change with the token from the email to the old address. Needs no sign-in (ADR-0176) |
+| `POST /api/v1/team/email-change/confirm` | Confirms a person's email change with the token from the link the server sent. Needs no sign-in (ADR-0182) |
+| `POST /api/v1/team/email-change/block` | Blocks a pending email change with the token from the email to the old address. Needs no sign-in (ADR-0176, ADR-0182) |
 | `POST /api/v1/team/people/{personId}/remove` | Removes a person, deletes their account, and hands any boards to an inheritor (ADR-0174) |
 | `POST /api/v1/team/people/{personId}/setup-email` | Sends the set-password email again |
 | `POST /api/v1/team/people/{personId}/support-request` | Asks support to remove another Owner or change their role (ADR-0175) |

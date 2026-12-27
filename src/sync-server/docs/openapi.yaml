@@ -1040,10 +1040,12 @@ paths:
     get:
       operationId: getTeamMe
       summary: Read your own team role
-      description: Any enabled person in the team calls this with an OIDC token. An agent token answers 403 `human-only` (ADR-0169).
+      description: |
+        Any enabled person in the team calls this with an OIDC token. An agent token answers 403 `human-only` (ADR-0169).
+        The answer carries the caller's own waiting email change in `pendingEmail`, or null (ADR-0182).
       responses:
         "200":
-          description: The caller as a person, with their team role.
+          description: The caller as a person, with their team role and their waiting email change.
           content:
             application/json:
               schema:
@@ -1052,6 +1054,52 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/TeamForbidden"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+    patch:
+      operationId: updateTeamMe
+      summary: Change your own name and email
+      description: |
+        Any enabled person in the team changes their own `firstName`, `lastName`, and `email` (ADR-0182). A body with
+        `role` answers 403 `not-allowed`, because nobody sets their own team role. Any other key answers 400
+        `invalid-body`.
+
+        Names change at once. A new email waits until the person opens the link that the server sends to the new
+        address, and the server answers 202. The old address gets a link that blocks the change. An Owner's new email
+        also waits three days (ADR-0176). The same email as now changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SelfPatch"
+      responses:
+        "200":
+          description: The names changed. `pendingEmail` holds any change that still waits.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SelfUpdate"
+        "202":
+          description: |
+            The names changed, and the new email waits for its confirmation. `person` still holds the old email.
+            `mailSent` is false when the link to the new address did not go out.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SelfUpdate"
+        "400":
+          $ref: "#/components/responses/TeamBadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "409":
+          $ref: "#/components/responses/TeamConflict"
+        "429":
+          $ref: "#/components/responses/CallLimited"
         "502":
           $ref: "#/components/responses/DirectoryError"
         "503":
@@ -1130,8 +1178,9 @@ paths:
         changes their own name and email, but a change to their own role answers 409 `self`. An Owner changes another
         Owner's name and email, but a body with `role` answers 403 `not-allowed` (ADR-0176).
 
-        A changed email turns unverified, and Keycloak sends a link to verify it. An Owner's email, their own or
-        another Owner's, does not change at once. The server answers 202, emails the old address with a link that
+        A changed email turns unverified, and Keycloak sends a link to verify it. A person's own new email waits
+        until they open a link sent to the new address, as on `PATCH /api/v1/team/me` (ADR-0182). An Owner's email,
+        their own or another Owner's, does not change at once. The server answers 202, emails the old address with a link that
         blocks the change, and applies it three days later. A new request replaces the pending one (ADR-0176).
       requestBody:
         required: true
@@ -1183,7 +1232,8 @@ paths:
       operationId: blockTeamEmailChange
       summary: Block a pending email change
       description: |
-        The link in the email to an Owner's old address leads here (ADR-0176). Holding the token proves the right to
+        The link in the email to the old address leads here. That email goes out for an Owner's change (ADR-0176)
+        and for a person's own change (ADR-0182). Holding the token proves the right to
         block, so the call needs no sign-in. A used, replaced, or unknown token answers 404 `change-not-found`.
       security: []
       requestBody:
@@ -1230,6 +1280,82 @@ paths:
                 $ref: "#/components/schemas/Error"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/team/email-change/confirm:
+    post:
+      operationId: confirmTeamEmailChange
+      summary: Confirm a new email address
+      description: |
+        The link in the email to a person's new address leads here (ADR-0182). Holding the token proves the mailbox,
+        so the call needs no sign-in. The address turns verified. A due change applies at once. An Owner's change
+        that is not yet due answers `confirmed` and applies at `appliesAt`. A used, replaced, unknown, or
+        seven-day-old token answers 404 `change-not-found`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  description: 32 random bytes in base64url. The server keeps only its SHA-256 hash.
+      responses:
+        "200":
+          description: The change applied, or it is confirmed and waits for its time.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    required: [status, email]
+                    properties:
+                      status:
+                        type: string
+                        enum: [applied]
+                      email:
+                        type: string
+                  - type: object
+                    required: [status, appliesAt]
+                    properties:
+                      status:
+                        type: string
+                        enum: [confirmed]
+                      appliesAt:
+                        type: string
+                        format: date-time
+        "400":
+          description: A body that is not JSON or not `{token}` with a string (`invalid-body`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: The origin is outside `ALLOWED_ORIGINS` (`origin`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: No waiting change holds this token, or the link expired (`change-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Another person took the address meanwhile (`person-exists`). The email stays as it was.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ServerError"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
   /api/v1/team/people/{personId}/remove:
     parameters:
       - $ref: "#/components/parameters/PersonId"
@@ -1488,7 +1614,9 @@ components:
                 kind:
                   $ref: "#/components/schemas/SupportRequestKind"
         pendingEmail:
-          description: The email change that waits for its time, or null. The list of people carries it (ADR-0176).
+          description: |
+            The email change that waits, or null. The list of people carries it (ADR-0176), and so does
+            `GET /api/v1/team/me` for the caller's own change (ADR-0182).
           oneOf:
             - type: "null"
             - $ref: "#/components/schemas/PendingEmail"
@@ -1588,9 +1716,39 @@ components:
           maxLength: 64
         role:
           $ref: "#/components/schemas/TeamRole"
+    SelfPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: What a person changes about themselves. It has no `role` (ADR-0182).
+      properties:
+        email:
+          type: string
+          maxLength: 254
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 64
+    SelfUpdate:
+      type: object
+      required: [person, pendingEmail, mailSent]
+      properties:
+        person:
+          $ref: "#/components/schemas/Person"
+        pendingEmail:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/PendingEmail"
+        mailSent:
+          type: boolean
+          description: True when the link to the new address went out with this answer.
     PendingEmail:
       type: object
-      required: [newEmail, appliesAt]
+      required: [newEmail, appliesAt, needsConfirm]
       properties:
         newEmail:
           type: string
@@ -1598,7 +1756,12 @@ components:
         appliesAt:
           type: string
           format: date-time
-          description: Three days after the request, unless someone blocks it first.
+          description: |
+            The earliest time the change applies. For an Owner it is three days after the request, unless someone
+            blocks it first. For anyone else it is the time of the request.
+        needsConfirm:
+          type: boolean
+          description: True while the change waits for the person to open the link sent to the new address (ADR-0182).
     PersonChange:
       type: object
       required: [person, mailSent]

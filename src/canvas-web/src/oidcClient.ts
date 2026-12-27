@@ -9,10 +9,13 @@ export interface OidcConfig {
 }
 
 function toAuthUser(user: User): AuthUser {
+  const { name, email } = user.profile;
   return {
     accessToken: user.access_token,
     username: String(user.profile.preferred_username ?? user.profile.sub),
     expiresAt: (user.expires_at ?? 0) * 1000,
+    ...(typeof name === "string" && name ? { name } : {}),
+    ...(typeof email === "string" && email ? { email } : {}),
   };
 }
 
@@ -44,6 +47,9 @@ export function createOidcClient(config: OidcConfig): IdentityClient {
     async signoutRedirect() {
       await manager.signoutRedirect();
     },
+    // An application-initiated action: the provider shows its page, then returns through the callback (ADR-0182).
+    actionRedirect: (action, returnTo) =>
+      manager.signinRedirect({ state: returnTo, extraQueryParams: { kc_action: action } }),
     async renew() {
       const user = await manager.signinSilent();
       if (!user) {

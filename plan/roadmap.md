@@ -173,7 +173,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 159 | 0000163-design-tokens | Design tokens and restyled pages | Shared tokens, self-hosted fonts, and base controls ship. The team page, block-email page, and user menu follow the design. | shipped | [#182](https://github.com/martinmayer-tech/event-storming/pull/182) |
 | 160 | 0000164-sign-in-theme | Sign-in theme | The sign-in pages match the app, and no page names Keycloak. | shipped | [#184](https://github.com/martinmayer-tech/event-storming/pull/184) |
 | 161 | 0000165-canvas-home | Canvas names and home page | Each canvas has a name, and a home page lists the canvases a person can open and creates another. | shipped | [#186](https://github.com/martinmayer-tech/event-storming/pull/186) |
-| 162 | 0000166-account-page | Your account page | A person sees their account and changes their name, email, and password from a page in the app. | planned | - |
+| 162 | 0000166-account-page | Your account page | A person sees their account and changes their name, email, and password from a page in the app. | active | - |
 | 163 | 0000167-board-chrome | Board chrome | The board fills the window, with a floating top bar, tool rail, panel dock, zoom control, side panels, share dialog, and empty board. | planned | - |
 | 164 | 0000168-edit-in-place | Edit stickies in place | People type on the sticky itself, use its edit menu, create the next sticky with Tab or Enter, and see sticky shadows. | planned | - |
 
@@ -594,3 +594,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T07:42:25Z: 0000164-sign-in-theme set to shipped (PR 184 squashed into main).
 - 2026-12-27T07:57:17Z: 0000165-canvas-home set to active (first planned row).
 - 2026-12-27T08:34:54Z: 0000165-canvas-home set to shipped (PR 186 squashed into main).
+- 2026-12-27T08:48:50Z: 0000166-account-page set to active (first planned row).
