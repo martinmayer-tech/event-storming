@@ -1,0 +1,612 @@
+/*
+ * The style sheet of the EventStorming sign-in pages (ADR-0180).
+ * The token values copy src/canvas-web/src/tokens.css, and a test keeps the two equal.
+ * The fonts come from this theme, under the Open Font License in ../licences.
+ */
+:root {
+  --es-surface: #ffffff;
+  --es-surface-sunken: #f1f1ee;
+  --es-border: #e2e2dd;
+  --es-border-strong: #c9c9c2;
+  --es-text: #1f2328;
+  --es-text-muted: #5b616b;
+  --es-accent: #2f5bd3;
+  --es-accent-hover: #1e3f9e;
+  --es-accent-tint: #e8eefb;
+  --es-success: #1f7a4d;
+  --es-warning: #8a4b00;
+  --es-warning-fill: #fff6e5;
+  --es-warning-edge: #f0d29a;
+  --es-danger: #b42318;
+  --es-danger-fill: #fdecea;
+  --es-danger-edge: #f3b8b1;
+  --es-font-body: "Inter", system-ui, sans-serif;
+  --es-font-heading: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --es-radius-sm: 6px;
+  --es-radius-md: 8px;
+
+  /* The brand panel: a dark ground with a dot grid, and the sticky outline and shadow of the board. */
+  --es-brand-ground: #1f2328;
+  --es-brand-dot: #3a3f47;
+  --es-sticky-text: #1a1a1a;
+  --es-sticky-outline: rgba(26, 26, 26, 0.35);
+  --es-sticky-shadow: drop-shadow(5px 6px 4px rgba(0, 0, 0, 0.6));
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../fonts/inter-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B, U+27E-284, U+286-290, U+292-2A4, U+2A6-2BA, U+2BC-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-301, U+303-304, U+308-309, U+323, U+1D00, U+1D0D, U+1D1B, U+1D43, U+1D47-1D49, U+1D4D, U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0, U+1DBB, U+1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../fonts/inter-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("../fonts/inter-latin-ext-500-normal.woff2") format("woff2");
+  unicode-range: U+0, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B, U+27E-284, U+286-290, U+292-2A4, U+2A6-2BA, U+2BC-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-301, U+303-304, U+308-309, U+323, U+1D00, U+1D0D, U+1D1B, U+1D43, U+1D47-1D49, U+1D4D, U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0, U+1DBB, U+1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("../fonts/inter-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("../fonts/inter-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B, U+27E-284, U+286-290, U+292-2A4, U+2A6-2BA, U+2BC-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-301, U+303-304, U+308-309, U+323, U+1D00, U+1D0D, U+1D1B, U+1D43, U+1D47-1D49, U+1D4D, U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0, U+1DBB, U+1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("../fonts/inter-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF;
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("../fonts/space-grotesk-latin-ext-500-normal.woff2") format("woff2");
+  unicode-range: U+D, U+20, U+A0, U+100-130, U+132-151, U+154-180, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1DC, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+243, U+251, U+259, U+2B9-2BA, U+2BC, U+2BE-2BF, U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E3B, U+1E42-1E49, U+1E4C-1E53, U+1E5A-1E69, U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD, U+20BF, U+2113;
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("../fonts/space-grotesk-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("../fonts/space-grotesk-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+D, U+20, U+A0, U+100-130, U+132-151, U+154-180, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1DC, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+243, U+251, U+259, U+2B9-2BA, U+2BC, U+2BE-2BF, U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E3B, U+1E42-1E49, U+1E4C-1E53, U+1E5A-1E69, U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD, U+20BF, U+2113;
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("../fonts/space-grotesk-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--es-surface);
+  color: var(--es-text);
+  font: 400 14px/1.5 var(--es-font-body);
+}
+
+a {
+  color: var(--es-accent);
+}
+
+a:hover {
+  color: var(--es-accent-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--es-accent);
+  outline-offset: 2px;
+}
+
+.es-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* The brand panel. */
+.es-brand {
+  position: relative;
+  display: flex;
+  flex: 1 1 520px;
+  flex-direction: column;
+  gap: 48px;
+  box-sizing: border-box;
+  padding: 48px 56px 56px;
+  overflow: hidden;
+  background-color: var(--es-brand-ground);
+  background-image: radial-gradient(var(--es-brand-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: #ffffff;
+}
+
+.es-brand-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 600 18px/1.2 var(--es-font-heading);
+}
+
+.es-brand-mark {
+  flex: none;
+}
+
+.es-stickies {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 16px;
+  min-height: 330px;
+  margin-top: 112px;
+}
+
+.es-sticky {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  color: var(--es-sticky-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  filter: var(--es-sticky-shadow);
+}
+
+.es-sticky svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.es-sticky svg > * {
+  fill: var(--es-kind);
+  stroke: var(--es-sticky-outline);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.es-sticky span {
+  position: relative;
+  display: block;
+  padding: 12px;
+}
+
+.es-sticky-actor {
+  --es-kind: #fff275;
+  width: 96px;
+  height: 76px;
+  font-size: 12px;
+}
+
+.es-sticky-actor span {
+  padding: 10px;
+}
+
+.es-sticky-command {
+  --es-kind: #4fa3f7;
+  width: 140px;
+  height: 110px;
+}
+
+.es-sticky-command span {
+  padding-right: 30px;
+}
+
+.es-sticky-event {
+  --es-kind: #ff9f1c;
+  width: 130px;
+  height: 130px;
+}
+
+.es-sticky-policy {
+  --es-kind: #c9a7eb;
+  width: 140px;
+  height: 120px;
+}
+
+.es-sticky-policy span {
+  padding: 14px;
+}
+
+.es-sticky-hotspot {
+  --es-kind: #ff3d9a;
+  position: absolute;
+  top: 180px;
+  left: 364px;
+  width: 130px;
+  height: 130px;
+}
+
+.es-pitch {
+  max-width: 460px;
+  margin: auto 0 0;
+  font: 500 28px/1.3 var(--es-font-heading);
+}
+
+/* The form side. */
+.es-main {
+  display: flex;
+  flex: 1 1 420px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 48px 24px;
+}
+
+.es-card {
+  width: 100%;
+  max-width: 380px;
+}
+
+.es-card h1 {
+  margin: 0 0 28px;
+  font: 600 28px/1.2 var(--es-font-heading);
+}
+
+.es-lede {
+  margin: -20px 0 28px;
+  color: var(--es-text-muted);
+}
+
+.es-attempted {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: -20px 0 28px;
+  color: var(--es-text-muted);
+}
+
+.es-attempted span {
+  color: var(--es-text);
+  font-weight: 600;
+}
+
+.es-alert {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+  background: var(--es-surface-sunken);
+}
+
+.es-alert-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.es-alert-error {
+  border-color: var(--es-danger-edge);
+  background: var(--es-danger-fill);
+  color: var(--es-danger);
+}
+
+.es-alert-warning {
+  border-color: var(--es-warning-edge);
+  background: var(--es-warning-fill);
+  color: var(--es-warning);
+}
+
+.es-alert-success {
+  color: var(--es-success);
+}
+
+.es-alert-info {
+  border-color: var(--es-accent-tint);
+  background: var(--es-accent-tint);
+}
+
+.es-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+}
+
+.es-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The base page for a forgotten password puts its back link before its button. */
+.es-field:has(> #kc-form-buttons) {
+  flex-direction: column-reverse;
+  gap: 16px;
+}
+
+.es-label {
+  font-weight: 600;
+}
+
+.es-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.es-small-link {
+  font-size: 13px;
+}
+
+.es-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--es-border-strong);
+  border-radius: var(--es-radius-md);
+  background: var(--es-surface);
+  color: var(--es-text);
+  font: inherit;
+}
+
+.es-input[aria-invalid="true"] {
+  border: 2px solid var(--es-danger);
+}
+
+.es-input-group {
+  position: relative;
+  display: flex;
+}
+
+.es-input-group .es-input {
+  padding-right: 68px;
+}
+
+.es-reveal {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  bottom: 6px;
+  min-width: 56px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--es-radius-sm);
+  background: transparent;
+  color: var(--es-accent);
+  font: 600 13px/1 var(--es-font-body);
+  cursor: pointer;
+}
+
+.es-reveal:hover {
+  background: var(--es-accent-tint);
+}
+
+.es-reveal i {
+  font-style: normal;
+}
+
+/* The base script swaps these classes, and its label says the same words in full. */
+.es-reveal-show::before {
+  content: "Show";
+}
+
+.es-reveal-hide::before {
+  content: "Hide";
+}
+
+.es-error {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--es-danger);
+}
+
+.es-check,
+.es-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.es-check input,
+.es-options input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--es-accent);
+}
+
+.es-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.es-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--es-radius-md);
+  font: 600 14px/1.2 var(--es-font-body);
+  text-decoration: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.es-button-primary {
+  background: var(--es-accent);
+  color: #ffffff;
+}
+
+.es-button-primary:hover {
+  background: var(--es-accent-hover);
+  color: #ffffff;
+}
+
+.es-button-secondary {
+  border-color: var(--es-border-strong);
+  background: var(--es-surface);
+  color: var(--es-text);
+}
+
+.es-button-secondary:hover {
+  background: var(--es-surface-sunken);
+}
+
+.es-button-block {
+  width: 100%;
+  min-height: 48px;
+}
+
+.es-button:disabled {
+  background: var(--es-border);
+  color: #6b7079;
+  cursor: default;
+}
+
+/* Info and error pages end with one link, drawn as the main button. */
+#kc-info-message p:last-child a,
+#kc-error-message p:last-child a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: var(--es-radius-md);
+  background: var(--es-accent);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+#kc-info-message p:last-child a:hover,
+#kc-error-message p:last-child a:hover {
+  background: var(--es-accent-hover);
+}
+
+.instruction {
+  margin: 0 0 20px;
+}
+
+.es-steps {
+  margin: -8px 0 24px;
+  padding-left: 20px;
+  font-weight: 600;
+}
+
+.es-links {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.es-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--es-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.es-info {
+  margin-top: 28px;
+  font-size: 13px;
+  color: var(--es-text-muted);
+}
+
+.es-info p,
+.es-note {
+  margin: 0;
+}
+
+/* A narrow window keeps the name and the pitch above the form and drops the stickies. */
+@media (max-width: 860px) {
+  .es-layout {
+    flex-direction: column;
+  }
+
+  .es-brand {
+    flex: none;
+    gap: 16px;
+    padding: 24px;
+  }
+
+  .es-stickies {
+    display: none;
+  }
+
+  .es-pitch {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .es-main {
+    flex: 1 1 auto;
+    align-items: flex-start;
+    padding: 32px 24px 48px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .es-button,
+  .es-reveal {
+    transition: background-color 120ms ease;
+  }
+}

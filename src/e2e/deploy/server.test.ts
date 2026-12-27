@@ -1,7 +1,7 @@
 // 0000148, 0000149, and 0000151 REQ-001: the files that run the app on one Linux server, the AWS firewall, and the script
 // that closes a new server (ADR-0165, ADR-0166, ADR-0168).
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -128,6 +128,69 @@ describe("0000158 REQ-001 invitation email theme (ADR-0173)", () => {
     for (const [key, value] of Object.entries(messages())) {
       if (value.includes("{")) expect([key, value.replaceAll("''", "")]).toEqual([key, value.replaceAll("''", "").replaceAll("'", "")]);
     }
+  });
+});
+
+describe("0000164 REQ-001 sign-in theme (ADR-0180)", () => {
+  const theme = path.resolve(server, "../keycloak/themes/eventstorming/login");
+  const file = (name: string) => readFileSync(path.join(theme, name), "utf8");
+  const files = readdirSync(theme, { recursive: true, encoding: "utf8" }).filter((name) => /\.(ftl|css|properties|svg)$/.test(name));
+  const messages = () =>
+    Object.fromEntries(
+      file("messages/messages_en.properties")
+        .split("\n")
+        .filter((line) => line.includes("=") && !line.startsWith("#"))
+        .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
+    ) as Record<string, string>;
+
+  it("AC-1: both realms use the theme, which extends the base theme with its own style sheet", () => {
+    for (const realm of [path.join(server, "realm/eventstorming-realm.json"), path.resolve(server, "../keycloak/eventstorming-realm.json")]) {
+      expect(JSON.parse(readFileSync(realm, "utf8")).loginTheme).toBe("eventstorming");
+    }
+    expect(file("theme.properties")).toMatch(/^parent=base$/m);
+    expect(file("theme.properties")).toMatch(/^styles=css\/login\.css$/m);
+  });
+
+  it("AC-4: no file of the theme shows the name Keycloak or loads anything from another host", () => {
+    expect(files.length).toBeGreaterThan(5);
+    for (const name of files) {
+      const text = file(name).replace(/^\s*(#|<#--).*$/gm, "");
+      expect(text, name).not.toMatch(/keycloak/i);
+      expect(text, name).not.toMatch(/https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+    }
+    expect(Object.values(messages()).join("\n")).not.toMatch(/administrator|keycloak/i);
+  });
+
+  it("AC-5: the style sheet uses the token values of the app", () => {
+    const declared = (css: string) => new Map([...css.matchAll(/(--es-[a-z0-9-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]));
+    const app = declared(readFileSync(path.resolve(server, "../../src/canvas-web/src/tokens.css"), "utf8"));
+    const login = declared(file("resources/css/login.css"));
+    const shared = [...login.keys()].filter((name) => app.has(name));
+    expect(shared.length).toBeGreaterThan(15);
+    for (const name of shared) expect([name, login.get(name)]).toEqual([name, app.get(name)]);
+  });
+
+  it("AC-6: the fonts come from the theme, with their Open Font License", () => {
+    const css = file("resources/css/login.css");
+    const urls = [...css.matchAll(/url\("([^"]+)"\)/g)].map(([, url]) => url);
+    expect(urls.length).toBe(10);
+    for (const url of urls) {
+      expect(url).toMatch(/^\.\.\/fonts\/[a-z-]+-\d00-normal\.woff2$/);
+      expect(statSync(path.join(theme, "resources/css", url)).size).toBeGreaterThan(1000);
+    }
+    for (const licence of ["inter-OFL.txt", "space-grotesk-OFL.txt"]) expect(file(`resources/licences/${licence}`)).toContain("SIL OPEN FONT LICENSE");
+  });
+
+  it("AC-2 and AC-3: the forms keep the field ids of the base pages, and errors reach assistive technology", () => {
+    const login = file("login.ftl");
+    for (const id of ['id="username"', 'id="password"', 'id="kc-login"', 'aria-describedby="es-message"']) expect(login).toContain(id);
+    expect(file("template.ftl")).toMatch(/id="es-message"[^>]*role="<#if message\.type = 'error'/);
+    const update = file("login-update-password.ftl");
+    for (const id of ['id="password-new"', 'id="password-confirm"', 'role="alert"']) expect(update).toContain(id);
+    const text = messages();
+    expect(text.invalidUserMessage).toBe("That username or password doesn\\u2019t match. Try again.");
+    expect(text.updatePasswordTitle).toBe("Set your password");
+    expect(text.esNoAccount).toBe("No account? Ask a team Owner or Admin to add you.");
   });
 });
 
@@ -321,6 +384,8 @@ describe("0000156 REQ-001 team-setup.sh, for new and existing servers (ADR-0172)
     expect(restart?.args.slice(-4)).toEqual(["up", "-d", "--wait", "sync-server"]);
     // 0000158 AC-3: an older realm gets the invitation email too.
     expect(args.join(" ")).toContain("emailTheme=eventstorming");
+    // 0000164 AC-1: an older realm gets the sign-in theme too.
+    expect(args.join(" ")).toContain("loginTheme=eventstorming");
   });
 
   it("AC-3: skips the mail settings while SMTP_HOST is empty", () => {

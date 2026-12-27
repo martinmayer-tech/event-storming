@@ -29,7 +29,7 @@ Compose runs Keycloak 26.4 with the test realm in `deploy/keycloak/eventstorming
 | `bob` | `bob@example.test` | `bob-test` | Admin |
 | `carol` | `carol@example.test` | `carol-test` | Member |
 
-The realm also holds the `sync-server-team` client, whose service account manages people for the team API (ADR-0169). It sends mail to Mailpit, so the invitation to a new person shows in the Mailpit inbox (ADR-0172). The theme in `deploy/keycloak/themes/eventstorming` sets the wording of that email (ADR-0173).
+The realm also holds the `sync-server-team` client, whose service account manages people for the team API (ADR-0169). It sends mail to Mailpit, so the invitation to a new person shows in the Mailpit inbox (ADR-0172). The theme in `deploy/keycloak/themes/eventstorming` sets the wording of that email (ADR-0173). It also styles the sign-in pages to match the app, with the app's fonts and colours (ADR-0180).
 
 These passwords and the Keycloak admin default exist for local runs and tests only. Never reuse the realm file in a shared deployment.
 

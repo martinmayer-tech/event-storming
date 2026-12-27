@@ -150,6 +150,14 @@ If the SMTP settings change, run the script again. It changes only what differs.
 
 The script also tells Keycloak to word the email as an invitation (ADR-0173). A server that ran the script before 2026-12-26 sends "Update Your Account" instead. To fix that, run `git pull`, run the script again, then run `deploy/server/compose.sh up -d --wait identity`.
 
+The script also turns on the EventStorming sign-in pages (ADR-0180). A server that ran the script before 2026-12-27 still shows the old sign-in pages. To fix that, run these commands:
+
+```sh
+git pull
+deploy/server/team-setup.sh mjm
+deploy/server/compose.sh restart identity
+```
+
 Open the app, choose **Team** in the user menu, and add a person. The page says whether the invitation went out.
 
 ## Back up and restore
