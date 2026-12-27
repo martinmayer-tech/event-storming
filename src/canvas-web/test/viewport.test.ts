@@ -7,6 +7,7 @@ import {
   MAX_SCALE,
   MIN_SCALE,
   centreOn,
+  fitRect,
   panBy,
   screenToWorld,
   viewCentre,
@@ -167,5 +168,29 @@ describe("0000085 REQ-001 view centre chat limit (ADR-0101)", () => {
     const view = { x: -250, y: 80, scale: 2 };
     expect(viewCentre(view, 1280, 720)).toEqual(screenToWorld(view, { x: 640, y: 360 }));
     expect(viewCentre(DEFAULT_VIEWPORT, 800, 600)).toEqual({ x: 400, y: 300 });
+  });
+});
+
+describe("0000167 fit to the stickies (ADR-0183)", () => {
+  const insets = { top: 80, right: 32, bottom: 80, left: 112 };
+
+  it("shows the whole rect centred in the area the chrome leaves clear", () => {
+    const view = fitRect(DEFAULT_VIEWPORT, { x: 0, y: 0, width: 2000, height: 1000 }, 1280, 720, insets);
+    // The clear area is 1136 by 560, so the height limits the scale to 0.56.
+    expect(view.scale).toBeCloseTo(0.56, 6);
+    const centre = worldToScreen(view, { x: 1000, y: 500 });
+    expect(centre.x).toBeCloseTo(112 + 1136 / 2, 6);
+    expect(centre.y).toBeCloseTo(80 + 560 / 2, 6);
+  });
+
+  it("never zooms past 100% for a small group, and stays within the scale limits", () => {
+    expect(fitRect(DEFAULT_VIEWPORT, { x: 10, y: 10, width: 160, height: 100 }, 1280, 720, insets).scale).toBe(1);
+    expect(fitRect(DEFAULT_VIEWPORT, { x: 0, y: 0, width: 1e7, height: 1e7 }, 1280, 720, insets).scale).toBe(MIN_SCALE);
+  });
+
+  it("keeps the view for an empty rect or a screen with no room", () => {
+    const view = { x: 5, y: 6, scale: 2 };
+    expect(fitRect(view, { x: 0, y: 0, width: 0, height: 10 }, 1280, 720, insets)).toBe(view);
+    expect(fitRect(view, { x: 0, y: 0, width: 10, height: 10 }, 100, 100, insets)).toBe(view);
   });
 });

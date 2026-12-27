@@ -3,6 +3,7 @@
 // 0000156 REQ-001: team-setup.sh makes an Owner, whose team page sends a set-up email through SMTP (ADR-0172).
 import { randomBytes } from "node:crypto";
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
+import { openStickies } from "../auth/board";
 import type { TestUser } from "../auth/signIn";
 import { joinVoice, share, talkingWith } from "../voice/panel";
 import { CANVAS_ORIGIN, IDENTITY_ORIGIN, MAILPIT_ORIGIN, SYNC_ORIGIN, startStack, type Stack } from "./stack";
@@ -70,6 +71,8 @@ async function openBrowser(user: TestUser, canvasId: string): Promise<Page> {
   await firstSignIn(page, user, `${CANVAS_ORIGIN}/c/${canvasId}`);
   await expect(page.getByRole("status")).toHaveText("Connected");
   await expect(page.getByRole("button", { name: "Reset view" })).toBeEnabled();
+  // The add form and the sticky list live in the Stickies side panel (ADR-0183).
+  await openStickies(page);
   return page;
 }
 

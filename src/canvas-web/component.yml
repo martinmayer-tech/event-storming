@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000166-account-page"
-version: "0.32.0"
+feature: "0000167-board-chrome"
+version: "0.33.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -55,6 +55,7 @@ responsibilities:
   - "Show a pending state while sign-out runs, and an alert with a retry when it fails (ADR-0062)"
   - "Hold the shared design tokens in tokens.css, serve Inter and Space Grotesk from the app itself, and style the base controls, the team page, and the block page with them (ADR-0179)"
   - "Show the home page at /, open a new canvas at /new, and show and rename the canvas name on the board (ADR-0181)"
+  - "Fill the window with the board, and float a top bar, a tool rail, a panel dock, side panels, a zoom control, a user menu, a share dialog, and an empty board over it (ADR-0183)"
   - "Show Your account at /account, where a person changes their name and email and starts a password change at the sign-in service, and confirm a new email at /account/confirm-email (ADR-0182)"
 
 exceptions:

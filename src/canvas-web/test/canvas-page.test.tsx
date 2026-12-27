@@ -18,6 +18,7 @@ import {
   type ProviderConfig,
   type TokenSource,
 } from "../src/session";
+import { openMenu, openStickies } from "./boardHelpers";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
 vi.mock("../src/StickyScene", () => ({
@@ -96,6 +97,7 @@ describe("req-003-canvas-page", () => {
   it("AC-1: an empty canvas shows no stickies in the list", () => {
     const session = createFakeSession();
     render(<CanvasPage canvasId="empty-canvas" session={session} />);
+    openStickies();
 
     expect(within(stickiesList()).queryAllByRole("listitem")).toHaveLength(0);
   });
@@ -103,6 +105,7 @@ describe("req-003-canvas-page", () => {
   it("AC-2: the facilitator adds a sticky with the typed text", () => {
     const session = createFakeSession();
     render(<CanvasPage canvasId="add-canvas" session={session} />);
+    openStickies();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Sticky text" }), {
       target: { value: "Order placed" },
@@ -118,6 +121,7 @@ describe("req-003-canvas-page", () => {
   it("AC-3: the status line follows the connection status", () => {
     const session = createFakeSession("reconnecting");
     render(<CanvasPage canvasId="status-canvas" session={session} />);
+    openStickies();
 
     expect(screen.getByRole("status").textContent).toBe("Reconnecting");
 
@@ -131,6 +135,7 @@ describe("req-003-canvas-page", () => {
   it("a sticky added by another collaborator appears in the list", () => {
     const session = createFakeSession();
     render(<CanvasPage canvasId="remote-canvas" session={session} />);
+    openStickies();
 
     act(() => {
       addSticky(session.doc, { text: "Payment taken", x: 40, y: 80 });
@@ -143,14 +148,15 @@ describe("req-003-canvas-page", () => {
 describe("REQ-002 zoom group on the canvas page", () => {
   it("AC-1: the zoom buttons stay disabled while the scene is not running", () => {
     render(<CanvasPage canvasId="no-scene" session={createFakeSession()} />);
+    openStickies();
 
     const group = screen.getByRole("group", { name: "Zoom" });
-    for (const name of ["Zoom out", "Zoom in", "Reset view"]) {
+    for (const name of ["Zoom out", "Zoom in", /^Reset view/]) {
       expect(
         within(group).getByRole("button", { name }).hasAttribute("disabled"),
       ).toBe(true);
     }
-    expect(screen.getByLabelText("Zoom level").textContent).toBe("100%");
+    expect(screen.getByLabelText(/zoom level/i).textContent).toBe("100%");
     expect(screen.getByRole("status").textContent).toBe("Connected");
   });
 });
@@ -166,10 +172,12 @@ describe("req-005 viewer and req-003 access messages", () => {
     const session = sessionWith({ state: "granted", readOnly: true });
     addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
     render(<CanvasPage canvasId="viewer-canvas" session={session} />);
+    openStickies();
     expect(screen.getByText("View only")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add sticky" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Delete / })).toBeNull();
+    openMenu();
     expect(screen.queryByRole("button", { name: "Import JSON" })).toBeNull();
     expect(screen.getByRole("button", { name: "Export JSON" })).toBeTruthy();
     expect(screen.getByText("Order placed")).toBeTruthy();
@@ -182,12 +190,17 @@ describe("req-005 viewer and req-003 access messages", () => {
       "You do not have access to this canvas. Ask its owner to share it with you.",
     );
     expect(screen.queryByRole("list", { name: "Stickies" })).toBeNull();
+    // The menu stays, so a refused person can sign out, but it offers no canvas file.
+    openMenu();
+    expect(screen.queryByRole("button", { name: "Export JSON" })).toBeNull();
   });
 
   it("keeps the edit controls for an editor", () => {
     render(<CanvasPage canvasId="editor-canvas" session={sessionWith({ state: "granted", readOnly: false })} />);
+    openStickies();
     expect(screen.queryByText("View only")).toBeNull();
     expect(screen.getByRole("button", { name: "Add sticky" })).toBeTruthy();
+    openMenu();
     expect(screen.getByRole("button", { name: "Import JSON" })).toBeTruthy();
   });
 });
@@ -200,6 +213,7 @@ describe("req-001 link state on the canvas page", () => {
   it("AC-3: shows Offline with the unsynced count, and Add sticky stays enabled", () => {
     const session = createFakeSession("connected");
     render(<CanvasPage canvasId="offline-canvas" session={session} />);
+    openStickies();
 
     act(() => {
       session.emit("offline");
@@ -215,6 +229,7 @@ describe("req-001 link state on the canvas page", () => {
   it("0000050 REQ-001 AC-2: shows Not syncing once the session stops (ADR-0066)", () => {
     const session = createFakeSession("connected");
     render(<CanvasPage canvasId="stopped-canvas" session={session} />);
+    openStickies();
 
     act(() => {
       session.emit("stopped");
@@ -229,6 +244,7 @@ describe("req-001 link state on the canvas page", () => {
     const session = createFakeSession("connected");
     addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
     render(<CanvasPage canvasId="stopped-edits" session={session} />);
+    openStickies();
     expect(screen.getByRole("button", { name: "Add sticky" })).toBeTruthy();
 
     act(() => {
@@ -239,8 +255,9 @@ describe("req-001 link state on the canvas page", () => {
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Delete / })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
+    openMenu();
     expect(screen.queryByRole("button", { name: "Import JSON" })).toBeNull();
-    expect(screen.getByLabelText("Phase").hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("group", { name: "Phase" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Export JSON" })).toBeTruthy();
     expect(screen.getByText("Order placed")).toBeTruthy();
     expect(screen.queryByText("View only")).toBeNull();
@@ -251,6 +268,7 @@ describe("req-001 link state on the canvas page", () => {
     const session = createFakeSession("offline");
     session.unsyncedChanges = 1;
     render(<CanvasPage canvasId="reconnect-canvas" session={session} />);
+    openStickies();
     expect(unsyncedText()).toBe("1 unsynced change");
 
     act(() => session.emit("reconnecting"));
@@ -301,6 +319,7 @@ describe("req-001 token refusal on the canvas page", () => {
   it("AC-2: an invalid-token refusal keeps the canvas mounted and editable while renewal runs", () => {
     const { session, config } = openCanvas(() => new Promise<string>(() => {}));
     render(<CanvasPage canvasId="renew-canvas" session={session} />);
+    openStickies();
     act(() => config.onAuthenticated?.({ scope: "read-write" }));
 
     act(() => config.onAuthenticationFailed?.({ reason: "invalid-token" }));
@@ -319,6 +338,7 @@ describe("req-001 token refusal on the canvas page", () => {
       throw new RenewalError(true);
     });
     render(<CanvasPage canvasId="renew-canvas" session={session} />);
+    openStickies();
     act(() => config.onAuthenticated?.({ scope: "read-write" }));
 
     await act(() => sendToken(config));
@@ -333,6 +353,7 @@ describe("req-001 token refusal on the canvas page", () => {
       throw new RenewalError(false, true);
     });
     render(<CanvasPage canvasId="renew-canvas" session={session} />);
+    openStickies();
     act(() => config.onAuthenticated?.({ scope: "read-write" }));
 
     await act(() => sendToken(config));
@@ -346,6 +367,7 @@ describe("req-001 token refusal on the canvas page", () => {
   it("req-004 AC-2: an invalid-update close replaces the canvas with a reload prompt", () => {
     const { session, config } = openCanvas(async () => "token-a");
     render(<CanvasPage canvasId="refused-canvas" session={session} />);
+    openStickies();
     act(() => config.onAuthenticated?.({ scope: "read-write" }));
     expect(screen.getByRole("button", { name: "Add sticky" })).toBeTruthy();
 

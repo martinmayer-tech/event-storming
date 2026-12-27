@@ -26,6 +26,7 @@ const controls = vi.hoisted(() => ({
   reset: vi.fn(),
   centreOnSticky: vi.fn(),
   panBy: vi.fn(),
+  fit: vi.fn(),
   viewCentre: vi.fn(() => ({ x: 0, y: 0 })),
 }));
 

@@ -16,6 +16,7 @@ import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
 import { STICKY_STYLES, outlinePoints } from "../src/stickyStyles";
+import { openStickies } from "./boardHelpers";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
 vi.mock("../src/StickyScene", () => ({
@@ -34,14 +35,14 @@ const LEGEND_NAMES = [
   "Hotspot",
 ];
 
-function createSession(): CanvasSession {
+function createSession(readOnly = false): CanvasSession {
   const doc = new Y.Doc();
   // Software Design offers all eight kinds (0000010 ADR-0024).
   setPhase(doc, "software-design");
   return {
     doc,
     status: "connected",
-    access: { state: "granted", readOnly: false },
+    access: { state: "granted", readOnly },
     unsyncedChanges: 0,
     onAccess: () => () => {},
     onStatus: () => () => {},
@@ -69,6 +70,7 @@ describe("req-002-palette-legend", () => {
   it("AC-1: the palette sets the kind of the added sticky", () => {
     const session = createSession();
     render(<CanvasPage canvasId="palette-canvas" session={session} />);
+    openStickies();
 
     fireEvent.change(kindPicker(), { target: { value: "command" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Sticky text" }), {
@@ -83,7 +85,9 @@ describe("req-002-palette-legend", () => {
   });
 
   it("AC-2: the legend names every kind in legend order", () => {
-    render(<CanvasPage canvasId="legend-canvas" session={createSession()} />);
+    // A viewer gets the legend in place of the tool rail (ADR-0183).
+    render(<CanvasPage canvasId="legend-canvas" session={createSession(true)} />);
+    openStickies();
 
     const legend = screen.getByRole("list", { name: "Legend" });
     const names = within(legend)
@@ -93,7 +97,8 @@ describe("req-002-palette-legend", () => {
   });
 
   it("req-004 AC-2: each legend item draws its outline at one tenth size", () => {
-    render(<CanvasPage canvasId="shape-canvas" session={createSession()} />);
+    render(<CanvasPage canvasId="shape-canvas" session={createSession(true)} />);
+    openStickies();
 
     const legend = screen.getByRole("list", { name: "Legend" });
     const items = within(legend).getAllByRole("listitem");
@@ -125,6 +130,7 @@ describe("req-002-palette-legend", () => {
 
   it("AC-2: the palette lists the kinds and starts on Domain event", () => {
     render(<CanvasPage canvasId="picker-canvas" session={createSession()} />);
+    openStickies();
 
     const picker = kindPicker();
     expect(Array.from(picker.options, (option) => option.textContent)).toEqual(
@@ -136,6 +142,7 @@ describe("req-002-palette-legend", () => {
   it("a stored kind outside the eight ids shows as a domain event", () => {
     const session = createSession();
     render(<CanvasPage canvasId="unknown-canvas" session={session} />);
+    openStickies();
 
     act(() => {
       const entry = new Y.Map<unknown>(

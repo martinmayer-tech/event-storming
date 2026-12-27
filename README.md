@@ -82,6 +82,19 @@ Owners and Admins choose **Team** in the user menu to open `/team`. The page lis
 | `TEAM_CLIENT_SECRET` | Sync server | Secret of the Keycloak client that manages people (ADR-0169). Compose sets the one in the test realm. Without it the team API answers 503. |
 | `KEYCLOAK_URL` | Sync server | Keycloak address that the server reaches. Compose sets `http://keycloak:8080`. Default: the start of `OIDC_ISSUER`. |
 
+## The board
+
+The board fills the window, and its controls float over it (ADR-0183).
+
+- **Top bar:** the link back to your canvases, the canvas name with **Rename**, and the phase switch. Then come the people here, the link state, **Share**, and your menu.
+- **Tool rail:** one button per kind of the phase, on the left. Press one to add that kind in the middle of the view, or drag it onto the board to add it where you drop it.
+- **Double-click** empty board to add a sticky of the chosen kind there. A new sticky opens its edit form in the **Stickies** panel, ready for its text.
+- **Panel dock:** **Stickies**, **Pain points**, **History**, **Chat**, **Voice**, and **Tutorial**, at the bottom. Each panel slides in at the right, and several can stay open together.
+- **Zoom control:** "Zoom out", the zoom level, "Zoom in", and **Fit**, at the bottom left. The level resets the view to 100%. **Fit** shows every sticky.
+- **Your menu:** **Your account**, **Team** for Owners and Admins, **Export JSON**, **Import JSON**, and **Sign out**.
+- An empty board offers **Add a domain event** and **Take the tutorial**.
+- A viewer sees the legend where the rail would be, and no tool that edits.
+
 ## Sticky kinds
 
 The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name above its text. Each kind also has an outline at every zoom. No two kinds share both outline and size, so colour is never the only cue (ADR-0025). The legend shows the same outline beside each name.
@@ -97,8 +110,8 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 | Aggregate | teal `#2ec4b6` | 220 by 160 | octagon, with its four corners cut |
 | Hotspot | neon pink `#ff3d9a` | 120 by 120 | square turned 45 degrees, a diamond |
 
-- **Add:** pick a kind in the palette, type the text, and select "Add sticky".
-- **Edit:** select "Edit" next to a sticky in the list. Change the kind, the text, the technology note, or the x and y position, then save.
+- **Add:** use the tool rail or a double-click. Or open **Stickies**, pick a kind in the palette, type the text, and select "Add sticky".
+- **Edit:** select "Edit" next to a sticky in the list of the **Stickies** panel. Change the kind, the text, the technology note, or the x and y position, then save.
 - **Move:** drag the sticky on the canvas, or set x and y in the edit form. By keyboard, select "Move" in the list and press the arrow keys.
 - **Delete:** select "Delete" next to a sticky in the list.
 
@@ -114,7 +127,7 @@ The canvas follows the EventStorming phases of eventstorming.com (ADR-0024).
 | Process Modelling | The Big Picture kinds plus command, policy, and read model |
 | Software Design | All eight kinds |
 
-- **Phase:** an owner or an editor picks the phase in the "Phase" select. Every browser on the canvas follows. A viewer sees it disabled. A new or older canvas starts at Big Picture.
+- **Phase:** an owner or an editor picks the phase in the "Phase" switch of the top bar. Every browser on the canvas follows. A viewer sees it disabled. A new or older canvas starts at Big Picture.
 - The phase guides the palette and legend only. A sticky of another kind still shows, stays editable, and keeps its kind.
 - **Pain points:** select "Pain points" to list every hotspot, top to bottom, then left to right. Choose one to centre the view on it. A blank hotspot reads "Untitled hotspot".
 - **Technology note:** the edit form holds a "Technology note" of up to 500 characters. Clear the field to remove it.
@@ -122,7 +135,7 @@ The canvas follows the EventStorming phases of eventstorming.com (ADR-0024).
 
 ## Export and import JSON
 
-The "Canvas file" group on the canvas page moves a canvas in and out as a file.
+The "Canvas file" group in your menu on the board moves a canvas in and out as a file.
 
 - **Export:** select "Export JSON". The browser downloads `{canvas-id}.json`. The file holds the format, version 2, the canvas id, the export time, the phase, and every sticky with its note. It also holds the name, when the canvas has one.
 - **Import:** select "Import JSON" and choose a version 1 or 2 file. The page adds each sticky whose id the canvas lacks, and keeps the stickies it holds. A file that names a phase sets it. The name in a file applies only to a canvas with no name of its own. The status line reads, for example, "Imported 2 stickies. Skipped 0."
@@ -133,9 +146,9 @@ The "Canvas file" group on the canvas page moves a canvas in and out as a file.
 
 - **Pan:** drag empty canvas with the primary button, or scroll with a mouse or trackpad. A drag with the right or middle button pans from anywhere, over a sticky too. The browser menu stays closed on the canvas.
 - **Zoom:** hold Ctrl (or Cmd on macOS) and scroll, or pinch on a trackpad. The zoom follows the pointer.
-- **Zoom buttons:** "Zoom out", "Zoom in", and "Reset view" zoom about the centre of the canvas. The "Zoom level" readout shows the scale.
+- **Zoom buttons:** "Zoom out" and "Zoom in" zoom about the centre of the canvas. The zoom level between them shows the scale and resets the view. **Fit** shows every sticky in the area that the controls leave clear, at 100% at most.
 - The zoom runs from 10% to 400%. Below 50%, the text labels hide. Each shape keeps its colour, size, and outline.
-- Each browser keeps its own view. A reload resets it to 100%.
+- Each browser keeps its own view. A reload resets it to 100%, with the canvas origin clear of the rail and the top bar.
 
 ## Keyboard
 
@@ -149,13 +162,14 @@ Every canvas action works without a mouse (ADR-0025).
 | "Canvas view" region | `0` | Reset the view, as "Reset view" does |
 | "Move" button, pressed | Arrow keys | Nudge the sticky by 10 canvas px. Hold Shift for 50 px. |
 | "Move" button, pressed | Enter or Escape | End move mode. Leaving the button ends it too. |
-| Share, History, Chat, Voice, Tutorial, or Pain points panel | Escape | Close the panel and return focus to its toggle |
+| Stickies, History, Chat, Voice, Tutorial, or Pain points panel | Escape | Close the panel and return focus to its toggle |
+| Share dialog or your menu | Escape | Close it and return focus to its button |
 | Sticky edit form | Escape | Cancel the edit, as "Cancel" does |
 
 - Tab to the "Canvas view" region first. The keys act only while it holds focus.
 - Owners and editors see a "Move" button beside each sticky in the list. A viewer sees none.
 - After each nudge, a screen reader hears the kind, the text, and the new position. It never hears the technology note.
-- Opening a panel moves focus to its heading: "Sharing", "History", or "Pain points".
+- Opening a panel moves focus to its heading, such as "History" or "Pain points". The share dialog moves focus to its title and keeps Tab inside it.
 
 ## Offline editing
 
@@ -292,7 +306,7 @@ The tutorial teaches an EventStorming session by doing each step on a real canva
 
 Programs and AI agents can read and edit a canvas. [`docs/agent-api.md`](docs/agent-api.md) explains every route, with `curl` examples.
 
-- The canvas owner issues an agent token in the **Agents** section of the **Share** panel. Each token works on one canvas with the editor or viewer role.
+- The canvas owner issues an agent token in the **AI agents** section of the **Share** dialog. Each token works on one canvas with the editor or viewer role.
 - The page shows the secret once. Copy it to a safe place. Revoke a token to close its connections within 1 s.
 - An agent calls the sticky, phase, name, export, and import routes under `/api/v1`. It sends the token in the `Authorization: Bearer` header.
 - The event stream at `/api/v1/canvases/{canvasId}/events` sends each sticky change as JSON, with the person or agent that made it.

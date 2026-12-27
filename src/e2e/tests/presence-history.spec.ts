@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { closeShare, openAgentForm } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 const SYNC_HTTP = "http://127.0.0.1:1234";
@@ -35,6 +36,7 @@ async function issueAgentToken(owner: Page, name: string): Promise<string> {
   const panel = owner.getByRole("region", { name: "Sharing" });
   await panel.getByRole("button", { name: "Share" }).click();
   const agents = panel.getByRole("region", { name: "Agents" });
+  await openAgentForm(agents);
   await agents.getByLabel("Agent name").fill(name);
   await agents.getByLabel("Agent permission").selectOption("editor");
   await agents.getByRole("button", { name: "Add agent" }).click();
@@ -43,6 +45,7 @@ async function issueAgentToken(owner: Page, name: string): Promise<string> {
   const secret = await field.inputValue();
   await agents.getByRole("button", { name: "Done" }).click();
   await expect(field).toHaveCount(0);
+  await closeShare(owner);
   return secret;
 }
 

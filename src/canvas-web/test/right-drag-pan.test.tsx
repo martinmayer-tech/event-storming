@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
-import { isPanButton } from "../src/StickyScene";
+import { HOME_VIEWPORT, isPanButton } from "../src/StickyScene";
 
 // jsdom has no WebGL. A stand-in PixiJS keeps the real scene code and records its handlers.
 const pixi = vi.hoisted(() => {
@@ -102,6 +102,8 @@ const pixi = vi.hoisted(() => {
     constructor() {
       apps.push(this);
     }
+    ticker = { add: () => undefined, remove: () => undefined };
+    render(): void {}
     init(): Promise<void> {
       return Promise.resolve();
     }
@@ -142,13 +144,13 @@ function currentApp() {
   return app;
 }
 
-/** The pan offset of the sticky layer, which the scene sets from its view. */
+/** The pan offset of the sticky layer from the home view, which the scene sets from its view. */
 function viewOffset(): { x: number; y: number } {
   const layer = currentApp().stage.children[0];
   if (!layer) {
     throw new Error("The scene has no layer");
   }
-  return { x: layer.position.x, y: layer.position.y };
+  return { x: layer.position.x - HOME_VIEWPORT.x, y: layer.position.y - HOME_VIEWPORT.y };
 }
 
 async function renderReadyPage(readOnly = false): Promise<ReturnType<typeof render>> {

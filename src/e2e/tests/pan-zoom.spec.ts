@@ -1,5 +1,6 @@
 // REGRESSION-CANDIDATE: covers wheel, drag, and frame timing on the canvas, tagged for human review
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { HOME_OFFSET, pickPhase } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 function randomCanvasId(): string {
@@ -18,7 +19,7 @@ async function openScene(page: Page, query = ""): Promise<Locator> {
   await signIn(page, "alice", `/c/${randomCanvasId()}${query}`);
   await expect(page.getByRole("status")).toHaveText("Connected");
   // Big Picture offers no Command, so the test moves to Software Design first.
-  await page.getByLabel("Phase").selectOption({ label: "Software Design" });
+  await pickPhase(page, "Software Design");
   await page.getByLabel("Sticky kind").selectOption({ label: "Command" });
   await page.getByLabel("Sticky text").fill("Place order");
   await page.getByRole("button", { name: "Add sticky" }).click();
@@ -36,12 +37,15 @@ async function openScene(page: Page, query = ""): Promise<Locator> {
   return canvas;
 }
 
-/** The canvas corner now. Reading the edit form scrolls the page, so it is read each time. */
+/**
+ * Where the canvas origin shows on the screen in the home view. The board opens with the origin
+ * clear of the rail and the top bar (ADR-0183). The page can scroll, so it is read each time.
+ */
 async function cornerOf(canvas: Locator): Promise<Box> {
   const box = await canvas.boundingBox();
   if (!box) throw new Error("The canvas has no bounding box");
   // Whole pixels, because Firefox rounds a fractional pointer position (ADR-0137).
-  return { x: Math.round(box.x), y: Math.round(box.y) };
+  return { x: Math.round(box.x) + HOME_OFFSET.x, y: Math.round(box.y) + HOME_OFFSET.y };
 }
 
 async function drag(

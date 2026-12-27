@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
+import { HOME_VIEWPORT } from "../src/StickyScene";
 
 // jsdom has no WebGL. A stand-in PixiJS keeps the real scene code and its view.
 const pixi = vi.hoisted(() => {
@@ -90,6 +91,8 @@ const pixi = vi.hoisted(() => {
     constructor() {
       apps.push(this);
     }
+    ticker = { add: () => undefined, remove: () => undefined };
+    render(): void {}
     init(): Promise<void> {
       return Promise.resolve();
     }
@@ -122,14 +125,14 @@ function createSession(): CanvasSession {
   };
 }
 
-/** The pan offset of the sticky layer, which the scene sets from its view. */
+/** The pan offset of the sticky layer from the home view, which the scene sets from its view. */
 function viewOffset(): { x: number; y: number } {
   const app = pixi.apps[pixi.apps.length - 1];
   const layer = app?.stage.children[0];
   if (!layer) {
     throw new Error("The scene has not started");
   }
-  return { x: layer.position.x, y: layer.position.y };
+  return { x: layer.position.x - HOME_VIEWPORT.x, y: layer.position.y - HOME_VIEWPORT.y };
 }
 
 async function renderReadyPage(): Promise<HTMLElement> {
@@ -180,7 +183,7 @@ describe("0000011 REQ-001 keyboard view", () => {
   it("AC-2: zoom keys match the zoom buttons", async () => {
     const region = await renderReadyPage();
     region.focus();
-    const level = screen.getByLabelText("Zoom level");
+    const level = screen.getByLabelText(/zoom level/i);
     const readings: string[] = [];
     for (const key of ["+", "=", "-", "0"]) {
       expect(fireEvent.keyDown(region, { key })).toBe(false);
@@ -191,12 +194,12 @@ describe("0000011 REQ-001 keyboard view", () => {
 
   it("AC-3: keys with focus elsewhere change nothing", async () => {
     await renderReadyPage();
-    const addButton = screen.getByRole("button", { name: "Add sticky" });
+    const addButton = screen.getByRole("button", { name: "Stickies" });
     addButton.focus();
     expect(fireEvent.keyDown(addButton, { key: "ArrowRight" })).toBe(true);
     expect(fireEvent.keyDown(addButton, { key: "+" })).toBe(true);
     expect(viewOffset()).toEqual({ x: 0, y: 0 });
-    expect(screen.getByLabelText("Zoom level").textContent).toBe("100%");
+    expect(screen.getByLabelText(/zoom level/i).textContent).toBe("100%");
   });
 
   it("AC-3: the region leaves other keys to the page", async () => {

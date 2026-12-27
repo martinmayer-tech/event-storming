@@ -188,6 +188,7 @@
 | [ADR-0180](adr/0180-sign-in-theme.md) | Sign-in theme |
 | [ADR-0181](adr/0181-canvas-names-and-home-page.md) | Canvas names and the home page |
 | [ADR-0182](adr/0182-account-page.md) | Your account page |
+| [ADR-0183](adr/0183-board-chrome.md) | Board chrome |
 
 ## Status key
 

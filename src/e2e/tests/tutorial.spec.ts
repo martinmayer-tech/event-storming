@@ -1,6 +1,7 @@
 // REQ-003 AC-3 of 0000026: two browsers on one canvas, one following the tutorial.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { chooseRole, closeShare, pickPhase } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 /** NFR-002: a canvas change shows "Step complete" within this time. */
@@ -58,7 +59,7 @@ test.describe("0000026 tutorial in the browser", () => {
     const page = learner.page;
     const panel = page.getByRole("region", { name: "Tutorial" });
 
-    await page.getByRole("button", { name: "Tutorial" }).click();
+    await page.getByRole("button", { name: "Tutorial", exact: true }).click();
     await expect(panel).toContainText("Step 1 of 23");
     expect(await blockingIssues(page)).toEqual([]);
 
@@ -105,7 +106,7 @@ test.describe("0000026 tutorial in the browser", () => {
     // A reload keeps the current step (REQ-004).
     await page.reload();
     await expect(page.getByRole("status")).toHaveText("Connected");
-    await page.getByRole("button", { name: "Tutorial" }).click();
+    await page.getByRole("button", { name: "Tutorial", exact: true }).click();
     await expect(panel).toContainText("Step 6 of 23");
 
     await learner.context.close();
@@ -121,7 +122,7 @@ test.describe("0000026 tutorial in the browser", () => {
     const page = learner.page;
     const panel = page.getByRole("region", { name: "Tutorial" });
 
-    await page.getByRole("button", { name: "Tutorial" }).click();
+    await page.getByRole("button", { name: "Tutorial", exact: true }).click();
     await panel.getByRole("button", { name: "Start" }).click();
     // Skip to the hotspot step. Step 2 completes at once on a new Big Picture canvas.
     await panel.getByRole("button", { name: "Next" }).click();
@@ -139,7 +140,7 @@ test.describe("0000026 tutorial in the browser", () => {
     await panel.getByRole("button", { name: "Next" }).click();
 
     await expect(page.getByTestId("tutorial-section")).toHaveText("Process Modelling");
-    await page.getByLabel("Phase").selectOption({ label: "Process Modelling" });
+    await pickPhase(page, "Process Modelling");
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
     await panel.getByRole("button", { name: "Next" }).click();
 
@@ -162,7 +163,7 @@ test.describe("0000026 tutorial in the browser", () => {
     const page = owner.page;
     const panel = page.getByRole("region", { name: "Tutorial" });
 
-    await page.getByRole("button", { name: "Tutorial" }).click();
+    await page.getByRole("button", { name: "Tutorial", exact: true }).click();
     await panel.getByRole("button", { name: "Start" }).click();
     // Skip each session step. A step with no check offers Next only.
     while (!((await panel.textContent()) ?? "").includes("Share the canvas")) {
@@ -176,9 +177,11 @@ test.describe("0000026 tutorial in the browser", () => {
     const sharing = page.getByRole("region", { name: "Sharing" });
     await sharing.getByRole("button", { name: "Share" }).click();
     await sharing.getByLabel("Email").fill("bob@example.test");
-    await sharing.getByLabel("Role").selectOption("editor");
-    await sharing.getByRole("button", { name: "Invite" }).click();
+    await chooseRole(sharing, "editor");
+    await sharing.getByRole("button", { name: "Invite", exact: true }).click();
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+    // The share dialog is modal, so it closes before the learner goes back to the tutorial.
+    await closeShare(page);
     await panel.getByRole("button", { name: "Next" }).click();
 
     await expect(panel).toContainText("See who is here");
@@ -221,11 +224,12 @@ test.describe("0000029 proximity tutorial in the browser", () => {
     const sharing = page.getByRole("region", { name: "Sharing" });
     await sharing.getByRole("button", { name: "Share" }).click();
     await sharing.getByLabel("Email").fill("bob@example.test");
-    await sharing.getByLabel("Role").selectOption("editor");
-    await sharing.getByRole("button", { name: "Invite" }).click();
+    await chooseRole(sharing, "editor");
+    await sharing.getByRole("button", { name: "Invite", exact: true }).click();
     await expect(sharing.getByRole("list", { name: "Pending invites" })).toContainText("bob@example.test");
+    await closeShare(page);
 
-    await page.getByRole("button", { name: "Tutorial" }).click();
+    await page.getByRole("button", { name: "Tutorial", exact: true }).click();
     await panel.getByRole("button", { name: "Start" }).click();
     while (!((await panel.textContent()) ?? "").includes("Send a chat message")) {
       const skip = panel.getByRole("button", { name: "Skip step" });
@@ -279,7 +283,7 @@ test.describe("0000031 tutorial actions survive a reload", () => {
     const { context, page } = await openCanvas(browser, randomCanvasId());
     const panel = page.getByRole("region", { name: "Tutorial" });
 
-    await page.getByRole("button", { name: "Tutorial" }).click();
+    await page.getByRole("button", { name: "Tutorial", exact: true }).click();
     await panel.getByRole("button", { name: "Start" }).click();
     while (!((await panel.textContent()) ?? "").includes("Read the history")) {
       const skip = panel.getByRole("button", { name: "Skip step" });
@@ -291,7 +295,7 @@ test.describe("0000031 tutorial actions survive a reload", () => {
 
     await page.reload();
     await expect(page.getByRole("status")).toHaveText("Connected");
-    await page.getByRole("button", { name: "Tutorial" }).click();
+    await page.getByRole("button", { name: "Tutorial", exact: true }).click();
     await expect(panel).toContainText("Read the history");
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
     await expect(panel.getByRole("button", { name: "Next" })).toBeEnabled();
@@ -306,7 +310,7 @@ test.describe("0000032 tutorial progress on the sync server", () => {
     const first = await openCanvas(browser, canvasId);
     const panel = first.page.getByRole("region", { name: "Tutorial" });
 
-    await first.page.getByRole("button", { name: "Tutorial" }).click();
+    await first.page.getByRole("button", { name: "Tutorial", exact: true }).click();
     await panel.getByRole("button", { name: "Start" }).click();
     while (!((await panel.textContent()) ?? "").includes("Read the history")) {
       const skip = panel.getByRole("button", { name: "Skip step" });
@@ -323,7 +327,7 @@ test.describe("0000032 tutorial progress on the sync server", () => {
     // A new context holds no localStorage, so the step comes from the server.
     const second = await openCanvas(browser, canvasId);
     const secondPanel = second.page.getByRole("region", { name: "Tutorial" });
-    await second.page.getByRole("button", { name: "Tutorial" }).click();
+    await second.page.getByRole("button", { name: "Tutorial", exact: true }).click();
     await expect(secondPanel).toContainText("Read the history");
     await expect(secondPanel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
 

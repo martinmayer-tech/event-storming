@@ -6,6 +6,7 @@ import { CanvasPage } from "../src/CanvasPage";
 import type { HistoryApi } from "../src/historyApi";
 import type { CanvasSession } from "../src/session";
 import type { ShareApi } from "../src/shareApi";
+import { openStickies } from "./boardHelpers";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
 vi.mock("../src/StickyScene", () => ({
@@ -55,6 +56,7 @@ function renderPage(): CanvasSession {
   render(
     <CanvasPage canvasId="focus-canvas" session={session} shareApi={shareApi} historyApi={historyApi} />,
   );
+  openStickies();
   return session;
 }
 
@@ -71,10 +73,11 @@ async function pressEnterOn(button: HTMLButtonElement): Promise<void> {
   });
 }
 
+// Share opens a dialog titled with the canvas name. The other panels open as side panels (ADR-0183).
 const PANELS = [
-  { toggle: "Share", heading: "Sharing" },
-  { toggle: "History", heading: "History" },
-  { toggle: "Pain points", heading: "Pain points" },
+  { toggle: "Share", heading: /^Share “/, role: "dialog" },
+  { toggle: "History", heading: "History", role: "region" },
+  { toggle: "Pain points", heading: "Pain points", role: "region" },
 ] as const;
 
 describe("0000011 req-003-panel-focus", () => {
@@ -94,7 +97,7 @@ describe("0000011 req-003-panel-focus", () => {
       await pressEnterOn(toggle(panel.toggle));
     }
     for (const panel of PANELS) {
-      const region = screen.getByRole("region", { name: panel.heading });
+      const region = screen.getByRole(panel.role, { name: panel.heading });
       expect(within(region).getByRole("heading", { level: 2, name: panel.heading })).toBeTruthy();
     }
   });

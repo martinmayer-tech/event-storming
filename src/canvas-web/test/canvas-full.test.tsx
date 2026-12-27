@@ -6,6 +6,7 @@ import * as Y from "yjs";
 import { CanvasJsonControls } from "../src/CanvasJsonControls";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasAccess, CanvasSession } from "../src/session";
+import { openStickies } from "./boardHelpers";
 
 const cap = vi.hoisted(() => ({ full: false }));
 
@@ -47,6 +48,7 @@ describe("req-001-signed-in-user-limits (0000135): a full canvas", () => {
     const session = createSession({ state: "granted", readOnly: false });
     cap.full = true;
     render(<CanvasPage canvasId="full" session={session} />);
+    openStickies();
     expect(screen.getByText(/^This canvas is full/).textContent).toBe(
       "This canvas is full. It holds 20,000 stickies. Delete one to add another.",
     );
@@ -61,6 +63,7 @@ describe("req-001-signed-in-user-limits (0000135): a full canvas", () => {
     const session = createSession({ state: "granted", readOnly: false });
     addSticky(session.doc, { text: "Order placed", x: 0, y: 0 });
     render(<CanvasPage canvasId="full" session={session} />);
+    openStickies();
     fireEvent.click(screen.getByRole("button", { name: "Delete Domain event: Order placed" }));
     cap.full = true;
     act(() => {

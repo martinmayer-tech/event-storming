@@ -8,53 +8,6 @@ body {
   margin: 0;
 }
 
-.canvas-page {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1rem;
-}
-
-.canvas-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 1rem;
-}
-
-.canvas-header h1 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.status {
-  margin: 0;
-  font-weight: 600;
-}
-
-.status-connected {
-  color: #1b6e2c;
-}
-
-.status-reconnecting {
-  color: #8a5300;
-}
-
-.status-offline,
-.status-stopped {
-  color: #a1260d;
-}
-
-.unsynced-count {
-  margin: 0;
-  color: #444;
-}
-
-.add-sticky {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
 input,
 select,
 button {
@@ -67,25 +20,8 @@ button {
   outline-offset: 2px;
 }
 
-.zoom-controls {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.zoom-controls output {
-  min-width: 3.5rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 .sticky-scene canvas {
   touch-action: none;
-}
-
-.sticky-scene {
-  height: 70vh;
-  border: 1px solid #c8c8c0;
 }
 
 .kind-legend {
@@ -208,62 +144,9 @@ button {
   padding: 0;
 }
 
-.view-only-badge {
-  margin: 0;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid #555;
-  border-radius: 0.25rem;
-  font-weight: 600;
-}
-
 .access-message,
 .sign-in-error {
   padding: 1rem;
-}
-
-.share-panel {
-  flex: 0 1 auto;
-}
-
-/* In the page flow: the open panel takes its own row, so it pushes the canvas down and covers no control. */
-.share-panel:has(.share-body) {
-  flex-basis: 100%;
-}
-
-.share-body {
-  box-sizing: border-box;
-  max-width: min(32rem, 100%);
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid #888;
-  background: #fff;
-}
-
-.share-invite {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.25rem 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.share-list {
-  margin: 0.5rem 0 0;
-  padding-left: 1rem;
-}
-
-.share-role {
-  color: #444;
-}
-
-.share-agents {
-  margin-top: 0.75rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid #ccc;
-}
-
-.share-agents h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
 }
 
 /* The secret field takes the full width, so the owner sees the whole token before copying it. */
@@ -286,25 +169,6 @@ button {
   margin: 0;
 }
 
-/* The presence list sits in the toolbar as one row of names (REQ-001). */
-.presence-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.presence-item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.25rem;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid #888;
-  border-radius: 1rem;
-}
-
 /* The badge text marks an agent. The colour only repeats that cue. */
 .agent-badge {
   padding: 0 0.375rem;
@@ -313,29 +177,6 @@ button {
   color: #3d3a8c;
   font-size: 0.8125rem;
   font-weight: 600;
-}
-
-.history {
-  flex: 0 1 auto;
-}
-
-/* The open panel takes its own row, as the share panel does. */
-.history:has(.history-panel) {
-  flex-basis: 100%;
-}
-
-.history-panel {
-  box-sizing: border-box;
-  max-width: min(40rem, 100%);
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid #888;
-  background: #fff;
-}
-
-.history-panel h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
 }
 
 .history-list {
@@ -370,29 +211,6 @@ button {
 .history-time {
   margin-left: auto;
   color: #444;
-}
-
-/* Proximity chat (0000024 REQ-002). The open panel takes its own row, as the history panel does. */
-.chat {
-  flex: 0 1 auto;
-}
-
-.chat:has(.chat-panel) {
-  flex-basis: 100%;
-}
-
-.chat-panel {
-  box-sizing: border-box;
-  max-width: min(40rem, 100%);
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid #888;
-  background: #fff;
-}
-
-.chat-panel h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
 }
 
 .chat-note {
@@ -467,27 +285,6 @@ button {
   font-weight: 600;
 }
 
-/* The phase select sits in the toolbar with its label on the same row (0000010 REQ-001). */
-.phase-select {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
-/* The open pain points panel takes its own row, like the history panel (0000010 REQ-002). */
-.pain-points:has(.pain-points-panel) {
-  flex-basis: 100%;
-}
-
-.pain-points-panel {
-  box-sizing: border-box;
-  max-width: min(32rem, 100%);
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid #888;
-  background: #fff;
-}
-
 .pain-points-panel p {
   margin: 0;
 }
@@ -513,30 +310,6 @@ button {
   overflow-wrap: anywhere;
 }
 
-/* Proximity voice (0000025 REQ-004). The open panel takes its own row, as the chat panel does. */
-.voice {
-  flex: 0 1 auto;
-}
-
-.voice:has(.voice-panel) {
-  flex-basis: 100%;
-}
-
-.voice-panel {
-  box-sizing: border-box;
-  max-width: min(40rem, 100%);
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid #888;
-  background: #fff;
-}
-
-.voice-panel h2,
-.voice-panel h3 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-}
-
 .voice-note {
   margin: 0 0 0.5rem;
   color: #444;
@@ -556,29 +329,6 @@ button {
 .voice-list {
   margin: 0 0 0.5rem;
   padding-left: 1.25rem;
-}
-
-/* Tutorial panel (0000026). The open panel takes its own row, as the history panel does. */
-.tutorial {
-  flex: 0 1 auto;
-}
-
-.tutorial:has(.tutorial-panel) {
-  flex-basis: 100%;
-}
-
-.tutorial-panel {
-  box-sizing: border-box;
-  max-width: min(40rem, 100%);
-  margin-top: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid #888;
-  background: #fff;
-}
-
-.tutorial-panel h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
 }
 
 .tutorial-panel h3 {
@@ -1256,12 +1006,6 @@ button {
   gap: 8px;
 }
 
-.canvas-name h1 {
-  margin: 0;
-  font: 600 20px/1.2 var(--es-font-heading);
-  overflow-wrap: anywhere;
-}
-
 .canvas-name-form {
   display: flex;
   flex-wrap: wrap;
@@ -1401,4 +1145,1026 @@ button {
   padding: 1px 8px;
   font-size: 12px;
   font-weight: 500;
+}
+
+/*
+ * The board (ADR-0183): the canvas fills the window, and the chrome floats over it.
+ * The layers, from the back: the canvas, the empty board, the chrome, the side panels, the menu, and dialogs.
+ */
+.board {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  /* Clip, unlike hidden, also stops focus and scrollIntoView from scrolling the board under the canvas. */
+  overflow: clip;
+  background: var(--es-board);
+  color: var(--es-text);
+  font-size: 14px;
+}
+
+.canvas-view {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* The focus ring sits inside the window edge, where it stays in view. */
+.canvas-view:focus-visible {
+  outline: 2px solid var(--es-accent);
+  outline-offset: -4px;
+}
+
+/* The board colour and its dot grid. StickyScene moves the grid with the view through the custom properties. */
+.sticky-scene {
+  position: absolute;
+  inset: 0;
+  background-color: #f5f5f2;
+  background-image: radial-gradient(circle, #d3d2cb 1px, transparent 1.5px);
+  background-position: var(--grid-x, 0) var(--grid-y, 0);
+  background-size: var(--grid-size, 24px) var(--grid-size, 24px);
+}
+
+.sticky-scene[data-grid="off"] {
+  background-image: none;
+}
+
+.board-float {
+  box-sizing: border-box;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-surface);
+  box-shadow: var(--es-elevation-1);
+}
+
+/* The reset has the weight of a bare element, so every board rule below overrides it. */
+:where(.board) button:where(:not(.es-button)) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.board button:not(.es-button):disabled {
+  color: #6b7079;
+  cursor: default;
+}
+
+/* The top bar. */
+.board-top-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  left: 12px;
+  /* Above the side column, so the user menu and the share dialog cover the open panels. */
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 48px;
+  padding: 4px 8px;
+}
+
+.board-top-bar h1 {
+  margin: 0;
+  font: 600 16px/1.25 var(--es-font-heading);
+  overflow-wrap: anywhere;
+}
+
+.board-home {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--es-radius-md);
+  background: var(--es-text);
+}
+
+.board-spacer {
+  flex: 1 1 0;
+}
+
+.board-top-bar .canvas-name {
+  gap: 6px;
+}
+
+.board-top-bar .canvas-name .es-button-small {
+  min-height: 32px;
+}
+
+/* The segmented radio control of the phase switch and the share role. Each radio covers its segment. */
+.es-segmented .segment {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: var(--es-text);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.es-segmented .segment input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.es-segmented .segment:has(input:checked) {
+  background: var(--es-surface);
+  box-shadow: 0 1px 2px rgba(20, 20, 20, 0.15);
+  font-weight: 600;
+}
+
+.es-segmented .segment:has(input:focus-visible) {
+  outline: 2px solid var(--es-accent);
+  outline-offset: 2px;
+}
+
+.phase-switch {
+  margin: 0;
+  border: 0;
+}
+
+.phase-switch:disabled .segment {
+  color: var(--es-text-muted);
+  cursor: default;
+}
+
+/* The connection line: the words carry the state, and the mark changes shape as well as colour. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--es-success);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.status-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-reconnecting,
+.status-offline {
+  color: var(--es-warning);
+}
+
+.status-reconnecting .status-mark,
+.status-offline .status-mark {
+  border-radius: 1px;
+  background: var(--es-warning-mark);
+}
+
+.status-stopped {
+  color: var(--es-danger);
+}
+
+.status-stopped .status-mark {
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+.unsynced-count {
+  margin: 0;
+  color: var(--es-warning);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.view-only-badge {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: var(--es-radius-sm);
+  background: var(--es-surface-sunken);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Presence: round avatars for people, dashed square chips for agents (ADR-0183). */
+.presence-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.presence-human + .presence-human {
+  margin-left: -6px;
+}
+
+.presence-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--es-surface);
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.presence-avatar::before {
+  content: attr(data-initials);
+}
+
+.presence-agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  margin-left: 6px;
+  padding: 0 8px;
+  border: 1.5px dashed var(--es-text);
+  border-radius: var(--es-radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.agent-badge {
+  padding: 0 4px;
+  border: 1px dashed var(--es-text);
+  border-radius: 4px;
+  color: var(--es-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.share-panel {
+  display: inline-flex;
+}
+
+.share-toggle.es-button {
+  min-height: 36px;
+  padding: 0 16px;
+}
+
+/* The board user menu. */
+.board-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.board-menu-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.board .board-menu-button {
+  background: var(--es-text);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.board-menu-popup {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: -8px;
+  z-index: 30;
+  box-sizing: border-box;
+  width: 260px;
+  padding: 6px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-surface);
+  box-shadow: var(--es-elevation-2);
+}
+
+.board-menu-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 10px 12px;
+  border-bottom: 1px solid var(--es-divider);
+}
+
+.board-menu-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.board-menu-role {
+  color: var(--es-text-muted);
+  font-size: 13px;
+}
+
+.board-menu-group {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+
+.board-menu-group + .board-menu-group {
+  border-top: 1px solid var(--es-divider);
+}
+
+.board-menu-group a,
+.board .board-menu-group button {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px;
+  border-radius: var(--es-radius-sm);
+  box-sizing: border-box;
+  color: var(--es-text);
+  text-align: left;
+  text-decoration: none;
+}
+
+.board-menu-group a:hover,
+.board .board-menu-group button:hover:not(:disabled) {
+  background: var(--es-surface-sunken);
+}
+
+.board-menu-messages {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: -8px;
+  z-index: 25;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
+}
+
+.board-menu-messages p {
+  padding: 10px 12px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+  background: var(--es-surface);
+  box-shadow: var(--es-elevation-2);
+}
+
+.board-menu-messages p[role="alert"] {
+  border-color: var(--es-danger-edge);
+  background: var(--es-danger-fill);
+  color: var(--es-danger);
+}
+
+/* The tool rail, and the legend that a viewer gets in its place. */
+.tool-rail {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  z-index: 10;
+  max-height: calc(100% - 180px);
+  overflow-y: auto;
+  padding: 6px;
+  transform: translateY(-50%);
+}
+
+.tool-rail ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board .tool-rail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 76px;
+  padding: 8px 4px;
+  border-radius: var(--es-radius-md);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  cursor: grab;
+}
+
+.board .tool-rail-item:hover:not(:disabled) {
+  background: var(--es-surface-sunken);
+}
+
+.board .tool-rail-item:disabled {
+  opacity: 0.55;
+}
+
+/* The empty board marks the domain event as the place to start, with a dashed edge as well as a tint. */
+.board .tool-rail-highlight {
+  background: #fff1de;
+  outline: 2px dashed #b45f00;
+  outline-offset: -2px;
+}
+
+.tool-rail-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 28px;
+}
+
+.tool-rail-cell svg {
+  overflow: visible;
+}
+
+.tool-rail-legend .kind-legend {
+  flex-direction: column;
+  gap: 6px;
+  width: 132px;
+  font-size: 12px;
+}
+
+/* The panel dock, and the side column where open panels slide in. */
+.panel-dock {
+  position: absolute;
+  right: 0;
+  bottom: 16px;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 4px;
+}
+
+.board .panel-dock > div > button:first-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--es-radius-md);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.board .panel-dock > div > button:first-child:hover {
+  background: var(--es-surface-sunken);
+}
+
+.board .panel-dock > div > button[aria-expanded="true"]:first-child {
+  background: var(--es-accent-tint);
+  color: var(--es-accent-hover);
+}
+
+.side-panels {
+  position: absolute;
+  top: 76px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100% - 24px));
+  pointer-events: none;
+}
+
+.side-panel {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 120px;
+  overflow-y: auto;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-surface);
+  box-shadow: var(--es-elevation-2);
+  pointer-events: auto;
+  animation: side-panel-in 180ms ease-out;
+}
+
+/* The panel slides without a fade, so its text keeps full contrast from the first frame. */
+@keyframes side-panel-in {
+  from {
+    transform: translateX(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-panel {
+    animation: none;
+  }
+}
+
+.board .side-panel-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--es-radius-sm);
+  background: var(--es-surface-sunken);
+  font-size: 16px;
+}
+
+.side-panel h2 {
+  margin: 0 40px 12px 0;
+  font: 600 16px/2 var(--es-font-heading);
+}
+
+.side-panel p {
+  margin: 0 0 8px;
+}
+
+.side-panel input,
+.side-panel select,
+.side-panel textarea {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--es-border-strong);
+  border-radius: var(--es-radius-md);
+  background: var(--es-surface);
+  color: var(--es-text);
+  font: inherit;
+}
+
+.side-panel textarea {
+  padding: 8px 10px;
+}
+
+.board .side-panel button:not(.side-panel-close) {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--es-border-strong);
+  border-radius: var(--es-radius-md);
+  background: var(--es-surface);
+  font-weight: 500;
+}
+
+.board .side-panel button[type="submit"] {
+  border-color: transparent;
+  background: var(--es-accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.board .side-panel button:disabled {
+  border-color: transparent;
+  background: var(--es-border);
+  color: #6b7079;
+}
+
+.history-list,
+.chat-list {
+  max-height: none;
+}
+
+.pain-points-panel ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board .pain-points-panel li button {
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border-color: var(--es-border);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.tutorial-count,
+.chat-note,
+.voice-note {
+  color: var(--es-text-muted);
+}
+
+.tutorial-panel h3 {
+  margin: 4px 0;
+  font-size: 15px;
+}
+
+.voice-panel h3 {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+
+/* The Stickies panel: the add form and the sticky list, the text view of the board. */
+.add-sticky {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.add-sticky button {
+  grid-column: 1 / -1;
+}
+
+.stickies-empty {
+  color: var(--es-text-muted);
+}
+
+.undo-delete {
+  margin-bottom: 8px;
+}
+
+.sticky-list li {
+  padding: 6px 0 6px 8px;
+  border-bottom: 1px solid var(--es-divider);
+}
+
+.edit-sticky label {
+  font-weight: 600;
+}
+
+.edit-sticky input[type="text"],
+.edit-sticky textarea {
+  flex: 1 1 100%;
+}
+
+/* The zoom control. */
+.zoom-controls {
+  position: absolute;
+  bottom: 16px;
+  left: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 10px;
+}
+
+.board .zoom-step {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+}
+
+.board .zoom-level {
+  min-width: 56px;
+  height: 36px;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.board .zoom-fit {
+  height: 36px;
+  padding: 0 10px;
+  border-left: 1px solid var(--es-divider);
+  font-size: 13px;
+}
+
+/* A notice under the top bar, such as a full canvas. */
+.board-notice {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  z-index: 10;
+  max-width: min(520px, calc(100% - 32px));
+  margin: 0;
+  padding: 10px 14px;
+  border-color: var(--es-warning-edge);
+  background: var(--es-warning-fill);
+  color: var(--es-warning);
+  transform: translateX(-50%);
+}
+
+.board .access-message {
+  position: absolute;
+  top: 88px;
+  left: 50%;
+  width: min(520px, calc(100% - 32px));
+  padding: 16px;
+  transform: translateX(-50%);
+}
+
+/* The empty board state. Presses outside its card reach the board. */
+.empty-board {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.empty-board-arrow {
+  position: absolute;
+  top: calc(50% - 120px);
+  left: 100px;
+}
+
+.empty-board-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: min(520px, calc(100% - 48px));
+  text-align: center;
+}
+
+.empty-board-card h2 {
+  margin: 0;
+  font: 600 28px/1.2 var(--es-font-heading);
+}
+
+.empty-board-card p {
+  margin: 0;
+  color: #4a4f57;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.empty-board-target {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 180px;
+  height: 180px;
+  border: 2px dashed #b45f00;
+  border-radius: 4px;
+  background: rgba(255, 159, 28, 0.12);
+  color: var(--es-warning);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.empty-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.empty-board-card .empty-board-note {
+  color: var(--es-text-muted);
+  font-size: 13px;
+}
+
+/* The share dialog of the design's Share artboard. */
+.share-dialog {
+  position: fixed;
+  top: 40px;
+  left: 50%;
+  z-index: 101;
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding-bottom: 4px;
+  border-radius: var(--es-radius-xl);
+  background: var(--es-surface);
+  box-shadow: var(--es-elevation-3);
+  color: var(--es-text);
+  font-size: 14px;
+  transform: translateX(-50%);
+}
+
+.share-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px 0;
+}
+
+.share-title h2 {
+  flex: 1;
+  margin: 0;
+  font: 600 20px/1.25 var(--es-font-heading);
+  overflow-wrap: anywhere;
+}
+
+.board .share-close {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--es-radius-md);
+  background: var(--es-surface-sunken);
+  font-size: 18px;
+}
+
+.share-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 24px 8px;
+}
+
+.share-invite-label {
+  width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.share-invite .es-input {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.share-role {
+  margin: 0;
+  border: 0;
+}
+
+.share-role .segment {
+  min-height: 38px;
+  padding: 0 14px;
+}
+
+.share-role-help {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.share-heading {
+  margin: 0;
+  padding: 16px 24px 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.share-agents {
+  border-top: 1px solid var(--es-divider);
+}
+
+.share-agents > p,
+.share-agents > div,
+.share-agents > form,
+.share-agents > .es-button {
+  margin: 0 24px 12px;
+}
+
+.share-dialog > p[role="alert"],
+.share-dialog > p[role="status"] {
+  margin: 8px 24px;
+}
+
+.share-list {
+  margin: 0;
+  padding: 0 12px;
+  list-style: none;
+}
+
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+.share-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--es-text);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.share-avatar-invite {
+  border: 1.5px dashed #8a8a82;
+  background: transparent;
+  color: var(--es-text-muted);
+}
+
+.share-avatar-agent {
+  border: 1.5px dashed var(--es-text);
+  border-radius: var(--es-radius-md);
+  background: transparent;
+  color: var(--es-text);
+}
+
+.share-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.share-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.share-detail,
+.share-role-name,
+.share-empty {
+  color: var(--es-text-muted);
+  font-size: 13px;
+}
+
+.share-agent-form {
+  display: grid;
+  gap: 10px;
+}
+
+.share-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.share-secret {
+  display: grid;
+  gap: 6px;
+}
+
+.share-secret input {
+  font-family: ui-monospace, Menlo, monospace;
+}
+
+.share-footnote {
+  margin: 0;
+  padding: 14px 24px 20px;
+  border-top: 1px solid var(--es-divider);
+  color: var(--es-text-muted);
+  font-size: 13px;
+}
+
+/* Narrow windows: the side column clears the dock, and the rail sits lower. */
+@media (max-width: 1100px) {
+  .side-panels {
+    bottom: 76px;
+  }
+}
+
+@media (max-width: 640px) {
+  .zoom-controls {
+    bottom: 12px;
+  }
+
+  .panel-dock {
+    bottom: 60px;
+  }
+
+  .tool-rail {
+    top: auto;
+    right: 12px;
+    bottom: 160px;
+    max-height: none;
+    overflow-x: auto;
+    transform: none;
+  }
+
+  .tool-rail ul {
+    flex-direction: row;
+  }
+
+  .board .tool-rail-item {
+    flex: none;
+    width: 68px;
+  }
+
+  .side-panels {
+    top: 12px;
+    bottom: 152px;
+  }
+
+  .phase-switch {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .empty-board {
+    align-items: flex-start;
+    padding-top: 170px;
+  }
+
+  .empty-board-arrow,
+  .empty-board-target {
+    display: none;
+  }
+
+  .empty-board-card h2 {
+    font-size: 22px;
+  }
 }

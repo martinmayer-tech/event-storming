@@ -19,6 +19,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
+import { openStickies } from "./boardHelpers";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
 vi.mock("../src/StickyScene", () => ({
@@ -69,6 +70,7 @@ function renderWith(...stickies: Array<Parameters<typeof addSticky>[1]>): {
   });
   clock.mockRestore();
   render(<CanvasPage canvasId="edit-canvas" session={session} />);
+  openStickies();
   return { session, added };
 }
 

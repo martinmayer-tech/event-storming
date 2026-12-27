@@ -7,6 +7,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import { openMenu } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 function randomCanvasId(): string {
@@ -77,7 +78,7 @@ test.describe("req-003 req-004 JSON exchange", () => {
       await expect(stickies(facilitatorB)).toHaveCount(2);
 
       const downloading = facilitatorA.waitForEvent("download");
-      await facilitatorA.getByRole("button", { name: "Export JSON" }).click();
+      await (await openMenu(facilitatorA)).getByRole("button", { name: "Export JSON" }).click();
       const download = await downloading;
 
       expect(download.suggestedFilename()).toBe(`${canvasId}.json`);

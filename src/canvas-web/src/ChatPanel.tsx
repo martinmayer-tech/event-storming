@@ -4,6 +4,7 @@ import { ChatApiError, type ChatApi, type ChatMessage } from "./chatApi";
 import { relativeTime } from "./HistoryPanel";
 import type { ConnectionStatus } from "./session";
 import { AgentBadge } from "./PresenceList";
+import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 
 type ChatPanelProps = {
@@ -198,6 +199,7 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend, onS
         Chat
       </button>
       {open && (
+        <SidePanel onClose={focus.dismiss}>
         <section id={panelId} className="chat-panel" aria-labelledby={headingId} onKeyDown={focus.handleKeyDown}>
           <h2 id={headingId} ref={focus.heading} tabIndex={-1}>
             Chat
@@ -250,6 +252,7 @@ export function ChatPanel({ api, onChat, viewCentre, now = Date.now, onSend, onS
             </button>
           </form>
         </section>
+        </SidePanel>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { openMenu } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 /** The WCAG rule sets that REQ-005 of 0000011 names. */
@@ -27,7 +28,7 @@ test.describe("0000155 the team page", () => {
 
   test("REQ-001 AC-1: an Owner opens Team from the menu and sees every role", async ({ browser }) => {
     const alice = await open(browser, "alice", `/c/team-${randomBytes(5).toString("hex")}`);
-    await alice.getByTestId("user-menu").getByRole("link", { name: "Team" }).click();
+    await (await openMenu(alice)).getByRole("link", { name: "Team" }).click();
     await expect(alice).toHaveURL(/\/team$/);
     await expect(row(alice, "alice")).toContainText("Owner");
     await expect(row(alice, "bob")).toContainText("Admin");

@@ -1,6 +1,6 @@
 // Replaces the code that PixiJS builds from strings, which the page policy blocks (ADR-0155).
 import "pixi.js/unsafe-eval";
-import type { Sticky } from "@event-storming/board-model";
+import { isStickyKind, type Sticky, type StickyKind } from "@event-storming/board-model";
 import {
   Application,
   Container,
@@ -12,8 +12,10 @@ import {
   useEffect,
   useRef,
   useState,
+  type DragEvent as ReactDragEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { KIND_DRAG_TYPE } from "./boardDrag";
 import { createDragHandler, type DragHandler, type Point } from "./dragHandler";
 import { isVisible, labelsVisible } from "./sceneCulling";
 import {
@@ -27,12 +29,32 @@ import {
 import {
   DEFAULT_VIEWPORT,
   centreOn,
+  fitRect,
   panBy,
+  screenToWorld,
   viewCentre,
   visibleRect,
   zoomAt,
+  type ViewInsets,
+  type ViewPoint,
   type Viewport,
 } from "./viewport";
+
+
+/** The spacing of the board grid, in canvas pixels. `styles.css` holds its colours. */
+const GRID_SPACING = 24;
+
+/** Below this scale the grid dots crowd together, so the grid hides. */
+const GRID_MIN_SCALE = 0.4;
+
+/** The screen pixels that the floating chrome covers, which a fit keeps clear (ADR-0183). */
+export const FIT_INSETS: ViewInsets = { top: 80, right: 32, bottom: 80, left: 112 };
+
+/**
+ * The view a board opens at and goes back to on reset: 100%, with the canvas origin just clear of the
+ * top bar and the tool rail, so the first stickies never start under the chrome (ADR-0183).
+ */
+export const HOME_VIEWPORT: Viewport = { x: FIT_INSETS.left, y: FIT_INSETS.top, scale: 1 };
 
 const STICKY_PADDING = 8;
 const KIND_LABEL_HEIGHT = 18;
@@ -76,6 +98,11 @@ type StickySceneProps = {
   onViewReady?: (controls: SceneNavigation | null) => void;
   /** Reports the scale at the start and after each change. */
   onScaleChange?: (scale: number) => void;
+  /**
+   * Creates a sticky at a canvas point: a double-click on empty board, or a kind dropped from the tool rail.
+   * Without it, as for a viewer, the board ignores both.
+   */
+  onCreateAt?: (point: ViewPoint, kind?: StickyKind) => void;
 };
 
 /** The view controls that the scene gives to the page. */
@@ -84,7 +111,7 @@ export type SceneControls = {
   panBy: (dx: number, dy: number) => void;
   /** Zooms by `factor` about the centre of the canvas area. */
   zoomBy: (factor: number) => void;
-  /** Sets the view to DEFAULT_VIEWPORT. */
+  /** Sets the view to HOME_VIEWPORT, at 100%. */
   reset: () => void;
 };
 
@@ -94,6 +121,8 @@ export type SceneNavigation = SceneControls & {
   centreOnSticky: (id: string) => void;
   /** The canvas point at the centre of the canvas area, where chat sends from (ADR-0035). */
   viewCentre: () => { x: number; y: number };
+  /** Shows every sticky in the area the chrome leaves clear, at 100% at most. With no sticky, it resets the view. */
+  fit: () => void;
 };
 
 /**
@@ -192,6 +221,10 @@ type StickyNode = {
 type Scene = {
   app: Application;
   layer: Container;
+  /** The element behind the canvas. Its CSS background draws the dot grid (ADR-0183). */
+  surface: HTMLElement;
+  /** True once the scene changed since the last frame it drew. */
+  dirty: boolean;
   nodes: Map<string, StickyNode>;
   drag: DragHandler;
   /** The view of this browser. It never enters the document. */
@@ -223,9 +256,11 @@ export function labelArea(style: StickyStyle): { x: number; y: number; width: nu
   const box = boundingBox(style);
   const inset = style.rotation === 0 ? 0 : box.width / 4;
   const side = style.outline === "octagon" ? OCTAGON_CUT / 2 : 0;
+  // The cut-top corners take the top-left of the box, so the labels start below the cut (ADR-0183).
+  const top = style.outline === "cut-top" ? OUTLINE_INSET / 2 : 0;
   return {
     x: inset + side + STICKY_PADDING,
-    y: inset + side + STICKY_PADDING,
+    y: inset + side + top + STICKY_PADDING,
     width: box.width - inset * 2 - side * 2 - STICKY_PADDING * 2,
   };
 }
@@ -388,6 +423,7 @@ function syncScene(scene: Scene, stickies: Sticky[]): void {
     }
   }
   cullScene(scene);
+  requestRender(scene);
 }
 
 /** Hides each sticky outside the view and its margin. */
@@ -416,12 +452,61 @@ function updateLabels(scene: Scene): void {
   }
 }
 
+/**
+ * Moves the dot grid with the view, and hides it where the dots would crowd. The grid is a CSS
+ * background behind a transparent canvas, so it repaints only when the view moves. A PixiJS
+ * sprite would draw it again on every frame, which costs a software renderer most of its time.
+ */
+function placeGrid(scene: Scene): void {
+  const { surface, view } = scene;
+  const size = GRID_SPACING * view.scale;
+  surface.style.setProperty("--grid-size", `${size}px`);
+  surface.style.setProperty("--grid-x", `${view.x}px`);
+  surface.style.setProperty("--grid-y", `${view.y}px`);
+  surface.dataset.grid = view.scale >= GRID_MIN_SCALE ? "on" : "off";
+}
+
+/** The canvas box of every drawn sticky together, or null with no sticky. */
+function stickyBounds(nodes: Map<string, StickyNode>): { x: number; y: number; width: number; height: number } | null {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const { node, box } of nodes.values()) {
+    left = Math.min(left, node.x);
+    top = Math.min(top, node.y);
+    right = Math.max(right, node.x + box.width);
+    bottom = Math.max(bottom, node.y + box.height);
+  }
+  return left === Infinity ? null : { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** Tells whether a canvas point falls on the box of any drawn sticky. */
+function stickyAt(nodes: Map<string, StickyNode>, point: ViewPoint): boolean {
+  for (const { node, box } of nodes.values()) {
+    if (point.x >= node.x && point.x <= node.x + box.width && point.y >= node.y && point.y <= node.y + box.height) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Asks for a frame on the next tick. The scene draws only after a change, so an idle board costs
+ * nothing. A full-window canvas drawn on every frame kept a software renderer busy (ADR-0183).
+ */
+function requestRender(scene: Scene): void {
+  scene.dirty = true;
+}
+
 /** Applies a new view to the layer, then culls and updates the labels. */
 function setView(scene: Scene, next: Viewport): void {
   const scaleChanged = next.scale !== scene.view.scale;
   scene.view = next;
   scene.layer.position.set(next.x, next.y);
   scene.layer.scale.set(next.scale);
+  requestRender(scene);
+  placeGrid(scene);
   updateLabels(scene);
   cullScene(scene);
   if (scaleChanged) {
@@ -440,7 +525,7 @@ function createControls(scene: Scene): SceneNavigation {
       setView(scene, zoomAt(scene.view, centre, factor));
     },
     reset() {
-      setView(scene, DEFAULT_VIEWPORT);
+      setView(scene, HOME_VIEWPORT);
     },
     centreOnSticky(id) {
       const entry = scene.nodes.get(id);
@@ -458,7 +543,19 @@ function createControls(scene: Scene): SceneNavigation {
       const { width, height } = scene.app.screen;
       return viewCentre(scene.view, width, height);
     },
+    fit() {
+      const bounds = stickyBounds(scene.nodes);
+      const { width, height } = scene.app.screen;
+      setView(scene, bounds ? fitRect(scene.view, bounds, width, height, FIT_INSETS) : HOME_VIEWPORT);
+    },
   };
+}
+
+/** The canvas point under a client position on the scene's canvas element. */
+function canvasPointAt(scene: Scene, clientX: number, clientY: number): ViewPoint | null {
+  if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
+  const bounds = scene.app.canvas.getBoundingClientRect();
+  return screenToWorld(scene.view, { x: clientX - bounds.left, y: clientY - bounds.top });
 }
 
 /**
@@ -566,6 +663,7 @@ function listenForDrag(scene: Scene): void {
     const position = drag.move(layer.toLocal(event.global));
     if (position) {
       nodes.get(position.id)?.node.position.set(position.x, position.y);
+      requestRender(scene);
     }
   });
   const endDrag = (event: FederatedPointerEvent) => {
@@ -589,6 +687,7 @@ export function StickyScene({
   onMove,
   onViewReady,
   onScaleChange,
+  onCreateAt,
 }: StickySceneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
@@ -596,12 +695,14 @@ export function StickyScene({
   const onMoveRef = useRef(onMove);
   const onViewReadyRef = useRef(onViewReady);
   const onScaleChangeRef = useRef(onScaleChange);
+  const onCreateAtRef = useRef(onCreateAt);
 
   useEffect(() => {
     onMoveRef.current = onMove;
     onViewReadyRef.current = onViewReady;
     onScaleChangeRef.current = onScaleChange;
-  }, [onMove, onViewReady, onScaleChange]);
+    onCreateAtRef.current = onCreateAt;
+  }, [onMove, onViewReady, onScaleChange, onCreateAt]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -611,11 +712,13 @@ export function StickyScene({
     let disposed = false;
     let initialised = false;
     let stopPan: (() => void) | null = null;
+    let stopDoubleClick: (() => void) | null = null;
     const perf = new URLSearchParams(window.location.search).get("perf") === "1";
     const pixi = new Application();
 
     pixi
-      .init({ resizeTo: container, background: "#f7f7f2", antialias: true })
+      // The canvas stays transparent, so the CSS grid and board colour behind it show through.
+      .init({ resizeTo: container, backgroundAlpha: 0, antialias: true })
       .then(() => {
         initialised = true;
         if (disposed) {
@@ -633,16 +736,39 @@ export function StickyScene({
         const started: Scene = {
           app: pixi,
           layer,
+          surface: container,
+          dirty: true,
           nodes: new Map(),
           drag,
-          view: DEFAULT_VIEWPORT,
+          view: HOME_VIEWPORT,
           labelsOn: true,
           onScaleChange: (scale) => onScaleChangeRef.current?.(scale),
           canMove: () => onMoveRef.current !== undefined,
         };
         listenForDrag(started);
         stopPan = listenForPan(started);
-        pixi.renderer.on("resize", () => cullScene(started));
+        // The app draws on every tick by default. The scene draws only after a change instead.
+        pixi.ticker.remove(pixi.render, pixi);
+        pixi.ticker.add(() => {
+          if (!started.dirty) return;
+          started.dirty = false;
+          pixi.render();
+        });
+        pixi.renderer.on("resize", () => {
+          cullScene(started);
+          requestRender(started);
+        });
+        layer.position.set(HOME_VIEWPORT.x, HOME_VIEWPORT.y);
+        placeGrid(started);
+        // A double-click on empty board creates a sticky there. A double-click on a sticky does nothing yet.
+        const onDoubleClick = (event: MouseEvent) => {
+          const create = onCreateAtRef.current;
+          const point = canvasPointAt(started, event.clientX, event.clientY);
+          if (!create || !point || stickyAt(started.nodes, point)) return;
+          create(point);
+        };
+        pixi.canvas.addEventListener("dblclick", onDoubleClick);
+        stopDoubleClick = () => pixi.canvas.removeEventListener("dblclick", onDoubleClick);
         if (perf) {
           measureRenders(pixi);
         }
@@ -659,6 +785,7 @@ export function StickyScene({
     return () => {
       disposed = true;
       stopPan?.();
+      stopDoubleClick?.();
       setScene(null);
       setControls(null);
       onViewReadyRef.current?.(null);
@@ -681,13 +808,31 @@ export function StickyScene({
     }
   }
 
+  // A kind from the tool rail may drop here. Any other drag keeps the browser default.
+  function handleDragOver(event: ReactDragEvent<HTMLDivElement>): void {
+    if (!onCreateAt || !event.dataTransfer.types.includes(KIND_DRAG_TYPE)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  }
+
+  function handleDrop(event: ReactDragEvent<HTMLDivElement>): void {
+    const kind = event.dataTransfer.getData(KIND_DRAG_TYPE);
+    if (!onCreateAt || !scene || !isStickyKind(kind)) return;
+    event.preventDefault();
+    const point = canvasPointAt(scene, event.clientX, event.clientY);
+    if (point) onCreateAt(point, kind);
+  }
+
   // The region takes focus and keys. The canvas inside stays hidden from assistive tech.
   return (
     <div
       role="region"
       aria-label="Canvas view"
+      className="canvas-view"
       tabIndex={0}
       onKeyDown={handleKeyDown}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
     >
       <div ref={containerRef} className="sticky-scene" aria-hidden="true" />
     </div>

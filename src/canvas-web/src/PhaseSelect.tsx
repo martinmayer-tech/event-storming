@@ -31,27 +31,31 @@ type PhaseSelectProps = {
   onChange(phase: Phase): void;
 };
 
-/** Picks the EventStorming phase of the canvas, in PHASES order. */
+/**
+ * The phase switch of the board top bar: one radio button per EventStorming phase, in PHASES order (ADR-0183).
+ * Each radio covers its segment, so a click anywhere on the segment picks it, and the arrow keys move along.
+ */
 export function PhaseSelect({ id, value, disabled, onChange }: PhaseSelectProps) {
   return (
-    <div className="phase-select">
-      <label htmlFor={id}>Phase</label>
-      <select
-        id={id}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => {
-          if (isPhase(event.target.value)) {
-            onChange(event.target.value);
-          }
-        }}
-      >
-        {PHASES.map((phase) => (
-          <option key={phase} value={phase}>
-            {PHASE_LABELS[phase]}
-          </option>
-        ))}
-      </select>
-    </div>
+    <fieldset className="phase-switch es-segmented" disabled={disabled}>
+      <legend className="visually-hidden">Phase</legend>
+      {PHASES.map((phase) => (
+        <label key={phase} className="segment" htmlFor={`${id}-${phase}`}>
+          <input
+            id={`${id}-${phase}`}
+            type="radio"
+            name={id}
+            value={phase}
+            checked={value === phase}
+            onChange={(event) => {
+              if (event.target.checked && isPhase(event.target.value)) {
+                onChange(event.target.value);
+              }
+            }}
+          />
+          <span>{PHASE_LABELS[phase]}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }

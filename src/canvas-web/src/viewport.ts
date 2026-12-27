@@ -132,3 +132,41 @@ export function centreOn(
     scale: view.scale,
   };
 }
+
+/** The screen pixels that chrome covers on each side of the canvas area, kept clear by a fit. */
+export type ViewInsets = { top: number; right: number; bottom: number; left: number };
+
+/**
+ * The view that shows the whole canvas `rect` in the screen area left clear by `insets`, centred there.
+ * The scale stays within MIN_SCALE and MAX_SCALE and never passes `maxScale`, so a lone sticky does not fill the screen.
+ * An empty rect, or no room on the screen, keeps the view as it is.
+ */
+export function fitRect(
+  view: Viewport,
+  rect: ViewRect,
+  width: number,
+  height: number,
+  insets: ViewInsets,
+  maxScale = 1,
+): Viewport {
+  assertView(view);
+  assertFinite(rect.x, rect.y, rect.width, rect.height, width, height, maxScale);
+  assertFinite(insets.top, insets.right, insets.bottom, insets.left);
+  const roomWidth = width - insets.left - insets.right;
+  const roomHeight = height - insets.top - insets.bottom;
+  if (rect.width <= 0 || rect.height <= 0 || roomWidth <= 0 || roomHeight <= 0) {
+    return view;
+  }
+  const scale = Math.min(
+    MAX_SCALE,
+    maxScale,
+    Math.max(MIN_SCALE, Math.min(roomWidth / rect.width, roomHeight / rect.height)),
+  );
+  const centreX = insets.left + roomWidth / 2;
+  const centreY = insets.top + roomHeight / 2;
+  return {
+    x: clampOffset(centreX - (rect.x + rect.width / 2) * scale),
+    y: clampOffset(centreY - (rect.y + rect.height / 2) * scale),
+    scale,
+  };
+}

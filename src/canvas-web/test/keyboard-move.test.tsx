@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
+import { openStickies } from "./boardHelpers";
 
 // jsdom has no WebGL, so the page gets an empty scene.
 vi.mock("../src/StickyScene", () => ({
@@ -36,6 +37,7 @@ function setup(readOnly = false) {
     y: 40,
   });
   render(<CanvasPage canvasId="move" session={session} />);
+  openStickies();
   const position = () => {
     const current = listStickies(session.doc).find((entry) => entry.id === sticky.id);
     return { x: current?.x, y: current?.y };

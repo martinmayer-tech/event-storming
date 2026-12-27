@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { chooseRole, closeShare, openMenu } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 const SYNC_HTTP = "http://127.0.0.1:1234";
@@ -27,9 +28,11 @@ async function share(owner: Page, email: string, role: "editor" | "viewer"): Pro
     await panel.getByRole("button", { name: "Share" }).click();
   }
   await panel.getByLabel("Email").fill(email);
-  await panel.getByLabel("Role").selectOption(role);
-  await panel.getByRole("button", { name: "Invite" }).click();
+  await chooseRole(panel, role);
+  await panel.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(panel.getByRole("list", { name: "Pending invites" })).toContainText(email);
+  // The share dialog is modal, so it closes before the spec goes back to the board.
+  await closeShare(owner);
 }
 
 test.describe("0000005 human sign-in and canvas access", () => {
@@ -51,7 +54,7 @@ test.describe("0000005 human sign-in and canvas access", () => {
     const alice = await open(browser, "alice", newCanvasId());
     await expect(alice.getByRole("status")).toHaveText("Connected");
     await expect(alice.getByRole("button", { name: "Add sticky" })).toBeVisible();
-    await alice.getByRole("button", { name: "Sign out" }).click();
+    await (await openMenu(alice)).getByRole("button", { name: "Sign out" }).click();
     await expect(alice.locator("#username")).toBeVisible({ timeout: 30_000 });
     await alice.goto(`/c/${newCanvasId()}`);
     await expect(alice.locator("#username")).toBeVisible({ timeout: 30_000 });
@@ -83,11 +86,11 @@ test.describe("0000005 human sign-in and canvas access", () => {
     await expect(stickies(alice)).toHaveText(["Domain event: Seat reserved"], { timeout: 2000 });
 
     const panel = alice.getByRole("region", { name: "Sharing" });
-    await panel.getByRole("button", { name: "Share" }).click();
+    // A fresh open of the dialog reads the access list again.
     await panel.getByRole("button", { name: "Share" }).click();
     const members = panel.getByRole("list", { name: "Members" });
     await expect(members).toContainText("bob@example.test");
-    await expect(members).toContainText("editor");
+    await expect(members).toContainText(/editor/i);
     await expect(panel.getByRole("list", { name: "Pending invites" })).toHaveCount(0);
 
     await members.getByRole("button", { name: "Remove bob@example.test" }).click();
@@ -106,6 +109,7 @@ test.describe("0000005 human sign-in and canvas access", () => {
     const carol = await open(browser, "carol", canvasId);
     await expect(carol.getByText("View only")).toBeVisible();
     await expect(carol.getByRole("button", { name: "Add sticky" })).toHaveCount(0);
+    await openMenu(carol);
     await expect(carol.getByRole("button", { name: "Import JSON" })).toHaveCount(0);
     await expect(carol.getByRole("button", { name: "Export JSON" })).toBeVisible();
 
@@ -114,7 +118,7 @@ test.describe("0000005 human sign-in and canvas access", () => {
     await expect(carol.getByRole("button", { name: /^Edit / })).toHaveCount(0);
 
     const downloading = carol.waitForEvent("download");
-    await carol.getByRole("button", { name: "Export JSON" }).click();
+    await (await openMenu(carol)).getByRole("button", { name: "Export JSON" }).click();
     const download = await downloading;
     const exported = JSON.parse(await readFile(await download.path(), "utf8"));
     expect(exported.stickies.map((s: { text: string }) => s.text)).toEqual(["Ticket issued"]);
@@ -126,7 +130,7 @@ test.describe("0000005 human sign-in and canvas access", () => {
     await expect(alice.getByRole("status")).toHaveText("Connected");
     const panel = alice.getByRole("region", { name: "Sharing" });
     await panel.getByRole("button", { name: "Share" }).click();
-    const invite = panel.getByRole("button", { name: "Invite" });
+    const invite = panel.getByRole("button", { name: "Invite", exact: true });
     const box = await invite.boundingBox();
     const viewport = alice.viewportSize();
     expect(box).not.toBeNull();

@@ -11,6 +11,7 @@ import {
   type WebSocket,
 } from "@playwright/test";
 import * as Y from "yjs";
+import { phaseRadio, stickiesToggle } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 /** The keyboard nudges that REQ-002 AC-3 times. */
@@ -68,11 +69,50 @@ async function arrowToOption(page: Page, select: Locator, value: string): Promis
   await expect(select).toHaveValue(value);
 }
 
+/** Presses ArrowRight in the focused radio group until the target radio is checked. */
+async function arrowToRadio(page: Page, target: Locator): Promise<void> {
+  for (let presses = 0; presses < 10 && !(await target.isChecked()); presses += 1) {
+    await page.keyboard.press("ArrowRight");
+  }
+  await expect(target).toBeChecked();
+  await expect(target).toBeFocused();
+}
+
+/** Opens the Stickies side panel by keyboard, where the add form and the sticky list live (ADR-0183). */
+async function openStickiesByKeyboard(page: Page): Promise<void> {
+  const toggle = stickiesToggle(page);
+  await tabTo(page, toggle);
+  await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+}
+
+/** Opens the board's user menu by keyboard. Focus stays on its button. */
+async function openMenuByKeyboard(page: Page): Promise<void> {
+  const trigger = page.getByTestId("user-menu").getByRole("button", { name: /^Your menu/ });
+  await tabTo(page, trigger);
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+}
+
 /** The pixels of the Canvas view, which show pan and zoom. */
 async function canvasPixels(page: Page): Promise<string> {
   // The canvas can sit at a fractional offset, so each shot starts from the same scroll position.
   await page.evaluate(() => window.scrollTo(0, 0));
-  const shot = await page.locator(".sticky-scene canvas").screenshot();
+  // The board chrome floats over the canvas (ADR-0183), so the shot takes only the open board between it.
+  // The page policy blocks the style tag that the screenshot style option would add.
+  const clip = await page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+    const rail = box(".tool-rail");
+    const top = box(".board-top-bar");
+    const dock = box(".panel-dock");
+    const panel = box(".side-panels > *");
+    const left = (rail?.right ?? 0) + 8;
+    const y = (top?.bottom ?? 0) + 8;
+    const right = (panel?.left ?? window.innerWidth) - 8;
+    const bottom = (dock?.top ?? window.innerHeight) - 8;
+    return { x: left, y, width: right - left, height: bottom - y };
+  });
+  const shot = await page.screenshot({ clip });
   return shot.toString("base64");
 }
 
@@ -151,8 +191,9 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
     const page = await context.newPage();
     const doc = mirror ? mirrorViewerSocket(page) : null;
     // Sign-in on the Keycloak page is out of scope, so it keeps the shared helper.
-    await signIn(page, user, `/c/${canvasId}`);
+    await signIn(page, user, `/c/${canvasId}`, { stickies: false });
     await expect(page.getByRole("status")).toHaveText("Connected");
+    await openStickiesByKeyboard(page);
     return { page, doc };
   }
 
@@ -179,20 +220,24 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
       const sharing = owner.getByRole("region", { name: "Sharing" });
       await tabTo(owner, sharing.getByRole("button", { name: "Share" }));
       await keys.press("Enter");
-      await expect(owner.getByRole("heading", { name: "Sharing" })).toBeFocused();
+      await expect(owner.getByRole("dialog").getByRole("heading", { name: /^Share “/ })).toBeFocused();
       const email = sharing.getByLabel("Email");
       await expect(email).toBeVisible();
+      // The dialog's Close button sits beside its heading, so the email field comes second.
+      await keys.press("Tab");
+      await expect(sharing.getByRole("button", { name: "Close", exact: true })).toBeFocused();
       await keys.press("Tab");
       await expect(email).toBeFocused();
       await keys.type("carol@example.test");
       await keys.press("Tab");
-      await arrowToOption(owner, sharing.getByLabel("Role"), "viewer");
+      await expect(sharing.getByRole("radio", { name: "Editor", exact: true })).toBeFocused();
+      await arrowToRadio(owner, sharing.getByRole("radio", { name: "Viewer", exact: true }));
       await keys.press("Tab");
-      await expect(sharing.getByRole("button", { name: "Invite" })).toBeFocused();
+      await expect(sharing.getByRole("button", { name: "Invite", exact: true })).toBeFocused();
       await keys.press("Enter");
       const invites = sharing.getByRole("list", { name: "Pending invites" });
       await expect(invites).toContainText("carol@example.test");
-      await expect(invites).toContainText("viewer");
+      await expect(invites).toContainText("Viewer");
       await keys.press("Escape");
       await expect(sharing.getByRole("button", { name: "Share" })).toBeFocused();
     });
@@ -203,10 +248,9 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
     await owner.bringToFront();
 
     await test.step("set phase: Software Design", async () => {
-      const phase = owner.getByLabel("Phase");
-      await tabTo(owner, phase);
-      await arrowToOption(owner, phase, "software-design");
-      await expect(viewer.getByLabel("Phase")).toHaveValue("software-design");
+      await tabTo(owner, phaseRadio(owner, "Big Picture"));
+      await arrowToRadio(owner, phaseRadio(owner, "Software Design"));
+      await expect(phaseRadio(viewer, "Software Design")).toBeChecked();
     });
 
     // The server merges an add and an edit within 5 s into one history row. The edit follows the
@@ -328,14 +372,18 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
     });
 
     await test.step("export JSON holds the moved sticky, and Import JSON takes focus", async () => {
+      await openMenuByKeyboard(owner);
       await tabTo(owner, owner.getByRole("button", { name: "Export JSON" }));
       const downloading = owner.waitForEvent("download");
       await keys.press("Enter");
       const exported = JSON.parse(await readFile(await (await downloading).path(), "utf8"));
       const moved = exported.stickies.find((s: { text: string }) => s.text === "Place order now");
       expect(moved).toMatchObject({ kind: "command", note: "Runs on Kafka", x: 290, y: 290 });
-      await keys.press("Tab");
+      // Export closes the menu, so the menu opens again to reach Import JSON.
+      await openMenuByKeyboard(owner);
+      await tabTo(owner, owner.getByRole("button", { name: "Import JSON" }));
       await expect(owner.getByRole("button", { name: "Import JSON" })).toBeFocused();
+      await keys.press("Escape");
     });
 
     await test.step("delete: the viewer loses the hotspot", async () => {
@@ -345,6 +393,7 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
     });
 
     await test.step("sign out", async () => {
+      await openMenuByKeyboard(owner);
       await tabTo(owner, owner.getByRole("button", { name: "Sign out" }));
       await keys.press("Enter");
       await expect(owner.locator("#username")).toBeVisible({ timeout: 30_000 });

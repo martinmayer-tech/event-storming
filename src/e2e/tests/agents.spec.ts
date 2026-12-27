@@ -10,6 +10,7 @@ import {
   type WebSocketRoute,
 } from "@playwright/test";
 import * as Y from "yjs";
+import { chooseRole, closeShare, openAgentForm, openMenu } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 const SYNC_HTTP = "http://127.0.0.1:1234";
@@ -47,14 +48,15 @@ async function share(owner: Page, email: string, role: "editor" | "viewer"): Pro
     await panel.getByRole("button", { name: "Share" }).click();
   }
   await panel.getByLabel("Email").fill(email);
-  await panel.getByLabel("Role", { exact: true }).selectOption(role);
-  await panel.getByRole("button", { name: "Invite" }).click();
+  await chooseRole(panel, role);
+  await panel.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(panel.getByRole("list", { name: "Pending invites" })).toContainText(email);
 }
 
 /** Issues an agent token in the open Share panel and returns its secret. */
 async function addAgent(owner: Page, name: string, role: "editor" | "viewer"): Promise<string> {
   const agents = sharePanel(owner).getByRole("region", { name: "Agents" });
+  await openAgentForm(agents);
   await agents.getByLabel("Agent name").fill(name);
   await agents.getByLabel("Agent permission").selectOption(role);
   await agents.getByRole("button", { name: "Add agent" }).click();
@@ -70,7 +72,7 @@ async function addAgent(owner: Page, name: string, role: "editor" | "viewer"): P
 /** Reads the canvas through the page's own Export JSON control. */
 async function exportedStickies(page: Page): Promise<{ text: string; x: number; y: number }[]> {
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export JSON" }).click();
+  await (await openMenu(page)).getByRole("button", { name: "Export JSON" }).click();
   const download = await downloading;
   return JSON.parse(await readFile(await download.path(), "utf8")).stickies;
 }
@@ -170,6 +172,7 @@ test.describe("0000007 agent API in the browser", () => {
     const alice = await open(browser, "alice", canvasId);
     await openShare(alice);
     const secret = await addAgent(alice, "Summariser", "editor");
+    await closeShare(alice);
 
     const created = await request.post(`${SYNC_HTTP}/api/v1/canvases/${canvasId}/stickies`, {
       headers: agentHeaders(secret),

@@ -8,6 +8,8 @@ export type PanelFocus = {
   toggle: RefObject<HTMLButtonElement | null>;
   /** Goes on the open panel. Escape closes the panel and focuses its toggle. */
   handleKeyDown(event: KeyboardEvent<HTMLElement>): void;
+  /** Closes the panel and focuses its toggle, as Escape does. The panel's close button calls it. */
+  dismiss(): void;
 };
 
 /**
@@ -31,9 +33,13 @@ export function usePanelFocus(open: boolean, close: () => void): PanelFocus {
     // The panel handles this Escape, so no outer handler acts on it too.
     event.preventDefault();
     event.stopPropagation();
+    dismiss();
+  }
+
+  function dismiss(): void {
     close();
     toggle.current?.focus();
   }
 
-  return { heading, toggle, handleKeyDown };
+  return { heading, toggle, handleKeyDown, dismiss };
 }

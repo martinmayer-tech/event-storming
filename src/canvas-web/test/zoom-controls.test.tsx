@@ -56,21 +56,21 @@ afterEach(() => {
 describe("REQ-002 pan and zoom input", () => {
   it("AC-1: two zoom-in presses read 156% and reset reads 100%", () => {
     render(<CanvasPage canvasId="zoom" session={createSession()} />);
-    const level = screen.getByLabelText("Zoom level");
+    const level = screen.getByLabelText(/zoom level/i);
     expect(level.textContent).toBe("100%");
 
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     expect(level.textContent).toBe("156%");
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Reset view/ }));
     expect(level.textContent).toBe("100%");
   });
 
   it("AC-1: zoom out divides the scale by 1.25", () => {
     render(<CanvasPage canvasId="zoom" session={createSession()} />);
     fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
-    expect(screen.getByLabelText("Zoom level").textContent).toBe("80%");
+    expect(screen.getByLabelText(/zoom level/i).textContent).toBe("80%");
   });
 
   it("AC-1: the buttons stay disabled until the scene is ready", () => {
@@ -84,7 +84,7 @@ describe("REQ-002 pan and zoom input", () => {
       />,
     );
     expect(screen.getByRole("group", { name: "Zoom" })).toBeTruthy();
-    for (const name of ["Zoom out", "Zoom in", "Reset view"]) {
+    for (const name of ["Zoom out", "Zoom in", /^Reset view/]) {
       expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
     }
   });
@@ -96,7 +96,7 @@ describe("REQ-002 pan and zoom input", () => {
     );
     expect(screen.getByRole("button", { name: "Zoom in" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Zoom out" }).hasAttribute("disabled")).toBe(false);
-    expect(screen.getByLabelText("Zoom level").textContent).toBe("400%");
+    expect(screen.getByLabelText(/zoom level/i).textContent).toBe("400%");
 
     act(() => {
       rerender(
@@ -105,6 +105,6 @@ describe("REQ-002 pan and zoom input", () => {
     });
     expect(screen.getByRole("button", { name: "Zoom out" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Zoom in" }).hasAttribute("disabled")).toBe(false);
-    expect(screen.getByLabelText("Zoom level").textContent).toBe("10%");
+    expect(screen.getByLabelText(/zoom level/i).textContent).toBe("10%");
   });
 });

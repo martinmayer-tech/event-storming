@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { chooseRole, openStickies } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 /** The WCAG rule sets that the other specs scan with. */
@@ -71,6 +72,7 @@ test.describe("0000165 the home page and canvas names (ADR-0181)", () => {
     await alice.getByLabel("Canvas name").press("Enter");
     await expect(alice.getByRole("heading", { level: 1 })).toHaveText(name);
     await expect(alice.getByRole("button", { name: "Rename canvas" })).toBeFocused();
+    await openStickies(alice);
     await alice.getByLabel("Sticky text").fill("Order placed");
     await alice.getByRole("button", { name: "Add sticky" }).click();
 
@@ -102,8 +104,8 @@ test.describe("0000165 the home page and canvas names (ADR-0181)", () => {
     const panel = alice.getByRole("region", { name: "Sharing" });
     await panel.getByRole("button", { name: "Share" }).click();
     await panel.getByLabel("Email").fill("carol@example.test");
-    await panel.getByLabel("Role").selectOption("viewer");
-    await panel.getByRole("button", { name: "Invite" }).click();
+    await chooseRole(panel, "viewer");
+    await panel.getByRole("button", { name: "Invite", exact: true }).click();
     await expect(panel.getByRole("list", { name: "Pending invites" })).toContainText("carol@example.test");
 
     const carol = await open(browser, "carol", "/");
