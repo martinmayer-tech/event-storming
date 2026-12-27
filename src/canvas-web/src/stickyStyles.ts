@@ -181,6 +181,61 @@ export function outlinePoints(style: StickyStyle): number[] {
   }
 }
 
+/** The bounding box of a shape turned about its centre. */
+export function boundingBox(style: StickyStyle): { width: number; height: number } {
+  const radians = (style.rotation * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(radians));
+  const sin = Math.abs(Math.sin(radians));
+  return {
+    width: style.width * cos + style.height * sin,
+    height: style.width * sin + style.height * cos,
+  };
+}
+
+/**
+ * Gives the outline polygon after its turn, inside the bounding box from `(0, 0)` to its size.
+ * An upright shape keeps the points of `outlinePoints`.
+ */
+export function turnedOutlinePoints(style: StickyStyle): number[] {
+  const points = outlinePoints(style);
+  if (style.rotation === 0) return points;
+  const box = boundingBox(style);
+  const radians = (style.rotation * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  const turned: number[] = [];
+  for (let index = 0; index < points.length; index += 2) {
+    const x = (points[index] ?? 0) - style.width / 2;
+    const y = (points[index + 1] ?? 0) - style.height / 2;
+    turned.push(box.width / 2 + x * cos - y * sin, box.height / 2 + x * sin + y * cos);
+  }
+  return turned;
+}
+
+/** The space in px between a sticky's edge and its labels. */
+const STICKY_PADDING = 8;
+
+/** The height in px of the kind label line, above the sticky text. */
+export const KIND_LABEL_HEIGHT = 18;
+
+/**
+ * The upright area for the labels. An upright shape uses its whole box.
+ * A square turned 45 degrees holds an upright square half its box wide.
+ * An octagon moves the labels in by half its corner cut, so they clear the corners.
+ */
+export function labelArea(style: StickyStyle): { x: number; y: number; width: number } {
+  const box = boundingBox(style);
+  const inset = style.rotation === 0 ? 0 : box.width / 4;
+  const side = style.outline === "octagon" ? OCTAGON_CUT / 2 : 0;
+  // The cut-top corners take the top-left of the box, so the labels start below the cut (ADR-0183).
+  const top = style.outline === "cut-top" ? OUTLINE_INSET / 2 : 0;
+  return {
+    x: inset + side + STICKY_PADDING,
+    y: inset + side + top + STICKY_PADDING,
+    width: box.width - inset * 2 - side * 2 - STICKY_PADDING * 2,
+  };
+}
+
 /** Reads the style of a kind. Any other value takes the domain-event style. */
 export function styleForKind(kind: unknown): StickyStyle {
   return STICKY_STYLES[isStickyKind(kind) ? kind : DEFAULT_STICKY_KIND];

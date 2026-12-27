@@ -88,7 +88,10 @@ The board fills the window, and its controls float over it (ADR-0183).
 
 - **Top bar:** the link back to your canvases, the canvas name with **Rename**, and the phase switch. Then come the people here, the link state, **Share**, and your menu.
 - **Tool rail:** one button per kind of the phase, on the left. Press one to add that kind in the middle of the view, or drag it onto the board to add it where you drop it.
-- **Double-click** empty board to add a sticky of the chosen kind there. A new sticky opens its edit form in the **Stickies** panel, ready for its text.
+- **Double-click** empty board to add a sticky of the chosen kind there. A new sticky opens for typing on the board itself (ADR-0184).
+- **Select** a sticky with a press. Its edit menu floats above it with **Change kind**, **Duplicate**, and **Delete**. A press on empty board clears the selection.
+- **Type on a sticky:** double-click it, or select it and press Enter. Escape or a press elsewhere writes the text. While you type, Tab adds the next sticky to the right, Shift+Tab to the left, and Enter below, each of the same kind. A hint under the sticky lists these keys.
+- Each sticky casts a soft shadow down and to the right, and a deeper one while you drag it. Below 50% zoom the shadows hide with the text. The selected sticky shows a blue edge.
 - **Panel dock:** **Stickies**, **Pain points**, **History**, **Chat**, **Voice**, and **Tutorial**, at the bottom. Each panel slides in at the right, and several can stay open together.
 - **Zoom control:** "Zoom out", the zoom level, "Zoom in", and **Fit**, at the bottom left. The level resets the view to 100%. **Fit** shows every sticky.
 - **Your menu:** **Your account**, **Team** for Owners and Admins, **Export JSON**, **Import JSON**, and **Sign out**.
@@ -110,10 +113,10 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 | Aggregate | teal `#2ec4b6` | 220 by 160 | octagon, with its four corners cut |
 | Hotspot | neon pink `#ff3d9a` | 120 by 120 | square turned 45 degrees, a diamond |
 
-- **Add:** use the tool rail or a double-click. Or open **Stickies**, pick a kind in the palette, type the text, and select "Add sticky".
-- **Edit:** select "Edit" next to a sticky in the list of the **Stickies** panel. Change the kind, the text, the technology note, or the x and y position, then save.
+- **Add:** use the tool rail or a double-click, then type the text on the sticky. Or open **Stickies**, pick a kind in the palette, type the text, and select "Add sticky".
+- **Edit:** type on the sticky, or use its edit menu. Or select "Edit" next to a sticky in the list of the **Stickies** panel. Change the kind, the text, the technology note, or the x and y position, then save.
 - **Move:** drag the sticky on the canvas, or set x and y in the edit form. By keyboard, select "Move" in the list and press the arrow keys.
-- **Delete:** select "Delete" next to a sticky in the list.
+- **Delete:** select "Delete" in the sticky's edit menu, or next to the sticky in the list.
 
 Stickies from an older canvas with no kind show as domain events.
 
@@ -165,6 +168,10 @@ Every canvas action works without a mouse (ADR-0025).
 | Stickies, History, Chat, Voice, Tutorial, or Pain points panel | Escape | Close the panel and return focus to its toggle |
 | Share dialog or your menu | Escape | Close it and return focus to its button |
 | Sticky edit form | Escape | Cancel the edit, as "Cancel" does |
+| "Canvas view" region, a sticky selected | Enter | Open its text on the sticky |
+| "Canvas view" region, a sticky selected | Escape | Clear the selection |
+| Text on a sticky | Tab, Shift+Tab, or Enter | Write the text and add the next sticky to the right, to the left, or below |
+| Text on a sticky | Escape | Write the text and give focus back to the "Canvas view" region |
 
 - Tab to the "Canvas view" region first. The keys act only while it holds focus.
 - Owners and editors see a "Move" button beside each sticky in the list. A viewer sees none.

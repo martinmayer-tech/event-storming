@@ -26,13 +26,13 @@ function stickyLabels(page: Page): Locator {
   return page.getByRole("list", { name: "Stickies" }).getByRole("listitem").locator(".sticky-label");
 }
 
-/** Writes the text of the sticky whose edit form the board opened, and saves it. */
-async function writeNewSticky(page: Page, text: string): Promise<void> {
-  const form = page.getByRole("form", { name: "Edit sticky" });
-  await expect(form.getByLabel("Text", { exact: true })).toBeFocused();
+/** Types the text of the new sticky, which opens on the board (ADR-0184), and writes it with Escape. */
+async function writeNewSticky(page: Page, kind: string, text: string): Promise<void> {
+  const field = page.getByRole("textbox", { name: `${kind} text` });
+  await expect(field).toBeFocused();
   await page.keyboard.type(text);
-  await form.getByRole("button", { name: "Save" }).click();
-  await expect(form).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(field).toHaveCount(0);
 }
 
 /** Reads the X and Y of a sticky from its edit form, then closes the form. */
@@ -99,9 +99,9 @@ test.describe("0000167 the board chrome", () => {
       await expect(tutorial).toHaveCount(0);
     });
 
-    await test.step("AC-2: a rail press adds a domain event and opens its edit form", async () => {
+    await test.step("AC-2: a rail press adds a domain event and opens its text on the board", async () => {
       await owner.getByRole("button", { name: "Add Domain event" }).click();
-      await writeNewSticky(owner, "Order placed");
+      await writeNewSticky(owner, "Domain event", "Order placed");
       await expect(stickyLabels(owner)).toHaveText(["Domain event: Order placed"]);
       await expect(owner.getByRole("heading", { name: "Start with what happened" })).toHaveCount(0);
     });
@@ -109,7 +109,7 @@ test.describe("0000167 the board chrome", () => {
     await test.step("AC-3: a swatch dropped on the board adds that kind where it lands", async () => {
       const target = { x: 360, y: 420 };
       await owner.getByRole("button", { name: "Add Actor" }).dragTo(canvas, { targetPosition: target });
-      await writeNewSticky(owner, "Customer");
+      await writeNewSticky(owner, "Actor", "Customer");
       await expect(stickyLabels(owner)).toContainText(["Actor: Customer"]);
       const position = await readPosition(owner, "Actor: Customer");
       expect(position.x).toBeCloseTo(target.x - HOME_OFFSET.x - ACTOR.width / 2, 0);
@@ -119,7 +119,7 @@ test.describe("0000167 the board chrome", () => {
     await test.step("AC-4: a double-click on empty board adds a sticky there", async () => {
       const target = { x: 640, y: 260 };
       await canvas.dblclick({ position: target });
-      await writeNewSticky(owner, "Payment taken");
+      await writeNewSticky(owner, "Domain event", "Payment taken");
       const position = await readPosition(owner, "Domain event: Payment taken");
       expect(position.x).toBeCloseTo(target.x - HOME_OFFSET.x - DOMAIN_EVENT.width / 2, 0);
       expect(position.y).toBeCloseTo(target.y - HOME_OFFSET.y - DOMAIN_EVENT.height / 2, 0);

@@ -1,6 +1,6 @@
 ---
-version: "0.33.0"
-feature: "0000167-board-chrome"
+version: "0.34.0"
+feature: "0000168-edit-in-place"
 updated: "27 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "27 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.33.0` |
-| Last feature | `0000167-board-chrome` |
+| Version | `0.34.0` |
+| Last feature | `0000168-edit-in-place` |
 | Updated | `27 DEC 2026` |
