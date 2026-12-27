@@ -2,7 +2,7 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.24.30"
+version: "0.24.31"
 ---
 # Test Coverage - E2E and Performance Suites
 
@@ -59,7 +59,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/presence-history.spec.ts` | 1 | 0000009 REQ-001 and REQ-002 AC-1 and AC-3: the owner opens a new canvas and sees only their own name, with no "Agent" badge. The History panel reads "No changes yet". An editor agent adds a sticky over REST. Within 2 s the agent shows in "People on this canvas" with its "Agent" badge, after the person. The top history row names the agent with its badge, "added", and the excerpt. It holds an ISO time. A reopened panel reads the same row from the history route. |
 | `src/e2e/tests/phases-notes.spec.ts` | 1 | 0000010 REQ-001, REQ-002, and REQ-003: an editor sets the phase, and a second browser sees the palette change. The editor adds two hotspots and a technology note. The pain points panel lists both hotspots, and a choice centres the view. The second browser shows the "T" marker and the "Technology note" line. |
 | `src/e2e/tests/a11y.spec.ts` | 1 | 0000011 REQ-005 AC-1: `AxeBuilder` from `@axe-core/playwright` runs the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa` over 8 page states. It fails on any serious or critical violation and names each rule id. It never scans the Keycloak page. |
-| `src/e2e/tests/team.spec.ts` | 3 | 0000155 REQ-001 AC-1: `alice` opens **Team** from the user menu, sees each team role, and axe-core finds no serious or critical violation. AC-3: `bob` gets **Edit** on `carol` and no action on `alice` or himself. AC-4: `carol` reads that only Owners and Admins manage the team, with no **Team** link (ADR-0171). |
+| `src/e2e/tests/team.spec.ts` | 3 | 0000155 REQ-001 AC-1: `alice` opens **Team** from the user menu, sees each team role, and axe-core finds no serious or critical violation. She opens the **Add a person** dialog, axe-core checks it too, and Escape gives focus back to the button (ADR-0179). AC-3: `bob` gets **Edit** on `carol` and no action on `alice` or himself. AC-4: `carol` reads that only Owners and Admins manage the team, with no **Team** link (ADR-0171). |
 | `src/e2e/tests/keyboard.spec.ts` | 2 | 0000011 REQ-005 and REQ-002 AC-3: an owner performs every canvas action by keyboard only. An invited viewer sees each change and gets no "Move" button. 50 nudges reach the viewer with a p95 below 200 ms. |
 | `src/e2e/tests/chat.spec.ts` | 1 | 0000024 REQ-002 and REQ-004: a message from one member reaches a near member and not a far one. An agent message over REST shows near its point. The far member's message lies 1,200 units right of the first (0000051). axe-core finds no serious or critical violation with the panel open. |
 | `src/e2e/tests/voice.spec.ts` | 1 | 0000025 REQ-004: Chromium runs with fake media. It pans only once **Reset view** turns on. Two near members join voice and list each other within 10 s. A far member reads "Nobody nearby in voice". axe-core finds no serious or critical violation with the panel open. Mute sets `aria-pressed`, and leave returns the panel to **Join voice**. |
@@ -75,7 +75,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 
 | File | Tests | Covers |
 |------|-------|--------|
-| `src/e2e/rehearsal/public.rehearsal.ts` | 1 | 0000147 and 0000148 REQ-001: the files of `deploy/server` run on one machine. Two people sign in with one-time passwords, and an edit of one reaches the other. The admin pages answer 404. Both may use the relay only, and each receives audio over TURN with TLS. coturn refuses another private address. The server encrypts a backup and copies it to an emulator of Azure Storage. A restore from that copy brings back both databases, and a script removes a person (ADR-0164, ADR-0165, ADR-0167). 0000156 REQ-001 AC-3 and AC-4: `team-setup.sh` makes `alice` an Owner, and her team page adds a person whose set-up email reaches Mailpit (ADR-0172). |
+| `src/e2e/rehearsal/public.rehearsal.ts` | 1 | 0000147 and 0000148 REQ-001: the files of `deploy/server` run on one machine. Two people sign in with one-time passwords, and an edit of one reaches the other. The admin pages answer 404. Both may use the relay only, and each receives audio over TURN with TLS. coturn refuses another private address. The server encrypts a backup and copies it to an emulator of Azure Storage. A restore from that copy brings back both databases, and a script removes a person (ADR-0164, ADR-0165, ADR-0167). 0000156 REQ-001 AC-3 and AC-4: `team-setup.sh` makes `alice` an Owner, and her team page adds a person through the add dialog, whose set-up email reaches Mailpit (ADR-0172, ADR-0179). |
 
 `src/e2e/rehearsal/stack.ts` runs the scripts of `deploy/server` with a folder and a project name of its own, and removes both at the end. The CI job **Production rehearsal** runs the command on each pull request.
 

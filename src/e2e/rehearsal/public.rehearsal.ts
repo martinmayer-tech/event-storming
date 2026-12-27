@@ -153,12 +153,14 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
   const people = team.getByRole("table", { name: "People" });
   await expect(people.getByRole("row").filter({ hasText: "alice" })).toContainText("Owner", { timeout: 30_000 });
   await expect(people.getByRole("row").filter({ hasText: "bob" })).toContainText("Member");
-  const form = team.getByRole("form", { name: "Add a person" });
+  // 0000163: the add form opens in a dialog (ADR-0179).
+  await team.getByRole("button", { name: "Add a person" }).click();
+  const form = team.getByRole("dialog", { name: "Add a person" }).getByRole("form", { name: "Add a person" });
   await form.getByLabel("User name").fill("dave");
   await form.getByLabel("Email").fill("dave@example.test");
   await form.getByLabel("First name").fill("Dave");
   await form.getByLabel("Last name").fill("Test");
-  await form.getByRole("button", { name: "Add person" }).click();
+  await form.getByRole("button", { name: "Add and send the email" }).click();
   await expect(team.getByText("Added dave. They'll get an email inviting them to set a password.")).toBeVisible();
   // 0000158 AC-1 and AC-3: the server realm words it as an invitation (ADR-0173).
   const inbox = async () => {

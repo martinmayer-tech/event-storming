@@ -33,10 +33,20 @@ test.describe("0000155 the team page", () => {
     await expect(row(alice, "bob")).toContainText("Admin");
     await expect(row(alice, "carol")).toContainText("Member");
     await expect(row(alice, "carol").getByRole("button", { name: "Remove carol" })).toBeVisible();
-    await expect(alice.getByRole("form", { name: "Add a person" })).toBeVisible();
     const results = await new AxeBuilder({ page: alice }).withTags(WCAG_TAGS).analyze();
     const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(blocking.map((v) => v.id)).toEqual([]);
+    // 0000163: the add form opens in a modal dialog, and axe checks the page with it open.
+    await alice.getByRole("button", { name: "Add a person" }).click();
+    const dialog = alice.getByRole("dialog", { name: "Add a person" });
+    await expect(dialog.getByRole("form", { name: "Add a person" })).toBeVisible();
+    await expect(dialog.getByLabel("First name")).toBeFocused();
+    const withDialog = await new AxeBuilder({ page: alice }).withTags(WCAG_TAGS).analyze();
+    const dialogBlocking = withDialog.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(dialogBlocking.map((v) => v.id)).toEqual([]);
+    await alice.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(alice.getByRole("button", { name: "Add a person" })).toBeFocused();
   });
 
   test("REQ-001 AC-3: an Admin gets actions on Members only", async ({ browser }) => {

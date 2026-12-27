@@ -87,6 +87,20 @@ async function rowOf(username: string): Promise<HTMLElement> {
   return row;
 }
 
+/** Opens the add dialog from the page header, and returns its form. */
+async function openAdd(): Promise<HTMLElement> {
+  await rowOf("carol");
+  fireEvent.click(screen.getByRole("button", { name: "Add a person" }));
+  const dialog = screen.getByRole("dialog", { name: "Add a person" });
+  return within(dialog).getByRole("form", { name: "Add a person" });
+}
+
+/** The names of the inheritor choices in a dialog. */
+function heirNames(dialog: HTMLElement): string[] {
+  const group = within(dialog).getByRole("group", { name: /^Who takes over/ });
+  return within(group).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent ?? "");
+}
+
 describe("0000155 REQ-001 team page", () => {
   it("AC-1: an Owner sees every person with role and state", async () => {
     render(<TeamPage api={fakeApi(ALICE)} />);
@@ -101,14 +115,13 @@ describe("0000155 REQ-001 team page", () => {
   it("AC-2: adds a person, reloads the list, and says the email went out", async () => {
     const api = fakeApi(ALICE);
     render(<TeamPage api={api} />);
-    await rowOf("carol");
-    const form = screen.getByRole("form", { name: "Add a person" });
+    const form = await openAdd();
     fireEvent.change(within(form).getByLabelText("User name"), { target: { value: "frank" } });
     fireEvent.change(within(form).getByLabelText("Email"), { target: { value: "frank@example.test" } });
     fireEvent.change(within(form).getByLabelText("First name"), { target: { value: "Frank" } });
     fireEvent.change(within(form).getByLabelText("Last name"), { target: { value: "New" } });
     fireEvent.change(within(form).getByLabelText("Team role"), { target: { value: "admin" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Add person" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Add and send the email" }));
     await waitFor(() =>
       expect(api.calls).toContain(
         `create ${JSON.stringify({ username: "frank", email: "frank@example.test", firstName: "Frank", lastName: "New", role: "admin" })}`,
@@ -122,13 +135,12 @@ describe("0000155 REQ-001 team page", () => {
     const api = fakeApi(ALICE);
     api.create = vi.fn(async (input: NewPerson) => ({ person: person(input.username, input.role), mailSent: false }));
     render(<TeamPage api={api} />);
-    await rowOf("carol");
-    const form = screen.getByRole("form", { name: "Add a person" });
+    const form = await openAdd();
     fireEvent.change(within(form).getByLabelText("User name"), { target: { value: "frank" } });
     fireEvent.change(within(form).getByLabelText("Email"), { target: { value: "frank@example.test" } });
     fireEvent.change(within(form).getByLabelText("First name"), { target: { value: "Frank" } });
     fireEvent.change(within(form).getByLabelText("Last name"), { target: { value: "New" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Add person" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Add and send the email" }));
     expect(
       await screen.findByText("Added frank, but the invitation did not send. Check the mail settings, then resend it."),
     ).toBeTruthy();
@@ -152,10 +164,10 @@ describe("0000155 REQ-001 team page", () => {
     fireEvent.click(within(await rowOf("carol")).getByRole("button", { name: "Remove carol" }));
     const dialog = screen.getByRole("dialog", { name: "Remove carol" });
     expect(within(dialog).getByText(/loses access at once/)).toBeTruthy();
-    const options = within(within(dialog).getByLabelText("Inheritor")).getAllByRole("option").map((o) => o.textContent);
-    expect(options).toEqual(["Alice Test (alice)", "Bob Test (bob)"]);
-    fireEvent.change(within(dialog).getByLabelText("Inheritor"), { target: { value: "bob-id" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    expect(within(dialog).getByRole("group", { name: "Who takes over carol’s 3 boards?" })).toBeTruthy();
+    expect(heirNames(dialog)).toEqual(["Alice Test (alice) · Owner", "Bob Test (bob) · Admin"]);
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Bob Test \(bob\)/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove carol" }));
     await waitFor(() => expect(api.calls).toContain("remove carol-id bob-id"));
     expect(await screen.findByText("Removed carol. Bob Test (bob) now owns their 3 boards.")).toBeTruthy();
   });
@@ -165,9 +177,9 @@ describe("0000155 REQ-001 team page", () => {
     render(<TeamPage api={api} />);
     fireEvent.click(within(await rowOf("dave")).getByRole("button", { name: "Remove dave" }));
     const dialog = screen.getByRole("dialog", { name: "Remove dave" });
-    expect(within(dialog).queryByLabelText("Inheritor")).toBeNull();
+    expect(within(dialog).queryByRole("radio")).toBeNull();
     expect(within(dialog).getByText(/owns no boards/)).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove dave" }));
     await waitFor(() => expect(api.calls).toContain("remove dave-id without inheritor"));
     expect(await screen.findByText("Removed dave.")).toBeTruthy();
   });
@@ -186,7 +198,7 @@ describe("0000155 REQ-001 team page", () => {
     expect(within(await rowOf("alice")).queryByRole("button")).toBeNull();
     expect(within(await rowOf("bob")).queryByRole("button", { name: "Remove bob" })).toBeNull();
     expect(within(await rowOf("carol")).getByRole("button", { name: "Edit carol" })).toBeTruthy();
-    const form = screen.getByRole("form", { name: "Add a person" });
+    const form = await openAdd();
     const roles = within(within(form).getByLabelText("Team role")).getAllByRole("option").map((o) => o.textContent);
     expect(roles).toEqual(["Member"]);
   });
@@ -291,12 +303,11 @@ describe("0000161 owner email change on the team page", () => {
     expect(within(await rowOf("carol")).queryByText(/unless blocked/)).toBeNull();
   });
 
-  it("an Owner row on another Owner offers Edit and the ask buttons together", async () => {
+  it("an Owner row on another Owner offers Edit and Ask support together", async () => {
     render(<TeamPage api={fakeApi(ALICE, [...PEOPLE, OTTO])} />);
     const otto = await rowOf("otto");
     expect(within(otto).getByRole("button", { name: "Edit otto" })).toBeTruthy();
-    expect(within(otto).getByRole("button", { name: "Ask support to remove otto" })).toBeTruthy();
-    expect(within(otto).getByRole("button", { name: "Ask support to change the role of otto" })).toBeTruthy();
+    expect(within(otto).getByRole("button", { name: "Ask support about otto" })).toBeTruthy();
     expect(within(otto).queryByRole("button", { name: "Remove otto" })).toBeNull();
   });
 
@@ -354,19 +365,30 @@ describe("0000160 support requests on the team page", () => {
   const OTTO = person("otto", "owner");
   const REASONS = "Otto left the company in November.";
 
-  async function openAsk(api: TeamApi, button: string): Promise<HTMLElement> {
+  const ASK = "Ask support about otto";
+
+  /** Opens the ask dialog on otto's row and picks the request. */
+  async function openAsk(api: TeamApi, request: "remove" | "role"): Promise<HTMLElement> {
     render(<TeamPage api={api} />);
-    fireEvent.click(within(await rowOf("otto")).getByRole("button", { name: button }));
-    return screen.getByRole("dialog", { name: button });
+    fireEvent.click(within(await rowOf("otto")).getByRole("button", { name: ASK }));
+    const dialog = screen.getByRole("dialog", { name: ASK });
+    if (request === "role") fireEvent.click(within(dialog).getByRole("radio", { name: "Make otto an Admin or a Member" }));
+    return dialog;
   }
 
-  it("an Owner sees the ask buttons on another Owner's row only", async () => {
+  it("an Owner sees Ask support on another Owner's row only, and picks the request in the dialog", async () => {
     render(<TeamPage api={fakeApi(ALICE, [...PEOPLE, OTTO])} />);
     const otto = await rowOf("otto");
-    expect(within(otto).getByRole("button", { name: "Ask support to remove otto" }).textContent).toBe("Ask support to remove");
-    expect(within(otto).getByRole("button", { name: "Ask support to change the role of otto" }).textContent).toBe(
-      "Ask support to change role",
-    );
+    expect(within(otto).getByRole("button", { name: ASK }).textContent).toBe("Ask support");
+    fireEvent.click(within(otto).getByRole("button", { name: ASK }));
+    const dialog = screen.getByRole("dialog", { name: ASK });
+    const request = within(dialog).getByRole("group", { name: "Request" });
+    expect(within(request).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent)).toEqual([
+      "Remove otto from the team",
+      "Make otto an Admin or a Member",
+    ]);
+    expect((within(dialog).getByRole("radio", { name: "Remove otto from the team" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.keyDown(dialog, { key: "Escape" });
     expect(within(await rowOf("alice")).queryByRole("button", { name: /Ask support/ })).toBeNull();
     expect(within(await rowOf("bob")).queryByRole("button", { name: /Ask support/ })).toBeNull();
     expect(within(await rowOf("carol")).queryByRole("button", { name: /Ask support/ })).toBeNull();
@@ -379,8 +401,8 @@ describe("0000160 support requests on the team page", () => {
 
   it("a role change sends the reasons and the new role, then reloads the list", async () => {
     const api = fakeApi(ALICE, [...PEOPLE, OTTO]);
-    const dialog = await openAsk(api, "Ask support to change the role of otto");
-    expect(within(dialog).queryByLabelText("Inheritor")).toBeNull();
+    const dialog = await openAsk(api, "role");
+    expect(within(dialog).queryByRole("group", { name: /^Who takes over/ })).toBeNull();
     const roles = within(within(dialog).getByLabelText("New team role")).getAllByRole("option").map((o) => o.textContent);
     expect(roles).toEqual(["Admin", "Member"]);
     fireEvent.change(within(dialog).getByLabelText("New team role"), { target: { value: "member" } });
@@ -398,8 +420,8 @@ describe("0000160 support requests on the team page", () => {
 
   it("a removal of an Owner with no boards sends no inheritor", async () => {
     const api = fakeApi(ALICE, [...PEOPLE, OTTO]);
-    const dialog = await openAsk(api, "Ask support to remove otto");
-    expect(within(dialog).queryByLabelText("Inheritor")).toBeNull();
+    const dialog = await openAsk(api, "remove");
+    expect(within(dialog).queryByRole("group", { name: /^Who takes over/ })).toBeNull();
     expect(within(dialog).queryByLabelText("New team role")).toBeNull();
     fireEvent.change(within(dialog).getByLabelText("Reasons"), { target: { value: REASONS } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Send to support" }));
@@ -410,10 +432,9 @@ describe("0000160 support requests on the team page", () => {
 
   it("a removal of an Owner who owns boards asks for an inheritor among confirmed Owners and Admins", async () => {
     const api = fakeApi(ALICE, [...PEOPLE, { ...OTTO, boards: 2 }, person("una", "admin", { emailVerified: false })]);
-    const dialog = await openAsk(api, "Ask support to remove otto");
-    const options = within(within(dialog).getByLabelText("Inheritor")).getAllByRole("option").map((o) => o.textContent);
-    expect(options).toEqual(["Alice Test (alice)", "Bob Test (bob)"]);
-    fireEvent.change(within(dialog).getByLabelText("Inheritor"), { target: { value: "bob-id" } });
+    const dialog = await openAsk(api, "remove");
+    expect(heirNames(dialog)).toEqual(["Alice Test (alice) · Owner", "Bob Test (bob) · Admin"]);
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Bob Test \(bob\)/ }));
     fireEvent.change(within(dialog).getByLabelText("Reasons"), { target: { value: REASONS } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Send to support" }));
     await waitFor(() =>
@@ -425,7 +446,7 @@ describe("0000160 support requests on the team page", () => {
 
   it("reasons that are too short show the rule and send nothing", async () => {
     const api = fakeApi(ALICE, [...PEOPLE, OTTO]);
-    const dialog = await openAsk(api, "Ask support to remove otto");
+    const dialog = await openAsk(api, "remove");
     expect(within(dialog).getByText(/Write 10 to 2000 characters/)).toBeTruthy();
     fireEvent.change(within(dialog).getByLabelText("Reasons"), { target: { value: "   short   " } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Send to support" }));
@@ -437,7 +458,7 @@ describe("0000160 support requests on the team page", () => {
     const api = fakeApi(ALICE, [...PEOPLE, OTTO]);
     const sent = api.requestSupport;
     api.requestSupport = vi.fn(async (id: string, input: SupportRequestInput) => ({ ...(await sent(id, input)), mailSent: false }));
-    const dialog = await openAsk(api, "Ask support to remove otto");
+    const dialog = await openAsk(api, "remove");
     fireEvent.change(within(dialog).getByLabelText("Reasons"), { target: { value: REASONS } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Send to support" }));
     expect(
@@ -452,13 +473,13 @@ describe("0000160 support requests on the team page", () => {
     api.requestSupport = vi.fn(async () => {
       throw new TeamApiError(409, "request-pending");
     });
-    const dialog = await openAsk(api, "Ask support to remove otto");
+    const dialog = await openAsk(api, "remove");
     fireEvent.change(within(dialog).getByLabelText("Reasons"), { target: { value: REASONS } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Send to support" }));
     expect((await within(dialog).findByRole("alert")).textContent).toBe(
       "A request about that person already waits for support.",
     );
-    expect(screen.getByRole("dialog", { name: "Ask support to remove otto" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: ASK })).toBeTruthy();
   });
 
   it("a waiting request shows its state, hides the ask buttons, and an Owner can withdraw it", async () => {
@@ -491,5 +512,93 @@ describe("0000160 support requests on the team page", () => {
     render(<TeamPage api={api} />);
     fireEvent.click(within(await rowOf("otto")).getByRole("button", { name: "Withdraw the request about otto" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Only the Owner who asked can withdraw the request.");
+  });
+});
+
+describe("0000163 REQ-002 the team page follows the design", () => {
+  it("AC-1: the app header holds the account controls, and the intro names the caller's role", async () => {
+    render(<TeamPage api={fakeApi(ALICE)} account={<nav aria-label="Account">menu</nav>} />);
+    const banner = screen.getByRole("banner");
+    expect(within(banner).getByRole("link", { name: "Event Storming" }).getAttribute("href")).toBe("/");
+    expect(within(banner).getByRole("navigation", { name: "Account" })).toBeTruthy();
+    expect(await screen.findByText("You’re an Owner. You manage Admins and Members, and add Owners.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Team" })).toBeTruthy();
+  });
+
+  it("AC-2: each row shows a role badge, a state mark, the boards, and (you) on the caller's row", async () => {
+    render(<TeamPage api={fakeApi(ALICE)} />);
+    const alice = await rowOf("alice");
+    expect(within(alice).getByText("Owner").className).toContain("es-badge-strong");
+    expect(within(await rowOf("bob")).getByText("Admin").className).toContain("es-badge-accent");
+    expect(within(await rowOf("carol")).getByText("Member").className).toContain("es-badge-outline");
+    expect(within(alice).getByText("(you)", { exact: false })).toBeTruthy();
+    expect(within(await rowOf("bob")).queryByText("(you)", { exact: false })).toBeNull();
+    // The mark's shape differs by state, and the state text sits beside it, so colour is not the only cue.
+    const mark = (row: HTMLElement) => row.querySelector(".es-mark")?.className;
+    expect(mark(await rowOf("carol"))).toContain("es-mark-active");
+    expect(mark(await rowOf("dave"))).toContain("es-mark-waiting");
+    expect(mark(await rowOf("erin"))).toContain("es-mark-removed");
+    expect(within(await rowOf("carol")).getByText("3")).toBeTruthy();
+    expect(within(await rowOf("alice")).getByText("Not known")).toBeTruthy();
+  });
+
+  it("AC-3: a row with no action says why", async () => {
+    render(<TeamPage api={fakeApi(BOB, [...PEOPLE, person("ada", "admin")])} />);
+    expect(within(await rowOf("alice")).getByText("Only an Owner can change an Owner.")).toBeTruthy();
+    expect(within(await rowOf("ada")).getByText("Only an Owner can change an Admin.")).toBeTruthy();
+    expect(within(await rowOf("bob")).queryByText(/Only an Owner/)).toBeNull();
+    expect(within(await rowOf("carol")).queryByText(/Only an Owner/)).toBeNull();
+    expect(within(await rowOf("erin")).queryByText(/Only an Owner/)).toBeNull();
+  });
+
+  it("AC-4: an open dialog makes the page behind it inert, and closing it gives focus back", async () => {
+    render(<TeamPage api={fakeApi(ALICE)} />);
+    const edit = within(await rowOf("carol")).getByRole("button", { name: "Edit carol" });
+    edit.focus();
+    fireEvent.click(edit);
+    const dialog = screen.getByRole("dialog", { name: "Edit carol" });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(document.activeElement).toBe(within(dialog).getByLabelText("First name"));
+    expect(screen.getByRole("main").closest("[inert]")).not.toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("main").closest("[inert]")).toBeNull();
+    expect(document.activeElement).toBe(edit);
+  });
+
+  it("AC-4: Tab and Shift+Tab stay inside the dialog", async () => {
+    render(<TeamPage api={fakeApi(ALICE)} />);
+    fireEvent.click(within(await rowOf("carol")).getByRole("button", { name: "Edit carol" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit carol" });
+    const first = within(dialog).getByLabelText("First name");
+    const save = within(dialog).getByRole("button", { name: "Save" });
+    save.focus();
+    fireEvent.keyDown(save, { key: "Tab" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(save);
+  });
+
+  it("AC-5: a refused add shows in the dialog and keeps what the person typed", async () => {
+    const api = fakeApi(ALICE);
+    api.create = vi.fn(async () => {
+      throw new TeamApiError(409, "person-exists");
+    });
+    render(<TeamPage api={api} />);
+    const form = await openAdd();
+    fireEvent.change(within(form).getByLabelText("User name"), { target: { value: "carol" } });
+    fireEvent.change(within(form).getByLabelText("Email"), { target: { value: "carol@example.test" } });
+    fireEvent.change(within(form).getByLabelText("First name"), { target: { value: "Carol" } });
+    fireEvent.change(within(form).getByLabelText("Last name"), { target: { value: "Again" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Add and send the email" }));
+    expect((await within(form).findByRole("alert")).textContent).toBe("That user name or email is in use.");
+    expect((within(form).getByLabelText("User name") as HTMLInputElement).value).toBe("carol");
+    expect(screen.getByRole("dialog", { name: "Add a person" })).toBeTruthy();
+  });
+
+  it("AC-5: the add dialog explains which roles the caller can give", async () => {
+    render(<TeamPage api={fakeApi(BOB)} />);
+    const form = await openAdd();
+    expect(within(form).getByText("Only an Owner can add an Admin or an Owner.")).toBeTruthy();
   });
 });

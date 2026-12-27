@@ -69,6 +69,12 @@ importers:
       '@event-storming/board-model':
         specifier: workspace:*
         version: link:../board-model
+      '@fontsource/inter':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource/space-grotesk':
+        specifier: 6.0.0
+        version: 6.0.0
       '@hocuspocus/provider':
         specifier: ^4.10.0
         version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
@@ -413,6 +419,12 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/inter@6.0.0':
+    resolution: {integrity: sha512-Czbu4oqh7nsu/uczFIfuTZue8ErqDNBOeIAb88RxiXkmVIEI2SHxWH/aIMO0XXqKx8FNDvLBAoA6pEgJjMILDw==}
+
+  '@fontsource/space-grotesk@6.0.0':
+    resolution: {integrity: sha512-vPGh03wfVOkIAm8FDcRx2pHdWeGcZAgMyNgs2+yPJYgKCFDtv+Dc6qJGe1yt4Iy5qD69S4GjfN8jjPdgwTRmbQ==}
 
   '@hocuspocus/common@4.10.0':
     resolution: {integrity: sha512-+26YOMJmwVi4Fp/k6KINVGewrFyMDfPWh/dT6Z6WkIPlPMLqb23R4BzubeZE1Jk8nhOx+P8zVt0p9aWIpSTX3A==}
@@ -2040,6 +2052,10 @@ snapshots:
       levn: 0.4.1
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource/inter@6.0.0': {}
+
+  '@fontsource/space-grotesk@6.0.0': {}
 
   '@hocuspocus/common@4.10.0':
     dependencies:

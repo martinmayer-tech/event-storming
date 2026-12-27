@@ -45,7 +45,12 @@ export function UserMenu({ session, teamApi }: UserMenuProps) {
     <nav className="user-menu" aria-label="Account" data-testid="user-menu">
       <span className="user-name">{session.username}</span>
       {manager && <a href="/team">Team</a>}
-      <button type="button" disabled={signingOut} onClick={() => void signOut()}>
+      <button
+        type="button"
+        className="es-button es-button-secondary es-button-small"
+        disabled={signingOut}
+        onClick={() => void signOut()}
+      >
         {signingOut ? "Signing out" : "Sign out"}
       </button>
       {failed && (

@@ -20,6 +20,13 @@ import { blockEmailChange, createTeamApi } from "./teamApi";
 import { TeamPage } from "./TeamPage";
 import { BlockEmailChangePage } from "./BlockEmailChangePage";
 import { UserMenu } from "./UserMenu";
+// The app serves its fonts itself, so the strict policy holds (ADR-0155, ADR-0179).
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/space-grotesk/500.css";
+import "@fontsource/space-grotesk/600.css";
+import "./tokens.css";
 import "./styles.css";
 
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
@@ -92,8 +99,7 @@ async function boot(): Promise<void> {
     };
     root.render(
       <StrictMode>
-        <UserMenu session={teamAccount} teamApi={teamApi} />
-        <TeamPage api={teamApi} />
+        <TeamPage api={teamApi} account={<UserMenu session={teamAccount} teamApi={teamApi} />} />
       </StrictMode>,
     );
     return;

@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@event-storming/board-model": "workspace:*",
+    "@fontsource/inter": "6.0.0",
+    "@fontsource/space-grotesk": "6.0.0",
     "@hocuspocus/provider": "^4.10.0",
     "oidc-client-ts": "3.5.0",
     "pixi.js": "^8.23.0",

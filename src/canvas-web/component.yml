@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000162-right-drag-pan-and-aggregate"
-version: "0.29.0"
+feature: "0000163-design-tokens"
+version: "0.30.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -53,6 +53,7 @@ responsibilities:
   - "Reset the History panel's older page load on each open, so Load older works after a close during a load (ADR-0060)"
   - "Show only the latest access list in the Share panel: clear it on open and drop stale answers (ADR-0061)"
   - "Show a pending state while sign-out runs, and an alert with a retry when it fails (ADR-0062)"
+  - "Hold the shared design tokens in tokens.css, serve Inter and Space Grotesk from the app itself, and style the base controls, the team page, and the block page with them (ADR-0179)"
 
 exceptions:
   - "Owning canonical canvas data"
