@@ -10,7 +10,8 @@ export type StickyOutline =
   | "arrow"
   | "cut-top"
   | "rounded"
-  | "hexagon";
+  | "hexagon"
+  | "octagon";
 
 /**
  * How one sticky kind looks: name, fill, size in px, turn in degrees,
@@ -77,11 +78,11 @@ export const STICKY_STYLES: Record<StickyKind, StickyStyle> = {
   },
   aggregate: {
     name: "Aggregate",
-    fill: "#fff5b1",
+    fill: "#2ec4b6",
     width: 220,
     height: 160,
     rotation: 0,
-    outline: "rectangle",
+    outline: "octagon",
   },
   hotspot: {
     name: "Hotspot",
@@ -98,6 +99,12 @@ export const STICKY_TEXT_COLOUR = "#1a1a1a";
 
 /** The depth in px of each point and corner cut. */
 export const OUTLINE_INSET = 20;
+
+/**
+ * The depth in px of each corner cut of the `octagon` outline.
+ * It takes about a sixth of the aggregate's 160 px side, so the cuts read as straight.
+ */
+export const OCTAGON_CUT = 28;
 
 /** The corner radius in px of the `rounded` outline. */
 export const OUTLINE_RADIUS = 16;
@@ -155,6 +162,10 @@ export function outlinePoints(style: StickyStyle): number[] {
         0,
         h / 2,
       ];
+    case "octagon": {
+      const c = OCTAGON_CUT;
+      return [c, 0, w - c, 0, w, c, w, h - c, w - c, h, c, h, 0, h - c, 0, c];
+    }
     case "rounded": {
       const r = OUTLINE_RADIUS;
       const points: number[] = [];

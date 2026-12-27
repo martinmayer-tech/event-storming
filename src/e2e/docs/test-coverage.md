@@ -2,7 +2,7 @@
 title: "Test Coverage: E2E and Performance Suites"
 summary: "The tests that the e2e package holds and what each one covers."
 status: "active"
-version: "0.24.29"
+version: "0.24.30"
 ---
 # Test Coverage - E2E and Performance Suites
 
@@ -51,7 +51,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/two-clients.spec.ts` | 1 | A sticky reaches the other client in both directions |
 | `src/e2e/tests/shared-changes.spec.ts` | 5 | A kind, an edit, a move, and a delete reach the other client. A concurrent delete and edit converge. |
 | `src/e2e/tests/json-exchange.spec.ts` | 1 | REQ-003 and REQ-004: a client exports a canvas as `{canvasId}.json` and the file holds the stickies. A second canvas imports that file with two clients on it, and both see the stickies. A repeat import adds 0 and skips 2. An invalid file shows an alert. |
-| `src/e2e/tests/pan-zoom.spec.ts` | 4 | Wheel pan and zoom, drag pan on empty canvas but not on a sticky, and the render measure with and without `?perf=1` |
+| `src/e2e/tests/pan-zoom.spec.ts` | 5 | Wheel pan and zoom, drag pan on empty canvas but not on a sticky, a right drag on a sticky that pans and opens no browser menu (ADR-0177), and the render measure with and without `?perf=1` |
 | `src/e2e/tests/offline.spec.ts` | 5 | REQ-001 AC-1 and AC-3 of 0000006: two pages edit through a cut link and converge within 10 s. REQ-001 AC-3: the browser `offline` and `online` events drive the link state. REQ-002 AC-1: an unsynced sticky survives a reload during the cut. REQ-002 AC-2: a viewer's offline load shows the local copy read-only. REQ-002 AC-3: sign-out deletes every local canvas copy. |
 | `src/e2e/tests/access.spec.ts` | 6 | REQ-001 AC-1 and AC-2: `alice` signs in, owns a canvas, and signs out to the Keycloak form. A reload then shows the form again. REQ-003 AC-1: `bob` gets the access message. REQ-004 AC-1 and AC-2: `bob` joins as an invited editor, edits live, and gets the access message after removal. REQ-005 AC-2 and AC-3: `carol` joins as a viewer, sees "View only" with export only, follows a change, and exports a file that holds it. REQ-004 AC-1 also checks that the open **Share** panel stays inside the viewport for a short canvas id. REQ-006 AC-2: the API answers a foreign origin with 403 and no CORS header. |
 | `src/e2e/tests/agents.spec.ts` | 4 | 0000007 REQ-001 AC-1 and REQ-002 AC-1: the owner issues an agent token in the **Share** panel, and a Node agent adds and moves a sticky over REST that the page shows. REQ-001 AC-3: the owner revokes the token, and the agent's next request gets 401. REQ-001 AC-2: a member who is not the owner sees no **Agents** section. REQ-004 AC-2: a forged update from the page's own provider shows the reload prompt. |
@@ -65,7 +65,7 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/voice.spec.ts` | 1 | 0000025 REQ-004: Chromium runs with fake media. It pans only once **Reset view** turns on. Two near members join voice and list each other within 10 s. A far member reads "Nobody nearby in voice". axe-core finds no serious or critical violation with the panel open. Mute sets `aria-pressed`, and leave returns the panel to **Join voice**. |
 | `src/e2e/tests/tutorial.spec.ts` | 6 | 0000026 REQ-003 AC-3: one member follows the first five steps, each "Step complete" within 1 s. A second browser lists the five domain events. axe-core finds no serious or critical violation with the panel open. A reload resumes at step 6. 0000027 REQ-001 AC-3: a peer's hotspot completes the learner's step within 1 s, then the Process Modelling and command steps complete, with an axe check. 0000028 REQ-003 AC-1: the owner invites bob, and bob opening the canvas completes the presence step within 1 s. Opening History completes the next step, with an axe check. 0000029 REQ-002 AC-1: with fake media, a chat message completes its step within 1 s. 0000030 REQ-002 AC-1 and AC-3: **Join voice** alone leaves the voice step open, and a second person in voice nearby completes it within 10 s, with an axe check. 0000031 REQ-001 AC-3: after opening **History** and a reload, the history step shows "Step complete" within 1 s. 0000032 REQ-001 AC-3: a second browser context for the same person opens at the history step with "Step complete". |
 | `src/e2e/tests/security-headers.spec.ts` | 2 | 0000139 REQ-001: the page sends four security headers. Sign-in and an edit block nothing. The policy blocks an inline script, a string timer, and a foreign server (ADR-0155). |
-| Total | 45 | |
+| Total | 46 | |
 
 ## Restart check (CI Compose job)
 

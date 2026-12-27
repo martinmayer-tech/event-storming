@@ -66,7 +66,7 @@ The team role gives no rights on other people's boards. Board access comes only 
 - **Escape** ends editing. **Tab** then moves keyboard focus as usual.
 - Drag to move a sticky. Arrow keys move the selected sticky.
 - **Delete** removes the selected sticky. **Ctrl+Z** or **Cmd+Z** brings it back.
-- Drag the empty board, or scroll, to pan. Pinch or **Ctrl** and scroll to zoom.
+- Drag the empty board, or scroll, to pan. A right-button or middle-button drag pans from anywhere. Pinch or **Ctrl** and scroll to zoom.
 
 ## What must not change
 
@@ -82,7 +82,7 @@ The sticky colours and shapes follow eventstorming.com. The text on every sticky
 | Policy | `#c9a7eb` | Rounded |
 | Read model | `#8fd694` | Cut top corners |
 | External system | `#f7a1c4` | Hexagon |
-| Aggregate | `#fff5b1` | Large rectangle |
+| Aggregate | `#2ec4b6` | Large rectangle with its four corners cut |
 | Hotspot | `#ff3d9a` | Square turned 45 degrees |
 
 ### Phases

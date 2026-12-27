@@ -102,7 +102,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Import status | role `status` | "Imported {n} sticky. Skipped {m}." or "Imported {n} stickies. Skipped {m}." The line renders inside the group's `aria-live` region. The region waits empty from the first render (ADR-0072). The page holds this and the connection line as `status` elements, so tests filter by text. |
 | Import alert | role `alert` | "Import failed: {reason}". The reason comes from `CanvasJsonError`, or reads "the file is too large" or "the file could not be read". |
 | Canvas view | role `region`, label "Canvas view", `tabIndex` 0 | Wraps the scene and takes the view keys. See "Keyboard access". |
-| Scene | class `sticky-scene`, `aria-hidden` | The PixiJS canvas. A primary-button drag on a sticky moves it. A primary-button drag on empty canvas pans the view. |
+| Scene | class `sticky-scene`, `aria-hidden` | The PixiJS canvas. A primary-button drag on a sticky moves it. A primary-button drag on empty canvas pans the view. A right-button or middle-button drag pans it anywhere, over a sticky too (ADR-0177). |
 
 The open edit form hides "Delete". The form closes when another client or an agent deletes its sticky (ADR-0059).
 
@@ -242,6 +242,8 @@ The view holds a pan and a zoom, as `{ x, y, scale }` from `src/viewport.ts`. Th
 - The view lives in this browser. It never enters the Yjs document.
 - The scale runs from 0.1 (10%) to 4 (400%). A new page starts at 1 (100%).
 - A primary-button drag on empty canvas pans by the pointer movement.
+- A right-button or middle-button drag pans by the pointer movement anywhere on the scene, for editors and viewers (ADR-0177).
+- The canvas calls `preventDefault` on `contextmenu`, so the browser menu stays closed. It also calls it on a middle-button `mousedown`, so the browser starts no autoscroll.
 - A wheel event without Ctrl or Meta pans by (-deltaX, -deltaY).
 - A wheel event with Ctrl or Meta zooms by `Math.exp(-deltaY * 0.01)` at the pointer. A trackpad pinch sends Ctrl in Chromium.
 - The scene calls `preventDefault` on each wheel event.
@@ -314,10 +316,11 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 - Each kind maps to a display name, a fill, a width, a height, a rotation, and an outline.
 - All text uses `#1a1a1a`. Its lowest contrast ratio is 5.29:1, on the hotspot fill.
 - A kind outside the eight ids takes the domain-event style and name (R-003).
-- Domain event, actor, aggregate, and hotspot take `rectangle`. Command takes `arrow`, read model `cut-top`, policy `rounded`, and external system `hexagon`.
+- Domain event, actor, and hotspot take `rectangle`. Command takes `arrow`, read model `cut-top`, policy `rounded`, external system `hexagon`, and aggregate `octagon` (ADR-0177).
 - No two kinds share an outline and a size.
 - The scene draws each outline as one `Graphics.poly` path at every zoom, with a thin stroke. The kind name sits in bold above the text.
 - The "T" tag moves left by the 20 px corner cut on the `arrow`, `cut-top`, and `hexagon` outlines.
+- The `octagon` outline cuts each corner by 28 px at 45 degrees. Its labels and "T" tag move in by 14 px, so they clear the cuts.
 - The sticky layer is a Pixi render group (`isRenderGroup: true`), so the GPU applies the pan and zoom transform.
 - The hotspot draws as a 120 px square turned 45 degrees. Its labels stay upright inside it.
 - Below 50% zoom the scene draws the shape only. The shape keeps its colour, size, and outline.
