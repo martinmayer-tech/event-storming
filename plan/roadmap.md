@@ -170,12 +170,12 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 156 | 0000160-support-requests | Support requests | An Owner asks support, with reasons, to remove another Owner or change their role. The app saves the request, emails support, and a server script approves or declines it. | shipped | [#176](https://github.com/martinmayer-tech/event-storming/pull/176) |
 | 157 | 0000161-owner-email-change | Owner email change | When an Owner changes another Owner's email, the old address can block the change for 3 days before it applies. | shipped | [#177](https://github.com/martinmayer-tech/event-storming/pull/177) |
 | 158 | 0000162-right-drag-pan-and-aggregate | Right-drag pan and aggregate octagon | A person pans the board with a right or middle drag, anywhere on the board. The aggregate becomes a teal octagon, unlike the actor. | shipped | [#179](https://github.com/martinmayer-tech/event-storming/pull/179) |
-| 159 | 0000163-design-tokens | Design tokens and restyled pages | Shared tokens, self-hosted fonts, and base controls ship. The team page, block-email page, and user menu follow the design. | active | |
-| 160 | 0000164-sign-in-theme | Sign-in theme | The sign-in pages match the app, and no page names Keycloak. | planned | |
-| 161 | 0000165-canvas-home | Canvas names and home page | Each canvas has a name, and a home page lists the canvases a person can open and creates another. | planned | |
-| 162 | 0000166-account-page | Your account page | A person sees their account and changes their name, email, and password from a page in the app. | planned | |
-| 163 | 0000167-board-chrome | Board chrome | The board fills the window, with a floating top bar, tool rail, panel dock, zoom control, side panels, share dialog, and empty board. | planned | |
-| 164 | 0000168-edit-in-place | Edit stickies in place | People type on the sticky itself, use its edit menu, create the next sticky with Tab or Enter, and see sticky shadows. | planned | |
+| 159 | 0000163-design-tokens | Design tokens and restyled pages | Shared tokens, self-hosted fonts, and base controls ship. The team page, block-email page, and user menu follow the design. | shipped | [#182](https://github.com/martinmayer-tech/event-storming/pull/182) |
+| 160 | 0000164-sign-in-theme | Sign-in theme | The sign-in pages match the app, and no page names Keycloak. | planned | - |
+| 161 | 0000165-canvas-home | Canvas names and home page | Each canvas has a name, and a home page lists the canvases a person can open and creates another. | planned | - |
+| 162 | 0000166-account-page | Your account page | A person sees their account and changes their name, email, and password from a page in the app. | planned | - |
+| 163 | 0000167-board-chrome | Board chrome | The board fills the window, with a floating top bar, tool rail, panel dock, zoom control, side panels, share dialog, and empty board. | planned | - |
+| 164 | 0000168-edit-in-place | Edit stickies in place | People type on the sticky itself, use its edit menu, create the next sticky with Tab or Enter, and see sticky shadows. | planned | - |
 
 ## Change log
 
@@ -589,3 +589,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T05:16:57Z: 0000162-right-drag-pan-and-aggregate set to shipped (PR 179 squashed into main).
 - 2026-12-27T05:28:06Z: eighteenth goal added rows 0000163 to 0000168 as planned at orders 159 to 164.
 - 2026-12-27T05:44:19Z: 0000163-design-tokens set to active (first planned row).
+- 2026-12-27T06:47:36Z: 0000163-design-tokens set to shipped (PR 182 squashed into main).
