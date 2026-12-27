@@ -2,7 +2,7 @@
 
 **Feature:** Owner email change
 **Version:** 0.28.0
-**PR:** pending
+**PR:** [#177](https://github.com/martinmayer-tech/event-storming/pull/177)
 
 ## What changed
 
