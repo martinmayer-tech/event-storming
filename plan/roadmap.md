@@ -177,6 +177,20 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 163 | 0000167-board-chrome | Board chrome | The board fills the window, with a floating top bar, tool rail, panel dock, zoom control, side panels, share dialog, and empty board. | shipped | [#190](https://github.com/martinmayer-tech/event-storming/pull/190) |
 | 164 | 0000168-edit-in-place | Edit stickies in place | People type on the sticky itself, use its edit menu, create the next sticky with Tab or Enter, and see sticky shadows. | shipped | [#192](https://github.com/martinmayer-tech/event-storming/pull/192) |
 | 165 | 0000169-icon-buttons | Icon buttons and click-to-edit titles | Routine actions show as icon buttons with tooltips, and people with edit rights click a title to rename it in place. | shipped | [#194](https://github.com/martinmayer-tech/event-storming/pull/194) |
+| 167 | 0000171-book-notation | Book notation | Hotspots turn purple. Opportunity and value stickies join Big Picture, and the pain points panel lists problems and opportunities together. | planned | - |
+| 168 | 0000172-multi-select | Select many stickies | A person selects many stickies with a box or Shift and moves, deletes, duplicates, or changes their kind as a group, with undo. | planned | - |
+| 169 | 0000173-pivotal-events | Pivotal events | A person marks a domain event as pivotal. It grows, a named line crosses the board, and a panel lists the pivotal events. | planned | - |
+| 170 | 0000174-lanes-labels-frames | Swimlanes, labels, and frames | Named swimlanes, free labels, and frames give the timeline structure. A frame moves its contents, and all three sync, export, and reach agents. | planned | - |
+| 171 | 0000175-arrow-voting | Arrow voting | A facilitator runs a vote on hotspots and opportunities. Votes stay hidden until the reveal, then the board ranks the results. | planned | - |
+| 172 | 0000176-book-tutorial | Tutorial follows the book | The tutorial starts from seeded milestones and runs through pivotal events, the walk-through, problems and opportunities, the vote, and the wrap-up checks. | planned | - |
+| 173 | 0000177-facilitator-controls | Facilitator controls | A facilitator runs a shared timer, a strip of the workshop steps, and a follow-me view, and can hold hotspots back until the problems step. | planned | - |
+| 174 | 0000178-board-templates | Board templates | A new board can start from a template with seeded milestones and frames, so a group doesn't start from a blank board. | planned | - |
+| 175 | 0000179-walkthrough-progress | Walk-through progress | The walk-through ticks off each event the group checks. Hotspots show as open or resolved, with a count of the open ones. | planned | - |
+| 176 | 0000180-authors-and-pins | Author colours and interest pins | Each person has a colour on the stickies they write, and people pin their avatar to the items they care about. | planned | - |
+| 177 | 0000181-glossary-and-wrap-up | Glossary, rephrase flag, and wrap-up | Glossary stickies hold definitions, a rephrase flag marks a sticky to reword, and a wrap-up checklist closes the workshop. | planned | - |
+| 178 | 0000182-connectors | Connectors | People draw arrows between stickies. The arrows follow the stickies, sync, export, and reach agents. | planned | - |
+| 179 | 0000183-mcp-board-building | MCP board-building tools | An LLM adds many stickies at once in timeline order and builds lanes, frames, pivotal events, and opportunities through the MCP server. | planned | - |
+| 180 | 0000184-mcp-facilitation-prompts | MCP facilitation prompts | The MCP server offers prompts and resources for each workshop step, so an LLM session helps fill a board and a person reviews what it adds. | planned | - |
 
 ## Change log
 
@@ -604,3 +618,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T15:16:54Z: the human asked for icon buttons and click-to-edit titles. Added row 0000169 as planned at order 165.
 - 2026-12-27T15:16:54Z: 0000169-icon-buttons set to active (first planned row).
 - 2026-12-27T16:11:35Z: 0000169-icon-buttons set to shipped (PR 194 squashed into main).
+- 2026-12-27T16:48:55Z: nineteenth goal added rows 0000171 to 0000176 as planned at orders 167 to 172. Order 166 stays free for the smooth board row, id 0000170.
+- 2026-12-27T16:54:39Z: the human widened the nineteenth goal. Added rows 0000177 to 0000184 as planned at orders 173 to 180.
