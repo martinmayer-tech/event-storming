@@ -12,6 +12,7 @@
 | PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites emails or sets roles (ADR-0084, ADR-0085, ADR-0099) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws invites | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes members (ADR-0124) | OIDC token, owner |
+| GET | `/api/v1/canvases` | `sync-server` | Lists the caller's canvases (ADR-0181) | OIDC token |
 | GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active agent tokens | OIDC token, owner |
 | POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues agent tokens (ADR-0086, ADR-0130) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `sync-server` | Revokes agent tokens | OIDC token, owner |
@@ -24,6 +25,8 @@
 | POST | `/api/v1/canvases/{canvasId}/import` | `sync-server` | Merges a canvas file | any token, editor |
 | GET | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Reads the phase (ADR-0024) | any token, any role |
 | PUT | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Sets phase | any token, editor |
+| GET | `/api/v1/canvases/{canvasId}/name` | `sync-server` | Reads the canvas name (ADR-0181) | any token, any role |
+| PUT | `/api/v1/canvases/{canvasId}/name` | `sync-server` | Renames the canvas (ADR-0181) | any token, editor |
 | WebSocket | `/api/v1/canvases/{canvasId}/events` | `sync-server` | Streams sticky changes (ADR-0102, ADR-0145, ADR-0157) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists presence (ADR-0114, ADR-0134) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads history pages (ADR-0028, ADR-0052, ADR-0081, ADR-0088, ADR-0105) | any token, any role |

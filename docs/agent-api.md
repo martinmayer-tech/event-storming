@@ -8,7 +8,7 @@ An agent talks to the sync server on one port. The local address is `http://loca
 
 | Way in | Address | Use it to |
 |--------|---------|-----------|
-| REST API | `/api/v1/canvases/{canvasId}/...` | List, read, add, edit, move, re-kind, and delete stickies. Read and set the phase. Export and import a canvas. See who is present and read the edit history. Send and read proximity chat. |
+| REST API | `/api/v1/canvases/{canvasId}/...` | List, read, add, edit, move, re-kind, and delete stickies. Read and set the phase and the name. Export and import a canvas. See who is present and read the edit history. Send and read proximity chat. |
 | Event stream | `ws://localhost:1234/api/v1/canvases/{canvasId}/events` | Receive each sticky change as JSON while people edit |
 | Yjs sync | `ws://localhost:1234/` | Join the canvas as a Yjs client, as the browser does. For JavaScript agents. |
 
@@ -175,7 +175,7 @@ curl -s -X DELETE http://localhost:1234/api/v1/canvases/team-board/stickies/STIC
 }
 ```
 
-Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds the canvas `phase` and each sticky's `note`. Import reads versions 1 and 2. An import body holds at most 5 MiB, with any number of stickies (ADR-0112). Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `phase`, import sets the canvas phase.
+Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds the canvas `phase` and each sticky's `note`. Import reads versions 1 and 2. An import body holds at most 5 MiB, with any number of stickies (ADR-0112). Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `phase`, import sets the canvas phase. Export writes the canvas `name` when the canvas holds one. Import sets that name only on a canvas that holds no name (ADR-0181).
 
 ```sh
 curl -s http://localhost:1234/api/v1/canvases/team-board/export \
@@ -215,6 +215,44 @@ curl -s -X PUT http://localhost:1234/api/v1/canvases/team-board/phase \
 ```json
 { "phase": "process-modelling" }
 ```
+
+## Name routes
+
+Each canvas has a name (ADR-0181). A canvas with no stored name reads `Untitled canvas`. The routes give the same 401, 403, and 404 answers as `GET /stickies`.
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/name` | none | 200, `{"name"}` | 400, 401, 403, 404, 500 |
+| `PUT /api/v1/canvases/{canvasId}/name` | `{"name"}` | 200, `{"name"}` as stored | 400, 401, 403, 404, 500 |
+
+- Any role reads the name.
+- An owner, an editor, or an editor token renames the canvas. A viewer gets 403 `read-only`.
+- The body holds `name` only, at most 4,096 bytes. A missing `name`, a name that is not a string, an extra field, or bad JSON gets 400 `invalid-body`.
+- The server trims the name. A name that is then empty or longer than 80 code points gets 400 `invalid-name`. So does a name with a control character, a line break, or a bidirectional override.
+- Every open browser sees the change through Yjs.
+
+```sh
+curl -s -X PUT http://localhost:1234/api/v1/canvases/team-board/name \
+  -H "Authorization: Bearer $AGENT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Checkout flow"}'
+```
+
+```json
+{ "name": "Checkout flow" }
+```
+
+## Canvas list
+
+The home page lists a person's canvases through one route (ADR-0181). It takes a person's access token only. An agent token belongs to one canvas, so the route answers 403 `human-only`.
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `GET /api/v1/canvases` | none | 200, `{"canvases": [...]}` | 401, 403, 429, 500 |
+
+- The list holds each canvas the person belongs to, then each pending invite to their verified email. It holds at most 1,000 entries, with the latest change first.
+- Each entry holds `canvasId`, `name`, `role`, `phase`, `changedAt`, `preview`, and `invited`. The preview lists up to six sticky kinds from left to right.
+- `changedAt` is the time of the last stored change. A read leaves it as it was.
 
 ## Presence and history routes
 

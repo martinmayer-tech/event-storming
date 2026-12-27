@@ -6,11 +6,15 @@ import {
   MAX_STICKY_TEXT_LENGTH,
   exceedsCanvasCap,
   hasLoneSurrogate,
+  hasCanvasName,
   isPhase,
   isStickyCoordinate,
   isStickyKind,
   listStickies,
+  nameOf,
+  normaliseCanvasName,
   phaseOf,
+  setCanvasName,
   setPhase,
   stickiesOf,
   type Phase,
@@ -34,6 +38,11 @@ export type CanvasJson = {
   version: 1 | 2;
   /** The canvas phase. Absent from version 1 files. Import sets it when present. */
   phase?: Phase;
+  /**
+   * The canvas name. Version 2 files from before ADR-0181, and canvases with no name of their own,
+   * hold none. Import sets it only on a canvas that holds no name.
+   */
+  name?: string;
   canvasId: string;
   exportedAt: string;
   stickies: Sticky[];
@@ -77,6 +86,7 @@ export function exportCanvas(
     format: CANVAS_FORMAT,
     version: CANVAS_FORMAT_VERSION,
     phase: phaseOf(doc),
+    ...(hasCanvasName(doc) ? { name: nameOf(doc) } : {}),
     canvasId,
     exportedAt: now.toISOString(),
     stickies: firstPerFoldedId(listStickies(doc)).map(
@@ -182,6 +192,14 @@ export function parseCanvasJson(text: string): CanvasJson {
   if (isVersion2 && "phase" in raw && !isPhase(raw.phase)) {
     throw new CanvasJsonError("phase is not one of PHASES");
   }
+  let name: string | null = null;
+  if (isVersion2 && "name" in raw) {
+    // A name that a person edited by hand may carry spaces at the ends, so the parser trims it.
+    name = normaliseCanvasName(raw.name);
+    if (name === null) {
+      throw new CanvasJsonError("name is not a valid canvas name");
+    }
+  }
   const { canvasId, exportedAt, stickies } = raw;
   if (typeof canvasId !== "string" || !CANVAS_ID_PATTERN.test(canvasId)) {
     throw new CanvasJsonError("canvasId is not a valid canvas identifier");
@@ -198,6 +216,7 @@ export function parseCanvasJson(text: string): CanvasJson {
     format: CANVAS_FORMAT,
     version,
     ...phase,
+    ...(name === null ? {} : { name }),
     canvasId,
     exportedAt,
     stickies: stickies.map((entry, index) =>
@@ -215,7 +234,8 @@ export const IMPORT_BATCH_SIZE = 250;
 
 /**
  * Adds each absent sticky in batches and leaves present ids untouched.
- * Sets the canvas phase in the first transaction when the file names one.
+ * Sets the canvas phase in the first transaction when the file names one. Sets the name there too,
+ * when the file names one and the canvas holds no name of its own (ADR-0181).
  * Throws a CanvasFullError, and writes nothing, when the result would pass the canvas cap.
  */
 export function importCanvas(
@@ -236,6 +256,9 @@ export function importCanvas(
     doc.transact(() => {
       if (index === 0 && data.phase !== undefined) {
         setPhase(doc, data.phase);
+      }
+      if (index === 0 && data.name !== undefined && !hasCanvasName(doc)) {
+        setCanvasName(doc, data.name);
       }
       for (const sticky of batch) {
         const key = sticky.id.toLowerCase();

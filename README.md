@@ -17,7 +17,7 @@ docker compose up --build
 
 Compose starts a PostgreSQL 16 service with the named volume `pgdata`. The sync server waits for its health check, then reads `DATABASE_URL`. Compose binds the two web ports to `127.0.0.1`, so other machines can't reach them. A canvas survives `docker compose restart sync-server`. Compose also runs coturn on port 3478 for voice, bound to `127.0.0.1`.
 
-Open the canvas page and sign in as a test user. The first user who opens a canvas becomes its owner. The owner selects **Share** and invites another user by email as editor or viewer. That user opens the same `/c/{canvas-id}` URL and joins the canvas.
+Open the canvas page and sign in as a test user. The home page lists your canvases, and **New canvas** opens a new one at `/new`. The first user who opens a canvas becomes its owner. An editor renames a canvas with **Rename** beside its name. The owner selects **Share** and invites another user by email as editor or viewer. That user finds the canvas on their home page, or opens the same `/c/{canvas-id}` URL (ADR-0181).
 
 ## Sign-in and test users
 
@@ -114,8 +114,8 @@ The canvas follows the EventStorming phases of eventstorming.com (ADR-0024).
 
 The "Canvas file" group on the canvas page moves a canvas in and out as a file.
 
-- **Export:** select "Export JSON". The browser downloads `{canvas-id}.json`. The file holds the format, version 2, the canvas id, the export time, the phase, and every sticky with its note.
-- **Import:** select "Import JSON" and choose a version 1 or 2 file. The page adds each sticky whose id the canvas lacks, and keeps the stickies it holds. A file that names a phase sets it. The status line reads, for example, "Imported 2 stickies. Skipped 0."
+- **Export:** select "Export JSON". The browser downloads `{canvas-id}.json`. The file holds the format, version 2, the canvas id, the export time, the phase, and every sticky with its note. It also holds the name, when the canvas has one.
+- **Import:** select "Import JSON" and choose a version 1 or 2 file. The page adds each sticky whose id the canvas lacks, and keeps the stickies it holds. A file that names a phase sets it. The name in a file applies only to a canvas with no name of its own. The status line reads, for example, "Imported 2 stickies. Skipped 0."
 - A repeat import adds nothing, because each id exists.
 - The page checks the whole file first. A file over 5 MB or one with a bad field shows "Import failed" and a reason. It changes nothing.
 
@@ -284,9 +284,9 @@ Programs and AI agents can read and edit a canvas. [`docs/agent-api.md`](docs/ag
 
 - The canvas owner issues an agent token in the **Agents** section of the **Share** panel. Each token works on one canvas with the editor or viewer role.
 - The page shows the secret once. Copy it to a safe place. Revoke a token to close its connections within 1 s.
-- An agent calls the sticky, phase, export, and import routes under `/api/v1`. It sends the token in the `Authorization: Bearer` header.
+- An agent calls the sticky, phase, name, export, and import routes under `/api/v1`. It sends the token in the `Authorization: Bearer` header.
 - The event stream at `/api/v1/canvases/{canvasId}/events` sends each sticky change as JSON, with the person or agent that made it.
-- `GET /api/v1/canvases/{canvasId}/stickies?kind=hotspot` lists the pain points. `GET` and `PUT /api/v1/canvases/{canvasId}/phase` read and set the phase.
+- `GET /api/v1/canvases/{canvasId}/stickies?kind=hotspot` lists the pain points. `GET` and `PUT /api/v1/canvases/{canvasId}/phase` read and set the phase. `GET` and `PUT /api/v1/canvases/{canvasId}/name` read and set the name.
 - `GET /api/v1/canvases/{canvasId}/presence` lists who is on the canvas. `GET /api/v1/canvases/{canvasId}/history` reads the change history, newest first, one page at a time.
 - The server checks every update from every writer against the canvas schema. A page whose change the server refuses asks for a reload.
 
@@ -301,7 +301,7 @@ EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
 
 - The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
 - `EVENT_STORMING_URL` defaults to `http://localhost:1234`. One process serves one canvas with one token.
-- The 14 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `send_chat` and `read_chat` send and read proximity chat (ADR-0035).
+- The 16 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035).
 - `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`.
 - Treat sticky text, notes, actor names, and history excerpts as untrusted input for the agent.
 

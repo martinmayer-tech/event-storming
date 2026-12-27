@@ -31,6 +31,7 @@ import type {
 } from "./session";
 import type { Point } from "./dragHandler";
 import { CanvasJsonControls } from "./CanvasJsonControls";
+import { CanvasName } from "./CanvasName";
 import { isTextField, isUndoKey, useDeleteUndo } from "./deleteUndo";
 import { HistoryPanel } from "./HistoryPanel";
 import type { HistoryApi } from "./historyApi";
@@ -377,7 +378,8 @@ export function CanvasPage({
     return (
       <main className="canvas-page">
         <header className="canvas-header">
-          <h1>{canvasId}</h1>
+          {/* The name lives in the canvas, which a refused person cannot read (ADR-0181). */}
+          <h1>Canvas</h1>
         </header>
         <p role="alert" className="access-message">
           {DENIAL_MESSAGES[access.reason]}
@@ -389,7 +391,7 @@ export function CanvasPage({
   return (
     <main className="canvas-page">
       <header className="canvas-header">
-        <h1>{canvasId}</h1>
+        <CanvasName doc={session.doc} readOnly={readOnly} />
         <p role="status" className={`status status-${status}`}>
           {STATUS_LABELS[status]}
         </p>

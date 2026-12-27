@@ -1,7 +1,7 @@
 id: "board-model"
 name: "Board Model"
-feature: "0000143-database-test-stability"
-version: "0.16.11"
+feature: "0000165-canvas-home"
+version: "0.17.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -18,6 +18,7 @@ responsibilities:
   - "Cap a canvas at 20,000 stickies (ADR-0151)"
   - "Define the chat text rules, the chat point, and the near radius (ADR-0035)"
   - "Define the voice link rules: link within 1,000 units, drop past 1,200, at most 6 links, and the offerer (ADR-0036)"
+  - "Define the canvas name in the canvas root, its checks, and its place in the canvas file (ADR-0181)"
 
 exceptions:
   - "Network transport"

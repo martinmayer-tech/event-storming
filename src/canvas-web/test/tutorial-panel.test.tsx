@@ -188,7 +188,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     openTutorial();
 
     expect(panelText()).toContain("You can only view this canvas.");
-    expect(screen.getByRole("link", { name: "Open a new canvas" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: "Open a new canvas" }).getAttribute("href")).toBe("/new");
   });
 });
 

@@ -4,6 +4,7 @@ import {
   MAX_COORDINATE,
   MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
+  isCanvasName,
   isPhase,
   isStickyCoordinate,
   isStickyKind,
@@ -180,7 +181,8 @@ export function checkRoots(
 }
 
 /**
- * Checks the canvas root: it may hold only a phase from PHASES (ADR-0024).
+ * Checks the canvas root: it may hold only a phase from PHASES (ADR-0024) and a name that
+ * passes isCanvasName (ADR-0181).
  * A document with no canvas root passes. The check never creates the root.
  */
 export function checkCanvasRoot(doc: Y.Doc): string | null {
@@ -194,7 +196,7 @@ export function checkCanvasRoot(doc: Y.Doc): string | null {
     return "canvas root is not a map";
   }
   for (const key of canvas.keys()) {
-    if (key !== "phase") {
+    if (key !== "phase" && key !== "name") {
       return `canvas key ${key.slice(0, 64)} is not allowed`;
     }
   }
@@ -204,6 +206,9 @@ export function checkCanvasRoot(doc: Y.Doc): string | null {
   }
   if (canvas.has("phase") && !isPhase(canvas.get("phase"))) {
     return "phase is not one of PHASES";
+  }
+  if (canvas.has("name") && !isCanvasName(canvas.get("name"))) {
+    return "name is not a valid canvas name";
   }
   return null;
 }

@@ -1,0 +1,200 @@
+import { PHASE_LABELS } from "@event-storming/board-model";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppHeader } from "./AppHeader";
+import type { CanvasEntry, CanvasListApi } from "./canvasListApi";
+import { KindSwatch } from "./KindSwatch";
+
+/** The preview draws each kind at a fifth of its size on the board. */
+const PREVIEW_SCALE = 0.2;
+
+type Filter = "all" | "mine" | "shared";
+
+const FILTERS: readonly { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "mine", label: "Owned by you" },
+  { id: "shared", label: "Shared with you" },
+];
+
+const ROLE_LABELS: Record<CanvasEntry["role"], string> = {
+  owner: "Owner",
+  editor: "Editor",
+  viewer: "Viewer",
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The path that makes a new canvas and opens it. */
+export const NEW_CANVAS_PATH = "/new";
+
+/**
+ * Says when a canvas last changed, as the Canvases artboard does: "Edited 2 minutes ago",
+ * "Edited yesterday", "Edited last week", and a date after two weeks.
+ */
+export function editedLabel(changedAt: string, now: Date): string {
+  const then = new Date(changedAt);
+  const elapsed = Math.max(0, now.getTime() - then.getTime());
+  const minutes = Math.floor(elapsed / 60_000);
+  if (minutes < 1) return "Edited just now";
+  if (minutes < 60) return `Edited ${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Edited ${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  const days = Math.floor(elapsed / DAY_MS);
+  if (days < 2) return "Edited yesterday";
+  if (days < 7) return `Edited ${days} days ago`;
+  if (days < 14) return "Edited last week";
+  return `Edited ${then.toISOString().slice(0, 10)}`;
+}
+
+function emptyMessage(filter: Filter, query: string, total: number): ReactNode {
+  if (query !== "" && total > 0) return `No canvas matches “${query}”.`;
+  if (filter === "shared") return "Nobody has shared a canvas with you yet. When someone does, it shows here.";
+  if (filter === "mine") {
+    return (
+      <>
+        You own no canvases yet. Select <strong>New canvas</strong> to start one.
+      </>
+    );
+  }
+  return (
+    <>
+      You have no canvases yet. Select <strong>New canvas</strong> to start one, or ask someone to share theirs.
+    </>
+  );
+}
+
+export interface HomePageProps {
+  api: CanvasListApi;
+  /** The account controls in the header, such as the user menu. */
+  account?: ReactNode;
+  /** The clock for the change times. Defaults to the browser clock. */
+  now?: () => Date;
+}
+
+/** The home page: the canvases the person can open, and a button for a new one (ADR-0181). */
+export function HomePage({ api, account, now = () => new Date() }: HomePageProps) {
+  const [entries, setEntries] = useState<CanvasEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    api.list().then(
+      (listed) => {
+        if (live) setEntries(listed);
+      },
+      () => {
+        if (live) setFailed(true);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api]);
+
+  useEffect(() => {
+    document.title = "Your canvases · Event Storming";
+  }, []);
+
+  const shown = useMemo(() => {
+    const wanted = query.trim().toLocaleLowerCase();
+    return (entries ?? []).filter(
+      (entry) =>
+        (filter === "all" || (filter === "mine") === (entry.role === "owner")) &&
+        (wanted === "" || entry.name.toLocaleLowerCase().includes(wanted)),
+    );
+  }, [entries, filter, query]);
+
+  const clock = now();
+  const count = `${shown.length} ${shown.length === 1 ? "canvas" : "canvases"}`;
+
+  return (
+    <div className="app-shell">
+      <AppHeader>{account}</AppHeader>
+      <main className="app-main home-page">
+        <div className="home-top">
+          <h1>Your canvases</h1>
+          <a className="es-button es-button-primary" href={NEW_CANVAS_PATH}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" focusable="false">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            New canvas
+          </a>
+        </div>
+
+        <div className="home-tools">
+          <div role="group" aria-label="Show" className="es-segmented">
+            {FILTERS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={filter === option.id}
+                onClick={() => setFilter(option.id)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <label htmlFor="home-search" className="visually-hidden">
+            Search canvases
+          </label>
+          <input
+            id="home-search"
+            className="es-input home-search"
+            type="search"
+            placeholder="Search canvases"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+
+        {failed && (
+          <p role="alert" className="home-message">
+            Your canvases could not load. Reload the page to try again.
+          </p>
+        )}
+        {!failed && entries === null && (
+          <p role="status" className="home-message">
+            Loading your canvases
+          </p>
+        )}
+        {entries !== null && (
+          <>
+            <p role="status" className="visually-hidden">
+              {count}
+            </p>
+            {shown.length === 0 ? (
+              <p className="home-message">{emptyMessage(filter, query.trim(), entries.length)}</p>
+            ) : (
+              <ul className="home-grid" aria-label="Canvases">
+                {shown.map((entry) => (
+                  <li key={entry.canvasId}>
+                    <a className="home-card" href={`/c/${encodeURIComponent(entry.canvasId)}`}>
+                      <span className="home-preview" aria-hidden="true">
+                        {entry.preview.map((kind, index) => (
+                          <KindSwatch key={index} kind={kind} scale={PREVIEW_SCALE} outlineOpacity={0.35} />
+                        ))}
+                      </span>
+                      <span className="home-card-body">
+                        <span className="home-card-name">{entry.name}</span>
+                        <span className="home-card-meta">
+                          <span className="es-badge es-badge-outline">{ROLE_LABELS[entry.role]}</span>
+                          {entry.invited && <span className="es-badge es-badge-accent">Invited</span>}
+                          <span className="home-card-when">
+                            {PHASE_LABELS[entry.phase]}
+                            <span aria-hidden="true">·</span>
+                            <time dateTime={entry.changedAt}>{editedLabel(entry.changedAt, clock)}</time>
+                          </span>
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

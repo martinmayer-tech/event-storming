@@ -671,7 +671,7 @@ export function TeamPage({ api, account }: TeamPageProps) {
               {me && <p className="app-intro">{INTRO[me.role]}</p>}
               {manager && (
                 <p className="app-intro">
-                  <a href="/">Open a new canvas</a>
+                  <a href="/new">Open a new canvas</a>
                 </p>
               )}
             </div>

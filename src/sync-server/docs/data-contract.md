@@ -2,14 +2,14 @@
 title: "Data Contract: Sync Server"
 summary: "Defines the PostgreSQL tables the sync server owns, among them the access, agent token, history, and tutorial progress tables. Also covers the in-memory chat store, the voice roster, and the canvas document schema with its phase and notes."
 status: "active"
-version: "0.8.1"
+version: "0.9.0"
 ---
 # Data Contract - Sync Server
 
 **Component:** sync-server
 **Feature:** 0000007-agent-api
 **Owner:** sync-server
-**Schema Version:** 0.8.0
+**Schema Version:** 0.9.0
 
 ## Tables
 
@@ -21,10 +21,17 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 |--------|------|----------|---------|------------|
 | canvas_id | `text` | no | none | Primary key. Check `canvas_id ~ '^[a-z0-9-]{1,64}$'` |
 | state | `bytea` | no | none | The full Yjs state of the canvas |
-| updated_at | `timestamptz` | no | `now()` | Set again on each store |
+| updated_at | `timestamptz` | no | `now()` | Set again on a store that changes `state`. A store of the same bytes keeps it (ADR-0181). |
+| name | `text` | yes | none | Check `char_length(name) between 1 and 80`. The canvas name, or `Untitled canvas` for a canvas with none. |
+| phase | `text` | yes | none | The phase of the canvas root, or `big-picture` |
+| preview | `text[]` | yes | none | Check `cardinality(preview) <= 6`. Up to six sticky kinds, picked evenly from left to right. |
+
+The three summary columns copy the Yjs state at each store, so the canvas list reads no document. A row from before them holds nulls. The first list read that meets one fills it in from `state` (ADR-0181).
 
 **Indexes:**
 - The primary key on `canvas_id`.
+- `canvas_members_subject_idx` on `canvas_members (subject)`. The canvas list finds a person's canvases with it.
+- `canvas_invites_email_idx` on `canvas_invites (email)`. The canvas list finds the invites to a verified email with it.
 
 **Relationships:**
 - One row per canvas. No foreign keys.
@@ -190,13 +197,14 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | stickies | `Y.Map<Y.Map>` | no | empty map | Key is the sticky UUID |
-| canvas | `Y.Map` | yes, absent until a writer first sets the phase | none | Holds the one key `phase` (ADR-0024) |
+| canvas | `Y.Map` | yes, absent until a writer first sets the phase or the name | none | Holds the keys `phase` (ADR-0024) and `name` (ADR-0181) |
 
 ### Canvas root
 
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
-| phase | string | yes | `big-picture` on read | One of `big-picture`, `process-modelling`, and `software-design` in `PHASES`. The map holds no other key. |
+| phase | string | yes | `big-picture` on read | One of `big-picture`, `process-modelling`, and `software-design` in `PHASES` |
+| name | string | yes | `Untitled canvas` on read | 1 to 80 code points with no space at either end. No control, line separator, bidi control, or lone surrogate character (ADR-0181). The map holds no other key. |
 
 ### Sticky
 
@@ -251,6 +259,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | M-006 | 0.9.0 | Create `canvas_history` | applied | no |
 | M-007 | 0.10.0 | Add canvas phase and sticky note | applied | no |
 | M-008 | 0.11.0 | Create `tutorial_progress` | applied | no |
+| M-009 | 0.12.0 | Add the canvas summary columns and the list indexes | proposed | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -265,5 +274,7 @@ M-006 is additive (ADR-0023). The file `src/sync-server/migrations/004_canvas_hi
 M-007 is additive (ADR-0024). It changes no table. The `board-model` code adds the optional sticky `note` and the `canvas` root with its `phase`. It reads a missing phase as `big-picture` and a missing note as no note. No step rewrites stored data. The proposal is `migrations/proposed-phase-and-notes.md`.
 
 M-008 is additive (ADR-0045). The file `src/sync-server/migrations/005_tutorial_progress.sql` creates `tutorial_progress` and changes no existing table. The proposal is `migrations/proposed-tutorial-progress.md`.
+
+M-009 is additive (ADR-0181). The file `src/sync-server/migrations/008_canvas_summaries.sql` adds three nullable columns to `canvas_documents` and two indexes. It rewrites no stored data. The proposal is `migrations/proposed-canvas-summaries.md`.
 
 With `SYNC_STORAGE=memory`, `createMemoryAccessStore`, `createMemoryAgentTokenStore`, `createMemoryHistoryStore`, and `createMemoryTutorialProgressStore` keep the same data in memory under the same rules. A restart loses it.

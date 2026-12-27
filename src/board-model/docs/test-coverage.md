@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 276 |
+| Unit | 286 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -29,7 +29,8 @@ version: "0.16.11"
 | `src/board-model/test/chat.test.ts` | 6 |
 | `src/board-model/test/voice.test.ts` | 4 |
 | `src/board-model/test/canvas-cap.test.ts` | 4 |
-| Total | 276 |
+| `src/board-model/test/canvas-name.test.ts` | 10 |
+| Total | 286 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -127,6 +128,10 @@ version: "0.16.11"
 | AC-3 | The seed list is fixed, so CI runs the same cases each time. The test title and each failure message name the seed. |
 
 The seeded generator lives in the test file, so the test adds no dependency. To replay a seed, run `pnpm --filter @event-storming/board-model exec vitest run test/convergence.test.ts -t "seed {n} "`.
+
+## Cases: canvas-name.test.ts (0000165 REQ-001)
+
+A canvas with no name reads `Untitled canvas` and writes no root. A name holds 1 to 80 code points with no space at either end, and no control, separator, bidi, or lone surrogate character. The document check refuses a bad name. Export writes the name only when the canvas holds one, the parser trims it, and import names only a canvas with no name (ADR-0181).
 
 ## Gaps
 

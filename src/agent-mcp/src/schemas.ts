@@ -1,9 +1,11 @@
 import {
+  MAX_CANVAS_NAME_LENGTH,
   MAX_COORDINATE,
   MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
   PHASES,
   STICKY_KINDS,
+  normaliseCanvasName,
 } from "@event-storming/board-model";
 import { z } from "zod";
 
@@ -40,3 +42,12 @@ export const stickyNoteSchema = utf16Limited(MAX_STICKY_NOTE_LENGTH).describe(
   `The technology note, 0 to ${MAX_STICKY_NOTE_LENGTH} UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2. An empty note clears it.`,
 );
 export const phaseSchema = z.enum(PHASES).describe("The EventStorming phase of the canvas");
+/** The sync server trims the name and checks it again, so the tool sends what the person gave (ADR-0181). */
+export const canvasNameSchema = z
+  .string()
+  .refine((value) => normaliseCanvasName(value) !== null, {
+    message: `1 to ${MAX_CANVAS_NAME_LENGTH} code points after trimming, with no control character, line break, or bidirectional override`,
+  })
+  .describe(
+    `The canvas name, 1 to ${MAX_CANVAS_NAME_LENGTH} code points after trimming. It holds no control character, line break, or bidirectional override.`,
+  );

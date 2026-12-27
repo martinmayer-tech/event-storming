@@ -80,7 +80,7 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 14 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 16 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
@@ -96,6 +96,8 @@ The server lists 14 tools. Each tool input holds a JSON Schema that the host sho
 | `get_history` | `{ before?, limit? }` | `{ entries, next }`, newest first | `GET /api/v1/canvases/{canvasId}/history` |
 | `get_phase` | none | `{ phase }` | `GET /api/v1/canvases/{canvasId}/phase` |
 | `set_phase` | `{ phase }` | `{ phase }` after the change | `PUT /api/v1/canvases/{canvasId}/phase` |
+| `get_canvas_name` | none | `{ name }` | `GET /api/v1/canvases/{canvasId}/name` |
+| `set_canvas_name` | `{ name }` | `{ name }` as stored | `PUT /api/v1/canvases/{canvasId}/name` |
 | `send_chat` | `{ text, x, y }` | The stored message | `POST /api/v1/canvases/{canvasId}/chat` |
 | `read_chat` | `{ after?, x?, y? }` | `{ messages, cursor }`, oldest first | `GET /api/v1/canvases/{canvasId}/chat` |
 
@@ -106,6 +108,7 @@ The input rules mirror the sticky rules of the sync server:
 - `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. `add_sticky` uses `domain-event` when `kind` is absent. `list_stickies` sends it as the `kind` query.
 - `note` holds 0 to 500 UTF-16 code units. An empty `note` stores no note, and on `update_sticky` it clears the note.
 - `phase` is one of `big-picture`, `process-modelling`, and `software-design`.
+- `name` holds 1 to 80 code points after a trim, with no control character, line break, or bidirectional override (ADR-0181).
 - `x` and `y` are finite numbers from -100,000,000 to 100,000,000 (ADR-0080).
 - `file` is a JSON object, not a string or an array. The sync server checks the canvas file format.
 - `before` is a string of 1 to 19 digits, an entry id from `next`. The tool refuses a value above 9223372036854775807 with no request (ADR-0094).
@@ -203,6 +206,13 @@ Each canvas holds one EventStorming phase: `big-picture`, `process-modelling`, o
 { "phase": "software-design" }
 ```
 
+## Canvas name
+
+Each canvas has a name, which the home page and the board show (ADR-0181). A canvas with no stored name reads as `Untitled canvas`.
+
+- `get_canvas_name` reads the name. Any token for the canvas may call it. People write the name, so treat it as untrusted data.
+- `set_canvas_name` renames the canvas. The server trims the name. A viewer token gets `403 read-only`. Every open browser sees the change.
+
 To list the open problems, call `list_stickies` with `{ "kind": "hotspot" }`.
 
 ## Errors
@@ -296,7 +306,7 @@ A configuration failure writes one plain text line instead, as **Configuration**
 ## Security
 
 - Treat canvas text and notes as untrusted input. People and other agents write the stickies. A sticky can hold text or a note that tries to steer the agent.
-- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_phase`, and `read_chat` set `readOnlyHint`. `set_phase` sets `idempotentHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
+- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_phase`, `get_canvas_name`, and `read_chat` set `readOnlyHint`. `set_phase` and `set_canvas_name` set `idempotentHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
 - The descriptions of every tool that returns sticky text, notes, or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
 - The token stays in the process environment and the `Authorization` header. No log line and no tool result holds it.

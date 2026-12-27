@@ -183,7 +183,7 @@ export function TutorialPanel({
           {readOnly && (
             <p className="tutorial-note">
               You can only view this canvas. Open a new canvas to do the steps.{" "}
-              <a href="/">Open a new canvas</a>
+              <a href="/new">Open a new canvas</a>
             </p>
           )}
           {checked && (

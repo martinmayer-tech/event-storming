@@ -54,7 +54,7 @@ export const PHASE_LABELS: Readonly<Record<Phase, string>> = {
 /** The phase a canvas reads as when it holds no phase. */
 export const DEFAULT_PHASE: Phase = "big-picture";
 
-/** The Yjs root that holds the canvas settings. Its only key is phase. */
+/** The Yjs root that holds the canvas settings: the phase and the name. */
 export const CANVAS_ROOT = "canvas";
 
 /** The key of the canvas root that holds the phase. */
@@ -109,6 +109,74 @@ export function setPhase(doc: Y.Doc, phase: Phase): void {
   }
   doc.transact(() => {
     canvas.set(PHASE_KEY, phase);
+  });
+}
+
+/** The longest canvas name, in code points (ADR-0181). */
+export const MAX_CANVAS_NAME_LENGTH = 80;
+
+/** The name a canvas reads as when it holds no name (ADR-0181). */
+export const DEFAULT_CANVAS_NAME = "Untitled canvas";
+
+/** The key of the canvas root that holds the name. */
+const NAME_KEY = "name";
+
+/**
+ * Characters a name may not hold: control characters, line and paragraph separators, bidi
+ * overrides and isolates, and lone surrogates. Each can hide or reorder text (ADR-0181).
+ */
+const NAME_FORBIDDEN =
+  /[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/u;
+
+/**
+ * Holds for a stored canvas name: a string of 1 to MAX_CANVAS_NAME_LENGTH code points, with no
+ * space at either end and no forbidden character.
+ */
+export function isCanvasName(value: unknown): value is string {
+  if (typeof value !== "string" || value !== value.trim()) {
+    return false;
+  }
+  const length = Array.from(value).length;
+  return length >= 1 && length <= MAX_CANVAS_NAME_LENGTH && !NAME_FORBIDDEN.test(value);
+}
+
+/** Trims a name that a person typed. Returns null when the result is not a valid name. */
+export function normaliseCanvasName(raw: unknown): string | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const name = raw.trim();
+  return isCanvasName(name) ? name : null;
+}
+
+/** True when the canvas holds a name of its own. Never creates the canvas root. */
+export function hasCanvasName(doc: Y.Doc): boolean {
+  return doc.share.has(CANVAS_ROOT) && isCanvasName(doc.getMap(CANVAS_ROOT).get(NAME_KEY));
+}
+
+/** Reads the canvas name. A missing root or key reads as DEFAULT_CANVAS_NAME. Never creates the root. */
+export function nameOf(doc: Y.Doc): string {
+  if (!doc.share.has(CANVAS_ROOT)) {
+    return DEFAULT_CANVAS_NAME;
+  }
+  const name: unknown = doc.getMap(CANVAS_ROOT).get(NAME_KEY);
+  return isCanvasName(name) ? name : DEFAULT_CANVAS_NAME;
+}
+
+/**
+ * Writes the name in one transaction. Writes nothing when the stored name matches.
+ * Throws a RangeError for a name that fails isCanvasName and changes nothing.
+ */
+export function setCanvasName(doc: Y.Doc, name: string): void {
+  if (!isCanvasName(name)) {
+    throw new RangeError("Name is not a valid canvas name");
+  }
+  const canvas = doc.getMap<unknown>(CANVAS_ROOT);
+  if (canvas.get(NAME_KEY) === name) {
+    return;
+  }
+  doc.transact(() => {
+    canvas.set(NAME_KEY, name);
   });
 }
 
