@@ -35,6 +35,7 @@ import { BoardMenu } from "./BoardMenu";
 import { CanvasName, useCanvasName } from "./CanvasName";
 import { isTextField, isUndoKey, useDeleteUndo } from "./deleteUndo";
 import { HistoryPanel } from "./HistoryPanel";
+import { IconButton } from "./IconButton";
 import type { HistoryApi } from "./historyApi";
 import type { ChatApi } from "./chatApi";
 import { ChatPanel } from "./ChatPanel";
@@ -776,9 +777,9 @@ export function CanvasPage({
               )}
               {!readOnly && (
                 <>
-                  <button
-                    type="button"
-                    aria-label={`Move ${label}`}
+                  <IconButton
+                    icon="move"
+                    label={`Move ${label}`}
                     aria-pressed={movingId === sticky.id}
                     onClick={() =>
                       setMovingId((current) => (current === sticky.id ? null : sticky.id))
@@ -787,12 +788,10 @@ export function CanvasPage({
                     onBlur={() =>
                       setMovingId((current) => (current === sticky.id ? null : current))
                     }
-                  >
-                    Move
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Edit ${label}`}
+                  />
+                  <IconButton
+                    icon="pencil"
+                    label={`Edit ${label}`}
                     aria-expanded={isEditing}
                     ref={(button) => {
                       if (button) {
@@ -802,16 +801,13 @@ export function CanvasPage({
                       }
                     }}
                     onClick={() => setEditingId(sticky.id)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Delete ${label}`}
+                  />
+                  <IconButton
+                    icon="bin"
+                    tone="danger"
+                    label={`Delete ${label}`}
                     onClick={() => handleDelete(sticky.id)}
-                  >
-                    Delete
-                  </button>
+                  />
                 </>
               )}
               {isEditing && !readOnly && (

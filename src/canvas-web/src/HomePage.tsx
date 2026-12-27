@@ -1,8 +1,10 @@
-import { PHASE_LABELS } from "@event-storming/board-model";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { MAX_CANVAS_NAME_LENGTH, normaliseCanvasName, PHASE_LABELS } from "@event-storming/board-model";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppHeader } from "./AppHeader";
 import type { CanvasEntry, CanvasListApi } from "./canvasListApi";
+import { IconButton } from "./IconButton";
 import { KindSwatch } from "./KindSwatch";
+import { editableTitleProps, TitleEditor } from "./TitleEditor";
 
 /** The preview draws each kind at a fifth of its size on the board. */
 const PREVIEW_SCALE = 0.2;
@@ -76,6 +78,7 @@ export function HomePage({ api, account, now = () => new Date() }: HomePageProps
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const [renameFailed, setRenameFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -104,6 +107,18 @@ export function HomePage({ api, account, now = () => new Date() }: HomePageProps
         (wanted === "" || entry.name.toLocaleLowerCase().includes(wanted)),
     );
   }, [entries, filter, query]);
+
+  /** Shows the new name at once, and puts the old one back if the server refuses it. */
+  function rename(canvasId: string, previous: string, next: string): void {
+    const put = (name: string) =>
+      setEntries((current) => current?.map((item) => (item.canvasId === canvasId ? { ...item, name } : item)) ?? null);
+    put(next);
+    setRenameFailed(false);
+    api.rename(canvasId, next).then(put, () => {
+      put(previous);
+      setRenameFailed(true);
+    });
+  }
 
   const clock = now();
   const count = `${shown.length} ${shown.length === 1 ? "canvas" : "canvases"}`;
@@ -153,6 +168,11 @@ export function HomePage({ api, account, now = () => new Date() }: HomePageProps
             Your canvases could not load. Reload the page to try again.
           </p>
         )}
+        {renameFailed && (
+          <p role="alert" className="home-message">
+            The canvas name did not change. Try again.
+          </p>
+        )}
         {!failed && entries === null && (
           <p role="status" className="home-message">
             Loading your canvases
@@ -168,27 +188,7 @@ export function HomePage({ api, account, now = () => new Date() }: HomePageProps
             ) : (
               <ul className="home-grid" aria-label="Canvases">
                 {shown.map((entry) => (
-                  <li key={entry.canvasId}>
-                    <a className="home-card" href={`/c/${encodeURIComponent(entry.canvasId)}`}>
-                      <span className="home-preview" aria-hidden="true">
-                        {entry.preview.map((kind, index) => (
-                          <KindSwatch key={index} kind={kind} scale={PREVIEW_SCALE} outlineOpacity={0.35} />
-                        ))}
-                      </span>
-                      <span className="home-card-body">
-                        <span className="home-card-name">{entry.name}</span>
-                        <span className="home-card-meta">
-                          <span className="es-badge es-badge-outline">{ROLE_LABELS[entry.role]}</span>
-                          {entry.invited && <span className="es-badge es-badge-accent">Invited</span>}
-                          <span className="home-card-when">
-                            {PHASE_LABELS[entry.phase]}
-                            <span aria-hidden="true">·</span>
-                            <time dateTime={entry.changedAt}>{editedLabel(entry.changedAt, clock)}</time>
-                          </span>
-                        </span>
-                      </span>
-                    </a>
-                  </li>
+                  <HomeCard key={entry.canvasId} entry={entry} clock={clock} onRename={rename} />
                 ))}
               </ul>
             )}
@@ -196,5 +196,90 @@ export function HomePage({ api, account, now = () => new Date() }: HomePageProps
         )}
       </main>
     </div>
+  );
+}
+
+const NAME_HELP = `Use 1 to ${MAX_CANVAS_NAME_LENGTH} characters, with no line breaks or control characters.`;
+
+type HomeCardProps = {
+  entry: CanvasEntry;
+  clock: Date;
+  onRename(canvasId: string, previous: string, next: string): void;
+};
+
+/**
+ * One canvas card (ADR-0181). A press anywhere on the card opens the canvas, except on the name of
+ * a canvas the person may rename, which turns into a field in place (ADR-0185). The link covers the
+ * card, and the name and the pencil sit above it. A viewer, or a pending invite, gets no rename.
+ */
+function HomeCard({ entry, clock, onRename }: HomeCardProps) {
+  const [editing, setEditing] = useState(false);
+  const renameButton = useRef<HTMLButtonElement>(null);
+  const focusRename = useRef(false);
+  const nameId = useId();
+  const metaId = useId();
+  const editable = entry.role !== "viewer" && !entry.invited;
+
+  useEffect(() => {
+    if (!editing && focusRename.current) {
+      focusRename.current = false;
+      renameButton.current?.focus();
+    }
+  }, [editing]);
+
+  return (
+    <li className="home-card">
+      <a className="home-card-link" href={`/c/${encodeURIComponent(entry.canvasId)}`} aria-labelledby={`${nameId} ${metaId}`}>
+        <span className="home-preview" aria-hidden="true">
+          {entry.preview.map((kind, index) => (
+            <KindSwatch key={index} kind={kind} scale={PREVIEW_SCALE} outlineOpacity={0.35} />
+          ))}
+        </span>
+      </a>
+      {/* The link reads the name from here, so it keeps it while the field is open. */}
+      <span id={nameId} hidden>
+        {entry.name}
+      </span>
+      <span className="home-card-body">
+        <span className="home-card-title">
+          {editing ? (
+            <TitleEditor
+              initial={entry.name}
+              formLabel={`Rename ${entry.name}`}
+              fieldLabel="Canvas name"
+              help={NAME_HELP}
+              maxLength={MAX_CANVAS_NAME_LENGTH * 2}
+              normalise={normaliseCanvasName}
+              onSave={(next) => onRename(entry.canvasId, entry.name, next)}
+              onClose={(returnFocus) => {
+                focusRename.current = returnFocus;
+                setEditing(false);
+              }}
+              className="home-card-form"
+            />
+          ) : (
+            <span
+              {...editableTitleProps({ editable, onEdit: () => setEditing(true) })}
+              aria-hidden="true"
+            >
+              <span className="home-card-name">{entry.name}</span>
+            </span>
+          )}
+          {editable && !editing && (
+            <IconButton ref={renameButton} icon="pencil" label={`Rename ${entry.name}`} onClick={() => setEditing(true)} />
+          )}
+        </span>
+        <span className="home-card-meta" id={metaId} aria-hidden="true">
+          {/* The spaces keep the words apart in the link's name. The flex layout drops them. */}
+          <span className="es-badge es-badge-outline">{ROLE_LABELS[entry.role]}</span>{" "}
+          {entry.invited && <span className="es-badge es-badge-accent">Invited</span>}{" "}
+          <span className="home-card-when">
+            {PHASE_LABELS[entry.phase]}{" "}
+            <span aria-hidden="true">·</span>{" "}
+            <time dateTime={entry.changedAt}>{editedLabel(entry.changedAt, clock)}</time>
+          </span>
+        </span>
+      </span>
+    </li>
   );
 }

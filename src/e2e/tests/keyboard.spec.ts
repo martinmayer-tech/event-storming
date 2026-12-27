@@ -100,7 +100,10 @@ async function canvasPixels(page: Page): Promise<string> {
   await page.evaluate(() => window.scrollTo(0, 0));
   // The board chrome floats over the canvas (ADR-0183), so the shot takes only the open board between it.
   // The page policy blocks the style tag that the screenshot style option would add.
+  // A focused icon button shows its tooltip (ADR-0185). The shot compares the board, so it hides the tooltip.
   const clip = await page.evaluate(() => {
+    const tip = document.querySelector<HTMLElement>(".es-tooltip");
+    if (tip) tip.hidden = true;
     const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
     const rail = box(".tool-rail");
     const top = box(".board-top-bar");

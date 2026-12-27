@@ -17,7 +17,7 @@ docker compose up --build
 
 Compose starts a PostgreSQL 16 service with the named volume `pgdata`. The sync server waits for its health check, then reads `DATABASE_URL`. Compose binds the two web ports to `127.0.0.1`, so other machines can't reach them. A canvas survives `docker compose restart sync-server`. Compose also runs coturn on port 3478 for voice, bound to `127.0.0.1`.
 
-Open the canvas page and sign in as a test user. The home page lists your canvases, and **New canvas** opens a new one at `/new`. The first user who opens a canvas becomes its owner. An editor renames a canvas with **Rename** beside its name. The owner selects **Share** and invites another user by email as editor or viewer. That user finds the canvas on their home page, or opens the same `/c/{canvas-id}` URL (ADR-0181).
+Open the canvas page and sign in as a test user. The home page lists your canvases, and **New canvas** opens a new one at `/new`. The first user who opens a canvas becomes its owner. An editor renames a canvas by pressing its name, on the board or on its home page card (ADR-0185). The owner selects **Share** and invites another user by email as editor or viewer. That user finds the canvas on their home page, or opens the same `/c/{canvas-id}` URL (ADR-0181).
 
 ## Sign-in and test users
 
@@ -86,16 +86,17 @@ Owners and Admins choose **Team** in the user menu to open `/team`. The page lis
 
 The board fills the window, and its controls float over it (ADR-0183).
 
-- **Top bar:** the link back to your canvases, the canvas name with **Rename**, and the phase switch. Then come the people here, the link state, **Share**, and your menu.
+- **Top bar:** the link back to your canvases, the canvas name, and the phase switch. Press the name, or the pencil beside it, to rename the canvas in place. Enter or a press elsewhere keeps the name, and Escape leaves it. Then come the people here, the link state, **Share**, and your menu.
 - **Tool rail:** one button per kind of the phase, on the left. Press one to add that kind in the middle of the view, or drag it onto the board to add it where you drop it.
 - **Double-click** empty board to add a sticky of the chosen kind there. A new sticky opens for typing on the board itself (ADR-0184).
-- **Select** a sticky with a press. Its edit menu floats above it with **Change kind**, **Duplicate**, and **Delete**. A press on empty board clears the selection.
+- **Select** a sticky with a press. Its edit menu floats above it with **Change kind** and the **Duplicate** and **Delete** icons. A press on empty board clears the selection.
 - **Type on a sticky:** double-click it, or select it and press Enter. Escape or a press elsewhere writes the text. While you type, Tab adds the next sticky to the right, Shift+Tab to the left, and Enter below, each of the same kind. A hint under the sticky lists these keys.
 - Each sticky casts a soft shadow down and to the right, and a deeper one while you drag it. Below 50% zoom the shadows hide with the text. The selected sticky shows a blue edge.
 - **Panel dock:** **Stickies**, **Pain points**, **History**, **Chat**, **Voice**, and **Tutorial**, at the bottom. Each panel slides in at the right, and several can stay open together.
-- **Zoom control:** "Zoom out", the zoom level, "Zoom in", and **Fit**, at the bottom left. The level resets the view to 100%. **Fit** shows every sticky.
+- **Zoom control:** "Zoom out", the zoom level, "Zoom in", and the **Fit** icon, at the bottom left. The level resets the view to 100%. **Fit** shows every sticky.
 - **Your menu:** **Your account**, **Team** for Owners and Admins, **Export JSON**, **Import JSON**, and **Sign out**.
 - An empty board offers **Add a domain event** and **Take the tutorial**.
+- Routine actions, such as edit, delete, duplicate, copy, and close, show as icons. Each icon names itself in a tooltip on hover and on keyboard focus. Primary actions such as **Share** and **Save** keep their words (ADR-0185).
 - A viewer sees the legend where the rail would be, and no tool that edits.
 
 ## Sticky kinds

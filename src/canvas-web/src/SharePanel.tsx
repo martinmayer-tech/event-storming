@@ -7,6 +7,7 @@ import {
   type IssuedAgentToken,
   type ShareApi,
 } from "./shareApi";
+import { IconButton } from "./IconButton";
 import { usePanelFocus } from "./usePanelFocus";
 import { codePointLength } from "./historyApi";
 
@@ -162,14 +163,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
                     {ROLE_NAMES[token.role]} · token ends on {token.expiresAt.slice(0, 10)}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  className="es-button es-button-danger-quiet es-button-small"
-                  aria-label={`Revoke ${token.name}`}
-                  onClick={() => handleRevoke(token)}
-                >
-                  Revoke
-                </button>
+                <IconButton icon="close" tone="danger" label={`Revoke ${token.name}`} onClick={() => handleRevoke(token)} />
               </li>
             ))}
           </ul>
@@ -187,9 +181,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
           />
           <p>Copy it now. The token will not show again.</p>
           <div className="share-actions">
-            <button type="button" className="es-button es-button-secondary es-button-small" onClick={() => void handleCopy(issued.token)}>
-              Copy
-            </button>
+            <IconButton icon="copy" label="Copy" onClick={() => void handleCopy(issued.token)} />
             <button type="button" className="es-button es-button-primary es-button-small" onClick={handleDone}>
               Done
             </button>
@@ -383,9 +375,7 @@ export function SharePanel({ api, canvasName, onInvite }: SharePanelProps) {
               <h2 id={titleId} ref={focus.heading} tabIndex={-1}>
                 Share “{name}”
               </h2>
-              <button type="button" className="share-close" aria-label="Close" onClick={focus.dismiss}>
-                <span aria-hidden="true">×</span>
-              </button>
+              <IconButton icon="close" label="Close" className="share-close" onClick={focus.dismiss} />
             </div>
             {canInvite && (
               <form className="share-invite" onSubmit={handleInvite}>
@@ -443,14 +433,12 @@ export function SharePanel({ api, canvasName, onInvite }: SharePanelProps) {
                         </span>
                         <span className="share-role-name">{ROLE_NAMES[member.role] ?? member.role}</span>
                         {isOwner && member.role !== "owner" && (
-                          <button
-                            type="button"
-                            className="es-button es-button-danger-quiet es-button-small"
-                            aria-label={`Remove ${label}`}
+                          <IconButton
+                            icon="bin"
+                            tone="danger"
+                            label={`Remove ${label}`}
                             onClick={() => void change(() => api.removeMember(member.subject))}
-                          >
-                            Remove
-                          </button>
+                          />
                         )}
                       </li>
                     );
@@ -469,14 +457,12 @@ export function SharePanel({ api, canvasName, onInvite }: SharePanelProps) {
                         </span>
                         <span className="share-role-name">{ROLE_NAMES[invite.role]}</span>
                         {isOwner && (
-                          <button
-                            type="button"
-                            className="es-button es-button-danger-quiet es-button-small"
-                            aria-label={`Cancel invite for ${invite.email}`}
+                          <IconButton
+                            icon="close"
+                            tone="danger"
+                            label={`Cancel invite for ${invite.email}`}
                             onClick={() => void change(() => api.deleteInvite(invite.email))}
-                          >
-                            Cancel invite
-                          </button>
+                          />
                         )}
                       </li>
                     ))}

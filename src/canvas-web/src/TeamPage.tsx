@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AppHeader } from "./AppHeader";
+import { IconButton } from "./IconButton";
 import {
   mayGrant,
   mayEdit,
@@ -844,20 +845,12 @@ export function TeamPage({ api, account }: TeamPageProps) {
         <td className="team-actions">
           <div className="team-action-list">
             {(edit || self) && p.enabled && (
-              <button
-                type="button"
-                className={`${SMALL} es-button-secondary`}
-                aria-label={`Edit ${p.username}`}
-                onClick={() => setOpen({ kind: "edit", person: p })}
-              >
-                Edit
-              </button>
+              <IconButton icon="pencil" label={`Edit ${p.username}`} onClick={() => setOpen({ kind: "edit", person: p })} />
             )}
             {manage && state === "waiting" && (
-              <button
-                type="button"
-                className={`${SMALL} es-button-secondary`}
-                aria-label={`Resend invitation to ${p.username}`}
+              <IconButton
+                icon="mail"
+                label={`Resend invitation to ${p.username}`}
                 onClick={() =>
                   void changeFromPage(async () =>
                     (await api.sendSetupEmail(p.id))
@@ -865,19 +858,15 @@ export function TeamPage({ api, account }: TeamPageProps) {
                       : "The invitation did not send. Check the mail settings.",
                   ).catch(() => undefined)
                 }
-              >
-                Resend invitation
-              </button>
+              />
             )}
             {manage && p.enabled && !self && (
-              <button
-                type="button"
-                className={`${SMALL} es-button-danger-quiet`}
-                aria-label={`Remove ${p.username}`}
+              <IconButton
+                icon="bin"
+                tone="danger"
+                label={`Remove ${p.username}`}
                 onClick={() => setOpen({ kind: "remove", person: p })}
-              >
-                Remove
-              </button>
+              />
             )}
             {ask && (
               <button
@@ -890,19 +879,16 @@ export function TeamPage({ api, account }: TeamPageProps) {
               </button>
             )}
             {withdraw && pending && (
-              <button
-                type="button"
-                className={`${SMALL} es-button-secondary`}
-                aria-label={`Withdraw the request about ${p.username}`}
+              <IconButton
+                icon="close"
+                label={`Withdraw the request about ${p.username}`}
                 onClick={() =>
                   void change(async () => {
                     await api.withdrawRequest(pending.id);
                     return `Withdrew the request about ${p.username}.`;
                   }).catch((caught: unknown) => setError(errorText(caught, WITHDRAW_ERRORS)))
                 }
-              >
-                Withdraw request
-              </button>
+              />
             )}
             {reason && <span className="team-reason">{reason}</span>}
           </div>

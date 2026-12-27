@@ -38,15 +38,15 @@ const ENTRIES: CanvasEntry[] = [
 ];
 
 function fakeApi(result: Promise<CanvasEntry[]>): CanvasListApi {
-  return { list: () => result };
+  return { list: () => result, rename: (_id, name) => Promise.resolve(name) };
 }
 
 function cardNames(): string[] {
   const list = screen.queryByRole("list", { name: "Canvases" });
   if (!list) return [];
   return within(list)
-    .getAllByRole("link")
-    .map((link) => link.querySelector(".home-card-name")?.textContent ?? "");
+    .getAllByRole("listitem")
+    .map((item) => item.querySelector(".home-card-name")?.textContent ?? "");
 }
 
 function createSession(access: CanvasAccess = { state: "granted", readOnly: false }, doc = new Y.Doc()): CanvasSession {
@@ -88,12 +88,14 @@ describe("0000165 REQ-003 the home page", () => {
     await waitFor(() => expect(cardNames()).toEqual(["Checkout flow", "Warehouse returns", "Billing incidents", "Loyalty points"]));
     const cards = within(screen.getByRole("list", { name: "Canvases" })).getAllByRole("link");
     expect(cards.map((card) => card.getAttribute("href"))).toEqual(["/c/c-1", "/c/c-2", "/c/c-3", "/c/c-4"]);
-    expect(cards[0]?.textContent).toBe("Checkout flowOwnerSoftware Design·Edited 2 minutes ago");
-    expect(cards[1]?.textContent).toContain("EditorProcess Modelling");
-    expect(cards[1]?.textContent).toContain("Edited yesterday");
-    expect(cards[2]?.textContent).toContain("ViewerInvitedBig Picture");
-    expect(cards[3]?.textContent).toContain("Edited 2026-11-12");
-    expect(cards[0]?.querySelector("time")?.getAttribute("datetime")).toBe("2026-12-27T11:58:00.000Z");
+    // The link takes its name from the card's name and details, so a screen reader hears the whole card.
+    const named = (pattern: RegExp) => screen.getByRole("link", { name: pattern });
+    expect(named(/^Checkout flow Owner Software Design Edited 2 minutes ago$/)).toBe(cards[0]);
+    expect(named(/^Warehouse returns Editor Process Modelling Edited yesterday$/)).toBe(cards[1]);
+    expect(named(/^Billing incidents Viewer Invited Big Picture Edited last week$/)).toBe(cards[2]);
+    expect(named(/^Loyalty points Owner Process Modelling Edited 2026-11-12$/)).toBe(cards[3]);
+    const items = within(screen.getByRole("list", { name: "Canvases" })).getAllByRole("listitem");
+    expect(items[0]?.querySelector("time")?.getAttribute("datetime")).toBe("2026-12-27T11:58:00.000Z");
     // The preview draws each kind with its colour and the thin outline, and hides from screen readers.
     const preview = cards[0]?.querySelector(".home-preview");
     expect(preview?.getAttribute("aria-hidden")).toBe("true");
@@ -192,7 +194,7 @@ describe("0000165 REQ-004 the canvas name on the board", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rename canvas" }));
   });
 
-  it("AC-2: Escape and Cancel leave the name, and a bad name shows the rule and keeps the form", () => {
+  it("AC-2: Escape leaves the name, and a bad name shows the rule and keeps the field", () => {
     const doc = new Y.Doc();
     setCanvasName(doc, "Kept");
     render(<CanvasPage canvasId="c-1" session={createSession(undefined, doc)} />);
@@ -204,13 +206,9 @@ describe("0000165 REQ-004 the canvas name on the board", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rename canvas" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Rename canvas" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("form", { name: "Rename canvas" })).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Rename canvas" }));
     const again = screen.getByLabelText<HTMLInputElement>("Canvas name");
     fireEvent.change(again, { target: { value: "   " } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.submit(screen.getByRole("form", { name: "Rename canvas" }));
     expect(screen.getByRole("alert").textContent).toBe("Use 1 to 80 characters, with no line breaks or control characters.");
     expect(again.getAttribute("aria-invalid")).toBe("true");
     expect(nameOf(doc)).toBe("Kept");

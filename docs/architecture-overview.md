@@ -72,7 +72,7 @@ flowchart LR
 ## Accessibility
 
 - Arrow keys pan the focusable "Canvas view" region, "+" and "-" zoom, and "0" resets (ADR-0025).
-- A **Move** button nudges a sticky by keyboard, and a polite live region reads its position.
+- A **Move** icon nudges a sticky by keyboard, and a polite live region reads its position.
 - Panels take focus on open and close on Escape.
 - No two kinds share outline and size.
 - Playwright runs axe-core per page state and keyboard-drives the canvas in each engine (ADR-0138).

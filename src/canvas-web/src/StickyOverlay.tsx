@@ -5,6 +5,7 @@ import {
   type StickyKind,
 } from "@event-storming/board-model";
 import { useId, type KeyboardEvent } from "react";
+import { IconButton } from "./IconButton";
 import { KindSelect } from "./KindSelect";
 import { KIND_LABEL_HEIGHT, boundingBox, labelArea, styleForKind } from "./stickyStyles";
 
@@ -110,12 +111,8 @@ export function StickyOverlay({
           </label>
           <KindSelect id={`${id}-kind`} value={sticky.kind} kinds={kinds} onChange={onKind} />
         </span>
-        <button type="button" onClick={onDuplicate}>
-          Duplicate
-        </button>
-        <button type="button" className="sticky-menu-delete" onClick={onDelete}>
-          Delete
-        </button>
+        <IconButton icon="copy" label="Duplicate" onClick={onDuplicate} />
+        <IconButton icon="bin" tone="danger" label="Delete" className="sticky-menu-delete" onClick={onDelete} />
       </div>
       {draft !== null && (
         <>

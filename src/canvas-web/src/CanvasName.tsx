@@ -4,8 +4,10 @@ import {
   normaliseCanvasName,
   setCanvasName,
 } from "@event-storming/board-model";
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type * as Y from "yjs";
+import { IconButton } from "./IconButton";
+import { editableTitleProps, TitleEditor } from "./TitleEditor";
 
 /**
  * Reads the canvas name and follows every change, local or remote (ADR-0181).
@@ -31,104 +33,59 @@ type CanvasNameProps = {
 const NAME_HELP = `Use 1 to ${MAX_CANVAS_NAME_LENGTH} characters, with no line breaks or control characters.`;
 
 /**
- * The canvas name as the page heading. A person with edit access renames the canvas in place.
- * Enter or Save keeps the name, and Escape or Cancel leaves it as it was (ADR-0181).
+ * The canvas name as the page heading. A person with edit access presses the name, or the pencil
+ * button, to rename the canvas in place. Enter or a blur keeps the name, and Escape leaves it
+ * as it was (ADR-0181, ADR-0185).
  */
 export function CanvasName({ doc, readOnly }: CanvasNameProps) {
   const name = useCanvasName(doc);
-  const [draft, setDraft] = useState<string | null>(null);
-  const [invalid, setInvalid] = useState(false);
+  const [editing, setEditing] = useState(false);
   const renameButton = useRef<HTMLButtonElement>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const inputId = useId();
-  const helpId = useId();
-  const editing = draft !== null && !readOnly;
+  const open = editing && !readOnly;
 
   useEffect(() => {
     document.title = `${name} · Event Storming`;
   }, [name]);
 
-  // The Rename button renders again after the form closes, so focus moves once it is back.
+  // The pencil renders again after the field closes, so focus moves once it is back.
   const focusRename = useRef(false);
   useEffect(() => {
-    if (editing) {
-      input.current?.focus();
-      input.current?.select();
-    } else if (focusRename.current) {
+    if (!open && focusRename.current) {
       focusRename.current = false;
       renameButton.current?.focus();
     }
-  }, [editing]);
+  }, [open]);
 
-  function close(): void {
-    focusRename.current = true;
-    setDraft(null);
-    setInvalid(false);
+  function close(returnFocus: boolean): void {
+    focusRename.current = returnFocus;
+    setEditing(false);
   }
 
-  function save(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    const next = normaliseCanvasName(draft);
-    if (next === null) {
-      setInvalid(true);
-      input.current?.focus();
-      return;
-    }
-    setCanvasName(doc, next);
-    close();
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      close();
-    }
+  if (open) {
+    return (
+      <div className="canvas-name">
+        {/* The heading stays for screen readers while the field takes its place. */}
+        <h1 className="visually-hidden">{name}</h1>
+        <TitleEditor
+          initial={name}
+          formLabel="Rename canvas"
+          fieldLabel="Canvas name"
+          help={NAME_HELP}
+          maxLength={MAX_CANVAS_NAME_LENGTH * 2}
+          normalise={normaliseCanvasName}
+          onSave={(next) => setCanvasName(doc, next)}
+          onClose={close}
+          className="canvas-name-form"
+        />
+      </div>
+    );
   }
 
   return (
     <div className="canvas-name">
-      <h1>{name}</h1>
-      {!readOnly && !editing && (
-        <button
-          ref={renameButton}
-          type="button"
-          className="es-button es-button-secondary es-button-small"
-          aria-label="Rename canvas"
-          onClick={() => setDraft(name)}
-        >
-          Rename
-        </button>
-      )}
-      {editing && (
-        <form className="canvas-name-form" aria-label="Rename canvas" onSubmit={save}>
-          <label htmlFor={inputId}>Canvas name</label>
-          <input
-            ref={input}
-            id={inputId}
-            className="es-input"
-            type="text"
-            value={draft}
-            maxLength={MAX_CANVAS_NAME_LENGTH * 2}
-            aria-invalid={invalid}
-            aria-describedby={invalid ? helpId : undefined}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setInvalid(false);
-            }}
-            onKeyDown={onKeyDown}
-          />
-          <button type="submit" className="es-button es-button-primary es-button-small">
-            Save
-          </button>
-          <button type="button" className="es-button es-button-secondary es-button-small" onClick={close}>
-            Cancel
-          </button>
-          {invalid && (
-            <p id={helpId} role="alert" className="es-error">
-              {NAME_HELP}
-            </p>
-          )}
-        </form>
+      <h1 {...editableTitleProps({ editable: !readOnly, onEdit: () => setEditing(true) })}>{name}</h1>
+      {!readOnly && (
+        <IconButton ref={renameButton} icon="pencil" label="Rename canvas" onClick={() => setEditing(true)} />
       )}
     </div>
   );

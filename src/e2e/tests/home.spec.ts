@@ -19,7 +19,10 @@ async function blockingViolations(page: Page): Promise<string[]> {
 
 /** The card of one canvas on the home page, found by its name. */
 function card(page: Page, name: string) {
-  return page.getByRole("list", { name: "Canvases" }).getByRole("link").filter({ hasText: name });
+  return page
+    .getByRole("list", { name: "Canvases" })
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name }) });
 }
 
 /** Reloads the home page until the card shows. The server stores a canvas up to 2 s after a change. */
@@ -87,7 +90,7 @@ test.describe("0000165 the home page and canvas names (ADR-0181)", () => {
     await alice.getByRole("button", { name: "Shared with you" }).click();
     await expect(card(alice, name)).toHaveCount(0);
     await alice.getByRole("button", { name: "Owned by you" }).click();
-    await card(alice, name).click();
+    await card(alice, name).getByRole("link").click();
     await expect(alice).toHaveURL(canvasUrl);
     await expect(alice.getByRole("heading", { level: 1 })).toHaveText(name);
   });
@@ -99,7 +102,7 @@ test.describe("0000165 the home page and canvas names (ADR-0181)", () => {
     await expect(alice.getByRole("status")).toHaveText("Connected");
     await alice.getByRole("button", { name: "Rename canvas" }).click();
     await alice.getByLabel("Canvas name").fill(name);
-    await alice.getByRole("button", { name: "Save" }).click();
+    await alice.getByLabel("Canvas name").press("Enter");
     await expect(alice.getByRole("heading", { level: 1 })).toHaveText(name);
     const panel = alice.getByRole("region", { name: "Sharing" });
     await panel.getByRole("button", { name: "Share" }).click();
@@ -113,7 +116,7 @@ test.describe("0000165 the home page and canvas names (ADR-0181)", () => {
     await carol.getByRole("button", { name: "Shared with you" }).click();
     await expect(card(carol, name)).toContainText("Viewer");
     await expect(card(carol, name)).toContainText("Invited");
-    await card(carol, name).click();
+    await card(carol, name).getByRole("link").click();
     await expect(carol).toHaveURL(new RegExp(`/c/${canvasId}$`));
     await expect(carol.getByRole("heading", { level: 1 })).toHaveText(name);
     await expect(carol.getByText("View only")).toBeVisible();

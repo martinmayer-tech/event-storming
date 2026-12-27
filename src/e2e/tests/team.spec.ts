@@ -55,7 +55,8 @@ test.describe("0000155 the team page", () => {
     await expect(row(bob, "carol").getByRole("button", { name: "Edit carol" })).toBeVisible();
     await expect(row(bob, "alice").getByRole("button")).toHaveCount(0);
     // 0000159: a person edits their own name and email, but never removes themselves.
-    await expect(row(bob, "bob").getByRole("button")).toHaveText(["Edit"]);
+    await expect(row(bob, "bob").getByRole("button")).toHaveCount(1);
+    await expect(row(bob, "bob").getByRole("button")).toHaveAccessibleName("Edit bob");
   });
 
   test("REQ-001 AC-4: a Member sees no Team link and no team page", async ({ browser }) => {

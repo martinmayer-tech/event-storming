@@ -434,6 +434,103 @@ button {
   cursor: default;
 }
 
+/*
+ * The icon button of a routine action (ADR-0185). It shows a 18 px icon in a 32 px target, and its
+ * name shows as a tooltip. A danger button turns red on hover and focus.
+ */
+.es-icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--es-radius-md);
+  background: transparent;
+  color: var(--es-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.es-icon-button:hover:not(:disabled),
+.es-icon-button[aria-pressed="true"],
+.es-icon-button[aria-expanded="true"] {
+  background: var(--es-surface-sunken);
+  color: var(--es-text);
+}
+
+.es-icon-button:focus-visible {
+  outline: 2px solid var(--es-accent);
+  outline-offset: 2px;
+}
+
+.es-icon-button-danger:hover:not(:disabled),
+.es-icon-button-danger:focus-visible {
+  background: var(--es-danger-fill);
+  color: var(--es-danger);
+}
+
+.es-icon-button:disabled {
+  color: #9a9ea6;
+  cursor: default;
+}
+
+.es-icon {
+  flex: none;
+}
+
+/* The one tooltip of the page, placed by tooltip.ts beside the element it names. */
+.es-tooltip {
+  position: fixed;
+  z-index: 1000;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 4px 8px;
+  border-radius: var(--es-radius-sm);
+  background: var(--es-text);
+  color: #ffffff;
+  font: 500 12px/1.4 var(--es-font-body);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.es-tooltip[hidden] {
+  display: none;
+}
+
+/* A title that a press turns into a field, for a person who may rename it. */
+.editable-title {
+  border-radius: var(--es-radius-sm);
+  cursor: text;
+}
+
+.editable-title:hover {
+  background: var(--es-surface-sunken);
+  box-shadow: 0 0 0 4px var(--es-surface-sunken);
+}
+
+.title-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.title-editor-input.es-input {
+  min-height: 32px;
+  padding: 0 8px;
+  font-weight: 600;
+}
+
+.title-editor-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .es-field {
   display: flex;
   flex-direction: column;
@@ -998,15 +1095,8 @@ button {
   font-weight: 500;
 }
 
-/* The canvas name on the board, with the inline rename of ADR-0181. Board chrome restyles it later. */
+/* The canvas name on the board, which a press renames in place (ADR-0181, ADR-0185). */
 .canvas-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.canvas-name-form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1015,12 +1105,7 @@ button {
 
 .canvas-name-form .es-input {
   width: min(320px, 70vw);
-  min-height: 36px;
-}
-
-.canvas-name-form .es-error {
-  flex-basis: 100%;
-  margin: 0;
+  font: 600 16px/1.25 var(--es-font-heading);
 }
 
 /* The home page, laid out as the design's Canvases artboard (ADR-0181). */
@@ -1076,7 +1161,9 @@ button {
   list-style: none;
 }
 
+/* The link covers the whole card. The name and pencil of a canvas the person may rename sit above it. */
 .app-main .home-card {
+  position: relative;
   display: block;
   overflow: hidden;
   border: 1px solid var(--es-border);
@@ -1089,6 +1176,52 @@ button {
 .app-main .home-card:hover {
   border-color: #9ea3ab;
   color: var(--es-text);
+}
+
+.home-card-link {
+  display: block;
+}
+
+.home-card-link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.app-main .home-card-link:focus-visible {
+  outline: none;
+}
+
+.app-main .home-card:has(.home-card-link:focus-visible) {
+  outline: 2px solid var(--es-accent);
+  outline-offset: 2px;
+}
+
+.home-card-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin: -4px 0 -4px;
+}
+
+.home-card-title .editable-title,
+.home-card-title .es-icon-button,
+.home-card-form {
+  position: relative;
+  z-index: 1;
+}
+
+.home-card-title .editable-title {
+  min-width: 0;
+}
+
+.home-card-form {
+  flex: 1 1 auto;
+}
+
+.home-card-form .es-input {
+  font-size: 15px;
 }
 
 .home-preview {
@@ -1238,19 +1371,20 @@ button {
   font-size: 13px;
 }
 
-.board .sticky-menu button {
+.board .sticky-menu button:not(.es-icon-button) {
   height: 36px;
   padding: 0 10px;
   border-radius: var(--es-radius-sm);
   font-size: 13px;
 }
 
-.board .sticky-menu button:hover {
+.board .sticky-menu button:not(.es-icon-button):hover {
   background: var(--es-surface-sunken);
 }
 
-.board .sticky-menu .sticky-menu-delete {
-  color: var(--es-danger);
+.board .sticky-menu .es-icon-button {
+  width: 36px;
+  height: 36px;
 }
 
 /* The sticky's own box at canvas size, scaled with the view, so the text field sits where the drawn text was. */
@@ -1364,9 +1498,6 @@ button {
   gap: 6px;
 }
 
-.board-top-bar .canvas-name .es-button-small {
-  min-height: 32px;
-}
 
 /* The segmented radio control of the phase switch and the share role. Each radio covers its segment. */
 .es-segmented .segment {
@@ -1785,11 +1916,6 @@ button {
   position: absolute;
   top: 10px;
   right: 12px;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--es-radius-sm);
-  background: var(--es-surface-sunken);
-  font-size: 16px;
 }
 
 .side-panel h2 {
@@ -1818,7 +1944,7 @@ button {
   padding: 8px 10px;
 }
 
-.board .side-panel button:not(.side-panel-close) {
+.board .side-panel button:not(.es-icon-button) {
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--es-border-strong);
@@ -1834,7 +1960,7 @@ button {
   font-weight: 600;
 }
 
-.board .side-panel button:disabled {
+.board .side-panel button:not(.es-icon-button):disabled {
   border-color: transparent;
   background: var(--es-border);
   color: #6b7079;
@@ -1927,9 +2053,17 @@ button {
 }
 
 .board .zoom-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 36px;
   height: 36px;
-  font-size: 18px;
+  border-radius: var(--es-radius-md);
+}
+
+.board .zoom-step:hover:not(:disabled),
+.board .zoom-level:hover:not(:disabled) {
+  background: var(--es-surface-sunken);
 }
 
 .board .zoom-level {
@@ -1941,10 +2075,9 @@ button {
 }
 
 .board .zoom-fit {
+  width: 36px;
   height: 36px;
-  padding: 0 10px;
-  border-left: 1px solid var(--es-divider);
-  font-size: 13px;
+  margin-left: 2px;
 }
 
 /* A notice under the top bar, such as a full canvas. */
@@ -2073,9 +2206,6 @@ button {
 .board .share-close {
   width: 36px;
   height: 36px;
-  border-radius: var(--es-radius-md);
-  background: var(--es-surface-sunken);
-  font-size: 18px;
 }
 
 .share-invite {
