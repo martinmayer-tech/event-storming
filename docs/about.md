@@ -1,7 +1,7 @@
 ---
-version: "0.27.0"
-feature: "0000160-support-requests"
-updated: "26 DEC 2026"
+version: "0.28.0"
+feature: "0000161-owner-email-change"
+updated: "27 DEC 2026"
 ---
 # About
 
@@ -10,6 +10,6 @@ updated: "26 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.27.0` |
-| Last feature | `0000160-support-requests` |
-| Updated | `26 DEC 2026` |
+| Version | `0.28.0` |
+| Last feature | `0000161-owner-email-change` |
+| Updated | `27 DEC 2026` |

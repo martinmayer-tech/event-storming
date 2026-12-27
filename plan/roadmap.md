@@ -167,8 +167,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 153 | 0000157-team-page-wording | Team page wording | The team page calls the set-up email an invitation, and no text on it names Keycloak. | shipped | [#172](https://github.com/martinmayer-tech/event-storming/pull/172) |
 | 154 | 0000158-invitation-email | Invitation email | A new person gets an invitation to join EventStorming, and a changed address gets a request to confirm it. Neither email reads like an account warning. | shipped | [#173](https://github.com/martinmayer-tech/event-storming/pull/173) |
 | 155 | 0000159-team-rules | Team rules | A person manages only lower roles. Only a confirmed Owner or Admin inherits boards, nobody asks about boards a person doesn't have, and removal deletes the account. | shipped | [#175](https://github.com/martinmayer-tech/event-storming/pull/175) |
-| 156 | 0000160-support-requests | Support requests | An Owner asks support, with reasons, to remove another Owner or change their role. The app saves the request, emails support, and a server script approves or declines it. | active | - |
-| 157 | 0000161-owner-email-change | Owner email change | When an Owner changes another Owner's email, the old address can block the change for 3 days before it applies. | planned | - |
+| 156 | 0000160-support-requests | Support requests | An Owner asks support, with reasons, to remove another Owner or change their role. The app saves the request, emails support, and a server script approves or declines it. | shipped | [#176](https://github.com/martinmayer-tech/event-storming/pull/176) |
+| 157 | 0000161-owner-email-change | Owner email change | When an Owner changes another Owner's email, the old address can block the change for 3 days before it applies. | active | - |
 
 ## Change log
 
@@ -574,3 +574,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-26T16:34:24Z: 0000159-team-rules set to active (first planned row).
 - 2026-12-26T17:16:23Z: 0000159-team-rules set to shipped (PR 175 squashed into main).
 - 2026-12-26T17:16:29Z: 0000160-support-requests set to active (first planned row).
+- 2026-12-26T17:36:36Z: 0000160-support-requests set to shipped (PR 176 squashed into main).
+- 2026-12-26T17:36:49Z: 0000161-owner-email-change set to active (first planned row).

@@ -23,8 +23,8 @@ export async function resetDatabase(url: string): Promise<void> {
   try {
     // One statement waits on a busy database once, not once per table (ADR-0160).
     await pool.query(
-      "drop table if exists support_requests, tutorial_progress, canvas_history, agent_tokens, canvas_invites, " +
-        "canvas_members, canvases, canvas_documents, schema_migrations",
+      "drop table if exists support_requests, pending_email_changes, tutorial_progress, canvas_history, agent_tokens, " +
+        "canvas_invites, canvas_members, canvases, canvas_documents, schema_migrations",
     );
   } finally {
     await pool.end();

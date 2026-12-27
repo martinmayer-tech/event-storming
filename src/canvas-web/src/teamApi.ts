@@ -19,6 +19,15 @@ export interface Person {
   boards?: number;
   /** The support request that waits for this person, if any. Owners and Admins see it (0000160). */
   pendingRequest?: PendingRequest | null;
+  /** An email change that waits for its block period. The list of people carries it (0000161). */
+  pendingEmail?: PendingEmail | null;
+}
+
+/** An email change that applies at `appliesAt` unless someone blocks it from the old address (0000161). */
+export interface PendingEmail {
+  newEmail: string;
+  /** ISO 8601. */
+  appliesAt: string;
 }
 
 /** What an Owner asks support to do to another Owner (0000160). */
@@ -84,11 +93,19 @@ export interface PersonChange {
   mailSent: boolean;
 }
 
+/**
+ * The answer to an edit. With `pendingEmail` the server answered 202: the email change waits, and
+ * `mailSent` tells whether the message to the old address went out (0000161).
+ */
+export interface PersonUpdate extends PersonChange {
+  pendingEmail?: PendingEmail;
+}
+
 export interface TeamApi {
   me(): Promise<Person>;
   list(): Promise<Person[]>;
   create(input: NewPerson): Promise<PersonChange>;
-  update(id: string, patch: PersonPatch): Promise<PersonChange>;
+  update(id: string, patch: PersonPatch): Promise<PersonUpdate>;
   /**
    * Removes the person and deletes their account. `boards` counts the boards the inheritor took
    * over. A person with no boards needs no inheritor (0000159).
@@ -123,6 +140,14 @@ export class TeamApiError extends Error {
 export function mayManage(actor: TeamRole, target: TeamRole): boolean {
   if (actor === "owner") return target !== "owner";
   return actor === "admin" && target === "member";
+}
+
+/**
+ * True when a person with `actor` may edit the name and email of a person with `target`. An Owner
+ * also edits another Owner, but not their role (0000161).
+ */
+export function mayEdit(actor: TeamRole, target: TeamRole): boolean {
+  return actor === "owner" || mayManage(actor, target);
 }
 
 /** True when `heir` may take over the boards of `target`: a confirmed, enabled Owner or Admin (0000159). */
@@ -189,8 +214,8 @@ export function createTeamApi(
       return { person, mailSent };
     },
     async update(id, patch) {
-      const { person, mailSent } = await call<PersonChange>("PATCH", personPath(id), patch);
-      return { person, mailSent };
+      const { person, mailSent, pendingEmail } = await call<PersonUpdate>("PATCH", personPath(id), patch);
+      return pendingEmail ? { person, mailSent, pendingEmail } : { person, mailSent };
     },
     async remove(id, inheritor) {
       const { boards } = await call<{ boards: number }>(
@@ -212,4 +237,23 @@ export function createTeamApi(
       await send("DELETE", `/support-requests/${encodeURIComponent(requestId)}`);
     },
   };
+}
+
+/**
+ * Blocks a pending email change with the token from the message to the old address. It needs no
+ * sign-in. Resolves to "gone" when the server knows no such change (0000161).
+ */
+export async function blockEmailChange(
+  baseUrl: string,
+  token: string,
+  doFetch: typeof fetch = (input, init) => fetch(input, init),
+): Promise<"blocked" | "gone"> {
+  const response = await doFetch(`${baseUrl}/api/v1/team/email-change/block`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+  if (response.status === 404) return "gone";
+  if (!response.ok) throw new TeamApiError(response.status, await errorCode(response));
+  return "blocked";
 }

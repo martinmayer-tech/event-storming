@@ -15,7 +15,13 @@ import {
   type AgentTokenStore,
 } from "./agentTokens";
 import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
-import { createTeamHandler, type TeamDirectory } from "./team";
+import { applyDueEmailChanges, createTeamHandler, type TeamDirectory } from "./team";
+import {
+  createMemoryEmailChangeStore,
+  createPostgresEmailChangeStore,
+  EMAIL_CHANGE_CHECK_MS,
+  type EmailChangeStore,
+} from "./emailChanges";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import { createAwarenessFilter } from "./awarenessFilter";
 import { createCanvasApiHandler } from "./canvasApi";
@@ -115,6 +121,13 @@ export {
   type TeamDirectory,
   type TeamRole,
 } from "./team";
+export {
+  createMemoryEmailChangeStore,
+  createPostgresEmailChangeStore,
+  EMAIL_CHANGE_DELAY_MS,
+  type EmailChange,
+  type EmailChangeStore,
+} from "./emailChanges";
 export { createKeycloakDirectory, MAX_TEAM_SIZE, type KeycloakDirectoryOptions } from "./keycloakDirectory";
 export {
   createTokenVerifier,
@@ -158,6 +171,10 @@ export interface SyncServerOptions {
   supportEmail?: string;
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
   supportRequestStore?: SupportRequestStore;
+  /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store (0000161). */
+  emailChangeStore?: EmailChangeStore;
+  /** How often the server applies the email changes that are due. Defaults to five minutes. Zero turns the timer off. */
+  emailChangeCheckMs?: number;
 }
 
 /**
@@ -188,6 +205,8 @@ export interface SyncServer {
    * streams close on the same signal. Returns a function that removes the listener.
    */
   onConnectionsClosed: (listener: ConnectionsClosedListener) => () => void;
+  /** Applies the Owner email changes due at `now`, which defaults to the server clock (0000161). Returns how many applied. */
+  applyDueEmailChanges: (now?: Date) => Promise<number>;
   stop: () => Promise<void>;
 }
 
@@ -322,6 +341,30 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     if (blocked) blockedUntil.set(subject, clock() + BLOCK_MS);
     else blockedUntil.delete(subject);
   }
+  const emailChanges =
+    options.emailChangeStore ??
+    (storage ? createPostgresEmailChangeStore({ pool: storage.pool, log }) : createMemoryEmailChangeStore());
+  // A run never overlaps the one before, so a slow directory can't apply a change twice.
+  let applying: Promise<number> | null = null;
+  async function applyDue(now = new Date(clock())): Promise<number> {
+    const directory = options.teamDirectory;
+    if (!directory) return 0;
+    while (applying) await applying.catch(() => undefined);
+    applying = applyDueEmailChanges({ directory, store: emailChanges, log }, now);
+    try {
+      return await applying;
+    } finally {
+      applying = null;
+    }
+  }
+  const checkMs = options.emailChangeCheckMs ?? EMAIL_CHANGE_CHECK_MS;
+  const emailChangeTimer =
+    options.teamDirectory && checkMs > 0
+      ? setInterval(() => {
+          applyDue().catch(() => log({ event: "email-change-check-failed" }));
+        }, checkMs)
+      : undefined;
+  emailChangeTimer?.unref();
   const resolveCaller = createCallerResolver({ verifier, agentTokens, log, isBlocked });
 
   const tracked = new Set<TrackedConnection>();
@@ -483,6 +526,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       supportRequests,
       ...(options.mailer ? { mailer: options.mailer } : {}),
       ...(options.supportEmail ? { supportEmail: options.supportEmail } : {}),
+      emailChanges,
+      appUrl: allowedOrigins[0] ?? "",
+      now: clock,
       log,
     }),
     // The sharing API under /api (REQ-004, ADR-0015).
@@ -738,6 +784,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       }, reject);
     });
   } catch (error) {
+    clearInterval(emailChangeTimer);
     await storage?.stop();
     throw error;
   }
@@ -751,7 +798,10 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     resolveCaller,
     closeConnections,
     onConnectionsClosed,
+    applyDueEmailChanges: applyDue,
     async stop() {
+      clearInterval(emailChangeTimer);
+      await applying?.catch(() => undefined);
       for (const entry of tracked) release(entry);
       // Close the streams and release their canvases before the server stores and unloads them.
       await eventStreams.stop();
