@@ -17,6 +17,7 @@ import {
 import { createDragHandler, type DragHandler, type Point } from "./dragHandler";
 import { isVisible, labelsVisible } from "./sceneCulling";
 import {
+  OCTAGON_CUT,
   OUTLINE_INSET,
   STICKY_TEXT_COLOUR,
   outlinePoints,
@@ -216,14 +217,16 @@ function boundingBox(style: StickyStyle): { width: number; height: number } {
 /**
  * The upright area for the labels. An upright shape uses its whole box.
  * A square turned 45 degrees holds an upright square half its box wide.
+ * An octagon moves the labels in by half its corner cut, so they clear the corners.
  */
-function labelArea(style: StickyStyle): { x: number; y: number; width: number } {
+export function labelArea(style: StickyStyle): { x: number; y: number; width: number } {
   const box = boundingBox(style);
   const inset = style.rotation === 0 ? 0 : box.width / 4;
+  const side = style.outline === "octagon" ? OCTAGON_CUT / 2 : 0;
   return {
-    x: inset + STICKY_PADDING,
-    y: inset + STICKY_PADDING,
-    width: box.width - inset * 2 - STICKY_PADDING * 2,
+    x: inset + side + STICKY_PADDING,
+    y: inset + side + STICKY_PADDING,
+    width: box.width - inset * 2 - side * 2 - STICKY_PADDING * 2,
   };
 }
 
@@ -234,6 +237,8 @@ function topRightCut(style: StickyStyle): number {
     case "cut-top":
     case "hexagon":
       return OUTLINE_INSET;
+    case "octagon":
+      return 0;
     case "rectangle":
     case "rounded":
       return 0;
@@ -456,12 +461,20 @@ function createControls(scene: Scene): SceneNavigation {
   };
 }
 
-/** Pans on a pointer drag of empty canvas. Stickies stop their own pointer down. */
+/**
+ * Tells whether a pointer button pans the view: left, middle, or right.
+ * A sticky keeps the left button, so only the middle and right buttons pan over a sticky.
+ */
+export function isPanButton(button: number): boolean {
+  return button === 0 || button === 1 || button === 2;
+}
+
+/** Pans on a pointer drag. A sticky stops a left press of its own. */
 function listenForPan(scene: Scene): () => void {
   const { app } = scene;
   let last: Point | null = null;
   const start = (event: FederatedPointerEvent) => {
-    if (event.button === 0) {
+    if (isPanButton(event.button)) {
       last = { x: event.global.x, y: event.global.y };
     }
   };
@@ -502,12 +515,26 @@ function listenForPan(scene: Scene): () => void {
     }
   };
   canvas.addEventListener("wheel", onWheel, { passive: false });
+  // The right button pans, so the browser menu stays closed on the canvas.
+  const onContextMenu = (event: MouseEvent) => {
+    event.preventDefault();
+  };
+  // The middle button pans, so the browser starts no autoscroll.
+  const onMouseDown = (event: MouseEvent) => {
+    if (event.button === 1) {
+      event.preventDefault();
+    }
+  };
+  canvas.addEventListener("contextmenu", onContextMenu);
+  canvas.addEventListener("mousedown", onMouseDown);
   return () => {
     app.stage.off("pointerdown", start);
     app.stage.off("pointermove", move);
     app.stage.off("pointerup", end);
     app.stage.off("pointerupoutside", end);
     canvas.removeEventListener("wheel", onWheel);
+    canvas.removeEventListener("contextmenu", onContextMenu);
+    canvas.removeEventListener("mousedown", onMouseDown);
   };
 }
 

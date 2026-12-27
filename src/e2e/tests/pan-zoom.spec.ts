@@ -44,7 +44,13 @@ async function cornerOf(canvas: Locator): Promise<Box> {
   return { x: Math.round(box.x), y: Math.round(box.y) };
 }
 
-async function drag(page: Page, canvas: Locator, from: Box, by: Box): Promise<void> {
+async function drag(
+  page: Page,
+  canvas: Locator,
+  from: Box,
+  by: Box,
+  button: "left" | "middle" | "right" = "left",
+): Promise<void> {
   // The mouse never scrolls the page. A header that wraps onto more rows can push the canvas
   // bottom past the viewport, so the whole canvas comes into view first.
   await canvas.evaluate((element) => element.scrollIntoView({ block: "end" }));
@@ -57,9 +63,9 @@ async function drag(page: Page, canvas: Locator, from: Box, by: Box): Promise<vo
     expect(origin).toEqual(before);
   }).toPass({ timeout: 2000 });
   await page.mouse.move(origin.x + from.x, origin.y + from.y);
-  await page.mouse.down();
+  await page.mouse.down({ button });
   await page.mouse.move(origin.x + from.x + by.x, origin.y + from.y + by.y, { steps: 5 });
-  await page.mouse.up();
+  await page.mouse.up({ button });
 }
 
 /** Reads the X and Y of the sticky from its edit form, then closes the form. */
@@ -143,6 +149,25 @@ test.describe("REQ-002 pan and zoom input", () => {
     // The sticky shows at (150..310, 70..170). (155, 160) lies on it only if the view held.
     await drag(page, canvas, { x: 155, y: 160 }, { x: 0, y: 40 });
     expectNear(await readPosition(page), { x: 90, y: 80 });
+  });
+
+  test("0000162 AC-1: a right drag on a sticky pans the view and leaves the sticky", async ({ page }) => {
+    const canvas = await openScene(page);
+    // A menu that the scene let through counts here.
+    await canvas.evaluate((element) => {
+      element.addEventListener("contextmenu", (event) => {
+        if (!event.defaultPrevented) element.dataset.menus = String(Number(element.dataset.menus ?? 0) + 1);
+      });
+    });
+
+    // The sticky shows at (40..200, 40..140). The right drag starts on it.
+    await drag(page, canvas, { x: 60, y: 60 }, { x: 80, y: 0 }, "right");
+    expectNear(await readPosition(page), { x: 40, y: 40 });
+    expect(await canvas.getAttribute("data-menus")).toBeNull();
+
+    // The sticky now shows at (120..280, 40..140). (250, 60) lies on it only after the pan.
+    await drag(page, canvas, { x: 250, y: 60 }, { x: 0, y: 30 });
+    expectNear(await readPosition(page), { x: 40, y: 70 });
   });
 });
 

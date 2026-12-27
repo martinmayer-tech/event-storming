@@ -84,7 +84,7 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 | Policy | lilac `#c9a7eb` | 220 by 100 | rounded corners |
 | Read model | green `#8fd694` | 160 by 100 | both top corners cut |
 | External system | pink `#f7a1c4` | 220 by 100 | hexagon, both sides pointed |
-| Aggregate | pale yellow `#fff5b1` | 220 by 160 | rectangle |
+| Aggregate | teal `#2ec4b6` | 220 by 160 | octagon, with its four corners cut |
 | Hotspot | neon pink `#ff3d9a` | 120 by 120 | square turned 45 degrees, a diamond |
 
 - **Add:** pick a kind in the palette, type the text, and select "Add sticky".
@@ -121,7 +121,7 @@ The "Canvas file" group on the canvas page moves a canvas in and out as a file.
 
 ## Pan and zoom
 
-- **Pan:** drag empty canvas with the primary button, or scroll with a mouse or trackpad.
+- **Pan:** drag empty canvas with the primary button, or scroll with a mouse or trackpad. A drag with the right or middle button pans from anywhere, over a sticky too. The browser menu stays closed on the canvas.
 - **Zoom:** hold Ctrl (or Cmd on macOS) and scroll, or pinch on a trackpad. The zoom follows the pointer.
 - **Zoom buttons:** "Zoom out", "Zoom in", and "Reset view" zoom about the centre of the canvas. The "Zoom level" readout shows the scale.
 - The zoom runs from 10% to 400%. Below 50%, the text labels hide. Each shape keeps its colour, size, and outline.

@@ -1,6 +1,7 @@
 import { STICKY_KINDS } from "@event-storming/board-model";
 import { describe, expect, it } from "vitest";
 import {
+  OCTAGON_CUT,
   OUTLINE_INSET,
   OUTLINE_RADIUS,
   STICKY_STYLES,
@@ -9,6 +10,7 @@ import {
   styleForKind,
   type StickyStyle,
 } from "../src/stickyStyles";
+import { labelArea } from "../src/StickyScene";
 
 /** The legend of ADR-0006, with the outline of ADR-0025, in legend order. */
 const ADR_0006_LEGEND = [
@@ -18,7 +20,7 @@ const ADR_0006_LEGEND = [
   ["policy", "Policy", "#c9a7eb", 220, 100, 0, "rounded"],
   ["read-model", "Read model", "#8fd694", 160, 100, 0, "cut-top"],
   ["external-system", "External system", "#f7a1c4", 220, 100, 0, "hexagon"],
-  ["aggregate", "Aggregate", "#fff5b1", 220, 160, 0, "rectangle"],
+  ["aggregate", "Aggregate", "#2ec4b6", 220, 160, 0, "octagon"],
   ["hotspot", "Hotspot", "#ff3d9a", 120, 120, 45, "rectangle"],
 ] as const;
 
@@ -104,11 +106,38 @@ describe("req-004-kind-shapes: outlines", () => {
       return `${outline} ${width}x${height}`;
     });
     expect(new Set(triples).size).toBe(8);
+    expect(new Set(STICKY_KINDS.map((kind) => STICKY_STYLES[kind].outline)).size).toBe(6);
     expect(STICKY_STYLES["domain-event"].outline).toBe("rectangle");
     expect(STICKY_STYLES.command.outline).toBe("arrow");
     expect(STICKY_STYLES["read-model"].outline).toBe("cut-top");
     expect(STICKY_STYLES.policy.outline).toBe("rounded");
     expect(STICKY_STYLES["external-system"].outline).toBe("hexagon");
+  });
+
+  it("0000162 AC-4: the aggregate cuts its four corners, unlike the actor's rectangle", () => {
+    const aggregate = STICKY_STYLES.aggregate;
+    expect(aggregate.outline).toBe("octagon");
+    expect(STICKY_STYLES.actor.outline).toBe("rectangle");
+    // A 28 px cut is 17.5% of the 160 px side, so the long sides stay long.
+    expect(OCTAGON_CUT).toBe(28);
+    expect(outlinePoints(aggregate)).toEqual([
+      28, 0, 192, 0, 220, 28, 220, 132, 192, 160, 28, 160, 0, 132, 0, 28,
+    ]);
+    // Each cut runs at 45 degrees, as one straight edge.
+    const points = pairs(outlinePoints(aggregate));
+    for (const index of [1, 3, 5, 7]) {
+      const [x, y] = points[index] as [number, number];
+      const [nx, ny] = points[(index + 1) % points.length] as [number, number];
+      expect(Math.abs(nx - x)).toBe(Math.abs(ny - y));
+    }
+  });
+
+  it("0000162 AC-4: the aggregate labels start clear of the top corner cuts", () => {
+    const area = labelArea(STICKY_STYLES.aggregate);
+    // A point lies in the top-left cut when x + y falls below the cut.
+    expect(area.x + area.y).toBeGreaterThan(OCTAGON_CUT);
+    const right = area.x + area.width;
+    expect(220 - right + area.y).toBeGreaterThan(OCTAGON_CUT);
   });
 
   it("AC-1: the hotspot keeps its 45 degree turn and shows as a diamond", () => {
