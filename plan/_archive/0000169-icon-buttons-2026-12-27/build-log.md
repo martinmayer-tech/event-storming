@@ -107,9 +107,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T15:37:27Z` |
-| End | `2026-12-27T15:37:27Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `0` |
+| End | `2026-12-27T16:10:53Z` |
+| Wall clock | `33` |
+| Wall clock (s) | `2006` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -121,6 +121,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - CI's Firefox run of the new spec waited on a press at the corner of the zoom group. The spec now presses the link state text to leave the field. (2026-12-27T15:57:11Z)
 - Complete: P4 (2026-12-27T15:37:27Z)
 
+- P4 closed: 2026-12-27T16:10:53Z
 ---
 
 ## Summary
@@ -128,8 +129,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `20` |
-| Total wall clock (s) | `1233` |
+| Total wall clock | `53` |
+| Total wall clock (s) | `3239` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -137,3 +138,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `2` |
 | Phases skipped | `none` |
+- CI duration: 22s (run 52133930725, 2026-12-27T16:11:35Z)
+- Merged: PR #194 (2026-12-27T16:10:53Z)

@@ -176,7 +176,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 162 | 0000166-account-page | Your account page | A person sees their account and changes their name, email, and password from a page in the app. | shipped | [#188](https://github.com/martinmayer-tech/event-storming/pull/188) |
 | 163 | 0000167-board-chrome | Board chrome | The board fills the window, with a floating top bar, tool rail, panel dock, zoom control, side panels, share dialog, and empty board. | shipped | [#190](https://github.com/martinmayer-tech/event-storming/pull/190) |
 | 164 | 0000168-edit-in-place | Edit stickies in place | People type on the sticky itself, use its edit menu, create the next sticky with Tab or Enter, and see sticky shadows. | shipped | [#192](https://github.com/martinmayer-tech/event-storming/pull/192) |
-| 165 | 0000169-icon-buttons | Icon buttons and click-to-edit titles | Routine actions show as icon buttons with tooltips, and people with edit rights click a title to rename it in place. | active | |
+| 165 | 0000169-icon-buttons | Icon buttons and click-to-edit titles | Routine actions show as icon buttons with tooltips, and people with edit rights click a title to rename it in place. | shipped | [#194](https://github.com/martinmayer-tech/event-storming/pull/194) |
 
 ## Change log
 
@@ -603,3 +603,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T14:35:23Z: 0000168-edit-in-place set to shipped (PR 192 squashed into main).
 - 2026-12-27T15:16:54Z: the human asked for icon buttons and click-to-edit titles. Added row 0000169 as planned at order 165.
 - 2026-12-27T15:16:54Z: 0000169-icon-buttons set to active (first planned row).
+- 2026-12-27T16:11:35Z: 0000169-icon-buttons set to shipped (PR 194 squashed into main).
