@@ -185,6 +185,7 @@
 | [ADR-0177](adr/0177-right-drag-pan-and-aggregate-octagon.md) | Right-drag pan and the aggregate octagon |
 | [ADR-0178](adr/0178-eighteenth-goal-ui-split.md) | Eighteenth goal UI split |
 | [ADR-0179](adr/0179-design-tokens-and-restyled-pages.md) | Design tokens and the restyled team pages |
+| [ADR-0180](adr/0180-sign-in-theme.md) | Sign-in theme |
 
 ## Status key
 

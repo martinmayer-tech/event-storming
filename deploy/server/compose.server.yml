@@ -90,7 +90,7 @@ services:
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
     volumes:
       - ./deploy/server/realm:/opt/keycloak/data/import:ro
-      # The wording of the emails that Keycloak sends (ADR-0173).
+      # The sign-in pages (ADR-0180) and the wording of the emails (ADR-0173) of EventStorming.
       - ./deploy/keycloak/themes/eventstorming:/opt/keycloak/themes/eventstorming:ro
     depends_on:
       identity-db:
