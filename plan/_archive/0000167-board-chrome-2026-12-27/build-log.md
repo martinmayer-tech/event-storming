@@ -108,9 +108,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T10:41:01Z` |
-| End | `2026-12-27T10:41:01Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `0` |
+| End | `2026-12-27T11:45:34Z` |
+| Wall clock | `64` |
+| Wall clock (s) | `3873` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -120,6 +120,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - CI End-to-end ran ten times slower in Chromium. A full-window canvas drawn on every tick kept software WebGL busy. A CSS grid and on-change frames fixed it. Three specs also needed new locators. canvas-web 538 passed. (2026-12-27T11:32:29Z)
 - Complete: P4 (2026-12-27T10:41:01Z)
 
+- P4 closed: 2026-12-27T11:45:34Z
 ---
 
 ## Summary
@@ -127,8 +128,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `48` |
-| Total wall clock (s) | `2893` |
+| Total wall clock | `112` |
+| Total wall clock (s) | `6766` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -136,3 +137,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `6` |
 | Phases skipped | `none` |
+- CI duration: 29s (run 52102287683, 2026-12-27T11:45:55Z)
+- Merged: PR #190 (2026-12-27T11:45:34Z)
