@@ -4,7 +4,7 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-27T02:04:27Z
+**Achieved:** 2026-12-27T05:16:34Z
 **North star:** `plan/north-star.md`
 
 ## Summary
@@ -169,6 +169,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 152 | 0000159-team-rules | Team rules | [#175](https://github.com/martinmayer-tech/event-storming/pull/175) | 0.26.0 |
 | 153 | 0000160-support-requests | Support requests | [#176](https://github.com/martinmayer-tech/event-storming/pull/176) | 0.27.0 |
 | 154 | 0000161-owner-email-change | Owner email change | [#177](https://github.com/martinmayer-tech/event-storming/pull/177) | 0.28.0 |
+| 155 | 0000162-right-drag-pan-and-aggregate | Right-drag pan and aggregate octagon | [#179](https://github.com/martinmayer-tech/event-storming/pull/179) | 0.29.0 |
 
 ## Decisions
 
@@ -350,6 +351,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0174](../docs/adr/0174-team-rules.md) | Team rules | the human, with the agent |
 | [ADR-0175](../docs/adr/0175-support-requests.md) | Support requests and the server's own mail | the human, with the agent |
 | [ADR-0176](../docs/adr/0176-owner-email-change.md) | Owner email change | the human, with the agent |
+| [ADR-0177](../docs/adr/0177-right-drag-pan-and-aggregate-octagon.md) | Right-drag pan and the aggregate octagon | the human, with the agent |
 
 ## Stops
 
