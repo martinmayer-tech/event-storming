@@ -175,7 +175,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 161 | 0000165-canvas-home | Canvas names and home page | Each canvas has a name, and a home page lists the canvases a person can open and creates another. | shipped | [#186](https://github.com/martinmayer-tech/event-storming/pull/186) |
 | 162 | 0000166-account-page | Your account page | A person sees their account and changes their name, email, and password from a page in the app. | shipped | [#188](https://github.com/martinmayer-tech/event-storming/pull/188) |
 | 163 | 0000167-board-chrome | Board chrome | The board fills the window, with a floating top bar, tool rail, panel dock, zoom control, side panels, share dialog, and empty board. | shipped | [#190](https://github.com/martinmayer-tech/event-storming/pull/190) |
-| 164 | 0000168-edit-in-place | Edit stickies in place | People type on the sticky itself, use its edit menu, create the next sticky with Tab or Enter, and see sticky shadows. | active | - |
+| 164 | 0000168-edit-in-place | Edit stickies in place | People type on the sticky itself, use its edit menu, create the next sticky with Tab or Enter, and see sticky shadows. | shipped | [#192](https://github.com/martinmayer-tech/event-storming/pull/192) |
 
 ## Change log
 
@@ -599,3 +599,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T09:52:48Z: 0000167-board-chrome set to active (first planned row).
 - 2026-12-27T11:45:55Z: 0000167-board-chrome set to shipped (PR 190 squashed into main).
 - 2026-12-27T11:59:26Z: 0000168-edit-in-place set to active (first planned row).
+- 2026-12-27T14:35:23Z: 0000168-edit-in-place set to shipped (PR 192 squashed into main).
