@@ -6,6 +6,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import { phaseRadio, pickPhase } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 /** The time a change in one browser may take to show in the other. */
@@ -143,19 +144,14 @@ test.describe("REQ-002 phases, pain points, and technology notes across two brow
     const browserB = b.page;
 
     await test.step("REQ-001: browser A sets the phase and browser B sees the palette change", async () => {
-      await expect(browserB.getByLabel("Phase")).toHaveValue("big-picture");
+      await expect(phaseRadio(browserB, "Big Picture")).toBeChecked();
       await expect(commandOption(browserB)).toHaveCount(0);
 
-      await browserA
-        .getByLabel("Phase")
-        .selectOption({ label: "Process Modelling" });
+      await pickPhase(browserA, "Process Modelling");
 
-      await expect(browserB.getByLabel("Phase")).toHaveValue(
-        "process-modelling",
-        {
-          timeout: SYNC_TIMEOUT,
-        },
-      );
+      await expect(phaseRadio(browserB, "Process Modelling")).toBeChecked({
+        timeout: SYNC_TIMEOUT,
+      });
       await expect(commandOption(browserB)).toHaveCount(1);
     });
 

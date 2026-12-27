@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { chooseRole, closeShare, openAgentForm } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 const SYNC_HTTP = "http://127.0.0.1:1234";
@@ -37,8 +38,8 @@ async function share(owner: Page, email: string): Promise<void> {
     await panel.getByRole("button", { name: "Share" }).click();
   }
   await panel.getByLabel("Email").fill(email);
-  await panel.getByLabel("Role").selectOption("editor");
-  await panel.getByRole("button", { name: "Invite" }).click();
+  await chooseRole(panel, "editor");
+  await panel.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(panel.getByRole("list", { name: "Pending invites" })).toContainText(email);
 }
 
@@ -48,6 +49,7 @@ async function issueAgentToken(owner: Page, name: string): Promise<string> {
     await panel.getByRole("button", { name: "Share" }).click();
   }
   const agents = panel.getByRole("region", { name: "Agents" });
+  await openAgentForm(agents);
   await agents.getByLabel("Agent name").fill(name);
   await agents.getByLabel("Agent permission").selectOption("editor");
   await agents.getByRole("button", { name: "Add agent" }).click();
@@ -55,6 +57,8 @@ async function issueAgentToken(owner: Page, name: string): Promise<string> {
   await expect(field).toHaveValue(AGENT_SECRET);
   const secret = await field.inputValue();
   await agents.getByRole("button", { name: "Done" }).click();
+  // The share dialog is modal, so it closes before the spec goes back to the board.
+  await closeShare(owner);
   return secret;
 }
 

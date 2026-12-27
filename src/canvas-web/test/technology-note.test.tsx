@@ -19,6 +19,7 @@ import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
 import { NOTE_MARKER_LABEL, noteMarkerRect } from "../src/StickyScene";
 import { STICKY_STYLES, outlinePoints } from "../src/stickyStyles";
+import { openStickies } from "./boardHelpers";
 
 // jsdom has no WebGL, so the page gets an empty stub. The geometry helper stays real.
 vi.mock("../src/StickyScene", async (importOriginal) => {
@@ -72,6 +73,7 @@ describe("0000010 req-003-technology-notes", () => {
     const session = createSession();
     const sticky = addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
     render(<CanvasPage canvasId="note-canvas" session={session} />);
+    openStickies();
 
     expect(noteLine(stickyItem("Order placed"))).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
@@ -99,6 +101,7 @@ describe("0000010 req-003-technology-notes", () => {
       y: 0,
     });
     render(<CanvasPage canvasId="clear-canvas" session={session} />);
+    openStickies();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
     const note = within(editForm()).getByLabelText<HTMLTextAreaElement>("Technology note");
@@ -114,6 +117,7 @@ describe("0000010 req-003-technology-notes", () => {
     const session = createSession();
     addSticky(session.doc, { text: "Order placed", note: "Runs on Kafka", x: 0, y: 0 });
     render(<CanvasPage canvasId="keep-canvas" session={session} />);
+    openStickies();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Domain event: Order placed" }));
     fireEvent.change(within(editForm()).getByLabelText("Text"), { target: { value: "Order paid" } });
@@ -126,6 +130,7 @@ describe("0000010 req-003-technology-notes", () => {
     const session = createSession(true);
     const sticky = addSticky(session.doc, { text: "Order placed", x: 0, y: 0 });
     render(<CanvasPage canvasId="viewer-canvas" session={session} />);
+    openStickies();
 
     act(() => {
       updateSticky(session.doc, sticky.id, { note: "<b>x</b>" });

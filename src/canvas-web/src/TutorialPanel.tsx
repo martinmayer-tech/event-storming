@@ -8,6 +8,7 @@ import {
   type TutorialEvent,
 } from "./tutorial";
 import { distinctEvents, type TutorialProgress, type TutorialProgressStore } from "./tutorialProgress";
+import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 
 type TutorialPanelProps = {
@@ -24,6 +25,10 @@ type TutorialPanelProps = {
   events?: readonly TutorialEvent[];
   /** True once a nearby browser received the learner's audio on this page (ADR-0043). */
   heard?: boolean;
+  /** Opens or closes the panel from outside, as the empty board's tutorial button does (ADR-0183). */
+  open?: boolean;
+  /** Hears each open and close, when the page holds the open state. */
+  onOpenChange?(open: boolean): void;
 };
 
 const NO_EVENTS: readonly TutorialEvent[] = [];
@@ -39,10 +44,17 @@ export function TutorialPanel({
   people = 0,
   events = NO_EVENTS,
   heard = false,
+  open: openProp,
+  onOpenChange,
 }: TutorialPanelProps) {
   const panelId = useId();
   const headingId = useId();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   const focus = usePanelFocus(open, () => setOpen(false));
   const [state, setState] = useState<TutorialProgress>(
     () => progress?.load() ?? { stepId: TUTORIAL_STEPS[0]!.id, start: snapshotCanvas(doc), events: [], heard: false },
@@ -147,11 +159,12 @@ export function TutorialPanel({
         className="tutorial-toggle"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((shown) => !shown)}
+        onClick={() => setOpen(!open)}
       >
         Tutorial
       </button>
       {open && (
+        <SidePanel onClose={focus.dismiss}>
         <section
           id={panelId}
           className="tutorial-panel"
@@ -213,6 +226,7 @@ export function TutorialPanel({
             )}
           </div>
         </section>
+        </SidePanel>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import type { Sticky } from "@event-storming/board-model";
 import { useId, useState } from "react";
+import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 
 /** The label of a hotspot whose text holds only white space. */
@@ -45,6 +46,7 @@ export function PainPointsPanel({ stickies, onSelect }: PainPointsPanelProps) {
         Pain points
       </button>
       {open && (
+        <SidePanel onClose={focus.dismiss}>
         <section
           id={panelId}
           aria-labelledby={headingId}
@@ -65,6 +67,7 @@ export function PainPointsPanel({ stickies, onSelect }: PainPointsPanelProps) {
             ))}
           </ul>
         </section>
+        </SidePanel>
       )}
     </div>
   );

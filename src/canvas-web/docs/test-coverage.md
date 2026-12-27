@@ -30,11 +30,11 @@ version: "0.30.0"
 | `src/canvas-web/test/presence-list.test.tsx` | 9 |
 | `src/canvas-web/test/scene-culling.test.ts` | 4 |
 | `src/canvas-web/test/session-access.test.ts` | 4 |
-| `src/canvas-web/test/share-panel.test.tsx` | 37 |
+| `src/canvas-web/test/share-panel.test.tsx` | 40 |
 | `src/canvas-web/test/sticky-styles.test.ts` | 9 |
 | `src/canvas-web/test/sync-link.test.ts` | 4 |
 | `src/canvas-web/test/technology-note.test.tsx` | 6 |
-| `src/canvas-web/test/viewport.test.ts` | 14 |
+| `src/canvas-web/test/viewport.test.ts` | 17 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
 | `src/canvas-web/test/chat-panel.test.tsx` | 19 |
 | `src/canvas-web/test/rest-token.test.ts` | 6 |
@@ -55,7 +55,8 @@ version: "0.30.0"
 | `src/canvas-web/test/design-tokens.test.ts` | 8 |
 | `src/canvas-web/test/canvas-home.test.tsx` | 11 |
 | `src/canvas-web/test/account-page.test.tsx` | 18 |
-| Total | 510 |
+| `src/canvas-web/test/board-chrome.test.tsx` | 22 |
+| Total | 538 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -65,9 +66,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 506 |
+| Unit | 534 |
 | Integration | 4, in `sync-link.test.ts` |
-| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
+| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. |
 
 ## Cases
 
@@ -217,6 +218,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 AC-1 and AC-2 (0000157) | unit | `test/team-page.test.tsx`: no string in `TeamPage.tsx` names Keycloak, and the page calls the email to a new person an invitation. |
 | REQ-001 AC-1 to AC-4 (0000159) | unit | `test/team-api.test.ts` and `test/team-page.test.tsx`: an Owner gets no action on another Owner, and nobody picks their own role. Only a confirmed Owner or Admin can inherit. A person with no boards goes without an inheritor, and no row offers Restore (ADR-0174). |
 | REQ-001 to REQ-004 (0000166) | unit | `test/account-page.test.tsx`: **Your account** shows the name, email, username, and team role, with no role control. A person outside the team sees the sign-in's name and email, read-only. **Save changes** sends only changed fields, checks them first, and shows a waiting email and each refusal. **Change password** runs the action through the identity client and shows its outcome. The user menu links to the page, and the confirm page posts once and words each outcome. `test/team-page.test.tsx`: a person's own waiting email reads "once confirmed" (ADR-0182). |
+| REQ-001 and REQ-002 (0000167) | unit | `test/board-chrome.test.tsx`: the tool rail follows the phase, and a press, a drop, or a double-click on empty board adds a sticky there and opens its edit form. A viewer gets the legend and adds nothing. Panels stack in the side column and close back to the dock. Fit and the 100% reset work. The CSS grid follows the view. The empty board, the user menu, the top bar, and the read model label. `test/share-panel.test.tsx`: the share dialog is modal, names the canvas, keeps Tab inside, and states that a team role gives no board access. `test/viewport.test.ts`: `fitRect` (ADR-0183). |
 | REQ-001 AC-1 to AC-4 (0000160) | unit | `test/team-api.test.ts` and `test/team-page.test.tsx`: an Owner asks support to remove another Owner or change their role, with reasons and an inheritor when needed. The row shows **Waiting for support**, and the Owner can withdraw the request (ADR-0175). |
 | REQ-001 AC-1 to AC-3 (0000163) | unit | `test/design-tokens.test.ts`: `tokens.css` declares exactly the shared names with the light values, and `main.tsx` imports it once. The fonts come from the app itself under `font-src 'self'`, with their Open Font License, and `styles.css` holds the base controls (ADR-0179). |
 | REQ-002 AC-1 to AC-6 (0000163) | unit | `test/team-page.test.tsx`: the app header, role badges, state marks, and reason text. Dialogs are modal, keep Tab inside, and give focus back. Add, remove, and ask-support run in dialogs, with radio cards for the inheritor and the request. `test/block-email-change-page.test.tsx`: the block page shows the app header (ADR-0179). |

@@ -30,8 +30,9 @@ import type {
   PresenceActor,
 } from "./session";
 import type { Point } from "./dragHandler";
-import { CanvasJsonControls } from "./CanvasJsonControls";
-import { CanvasName } from "./CanvasName";
+import type { AuthSession } from "./auth";
+import { BoardMenu } from "./BoardMenu";
+import { CanvasName, useCanvasName } from "./CanvasName";
 import { isTextField, isUndoKey, useDeleteUndo } from "./deleteUndo";
 import { HistoryPanel } from "./HistoryPanel";
 import type { HistoryApi } from "./historyApi";
@@ -40,6 +41,7 @@ import { ChatPanel } from "./ChatPanel";
 import { createVoiceManager, onceVoiceHeard } from "./voice";
 import type { VoiceApi } from "./voiceApi";
 import { VoicePanel } from "./VoicePanel";
+import { EmptyBoard } from "./EmptyBoard";
 import { KindLegend } from "./KindLegend";
 import { KindSelect } from "./KindSelect";
 import { PainPointsPanel } from "./PainPointsPanel";
@@ -47,8 +49,12 @@ import { PhaseSelect, usePhase } from "./PhaseSelect";
 import { PresenceList } from "./PresenceList";
 import { SharePanel } from "./SharePanel";
 import type { ShareApi } from "./shareApi";
+import { SidePanel, SidePanelHost } from "./SidePanel";
 import { StickyEditForm } from "./StickyEditForm";
 import { StickyScene, type SceneNavigation } from "./StickyScene";
+import type { TeamApi } from "./teamApi";
+import { ToolRail } from "./ToolRail";
+import { usePanelFocus } from "./usePanelFocus";
 import { styleForKind } from "./stickyStyles";
 import { TutorialPanel } from "./TutorialPanel";
 import type { TutorialEvent } from "./tutorial";
@@ -71,6 +77,10 @@ type CanvasPageProps = {
   voiceApi?: VoiceApi;
   /** Saves tutorial progress between reloads. Without it, progress lives in memory only (0000026). */
   tutorialProgress?: TutorialProgressStore;
+  /** The signed-in person, for the board user menu. Without it the menu offers the canvas file only. */
+  account?: AuthSession;
+  /** The team API, which tells the board menu whether to show Team (ADR-0171). */
+  teamApi?: TeamApi;
 };
 
 const DENIAL_MESSAGES: Record<DenialReason, string> = {
@@ -87,6 +97,7 @@ const DENIAL_MESSAGES: Record<DenialReason, string> = {
 };
 
 // The connected label stays exactly "Connected". Browser tests wait for that text.
+// The status line keeps these words, and the mark beside it changes shape, so colour is not the only cue.
 const STATUS_LABELS: Record<ConnectionStatus, string> = {
   connected: "Connected",
   reconnecting: "Reconnecting",
@@ -163,6 +174,8 @@ export function CanvasPage({
   chatApi,
   voiceApi,
   tutorialProgress,
+  account,
+  teamApi,
 }: CanvasPageProps) {
   const [stickies, setStickies] = useState<Sticky[]>(() =>
     listStickies(session.doc),
@@ -198,6 +211,14 @@ export function CanvasPage({
   const textInput = useRef<HTMLInputElement>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
   const deletes = useDeleteUndo(session.doc);
+  const canvasName = useCanvasName(session.doc);
+  // The board's own panel holds the add form and the sticky list, the text view of the board (ADR-0183).
+  const [stickiesOpen, setStickiesOpen] = useState(false);
+  const stickiesFocus = usePanelFocus(stickiesOpen, () => setStickiesOpen(false));
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [sideHost, setSideHost] = useState<HTMLElement | null>(null);
+  // Set when a new sticky opens its edit form, so the form's Text field keeps focus over the panel heading.
+  const focusEditText = useRef(false);
   // The sticky whose Edit button takes focus once an undo has rendered it (ADR-0056).
   const focusAfterUndo = useRef<string | null>(null);
 
@@ -250,6 +271,38 @@ export function CanvasPage({
 
   // The server refuses a sticky past the cap and ends the sync, so the page never adds one (ADR-0151).
   const full = exceedsCanvasCap(session.doc);
+
+  /**
+   * Adds an empty sticky centred on a canvas point, then opens its edit form in the Stickies panel,
+   * so the person writes its text next (ADR-0183). A viewer and a full canvas add nothing.
+   */
+  function createAt(centre: Point, chosen: StickyKind = paletteKind): void {
+    if (readOnly || full) return;
+    const style = styleForKind(chosen);
+    const sticky = addSticky(session.doc, {
+      text: "",
+      kind: chosen,
+      x: clampCoordinate(Math.round(centre.x - style.width / 2)),
+      y: clampCoordinate(Math.round(centre.y - style.height / 2)),
+    });
+    focusEditText.current = true;
+    setEditingId(sticky.id);
+    setStickiesOpen(true);
+    setLiveMessage(`Added ${style.name}. Write its text in the edit form.`);
+  }
+
+  /** Adds a sticky in the middle of the view, for the rail buttons and the empty board. */
+  function createAtCentre(chosen: StickyKind): void {
+    const centre = controls?.viewCentre();
+    if (centre) {
+      createAt(centre, chosen);
+      return;
+    }
+    // Without the scene, the grid of the add form places it.
+    const style = styleForKind(chosen);
+    const cell = nextPosition(stickies.length);
+    createAt({ x: cell.x + style.width / 2, y: cell.y + style.height / 2 }, chosen);
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -319,6 +372,8 @@ export function CanvasPage({
     if (event.key === "Enter" || event.key === "Escape") {
       // Without preventDefault, Enter also clicks the button and starts move mode again.
       event.preventDefault();
+      // Escape ends move mode only, so the Stickies panel around the button stays open.
+      event.stopPropagation();
       setMovingId(null);
       return;
     }
@@ -374,114 +429,195 @@ export function CanvasPage({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [readOnly]);
 
+  // A new sticky's edit form takes focus after the panel heading would, since this effect runs later.
+  useEffect(() => {
+    if (!focusEditText.current || editingId === null) return;
+    const field = sideHost?.querySelector<HTMLInputElement>('.edit-sticky input[type="text"]');
+    if (!field) return;
+    focusEditText.current = false;
+    field.focus();
+  }, [stickiesOpen, editingId, stickies, sideHost]);
+
   if (access.state === "denied") {
     return (
-      <main className="canvas-page">
-        <header className="canvas-header">
+      <main className="canvas-page board">
+        <header className="board-top-bar board-float">
+          <BoardHome />
           {/* The name lives in the canvas, which a refused person cannot read (ADR-0181). */}
           <h1>Canvas</h1>
+          <div className="board-spacer" />
+          <BoardMenu
+            doc={session.doc}
+            canvasId={canvasId}
+            readOnly
+            session={account}
+            teamApi={teamApi}
+            canvasFile={false}
+          />
         </header>
-        <p role="alert" className="access-message">
+        <p role="alert" className="access-message board-float">
           {DENIAL_MESSAGES[access.reason]}
         </p>
       </main>
     );
   }
 
+  const granted = access.state === "granted";
+  const empty = stickies.length === 0;
+
   return (
-    <main className="canvas-page">
-      <header className="canvas-header">
-        <CanvasName doc={session.doc} readOnly={readOnly} />
-        <p role="status" className={`status status-${status}`}>
-          {STATUS_LABELS[status]}
-        </p>
-        <p className="unsynced-count" data-testid="unsynced-count">
-          {unsyncedLabel(unsynced)}
-        </p>
-        {access.state === "granted" && access.readOnly && (
-          <p className="view-only-badge">View only</p>
-        )}
-        <PresenceList actors={presence} />
-        <PhaseSelect
-          id="canvas-phase"
-          value={phase}
-          disabled={readOnly}
-          onChange={(next) => setPhase(session.doc, next)}
-        />
-        <PainPointsPanel
-          stickies={stickies}
-          onSelect={(id) => controls?.centreOnSticky(id)}
-        />
-        {historyApi && access.state === "granted" && (
-          <HistoryPanel api={historyApi} onHistory={session.onHistory} onStatus={session.onStatus} onOpen={recordHistoryOpen} />
-        )}
-        {chatApi && access.state === "granted" && (
-          <ChatPanel api={chatApi} onChat={session.onChat} onStatus={session.onStatus} viewCentre={() => controls?.viewCentre() ?? null} onSend={recordChat} />
-        )}
-        {voice && access.state === "granted" && <VoicePanel manager={voice} />}
-        {shareApi && access.state === "granted" && (
-          <SharePanel api={shareApi} onInvite={recordInvite} />
-        )}
-        <TutorialPanel
-          doc={session.doc}
-          readOnly={readOnly}
-          progress={tutorialProgress}
-          announce={setLiveMessage}
-          people={people}
-          events={tutorialEvents}
-          heard={voiceHeard}
-        />
-      </header>
-      {!readOnly && (
-        <form className="add-sticky" onSubmit={handleSubmit}>
-          <label htmlFor="sticky-kind">Sticky kind</label>
-          <KindSelect
-            id="sticky-kind"
-            value={paletteKind}
+    <SidePanelHost.Provider value={sideHost}>
+      <main className="canvas-page board">
+        <header className="board-top-bar board-float">
+          <BoardHome />
+          <CanvasName doc={session.doc} readOnly={readOnly} />
+          <PhaseSelect
+            id="canvas-phase"
+            value={phase}
+            disabled={readOnly}
+            onChange={(next) => setPhase(session.doc, next)}
+          />
+          <div className="board-spacer" />
+          <PresenceList actors={presence} />
+          <p role="status" className={`status status-${status}`}>
+            <span className="status-mark" aria-hidden="true" />
+            {STATUS_LABELS[status]}
+          </p>
+          <p
+            className={unsynced > 0 ? "unsynced-count" : "unsynced-count visually-hidden"}
+            data-testid="unsynced-count"
+          >
+            {unsyncedLabel(unsynced)}
+          </p>
+          {granted && access.readOnly && <p className="view-only-badge">View only</p>}
+          {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} onInvite={recordInvite} />}
+          <BoardMenu
+            doc={session.doc}
+            canvasId={canvasId}
+            readOnly={readOnly}
+            session={account}
+            teamApi={teamApi}
+          />
+        </header>
+        {readOnly ? (
+          // A viewer gets the kinds as a legend, with no tool to add one.
+          <div className="tool-rail tool-rail-legend board-float">
+            <KindLegend kinds={phaseKinds} />
+          </div>
+        ) : (
+          <ToolRail
             kinds={phaseKinds}
-            onChange={setKind}
+            disabled={full}
+            highlight={empty ? "domain-event" : undefined}
+            onAdd={createAtCentre}
           />
-          <label htmlFor="sticky-text">Sticky text</label>
-          <input
-            id="sticky-text"
-            ref={textInput}
-            type="text"
-            value={text}
-            maxLength={MAX_STICKY_TEXT_LENGTH}
-            onChange={(event) => setText(event.target.value)}
+        )}
+        <StickyScene
+          stickies={stickies}
+          onMove={readOnly ? undefined : handleMove}
+          onViewReady={setControls}
+          onScaleChange={setScale}
+          onCreateAt={readOnly || full ? undefined : (point, chosen) => createAt(point, chosen)}
+        />
+        {empty && granted && (
+          <EmptyBoard
+            canEdit={!readOnly}
+            onAddEvent={() => createAtCentre("domain-event")}
+            onTutorial={() => setTutorialOpen(true)}
           />
-          <button type="submit">Add sticky</button>
-        </form>
-      )}
-      {!readOnly && full && (
-        <p role="status" className="canvas-full-message">
-          This canvas is full. It holds {MAX_CANVAS_STICKIES.toLocaleString("en-GB")} stickies. Delete one to add another.
-        </p>
-      )}
-      <KindLegend kinds={phaseKinds} />
-      <ZoomControls
-        scale={scale}
-        ready={controls !== null}
-        onZoomIn={() => controls?.zoomBy(ZOOM_STEP)}
-        onZoomOut={() => controls?.zoomBy(1 / ZOOM_STEP)}
-        onReset={() => controls?.reset()}
-      />
-      <CanvasJsonControls
-        doc={session.doc}
-        canvasId={canvasId}
-        readOnly={readOnly}
-      />
-      <StickyScene
-        stickies={stickies}
-        onMove={readOnly ? undefined : handleMove}
-        onViewReady={setControls}
-        onScaleChange={setScale}
-      />
-      {!readOnly && deletes.canUndo && (
-        <button type="button" className="undo-delete" onClick={handleUndo}>
-          Undo delete
-        </button>
-      )}
+        )}
+        {!readOnly && full && (
+          <p role="status" className="canvas-full-message board-notice board-float">
+            This canvas is full. It holds {MAX_CANVAS_STICKIES.toLocaleString("en-GB")} stickies. Delete one to add another.
+          </p>
+        )}
+        <nav aria-label="Panels" className="panel-dock board-float">
+          <div className="stickies">
+            <button
+              ref={stickiesFocus.toggle}
+              type="button"
+              className="stickies-toggle"
+              aria-expanded={stickiesOpen}
+              onClick={() => setStickiesOpen((shown) => !shown)}
+            >
+              Stickies
+            </button>
+            {stickiesOpen && (
+              <SidePanel onClose={stickiesFocus.dismiss}>
+                <section
+                  className="stickies-panel"
+                  aria-labelledby="stickies-heading"
+                  onKeyDown={stickiesFocus.handleKeyDown}
+                >
+                  <h2 id="stickies-heading" ref={stickiesFocus.heading} tabIndex={-1}>
+                    Stickies
+                  </h2>
+                  {!readOnly && (
+                    <form className="add-sticky" onSubmit={handleSubmit}>
+                      <label htmlFor="sticky-kind">Sticky kind</label>
+                      <KindSelect id="sticky-kind" value={paletteKind} kinds={phaseKinds} onChange={setKind} />
+                      <label htmlFor="sticky-text">Sticky text</label>
+                      <input
+                        id="sticky-text"
+                        ref={textInput}
+                        type="text"
+                        value={text}
+                        maxLength={MAX_STICKY_TEXT_LENGTH}
+                        onChange={(event) => setText(event.target.value)}
+                      />
+                      <button type="submit">Add sticky</button>
+                    </form>
+                  )}
+                  {!readOnly && deletes.canUndo && (
+                    <button type="button" className="undo-delete" onClick={handleUndo}>
+                      Undo delete
+                    </button>
+                  )}
+                  {stickies.length === 0 && <p className="stickies-empty">No stickies yet</p>}
+                  {renderStickyList()}
+                </section>
+              </SidePanel>
+            )}
+          </div>
+          <PainPointsPanel stickies={stickies} onSelect={(id) => controls?.centreOnSticky(id)} />
+          {historyApi && granted && (
+            <HistoryPanel api={historyApi} onHistory={session.onHistory} onStatus={session.onStatus} onOpen={recordHistoryOpen} />
+          )}
+          {chatApi && granted && (
+            <ChatPanel api={chatApi} onChat={session.onChat} onStatus={session.onStatus} viewCentre={() => controls?.viewCentre() ?? null} onSend={recordChat} />
+          )}
+          {voice && granted && <VoicePanel manager={voice} />}
+          <TutorialPanel
+            doc={session.doc}
+            readOnly={readOnly}
+            progress={tutorialProgress}
+            announce={setLiveMessage}
+            people={people}
+            events={tutorialEvents}
+            heard={voiceHeard}
+            open={tutorialOpen}
+            onOpenChange={setTutorialOpen}
+          />
+        </nav>
+        <ZoomControls
+          scale={scale}
+          ready={controls !== null}
+          onZoomIn={() => controls?.zoomBy(ZOOM_STEP)}
+          onZoomOut={() => controls?.zoomBy(1 / ZOOM_STEP)}
+          onReset={() => controls?.reset()}
+          onFit={() => controls?.fit()}
+        />
+        <div className="side-panels" ref={setSideHost} />
+        {/* A polite live region with no status role, so the connection status stays the only one. */}
+        <div aria-live="polite" className="visually-hidden">
+          {liveMessage}
+        </div>
+      </main>
+    </SidePanelHost.Provider>
+  );
+
+  function renderStickyList() {
+    return (
       <ul aria-label="Stickies" className="sticky-list">
         {stickies.map((sticky) => {
           const style = styleForKind(sticky.kind);
@@ -547,10 +683,20 @@ export function CanvasPage({
           );
         })}
       </ul>
-      {/* A polite live region with no status role, so the connection status stays the only one. */}
-      <div aria-live="polite" className="visually-hidden">
-        {liveMessage}
-      </div>
-    </main>
+    );
+  }
+}
+
+/** The app mark in the top bar, which leads back to the canvas list (ADR-0181). */
+function BoardHome() {
+  return (
+    <a className="board-home" href="/" aria-label="All canvases">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <rect x="2" y="2" width="7" height="7" fill="#ff9f1c" />
+        <rect x="11" y="2" width="7" height="7" fill="#4fa3f7" />
+        <rect x="2" y="11" width="7" height="7" fill="#c9a7eb" />
+        <rect x="11" y="11" width="7" height="7" fill="#ff3d9a" />
+      </svg>
+    </a>
   );
 }

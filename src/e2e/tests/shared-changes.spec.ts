@@ -7,6 +7,7 @@ import {
   type Page,
   type WebSocketRoute,
 } from "@playwright/test";
+import { HOME_OFFSET, pickPhase } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 /** The time a change in one client may take to show in the other (AC-1 to AC-3). */
@@ -76,7 +77,7 @@ async function openCanvas(
   await signIn(page, "alice", `/c/${canvasId}`);
   await expect(page.getByRole("status")).toHaveText("Connected");
   // Big Picture offers no Command or Policy, so each client moves to Software Design.
-  await page.getByLabel("Phase").selectOption({ label: "Software Design" });
+  await pickPhase(page, "Software Design");
   return { context, page };
 }
 
@@ -258,8 +259,10 @@ test.describe("req-004-shared-changes-e2e", () => {
       .then(() => true)
       .catch(() => false);
     test.skip(!drawn, "PixiJS did not start in this browser");
-    const box = await canvas.boundingBox();
-    if (!box) throw new Error("The canvas has no bounding box");
+    const canvasBox = await canvas.boundingBox();
+    if (!canvasBox) throw new Error("The canvas has no bounding box");
+    // The board opens with the canvas origin clear of the rail and the top bar (ADR-0183).
+    const box = { x: canvasBox.x + HOME_OFFSET.x, y: canvasBox.y + HOME_OFFSET.y };
 
     // The first sticky sits at (40, 40). Grab it at (60, 60) and drag by (100, 60).
     // A grab before the scene draws the sticky misses it, so the drag repeats.

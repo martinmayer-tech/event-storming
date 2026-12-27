@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 import type { VoiceError, VoiceManager } from "./voice";
 
@@ -53,6 +54,7 @@ export function VoicePanel({ manager }: VoicePanelProps) {
         Voice
       </button>
       {open && (
+        <SidePanel onClose={focus.dismiss}>
         <section id={panelId} className="voice-panel" aria-labelledby={headingId} onKeyDown={focus.handleKeyDown}>
           <h2 id={headingId} ref={focus.heading} tabIndex={-1}>
             Voice
@@ -85,6 +87,7 @@ export function VoicePanel({ manager }: VoicePanelProps) {
             </button>
           )}
         </section>
+        </SidePanel>
       )}
       {joined?.talking.map((talker) => talker.stream && <RemoteAudio key={talker.peerId} stream={talker.stream} />)}
     </div>

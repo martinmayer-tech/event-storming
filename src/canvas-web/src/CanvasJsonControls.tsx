@@ -7,10 +7,10 @@ import {
   parseCanvasJson,
   serialiseCanvas,
 } from "@event-storming/board-model";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import type * as Y from "yjs";
 
-type CanvasJsonControlsProps = {
+export type CanvasJsonControlsProps = {
   doc: Y.Doc;
   canvasId: string;
   /** A viewer exports but never imports. */
@@ -33,16 +33,24 @@ function failure(reason: string): Message {
   return { kind: "alert", text: `Import failed: ${reason}` };
 }
 
-/** The buttons that save the canvas to a JSON file and load stickies from one. */
-export function CanvasJsonControls({
-  doc,
-  canvasId,
-  readOnly = false,
-}: CanvasJsonControlsProps) {
+/** The export and import actions of one canvas, with the file input and the result lines they need. */
+export type CanvasJson = {
+  /** Saves the canvas to a JSON file. */
+  exportJson(): void;
+  /** Opens the file chooser for an import. A viewer gets no import. */
+  chooseFile(): void;
+  /** The hidden file input. It must stay rendered while a chooser is open. */
+  input: ReactNode;
+  /** The live region and the alert that report an import. */
+  messages: ReactNode;
+};
+
+/** Holds the export and import of one canvas (ADR-0063, ADR-0072). The board menu and the controls both use it. */
+export function useCanvasJson({ doc, canvasId, readOnly = false }: CanvasJsonControlsProps): CanvasJson {
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<Message | null>(null);
 
-  function handleExport(): void {
+  function exportJson(): void {
     const json = serialiseCanvas(exportCanvas(doc, canvasId));
     const url = URL.createObjectURL(
       new Blob([json], { type: "application/json" }),
@@ -95,27 +103,19 @@ export function CanvasJsonControls({
     }
   }
 
-  return (
-    <div role="group" aria-label="Canvas file" className="canvas-json-controls">
-      <button type="button" onClick={handleExport}>
-        Export JSON
-      </button>
-      {!readOnly && (
-        <>
-          <button type="button" onClick={() => fileInput.current?.click()}>
-            Import JSON
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            aria-label="Canvas JSON file"
-            className="visually-hidden"
-            tabIndex={-1}
-            onChange={(event) => void handleFile(event)}
-          />
-        </>
-      )}
+  const input = readOnly ? null : (
+    <input
+      ref={fileInput}
+      type="file"
+      accept=".json,application/json"
+      aria-label="Canvas JSON file"
+      className="visually-hidden"
+      tabIndex={-1}
+      onChange={(event) => void handleFile(event)}
+    />
+  );
+  const messages = (
+    <>
       {/* The live region stays in the accessibility tree, so each result line added to it announces (ADR-0072). */}
       <div aria-live="polite" className="canvas-json-live">
         {message?.kind === "status" && (
@@ -129,6 +129,33 @@ export function CanvasJsonControls({
           {message.text}
         </p>
       )}
+    </>
+  );
+  return {
+    exportJson,
+    chooseFile: () => fileInput.current?.click(),
+    input,
+    messages,
+  };
+}
+
+/** The buttons that save the canvas to a JSON file and load stickies from one. */
+export function CanvasJsonControls(props: CanvasJsonControlsProps) {
+  const json = useCanvasJson(props);
+  return (
+    <div role="group" aria-label="Canvas file" className="canvas-json-controls">
+      <button type="button" onClick={json.exportJson}>
+        Export JSON
+      </button>
+      {!props.readOnly && (
+        <>
+          <button type="button" onClick={json.chooseFile}>
+            Import JSON
+          </button>
+          {json.input}
+        </>
+      )}
+      {json.messages}
     </div>
   );
 }

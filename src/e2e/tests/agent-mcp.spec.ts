@@ -5,6 +5,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { closeShare, openAgentForm, openMenu } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 const SYNC_HTTP = "http://127.0.0.1:1234";
@@ -46,6 +47,7 @@ async function issueAgentToken(owner: Page, name: string): Promise<string> {
   const panel = sharePanel(owner);
   await panel.getByRole("button", { name: "Share" }).click();
   const agents = panel.getByRole("region", { name: "Agents" });
+  await openAgentForm(agents);
   await agents.getByLabel("Agent name").fill(name);
   await agents.getByLabel("Agent permission").selectOption("editor");
   await agents.getByRole("button", { name: "Add agent" }).click();
@@ -54,13 +56,14 @@ async function issueAgentToken(owner: Page, name: string): Promise<string> {
   const secret = await field.inputValue();
   await agents.getByRole("button", { name: "Done" }).click();
   await expect(field).toHaveCount(0);
+  await closeShare(owner);
   return secret;
 }
 
 /** Reads the canvas through the page's own Export JSON control. */
 async function exportedStickies(page: Page): Promise<{ text: string; x: number; y: number }[]> {
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export JSON" }).click();
+  await (await openMenu(page)).getByRole("button", { name: "Export JSON" }).click();
   const download = await downloading;
   return JSON.parse(await readFile(await download.path(), "utf8")).stickies;
 }

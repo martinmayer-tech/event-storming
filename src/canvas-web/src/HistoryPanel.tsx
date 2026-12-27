@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { HISTORY_PAGE_SIZE, type HistoryAction, type HistoryApi, type HistoryEntry } from "./historyApi";
 import { AgentBadge } from "./PresenceList";
 import type { ConnectionStatus } from "./session";
+import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 
 type HistoryPanelProps = {
@@ -228,6 +229,7 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus 
         History
       </button>
       {open && (
+        <SidePanel onClose={focus.dismiss}>
         <section
           id={panelId}
           className="history-panel"
@@ -260,6 +262,7 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus 
             </button>
           )}
         </section>
+        </SidePanel>
       )}
     </div>
   );

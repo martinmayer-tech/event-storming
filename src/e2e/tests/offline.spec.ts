@@ -7,6 +7,7 @@ import {
   type Page,
   type WebSocketRoute,
 } from "@playwright/test";
+import { chooseRole, closeShare, openMenu, openStickies } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 const SYNC_SOCKET = "ws://127.0.0.1:1234/**";
@@ -105,9 +106,11 @@ async function share(owner: Page, email: string, role: "editor" | "viewer"): Pro
     await panel.getByRole("button", { name: "Share" }).click();
   }
   await panel.getByLabel("Email").fill(email);
-  await panel.getByLabel("Role").selectOption(role);
-  await panel.getByRole("button", { name: "Invite" }).click();
+  await chooseRole(panel, role);
+  await panel.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(panel.getByRole("list", { name: "Pending invites" })).toContainText(email);
+  // The share dialog is modal, so it closes before the spec goes back to the board.
+  await closeShare(owner);
 }
 
 /** Records each link state the page shows, so a short Reconnecting state is not missed. */
@@ -296,6 +299,7 @@ test.describe("0000006 sync resilience in the browser", () => {
 
     await a.reload();
     await expect(a.getByTestId("user-menu")).toContainText("alice");
+    await openStickies(a);
     await expect(stickies(a)).toHaveText(["Domain event: Kept locally"]);
     await expect(a.getByRole("status")).not.toHaveText("Connected");
     // The last known role is owner or editor, so the page allows edits with no server.
@@ -328,6 +332,7 @@ test.describe("0000006 sync resilience in the browser", () => {
     await carol.link.cutLink();
     await c.reload();
     await expect(c.getByTestId("user-menu")).toContainText("carol");
+    await openStickies(c);
     await expect(stickies(c)).toHaveText(["Domain event: Shared view"]);
     await expect(c.getByRole("status")).not.toHaveText("Connected");
     await expect(c.getByText("View only")).toBeVisible();
@@ -343,12 +348,13 @@ test.describe("0000006 sync resilience in the browser", () => {
     await expect.poll(() => localCopies(a)).toHaveLength(1);
     await a.goto(`/c/${second}`);
     await expect(a.getByRole("status")).toHaveText("Connected");
+    await openStickies(a);
     await addSticky(a, "Second canvas");
     await expect
       .poll(async () => (await localCopies(a)).map((name) => name.split(":").pop()).sort())
       .toEqual([first, second].sort());
 
-    await a.getByRole("button", { name: "Sign out" }).click();
+    await (await openMenu(a)).getByRole("button", { name: "Sign out" }).click();
     await expect(a.locator("#username")).toBeVisible({ timeout: 30_000 });
 
     // IndexedDB is per origin, and the app origin now redirects to Keycloak, so a blank page reads it.

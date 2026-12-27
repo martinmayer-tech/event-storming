@@ -12,6 +12,13 @@ import { SharePanel } from "../src/SharePanel";
 
 afterEach(cleanup);
 
+/** Opens the agent form under "Add an AI agent" when it is closed, and returns its name field. */
+function agentName(agents: HTMLElement): HTMLElement {
+  const open = within(agents).queryByRole("button", { name: "Add an AI agent" });
+  if (open) fireEvent.click(open);
+  return within(agents).getByLabelText("Agent name");
+}
+
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
     status,
@@ -156,8 +163,8 @@ describe("req-004 Share panel", () => {
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await screen.findByText("bob@example.test");
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "dave@example.test" } });
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "editor" } });
+    fireEvent.change(screen.getByLabelText("Invite by email"), { target: { value: "dave@example.test" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Editor" }));
     fireEvent.click(screen.getByRole("button", { name: "Invite" }));
     await waitFor(() => expect(api.calls).toContain("put dave@example.test editor"));
     expect(api.listAccess).toHaveBeenCalledTimes(2);
@@ -178,7 +185,7 @@ describe("req-004 Share panel", () => {
     const api = fakeApi(OWNER_VIEW);
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Withdraw carol@example.test" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel invite for carol@example.test" }));
     await waitFor(() => expect(api.calls).toContain("delete-invite carol@example.test"));
   });
 
@@ -188,10 +195,10 @@ describe("req-004 Share panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await screen.findByText("bob@example.test");
     expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Withdraw/ })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Agents" })).toBeNull();
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "dave@example.test" } });
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "viewer" } });
+    expect(screen.queryByRole("button", { name: /Cancel invite/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "AI agents" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Invite by email"), { target: { value: "dave@example.test" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Viewer" }));
     fireEvent.click(screen.getByRole("button", { name: "Invite" }));
     await waitFor(() => expect(api.calls).toContain("put dave@example.test viewer"));
   });
@@ -204,7 +211,7 @@ describe("req-004 Share panel", () => {
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await screen.findByText("bob@example.test");
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "bob@example.test" } });
+    fireEvent.change(screen.getByLabelText("Invite by email"), { target: { value: "bob@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Invite" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
       "That person already has access or an invite. Ask the owner to change their role.",
@@ -216,7 +223,7 @@ describe("req-004 Share panel", () => {
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await screen.findByText("bob@example.test");
-    expect(screen.queryByLabelText("Email")).toBeNull();
+    expect(screen.queryByLabelText("Invite by email")).toBeNull();
     expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
   });
 
@@ -228,7 +235,7 @@ describe("req-004 Share panel", () => {
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await screen.findByText("bob@example.test");
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "dave@example.test" } });
+    fireEvent.change(screen.getByLabelText("Invite by email"), { target: { value: "dave@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Invite" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The server refused the change (400).");
   });
@@ -238,7 +245,7 @@ describe("req-001 Agents section of the Share panel", () => {
   async function openAgents(api: ShareApi): Promise<HTMLElement> {
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    return screen.findByRole("region", { name: "Agents" });
+    return screen.findByRole("region", { name: "AI agents" });
   }
 
   it("AC-2: the owner sees the active tokens with name, role, and expiry", async () => {
@@ -246,8 +253,8 @@ describe("req-001 Agents section of the Share panel", () => {
     const agents = await openAgents(api);
     const list = await within(agents).findByRole("list", { name: "Agent tokens" });
     const row = within(list).getByText("Summariser").closest("li");
-    expect(row?.textContent).toContain("editor");
-    expect(row?.textContent).toContain("expires 2027-03-09");
+    expect(row?.textContent).toContain("Editor");
+    expect(row?.textContent).toContain("token ends on 2027-03-09");
   });
 
   it("AC-2: a canvas with no tokens shows the empty text", async () => {
@@ -262,7 +269,7 @@ describe("req-001 Agents section of the Share panel", () => {
     const agents = await openAgents(api);
     await within(agents).findByText("No agent has a token for this canvas.");
 
-    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "Summariser" } });
+    fireEvent.change(agentName(agents), { target: { value: "Summariser" } });
     fireEvent.change(within(agents).getByLabelText("Agent permission"), { target: { value: "viewer" } });
     fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
     await waitFor(() => expect(api.calls).toContain("issue Summariser viewer"));
@@ -285,13 +292,13 @@ describe("req-001 Agents section of the Share panel", () => {
   it("AC-2: closing the panel drops the secret from the page", async () => {
     const api = fakeApi(OWNER_VIEW);
     const agents = await openAgents(api);
-    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "Summariser" } });
+    fireEvent.change(agentName(agents), { target: { value: "Summariser" } });
     fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
     await within(agents).findByLabelText("New agent token");
 
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    await screen.findByRole("region", { name: "Agents" });
+    await screen.findByRole("region", { name: "AI agents" });
     expect(screen.queryByLabelText("New agent token")).toBeNull();
     expect(document.body.innerHTML).not.toContain(SECRET);
   });
@@ -310,7 +317,7 @@ describe("req-001 Agents section of the Share panel", () => {
       throw new ShareApiError(409, "token-limit");
     });
     const agents = await openAgents(api);
-    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "One more" } });
+    fireEvent.change(agentName(agents), { target: { value: "One more" } });
     fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
     expect((await within(agents).findByRole("alert")).textContent).toBe(
       "This canvas already holds 20 agent tokens. Revoke one before you add another.",
@@ -322,7 +329,7 @@ describe("req-001 Agents section of the Share panel", () => {
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await screen.findByText("bob@example.test");
-    expect(screen.queryByRole("region", { name: "Agents" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "AI agents" })).toBeNull();
     expect(screen.queryByText("Summariser")).toBeNull();
     expect(api.listAgentTokens).not.toHaveBeenCalled();
   });
@@ -332,14 +339,14 @@ describe("req-001 Agents section of the Share panel", () => {
     render(<SharePanel api={api} />);
     const share = screen.getByRole("button", { name: "Share" });
     fireEvent.click(share);
-    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Sharing" }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: /^Share “/ }));
     await screen.findByText("bob@example.test");
-    const email = screen.getByLabelText("Email");
+    const email = screen.getByLabelText("Invite by email");
     email.focus();
 
     fireEvent.keyDown(email, { key: "Escape" });
 
-    expect(screen.queryByLabelText("Email")).toBeNull();
+    expect(screen.queryByLabelText("Invite by email")).toBeNull();
     expect(share.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(share);
   });
@@ -350,7 +357,7 @@ describe("0000028 req-002-share-step: the invite event", () => {
     render(<SharePanel api={api} onInvite={onInvite} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await screen.findByText("bob@example.test");
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "dave@example.test" } });
+    fireEvent.change(screen.getByLabelText("Invite by email"), { target: { value: "dave@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Invite" }));
   }
 
@@ -378,7 +385,7 @@ describe("0000028 req-002-share-step: the invite event", () => {
     const onInvite = vi.fn();
     render(<SharePanel api={api} onInvite={onInvite} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    fireEvent.change(await screen.findByLabelText("Agent name"), { target: { value: "Summariser" } });
+    fireEvent.change(agentName(await screen.findByRole("region", { name: "AI agents" })), { target: { value: "Summariser" } });
     fireEvent.click(screen.getByRole("button", { name: "Add agent" }));
     await screen.findByLabelText("New agent token");
     expect(onInvite).not.toHaveBeenCalled();
@@ -474,9 +481,9 @@ describe("0000055 REQ-001 agent single submit (ADR-0071)", () => {
   async function fillAgent(api: ShareApi): Promise<HTMLElement> {
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    const agents = await screen.findByRole("region", { name: "Agents" });
+    const agents = await screen.findByRole("region", { name: "AI agents" });
     await within(agents).findByText("No agent has a token for this canvas.");
-    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "Summariser" } });
+    fireEvent.change(agentName(agents), { target: { value: "Summariser" } });
     return agents;
   }
 
@@ -504,7 +511,7 @@ describe("0000055 REQ-001 agent single submit (ADR-0071)", () => {
     await within(agents).findByLabelText("New agent token");
     await waitFor(() => expect(agents.getAttribute("aria-busy")).toBe("false"));
 
-    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "Reviewer" } });
+    fireEvent.change(agentName(agents), { target: { value: "Reviewer" } });
     fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
     expect(api.issueAgentToken).toHaveBeenCalledTimes(2);
   });
@@ -539,17 +546,17 @@ describe("0000055 REQ-002 share single submit (ADR-0071)", () => {
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await screen.findByText("bob@example.test");
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "dave@example.test" } });
+    fireEvent.change(screen.getByLabelText("Invite by email"), { target: { value: "dave@example.test" } });
     const invite = screen.getByRole("button", { name: "Invite" });
     fireEvent.click(invite);
     fireEvent.click(invite);
-    fireEvent.click(screen.getByRole("button", { name: "Withdraw carol@example.test" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel invite for carol@example.test" }));
     expect(api.putInvite).toHaveBeenCalledTimes(1);
     expect(api.deleteInvite).not.toHaveBeenCalled();
 
     settle[0]!();
-    await waitFor(() => expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe(""));
-    fireEvent.click(screen.getByRole("button", { name: "Withdraw carol@example.test" }));
+    await waitFor(() => expect((screen.getByLabelText("Invite by email") as HTMLInputElement).value).toBe(""));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel invite for carol@example.test" }));
     await waitFor(() => expect(api.deleteInvite).toHaveBeenCalledTimes(1));
   });
 });
@@ -558,13 +565,13 @@ describe("0000063 REQ-002 agent name in code points (ADR-0079)", () => {
   async function openAgents(api: ShareApi): Promise<HTMLElement> {
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    return screen.findByRole("region", { name: "Agents" });
+    return screen.findByRole("region", { name: "AI agents" });
   }
 
   it("AC-1: a name of 40 emoji issues a token whole", async () => {
     const api = fakeApi(OWNER_VIEW);
     const agents = await openAgents(api);
-    const field = within(agents).getByLabelText("Agent name") as HTMLInputElement;
+    const field = agentName(agents) as HTMLInputElement;
     // HTML maxLength counts UTF-16 units, so the field must not set it.
     expect(field.hasAttribute("maxlength")).toBe(false);
     const emoji = "\u{1F916}".repeat(40);
@@ -578,7 +585,7 @@ describe("0000063 REQ-002 agent name in code points (ADR-0079)", () => {
     const agents = await openAgents(api);
     await within(agents).findByText("No agent has a token for this canvas.");
     const before = api.calls.length;
-    fireEvent.change(within(agents).getByLabelText("Agent name"), { target: { value: "\u{1F916}".repeat(65) } });
+    fireEvent.change(agentName(agents), { target: { value: "\u{1F916}".repeat(65) } });
     fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
     expect(await within(agents).findByRole("alert")).toHaveProperty(
       "textContent",
@@ -598,7 +605,7 @@ describe("0000073 REQ-001 refresh after a refused change (ADR-0089)", () => {
     });
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    const withdraw = await screen.findByRole("button", { name: "Withdraw carol@example.test" });
+    const withdraw = await screen.findByRole("button", { name: "Cancel invite for carol@example.test" });
     // Carol accepts in her own browser, so the server holds her as a member and no invite.
     view = {
       ...OWNER_VIEW,
@@ -606,7 +613,7 @@ describe("0000073 REQ-001 refresh after a refused change (ADR-0089)", () => {
       invites: [],
     };
     fireEvent.click(withdraw);
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Withdraw carol@example.test" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Cancel invite for carol@example.test" })).toBeNull());
     expect(within(screen.getByLabelText("Members")).getByText("carol@example.test")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).not.toBe("");
     expect(api.listAccess).toHaveBeenCalledTimes(2);
@@ -621,7 +628,7 @@ describe("0000073 REQ-001 refresh after a refused change (ADR-0089)", () => {
     });
     render(<SharePanel api={api} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
-    const agents = await screen.findByRole("region", { name: "Agents" });
+    const agents = await screen.findByRole("region", { name: "AI agents" });
     const revoke = await within(agents).findByRole("button", { name: "Revoke Summariser" });
     // Another owner session revoked the token first.
     tokens = [];
@@ -629,5 +636,54 @@ describe("0000073 REQ-001 refresh after a refused change (ADR-0089)", () => {
     expect(await within(agents).findByText("No agent has a token for this canvas.")).toBeTruthy();
     expect(within(agents).getByRole("alert").textContent).not.toBe("");
     expect(api.listAgentTokens).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("0000167 share dialog (ADR-0183)", () => {
+  it("opens a modal dialog titled with the canvas name, with the team role note", async () => {
+    render(<SharePanel api={fakeApi(OWNER_VIEW)} canvasName="Checkout flow" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    const dialog = screen.getByRole("dialog", { name: "Share “Checkout flow”" });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(document.activeElement).toBe(within(dialog).getByRole("heading", { level: 2 }));
+    expect(dialog.textContent).toContain(
+      "A team role gives no access to boards. Only the people on this list can open “Checkout flow”.",
+    );
+    const members = await within(dialog).findByRole("list", { name: "Members" });
+    expect(within(members).getByText("alice@example.test").closest("li")?.textContent).toContain("Board owner");
+    expect(within(members).getByRole("button", { name: "Remove bob@example.test" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Cancel invite for carol@example.test" })).toBeTruthy();
+  });
+
+  it("shows what each invite role may do, and Tab stays inside the dialog", async () => {
+    render(<SharePanel api={fakeApi(OWNER_VIEW)} canvasName="Checkout flow" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByRole("list", { name: "Members" });
+    expect(dialog.textContent).toContain("Editors add, move, and change stickies, and can share the board.");
+    fireEvent.click(screen.getByRole("radio", { name: "Viewer" }));
+    expect(dialog.textContent).toContain("Viewers see the board and its panels, but can’t change anything.");
+
+    await within(dialog).findByRole("button", { name: "Add an AI agent" });
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    const buttons = within(dialog).getAllByRole("button");
+    const last = buttons[buttons.length - 1]!;
+    last.focus();
+    fireEvent.keyDown(last, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
+  });
+
+  it("closes on the scrim and on Close, and focus returns to Share", () => {
+    render(<SharePanel api={fakeApi(OWNER_VIEW)} />);
+    const share = screen.getByRole("button", { name: "Share" });
+    fireEvent.click(share);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(share);
+    fireEvent.click(share);
+    fireEvent.click(document.querySelector(".es-scrim") as HTMLElement);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

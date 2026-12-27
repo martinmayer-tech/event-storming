@@ -208,7 +208,6 @@ async function boot(): Promise<void> {
   );
   root.render(
     <StrictMode>
-      <UserMenu session={account} teamApi={teamApi} />
       <CanvasPage
         canvasId={canvasId}
         session={session}
@@ -217,6 +216,8 @@ async function boot(): Promise<void> {
         chatApi={chatApi}
         voiceApi={voiceApi}
         tutorialProgress={localProgress ? createSyncedTutorialProgress(localProgress, progressApi) : undefined}
+        account={account}
+        teamApi={teamApi}
       />
     </StrictMode>,
   );

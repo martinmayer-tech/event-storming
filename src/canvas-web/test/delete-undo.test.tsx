@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
+import { openStickies } from "./boardHelpers";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
 vi.mock("../src/StickyScene", () => ({
@@ -45,6 +46,7 @@ function renderWith(readOnly = false): { session: CanvasSession; added: Sticky[]
   clock.mockRestore();
   updateSticky(session.doc, first.id, { note: "Kafka topic" });
   render(<CanvasPage canvasId="undo-canvas" session={session} />);
+  openStickies();
   return { session, added: [listStickies(session.doc)[0] as Sticky, second] };
 }
 

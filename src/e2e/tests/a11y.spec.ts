@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { chooseRole, pickPhase } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 /** The WCAG rule sets that REQ-005 of 0000011 names. */
@@ -43,8 +44,8 @@ async function inviteViewer(owner: Page, email: string): Promise<void> {
   const panel = owner.getByRole("region", { name: "Sharing" });
   await panel.getByRole("button", { name: "Share" }).click();
   await panel.getByLabel("Email").fill(email);
-  await panel.getByLabel("Role").selectOption("viewer");
-  await panel.getByRole("button", { name: "Invite" }).click();
+  await chooseRole(panel, "viewer");
+  await panel.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(panel.getByRole("list", { name: "Pending invites" })).toContainText(email);
   await owner.keyboard.press("Escape");
   await expect(panel.getByLabel("Email")).toHaveCount(0);
@@ -81,7 +82,7 @@ test.describe("0000011 REQ-005 axe-core checks", () => {
 
     await scan("empty canvas", owner);
 
-    await owner.getByLabel("Phase").selectOption({ label: "Software Design" });
+    await pickPhase(owner, "Software Design");
     for (const kind of KIND_NAMES) {
       await addSticky(owner, kind, `${kind} sample`);
     }
@@ -98,9 +99,9 @@ test.describe("0000011 REQ-005 axe-core checks", () => {
     await expect(owner.getByRole("form", { name: "Edit sticky" })).toHaveCount(0);
 
     await owner.getByRole("region", { name: "Sharing" }).getByRole("button", { name: "Share" }).click();
-    await expect(owner.getByRole("heading", { name: "Sharing" })).toBeFocused();
+    await expect(owner.getByRole("dialog").getByRole("heading", { name: /^Share “/ })).toBeFocused();
     await expect(owner.getByLabel("Email")).toBeVisible();
-    await scan("Share panel open", owner);
+    await scan("Share dialog open", owner);
     await owner.keyboard.press("Escape");
 
     await owner.getByRole("button", { name: "History" }).click();

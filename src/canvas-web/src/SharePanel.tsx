@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   ShareApiError,
   type AgentToken,
@@ -12,6 +12,8 @@ import { codePointLength } from "./historyApi";
 
 export interface SharePanelProps {
   api: ShareApi;
+  /** The canvas name, which the dialog title and the access note show. */
+  canvasName?: string;
   /** Hears each invite the server accepts. It receives no email (ADR-0040). */
   onInvite?: () => void;
 }
@@ -52,6 +54,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
   const [issued, setIssued] = useState<IssuedAgentToken | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [adding, setAdding] = useState(false);
   // One add or revoke runs at a time, so a double click issues one token (ADR-0071).
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -136,80 +139,143 @@ function AgentsSection({ api }: { api: ShareApi }) {
 
   return (
     <section className="share-agents" aria-labelledby="share-agents-heading" aria-busy={busy}>
-      <h2 id="share-agents-heading">Agents</h2>
-      <form className="share-invite" onSubmit={handleAdd}>
-        <label htmlFor="share-agent-name">Agent name</label>
-        <input
-          id="share-agent-name"
-          type="text"
-          required
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <label htmlFor="share-agent-role">Agent permission</label>
-        <select
-          id="share-agent-role"
-          value={role}
-          onChange={(event) => setRole(event.target.value as InviteRole)}
-        >
-          <option value="editor">Editor</option>
-          <option value="viewer">Viewer</option>
-        </select>
-        <button type="submit">Add agent</button>
-      </form>
-      {issued && (
-        <div className="share-secret">
-          <label htmlFor="share-agent-secret">New agent token</label>
-          <input
-            id="share-agent-secret"
-            type="text"
-            readOnly
-            value={issued.token}
-            onFocus={(event) => event.target.select()}
-          />
-          <p>Copy it now. The token will not show again.</p>
-          <button type="button" onClick={() => void handleCopy(issued.token)}>
-            Copy
-          </button>{" "}
-          <button type="button" onClick={handleDone}>
-            Done
-          </button>
-        </div>
-      )}
+      <h3 id="share-agents-heading" className="share-heading">
+        AI agents
+      </h3>
       {error && <p role="alert">{error}</p>}
       <p className="share-notice" aria-live="polite">
         {notice}
       </p>
       {tokens &&
         (tokens.length === 0 ? (
-          <p>No agent has a token for this canvas.</p>
+          <p className="share-empty">No agent has a token for this canvas.</p>
         ) : (
           <ul aria-label="Agent tokens" className="share-list">
             {tokens.map((token) => (
-              <li key={token.id}>
-                <span>{token.name}</span>{" "}
-                <span className="share-role">
-                  {token.role}, expires {token.expiresAt.slice(0, 10)}
+              <li key={token.id} className="share-row">
+                <span className="share-avatar share-avatar-agent" aria-hidden="true">
+                  <AgentIcon />
                 </span>
-                <button type="button" aria-label={`Revoke ${token.name}`} onClick={() => handleRevoke(token)}>
+                <span className="share-who">
+                  <span className="share-name">{token.name}</span>
+                  <span className="share-detail">
+                    {ROLE_NAMES[token.role]} · token ends on {token.expiresAt.slice(0, 10)}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="es-button es-button-danger-quiet es-button-small"
+                  aria-label={`Revoke ${token.name}`}
+                  onClick={() => handleRevoke(token)}
+                >
                   Revoke
                 </button>
               </li>
             ))}
           </ul>
         ))}
+      {issued && (
+        <div className="share-secret">
+          <label htmlFor="share-agent-secret">New agent token</label>
+          <input
+            id="share-agent-secret"
+            className="es-input"
+            type="text"
+            readOnly
+            value={issued.token}
+            onFocus={(event) => event.target.select()}
+          />
+          <p>Copy it now. The token will not show again.</p>
+          <div className="share-actions">
+            <button type="button" className="es-button es-button-secondary es-button-small" onClick={() => void handleCopy(issued.token)}>
+              Copy
+            </button>
+            <button type="button" className="es-button es-button-primary es-button-small" onClick={handleDone}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+      {adding ? (
+        <form className="share-agent-form" onSubmit={handleAdd}>
+          <div className="es-field">
+            <label htmlFor="share-agent-name">Agent name</label>
+            <input
+              id="share-agent-name"
+              className="es-input"
+              type="text"
+              required
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </div>
+          <div className="es-field">
+            <label htmlFor="share-agent-role">Agent permission</label>
+            <select
+              id="share-agent-role"
+              className="es-select"
+              value={role}
+              onChange={(event) => setRole(event.target.value as InviteRole)}
+            >
+              <option value="editor">Editor</option>
+              <option value="viewer">Viewer</option>
+            </select>
+          </div>
+          <button type="submit" className="es-button es-button-primary">
+            Add agent
+          </button>
+        </form>
+      ) : (
+        <button type="button" className="es-button es-button-secondary" onClick={() => setAdding(true)}>
+          Add an AI agent
+        </button>
+      )}
     </section>
   );
 }
 
+/** The robot mark of an AI agent, as the presence chip draws it. */
+function AgentIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false">
+      <rect x="4" y="7" width="16" height="12" rx="2" />
+      <path d="M12 3v4M9 13h.01M15 13h.01" />
+    </svg>
+  );
+}
+
+/** The role names the dialog shows. */
+const ROLE_NAMES: Record<string, string> = { owner: "Board owner", editor: "Editor", viewer: "Viewer" };
+
+/** What each invite role may do, under the role choice. */
+const ROLE_HELP: Record<InviteRole, string> = {
+  editor: "Editors add, move, and change stickies, and can share the board.",
+  viewer: "Viewers see the board and its panels, but can’t change anything.",
+};
+
+/** Up to two initials of an email or a subject, for the round avatar. */
+function initials(text: string): string {
+  const local = text.split("@")[0] ?? text;
+  const parts = local.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const letters = parts.length > 1 ? `${parts[0]![0]}${parts[1]![0]}` : local.slice(0, 2);
+  return letters.toUpperCase();
+}
+
+/** The elements that Tab reaches in the dialog. An unchecked radio is left out, as the browser skips it. */
+const TABBABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="radio"]), input[type="radio"]:checked:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
+
 /** Lists who can open the canvas. The owner and editors invite. Only the owner withdraws and removes. */
-export function SharePanel({ api, onInvite }: SharePanelProps) {
+export function SharePanel({ api, canvasName, onInvite }: SharePanelProps) {
   const [open, setOpen] = useState(false);
   const focus = usePanelFocus(open, () => setOpen(false));
   const [access, setAccess] = useState<CanvasAccessList | null>(null);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<InviteRole>("editor");
   const [error, setError] = useState<string | null>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const roleHelpId = useId();
 
   // Each access request takes the next number. A close or a newer request makes an older answer stale (ADR-0061).
   const request = useRef(0);
@@ -247,7 +313,7 @@ export function SharePanel({ api, onInvite }: SharePanelProps) {
     setOpen(next);
     request.current += 1;
     if (next) {
-      // The panel never shows the list of an earlier open.
+      // The dialog never shows the list of an earlier open.
       setAccess(null);
       setError(null);
       void refresh();
@@ -264,89 +330,166 @@ export function SharePanel({ api, onInvite }: SharePanelProps) {
     });
   }
 
+  // Escape closes the dialog. Tab and Shift+Tab stay inside it while it is open (ADR-0183).
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+    if (event.key === "Escape") {
+      focus.handleKeyDown(event);
+      return;
+    }
+    if (event.key !== "Tab" || !dialog.current) return;
+    const items = Array.from(dialog.current.querySelectorAll<HTMLElement>(TABBABLE));
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) return;
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === focus.heading.current)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   const isOwner = access?.role === "owner";
   // Editors invite new people, and the server refuses them any other change (ADR-0170).
   const canInvite = isOwner || access?.role === "editor";
+  const name = canvasName ?? "this canvas";
 
   return (
     <section className="share-panel" aria-label="Sharing">
-      <button ref={focus.toggle} type="button" aria-expanded={open} onClick={toggle}>
+      <button
+        ref={focus.toggle}
+        type="button"
+        className="es-button es-button-primary share-toggle"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={toggle}
+      >
         Share
       </button>
       {open && (
-        <div className="share-body" onKeyDown={focus.handleKeyDown}>
-          <h2 ref={focus.heading} tabIndex={-1}>
-            Sharing
-          </h2>
-          {canInvite && (
-            <form className="share-invite" onSubmit={handleInvite}>
-              <label htmlFor="share-email">Email</label>
-              <input
-                id="share-email"
-                type="email"
-                required
-                maxLength={254}
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-              <label htmlFor="share-role">Role</label>
-              <select
-                id="share-role"
-                value={role}
-                onChange={(event) => setRole(event.target.value as InviteRole)}
-              >
-                <option value="editor">Editor</option>
-                <option value="viewer">Viewer</option>
-              </select>
-              <button type="submit">Invite</button>
-            </form>
-          )}
-          {error && <p role="alert">{error}</p>}
-          {!access && !error && <p role="status">Loading members</p>}
-          {access && (
-            <>
-              <ul aria-label="Members" className="share-list">
-                {access.members.map((member) => {
-                  const name = member.email ?? member.subject;
-                  return (
-                    <li key={member.subject}>
-                      <span>{name}</span> <span className="share-role">{member.role}</span>
-                      {isOwner && member.role !== "owner" && (
-                        <button
-                          type="button"
-                          aria-label={`Remove ${name}`}
-                          onClick={() => void change(() => api.removeMember(member.subject))}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              {access.invites.length > 0 && (
-                <ul aria-label="Pending invites" className="share-list">
-                  {access.invites.map((invite) => (
-                    <li key={invite.email}>
-                      <span>{invite.email}</span>{" "}
-                      <span className="share-role">{invite.role}, invited</span>
-                      {isOwner && (
-                        <button
-                          type="button"
-                          aria-label={`Withdraw ${invite.email}`}
-                          onClick={() => void change(() => api.deleteInvite(invite.email))}
-                        >
-                          Withdraw
-                        </button>
-                      )}
-                    </li>
+        <>
+          <div className="es-scrim" aria-hidden="true" onClick={focus.dismiss} />
+          <div
+            ref={dialog}
+            className="share-body share-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            onKeyDown={handleKeyDown}
+          >
+            <div className="share-title">
+              <h2 id={titleId} ref={focus.heading} tabIndex={-1}>
+                Share “{name}”
+              </h2>
+              <button type="button" className="share-close" aria-label="Close" onClick={focus.dismiss}>
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+            {canInvite && (
+              <form className="share-invite" onSubmit={handleInvite}>
+                <label htmlFor="share-email" className="share-invite-label">
+                  Invite by email
+                </label>
+                <input
+                  id="share-email"
+                  className="es-input"
+                  type="email"
+                  required
+                  maxLength={254}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+                <fieldset className="es-segmented share-role" aria-describedby={roleHelpId}>
+                  <legend className="visually-hidden">Role</legend>
+                  {(["editor", "viewer"] as const).map((option) => (
+                    <label key={option} className="segment" htmlFor={`share-role-${option}`}>
+                      <input
+                        id={`share-role-${option}`}
+                        type="radio"
+                        name="share-role"
+                        value={option}
+                        checked={role === option}
+                        onChange={() => setRole(option)}
+                      />
+                      <span>{ROLE_NAMES[option]}</span>
+                    </label>
                   ))}
+                </fieldset>
+                <button type="submit" className="es-button es-button-primary">
+                  Invite
+                </button>
+                <p id={roleHelpId} className="es-help share-role-help">
+                  {ROLE_HELP[role]}
+                </p>
+              </form>
+            )}
+            {error && <p role="alert">{error}</p>}
+            {!access && !error && <p role="status">Loading members</p>}
+            {access && (
+              <>
+                <h3 className="share-heading">Who has access</h3>
+                <ul aria-label="Members" className="share-list">
+                  {access.members.map((member) => {
+                    const label = member.email ?? member.subject;
+                    return (
+                      <li key={member.subject} className="share-row">
+                        <span className="share-avatar" aria-hidden="true">
+                          {initials(label)}
+                        </span>
+                        <span className="share-who">
+                          <span className="share-name">{label}</span>
+                        </span>
+                        <span className="share-role-name">{ROLE_NAMES[member.role] ?? member.role}</span>
+                        {isOwner && member.role !== "owner" && (
+                          <button
+                            type="button"
+                            className="es-button es-button-danger-quiet es-button-small"
+                            aria-label={`Remove ${label}`}
+                            onClick={() => void change(() => api.removeMember(member.subject))}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
-              )}
-            </>
-          )}
-          {isOwner && <AgentsSection api={api} />}
-        </div>
+                {access.invites.length > 0 && (
+                  <ul aria-label="Pending invites" className="share-list">
+                    {access.invites.map((invite) => (
+                      <li key={invite.email} className="share-row">
+                        <span className="share-avatar share-avatar-invite" aria-hidden="true">
+                          {initials(invite.email)}
+                        </span>
+                        <span className="share-who">
+                          <span className="share-name">{invite.email}</span>
+                          <span className="share-detail">Invited · hasn’t signed in yet</span>
+                        </span>
+                        <span className="share-role-name">{ROLE_NAMES[invite.role]}</span>
+                        {isOwner && (
+                          <button
+                            type="button"
+                            className="es-button es-button-danger-quiet es-button-small"
+                            aria-label={`Cancel invite for ${invite.email}`}
+                            onClick={() => void change(() => api.deleteInvite(invite.email))}
+                          >
+                            Cancel invite
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+            {isOwner && <AgentsSection api={api} />}
+            <p className="share-footnote">
+              A team role gives no access to boards. Only the people on this list can open “{name}”.
+            </p>
+          </div>
+        </>
       )}
     </section>
   );

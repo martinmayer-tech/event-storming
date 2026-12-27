@@ -7,40 +7,61 @@ type ZoomControlsProps = {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onReset: () => void;
+  /** Shows every sticky. Without it the control shows no Fit button. */
+  onFit?: () => void;
 };
 
 /** Absorbs rounding in the scale before it compares with a limit. */
 const EPSILON = 1e-6;
 
-/** The zoom buttons and the readout of the current zoom level. */
+/**
+ * The floating zoom control of the board: minus, the zoom level as the reset button, plus, and Fit (ADR-0183).
+ * The level button keeps the names "Reset view" and "Zoom level", which the keyboard and browser tests use.
+ */
 export function ZoomControls({
   scale,
   ready,
   onZoomIn,
   onZoomOut,
   onReset,
+  onFit,
 }: ZoomControlsProps) {
+  const level = `${Math.round(scale * 100)}%`;
   return (
-    <div role="group" aria-label="Zoom" className="zoom-controls">
+    <div role="group" aria-label="Zoom" className="zoom-controls board-float">
       <button
         type="button"
+        className="zoom-step"
+        aria-label="Zoom out"
         onClick={onZoomOut}
         disabled={!ready || scale <= MIN_SCALE + EPSILON}
       >
-        Zoom out
+        <span aria-hidden="true">−</span>
       </button>
       <button
         type="button"
+        className="zoom-level"
+        aria-label={`Reset view, zoom level ${level}`}
+        title="Reset view to 100%"
+        onClick={onReset}
+        disabled={!ready}
+      >
+        {level}
+      </button>
+      <button
+        type="button"
+        className="zoom-step"
+        aria-label="Zoom in"
         onClick={onZoomIn}
         disabled={!ready || scale >= MAX_SCALE - EPSILON}
       >
-        Zoom in
+        <span aria-hidden="true">+</span>
       </button>
-      <button type="button" onClick={onReset} disabled={!ready}>
-        Reset view
-      </button>
-      {/* Role note keeps the connection line as the only status role. */}
-      <output role="note" aria-label="Zoom level">{`${Math.round(scale * 100)}%`}</output>
+      {onFit && (
+        <button type="button" className="zoom-fit" aria-label="Fit all stickies" onClick={onFit} disabled={!ready}>
+          Fit
+        </button>
+      )}
     </div>
   );
 }

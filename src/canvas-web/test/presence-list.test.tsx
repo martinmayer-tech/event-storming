@@ -9,6 +9,7 @@ import {
   type PresenceActor,
   type ProviderConfig,
 } from "../src/session";
+import { openStickies } from "./boardHelpers";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
 vi.mock("../src/StickyScene", () => ({
@@ -172,6 +173,7 @@ describe("req-001-presence-list browser list", () => {
   it("AC-2: the canvas toolbar shows actors as they join and leave", () => {
     const { session, config } = openSession();
     render(<CanvasPage canvasId="presence-canvas" session={session} />);
+    openStickies();
 
     expect(within(presenceList()).queryAllByRole("listitem")).toHaveLength(0);
     act(() => push(config, { type: "presence", actors: [ADA, SUMMARISER] }));

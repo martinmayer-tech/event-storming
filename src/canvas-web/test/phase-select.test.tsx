@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasAccess, CanvasSession } from "../src/session";
+import { openStickies } from "./boardHelpers";
 
 // jsdom has no WebGL, so the PixiJS scene is replaced with an empty stub.
 vi.mock("../src/StickyScene", () => ({
@@ -61,12 +62,20 @@ function createSession(
   };
 }
 
-function phaseSelect(): HTMLSelectElement {
-  return screen.getByRole("combobox", { name: "Phase" });
+/** The phase switch of the top bar, a group of radio buttons (ADR-0183). */
+function phaseSwitch(): HTMLFieldSetElement {
+  return screen.getByRole("group", { name: "Phase" });
 }
 
 function selectedPhase(): string | undefined {
-  return phaseSelect().selectedOptions[0]?.textContent ?? undefined;
+  return within(phaseSwitch())
+    .getAllByRole<HTMLInputElement>("radio")
+    .find((radio) => radio.checked)
+    ?.closest("label")?.textContent ?? undefined;
+}
+
+function pickPhase(name: string): void {
+  fireEvent.click(within(phaseSwitch()).getByRole("radio", { name }));
 }
 
 function paletteNames(): Array<string | null> {
@@ -74,11 +83,18 @@ function paletteNames(): Array<string | null> {
   return Array.from(picker.options, (option) => option.textContent);
 }
 
+/** The kind names of the tool rail, or of the legend that a viewer gets in its place. */
 function legendNames(): Array<string | null> {
-  const legend = screen.getByRole("list", { name: "Legend" });
-  return within(legend)
-    .getAllByRole("listitem")
-    .map((item) => item.textContent);
+  const legend = screen.queryByRole("list", { name: "Legend" });
+  if (legend) {
+    return within(legend)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+  }
+  const rail = screen.getByRole("navigation", { name: "Sticky tools" });
+  return within(rail)
+    .getAllByRole("button")
+    .map((button) => button.textContent?.replace(/^Add /, "") ?? null);
 }
 
 /** Copies the whole state of one document into another, as a remote change. */
@@ -95,9 +111,10 @@ afterEach(() => {
 describe("0000010 req-001-canvas-phases", () => {
   it("AC-1: a new canvas reads Big Picture and offers its four kinds", () => {
     render(<CanvasPage canvasId="new-canvas" session={createSession()} />);
+    openStickies();
 
     expect(selectedPhase()).toBe("Big Picture");
-    expect(Array.from(phaseSelect().options, (option) => option.textContent)).toEqual([
+    expect(within(phaseSwitch()).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent)).toEqual([
       "Big Picture",
       "Process Modelling",
       "Software Design",
@@ -116,6 +133,7 @@ describe("0000010 req-001-canvas-phases", () => {
     session.doc.on("update", (update: Uint8Array) => updates.push(update));
 
     render(<CanvasPage canvasId="old-canvas" session={session} />);
+    openStickies();
 
     expect(selectedPhase()).toBe("Big Picture");
     expect(paletteNames()).toEqual(BIG_PICTURE_NAMES);
@@ -129,9 +147,10 @@ describe("0000010 req-001-canvas-phases", () => {
   it("AC-2: an editor sets the phase and the palette and legend follow", () => {
     const session = createSession();
     render(<CanvasPage canvasId="editor-canvas" session={session} />);
+    openStickies();
 
-    expect(phaseSelect().disabled).toBe(false);
-    fireEvent.change(phaseSelect(), { target: { value: "process-modelling" } });
+    expect(phaseSwitch().disabled).toBe(false);
+    pickPhase("Process Modelling");
 
     expect(phaseOf(session.doc)).toBe("process-modelling");
     expect(selectedPhase()).toBe("Process Modelling");
@@ -145,6 +164,7 @@ describe("0000010 req-001-canvas-phases", () => {
     const aggregate = addSticky(remote, { text: "Order", kind: "aggregate", x: 0, y: 0 });
     sync(remote, session.doc);
     render(<CanvasPage canvasId="shared-canvas" session={session} />);
+    openStickies();
 
     setPhase(remote, "process-modelling");
     sync(remote, session.doc);
@@ -176,6 +196,7 @@ describe("0000010 req-001-canvas-phases", () => {
     const session = createSession();
     addSticky(session.doc, { text: "Place order", kind: "command", x: 0, y: 0 });
     render(<CanvasPage canvasId="form-canvas" session={session} />);
+    openStickies();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Command: Place order" }));
     const kind = within(screen.getByRole("form", { name: "Edit sticky" })).getByLabelText<HTMLSelectElement>("Kind");
@@ -192,13 +213,14 @@ describe("0000010 req-001-canvas-phases", () => {
     const remote = new Y.Doc();
     const session = createSession({ state: "granted", readOnly: true });
     render(<CanvasPage canvasId="viewer-canvas" session={session} />);
+    openStickies();
 
-    expect(phaseSelect().disabled).toBe(true);
+    expect(phaseSwitch().disabled).toBe(true);
     setPhase(remote, "software-design");
     sync(remote, session.doc);
 
     expect(selectedPhase()).toBe("Software Design");
-    expect(phaseSelect().disabled).toBe(true);
+    expect(phaseSwitch().disabled).toBe(true);
     expect(legendNames()).toEqual(SOFTWARE_DESIGN_NAMES);
   });
 
@@ -206,11 +228,12 @@ describe("0000010 req-001-canvas-phases", () => {
     const session = createSession();
     setPhase(session.doc, "software-design");
     render(<CanvasPage canvasId="fallback-canvas" session={session} />);
+    openStickies();
 
     fireEvent.change(screen.getByRole("combobox", { name: "Sticky kind" }), {
       target: { value: "aggregate" },
     });
-    fireEvent.change(phaseSelect(), { target: { value: "big-picture" } });
+    pickPhase("Big Picture");
     expect(
       screen.getByRole<HTMLSelectElement>("combobox", { name: "Sticky kind" }).value,
     ).toBe("domain-event");

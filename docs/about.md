@@ -1,6 +1,6 @@
 ---
-version: "0.32.0"
-feature: "0000166-account-page"
+version: "0.33.0"
+feature: "0000167-board-chrome"
 updated: "27 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "27 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.32.0` |
-| Last feature | `0000166-account-page` |
+| Version | `0.33.0` |
+| Last feature | `0000167-board-chrome` |
 | Updated | `27 DEC 2026` |
