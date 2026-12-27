@@ -19,6 +19,7 @@ function teamApi(me: () => Promise<Person>): TeamApi {
   });
   return {
     me: vi.fn(me),
+    updateMe: unused,
     list: unused,
     create: unused,
     update: unused,

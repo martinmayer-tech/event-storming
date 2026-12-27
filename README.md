@@ -42,6 +42,16 @@ Each canvas has one owner, and any number of editors and viewers (ADR-0014):
 
 An invite turns into membership when a user with that verified email opens the canvas. A removed member loses the open connection within 1 s.
 
+## Your account
+
+Everyone chooses **Your account** in the user menu to open `/account` (ADR-0182).
+
+- The page shows your name, username, email, and team role. Nobody changes their own team role.
+- **Save changes** saves a new first or last name at once.
+- A new email waits until you open the link that the server sends to the new address. Until then you keep your current email, and the page says so. Your current address gets a link that blocks the change. An Owner's new email also waits three days.
+- **Change password** opens the sign-in page, where you choose a new password, and brings you back.
+- The link to a new address needs the server's own mail settings, `SMTP_HOST` and the rest, in `deploy/server/README.md`.
+
 ## Team page
 
 Owners and Admins choose **Team** in the user menu to open `/team`. The page lists every person with their team role and state.

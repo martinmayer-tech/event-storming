@@ -48,13 +48,14 @@ version: "0.30.0"
 | `src/canvas-web/test/page-image.test.ts` | 1 |
 | `src/canvas-web/test/security-headers.test.ts` | 11 |
 | `src/canvas-web/test/team-api.test.ts` | 14 |
-| `src/canvas-web/test/team-page.test.tsx` | 40 |
+| `src/canvas-web/test/team-page.test.tsx` | 41 |
 | `src/canvas-web/test/team-link.test.tsx` | 3 |
 | `src/canvas-web/test/block-email-change-page.test.tsx` | 5 |
 | `src/canvas-web/test/right-drag-pan.test.tsx` | 4 |
 | `src/canvas-web/test/design-tokens.test.ts` | 8 |
 | `src/canvas-web/test/canvas-home.test.tsx` | 11 |
-| Total | 491 |
+| `src/canvas-web/test/account-page.test.tsx` | 18 |
+| Total | 510 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -64,7 +65,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 487 |
+| Unit | 506 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. |
 
@@ -215,6 +216,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 AC-1 to AC-4 (0000155) | unit | `test/team-api.test.ts`: the client calls each team route with the bearer token, and the role rules match the server. `test/team-page.test.tsx`: the page lists roles and states, adds, edits only changed fields, removes with an inheritor, restores, and resends. An Admin gets actions on Members only. A Member reads that only Owners and Admins manage the team. `test/team-link.test.tsx`: **Team** shows to Owners and Admins only (ADR-0171). |
 | REQ-001 AC-1 and AC-2 (0000157) | unit | `test/team-page.test.tsx`: no string in `TeamPage.tsx` names Keycloak, and the page calls the email to a new person an invitation. |
 | REQ-001 AC-1 to AC-4 (0000159) | unit | `test/team-api.test.ts` and `test/team-page.test.tsx`: an Owner gets no action on another Owner, and nobody picks their own role. Only a confirmed Owner or Admin can inherit. A person with no boards goes without an inheritor, and no row offers Restore (ADR-0174). |
+| REQ-001 to REQ-004 (0000166) | unit | `test/account-page.test.tsx`: **Your account** shows the name, email, username, and team role, with no role control. A person outside the team sees the sign-in's name and email, read-only. **Save changes** sends only changed fields, checks them first, and shows a waiting email and each refusal. **Change password** runs the action through the identity client and shows its outcome. The user menu links to the page, and the confirm page posts once and words each outcome. `test/team-page.test.tsx`: a person's own waiting email reads "once confirmed" (ADR-0182). |
 | REQ-001 AC-1 to AC-4 (0000160) | unit | `test/team-api.test.ts` and `test/team-page.test.tsx`: an Owner asks support to remove another Owner or change their role, with reasons and an inheritor when needed. The row shows **Waiting for support**, and the Owner can withdraw the request (ADR-0175). |
 | REQ-001 AC-1 to AC-3 (0000163) | unit | `test/design-tokens.test.ts`: `tokens.css` declares exactly the shared names with the light values, and `main.tsx` imports it once. The fonts come from the app itself under `font-src 'self'`, with their Open Font License, and `styles.css` holds the base controls (ADR-0179). |
 | REQ-002 AC-1 to AC-6 (0000163) | unit | `test/team-page.test.tsx`: the app header, role badges, state marks, and reason text. Dialogs are modal, keep Tab inside, and give focus back. Add, remove, and ask-support run in dialogs, with radio cards for the inheritor and the request. `test/block-email-change-page.test.tsx`: the block page shows the app header (ADR-0179). |

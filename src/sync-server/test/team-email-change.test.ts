@@ -3,6 +3,7 @@ import pg from "pg";
 import {
   createMemoryEmailChangeStore,
   createPostgresEmailChangeStore,
+  CONFIRM_LINK_MS,
   EMAIL_CHANGE_DELAY_MS,
   hashToken,
   type EmailChangeStore,
@@ -135,7 +136,7 @@ describe("0000161 owner email change", () => {
     expect(response.status).toBe(202);
     const appliesAt = new Date(START + 3 * DAY_MS).toISOString();
     const body = (await response.json()) as { person: Person; pendingEmail: Pending; mailSent: boolean };
-    expect(body.pendingEmail).toEqual({ newEmail: "otto.new@example.com", appliesAt });
+    expect(body.pendingEmail).toEqual({ newEmail: "otto.new@example.com", appliesAt, needsConfirm: false });
     expect(body.mailSent).toBe(true);
     // The name applies now, and the email waits.
     expect(body.person).toMatchObject({ firstName: "Ottilie", email: "otto@example.com", emailVerified: true });
@@ -260,7 +261,7 @@ describe("0000161 owner email change", () => {
     expect(response.status).toBe(202);
     expect(sent).toHaveLength(2);
     const appliesAt = new Date(START + 4 * DAY_MS).toISOString();
-    expect((await listed()).otto).toEqual({ newEmail: "second@example.com", appliesAt });
+    expect((await listed()).otto).toEqual({ newEmail: "second@example.com", appliesAt, needsConfirm: false });
 
     const old = await call(null, "POST", "/api/v1/team/email-change/block", { token: tokenOf(sent[0]) });
     expect(old.status).toBe(404);
@@ -325,6 +326,31 @@ function storeContract(name: string, make: () => Promise<EmailChangeStore>): voi
       expect(await store.settle(change.id, "applied")).toBe(false);
       expect(await store.settle(change.id, "blocked", "applied")).toBe(true);
       expect(await store.due(new Date(START + 2 * EMAIL_CHANGE_DELAY_MS))).toEqual([]);
+    });
+
+    it("0000166: holds a change that needs confirmation until its confirm token arrives", async () => {
+      const store = await make();
+      const made = await store.request({ ...base, now: new Date(START), delayMs: 0, confirm: true });
+      expect(made.confirmToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(made.change).toMatchObject({ needsConfirm: true, confirmedAt: null });
+      expect(await store.due(new Date(START + DAY_MS))).toEqual([]);
+      expect(await store.confirm(made.token, new Date(START))).toBeNull();
+      const confirmed = await store.confirm(made.confirmToken ?? "", new Date(START + 1000));
+      expect(confirmed?.confirmedAt?.getTime()).toBe(START + 1000);
+      expect(await store.confirm(made.confirmToken ?? "", new Date(START + 2000))).toBeNull();
+      expect((await store.due(new Date(START + DAY_MS))).map((c) => c.id)).toEqual([made.change.id]);
+    });
+
+    it("0000166: refuses a confirm token after seven days, or after a newer request", async () => {
+      const store = await make();
+      const old = await store.request({ ...base, now: new Date(START), delayMs: 0, confirm: true });
+      expect(await store.confirm(old.confirmToken ?? "", new Date(START + CONFIRM_LINK_MS))).toBeNull();
+      const newer = await store.request({ ...base, newEmail: "newer@example.com", now: new Date(START), confirm: true });
+      expect(await store.confirm(old.confirmToken ?? "", new Date(START))).toBeNull();
+      expect(newer.change.needsConfirm).toBe(true);
+      const plain = await store.request({ ...base, now: new Date(START) });
+      expect(plain.confirmToken).toBeUndefined();
+      expect(plain.change.needsConfirm).toBe(false);
     });
   });
 }

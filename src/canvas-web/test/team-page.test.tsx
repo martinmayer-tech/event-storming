@@ -39,6 +39,9 @@ function fakeApi(me: Person, people: Person[] = PEOPLE): TeamApi & { calls: stri
   return {
     calls,
     me: vi.fn(async () => me),
+    updateMe: vi.fn(async () => {
+      throw new Error("not used");
+    }),
     list: vi.fn(async () => people),
     create: vi.fn(async (input: NewPerson) => {
       calls.push(`create ${JSON.stringify(input)}`);
@@ -334,6 +337,16 @@ describe("0000161 owner email change on the team page", () => {
       ),
     ).toBeTruthy();
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+  });
+
+  it("0000166: a row and a 202 save of a person's own new email speak of the confirmation", async () => {
+    const waiting = { ...OTTO, pendingEmail: { newEmail: "otto@new.test", appliesAt: APPLIES_AT, needsConfirm: true } };
+    const api = fakeApi(ALICE, [...PEOPLE, waiting]);
+    api.update = vi.fn(async () => ({ person: OTTO, mailSent: true, pendingEmail: waiting.pendingEmail }));
+    render(<TeamPage api={api} />);
+    expect(within(await rowOf("otto")).getByText("Email changes to otto@new.test once confirmed from that address")).toBeTruthy();
+    await changeOttoEmail();
+    expect(await screen.findByText("We sent a link to otto@new.test. Your email changes once you open it.")).toBeTruthy();
   });
 
   it("after a 202 save, says so when the message to the old address did not go out", async () => {

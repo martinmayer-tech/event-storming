@@ -59,8 +59,9 @@ export function createMemoryTeamDirectory(): MemoryTeamDirectory {
       const person = people.get(id);
       if (!person) throw new Error("no such person");
       if (clash(id, undefined, patch.email)) throw new PersonExistsError();
-      Object.assign(person, patch);
-      if (patch.email !== undefined) person.emailVerified = false;
+      const { emailVerified, ...fields } = patch;
+      Object.assign(person, fields);
+      if (patch.email !== undefined) person.emailVerified = emailVerified === true;
     },
     async setRole(id, role) {
       const person = people.get(id);

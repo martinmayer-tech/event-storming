@@ -114,6 +114,7 @@ describeWithDatabase("storage", () => {
           "006_support_requests",
           "007_pending_email_changes",
           "008_canvas_summaries",
+          "009_email_change_confirm",
         ],
         [],
       ]);
@@ -127,6 +128,7 @@ describeWithDatabase("storage", () => {
         { version: "006_support_requests" },
         { version: "007_pending_email_changes" },
         { version: "008_canvas_summaries" },
+        { version: "009_email_change_confirm" },
       ]);
     });
 
@@ -146,6 +148,7 @@ describeWithDatabase("storage", () => {
         "006_support_requests",
         "007_pending_email_changes",
         "008_canvas_summaries",
+        "009_email_change_confirm",
       ]);
     });
   });

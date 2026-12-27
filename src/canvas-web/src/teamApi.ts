@@ -26,8 +26,24 @@ export interface Person {
 /** An email change that applies at `appliesAt` unless someone blocks it from the old address (0000161). */
 export interface PendingEmail {
   newEmail: string;
-  /** ISO 8601. */
+  /** ISO 8601. The earliest time the change applies. */
   appliesAt: string;
+  /** True while the change waits for the person to confirm it from the new address (ADR-0182). */
+  needsConfirm?: boolean;
+}
+
+/** What a person changes about themselves on the account page. Never their role (ADR-0182). */
+export interface SelfPatch {
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+/** The answer to an account change. `mailSent` tells whether the link to the new address went out. */
+export interface SelfUpdate {
+  person: Person;
+  pendingEmail: PendingEmail | null;
+  mailSent: boolean;
 }
 
 /** What an Owner asks support to do to another Owner (0000160). */
@@ -102,7 +118,10 @@ export interface PersonUpdate extends PersonChange {
 }
 
 export interface TeamApi {
+  /** The caller, with their own pending email change, if any (ADR-0182). */
   me(): Promise<Person>;
+  /** Changes the caller's own name and email. A new email waits for its confirmation (ADR-0182). */
+  updateMe(patch: SelfPatch): Promise<SelfUpdate>;
   list(): Promise<Person[]>;
   create(input: NewPerson): Promise<PersonChange>;
   update(id: string, patch: PersonPatch): Promise<PersonUpdate>;
@@ -206,6 +225,10 @@ export function createTeamApi(
 
   return {
     me: () => call<Person>("GET", "/me"),
+    async updateMe(patch) {
+      const { person, pendingEmail, mailSent } = await call<SelfUpdate>("PATCH", "/me", patch);
+      return { person, pendingEmail: pendingEmail ?? null, mailSent };
+    },
     async list() {
       return (await call<{ people: Person[] }>("GET", "/people")).people;
     },
@@ -256,4 +279,26 @@ export async function blockEmailChange(
   if (response.status === 404) return "gone";
   if (!response.ok) throw new TeamApiError(response.status, await errorCode(response));
   return "blocked";
+}
+
+/** The outcome of a confirm link: applied now, or confirmed and waiting for an Owner's three days (ADR-0182). */
+export type ConfirmOutcome = { status: "applied"; email: string } | { status: "confirmed"; appliesAt: string } | { status: "gone" };
+
+/**
+ * Confirms a new email address with the token from the link sent to it. It needs no sign-in.
+ * Resolves to "gone" when the server knows no such change, or the link expired.
+ */
+export async function confirmEmailChange(
+  baseUrl: string,
+  token: string,
+  doFetch: typeof fetch = (input, init) => fetch(input, init),
+): Promise<ConfirmOutcome> {
+  const response = await doFetch(`${baseUrl}/api/v1/team/email-change/confirm`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+  if (response.status === 404) return { status: "gone" };
+  if (!response.ok) throw new TeamApiError(response.status, await errorCode(response));
+  return (await response.json()) as ConfirmOutcome;
 }

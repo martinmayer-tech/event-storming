@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTokenVerifier } from "../src/auth";
 import { createSyncServer } from "../src/index";
 import { createKeycloakDirectory } from "../src/keycloakDirectory";
+import type { MailMessage } from "../src/mailer";
 import type { Person, TeamDirectory } from "../src/team";
 
 /** A Keycloak with the test realm, such as `http://127.0.0.1:8080`. Without it the suite skips. */
@@ -11,6 +12,26 @@ const describeWithKeycloak = keycloakUrl ? describe : describe.skip;
 /** The Mailpit that the test realm sends mail to, such as `http://127.0.0.1:8025` (ADR-0172). */
 const mailpitUrl = process.env.TEST_MAILPIT_URL;
 const ORIGIN = "http://127.0.0.1:5173";
+
+/** Sets a password through the admin API with the team service account, as a test fixture. */
+async function setPassword(id: string, password: string): Promise<void> {
+  const tokenResponse = await fetch(`${keycloakUrl}/realms/eventstorming/protocol/openid-connect/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: "sync-server-team",
+      client_secret: "eventstorming-team-secret",
+    }).toString(),
+  });
+  const { access_token: admin } = (await tokenResponse.json()) as { access_token: string };
+  const response = await fetch(`${keycloakUrl}/admin/realms/eventstorming/users/${id}/reset-password`, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${admin}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "password", value: password, temporary: false }),
+  });
+  if (!response.ok) throw new Error(`no password for ${id}: ${response.status}`);
+}
 
 async function passwordToken(username: string): Promise<string> {
   const response = await fetch(`${keycloakUrl}/realms/eventstorming/protocol/openid-connect/token`, {
@@ -168,6 +189,49 @@ describeWithKeycloak("req-001 team API against a real Keycloak", () => {
     expect(message.Text).not.toMatch(/invit/i);
   });
 
+  it("0000166 REQ-002 AC-3: a person's own new email changes in Keycloak only after the confirm link", async () => {
+    const username = `self-${randomUUID().slice(0, 8)}`;
+    const added = await call("alice", "POST", "/api/v1/team/people", {
+      username,
+      email: `${username}@example.test`,
+      firstName: "Self",
+      lastName: "Test",
+    });
+    const { person } = (await added.json()) as { person: Person };
+    await setPassword(person.id, `${username}-test`);
+    const sent: MailMessage[] = [];
+    const issuer = JSON.parse(atob((await passwordToken("carol")).split(".")[1] ?? "")).iss as string;
+    const own = await createSyncServer({
+      port: 0,
+      auth: { verifier: createTokenVerifier({ issuer, audience: "sync-server", jwksUrl: `${keycloakUrl}/realms/eventstorming/protocol/openid-connect/certs` }) },
+      allowedOrigins: [ORIGIN],
+      logger: () => {},
+      teamDirectory: directory,
+      mailer: { send: async (message) => (sent.push(message), true) },
+    });
+    try {
+      const headers = { Authorization: `Bearer ${await passwordToken(username)}`, Origin: ORIGIN, "Content-Type": "application/json" };
+      const base = `http://127.0.0.1:${own.port}/api/v1/team`;
+      const email = `${username}-new@example.test`;
+      const changed = await fetch(`${base}/me`, { method: "PATCH", headers, body: JSON.stringify({ email, firstName: "Selma" }) });
+      expect(changed.status).toBe(202);
+      expect(await directory.get(person.id)).toMatchObject({ firstName: "Selma", email: `${username}@example.test` });
+      const refused = await fetch(`${base}/me`, { method: "PATCH", headers, body: JSON.stringify({ role: "owner" }) });
+      expect(refused.status).toBe(403);
+      const link = sent.find((message) => message.to === email)?.text ?? "";
+      const token = /\/account\/confirm-email\?token=([A-Za-z0-9_-]{43})$/m.exec(link)?.[1];
+      const confirmed = await fetch(`${base}/email-change/confirm`, {
+        method: "POST",
+        headers: { Origin: ORIGIN, "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      expect(await confirmed.json()).toEqual({ status: "applied", email });
+      expect(await directory.get(person.id)).toMatchObject({ email, emailVerified: true, role: "member" });
+    } finally {
+      await own.stop();
+      await directory.delete(person.id);
+    }
+  });
 
   it("0000159 AC-2 and AC-4: removal deletes the account in Keycloak, and a Member can't inherit", async () => {
     const people = await directory.list();

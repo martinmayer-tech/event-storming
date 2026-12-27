@@ -187,6 +187,7 @@
 | [ADR-0179](adr/0179-design-tokens-and-restyled-pages.md) | Design tokens and the restyled team pages |
 | [ADR-0180](adr/0180-sign-in-theme.md) | Sign-in theme |
 | [ADR-0181](adr/0181-canvas-names-and-home-page.md) | Canvas names and the home page |
+| [ADR-0182](adr/0182-account-page.md) | Your account page |
 
 ## Status key
 

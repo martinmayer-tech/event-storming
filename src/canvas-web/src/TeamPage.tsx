@@ -738,6 +738,12 @@ export function TeamPage({ api, account }: TeamPageProps) {
           onSave={(patch) =>
             change(async () => {
               const { mailSent, pendingEmail } = await api.update(open.person.id, patch);
+              if (pendingEmail?.needsConfirm) {
+                // A person's own new address waits until they open the link sent to it (ADR-0182).
+                return mailSent
+                  ? `We sent a link to ${pendingEmail.newEmail}. Your email changes once you open it.`
+                  : `The email to ${pendingEmail.newEmail} did not go out. Your email stays the same. Try again later.`;
+              }
               if (pendingEmail) {
                 // A 202: the old address gets a block link, and the change waits (0000161).
                 const waits = `The email changes to ${pendingEmail.newEmail} on ${dateText(pendingEmail.appliesAt)} unless someone blocks it.`;
@@ -814,7 +820,9 @@ export function TeamPage({ api, account }: TeamPageProps) {
           </div>
           {p.pendingEmail && (
             <p className="team-pending">
-              Email changes to {p.pendingEmail.newEmail} on {dateText(p.pendingEmail.appliesAt)} unless blocked
+              {p.pendingEmail.needsConfirm
+                ? `Email changes to ${p.pendingEmail.newEmail} once confirmed from that address`
+                : `Email changes to ${p.pendingEmail.newEmail} on ${dateText(p.pendingEmail.appliesAt)} unless blocked`}
             </p>
           )}
         </td>
