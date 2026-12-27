@@ -169,7 +169,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 155 | 0000159-team-rules | Team rules | A person manages only lower roles. Only a confirmed Owner or Admin inherits boards, nobody asks about boards a person doesn't have, and removal deletes the account. | shipped | [#175](https://github.com/martinmayer-tech/event-storming/pull/175) |
 | 156 | 0000160-support-requests | Support requests | An Owner asks support, with reasons, to remove another Owner or change their role. The app saves the request, emails support, and a server script approves or declines it. | shipped | [#176](https://github.com/martinmayer-tech/event-storming/pull/176) |
 | 157 | 0000161-owner-email-change | Owner email change | When an Owner changes another Owner's email, the old address can block the change for 3 days before it applies. | shipped | [#177](https://github.com/martinmayer-tech/event-storming/pull/177) |
-| 158 | 0000162-right-drag-pan-and-aggregate | Right-drag pan and aggregate octagon | A person pans the board with a right or middle drag, anywhere on the board. The aggregate becomes a teal octagon, unlike the actor. | active | - |
+| 158 | 0000162-right-drag-pan-and-aggregate | Right-drag pan and aggregate octagon | A person pans the board with a right or middle drag, anywhere on the board. The aggregate becomes a teal octagon, unlike the actor. | shipped | [#179](https://github.com/martinmayer-tech/event-storming/pull/179) |
 
 ## Change log
 
@@ -580,3 +580,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T02:11:30Z: 0000161-owner-email-change set to shipped (PR 177 squashed into main).
 - 2026-12-27T04:58:51Z: seventeenth goal added row 0000162 as planned at order 158.
 - 2026-12-27T04:58:51Z: 0000162-right-drag-pan-and-aggregate set to active (first planned row).
+- 2026-12-27T05:16:57Z: 0000162-right-drag-pan-and-aggregate set to shipped (PR 179 squashed into main).

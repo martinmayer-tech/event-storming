@@ -2,7 +2,7 @@
 
 **Feature:** Right-drag pan and aggregate octagon
 **Version:** 0.29.0
-**PR:** pending
+**PR:** [#179](https://github.com/martinmayer-tech/event-storming/pull/179)
 
 ## What changed
 
