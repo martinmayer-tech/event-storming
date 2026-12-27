@@ -170,3 +170,32 @@ export function fitRect(
     scale,
   };
 }
+
+/**
+ * The smallest pan that brings the canvas `rect` into the screen area left clear by `insets` (ADR-0186).
+ * A rect already in that area keeps the view as it is, and the scale never changes.
+ * A rect wider or taller than the area lines up with the area's left or top edge.
+ */
+export function revealRect(
+  view: Viewport,
+  rect: ViewRect,
+  width: number,
+  height: number,
+  insets: ViewInsets,
+): Viewport {
+  assertView(view);
+  assertFinite(rect.x, rect.y, rect.width, rect.height, width, height);
+  assertFinite(insets.top, insets.right, insets.bottom, insets.left);
+  const shift = (start: number, size: number, low: number, high: number): number => {
+    if (high - low <= 0) return 0;
+    if (start < low || size > high - low) return low - start;
+    if (start + size > high) return high - (start + size);
+    return 0;
+  };
+  const left = rect.x * view.scale + view.x;
+  const top = rect.y * view.scale + view.y;
+  const dx = shift(left, rect.width * view.scale, insets.left, width - insets.right);
+  const dy = shift(top, rect.height * view.scale, insets.top, height - insets.bottom);
+  if (dx === 0 && dy === 0) return view;
+  return { x: clampOffset(view.x + dx), y: clampOffset(view.y + dy), scale: view.scale };
+}

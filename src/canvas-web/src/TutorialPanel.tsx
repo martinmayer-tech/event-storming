@@ -71,10 +71,21 @@ export function TutorialPanel({
     if (!open) {
       return;
     }
-    const refresh = () => setCurrent(snapshotCanvas(doc));
+    // A burst of updates, such as another person's drag, reads the canvas once a frame (ADR-0186).
+    let frame = 0;
+    const refresh = () => {
+      frame = 0;
+      setCurrent(snapshotCanvas(doc));
+    };
+    const schedule = () => {
+      if (frame === 0) frame = requestAnimationFrame(refresh);
+    };
     refresh();
-    doc.on("update", refresh);
-    return () => doc.off("update", refresh);
+    doc.on("update", schedule);
+    return () => {
+      doc.off("update", schedule);
+      if (frame !== 0) cancelAnimationFrame(frame);
+    };
   }, [open, doc]);
 
   // A trimmed server record holds no start stickies, so the step starts again from the canvas as it is now (ADR-0050).

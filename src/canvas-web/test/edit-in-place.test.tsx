@@ -83,7 +83,7 @@ function shadowCorner(index: number): { x: number; y: number } {
   return { x: positions[index * 32]!, y: positions[index * 32 + 1]! };
 }
 
-/** Gives the page canvas a 2D context that records nothing, and counts the canvases it draws on. */
+/** Gives each page canvas a 2D context that records nothing, and counts the canvases it draws on. */
 function drawOnPageCanvas(): HTMLCanvasElement[] {
   const drawn: HTMLCanvasElement[] = [];
   const context = {
@@ -93,7 +93,9 @@ function drawOnPageCanvas(): HTMLCanvasElement[] {
     closePath: () => undefined,
     fill: () => undefined,
   };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement, kind: string) {
+    // The scene asks a WebGL canvas for its renderer name before it starts (ADR-0186). jsdom has none.
+    if (kind !== "2d") return null;
     drawn.push(this);
     return context as unknown as GPUCanvasContext;
   } as unknown as HTMLCanvasElement["getContext"]);

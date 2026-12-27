@@ -228,13 +228,16 @@ describe("REQ-001 the zoom control", () => {
 describe("REQ-001 the board grid", () => {
   it("AC-7: the CSS grid follows the view, and hides once the dots would crowd", async () => {
     await renderBoard();
-    const surface = document.querySelector<HTMLElement>(".sticky-scene")!;
-    expect(surface.style.getPropertyValue("--grid-size")).toBe("24px");
-    expect(surface.style.getPropertyValue("--grid-x")).toBe(`${HOME_VIEWPORT.x}px`);
-    expect(surface.dataset.grid).toBe("on");
+    // ADR-0186: the grid is its own layer, which a transform of less than one cell moves.
+    const grid = document.querySelector<HTMLElement>(".sticky-scene .board-grid")!;
+    expect(grid.style.getPropertyValue("--grid-size")).toBe("24px");
+    expect(grid.style.transform).toBe(`translate3d(${HOME_VIEWPORT.x % 24}px, ${HOME_VIEWPORT.y % 24}px, 0px)`);
+    expect(grid.dataset.grid).toBe("on");
+    fireEvent.keyDown(screen.getByRole("region", { name: "Canvas view" }), { key: "ArrowRight" });
+    expect(grid.style.transform).toBe(`translate3d(${(HOME_VIEWPORT.x - 50 + 48) % 24}px, ${HOME_VIEWPORT.y % 24}px, 0px)`);
     const zoomOut = screen.getByRole("button", { name: "Zoom out" });
     for (let press = 0; press < 5; press += 1) fireEvent.click(zoomOut);
-    expect(surface.dataset.grid).toBe("off");
+    expect(grid.dataset.grid).toBe("off");
   });
 });
 

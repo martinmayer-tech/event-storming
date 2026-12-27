@@ -68,6 +68,15 @@ afterEach(() => {
   cleanup();
 });
 
+
+/** Changes the canvas, then waits a frame, as the open panel reads the canvas once a frame (ADR-0186). */
+async function canvasChange(change: () => void): Promise<void> {
+  await act(async () => {
+    change();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+}
+
 describe("req-003-tutorial-panel: the Tutorial panel", () => {
   it("AC-1: the panel opens at step 1 with focus on its heading", () => {
     render(<CanvasPage canvasId="c1" session={createSession()} tutorialProgress={memoryProgress()} />);
@@ -89,7 +98,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     expect(document.activeElement).toBe(toggle);
   });
 
-  it("AC-2: a step completes from a canvas change, not from earlier stickies", () => {
+  it("AC-2: a step completes from a canvas change, not from earlier stickies", async () => {
     const session = createSession();
     setPhase(session.doc, "software-design");
     addSticky(session.doc, { text: "Old event", kind: "domain-event", x: 0, y: 0 });
@@ -103,7 +112,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     const next = screen.getByRole<HTMLButtonElement>("button", { name: "Next" });
     expect(next.disabled).toBe(true);
 
-    act(() => setPhase(session.doc, "big-picture"));
+    await canvasChange(() => setPhase(session.doc, "big-picture"));
     expect(panelText()).toContain("Step complete");
     expect(next.disabled).toBe(false);
     expect(liveText()).toBe("Step complete: Choose the Big Picture phase");
@@ -114,18 +123,18 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     expect(progress.saved?.stepId).toBe("first-event");
     expect(progress.saved?.start.stickies).toHaveLength(1);
 
-    act(() => {
+    await canvasChange(() => {
       addSticky(session.doc, { text: "Customer", kind: "actor", x: 0, y: 0 });
     });
     expect(panelText()).toContain("Not done yet");
-    act(() => {
+    await canvasChange(() => {
       addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
     });
     expect(panelText()).toContain("Step complete");
     expect(liveText()).toBe("Step complete: Add your first domain event");
   });
 
-  it("Back, Skip step, Restart, and Finish move between steps", () => {
+  it("Back, Skip step, Restart, and Finish move between steps", async () => {
     const session = createSession();
     setPhase(session.doc, "software-design");
     const progress = memoryProgress();
@@ -145,13 +154,13 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
       fireEvent.click(screen.getByRole("button", { name: index === 0 ? "Start" : "Skip step" }));
     }
     let eventId = "";
-    act(() => {
+    await canvasChange(() => {
       eventId = addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 }).id;
     });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip step" }));
     expect(panelText()).toContain("Step 5 of 23");
-    act(() => {
+    await canvasChange(() => {
       updateSticky(session.doc, eventId, { x: 200, y: 0 });
     });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -340,7 +349,7 @@ describe("0000031 req-001-saved-step-actions: the panel keeps step actions", () 
 });
 
 describe("0000036 REQ-002 AC-2: a trimmed start takes a fresh snapshot on open (ADR-0050)", () => {
-  it("does not count old stickies, and saves the fresh start with no flag", () => {
+  it("does not count old stickies, and saves the fresh start with no flag", async () => {
     const doc = new Y.Doc();
     addSticky(doc, { kind: "domain-event", text: "Order placed", x: 0, y: 0 });
     addSticky(doc, { kind: "domain-event", text: "Order paid", x: 200, y: 0 });
@@ -362,7 +371,7 @@ describe("0000036 REQ-002 AC-2: a trimmed start takes a fresh snapshot on open (
     expect(progress.saved?.stepId).toBe("first-event");
 
     // A domain event added after the resume completes the step.
-    act(() => {
+    await canvasChange(() => {
       addSticky(doc, { kind: "domain-event", text: "Order shipped", x: 400, y: 0 });
     });
     expect(panelText()).toContain("Step complete");

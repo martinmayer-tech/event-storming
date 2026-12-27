@@ -28,7 +28,9 @@ export async function openStickies(page: Page): Promise<void> {
 export async function openStickiesIfOffered(page: Page): Promise<void> {
   const toggle = stickiesToggle(page);
   if (!(await toggle.isVisible())) return;
-  if ((await toggle.getAttribute("aria-expanded")) === "true") return;
+  // A refusal can take the toggle away after the check above, so the read gives up instead of waiting.
+  const expanded = await toggle.getAttribute("aria-expanded", { timeout: 5_000 }).catch(() => null);
+  if (expanded === null || expanded === "true") return;
   await toggle.click({ timeout: 5_000 }).catch(() => undefined);
 }
 

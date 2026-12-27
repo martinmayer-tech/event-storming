@@ -50,8 +50,12 @@ describe("REQ-004 report", () => {
         name: name as "pan-100",
         frameIntervals: fast,
         renderDurations: [1, 2],
+        inputLatencies: [],
+        longTasks: [],
         zoomLabel: "100%",
       })),
+      mainThread: { inputLatencyMs: 0, blockingTimeMs: 0, panelOpenMs: 0 },
+      remoteEdits: 0,
     };
     const report = buildGpuReport(result);
     expect(report.pass).toBe(false);
@@ -66,6 +70,8 @@ describe("REQ-004 report", () => {
       renderer: "GPU | `x`\n# injected",
       calibrationMs: 1,
       phases: [],
+      mainThread: { inputLatencyMs: 0, blockingTimeMs: 0, panelOpenMs: 0 },
+      remoteEdits: 0,
     };
     const md = renderGpuMarkdown(buildGpuReport(result));
     expect(md).toContain("Renderer: GPU \\| 'x' # injected");

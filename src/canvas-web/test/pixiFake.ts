@@ -19,6 +19,7 @@ export function createPixiFake() {
     eventMode = "auto";
     cursor = "";
     hitArea: unknown = null;
+    interactiveChildren = true;
     handlers = new Map<string, Array<(event: unknown) => void>>();
     constructor(options: Partial<{ x: number; y: number }> = {}) {
       this.position.set(options.x ?? 0, options.y ?? 0);
@@ -64,8 +65,8 @@ export function createPixiFake() {
     }
     destroy(): void {}
   }
-  class FakeGraphics extends FakeContainer {
-    /** The stroke styles since the last clear, so a test can read the edge. */
+  /** A shared path, as PixiJS's GraphicsContext. It keeps its stroke styles, so a test can read the edge. */
+  class FakeGraphicsContext {
     strokes: unknown[] = [];
     clear(): this {
       this.strokes = [];
@@ -82,6 +83,34 @@ export function createPixiFake() {
     }
     stroke(style?: unknown): this {
       this.strokes.push(style);
+      return this;
+    }
+  }
+  class FakeGraphics extends FakeContainer {
+    context: FakeGraphicsContext;
+    constructor(context?: FakeGraphicsContext) {
+      super();
+      this.context = context ?? new FakeGraphicsContext();
+    }
+    /** The stroke styles of the path the shape draws, so a test can read the edge. */
+    get strokes(): unknown[] {
+      return this.context.strokes;
+    }
+    clear(): this {
+      this.context.clear();
+      return this;
+    }
+    rect(): this {
+      return this;
+    }
+    poly(): this {
+      return this;
+    }
+    fill(): this {
+      return this;
+    }
+    stroke(style?: unknown): this {
+      this.context.stroke(style);
       return this;
     }
   }
@@ -180,6 +209,7 @@ export function createPixiFake() {
       Application: FakeApplication,
       Container: FakeContainer,
       Graphics: FakeGraphics,
+      GraphicsContext: FakeGraphicsContext,
       Text: FakeText,
       Mesh: FakeMesh,
       Sprite: FakeSprite,

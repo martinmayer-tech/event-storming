@@ -1,5 +1,5 @@
 import type { Sticky } from "@event-storming/board-model";
-import { useId, useState } from "react";
+import { memo, useId, useState } from "react";
 import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 
@@ -26,8 +26,8 @@ type PainPointsPanelProps = {
   onSelect(id: string): void;
 };
 
-/** A toolbar button that opens a list of every hotspot on the canvas. */
-export function PainPointsPanel({ stickies, onSelect }: PainPointsPanelProps) {
+/** A toolbar button that opens a list of every hotspot on the canvas. It renders again only when its props change. */
+export const PainPointsPanel = memo(function PainPointsPanel({ stickies, onSelect }: PainPointsPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
@@ -71,4 +71,4 @@ export function PainPointsPanel({ stickies, onSelect }: PainPointsPanelProps) {
       )}
     </div>
   );
-}
+});

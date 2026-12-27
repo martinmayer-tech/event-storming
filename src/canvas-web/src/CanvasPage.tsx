@@ -6,7 +6,7 @@ import {
   PHASE_KINDS,
   addSticky,
   exceedsCanvasCap,
-  listStickies,
+  getSticky,
   setPhase,
   updateSticky,
   type Sticky,
@@ -14,11 +14,13 @@ import {
   type StickyPatch,
 } from "@event-storming/board-model";
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
@@ -57,7 +59,8 @@ import { StickyScene, type SceneNavigation } from "./StickyScene";
 import type { TeamApi } from "./teamApi";
 import { ToolRail } from "./ToolRail";
 import { usePanelFocus } from "./usePanelFocus";
-import { styleForKind } from "./stickyStyles";
+import { useStickies } from "./stickyStore";
+import { boundingBox, styleForKind } from "./stickyStyles";
 import { TutorialPanel } from "./TutorialPanel";
 import type { TutorialEvent } from "./tutorial";
 import type { TutorialProgressStore } from "./tutorialProgress";
@@ -182,9 +185,8 @@ export function CanvasPage({
   account,
   teamApi,
 }: CanvasPageProps) {
-  const [stickies, setStickies] = useState<Sticky[]>(() =>
-    listStickies(session.doc),
-  );
+  // The list patches by id, so an edit to one sticky keeps every other object (ADR-0186).
+  const stickies = useStickies(session.doc);
   const [status, setStatus] = useState<ConnectionStatus>(session.status);
   const [unsynced, setUnsynced] = useState(session.unsyncedChanges);
   const [access, setAccess] = useState<CanvasAccess>(session.access);
@@ -208,7 +210,8 @@ export function CanvasPage({
   const [controls, setControls] = useState<SceneNavigation | null>(null);
   const controlsRef = useRef(controls);
   controlsRef.current = controls;
-  const [scale, setScale] = useState(1);
+  // The zoom readout subscribes to the scale itself, so a wheel zoom renders the readout and not the page.
+  const scale = useMemo(() => createScaleStore(), []);
   const phase = usePhase(session.doc);
   const phaseKinds = PHASE_KINDS[phase];
   // The phase can drop the chosen kind. The palette then offers its first kind.
@@ -232,14 +235,6 @@ export function CanvasPage({
   // The ref moves at once, so a blur or a key in the same event sees the latest edit.
   const inPlaceRef = useRef(inPlace);
   const regionRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const stickiesMap = session.doc.getMap("stickies");
-    const refresh = () => setStickies(listStickies(session.doc));
-    refresh();
-    stickiesMap.observeDeep(refresh);
-    return () => stickiesMap.unobserveDeep(refresh);
-  }, [session]);
 
   useEffect(() => {
     setStatus(session.status);
@@ -291,6 +286,12 @@ export function CanvasPage({
     setSelectedId(id);
   }
 
+  /** Pans the least that brings a new sticky into the clear area, so a sticky added off screen shows (ADR-0186). */
+  function revealSticky(sticky: Pick<Sticky, "x" | "y" | "kind">): void {
+    const box = boundingBox(styleForKind(sticky.kind));
+    controlsRef.current?.reveal({ x: sticky.x, y: sticky.y, width: box.width, height: box.height });
+  }
+
   /** Writes the open text through Yjs when it changed, and closes it (ADR-0184). */
   function commitInPlace(): void {
     const open = inPlaceRef.current;
@@ -298,7 +299,7 @@ export function CanvasPage({
     inPlaceRef.current = null;
     setInPlace(null);
     if (readOnly) return;
-    const current = listStickies(session.doc).find((sticky) => sticky.id === open.id);
+    const current = getSticky(session.doc, open.id);
     if (current && current.text !== open.draft) updateSticky(session.doc, open.id, { text: open.draft });
   }
 
@@ -312,7 +313,7 @@ export function CanvasPage({
   function editInPlace(id: string): void {
     if (readOnly || inPlaceRef.current?.id === id) return;
     commitInPlace();
-    const sticky = listStickies(session.doc).find((known) => known.id === id);
+    const sticky = getSticky(session.doc, id);
     if (sticky) openInPlace(id, sticky.text);
   }
 
@@ -327,7 +328,7 @@ export function CanvasPage({
     const open = inPlaceRef.current;
     if (!open) return;
     commitInPlace();
-    const current = listStickies(session.doc).find((sticky) => sticky.id === open.id);
+    const current = getSticky(session.doc, open.id);
     if (!current || readOnly || exceedsCanvasCap(session.doc)) {
       regionRef.current?.focus();
       return;
@@ -340,13 +341,14 @@ export function CanvasPage({
       y: clampCoordinate(Math.round(position.y)),
     });
     openInPlace(next.id, "");
+    revealSticky(next);
     setLiveMessage(`Added ${styleForKind(current.kind).name} ${direction === "below" ? "below" : `to the ${direction}`}.`);
   }
 
   /** The edit menu's Duplicate: a copy a grid step down and to the right, which takes the selection. */
   function duplicateSticky(id: string): void {
     commitInPlace();
-    const sticky = listStickies(session.doc).find((known) => known.id === id);
+    const sticky = getSticky(session.doc, id);
     if (!sticky || readOnly || exceedsCanvasCap(session.doc)) return;
     const copy = addSticky(session.doc, {
       text: sticky.text,
@@ -356,13 +358,14 @@ export function CanvasPage({
       y: clampCoordinate(sticky.y + NEXT_STICKY_OFFSET),
     });
     setSelectedId(copy.id);
+    revealSticky(copy);
     setLiveMessage(`Duplicated ${stickyLabel(sticky)}`);
   }
 
   /** The edit menu's Delete. Undo delete and Ctrl+Z bring it back, as for the list (ADR-0056). */
   function deleteSelected(id: string): void {
     commitInPlace();
-    const sticky = listStickies(session.doc).find((known) => known.id === id);
+    const sticky = getSticky(session.doc, id);
     if (deletes.remove(id) && sticky) setLiveMessage(`Deleted ${stickyLabel(sticky)}`);
     setSelectedId(null);
     regionRef.current?.focus();
@@ -385,6 +388,7 @@ export function CanvasPage({
     });
     if (controls) {
       openInPlace(sticky.id, "");
+      revealSticky(sticky);
       setLiveMessage(`Added ${style.name}. Type its text, then press Escape.`);
       return;
     }
@@ -410,7 +414,8 @@ export function CanvasPage({
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     if (full) return;
-    addSticky(session.doc, { text, kind: paletteKind, ...nextPosition(stickies.length) });
+    const added = addSticky(session.doc, { text, kind: paletteKind, ...nextPosition(stickies.length) });
+    revealSticky(added);
     setText("");
   }
 
@@ -437,7 +442,7 @@ export function CanvasPage({
   function handleUndo(): void {
     if (full) return;
     const id = deletes.undo();
-    const sticky = id === null ? undefined : listStickies(session.doc).find((known) => known.id === id);
+    const sticky = id === null ? undefined : getSticky(session.doc, id);
     if (!sticky) return;
     setLiveMessage(`Restored ${stickyLabel(sticky)}`);
     focusAfterUndo.current = sticky.id;
@@ -456,7 +461,7 @@ export function CanvasPage({
 
   /** Writes the axes a move changes and returns the position the sticky ends up at. */
   function handleMove(id: string, position: Point): Point {
-    const current = listStickies(session.doc).find((sticky) => sticky.id === id);
+    const current = getSticky(session.doc, id);
     if (!current) return position;
     // A drag or nudge stops at the edge of the range the view can centre (ADR-0080, ADR-0083).
     const target = { x: moveTarget(current.x, position.x), y: moveTarget(current.y, position.y) };
@@ -466,6 +471,36 @@ export function CanvasPage({
     });
     return target;
   }
+
+  // The list rows take one stable set of actions, so a row renders again only when its own props change.
+  const rowActionsRef = useRef<RowActions | null>(null);
+  rowActionsRef.current = {
+    toggleMove: (id) => setMovingId((current) => (current === id ? null : id)),
+    moveKey: (sticky, event) => handleMoveKey(sticky, event),
+    blurMove: (id) => setMovingId((current) => (current === id ? null : current)),
+    edit: (id) => setEditingId(id),
+    remove: (id) => handleDelete(id),
+    save: (id, patch) => handleSave(id, patch),
+    cancel: (id) => closeEditForm(id),
+    editButton: (id, button) => {
+      if (button) editButtons.current.set(id, button);
+      else editButtons.current.delete(id);
+    },
+  };
+  const rowActions = useMemo<RowActions>(
+    () => ({
+      toggleMove: (id) => rowActionsRef.current?.toggleMove(id),
+      moveKey: (sticky, event) => rowActionsRef.current?.moveKey(sticky, event),
+      blurMove: (id) => rowActionsRef.current?.blurMove(id),
+      edit: (id) => rowActionsRef.current?.edit(id),
+      remove: (id) => rowActionsRef.current?.remove(id),
+      save: (id, patch) => rowActionsRef.current?.save(id, patch),
+      cancel: (id) => rowActionsRef.current?.cancel(id),
+      editButton: (id, button) => rowActionsRef.current?.editButton(id, button),
+    }),
+    [],
+  );
+  const centreOnHotspot = useCallback((id: string) => controlsRef.current?.centreOnSticky(id), []);
 
   /** Nudges the sticky in move mode, or ends move mode on Enter or Escape. */
   function handleMoveKey(sticky: Sticky, event: ReactKeyboardEvent<HTMLButtonElement>): void {
@@ -498,7 +533,7 @@ export function CanvasPage({
 
   // The open form hides Delete, so a sticky under edit can only leave through another client.
   // The page names it, and moves focus from the page body as a local delete does (ADR-0059).
-  const shownStickies = useRef<Sticky[]>([]);
+  const shownStickies = useRef<readonly Sticky[]>([]);
   useEffect(() => {
     const before = shownStickies.current;
     shownStickies.current = stickies;
@@ -633,12 +668,13 @@ export function CanvasPage({
           stickies={stickies}
           onMove={readOnly ? undefined : handleMove}
           onViewReady={setControls}
-          onScaleChange={setScale}
+          onScaleChange={scale.set}
           onCreateAt={readOnly || full ? undefined : (point, chosen) => createAt(point, chosen)}
           selectedId={selected?.id ?? null}
           editingId={inPlace?.id ?? null}
           onSelect={readOnly ? undefined : selectSticky}
           onEdit={readOnly ? undefined : editInPlace}
+          onDelete={readOnly ? undefined : deleteSelected}
           regionRef={regionRef}
           overlay={
             selected && (
@@ -723,7 +759,7 @@ export function CanvasPage({
               </SidePanel>
             )}
           </div>
-          <PainPointsPanel stickies={stickies} onSelect={(id) => controls?.centreOnSticky(id)} />
+          <PainPointsPanel stickies={stickies} onSelect={centreOnHotspot} />
           {historyApi && granted && (
             <HistoryPanel api={historyApi} onHistory={session.onHistory} onStatus={session.onStatus} onOpen={recordHistoryOpen} />
           )}
@@ -743,7 +779,7 @@ export function CanvasPage({
             onOpenChange={setTutorialOpen}
           />
         </nav>
-        <ZoomControls
+        <LiveZoomControls
           scale={scale}
           ready={controls !== null}
           onZoomIn={() => controls?.zoomBy(ZOOM_STEP)}
@@ -763,67 +799,128 @@ export function CanvasPage({
   function renderStickyList() {
     return (
       <ul aria-label="Stickies" className="sticky-list">
-        {stickies.map((sticky) => {
-          const style = styleForKind(sticky.kind);
-          const label = `${style.name}: ${sticky.text}`;
-          const isEditing = editing?.id === sticky.id;
-          return (
-            <li key={sticky.id} style={{ borderLeftColor: style.fill }}>
-              <span className="sticky-label">
-                <span className="sticky-kind">{style.name}:</span> {sticky.text}
-              </span>
-              {sticky.note && (
-                <span className="sticky-note">Technology note: {sticky.note}</span>
-              )}
-              {!readOnly && (
-                <>
-                  <IconButton
-                    icon="move"
-                    label={`Move ${label}`}
-                    aria-pressed={movingId === sticky.id}
-                    onClick={() =>
-                      setMovingId((current) => (current === sticky.id ? null : sticky.id))
-                    }
-                    onKeyDown={(event) => handleMoveKey(sticky, event)}
-                    onBlur={() =>
-                      setMovingId((current) => (current === sticky.id ? null : current))
-                    }
-                  />
-                  <IconButton
-                    icon="pencil"
-                    label={`Edit ${label}`}
-                    aria-expanded={isEditing}
-                    ref={(button) => {
-                      if (button) {
-                        editButtons.current.set(sticky.id, button);
-                      } else {
-                        editButtons.current.delete(sticky.id);
-                      }
-                    }}
-                    onClick={() => setEditingId(sticky.id)}
-                  />
-                  <IconButton
-                    icon="bin"
-                    tone="danger"
-                    label={`Delete ${label}`}
-                    onClick={() => handleDelete(sticky.id)}
-                  />
-                </>
-              )}
-              {isEditing && !readOnly && (
-                <StickyEditForm
-                  sticky={sticky}
-                  phaseKinds={phaseKinds}
-                  onSave={(patch) => handleSave(sticky.id, patch)}
-                  onCancel={() => closeEditForm(sticky.id)}
-                />
-              )}
-            </li>
-          );
-        })}
+        {stickies.map((sticky) => (
+          <StickyRow
+            key={sticky.id}
+            sticky={sticky}
+            readOnly={readOnly}
+            editing={editing?.id === sticky.id}
+            moving={movingId === sticky.id}
+            phaseKinds={phaseKinds}
+            actions={rowActions}
+          />
+        ))}
       </ul>
     );
   }
+}
+
+/** The actions of a list row. The page keeps one set for every row, so the rows can skip renders. */
+type RowActions = {
+  toggleMove(id: string): void;
+  moveKey(sticky: Sticky, event: ReactKeyboardEvent<HTMLButtonElement>): void;
+  blurMove(id: string): void;
+  edit(id: string): void;
+  remove(id: string): void;
+  save(id: string, patch: StickyPatch): void;
+  cancel(id: string): void;
+  editButton(id: string, button: HTMLButtonElement | null): void;
+};
+
+type StickyRowProps = {
+  sticky: Sticky;
+  readOnly: boolean;
+  editing: boolean;
+  moving: boolean;
+  phaseKinds: readonly StickyKind[];
+  actions: RowActions;
+};
+
+/**
+ * One row of the Stickies list. It renders again only when its sticky or its own state changes, so a
+ * remote edit of one sticky renders one row and not the whole list (ADR-0186).
+ */
+const StickyRow = memo(function StickyRow({ sticky, readOnly, editing, moving, phaseKinds, actions }: StickyRowProps) {
+  const style = styleForKind(sticky.kind);
+  const label = `${style.name}: ${sticky.text}`;
+  const { id } = sticky;
+  return (
+    <li style={{ borderLeftColor: style.fill }}>
+      <span className="sticky-label">
+        <span className="sticky-kind">{style.name}:</span> {sticky.text}
+      </span>
+      {sticky.note && (
+        <span className="sticky-note">Technology note: {sticky.note}</span>
+      )}
+      {!readOnly && (
+        <>
+          <IconButton
+            icon="move"
+            label={`Move ${label}`}
+            aria-pressed={moving}
+            onClick={() => actions.toggleMove(id)}
+            onKeyDown={(event) => actions.moveKey(sticky, event)}
+            onBlur={() => actions.blurMove(id)}
+          />
+          <IconButton
+            icon="pencil"
+            label={`Edit ${label}`}
+            aria-expanded={editing}
+            ref={(button) => actions.editButton(id, button)}
+            onClick={() => actions.edit(id)}
+          />
+          <IconButton
+            icon="bin"
+            tone="danger"
+            label={`Delete ${label}`}
+            onClick={() => actions.remove(id)}
+          />
+        </>
+      )}
+      {editing && !readOnly && (
+        <StickyEditForm
+          sticky={sticky}
+          phaseKinds={phaseKinds}
+          onSave={(patch) => actions.save(id, patch)}
+          onCancel={() => actions.cancel(id)}
+        />
+      )}
+    </li>
+  );
+});
+
+/** Holds the scale for the zoom readout outside React state, so a zoom renders only the readout. */
+type ScaleStore = {
+  get(): number;
+  set(scale: number): void;
+  subscribe(listener: () => void): () => void;
+};
+
+function createScaleStore(): ScaleStore {
+  let scale = 1;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => scale,
+    set(next) {
+      if (next === scale) return;
+      scale = next;
+      for (const listener of listeners) listener();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+type LiveZoomControlsProps = Omit<Parameters<typeof ZoomControls>[0], "scale"> & { scale: ScaleStore };
+
+/** The zoom control, subscribed to the scale store, so only it renders on a zoom (ADR-0186). */
+function LiveZoomControls({ scale, ...rest }: LiveZoomControlsProps) {
+  const value = useSyncExternalStore(scale.subscribe, scale.get);
+  return <ZoomControls scale={value} {...rest} />;
 }
 
 /** The app mark in the top bar, which leads back to the canvas list (ADR-0181). */
