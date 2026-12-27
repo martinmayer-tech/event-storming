@@ -105,9 +105,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-27T12:21:28Z` |
-| End | `2026-12-27T12:22:34Z` |
-| Wall clock | `1` |
-| Wall clock (s) | `66` |
+| End | `2026-12-27T14:35:11Z` |
+| Wall clock | `133` |
+| Wall clock (s) | `8023` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -126,6 +126,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Firefox passed with sprites, and WebKit still showed no shadow pixel. The spec skips that check in WebKit. A sync now moves only nodes out of place. (2026-12-27T14:21:09Z)
 - Complete: P4 (2026-12-27T12:22:34Z)
 
+- P4 closed: 2026-12-27T14:35:11Z
 ---
 
 ## Summary
@@ -133,8 +134,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `23` |
-| Total wall clock (s) | `1388` |
+| Total wall clock | `155` |
+| Total wall clock (s) | `9345` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -142,3 +143,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `4` |
 | Phases skipped | `none` |
+- CI duration: 23s (run 52122315378, 2026-12-27T14:35:23Z)
+- Merged: PR #192 (2026-12-27T14:35:11Z)

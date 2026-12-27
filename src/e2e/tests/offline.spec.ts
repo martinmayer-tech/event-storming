@@ -294,8 +294,11 @@ test.describe("0000006 sync resilience in the browser", () => {
       .toBe(true);
     await alice.link.cutLink();
     await expect(a.getByRole("status")).toHaveText("Offline");
+    const saved = (await localCopyState(a, canvasId)).updates;
     await addSticky(a, "Kept locally");
     await expect(stickies(a)).toHaveText(["Domain event: Kept locally"]);
+    // The local copy writes after the edit, so a reload waits until IndexedDB holds it.
+    await expect.poll(async () => (await localCopyState(a, canvasId)).updates).toBeGreaterThan(saved);
 
     await a.reload();
     await expect(a.getByTestId("user-menu")).toContainText("alice");

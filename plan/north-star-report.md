@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-27T05:16:34Z
+**Achieved:** 2026-12-27T14:35:11Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.25.0. The fourteenth goal added a team with Owner, Admin, and Member roles in Keycloak. Owners and Admins add, change, remove, and restore people on the **Team** page. Removing a person disables the account and hands their boards to a chosen person. Editors invite others to a board as editor or viewer. Keycloak emails each new person a link to set a password. Locally the email lands in Mailpit. The live server needs SMTP settings and one run of `team-setup.sh` before it sends mail. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents, at version 0.34.0. The eighteenth goal built the new app interface from the design the human approved. Shared design tokens and self-hosted fonts style every page, and the sign-in pages match the app. Each canvas has a name, and a home page lists the canvases a person can open. A person changes their name, email, and password on **Your account**. The board fills the window, with a floating top bar, tool rail, panel dock, and zoom control. People type on a sticky itself, use its edit menu, and add the next sticky with Tab or Enter. Stickies cast soft shadows from 50% zoom up. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -170,6 +170,12 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 153 | 0000160-support-requests | Support requests | [#176](https://github.com/martinmayer-tech/event-storming/pull/176) | 0.27.0 |
 | 154 | 0000161-owner-email-change | Owner email change | [#177](https://github.com/martinmayer-tech/event-storming/pull/177) | 0.28.0 |
 | 155 | 0000162-right-drag-pan-and-aggregate | Right-drag pan and aggregate octagon | [#179](https://github.com/martinmayer-tech/event-storming/pull/179) | 0.29.0 |
+| 159 | 0000163-design-tokens | Design tokens and restyled pages | [#182](https://github.com/martinmayer-tech/event-storming/pull/182) | 0.30.0 |
+| 160 | 0000164-sign-in-theme | Sign-in theme | [#184](https://github.com/martinmayer-tech/event-storming/pull/184) | 0.30.0 |
+| 161 | 0000165-canvas-home | Canvas names and home page | [#186](https://github.com/martinmayer-tech/event-storming/pull/186) | 0.31.0 |
+| 162 | 0000166-account-page | Your account page | [#188](https://github.com/martinmayer-tech/event-storming/pull/188) | 0.32.0 |
+| 163 | 0000167-board-chrome | Board chrome | [#190](https://github.com/martinmayer-tech/event-storming/pull/190) | 0.33.0 |
+| 164 | 0000168-edit-in-place | Edit stickies in place | [#192](https://github.com/martinmayer-tech/event-storming/pull/192) | 0.34.0 |
 
 ## Decisions
 
@@ -352,6 +358,13 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0175](../docs/adr/0175-support-requests.md) | Support requests and the server's own mail | the human, with the agent |
 | [ADR-0176](../docs/adr/0176-owner-email-change.md) | Owner email change | the human, with the agent |
 | [ADR-0177](../docs/adr/0177-right-drag-pan-and-aggregate-octagon.md) | Right-drag pan and the aggregate octagon | the human, with the agent |
+| [ADR-0178](../docs/adr/0178-eighteenth-goal-ui-split.md) | Eighteenth goal UI split | agent |
+| [ADR-0179](../docs/adr/0179-design-tokens-and-restyled-pages.md) | Design tokens and the restyled team pages | the agent, from the design the human approved |
+| [ADR-0180](../docs/adr/0180-sign-in-theme.md) | Sign-in theme | the agent, from the design the human approved |
+| [ADR-0181](../docs/adr/0181-canvas-names-and-home-page.md) | Canvas names and the home page | the agent, from the design the human approved |
+| [ADR-0182](../docs/adr/0182-account-page.md) | Your account page | the agent, from the design the human approved |
+| [ADR-0183](../docs/adr/0183-board-chrome.md) | Board chrome | the agent, from the design the human approved |
+| [ADR-0184](../docs/adr/0184-edit-in-place.md) | Edit stickies in place | the agent, from the design the human approved |
 
 ## Stops
 
@@ -375,4 +388,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - The rule in Azure starts unlocked. A person must lock it after a proven copy and a proven restore.
 - The certificate for Azure expires after one year, and a person must renew it.
 - The live server sends no mail until a person adds SMTP settings from a mail provider to `deploy/server/.env`. Then they run `deploy/server/team-setup.sh`.
-- The redesign of the canvas interface waits in the backlog as `0000152-miro-smooth-ui`, with the brief in `docs/design/claude-design-brief.md`.
+- The eighteenth goal shipped the design handoff in `plan/design/`. The backlog entry `0000152-miro-smooth-ui` stays open for the parts the handoff left out.
+- The sticky edit menu offers **Duplicate** where the design draws a technology note. The note stays in the edit form of the **Stickies** panel.
+- CI renders in software, where sticky shadows cost frame time. They draw as one mesh for stickies on screen and hide below 50% zoom (ADR-0184).
+- The WebKit build in CI shows no sticky shadow, and the spec checks the shadow in Chromium and Firefox only.
