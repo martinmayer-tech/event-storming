@@ -5,8 +5,9 @@ import { signIn, type TestUser } from "../auth/signIn";
 
 /**
  * 0000183 (ADR-0194): an Owner issues a team token on the Agent tokens page. The token creates a
- * board and adds stickies as one batch. The person keeps or undoes the batch as one step, and the
- * Owner revokes the token.
+ * board and adds stickies as one batch. The Owner revokes the token.
+ * 0000191 REQ-006 (ADR-0197): a batch lands as finished work with no Keep step. A new batch shows a
+ * notice that fades with no click, and the History panel undoes a whole batch as one step.
  */
 
 /** The sync server's HTTP base. A local run on other ports sets E2E_SYNC_HTTP. */
@@ -45,7 +46,7 @@ test.describe("0000183 agent tokens and agent batches", () => {
     await Promise.all(contexts.splice(0).map((context) => context.close()));
   });
 
-  test("REQ-007: a team token builds a board, the Owner keeps or undoes its batch, then revokes the token", async ({ browser }) => {
+  test("REQ-007: a team token builds a board, the Owner sees a notice, undoes its batch from History, then revokes the token", async ({ browser }) => {
     const name = `Design bot ${Date.now().toString(36)}`;
     const alice = await open(browser, "alice", "/team");
     await alice.getByRole("link", { name: "Agent tokens" }).click();
@@ -78,22 +79,39 @@ test.describe("0000183 agent tokens and agent batches", () => {
     await expect(row).toContainText("Team token");
     await expect(row.getByRole("link")).toHaveAttribute("href", `/c/${canvasId}`);
 
-    // The issuer owns the board, so the batch review bar shows for them.
+    // The batch landed as finished work: no review bar and no Keep step.
     await alice.goto(`/c/${canvasId}`);
-    const bar = alice.getByRole("region", { name: "Agent changes" });
-    await expect(bar).toContainText(`${name} added 3 stickies`, { timeout: 30_000 });
-    await expectNoBlockingAxe(alice);
-    await bar.getByRole("button", { name: `Undo 3 stickies from ${name}` }).click();
-    await expect(bar).toHaveCount(0);
     await openStickies(alice);
     const list = alice.getByRole("region", { name: "Stickies" });
+    await expect(list.getByText("Board opened")).toBeVisible({ timeout: 30_000 });
+    await expect(alice.getByRole("region", { name: "Agent changes" })).toHaveCount(0);
+    await expect(alice.getByRole("button", { name: /^Keep / })).toHaveCount(0);
+
+    // A batch that arrives while the board is open shows a notice that fades with no click.
+    const second = await agentCall(secret, "POST", `/api/v1/canvases/${canvasId}/sticky-batches`, {
+      stickies: [{ text: "Notice seen" }],
+    });
+    expect(second.status).toBe(201);
+    // The live region repeats the text out of sight, so the check reads the visible notice alone.
+    const notice = alice.locator(".agent-notice");
+    await expect(notice).toHaveText(`${name} added 1 sticky`, { timeout: 30_000 });
+    await expectNoBlockingAxe(alice);
+    await expect(notice).toHaveCount(0, { timeout: 15_000 });
+
+    // The History panel lists each batch and undoes the first one as one step.
+    await alice.getByRole("button", { name: "History", exact: true }).click();
+    const batches = alice.getByRole("list", { name: "Agent batches" });
+    await expect(batches).toContainText(`${name} added 3 stickies`);
+    await expect(batches).toContainText(`${name} added 1 sticky`);
+    await expectNoBlockingAxe(alice);
+    await batches.getByRole("button", { name: `Undo 3 stickies from ${name}` }).click();
+    await expect(batches).not.toContainText(`${name} added 3 stickies`);
+    await openStickies(alice);
     await expect(list.getByText("Board opened")).toHaveCount(0);
-    // One undo brings the whole batch back, with its review row.
+    await expect(list.getByText("Notice seen")).toBeVisible();
+    // One undo brings the whole batch back.
     await alice.locator("canvas").first().click({ position: { x: 600, y: 400 } });
     await alice.keyboard.press("ControlOrMeta+z");
-    await expect(bar).toContainText(`${name} added 3 stickies`);
-    await bar.getByRole("button", { name: `Keep 3 stickies from ${name}` }).click();
-    await expect(bar).toHaveCount(0);
     await expect(list.getByText("Board opened")).toBeVisible();
 
     // The Share panel reads the token wording too.

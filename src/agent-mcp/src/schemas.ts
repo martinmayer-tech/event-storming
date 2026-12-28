@@ -51,3 +51,11 @@ export const canvasNameSchema = z
   .describe(
     `The canvas name, 1 to ${MAX_CANVAS_NAME_LENGTH} code points after trimming. It holds no control character, line break, or bidirectional override.`,
   );
+
+/** The phase label of a pivotal event, 1 to 80 code points after trimming (ADR-0197). The sync server trims it. */
+export const pivotalLabelSchema = z
+  .string()
+  .refine((value) => normaliseCanvasName(value) !== null, {
+    message: `1 to ${MAX_CANVAS_NAME_LENGTH} code points after trimming, with no control character, line break, or bidirectional override`,
+  })
+  .describe(`The phase label shown in the Pivotal events lane, 1 to ${MAX_CANVAS_NAME_LENGTH} code points after trimming`);

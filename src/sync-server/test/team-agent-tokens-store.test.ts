@@ -42,7 +42,7 @@ function teamTokenContract(harness: Harness): void {
       const { token, secret } = await harness.store().issueTeam({ name: "Design bot", role: "editor", createdBy: ADMIN });
       expect(secret).toMatch(/^esa_[A-Za-z0-9_-]{43}$/);
       expect(token).toMatchObject({ name: "Design bot", role: "editor", createdBy: ADMIN, scope: "team", canvasId: null, canvases: [] });
-      expect(token.expiresAt.getTime() - token.createdAt.getTime()).toBe(90 * DAY_MS);
+      expect(token.expiresAt.getTime() - token.createdAt.getTime()).toBe(7 * DAY_MS);
       expect(JSON.stringify(token)).not.toContain(secret);
     });
 

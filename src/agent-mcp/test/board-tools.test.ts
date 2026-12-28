@@ -265,12 +265,12 @@ describe("ADR-0194: board tools on a real sync server", () => {
     expect(mine.canvasId).toMatch(UUID);
   });
 
-  it("a canvas token gets 403 team-token-only on create_board and 403 human-only on list_boards", async () => {
+  it("0000191 REQ-005: a canvas token gets 403 team-token-required with the team token hint on create_board and list_boards", async () => {
     const canvas = h.fresh("canvas-token");
     await h.claim(canvas);
     const mcp = await h.link({ canvas, token: await h.issue(canvas, "editor") });
-    expect(resultText(await mcp.call("create_board", { name: "Nope" }))).toBe("403 team-token-only");
-    expect(resultText(await mcp.call("list_boards"))).toBe("403 human-only");
+    expect(resultText(await mcp.call("create_board", { name: "Nope" }))).toMatch(/^403 team-token-required\b.*Agent tokens page/);
+    expect(resultText(await mcp.call("list_boards"))).toMatch(/^403 team-token-required\b.*Agent tokens page/);
     // The open board stays the configured canvas.
     expect((await mcp.call("add_sticky", { text: "Still here", x: 0, y: 0 })).isError).toBeFalsy();
   });
@@ -328,12 +328,13 @@ describe("ADR-0194: add_stickies on a real sync server", () => {
     expect(paid.kind).toBe("domain-event");
     expect(paid.y).toBe(placed.y);
     expect(paid.x).toBeGreaterThan(placed.x);
-    // Hotspots and opportunities stack above their event, the rest below.
+    // 0000191 REQ-005: people and systems stack above their event, hotspots and the rest below (ADR-0197).
     expect(hotspot.x).toBe(placed.x);
-    expect(hotspot.y).toBeLessThan(placed.y);
-    expect(command.x).toBe(paid.x);
+    expect(hotspot.y).toBeGreaterThan(placed.y);
+    // A pivotal event's stickies below go into the empty column after it, so its line runs clear.
+    expect(command.x).toBeGreaterThan(paid.x);
     expect(command.y).toBeGreaterThan(paid.y);
-    expect(policy.x).toBe(paid.x);
+    expect(policy.x).toBe(command.x);
     expect(policy.y).toBeGreaterThan(command.y);
     expect(actor.y).toBeGreaterThan(policy.y);
 
@@ -438,9 +439,10 @@ describe("ADR-0194: add_stickies on a real sync server", () => {
       };
       required: string[];
     };
-    expect(schema.properties.stickies).toMatchObject({ type: "array", maxItems: MAX_BATCH_STICKIES, minItems: 1 });
+    expect(schema.properties.stickies).toMatchObject({ type: "array", maxItems: MAX_BATCH_STICKIES });
     expect(schema.properties.layout.enum.sort()).toEqual(["none", "timeline"]);
-    expect(schema.required).toEqual(["stickies"]);
+    // 0000191 REQ-005: a batch may hold lanes, frames, or connectors alone.
+    expect(schema.required ?? []).not.toContain("stickies");
 
     for (const name of ["create_board", "list_boards", "open_board"]) expect(byName.get(name)?.description, name).toBeTruthy();
     expect(byName.get("list_boards")?.annotations?.readOnlyHint).toBe(true);

@@ -17,6 +17,22 @@ export function logCanvas(ctx: ToolContext): string {
   return boardLabel(ctx.board, ctx.config.canvas);
 }
 
+/** What a board token gets on a tool that needs a team token (ADR-0197). */
+export const TEAM_TOKEN_HINT =
+  "This tool needs a team agent token. A team owner or admin creates one on the Agent tokens page of the team " +
+  "(Team, then Agent tokens). The current token belongs to one board.";
+
+/** The tools that work only with a team token. An older server answers them with 403 human-only. */
+const TEAM_TOOLS: ReadonlySet<string> = new Set(["list_boards", "create_board"]);
+
+/** The tool error text: `{status} {code}`, plus the team token hint where it applies (ADR-0197). */
+function errorText(tool: string, failure: ApiError): string {
+  const needsTeam =
+    failure.status === 403 &&
+    (failure.code === "team-token-required" || (failure.code === "human-only" && TEAM_TOOLS.has(tool)));
+  return needsTeam ? `${failure.message}. ${TEAM_TOKEN_HINT}` : failure.message;
+}
+
 /**
  * Runs one tool body. An ApiError becomes a tool error, and the log names the canvas,
  * the tool, and the code.
@@ -31,6 +47,6 @@ export async function runTool(
   } catch (error) {
     const failure = error instanceof ApiError ? error : new ApiError(0, "internal-error");
     ctx.log({ event: "tool-error", canvas: logCanvas(ctx), tool, code: failure.code, status: failure.status });
-    return errorResult(failure.message);
+    return errorResult(errorText(tool, failure));
   }
 }

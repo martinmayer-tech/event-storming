@@ -237,17 +237,17 @@ describe("0000183 ADR-0194 Agent tokens page", () => {
     const name = within(form).getByLabelText("Agent token name");
     const hint = document.getElementById(name.getAttribute("aria-describedby") ?? "");
     expect(hint?.textContent).toBe("The agent appears under this name on the board.");
-    const days = within(form).getByLabelText("Ends after") as HTMLInputElement;
-    expect(days.value).toBe("90");
-    expect(days.min).toBe("1");
-    expect(days.max).toBe("365");
+    // 0000191 REQ-008: Ends after is a choice, 7 days by default.
+    const endsAfter = within(form).getByLabelText("Ends after") as HTMLSelectElement;
+    expect(endsAfter.tagName).toBe("SELECT");
+    expect(endsAfter.value).toBe("7d");
 
     fireEvent.change(name, { target: { value: "Writer" } });
     fireEvent.change(within(form).getByLabelText("Token permission"), { target: { value: "viewer" } });
-    fireEvent.change(days, { target: { value: "30" } });
+    fireEvent.change(endsAfter, { target: { value: "30d" } });
     fireEvent.click(within(form).getByRole("button", { name: "Create team token" }));
     await waitFor(() =>
-      expect(api.calls).toContain(`issue ${JSON.stringify({ name: "Writer", role: "viewer", expiresInDays: 30 })}`),
+      expect(api.calls).toContain(`issue ${JSON.stringify({ name: "Writer", role: "viewer", expiresIn: "30d" })}`),
     );
 
     const secret = (await screen.findByLabelText("New team token")) as HTMLInputElement;

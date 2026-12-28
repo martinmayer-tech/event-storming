@@ -41,7 +41,6 @@ import {
   drawPivot,
   insideFrame,
   placeLaneTab,
-  placePivotName,
   removeConnector,
   removeFrame,
   removeLane,
@@ -216,8 +215,10 @@ type StickySceneProps = {
   onResizeFrame?: (id: string, size: { width: number; height: number }) => void;
   /** The workshop data each sticky's badges show, by sticky id (ADR-0191). */
   decorations?: ReadonlyMap<string, StickyDecoration>;
-  /** Whether stickies show a strip in their author's colour (ADR-0191). */
+  /** Whether stickies show their author's name (ADR-0191, ADR-0197). */
   showAuthors?: boolean;
+  /** The display name of each author subject. A missing name shows nothing, or "Agent" for an agent (ADR-0197). */
+  authorNames?: ReadonlyMap<string, string>;
   /** Hears each finished view change, as follow-me needs for the narrator (ADR-0191). */
   onViewChange?: (view: Viewport) => void;
 };
@@ -250,6 +251,8 @@ export type SceneNavigation = SceneControls & {
   showView?: (centre: ViewPoint, scale: number) => void;
   /** The canvas point at the centre and the scale, which follow-me sends. */
   currentView?: () => { x: number; y: number; scale: number };
+  /** The layer transform: the screen place of canvas 0,0 and the scale, as the Pivotal events lane needs (ADR-0197). */
+  viewTransform?: () => Viewport;
 };
 
 /**
@@ -439,8 +442,10 @@ type Scene = {
   onFrame: () => void;
   /** The workshop data each sticky's badges show (ADR-0191). */
   decorations: ReadonlyMap<string, StickyDecoration>;
-  /** Whether stickies show their author strip. */
+  /** Whether stickies show their author's name. */
   showAuthors: boolean;
+  /** The display name of each author subject, for the names on the stickies (ADR-0197). */
+  authorNames: ReadonlyMap<string, string>;
   /** Hears each finished view change, for follow-me (ADR-0191). */
   onViewChange: (view: Viewport) => void;
 };
@@ -721,7 +726,8 @@ function ensureParts(scene: Scene, entry: StickyNode): void {
  */
 function syncBadges(scene: Scene, entry: StickyNode): void {
   const decoration = scene.decorations.get(entry.id);
-  const key = badgeKey(entry.sticky, decoration, scene.showAuthors);
+  const authorName = shownAuthorName(scene, entry.sticky);
+  const key = badgeKey(entry.sticky, decoration, authorName);
   if (key === entry.badgeKey) return;
   entry.badgeKey = key;
   if (key === "") {
@@ -735,9 +741,30 @@ function syncBadges(scene: Scene, entry: StickyNode): void {
     } else {
       for (const child of entry.badges.removeChildren()) child.destroy({ children: true });
     }
-    drawBadges(entry.badges, entry.sticky, entry.box, decoration, scene.showAuthors);
+    drawBadges(entry.badges, entry.sticky, entry.box, decoration, authorName);
+    showAuthorName(scene, entry);
   }
   requestRender(scene);
+}
+
+/** The prefix of an agent author subject (ADR-0194). */
+const AGENT_AUTHOR = "agent:";
+
+/**
+ * The name a sticky shows for its author, or null (ADR-0197). A person's name comes from the people
+ * list. An agent shows its token name when the page knows it, and "Agent" when it does not.
+ */
+function shownAuthorName(scene: Scene, sticky: Sticky): string | null {
+  if (!scene.showAuthors || sticky.author === undefined) return null;
+  const named = scene.authorNames.get(sticky.author);
+  if (named !== undefined && named.trim() !== "") return named;
+  return sticky.author.startsWith(AGENT_AUTHOR) ? "Agent" : null;
+}
+
+/** Hides the author's name below the label scale, where nobody can read it. A zoom never draws it anew. */
+function showAuthorName(scene: Scene, entry: StickyNode): void {
+  const name = entry.badges?.children.find((child) => child.label === "author-name");
+  if (name) name.visible = scene.labelsOn;
 }
 
 /** Draws the badges of each sticky on screen again after the workshop data changed. */
@@ -753,6 +780,7 @@ function showLabels(scene: Scene, entry: StickyNode): void {
     entry.labels.label.visible = on && entry.id !== scene.editingId;
   }
   if (entry.noteMarker) entry.noteMarker.visible = on && entry.sticky.note !== undefined;
+  showAuthorName(scene, entry);
 }
 
 /** Shows or hides one sticky by the culled area, and makes its parts on first show. */
@@ -820,6 +848,7 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
 
 const NO_LANES: readonly Lane[] = [];
 const NO_DECORATIONS: ReadonlyMap<string, StickyDecoration> = new Map();
+const NO_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_CONNECTORS: readonly Connector[] = [];
 const NO_FRAMES: readonly Frame[] = [];
 
@@ -1156,6 +1185,11 @@ function centreX(entry: StickyNode): number {
   return entry.node.x + entry.box.width / 2;
 }
 
+/** The canvas y of the bottom edge of a drawn sticky, where its pivotal line starts (ADR-0197). */
+function bottomY(entry: StickyNode): number {
+  return entry.node.y + entry.box.height;
+}
+
 /** Adds, updates, or removes the line of one sticky after it changed (ADR-0190). */
 function syncPivot(scene: Scene, entry: StickyNode): void {
   const { board } = scene;
@@ -1164,25 +1198,16 @@ function syncPivot(scene: Scene, entry: StickyNode): void {
     return;
   }
   let pivot = board.pivotNodes.get(entry.id);
-  if (!pivot) pivot = createPivot(board, entry.id, entry.sticky.text);
-  else if (pivot.name.text !== entry.sticky.text) pivot.name.text = entry.sticky.text;
-  drawPivot(pivot, centreX(entry), scene.culled, scene.view.scale);
-  placePivotName(pivot, visibleRect(scene.view, scene.app.screen.width, scene.app.screen.height), scene.view.scale);
+  if (!pivot) pivot = createPivot(board, entry.id);
+  drawPivot(pivot, centreX(entry), bottomY(entry), scene.culled, scene.view.scale);
 }
 
 /** Draws every pivotal line again across a new culled area. There are few, so the walk stays short. */
 function redrawPivots(scene: Scene): void {
   for (const pivot of scene.board.pivotNodes.values()) {
     const entry = scene.nodes.get(pivot.id);
-    if (entry) drawPivot(pivot, centreX(entry), scene.culled, scene.view.scale);
+    if (entry) drawPivot(pivot, centreX(entry), bottomY(entry), scene.culled, scene.view.scale);
   }
-}
-
-/** Pins each pivotal name to the top of the view after the view moved. */
-function placePivotNames(scene: Scene): void {
-  if (scene.board.pivotNodes.size === 0) return;
-  const visible = visibleRect(scene.view, scene.app.screen.width, scene.app.screen.height);
-  for (const pivot of scene.board.pivotNodes.values()) placePivotName(pivot, visible, scene.view.scale);
 }
 
 /**
@@ -1291,7 +1316,6 @@ function finishView(scene: Scene): void {
   placeGrid(scene);
   updateLabels(scene);
   cullScene(scene);
-  placePivotNames(scene);
   placeLaneTabs(scene);
   scene.onFrame();
   scene.onViewChange(scene.view);
@@ -1356,6 +1380,9 @@ function createControls(scene: Scene): SceneNavigation {
     currentView() {
       const { width, height } = scene.app.screen;
       return { ...viewCentre(scene.view, width, height), scale: scene.view.scale };
+    },
+    viewTransform() {
+      return { ...scene.view };
     },
   };
 }
@@ -1564,8 +1591,7 @@ function listenForDrag(scene: Scene): void {
       entry.node.position.set(position.x, position.y);
       const pivot = scene.board.pivotNodes.get(position.id);
       if (pivot) {
-        drawPivot(pivot, centreX(entry), scene.culled, scene.view.scale);
-        placePivotNames(scene);
+        drawPivot(pivot, centreX(entry), bottomY(entry), scene.culled, scene.view.scale);
       }
       redrawConnectorsAt(scene, position.id);
     }
@@ -1628,6 +1654,7 @@ export function StickyScene({
   onResizeFrame,
   decorations = NO_DECORATIONS,
   showAuthors = false,
+  authorNames = NO_NAMES,
   onViewChange,
 }: StickySceneProps) {
   // One selected sticky carries the overlay and takes Enter. A group carries the selection bar instead.
@@ -1755,6 +1782,7 @@ export function StickyScene({
           },
           decorations: NO_DECORATIONS,
           showAuthors: false,
+          authorNames: NO_NAMES,
           onViewChange: (view) => onViewChangeRef.current?.(view),
         };
         current = started;
@@ -1831,11 +1859,12 @@ export function StickyScene({
 
   useEffect(() => {
     if (!scene) return;
-    if (scene.decorations === decorations && scene.showAuthors === showAuthors) return;
+    if (scene.decorations === decorations && scene.showAuthors === showAuthors && scene.authorNames === authorNames) return;
     scene.decorations = decorations;
     scene.showAuthors = showAuthors;
+    scene.authorNames = authorNames;
     syncAllBadges(scene);
-  }, [scene, decorations, showAuthors]);
+  }, [scene, decorations, showAuthors, authorNames]);
 
   useEffect(() => {
     if (scene) syncFrames(scene, frames);

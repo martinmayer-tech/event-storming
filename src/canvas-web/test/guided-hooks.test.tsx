@@ -41,9 +41,9 @@ describe("the rephrase flag in the badge key", () => {
   it("gives a flagged sticky a key, and the key changes with the flag", () => {
     const session = createSession();
     const sticky = addSticky(session.doc, { text: "Payment phase", x: 0, y: 0 });
-    expect(badgeKey(sticky, undefined, false)).toBe("");
+    expect(badgeKey(sticky, undefined, null)).toBe("");
     const flagged = addSticky(session.doc, { text: "Payment phase", x: 0, y: 0, rephrase: true });
-    const key = badgeKey(getSticky(session.doc, flagged.id)!, undefined, false);
+    const key = badgeKey(getSticky(session.doc, flagged.id)!, undefined, null);
     expect(key).not.toBe("");
     expect(key).toContain("f");
   });

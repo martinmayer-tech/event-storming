@@ -1,7 +1,7 @@
 import type { IncomingMessage } from "node:http";
 import { DEFAULT_CANVAS_NAME } from "@event-storming/board-model";
 import { AgentTokenError, type AgentToken, type AgentTokenRole, type AgentTokenStore } from "./agentTokens";
-import { agentSubject, ApiError, readJsonBody } from "./api";
+import { agentSubject, ApiError, expiryFields, expiryShapeValid, readJsonBody } from "./api";
 import type { CloseCause, Logger } from "./index";
 import type { CanvasSummaryReader } from "./storage";
 import type { Person, TeamDirectory } from "./team";
@@ -15,7 +15,7 @@ import type { Person, TeamDirectory } from "./team";
 /** The issuer name when the team directory no longer knows the person. */
 export const REMOVED_PERSON_NAME = "Removed person";
 
-const TOKEN_FIELDS: readonly string[] = ["name", "role", "expiresInDays"];
+const TOKEN_FIELDS: readonly string[] = ["name", "role", "expiresInHours", "expiresIn", "expiresInDays"];
 
 export interface TeamAgentTokenDeps {
   directory: TeamDirectory;
@@ -83,6 +83,8 @@ export async function listTeamAgentTokens(deps: TeamAgentTokenDeps): Promise<{ t
 interface TeamTokenRequest {
   name: string;
   role: AgentTokenRole;
+  expiresInHours?: number;
+  expiresIn?: string;
   expiresInDays?: number;
 }
 
@@ -90,14 +92,14 @@ interface TeamTokenRequest {
 function parseTeamTokenRequest(body: unknown): TeamTokenRequest {
   if (typeof body !== "object" || body === null || Array.isArray(body)) throw new ApiError(400, "invalid-body");
   const fields = body as Record<string, unknown>;
-  const { name, role, expiresInDays } = fields;
+  const { name, role } = fields;
   const valid =
     Object.keys(fields).every((key) => TOKEN_FIELDS.includes(key)) &&
     typeof name === "string" &&
     (role === "editor" || role === "viewer") &&
-    (!("expiresInDays" in fields) || typeof expiresInDays === "number");
+    expiryShapeValid(fields);
   if (!valid) throw new ApiError(400, "invalid-body");
-  return { name, role, ...(typeof expiresInDays === "number" ? { expiresInDays } : {}) };
+  return { name, role, ...expiryFields(fields) };
 }
 
 /** Issues a team token. The secret leaves only in this answer. */

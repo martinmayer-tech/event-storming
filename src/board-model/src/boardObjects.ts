@@ -32,7 +32,10 @@ export const DEFAULT_LANE_HEIGHT = 240;
 export const DEFAULT_FRAME_WIDTH = 640;
 export const DEFAULT_FRAME_HEIGHT = 400;
 
-export type Lane = { id: string; name: string; y: number; height: number; createdAt: number };
+/** The marks an agent batch leaves on each object it writes, so the history panel can undo the batch (ADR-0197). */
+export type BatchMarks = { batch?: string; author?: string };
+
+export type Lane = { id: string; name: string; y: number; height: number; createdAt: number } & BatchMarks;
 export type LaneInput = { name: string; y: number; height?: number };
 export type LanePatch = { name?: string; y?: number; height?: number };
 
@@ -44,12 +47,12 @@ export type Frame = {
   width: number;
   height: number;
   createdAt: number;
-};
+} & BatchMarks;
 export type FrameInput = { name: string; x: number; y: number; width?: number; height?: number };
 export type FramePatch = { name?: string; x?: number; y?: number; width?: number; height?: number };
 
 /** An arrow from one sticky to another. */
-export type Connector = { id: string; from: string; to: string; createdAt: number };
+export type Connector = { id: string; from: string; to: string; createdAt: number } & BatchMarks;
 export type ConnectorInput = { from: string; to: string };
 
 /** Signals an add that would take the canvas past the cap of a board object. */

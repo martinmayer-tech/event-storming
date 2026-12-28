@@ -50,7 +50,7 @@ The process reads its environment variables once at start.
 
 A missing or bad value stops the process with exit code 1 before it reads stdin. The one stderr line names the variable and the problem, such as `EVENT_STORMING_CANVAS is invalid`. The line never holds the value. The process loads no MCP SDK or server module before this check, so it exits fast (ADR-0048).
 
-Token renewal needs all three renewal variables. Set all three or none. With them, the process renews an OpenID Connect access token 60 s before it expires (ADR-0034). A token that lives 120 s or less renews once half its life has passed (ADR-0141). It reads the token endpoint from the issuer's discovery document and posts the refresh token grant as a public client. After a 401 `invalid-token` reply or a 4401 close, it renews once and tries again. An agent token needs none of these variables. It lasts 90 days by default, 365 at most (ADR-0019). The owner then issues another.
+Token renewal needs all three renewal variables. Set all three or none. With them, the process renews an OpenID Connect access token 60 s before it expires (ADR-0034). A token that lives 120 s or less renews once half its life has passed (ADR-0141). It reads the token endpoint from the issuer's discovery document and posts the refresh token grant as a public client. After a 401 `invalid-token` reply or a 4401 close, it renews once and tries again. An agent token needs none of these variables. It lasts 7 days by default, 12 months at most (ADR-0197). The owner then issues another. See [Token expiry](#token-expiry).
 
 The token role applies to every tool. A viewer token reads, and each write gets `403 read-only`. The owner issues agent tokens in the **Agents** section of the **Share** panel. [Get a token](agent-api.md#get-a-token) explains the steps.
 
@@ -92,18 +92,53 @@ A team token belongs to the team, not to one board (ADR-0194). Team Owners and A
 1. Open **Team** from your menu, then **Agent tokens**.
 2. Under **Create a team token**, fill in **Agent token name**. The agent appears under this name on the board.
 3. Choose the **Token permission**. Pick **Editor**, as a viewer token cannot create boards.
-4. Set **Ends after**, from 1 to 365 days. The default is 90.
+4. Choose **Ends after**, from 6 hours to 12 months. The default is 7 days. See [Token expiry](#token-expiry).
 5. Select **Create team token**, then copy the token. It shows once.
+
+A board token belongs to one board, so `list_boards` and `create_board` refuse it with 403 `team-token-required` (ADR-0197). The tool error adds a hint that names the team token and the **Agent tokens** page.
 
 A team token creates boards with `create_board`. The person who issued it owns each board, and the token works there with its own permission. It reaches no other board, and it never holds owner rights, so it cannot share a board or issue tokens.
 
 The **Agent tokens** page lists every agent token of the team, board tokens and team tokens, with the board, permission, issuer, and end date. Owners and Admins revoke any of them there. A revoked token loses every open connection within a second. Removing a person from the team revokes the tokens they issued.
 
+## Token expiry
+
+Every agent token ends after a set time (ADR-0197). Board tokens in the **Share** panel and team tokens on the **Agent tokens** page both offer the same **Ends after** choices:
+
+- 6 hours, 12 hours, 1 day, 3 days, 7 days, or 14 days
+- 30 days, 60 days, or 90 days
+- 6 months or 12 months
+
+The default is 7 days. Choose the shortest time that covers the work. If a token leaks, anyone who holds it can use it until it ends or someone revokes it.
+
+- If you choose 60 or 90 days, a caution note asks you to revoke the token when the work ends.
+- If you choose 6 or 12 months, a warning appears under the choice, and screen readers announce it.
+
+Each token list shows the time left, such as "ends in 5 hours". The **Agent tokens** page marks each token with more than 90 days left. Revoke a token as soon as its work ends.
+
+Through the REST API, send `expiresIn` with a named choice such as `"7d"` or `"6mo"`, or `expiresInHours` from 6 to 8760. The older `expiresInDays` field still works. See the [agent API reference](agent-api.md#token-routes).
+
 ## Agent batches
 
-`add_stickies` adds up to 200 stickies in one call. They land as one batch, and each carries the agent as its author. The board shows an **Agent changes** bar with one row per batch. A person with edit rights selects **Keep** to accept the batch or **Undo** to remove it, each as one step. After **Undo**, one press of Ctrl+Z or Cmd+Z brings the batch back.
+`add_stickies` builds a whole flow in one call: up to 200 stickies, 20 lanes, 50 frames, and 400 connectors. They land as one batch, and each object carries the agent as its author. The batch lands as finished work, with no review step (ADR-0197). A short notice names the agent and what it added, then fades with no click. The **History** panel lists each batch under **Agent batches**. A person with edit rights selects **Undo** to remove a whole batch as one step. After **Undo**, one press of Ctrl+Z or Cmd+Z brings the batch back.
 
-With the default `timeline` layout, events run left to right in the order given, after the rightmost event on the board. A sticky with `event` set to the index of an earlier event of the same call sits in that event's column. Hotspots and opportunities go above it, and other kinds go below. Other stickies run in a row below the timeline. Give `layout: "none"` and an `x` and `y` for each sticky to place them yourself.
+The body takes `stickies`, `lanes`, `frames`, and `connectors`, each optional, and needs at least one object:
+
+- A sticky takes the `add_sticky` fields, with `x` and `y` optional. It also takes a `key`, a `lane`, an `event` index, and a `pivotalLabel`.
+- A `key` is 1 to 64 letters, digits, dots, colons, dashes, or underscores, unique in the call. Frames and connectors of the same call name stickies by key.
+- A lane takes a `key`, a `name`, and an optional `y` and `height`. With no `y`, the lane stacks below the lanes on the board.
+- A sticky's `lane` names a lane key of the call, or the name of a lane on the board. An unknown lane gets `400 invalid-batch`.
+- A frame takes a `name` with `x` and `y`, or `around`, a list of sticky keys. A frame with `around` grows to hold those stickies.
+- A connector takes `from` and `to`. Each end is a sticky key of the call or the id of a sticky on the board.
+- `pivotalLabel` on a domain event marks it pivotal and names its phase in the **Pivotal events** lane.
+
+With the default `timeline` layout, each lane is a row. Events take one column each in the order given, across every lane, after the rightmost event on the board. A sticky with `event` set to the index of an earlier event sits in that event's column. Actors and external systems stack above their event. Hotspots, opportunities, and every other kind stack below it. A pivotal event gets an empty column after it, so its dotted line runs clear. Give `layout: "none"` and an `x` and `y` for each sticky to place them yourself.
+
+The result is `{ batch, count, stickies, lanes, frames, connectors }`. Each sticky, lane, and frame gives back its `key`.
+
+`add_pivotal_event` adds one pivotal event and its label. Place it `after` an event id, at an `x`, or after the rightmost event. `set_pivotal_label` renames a label. `update_sticky` with `pivotal: false` removes the line and the label together.
+
+`arrange_board` tidies the whole board with the same layout, as **Tidy up** does in the app. It sends `POST` to `/api/v1/canvases/{canvasId}/arrange` and returns `{ moved, lanes, frames }`.
 
 Each 20 stickies of a batch count as one write against the rate limit, and the board's sticky cap holds.
 
@@ -132,7 +167,7 @@ claude mcp add event-storming --scope local \
   -- node /path/to/event-storming/src/agent-mcp/bin/event-storming-mcp.mjs
 ```
 
-Start Claude Code and run `/mcp` to check that `event-storming` shows as connected. Then ask for a board, for example "Create a board called Checkout and seed a Big Picture timeline". The session calls `create_board`, then the `seed_timeline` prompt guides `add_stickies`. Open the board in the app to keep or undo each batch.
+Start Claude Code and run `/mcp` to check that `event-storming` shows as connected. Then ask for a board, for example "Create a board called Checkout and seed a Big Picture timeline". The session calls `create_board`, then the `seed_timeline` prompt guides `add_stickies`. Open the board in the app to see each batch, and undo one from the **History** panel if you need to.
 
 ## Connect Claude Desktop
 
@@ -163,14 +198,14 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 33 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 36 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
 | `list_stickies` | `{ kind? }` | `{ stickies }`, every sticky of the kind, or every sticky, sorted by creation time, then by id | `GET /api/v1/canvases/{canvasId}/stickies` |
 | `get_sticky` | `{ id }` | One sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `add_sticky` | `{ text, kind?, note?, pivotal?, validated?, resolved?, rephrase?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
-| `update_sticky` | `{ id, text?, kind?, note?, pivotal?, validated?, resolved?, rephrase?, x?, y? }` with at least one field to change | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `update_sticky` | `{ id, text?, kind?, note?, pivotal?, pivotalLabel?, validated?, resolved?, rephrase?, x?, y? }` with at least one field to change | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `delete_sticky` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `export_canvas` | none | The canvas file, format version 2 | `GET /api/v1/canvases/{canvasId}/export` |
 | `import_canvas` | `{ file }`, a canvas file object of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
@@ -198,8 +233,11 @@ The server lists 33 tools. Each tool input holds a JSON Schema that the host sho
 | `create_board` | `{ name? }` | `{ canvasId, name, role }`, and the board it made opens. Team tokens only. | `POST /api/v1/canvases` |
 | `list_boards` | none | `{ boards }`, the boards the team token created | `GET /api/v1/canvases` |
 | `open_board` | `{ canvasId }` | `{ canvasId, name }`, and the board opens | `GET /api/v1/canvases/{canvasId}/name` |
-| `add_stickies` | `{ stickies, layout? }`, 1 to 200 stickies, each with the `add_sticky` fields, an optional `event` index, and an optional `x` and `y` | `{ batch, count, stickies }` | `POST /api/v1/canvases/{canvasId}/sticky-batches` |
+| `add_stickies` | `{ stickies?, lanes?, frames?, connectors?, layout? }`, as [Agent batches](#agent-batches) explains | `{ batch, count, stickies, lanes, frames, connectors }` | `POST /api/v1/canvases/{canvasId}/sticky-batches` |
 | `get_board_summary` | `{ ids? }` | `{ summary }`, compact text for the model's context | Several read routes of the open board |
+| `add_pivotal_event` | `{ text, label, after?, x?, y? }` | The pivotal domain event it added, with its `pivotalLabel` | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `set_pivotal_label` | `{ id, label }` | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `arrange_board` | none | `{ moved, lanes, frames }` | `POST /api/v1/canvases/{canvasId}/arrange` |
 
 The input rules mirror the sticky rules of the sync server:
 
@@ -207,6 +245,10 @@ The input rules mirror the sticky rules of the sync server:
 - `text` holds 0 to 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2 (ADR-0097).
 - `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed` (ADR-0188), `label` (ADR-0190), and `glossary` (ADR-0193). `add_sticky` uses `domain-event` when `kind` is absent. `list_stickies` sends it as the `kind` query.
 - `note` holds 0 to 500 UTF-16 code units. An empty `note` stores no note, and on `update_sticky` it clears the note. The flags `pivotal`, `validated`, `resolved`, and `rephrase` are booleans, and `false` clears a flag (ADR-0193).
+- `pivotalLabel` and `label` hold 1 to 80 code points after a trim. A label marks the event pivotal. On `update_sticky`, `null` removes the label and keeps the flag (ADR-0197).
+
+Places, names, and paging follow these rules:
+
 - `phase` is one of `big-picture`, `process-modelling`, and `software-design`.
 - `name` holds 1 to 80 code points after a trim, with no control character, line break, or bidirectional override (ADR-0181).
 - `x` and `y` are finite numbers from -100,000,000 to 100,000,000 (ADR-0080).
@@ -255,13 +297,13 @@ An example call and its result:
 
 ## Prompts and resources
 
-The server offers one prompt per Big Picture step (ADR-0194). Each prompt holds the step's instructions and the live board summary. The agent proposes stickies through `add_stickies`, and a person keeps or undoes each batch.
+The server offers one prompt per Big Picture step (ADR-0194). Each prompt holds the step's instructions and the live board summary. The agent adds stickies through `add_stickies`, and a person can undo any batch from the **History** panel.
 
 | Prompt | Step |
 |--------|------|
 | `seed_timeline` | Seed domain events from a `description` of the domain |
 | `enforce_timeline` | Order the events, remove duplicates, and fill gaps |
-| `pivotal_events` | Mark pivotal events and add lanes |
+| `pivotal_events` | Add pivotal events with their phase labels, and add lanes |
 | `people_and_systems` | Add actors and external systems near their events |
 | `problems_and_opportunities` | Add hotspots and opportunities |
 | `wrap_up_checks` | Check the board against the wrap-up list |
@@ -348,6 +390,7 @@ The server adds these codes of its own:
 | `{status} unknown-error` | An error answer held no JSON `error` code |
 | `{status} invalid-response` | A success answer held no valid JSON |
 | `401 access-lost` | `get_changes` after the token lost access to the canvas |
+| `403 team-token-required. This tool needs a team agent token. ...` | A board token called `list_boards` or `create_board`. The hint names the **Agent tokens** page, where a team Owner or Admin creates a team token (ADR-0197). |
 
 An input that breaks a rule above gets `isError: true` from the MCP SDK, with a text that starts `MCP error -32602: Input validation error`. The server sends no request for it.
 

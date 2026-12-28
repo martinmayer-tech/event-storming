@@ -87,11 +87,11 @@ describe("the workshop store", () => {
 describe("the badge key", () => {
   it("changes only when what a badge draws changes", () => {
     const sticky = { id: "s", kind: "hotspot" as const, text: "", x: 0, y: 0, createdAt: 0 };
-    const base = badgeKey(sticky, undefined, false);
-    expect(badgeKey({ ...sticky, x: 50 }, undefined, false)).toBe(base);
-    expect(badgeKey({ ...sticky, resolved: true }, undefined, false)).not.toBe(base);
-    expect(badgeKey(sticky, { votes: 2 }, false)).not.toBe(base);
-    expect(badgeKey({ ...sticky, author: ALICE }, undefined, true)).not.toBe(badgeKey({ ...sticky, author: ALICE }, undefined, false));
+    const base = badgeKey(sticky, undefined, null);
+    expect(badgeKey({ ...sticky, x: 50 }, undefined, null)).toBe(base);
+    expect(badgeKey({ ...sticky, resolved: true }, undefined, null)).not.toBe(base);
+    expect(badgeKey(sticky, { votes: 2 }, null)).not.toBe(base);
+    expect(badgeKey({ ...sticky, author: ALICE }, undefined, "Alice")).not.toBe(badgeKey({ ...sticky, author: ALICE }, undefined, null));
   });
 });
 

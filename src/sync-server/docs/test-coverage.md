@@ -64,7 +64,12 @@ version: "0.24.0"
 | `src/sync-server/test/team-agent-tokens-store.test.ts` | 21 | 10 run on the memory store. 11 run on PostgreSQL (ADR-0194). |
 | `src/sync-server/test/team-agent-tokens-api.test.ts` | 26 | 24 run on the memory store. 2 run on PostgreSQL (ADR-0194, ADR-0195). |
 | `src/sync-server/test/sticky-batches-api.test.ts` | 10 | Nothing. The batch route runs on the memory store (ADR-0194). |
-| Total | 637 | 108 need PostgreSQL, and 7 need Keycloak |
+| `src/sync-server/test/sticky-batches-v2-api.test.ts` | 4 | Nothing. The batch route runs on the memory store (ADR-0197). |
+| `src/sync-server/test/agent-names.test.ts` | 4 | Nothing. Agent REST writes run on the memory store (ADR-0197). |
+| `src/sync-server/test/arrange-api.test.ts` | 4 | Nothing. The arrange route runs on the memory store (ADR-0197). |
+| `src/sync-server/test/team-token-required.test.ts` | 5 | Nothing. 4 call the routes on the memory store, and 1 reads `openapi.yaml` (ADR-0197). |
+| `src/sync-server/test/token-expiry.test.ts` | 31 | Nothing. 29 check the choices and the memory token store, and 2 call the token routes (ADR-0197). |
+| Total | 685 | 108 need PostgreSQL, and 7 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -76,11 +81,11 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 137 |
-| Integration | 500 |
+| Unit | 167 |
+| Integration | 518 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). Every other case counts as integration (ADR-0075).
+The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -224,6 +229,11 @@ The unit cases are the 14 token verifier cases, the 23 memory store cases, the c
 | U3 (0000183) | integration | `test/sticky-batches-api.test.ts`: a batch answers 201 with the caller as author and one batch id, and lays out right of the board's events. A viewer, a bad batch, an oversized body, and a full canvas write nothing. A batch of 200 counts as 10 writes, and a Yjs client gets it in one update (ADR-0194). |
 | U3 (0000185) | integration | `test/team-agent-tokens-api.test.ts`: every board member reads the active team tokens of the board, with no secret and no canvas token. A non-member, an agent, and an unknown board get refusals (ADR-0195). |
 | U4 (0000185) | unit and integration | `test/access.test.ts`: on both stores, `releaseClaim` deletes a board that its owner alone holds and keeps any other board. `test/team-agent-tokens-api.test.ts`: a revocation or a full token between the claim and the record leaves no board, on memory and on PostgreSQL (ADR-0195). |
+| REQ-002 (0000191) | integration | `test/sticky-batches-v2-api.test.ts`: one batch writes lanes, stickies, a frame, and connectors, and answers with each key and the batch id. An unknown lane or a connector to a missing sticky gets 400 `invalid-batch` and writes nothing. Every object counts against the write limit. A sticky takes `pivotalLabel` on create, and a patch sets or clears it (ADR-0197). |
+| REQ-003 (0000191) | integration | `test/agent-names.test.ts`: an agent's sticky or batch write records its token name in the people root. A read records nothing. The export leaves out the author and the people (ADR-0197). |
+| REQ-005 AC-5 (0000191) | unit and integration | `test/team-token-required.test.ts`: a board token gets 403 `team-token-required` on the board list and create routes. A person still gets 403 `team-token-only`, and a person-only route refuses a board token with 403 `human-only`. `openapi.yaml` lists the new code (ADR-0197). |
+| REQ-007 (0000191) | integration | `test/arrange-api.test.ts`: `POST /arrange` answers 200 with the counts and leaves no overlaps. A viewer gets 403 `read-only`, a bad body gets 400 `invalid-body`, and a Yjs client gets the tidy in one update (ADR-0197). |
+| REQ-008 (0000191) | unit and integration | `test/token-expiry.test.ts`: the eleven choices run from 6 hours to 12 months with 7 days as the default. The store maps hours, a named choice, and days to an end time, and refuses a bad expiry. Both token routes take each field and answer 400 `invalid-body` to a bad one (ADR-0197). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

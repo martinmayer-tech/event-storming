@@ -13,6 +13,7 @@ sections:
   - "Configuration"
   - "Addresses"
   - "Team tokens"
+  - "Token expiry"
   - "Agent batches"
   - "Connect Claude Code"
   - "Connect Claude Desktop"
@@ -28,7 +29,7 @@ sections:
   - "Logs"
   - "Security"
 limits:
-  words: 3700
+  words: 4300
   list_items: 10
 owner: ravintio-implement
 update_when:

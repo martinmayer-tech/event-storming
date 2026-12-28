@@ -64,7 +64,7 @@ A full Big Picture board often holds 100 to 200 domain events. Far fewer usually
 You propose and a person decides.
 
 - Read before you write. Call \`get_board_summary\` for a compact view, or read the \`event-storming://board/summary\` resource.
-- Add new stickies with \`add_stickies\`, never one at a time. One call lands as one batch, laid out along the timeline. A person reviews each batch on the board and keeps it or undoes it as a whole.
+- Add new stickies with \`add_stickies\`, never one at a time. One call lands as one finished batch, laid out along the timeline with a row for each lane. A person can undo a whole batch from the History panel.
 - Keep each batch small and on one theme, so it is quick to review. Between 5 and 30 stickies works well.
 - Use \`update_sticky\` to set \`pivotal\`, \`validated\`, \`resolved\`, or \`rephrase\` on an existing sticky. Change only what the group asked for.
 - Use \`add_lane\` for parallel flows, \`add_frame\` to box a stage, and \`add_connector\` for an arrow between two stickies.

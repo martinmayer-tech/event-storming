@@ -207,7 +207,7 @@ describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
     ];
     const destructive = ["delete_sticky", "update_sticky", "import_canvas"];
     const writes = ["add_sticky", "set_phase", "set_canvas_name", "send_chat", "add_stickies", "create_board"];
-    expect(byName.size).toBe(33);
+    expect(byName.size).toBe(36);
     for (const name of readOnly) {
       expect(byName.get(name)?.annotations, name).toMatchObject({ readOnlyHint: true, openWorldHint: false });
     }

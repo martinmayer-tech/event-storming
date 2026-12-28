@@ -261,7 +261,7 @@ describe("0000165 canvas names and the canvas list (ADR-0181)", () => {
       const canvasId = fresh("list-auth");
       await open(canvasId);
       const token = await issue(canvasId, "editor");
-      await expectError(await call("GET", "/api/v1/canvases", { token }), 403, "human-only");
+      await expectError(await call("GET", "/api/v1/canvases", { token }), 403, "team-token-required");
       await expectError(await call("GET", "/api/v1/canvases", { user: null }), 401, "invalid-token");
       await expectError(await call("GET", "/api/v1/canvases", { token: await keys.signForged(owner) }), 401, "invalid-token");
       await expectError(await call("GET", "/api/v1/canvases", { token: await keys.sign(owner, { expiresIn: -5 }) }), 401, "invalid-token");

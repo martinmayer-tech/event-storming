@@ -202,6 +202,7 @@
 | [ADR-0194](adr/0194-mcp-and-team-tokens.md) | MCP board building, facilitation prompts, and team tokens |
 | [ADR-0195](adr/0195-agent-batch-polish.md) | Agent batch polish |
 | [ADR-0196](adr/0196-mcp-web-address.md) | The MCP server takes the web address |
+| [ADR-0197](adr/0197-mcp-feedback-fixes.md) | Agent batches land as finished work on a tidy board |
 
 ## Status key
 

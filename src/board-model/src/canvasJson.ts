@@ -134,7 +134,7 @@ export function exportCanvas(
     canvasId,
     exportedAt: now.toISOString(),
     stickies: stickies.map(
-      ({ id, kind, text, x, y, createdAt, note, pivotal, validated, resolved, rephrase }): Sticky => ({
+      ({ id, kind, text, x, y, createdAt, note, pivotal, pivotalLabel, validated, resolved, rephrase }): Sticky => ({
         id,
         kind,
         text,
@@ -143,6 +143,7 @@ export function exportCanvas(
         createdAt,
         ...(note === undefined ? {} : { note }),
         ...(pivotal === true ? { pivotal } : {}),
+        ...(pivotal === true && pivotalLabel !== undefined ? { pivotalLabel } : {}),
         // The author stays out: a subject means nothing on another canvas (ADR-0191).
         ...(validated === true ? { validated } : {}),
         ...(resolved === true ? { resolved } : {}),
@@ -215,6 +216,10 @@ function parseSticky(
       throw new CanvasJsonError(`${label} has an invalid pivotal flag`);
     }
     if (entry.pivotal) sticky.pivotal = true;
+  }
+  if (readsNote && "pivotalLabel" in entry) {
+    if (!isObjectName(entry.pivotalLabel)) throw new CanvasJsonError(`${label} has an invalid pivotal label`);
+    if (sticky.pivotal) sticky.pivotalLabel = entry.pivotalLabel;
   }
   for (const flag of ["validated", "resolved", "rephrase"] as const) {
     if (!readsNote || !(flag in entry)) continue;

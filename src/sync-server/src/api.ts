@@ -26,7 +26,7 @@ const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 /** One `@`, a non-empty local part and domain, no spaces or control characters. */
 export const EMAIL_PATTERN = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+$/u;
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const AGENT_TOKEN_FIELDS: readonly string[] = ["name", "role", "expiresInDays"];
+const AGENT_TOKEN_FIELDS: readonly string[] = ["name", "role", "expiresInHours", "expiresIn", "expiresInDays"];
 export const PREFLIGHT_HEADERS = {
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
@@ -264,9 +264,36 @@ function parseInviteRole(body: unknown): InviteRole {
   return role;
 }
 
+/** The expiry fields of a token issue body (ADR-0197). The store checks their ranges and that only one is set. */
+export interface ExpiryFields {
+  expiresInHours?: number;
+  expiresIn?: string;
+  expiresInDays?: number;
+}
+
+/** Checks the type of each expiry field that a token issue body holds. */
+export function expiryShapeValid(fields: Record<string, unknown>): boolean {
+  return (
+    (!("expiresInHours" in fields) || typeof fields.expiresInHours === "number") &&
+    (!("expiresIn" in fields) || typeof fields.expiresIn === "string") &&
+    (!("expiresInDays" in fields) || typeof fields.expiresInDays === "number")
+  );
+}
+
+/** Copies the expiry fields of a checked body for the store. */
+export function expiryFields(fields: Record<string, unknown>): ExpiryFields {
+  const result: ExpiryFields = {};
+  if (typeof fields.expiresInHours === "number") result.expiresInHours = fields.expiresInHours;
+  if (typeof fields.expiresIn === "string") result.expiresIn = fields.expiresIn;
+  if (typeof fields.expiresInDays === "number") result.expiresInDays = fields.expiresInDays;
+  return result;
+}
+
 interface AgentTokenRequest {
   name: string;
   role: AgentTokenRole;
+  expiresInHours?: number;
+  expiresIn?: string;
   expiresInDays?: number;
 }
 
@@ -276,18 +303,14 @@ function parseAgentTokenRequest(body: unknown): AgentTokenRequest {
     throw new ApiError(400, "invalid-body");
   }
   const fields = body as Record<string, unknown>;
-  const { name, role, expiresInDays } = fields;
+  const { name, role } = fields;
   const valid =
     Object.keys(fields).every((key) => AGENT_TOKEN_FIELDS.includes(key)) &&
     typeof name === "string" &&
     (role === "editor" || role === "viewer") &&
-    (!("expiresInDays" in fields) || typeof expiresInDays === "number");
+    expiryShapeValid(fields);
   if (!valid) throw new ApiError(400, "invalid-body");
-  return {
-    name,
-    role,
-    ...(typeof expiresInDays === "number" ? { expiresInDays } : {}),
-  };
+  return { name, role, ...expiryFields(fields) };
 }
 
 /** The public form of a token record, with ISO times. */

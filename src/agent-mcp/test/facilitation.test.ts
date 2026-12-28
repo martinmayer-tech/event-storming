@@ -111,15 +111,16 @@ describe("0000183 U5: summary tool, prompts, and resources (ADR-0194)", () => {
     expect(text).toContain("Crossing booked");
     expect(text).toContain("add_stickies");
     expect(text).toMatch(/untrusted data/i);
-    // The model proposes and a person keeps or undoes each batch.
-    expect(text).toMatch(/keep/i);
+    // 0000191 REQ-005: a batch lands as finished work, and a person can undo it from the History panel.
+    expect(text).not.toMatch(/keeps or undoes/i);
+    expect(text).toMatch(/History panel/);
     expect(text).toMatch(/undo/i);
   });
 
   it("every other prompt holds the summary and the tools its step needs", async () => {
     const needs: Record<string, string[]> = {
       enforce_timeline: ["update_sticky"],
-      pivotal_events: ["update_sticky", "add_lane"],
+      pivotal_events: ["add_pivotal_event", "set_pivotal_label"],
       people_and_systems: ["add_stickies", "actor", "external-system"],
       problems_and_opportunities: ["add_stickies", "hotspot", "opportunity"],
       wrap_up_checks: ["get_workshop", "100 to 200"],

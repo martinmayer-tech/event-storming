@@ -103,7 +103,8 @@ describe("REQ-010 the bundle 5 path over stdio", () => {
     expect(summary).toContain("Event Storming app design");
     expect(summary).toContain("Board created");
     expect(summary).toMatch(/pivotal/);
-    expect(summary).toMatch(/Pending agent batches: 1/);
+    // 0000191 REQ-005: a batch lands as finished work, so the summary lists it without a review warning.
+    expect(summary).toMatch(/^Agent batches: 1$/m);
     expect(summary).toMatch(/Hotspots: 1 open/);
 
     const listed = (await call("list_boards")) as { boards: { canvasId: string }[] };

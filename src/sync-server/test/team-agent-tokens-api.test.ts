@@ -376,7 +376,7 @@ describe("0000183 team agent tokens: issue (ADR-0194)", () => {
       expiresAt: expect.any(String),
       token: expect.stringMatching(SECRET_PATTERN),
     });
-    expect(Date.parse(fromOwner.expiresAt) - Date.parse(fromOwner.createdAt)).toBe(90 * DAY_MS);
+    expect(Date.parse(fromOwner.expiresAt) - Date.parse(fromOwner.createdAt)).toBe(7 * DAY_MS);
 
     const fromAdmin = await h.issueTeam(people.admin, { name: "Reader", role: "viewer", expiresInDays: 7 });
     expect(fromAdmin).toMatchObject({ scope: "team", role: "viewer", issuer: { id: people.admin.id, name: "Adam Admin" } });
@@ -605,20 +605,20 @@ describe("0000183 boards of a team token (ADR-0194)", () => {
     expect(await h.server.agentTokens.list(board)).toEqual([]);
   });
 
-  it("a viewer team token gets 403 read-only on create, and a canvas token or a person gets 403 team-token-only", async () => {
+  it("a viewer team token gets 403 read-only on create, a canvas token 403 team-token-required, and a person 403 team-token-only", async () => {
     await h.start();
     const viewer = await h.issueTeam(people.owner, { name: "Reader", role: "viewer" });
     expect(await errorOf(await call(viewer.token, "POST", CANVASES))).toEqual([403, "read-only"]);
     const board = h.fresh("canvas-token");
     await h.claim(board);
     const canvasToken = await h.issueCanvasToken(board, people.owner, { name: "Writer", role: "editor" });
-    expect(await errorOf(await call(canvasToken.token, "POST", CANVASES))).toEqual([403, "team-token-only"]);
+    expect(await errorOf(await call(canvasToken.token, "POST", CANVASES))).toEqual([403, "team-token-required"]);
     expect(await errorOf(await call(people.owner, "POST", CANVASES))).toEqual([403, "team-token-only"]);
     expect(await errorOf(await call(`esa_${"a".repeat(43)}`, "POST", CANVASES))).toEqual([401, "invalid-token"]);
     expect((await h.listTokens()).find((t) => t.id === viewer.id)?.boards).toEqual([]);
   });
 
-  it("GET /api/v1/canvases with a team token lists only its boards, and a canvas token still gets 403 human-only", async () => {
+  it("GET /api/v1/canvases with a team token lists only its boards, and a canvas token gets 403 team-token-required", async () => {
     await h.start();
     const mine = await h.issueTeam(people.admin);
     const theirs = await h.issueTeam(people.admin, { name: "Theirs", role: "editor" });
@@ -646,7 +646,7 @@ describe("0000183 boards of a team token (ADR-0194)", () => {
     const board = h.fresh("listed");
     await h.claim(board);
     const canvasToken = await h.issueCanvasToken(board, people.owner, { name: "Writer", role: "editor" });
-    expect(await errorOf(await call(canvasToken.token, "GET", CANVASES))).toEqual([403, "human-only"]);
+    expect(await errorOf(await call(canvasToken.token, "GET", CANVASES))).toEqual([403, "team-token-required"]);
   });
 
   it(`refuses a board past ${MAX_TEAM_TOKEN_BOARDS} with 409 board-limit`, async () => {

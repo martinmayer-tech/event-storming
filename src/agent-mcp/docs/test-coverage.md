@@ -21,7 +21,7 @@ version: "0.16.18"
 | `src/agent-mcp/test/phase-tools.test.ts` | 5 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/chat-tools.test.ts` | 19 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
-| `src/agent-mcp/test/docs.test.ts` | 12 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
+| `src/agent-mcp/test/docs.test.ts` | 14 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 20 | Nothing. A fake `fetch` answers the token endpoint. The 2 redirect cases start small HTTP servers. |
 | `src/agent-mcp/test/board-object-tools.test.ts` | 2 | A sync server and a Yjs client (ADR-0190) |
@@ -32,13 +32,18 @@ version: "0.16.18"
 | `src/agent-mcp/test/bundle5-path.test.ts` | 1 | A sync server and a small web server with the discovery file. The SDK `StdioClientTransport` starts the bin from another folder with the bare web address (ADR-0194, ADR-0196). |
 | `src/agent-mcp/test/address.test.ts` | 18 | Nothing. It parses each address form (ADR-0196). |
 | `src/agent-mcp/test/resolve.test.ts` | 18 | Nothing. A fake `fetch` answers from a table and records each request (ADR-0196). |
-| Total | 238 | 187 unit, 51 integration |
+| `src/agent-mcp/test/batch-v2-tools.test.ts` | 6 | A sync server and a Yjs client (ADR-0197) |
+| `src/agent-mcp/test/pivotal-tools.test.ts` | 8 | A sync server and a Yjs client (ADR-0197) |
+| `src/agent-mcp/test/summary-links.test.ts` | 9 | Nothing. A fake client answers the routes (ADR-0197). |
+| `src/agent-mcp/test/team-token-error.test.ts` | 3 | A sync server (ADR-0197) |
+| `src/agent-mcp/test/bundle7-path.test.ts` | 1 | A sync server and a small web server with the discovery file. The SDK `StdioClientTransport` starts the bin with a board token (ADR-0197). |
+| Total | 267 | 198 unit, 69 integration |
 
 `address.test.ts` and `resolve.test.ts` cover 0000186 (ADR-0196). The four forms of a domain address resolve to its sync server, and the four local forms resolve too. The resolver refuses a discovery file that names another domain, a lookalike suffix, plain http, or another API version. No health or discovery request carries an Authorization header or a cookie. `config.test.ts` now expects a closed port to stop the start and name the address.
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
-`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 33 tools.
+`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 36 tools.
 
 `sticky-tools.test.ts` covers 0000064. `add_sticky` and `update_sticky` show the coordinate range in their schemas and refuse a far coordinate before any call to the sync server (ADR-0080).
 
@@ -88,10 +93,14 @@ The same file covers 0000074 (ADR-0090). `read_chat` takes its returned cursor a
 
 The same file covers U2 of 0000176 (ADR-0193). `add_sticky` takes the `glossary` kind, and both sticky tools pass `rephrase` to the request body. A non-boolean `rephrase` sends no request. Both schemas list `rephrase` as a boolean, and both descriptions name it. `sticky-tools.test.ts` checks that the kind enum holds 13 kinds.
 
-`board-tools.test.ts` covers U4 of 0000183 (ADR-0194). A config with no canvas parses, and a bad canvas still fails. With no open board, the client answers `400 no-board` and sends nothing. `create_board` with a team token creates, names, and opens a board, and `add_sticky` lands there. `list_boards` lists the token's boards, and `open_board` moves the open board and the change feed. A board the token cannot reach keeps the open board. A canvas token gets `403 team-token-only` and `403 human-only`, and a viewer team token gets `403 read-only`. `add_stickies` lays out a timeline as one batch and keeps a given `x` and `y`. It refuses 201 stickies or a bad event link with no request. The bin starts with no canvas and logs `canvas` as `none`.
+`board-tools.test.ts` covers U4 of 0000183 (ADR-0194). A config with no canvas parses, and a bad canvas still fails. With no open board, the client answers `400 no-board` and sends nothing. `create_board` with a team token creates, names, and opens a board, and `add_sticky` lands there. `list_boards` lists the token's boards, and `open_board` moves the open board and the change feed. A board the token cannot reach keeps the open board. A canvas token gets `403 team-token-required` with the team token hint, and a viewer team token gets `403 read-only`. `add_stickies` lays out a timeline as one batch and keeps a given `x` and `y`. It refuses 201 stickies or a bad event link with no request. The bin starts with no canvas and logs `canvas` as `none`.
 
-`summary.test.ts` and `facilitation.test.ts` cover U5 of 0000183 (ADR-0194). The summary starts with the untrusted-data line, counts kinds, and orders events by lane and x. It marks pivotal and validated events, lists hotspots, opportunities, the vote, and pending batches, and gives wrap-up hints. It cuts text to 80 characters and stays under its size limit. `get_board_summary` is read-only. The six prompts and two resources list and read, each prompt names `add_stickies`, and the method guide names every kind and step. With no open board, the prompts and the summary resource say so.
+`summary.test.ts` and `facilitation.test.ts` cover U5 of 0000183 (ADR-0194). The summary starts with the untrusted-data line, counts kinds, and orders events by lane and x. It marks pivotal and validated events, lists hotspots, opportunities, the vote, and agent batches, and gives wrap-up hints. It cuts text to 80 characters and stays under its size limit. `get_board_summary` is read-only. The six prompts and two resources list and read, each prompt names `add_stickies`, and the method guide names every kind and step. With no open board, the prompts and the summary resource say so.
 
 `bundle5-path.test.ts` covers REQ-010 of 0000183 (ADR-0194). The bin starts from another folder with a team token and no canvas. It creates a board, seeds a timeline through a prompt and `add_stickies`, structures it, and reads a summary.
 
 `docs.test.ts` covers REQ-009 of 0000183. `docs/agent-mcp.md` names every prompt and resource, explains team tokens and batches, and shows the Claude Code and Claude Desktop setup with a team token.
+
+`batch-v2-tools.test.ts`, `pivotal-tools.test.ts`, `summary-links.test.ts`, and `team-token-error.test.ts` cover REQ-005 of 0000191 (ADR-0197). `add_stickies` builds lanes, keyed stickies, connectors, a frame, and a pivotal label in one batch. It refuses bad keys, ends, frames, and labels with no request. `add_pivotal_event`, `set_pivotal_label`, and `arrange_board` work, and `pivotal: false` clears the label. The summary lists connector ends, each hotspot's event, pivotal labels in order, and agent batches. A board token on `list_boards` and `create_board` gets the team token hint.
+
+`bundle7-path.test.ts` covers AC-6 of REQ-005. The bin starts over stdio with a board token and a web address with no scheme. It builds a flow in one batch, adds and renames pivotal events, tidies the board, reads the links back, and meets the team token error.

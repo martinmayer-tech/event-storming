@@ -41,7 +41,7 @@ A team Owner or Admin also issues team tokens, which create their own boards. Se
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|
 | `GET /api/v1/canvases/{canvasId}/agent-tokens` | none | 200, a list of active tokens | 400, 401, 403, 404, 500 |
-| `POST /api/v1/canvases/{canvasId}/agent-tokens` | `{"name", "role", "expiresInDays"?}` | 201, the token with its secret in `token` | 400, 401, 403, 404, 409, 500 |
+| `POST /api/v1/canvases/{canvasId}/agent-tokens` | `{"name", "role", "expiresIn"?}` | 201, the token with its secret in `token` | 400, 401, 403, 404, 409, 500 |
 | `DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | none | 204 | 400, 401, 403, 404, 500 |
 
 The create body:
@@ -50,7 +50,13 @@ The create body:
 |-------|------|
 | `name` | 1 to 64 characters, with no control characters, no lone surrogate, no `@`, and at least one visible character (ADR-0086, ADR-0100, ADR-0130) |
 | `role` | `editor` or `viewer` |
-| `expiresInDays` | Optional. An integer from 1 to 365. The default is 90. |
+| `expiresIn` | Optional. One of `6h`, `12h`, `1d`, `3d`, `7d`, `14d`, `30d`, `60d`, `90d`, `6mo`, or `12mo`. The default is `7d`. |
+| `expiresInHours` | Optional. An integer from 6 to 8760, in place of `expiresIn`. |
+| `expiresInDays` | Optional. An integer from 1 to 365, kept for older clients. The server maps it to hours. |
+
+Send at most one expiry field. A body with two gets 400 `invalid-body`. `6mo` means 4380 hours and `12mo` means 8760 hours.
+
+Choose the shortest time that covers the work. A long-lived token is a bigger risk if it leaks, because anyone who holds it can use it until it ends or someone revokes it. Revoke a token when the work ends (ADR-0197).
 
 The list never holds the secret or its hash. Each entry holds `id`, `name`, `role`, `createdBy`, `createdAt`, and `expiresAt`.
 
@@ -143,6 +149,22 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 - Each sticky carries the caller as `author` and the batch id as `batch`. A person keeps or undoes the batch as one step.
 - A bad body gets 400 `invalid-batch`. The body holds at most 256 KiB.
 - Each 20 stickies take one write from the call limit. A batch past the limit or the canvas cap writes nothing.
+
+### Tidy up
+
+`POST /api/v1/canvases/{canvasId}/arrange` places the whole board on a clean grid in one write, and every client gets it in one update (ADR-0197). A viewer gets 403 `read-only`.
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `POST /api/v1/canvases/{canvasId}/arrange` | `{}` | 200, `{"moved", "lanes", "frames"}` | 400, 401, 403, 404, 429, 500 |
+
+- Domain events take one column each, left to right in their x order, across every lane.
+- Each lane is a row. Actors and external systems stack above their event, and every other kind stacks below.
+- A sticky joins the event it shares a connector with, or else the nearest event in its lane.
+- A pivotal event gets an empty column after it, and its stickies below go into that column.
+- Lanes keep their order with even gaps, and each lane fits its rows. Frames grow to fit the stickies they held.
+- Any field in the body gets 400 `invalid-body`. The call takes one write from the call limit.
+- The answer counts the stickies, lanes, and frames that moved or grew. A tidy board answers zeros and writes nothing.
 
 `{stickyId}` matches in any case. An import before ADR-0077 may have stored an upper-case id. The answer carries the id as stored. An import now stores ids in lower case.
 
@@ -297,7 +319,7 @@ curl -s -X PUT http://localhost:1234/api/v1/canvases/team-board/name \
 
 ## Canvas list
 
-The home page lists a person's canvases through `GET /api/v1/canvases` (ADR-0181). A canvas token gets 403 `human-only`.
+The home page lists a person's canvases through `GET /api/v1/canvases` (ADR-0181). A canvas token gets 403 `team-token-required` (ADR-0197).
 
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|
@@ -310,12 +332,12 @@ The home page lists a person's canvases through `GET /api/v1/canvases` (ADR-0181
 
 ### Team agent tokens
 
-An Owner or Admin issues a team token on the **Agent tokens** page (ADR-0194). It creates boards with `POST /api/v1/canvases` and works on those alone, with its own role.
+An Owner or Admin issues a team token on the **Agent tokens** page (ADR-0194). The issue body takes the same fields as the board token body, so the same expiry choices apply. It creates boards with `POST /api/v1/canvases` and works on those alone, with its own role.
 
 - The issuer owns each board it creates. The token never holds owner rights.
 - Any other board answers it with 401 `invalid-token`, through REST, Yjs, and the event stream.
 - `GET /api/v1/canvases` lists the boards it created.
-- A person or a canvas token gets 403 `team-token-only` on `POST`, and a viewer team token gets 403 `read-only`.
+- A person gets 403 `team-token-only` on `POST`, a canvas token gets 403 `team-token-required`, and a viewer team token gets 403 `read-only`.
 - The issuer's owner cap answers 409 `canvas-limit`. A token with 100 boards gets 409 `board-limit`.
 
 ## Presence and history routes
@@ -440,7 +462,8 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 403 | `read-only` | A viewer token or a viewer tried to write |
 | 403 | `human-only` | An agent token called a token route |
 | 403 | `not-member` | An agent token called a sharing route, or a non-member called a token route |
-| 403 | `team-token-only` | A person or a canvas token called `POST /api/v1/canvases` (ADR-0194) |
+| 403 | `team-token-only` | A person called `POST /api/v1/canvases` (ADR-0194) |
+| 403 | `team-token-required` | A canvas token called `GET` or `POST /api/v1/canvases`, which need a team token (ADR-0197) |
 | 403 | `not-owner` | A member who is not the owner called a token route |
 | 404 | `canvas-not-found` | The canvas has no owner yet |
 | 404 | `sticky-not-found` | The canvas holds no sticky with that id |
@@ -581,7 +604,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Active agent tokens per canvas | 20. Expired and revoked tokens do not count. |
 | Team tokens | 20 active per team, each with at most 100 boards (ADR-0194) |
 | Stickies per batch | 200 |
-| Token expiry | 90 days by default, 365 days at most |
+| Token expiry | 7 days by default, 6 hours at least, 8,760 hours (12 months) at most |
 | Token name | 1 to 64 characters |
 | Sticky and chat request body | 8,192 bytes |
 | Token and other request bodies | 4,096 bytes |

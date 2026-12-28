@@ -175,7 +175,7 @@ describe("0000183 U5: summariseBoard (ADR-0194)", () => {
     expect(summariseBoard(board({ workshop: null }))).toMatch(/no workshop/i);
   });
 
-  it("lists pending agent batches with their sticky counts", () => {
+  it("0000191 REQ-005: lists agent batches with their sticky counts", () => {
     const pending = board({
       stickies: [
         ...board().stickies,
@@ -184,9 +184,9 @@ describe("0000183 U5: summariseBoard (ADR-0194)", () => {
       ],
     });
     const text = summariseBoard(pending);
-    expect(text).toMatch(/Pending agent batches: 1/);
+    expect(text).toMatch(/^Agent batches: 1$/m);
     expect(lineWith(text, BATCH.slice(0, 8))).toMatch(/2 stickies/);
-    expect(summariseBoard(board())).toMatch(/Pending agent batches: 0|Pending agent batches: none/);
+    expect(summariseBoard(board())).toMatch(/^Agent batches: 0$/m);
   });
 
   it("gives wrap-up hints that weigh the event count against 100 to 200", () => {

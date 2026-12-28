@@ -168,10 +168,11 @@ describe("0000183 POST /api/v1/canvases/{canvasId}/sticky-batches (ADR-0194)", (
     });
     expect(response.status).toBe(201);
     const { stickies: added } = (await response.json()) as BatchReply;
+    // 0000191 (ADR-0197): a hotspot now stacks below its event, after the command.
     expect(added.map((s) => [s.x, s.y])).toEqual([
       [1000 + BATCH_EVENT_GAP, 50],
       [1000 + BATCH_EVENT_GAP, 50 + BATCH_ROW_GAP],
-      [1000 + BATCH_EVENT_GAP, 50 - BATCH_ROW_GAP],
+      [1000 + BATCH_EVENT_GAP, 50 + 2 * BATCH_ROW_GAP],
       [1000 + 2 * BATCH_EVENT_GAP, 50],
       [-7, 9],
     ]);

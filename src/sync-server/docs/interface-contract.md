@@ -152,7 +152,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | `POST /api/v1/canvases/{canvasId}/agent-tokens` | 201 with the same fields and the secret `token`, once |
 | `DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | 204. The server closes the token's Yjs connections and event streams with 4401. |
 
-- The create body is `{"name", "role", "expiresInDays"?}` with no other key. `name` holds 1 to 64 characters with no control characters, no lone surrogate, and no `@`. At least one must be visible (ADR-0086, ADR-0100, ADR-0130). If a stored name holds `@`, the caller resolver shows "Agent " plus the first 8 characters of the token id instead. `role` is `editor` or `viewer`. `expiresInDays` is an integer from 1 to 365, 90 by default.
+- The create body is `{"name", "role"}` plus at most one expiry field, `expiresInHours`, `expiresIn`, or `expiresInDays`, with no other key. `name` holds 1 to 64 characters with no control characters, no lone surrogate, and no `@`. At least one must be visible (ADR-0086, ADR-0100, ADR-0130). If a stored name holds `@`, the caller resolver shows "Agent " plus the first 8 characters of the token id instead. `role` is `editor` or `viewer`. `expiresInHours` is an integer from 6 to 8760. `expiresIn` is one of `6h`, `12h`, `1d`, `3d`, `7d`, `14d`, `30d`, `60d`, `90d`, `6mo` (4380 hours), and `12mo` (8760 hours). `expiresInDays` is an integer from 1 to 365, which the server maps to hours. With no expiry field the token ends after 7 days. Two expiry fields get 400 `invalid-body` (ADR-0197).
 - A secret reads `esa_` plus 43 base64url characters from 32 random bytes. The store keeps its SHA-256 hash and compares it with `timingSafeEqual`.
 - A canvas holds at most 20 active tokens.
 
@@ -180,7 +180,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | `POST /api/v1/team/agent-tokens` | 201 with a team token record and the secret `token`, once |
 | `DELETE /api/v1/team/agent-tokens/{tokenId}` | 204. Revokes a token of either scope and closes its Yjs connections and event streams on each of its boards at once. |
 
-- The issue body follows the canvas token body: `{"name", "role", "expiresInDays"?}` with no other key.
+- The issue body follows the canvas token body: `{"name", "role"}` plus at most one expiry field, with no other key.
 - A team token has `scope: "team"` and `canvasId: null`. `boards` lists the boards it created. An issuer the team no longer knows reads `Removed person`.
 - The team holds at most 20 active team tokens (`MAX_ACTIVE_TEAM_TOKENS`). Each team token creates at most 100 boards (`MAX_TEAM_TOKEN_BOARDS`).
 - Removing a person revokes every token they issued, team tokens included, and closes the connections on each board.
@@ -204,7 +204,8 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 |-----------------|-----|---------|
 | `GET /api/v1/canvases/{canvasId}/stickies` | Any member or token | 200 with every sticky in `listStickies` order. An optional `kind` keeps the stickies of that kind only. |
 | `POST /api/v1/canvases/{canvasId}/stickies` | Owner, editor, editor token | 201 with the sticky |
-| `POST /api/v1/canvases/{canvasId}/sticky-batches` | Owner, editor, editor token | 201 with `{"batch", "stickies"}`, the new stickies in request order (ADR-0194) |
+| `POST /api/v1/canvases/{canvasId}/sticky-batches` | Owner, editor, editor token | 201 with `{"batch", "stickies", "lanes", "frames", "connectors"}`, each object in request order with its key (ADR-0194, ADR-0197) |
+| `POST /api/v1/canvases/{canvasId}/arrange` | Owner, editor, editor token | 200 with `{"moved", "lanes", "frames"}`, the counts that **Tidy up** changed (ADR-0197) |
 | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Any member or token | 200 with the sticky |
 | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 200 with the sticky after the edit |
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 204 |
@@ -235,7 +236,11 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 - The transaction origin carries a `RestContext` with the actor, so the event stream names the writer.
 - REST writes share one Yjs client id per server.
 - A sticky body holds at most 8,192 bytes (`MAX_STICKY_BODY_BYTES`, ADR-0029). An import body holds at most 5 MiB.
-- A sticky batch body is `{"stickies", "layout"?}` of at most 256 KiB (`MAX_BATCH_BODY_BYTES`), parsed by `parseStickyBatch`. It adds 1 to 200 stickies in one transaction, each with the caller as `author` and one new `batch` id. Every 20 stickies take one write from the rate limit (`BATCH_STICKIES_PER_WRITE`). The timeline layout reads the live board, and a Yjs client gets the batch in one update.
+- A sticky batch body is `{"stickies"?, "lanes"?, "frames"?, "connectors"?, "layout"?}` of at most 256 KiB (`MAX_BATCH_BODY_BYTES`), parsed by `parseStickyBatch` (ADR-0197). It needs at least one object and takes up to 200 stickies, 20 lanes, 50 frames, and 400 connectors. A sticky may carry a `key`, a `lane`, and a `pivotalLabel`. A connector end names a sticky key of the batch or a sticky id on the board.
+- The batch writes every object in one transaction, each with the caller as `author` and one new `batch` id. It lands as finished work with no keep step. An unknown lane or connector end gets 400 `invalid-batch` and writes nothing.
+- Every 20 objects of a batch take one write from the rate limit (`BATCH_STICKIES_PER_WRITE`). The layout reads the live board, and a Yjs client gets the batch in one update.
+- `POST /arrange` takes `{}` or no body, and anything else gets 400 `invalid-body`. It runs `arrangeBoard` on the live board in one write, so a Yjs client gets the tidy in one update. A viewer gets 403 `read-only` (ADR-0197).
+- A sticky body also takes `pivotalLabel`, a phase name of 1 to 80 code points, on a domain event. A patch of `null` clears it (ADR-0197).
 - A sticky body may hold `note`, at most 500 characters. A patch `note` of "" clears it. A sticky answer holds `note` only when the sticky has one.
 - `kind` takes one of `STICKY_KINDS`. A bad or repeated `kind` gets 400 `invalid-query`.
 - `PUT /phase` takes `{"phase"}` with no other key, at most 4,096 bytes. An unknown phase, an extra key, or bad JSON gets 400 `invalid-body`.
@@ -255,11 +260,11 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 
 A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-file` for an import. The canvas stays unchanged.
 
-`src/canvasList.ts` serves `GET /api/v1/canvases` for a person with an OIDC token (ADR-0181). It answers 200 with `{"canvases"}`, newest change first, at most 1,000 entries. Each entry holds `canvasId`, `name`, `role`, `phase`, `changedAt`, `preview`, and `invited`. A canvas token gets 403 `human-only`, and a missing or bad token gets 401. A team token lists the boards it created, each with the token's role and `invited: false` (ADR-0194).
+`src/canvasList.ts` serves `GET /api/v1/canvases` for a person with an OIDC token (ADR-0181). It answers 200 with `{"canvases"}`, newest change first, at most 1,000 entries. Each entry holds `canvasId`, `name`, `role`, `phase`, `changedAt`, `preview`, and `invited`. A canvas token gets 403 `team-token-required`, which names the team token it lacks (ADR-0197). A missing or bad token gets 401. A team token lists the boards it created, each with the token's role and `invited: false` (ADR-0194).
 
 `POST /api/v1/canvases` creates a board for a team token (ADR-0194). It takes no body or `{}`, and answers 201 with `{"canvasId", "name", "role"}`. The new id is a random UUID. The token's issuer owns the board, and the token works there with its own role.
 
-- A person or a canvas token gets 403 `team-token-only`. A viewer team token gets 403 `read-only`.
+- A person gets 403 `team-token-only`, and a canvas token gets 403 `team-token-required` (ADR-0197). A viewer team token gets 403 `read-only`.
 - Any other body gets 400 `invalid-body`.
 - A token with 100 boards gets 409 `board-limit`. An issuer at the owner cap of ADR-0151 gets 409 `canvas-limit`.
 - If the token record fails after the claim, the server deletes the claimed board through `releaseClaim`. A token revoked meanwhile gets 401 `invalid-token`, and a token filled meanwhile gets 409 `board-limit` (ADR-0195).
@@ -406,6 +411,7 @@ The server sends JSON messages over each Hocuspocus connection of the canvas wit
 - The server relays it to every other connection of the canvas only when the sender is an owner whom the `workshop` root names as `narrator`. It drops any other follow-view in silence.
 - Each connection may send 40 follow-view messages per 4 s. The page sends at most one per 150 ms.
 - A REST create records the caller's subject as the sticky's `author`. For an agent token the subject reads `agent:{tokenId}`.
+- An agent's REST write also records its token name under `agent:{tokenId}` in the `people` root, in the same transaction. Every page can then name the agent's stickies after the agent leaves. A read records nothing (ADR-0197).
 - `GET /workshop` reads the state and never writes. While a vote runs, `vote` gives `state`, `votesEach`, and `voters`, and `results` appear only after the reveal.
 - An owner's change to the `workshop` root may also set `askedMissing`, the wrap-up tick of ADR-0193. The check takes only `true`, and `GET /workshop` leaves the key out.
 

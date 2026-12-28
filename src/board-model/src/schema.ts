@@ -53,7 +53,7 @@ export const STICKIES_ROOT = "stickies";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const INPUT_FIELDS = ["text", "kind", "note", "pivotal", "validated", "resolved", "rephrase", "x", "y"] as const;
+const INPUT_FIELDS = ["text", "kind", "note", "pivotal", "pivotalLabel", "validated", "resolved", "rephrase", "x", "y"] as const;
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -119,6 +119,7 @@ const STICKY_FIELDS: ReadonlySet<string> = new Set([
   "createdAt",
   "note",
   "pivotal",
+  "pivotalLabel",
   "author",
   "validated",
   "resolved",
@@ -192,6 +193,9 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   }
   if (value.has("batch") && !isBatchId(value.get("batch"))) {
     return "batch is not a UUID";
+  }
+  if (value.has("pivotalLabel") && !isObjectName(value.get("pivotalLabel"))) {
+    return "pivotalLabel is not a valid name";
   }
   const reason =
     textReason(value.get("text")) ??
@@ -356,7 +360,19 @@ export function parseStickyInput(body: unknown): StickyInput {
       input[flag] = fields[flag] as boolean;
     }
   }
+  if ("pivotalLabel" in fields) {
+    if ((input.kind ?? "domain-event") !== "domain-event") fail("pivotalLabel needs a domain event");
+    input.pivotalLabel = readPivotalLabel(fields.pivotalLabel);
+    input.pivotal = true;
+  }
   return input;
+}
+
+/** Trims a phase label and checks it against the name rules (ADR-0197). */
+export function readPivotalLabel(value: unknown): string {
+  const label = typeof value === "string" ? value.trim() : value;
+  if (!isObjectName(label)) throw new StickyInputError("pivotalLabel is not a valid name");
+  return label;
 }
 
 function flagReason(name: string, value: unknown): string | null {
@@ -394,6 +410,9 @@ export function parseStickyPatch(body: unknown): StickyPatch {
       patch[name] = fields[name] as number;
     }
   }
+  if ("pivotalLabel" in fields) {
+    patch.pivotalLabel = fields.pivotalLabel === null ? null : readPivotalLabel(fields.pivotalLabel);
+  }
   return patch;
 }
 
@@ -423,6 +442,12 @@ const OBJECT_RULES: Readonly<Record<string, Readonly<Record<string, FieldRule>>>
   connectors: { from: idRule("from"), to: idRule("to"), createdAt: createdRule },
 };
 
+/** The marks an agent batch adds to the objects it writes (ADR-0197). Each is optional. */
+const OPTIONAL_OBJECT_RULES: Readonly<Record<string, FieldRule>> = {
+  batch: (value) => (isBatchId(value) ? null : "batch is not a UUID"),
+  author: (value) => (isSubject(value) ? null : "author is not a subject"),
+};
+
 /** Checks one lane, frame, or connector map against its key. Every field is required. */
 export function checkObjectValue(root: string, key: string, value: unknown): string | null {
   const rules = OBJECT_RULES[root];
@@ -431,12 +456,19 @@ export function checkObjectValue(root: string, key: string, value: unknown): str
   if (!UUID_PATTERN.test(key)) return "entry key is not a UUID";
   if (value.get("id") !== key) return "entry id differs from its key";
   for (const field of value.keys()) {
-    if (field !== "id" && !(field in rules)) return `field ${field.slice(0, 64)} is not part of the entry`;
+    if (field !== "id" && !(field in rules) && !(field in OPTIONAL_OBJECT_RULES)) {
+      return `field ${field.slice(0, 64)} is not part of the entry`;
+    }
   }
   if (holdsListContent(value)) return "entry holds list content";
   const multiField = multiValueKey(value);
   if (multiField !== null) return `field ${multiField} holds more than one value`;
   for (const [field, rule] of Object.entries(rules)) {
+    const reason = rule(value.get(field));
+    if (reason !== null) return reason;
+  }
+  for (const [field, rule] of Object.entries(OPTIONAL_OBJECT_RULES)) {
+    if (!value.has(field)) continue;
     const reason = rule(value.get(field));
     if (reason !== null) return reason;
   }

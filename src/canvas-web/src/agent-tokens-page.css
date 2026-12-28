@@ -53,13 +53,20 @@
   flex: 1 1 200px;
 }
 
-.agent-tokens-days {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--es-text-muted);
+/* The end date, the time left, and the long-lived marker of a token (ADR-0197). */
+.agent-tokens-ends {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
 }
 
-.agent-tokens-days .es-input {
-  width: 96px;
+/* The marker names the risk in words. Its colour and the row edge only repeat that cue. */
+.agent-tokens-long-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.agent-tokens-long > td:first-child {
+  box-shadow: inset 4px 0 0 var(--es-warning-mark);
 }

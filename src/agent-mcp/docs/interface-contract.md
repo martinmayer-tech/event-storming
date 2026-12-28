@@ -76,13 +76,16 @@ Each request carries no Authorization header and no cookie, follows no redirect,
 | `add_connector` | `{ from, to }` | the stored connector | `POST /api/v1/canvases/{canvasId}/connectors` |
 | `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
 | `get_workshop` | none | `{ step, holdHotspots, timer, narrator, vote, progress }` | `GET /api/v1/canvases/{canvasId}/workshop` |
-| `add_stickies` | `{ stickies, layout? }`, 1 to 200 stickies, each with the `add_sticky` fields, an optional `event` index, and optional `x` and `y` | `{ batch, count, stickies }`, each sticky with `id`, `kind`, `text`, `x`, and `y` | `POST /api/v1/canvases/{canvasId}/sticky-batches` |
+| `add_stickies` | `{ stickies?, lanes?, frames?, connectors?, layout? }`: up to 200 stickies, 20 lanes, 50 frames, and 400 connectors. A sticky takes the `add_sticky` fields with optional `x` and `y`, and an optional `key`, `lane`, `event` index, and `pivotalLabel`. | `{ batch, count, stickies, lanes, frames, connectors }`, each sticky with `id`, `key`, `kind`, `text`, `x`, and `y` | `POST /api/v1/canvases/{canvasId}/sticky-batches` |
 | `get_board_summary` | `{ ids? }` | `{ summary }`, plain text | The name, phase, stickies, lanes, frames, connectors, and workshop routes |
+| `add_pivotal_event` | `{ text, label, after?, x?, y? }` | The new pivotal domain event | `GET` the `after` sticky or the domain events, then `POST /api/v1/canvases/{canvasId}/stickies` |
+| `set_pivotal_label` | `{ id, label }` | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `arrange_board` | none | `{ moved, lanes, frames }` | `POST /api/v1/canvases/{canvasId}/arrange` |
 | `create_board` | `{ name? }` | `{ canvasId, name, role }` | `POST /api/v1/canvases`, then `PUT /api/v1/canvases/{canvasId}/name` when `name` is given |
 | `list_boards` | none | `{ boards }`, each with `canvasId`, `name`, `role`, and `phase` | `GET /api/v1/canvases` |
 | `open_board` | `{ canvasId }` | `{ canvasId, name }` | `GET /api/v1/canvases/{canvasId}/name` |
 
-The server registers 33 tools.
+The server registers 36 tools.
 
 Input schemas in `src/schemas.ts`:
 
@@ -132,7 +135,9 @@ Board tools in `src/tools/boards.ts`, `src/tools/batch.ts`, and `src/tools/summa
 - `list_boards` lists the boards the team token created. A canvas token gets `403 human-only`.
 - `open_board` reads the board's name first. A board the token cannot reach fails, and the open board stays as it was.
 - `get_changes` follows the open board. The change feed starts on the first open board and starts again on each newly opened board.
-- `add_stickies` checks the batch rules before any request. `x` and `y` come together, and layout `none` needs both on every sticky. Each `event` names an earlier domain event. The stickies land as one batch that a person keeps or undoes.
+- `add_stickies` checks the batch rules before any request. `x` and `y` come together, and layout `none` needs both on every sticky. Each `event` names an earlier domain event. Keys are unique, and each frame and connector end names a key of the call or, for a connector, a sticky id. `pivotalLabel` needs a domain event. The objects land as one finished batch, and a person can undo it from the History panel (ADR-0197).
+- `add_pivotal_event` takes `after` or `x`, not both, and `y` needs `x`. An `after` that names no domain event gets `400 after-not-event`. `arrange_board` carries `destructiveHint: true`.
+- A `403 team-token-required` answer, or `403 human-only` from `list_boards` or `create_board`, gets the team token hint after the code.
 - `get_board_summary`, `list_boards`, and `open_board` carry `readOnlyHint: true`. The summary shows ids as their first 8 characters unless `ids` is true.
 - The summary starts with `SUMMARY_UNTRUSTED`, cuts sticky text to 80 characters, and folds line breaks. It stays under `DEFAULT_SUMMARY_CHARS`, 12,000 characters.
 - The descriptions of `add_stickies`, `get_board_summary`, `list_boards`, and `open_board` mark sticky text and board names as untrusted data.
@@ -141,7 +146,7 @@ A success result holds `structuredContent` with the JSON object and one text ite
 
 ## Prompts
 
-`src/facilitation.ts` registers six prompts, one per Big Picture step (ADR-0194). Each returns one user message with the step instructions, the review rule, and the live board summary. The review rule tells the model to propose through `add_stickies`, so a person keeps or undoes each batch.
+`src/facilitation.ts` registers six prompts, one per Big Picture step (ADR-0194). Each returns one user message with the step instructions, the review rule, and the live board summary. The review rule tells the model to add through `add_stickies`, and says a person can undo any batch from the History panel.
 
 | Prompt | Argument | Step |
 |--------|----------|------|
@@ -227,6 +232,7 @@ Each stderr line holds `time`, `event`, and `canvas`. With no open board, `canva
 | `stickyNoteSchema`, `phaseSchema` | `src/schemas.ts` | The note and phase input schemas |
 | `BoardRef`, `openBoard`, `onBoardChange`, `boardLabel`, `NO_BOARD`, `NO_BOARD_LOG` | `src/apiClient.ts` | The open board reference, its change listeners, its log label, and the `no-board` code (ADR-0194). The client reads the reference at each request and also offers `requestRoot` and `requestOn`. |
 | `registerBoardTools`, `registerBatchTools`, `registerSummaryTools` | `src/tools/boards.ts`, `src/tools/batch.ts`, `src/tools/summary.ts` | Register the board tools, `add_stickies`, and `get_board_summary` |
+| `registerPivotalTools` | `src/tools/pivotal.ts` | Registers `add_pivotal_event`, `set_pivotal_label`, and `arrange_board` (ADR-0197) |
 | `readBoard`, `summariseBoard`, `SUMMARY_UNTRUSTED`, `DEFAULT_SUMMARY_CHARS`, `SUMMARY_TEXT_CHARS`, `NEAR_RADIUS` | `src/summary.ts` | Read the open board and write its plain-text summary |
 | `registerFacilitation`, `GUIDE_URI`, `SUMMARY_URI` | `src/facilitation.ts` | Registers the six prompts and the two resources |
 | `METHOD_GUIDE` | `src/methodGuide.ts` | The method guide text |

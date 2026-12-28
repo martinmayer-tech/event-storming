@@ -1,12 +1,30 @@
-import type * as Y from "yjs";
+import * as Y from "yjs";
 import {
+  BoardObjectsFullError,
   CanvasFullError,
+  DEFAULT_LANE_HEIGHT,
   DEFAULT_STICKY_KIND,
+  MAX_CANVAS_CONNECTORS,
+  MAX_CANVAS_FRAMES,
+  MAX_CANVAS_LANES,
+  addConnector,
+  addFrame,
+  addLane,
   addSticky,
+  connectorsOf,
   deleteSticky,
   exceedsCanvasCap,
+  framesOf,
+  isObjectName,
+  isObjectSize,
+  isStickyCoordinate,
+  lanesOf,
+  listLanes,
   listStickies,
   stickiesOf,
+  type Connector,
+  type Frame,
+  type Lane,
   type Sticky,
   type StickyInput,
   type StickyKind,
@@ -14,28 +32,87 @@ import {
 import { parseStickyInput } from "./schema";
 
 /**
- * Agent batches (ADR-0194). An agent adds many stickies in one call. Each sticky of the call
- * carries the same batch id, so a person can keep or undo the whole batch as one step.
+ * Agent batches (ADR-0194, ADR-0197). An agent adds stickies, lanes, frames, and connectors in one
+ * call. Every object of the call carries the same batch id for good, so the history panel can undo
+ * the whole batch as one step. A batch lands as finished work: nobody keeps it.
  */
 
 /** The most stickies one batch call may add. */
 export const MAX_BATCH_STICKIES = 200;
-/** The gap between two events on the timeline, wider than a sticky. */
+/** The most lanes one batch call may add. */
+export const MAX_BATCH_LANES = 20;
+/** The most frames one batch call may add. */
+export const MAX_BATCH_FRAMES = 50;
+/** The most connectors one batch call may add, two per sticky. */
+export const MAX_BATCH_CONNECTORS = 400;
+/** The gap between two events on the timeline, wider than the widest sticky. */
 export const BATCH_EVENT_GAP = 240;
 /** The gap between two rows of stickies near an event. */
 export const BATCH_ROW_GAP = 180;
+/** The room between a lane's edge and the stickies inside it. */
+export const BATCH_LANE_PADDING = 40;
+/** The gap between two lanes that one batch stacks. */
+export const BATCH_LANE_GAP = 20;
+/** The room a frame leaves around the stickies it holds. */
+export const BATCH_FRAME_PADDING = 40;
+/** The tallest sticky the layout places. */
+const STICKY_HEIGHT = 100;
+/** The widest sticky the layout places, the policy. */
+const STICKY_WIDTH = 220;
 /** Rows of linked stickies stay above this many rows, so the unlinked row sits clear below them. */
 const UNLINKED_ROW = 4;
 
 export type BatchLayout = "timeline" | "none";
 
-/** One sticky of a batch. `event` links it to an earlier domain event of the same batch, by index. */
-export type BatchItem = Omit<StickyInput, "x" | "y" | "author"> & { event?: number; x?: number; y?: number };
+/** A client key: 1 to 64 letters, digits, dots, colons, dashes, or underscores. */
+const KEY_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * One sticky of a batch. `event` links it to an earlier domain event of the same batch, by index.
+ * `key` names it for connectors and frames of the same batch. `lane` names a lane key of the batch
+ * or the name of a lane on the board.
+ */
+export type BatchItem = Omit<StickyInput, "x" | "y" | "author"> & {
+  event?: number;
+  x?: number;
+  y?: number;
+  key?: string;
+  lane?: string;
+};
+
+/** One lane of a batch. With no y, the layout stacks it below the lanes on the board. */
+export type BatchLane = { key?: string; name: string; y?: number; height?: number };
+
+/** One frame of a batch: at x and y, or around the stickies whose keys it names. */
+export type BatchFrame = {
+  key?: string;
+  name: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  around?: string[];
+};
+
+/** One connector of a batch. Each end is a sticky key of the batch or the id of a sticky on the board. */
+export type BatchConnector = { from: string; to: string };
 
 export interface StickyBatch {
   layout: BatchLayout;
   stickies: BatchItem[];
+  lanes: BatchLane[];
+  frames: BatchFrame[];
+  connectors: BatchConnector[];
 }
+
+/** What a batch wrote, in body order. Each object gives back the key the body gave it. */
+export type BatchResult = {
+  stickies: (Sticky & { key?: string })[];
+  lanes: (Lane & { key?: string })[];
+  frames: (Frame & { key?: string })[];
+  connectors: Connector[];
+};
 
 /** Signals a batch body that breaks the rules. The sync server maps it to 400 `invalid-batch`. */
 export class BatchInputError extends RangeError {
@@ -45,8 +122,8 @@ export class BatchInputError extends RangeError {
   }
 }
 
-/** Kinds that the layout puts above their event: problems and chances. */
-const ABOVE_KINDS: ReadonlySet<StickyKind> = new Set<StickyKind>(["hotspot", "opportunity"]);
+/** Kinds that the layout puts above their event: the people and systems that take part (ADR-0197). */
+const ABOVE_KINDS: ReadonlySet<StickyKind> = new Set<StickyKind>(["actor", "external-system"]);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -56,10 +133,46 @@ function kindOf(item: { kind?: StickyKind }): StickyKind {
   return item.kind ?? DEFAULT_STICKY_KIND;
 }
 
-/** Parses one item. The sticky fields follow parseStickyInput, and x and y travel together. */
-function parseItem(raw: unknown, index: number, layout: BatchLayout, earlier: BatchItem[]): BatchItem {
+function onlyFields(raw: Record<string, unknown>, fields: readonly string[], what: string): void {
+  for (const key of Object.keys(raw)) {
+    if (!fields.includes(key)) throw new BatchInputError(`${what} has an unknown field ${key.slice(0, 64)}`);
+  }
+}
+
+function readKey(raw: unknown, what: string, keys: Set<string>): string {
+  if (typeof raw !== "string" || !KEY_PATTERN.test(raw)) throw new BatchInputError(`${what} has a bad key`);
+  if (keys.has(raw)) throw new BatchInputError(`${what} repeats the key ${raw}`);
+  keys.add(raw);
+  return raw;
+}
+
+function readName(raw: unknown, what: string): string {
+  const name = typeof raw === "string" ? raw.trim() : raw;
+  if (!isObjectName(name)) throw new BatchInputError(`${what} has a bad name`);
+  return name;
+}
+
+function readCoordinate(raw: unknown, what: string): number {
+  if (!isStickyCoordinate(raw)) throw new BatchInputError(`${what} has a coordinate outside the range`);
+  return raw;
+}
+
+function readSize(raw: unknown, what: string): number {
+  if (!isObjectSize(raw)) throw new BatchInputError(`${what} has a size outside the range`);
+  return raw;
+}
+
+function readList(body: Record<string, unknown>, field: string, cap: number): unknown[] {
+  const value = body[field];
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > cap) throw new BatchInputError(`${field} is not a list of at most ${cap}`);
+  return value;
+}
+
+/** Parses one sticky. The sticky fields follow parseStickyInput, and x and y travel together. */
+function parseItem(raw: unknown, index: number, layout: BatchLayout, earlier: BatchItem[], keys: Set<string>): BatchItem {
   if (!isPlainObject(raw)) throw new BatchInputError(`sticky ${index} is not an object`);
-  const { event, ...fields } = raw;
+  const { event, key, lane, ...fields } = raw;
   const placed = "x" in fields || "y" in fields;
   if (placed !== ("x" in fields && "y" in fields)) throw new BatchInputError(`sticky ${index} needs both x and y`);
   if (!placed && layout === "none") throw new BatchInputError(`sticky ${index} needs x and y with no layout`);
@@ -67,12 +180,18 @@ function parseItem(raw: unknown, index: number, layout: BatchLayout, earlier: Ba
   try {
     input = parseStickyInput(placed ? fields : { ...fields, x: 0, y: 0 });
   } catch (error) {
-    throw new BatchInputError(`sticky ${index}: ${error instanceof Error ? error.message : "invalid"}`);
+    const reason = error instanceof Error ? error.message : "invalid";
+    throw new BatchInputError(`sticky ${index}: ${reason}`);
   }
   const item: BatchItem = { ...input };
   if (!placed) {
     delete item.x;
     delete item.y;
+  }
+  if (key !== undefined) item.key = readKey(key, `sticky ${index}`, keys);
+  if (lane !== undefined) {
+    if (typeof lane !== "string" || lane.trim() === "" || lane.length > 80) throw new BatchInputError(`sticky ${index} has a bad lane`);
+    item.lane = lane.trim();
   }
   if (event !== undefined) {
     const target = typeof event === "number" && Number.isInteger(event) ? earlier[event] : undefined;
@@ -84,90 +203,393 @@ function parseItem(raw: unknown, index: number, layout: BatchLayout, earlier: Ba
   return item;
 }
 
-/** Parses a batch body: `{ stickies, layout? }`. The layout defaults to the timeline. */
+function parseLane(raw: unknown, index: number, keys: Set<string>): BatchLane {
+  const what = `lane ${index}`;
+  if (!isPlainObject(raw)) throw new BatchInputError(`${what} is not an object`);
+  onlyFields(raw, ["key", "name", "y", "height"], what);
+  const lane: BatchLane = { name: readName(raw.name, what) };
+  if (raw.key !== undefined) lane.key = readKey(raw.key, what, keys);
+  if (raw.y !== undefined) lane.y = readCoordinate(raw.y, what);
+  if (raw.height !== undefined) lane.height = readSize(raw.height, what);
+  return lane;
+}
+
+function parseFrame(raw: unknown, index: number, keys: Set<string>, stickyKeys: ReadonlySet<string>): BatchFrame {
+  const what = `frame ${index}`;
+  if (!isPlainObject(raw)) throw new BatchInputError(`${what} is not an object`);
+  onlyFields(raw, ["key", "name", "x", "y", "width", "height", "around"], what);
+  const frame: BatchFrame = { name: readName(raw.name, what) };
+  if (raw.key !== undefined) frame.key = readKey(raw.key, what, keys);
+  if (raw.around !== undefined) {
+    const around = raw.around;
+    if (!Array.isArray(around) || around.length === 0 || around.length > MAX_BATCH_STICKIES) {
+      throw new BatchInputError(`${what} needs around as a list of sticky keys`);
+    }
+    for (const key of around) {
+      if (typeof key !== "string" || !stickyKeys.has(key)) throw new BatchInputError(`${what} names a sticky key the batch lacks`);
+    }
+    frame.around = around as string[];
+  }
+  const placed = raw.x !== undefined || raw.y !== undefined;
+  if (placed) {
+    if (raw.x === undefined || raw.y === undefined) throw new BatchInputError(`${what} needs both x and y`);
+    frame.x = readCoordinate(raw.x, what);
+    frame.y = readCoordinate(raw.y, what);
+  }
+  if (!placed && frame.around === undefined) throw new BatchInputError(`${what} needs x and y or around`);
+  if (raw.width !== undefined) frame.width = readSize(raw.width, what);
+  if (raw.height !== undefined) frame.height = readSize(raw.height, what);
+  return frame;
+}
+
+function parseConnector(raw: unknown, index: number, stickyKeys: ReadonlySet<string>): BatchConnector {
+  const what = `connector ${index}`;
+  if (!isPlainObject(raw)) throw new BatchInputError(`${what} is not an object`);
+  onlyFields(raw, ["from", "to"], what);
+  const ends = [raw.from, raw.to].map((end) => {
+    if (typeof end !== "string" || !(stickyKeys.has(end) || UUID_PATTERN.test(end))) {
+      throw new BatchInputError(`${what} names an end that is neither a sticky key of the batch nor a sticky id`);
+    }
+    return stickyKeys.has(end) ? end : end.toLowerCase();
+  });
+  if (ends[0] === ends[1]) throw new BatchInputError(`${what} joins a sticky to itself`);
+  return { from: ends[0]!, to: ends[1]! };
+}
+
+const BATCH_FIELDS = ["stickies", "lanes", "frames", "connectors", "layout"];
+
+/** Parses a batch body: `{ stickies?, lanes?, frames?, connectors?, layout? }`. It needs at least one object. */
 export function parseStickyBatch(body: unknown): StickyBatch {
   if (!isPlainObject(body)) throw new BatchInputError("body is not an object");
   for (const key of Object.keys(body)) {
-    if (key !== "stickies" && key !== "layout") throw new BatchInputError(`unknown field ${key.slice(0, 64)}`);
+    if (!BATCH_FIELDS.includes(key)) throw new BatchInputError(`unknown field ${key.slice(0, 64)}`);
   }
   const layout = body.layout ?? "timeline";
   if (layout !== "timeline" && layout !== "none") throw new BatchInputError("layout is not timeline or none");
-  const { stickies } = body;
-  if (!Array.isArray(stickies) || stickies.length === 0 || stickies.length > MAX_BATCH_STICKIES) {
-    throw new BatchInputError(`stickies is not a list of 1 to ${MAX_BATCH_STICKIES}`);
+  const rawStickies = readList(body, "stickies", MAX_BATCH_STICKIES);
+  const rawLanes = readList(body, "lanes", MAX_BATCH_LANES);
+  const rawFrames = readList(body, "frames", MAX_BATCH_FRAMES);
+  const rawConnectors = readList(body, "connectors", MAX_BATCH_CONNECTORS);
+  if (rawStickies.length + rawLanes.length + rawFrames.length + rawConnectors.length === 0) {
+    throw new BatchInputError("the batch holds no sticky, lane, frame, or connector");
   }
-  const items: BatchItem[] = [];
-  stickies.forEach((raw, index) => items.push(parseItem(raw, index, layout, items)));
-  return { layout, stickies: items };
+  const keys = new Set<string>();
+  const lanes = rawLanes.map((raw, index) => parseLane(raw, index, keys));
+  const stickies: BatchItem[] = [];
+  rawStickies.forEach((raw, index) => stickies.push(parseItem(raw, index, layout, stickies, keys)));
+  const stickyKeys = new Set(stickies.flatMap((item) => (item.key === undefined ? [] : [item.key])));
+  const frames = rawFrames.map((raw, index) => parseFrame(raw, index, keys, stickyKeys));
+  const connectors = rawConnectors.map((raw, index) => parseConnector(raw, index, stickyKeys));
+  return { layout, stickies, lanes, frames, connectors };
+}
+
+/** One row group of the layout: a lane of the batch, a lane on the board, or the main row. */
+type Band = {
+  /** The lane's top, or undefined for the main row and for a batch lane that the layout stacks. */
+  top?: number;
+  height?: number;
+  rowsAbove: number;
+  rowsBelow: number;
+  loose: number;
+  /** The y of the event row, set once the band is placed. */
+  eventY: number;
+};
+
+function bandOf(bands: Map<string, Band>, id: string): Band {
+  let band = bands.get(id);
+  if (!band) {
+    band = { rowsAbove: 0, rowsBelow: 0, loose: 0, eventY: 0 };
+    bands.set(id, band);
+  }
+  return band;
+}
+
+/** The height a lane needs for its rows above, the event row, its rows below, and a loose row. */
+function bandHeight(band: Band): number {
+  const rows = band.rowsAbove + band.rowsBelow + (band.loose > 0 ? 1 : 0);
+  return Math.max(DEFAULT_LANE_HEIGHT, 2 * BATCH_LANE_PADDING + rows * BATCH_ROW_GAP + STICKY_HEIGHT);
 }
 
 /**
- * Places each item of a batch (ADR-0194). Events run left to right in the given order, after the
- * rightmost domain event already on the board and on its row. A linked sticky stacks on its
- * event's column: hotspots and opportunities above, every other kind below. Unlinked stickies
- * that are not events run in a row below the timeline. A given x and y stay as they are.
+ * Places each object of a batch (ADR-0194, ADR-0197). Events take one column each in body order,
+ * after the rightmost event on the board, so time runs left to right across every lane. A pivotal
+ * event takes an extra empty column after it. Each lane is a row: its events sit on one line, with
+ * people and systems stacked above and every other linked kind below. A pivotal event's stickies
+ * below go into its empty column, so its line runs clear. Unlinked stickies that are not events run in
+ * a loose row at the bottom of their band. New lanes stack below the lanes and stickies on the board.
+ * A given x and y stay as they are.
  */
-export function layoutTimeline(
-  existing: readonly Pick<Sticky, "kind" | "x" | "y">[],
-  items: readonly BatchItem[],
-): { x: number; y: number }[] {
-  const events = existing.filter((sticky) => sticky.kind === "domain-event");
+export function layoutBatch(
+  existing: { stickies: readonly Pick<Sticky, "kind" | "x" | "y">[]; lanes: readonly Pick<Lane, "name" | "y" | "height">[] },
+  batch: Pick<StickyBatch, "stickies" | "lanes">,
+): { stickies: { x: number; y: number }[]; lanes: { y: number; height: number }[] } {
+  const events = existing.stickies.filter((sticky) => sticky.kind === "domain-event");
   const rightmost = events.reduce<Pick<Sticky, "x" | "y"> | null>(
     (best, sticky) => (best === null || sticky.x > best.x ? sticky : best),
     null,
   );
   const startX = rightmost ? rightmost.x + BATCH_EVENT_GAP : 0;
-  const rowY = rightmost ? rightmost.y : 0;
-  const spots: { x: number; y: number }[] = [];
+  const mainY = rightmost ? rightmost.y : 0;
+  const laneKeys = new Map(batch.lanes.flatMap((lane, index) => (lane.key === undefined ? [] : [[lane.key, index] as const])));
+  const laneNames = new Map(batch.lanes.map((lane, index) => [lane.name, index] as const));
+  const boardLanes = new Map(existing.lanes.map((lane) => [lane.name, lane] as const));
+
+  /** The band id of a sticky's own lane: `b{index}` for a batch lane, `o{name}` for a board lane, or `main`. */
+  function bandId(lane: string | undefined): string {
+    if (lane === undefined) return "main";
+    const index = laneKeys.get(lane) ?? laneNames.get(lane);
+    if (index !== undefined) return `b${index}`;
+    if (boardLanes.has(lane)) return `o${lane}`;
+    throw new BatchInputError(`no lane of the batch or the board is named ${lane.slice(0, 80)}`);
+  }
+
+  // First pass: columns, bands, and the rows each band needs.
+  const bands = new Map<string, Band>();
+  batch.lanes.forEach((_, index) => bandOf(bands, `b${index}`));
+  type Plan = { band: string; column?: number; side?: "above" | "below"; step?: number; loose?: number; anchor?: number };
+  const plans: Plan[] = [];
   const above = new Map<number, number>();
   const below = new Map<number, number>();
-  let nextEvent = 0;
-  let nextLoose = 0;
-  items.forEach((item) => {
+  let column = 0;
+  batch.stickies.forEach((item) => {
     if (item.x !== undefined && item.y !== undefined) {
-      spots.push({ x: item.x, y: item.y });
+      plans.push({ band: "fixed" });
       return;
     }
     if (kindOf(item) === "domain-event") {
-      spots.push({ x: startX + nextEvent * BATCH_EVENT_GAP, y: rowY });
-      nextEvent += 1;
+      const id = bandId(item.lane);
+      bandOf(bands, id);
+      plans.push({ band: id, column });
+      column += item.pivotal === true || item.pivotalLabel !== undefined ? 2 : 1;
       return;
     }
     if (item.event !== undefined) {
-      const anchor = spots[item.event] ?? { x: startX, y: rowY };
-      const side = ABOVE_KINDS.has(kindOf(item)) ? above : below;
+      const anchorPlan = plans[item.event]!;
+      const id = anchorPlan.band;
+      const band = bandOf(bands, id);
+      const isAbove = ABOVE_KINDS.has(kindOf(item));
+      const side = isAbove ? above : below;
       const step = (side.get(item.event) ?? 0) + 1;
       side.set(item.event, step);
-      const sign = side === above ? -1 : 1;
-      spots.push({ x: anchor.x, y: anchor.y + sign * step * BATCH_ROW_GAP });
+      if (isAbove) band.rowsAbove = Math.max(band.rowsAbove, step);
+      else band.rowsBelow = Math.max(band.rowsBelow, step);
+      plans.push({ band: id, side: isAbove ? "above" : "below", step, anchor: item.event });
       return;
     }
-    spots.push({ x: startX + nextLoose * BATCH_EVENT_GAP, y: rowY + UNLINKED_ROW * BATCH_ROW_GAP });
-    nextLoose += 1;
+    const id = bandId(item.lane);
+    const band = bandOf(bands, id);
+    plans.push({ band: id, loose: band.loose });
+    band.loose += 1;
   });
-  return spots;
+
+  // Second pass: place the bands. The main row stays on the board's event row.
+  const main = bands.get("main");
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const lane of existing.lanes) bottom = Math.max(bottom, lane.y + lane.height);
+  for (const sticky of existing.stickies) bottom = Math.max(bottom, sticky.y + STICKY_HEIGHT);
+  if (main) {
+    main.eventY = mainY;
+    const looseRows = main.loose > 0 ? Math.max(UNLINKED_ROW, main.rowsBelow + 1) : main.rowsBelow;
+    bottom = Math.max(bottom, mainY + looseRows * BATCH_ROW_GAP + STICKY_HEIGHT);
+  }
+  for (const [id, band] of bands) {
+    if (!id.startsWith("o")) continue;
+    const lane = boardLanes.get(id.slice(1))!;
+    const room = lane.height - bandHeight(band);
+    band.eventY = lane.y + BATCH_LANE_PADDING + band.rowsAbove * BATCH_ROW_GAP + Math.max(0, room / 2);
+  }
+  const lanes: { y: number; height: number }[] = [];
+  let next = Number.isFinite(bottom) ? bottom + BATCH_LANE_GAP : 0;
+  batch.lanes.forEach((lane, index) => {
+    const band = bands.get(`b${index}`)!;
+    const height = lane.height ?? bandHeight(band);
+    const top = lane.y ?? next;
+    band.eventY = top + BATCH_LANE_PADDING + band.rowsAbove * BATCH_ROW_GAP;
+    if (lane.y === undefined) next = top + height + BATCH_LANE_GAP;
+    lanes.push({ y: top, height });
+  });
+
+  // Third pass: place each sticky in its band.
+  const spots: { x: number; y: number }[] = [];
+  batch.stickies.forEach((item, index) => {
+    const plan = plans[index]!;
+    if (plan.band === "fixed") {
+      spots.push({ x: item.x!, y: item.y! });
+      return;
+    }
+    const band = bands.get(plan.band)!;
+    if (plan.column !== undefined) {
+      spots.push({ x: startX + plan.column * BATCH_EVENT_GAP, y: band.eventY });
+      return;
+    }
+    if (plan.anchor !== undefined) {
+      const anchorItem = batch.stickies[plan.anchor]!;
+      const anchor = spots[plan.anchor]!;
+      const pivotal = anchorItem.pivotal === true || anchorItem.pivotalLabel !== undefined;
+      const sign = plan.side === "above" ? -1 : 1;
+      // A pivotal event's line runs down from its sticky, so its stickies below take the empty column.
+      const x = plan.side === "below" && pivotal ? anchor.x + BATCH_EVENT_GAP : anchor.x;
+      spots.push({ x, y: anchor.y + sign * plan.step! * BATCH_ROW_GAP });
+      return;
+    }
+    const looseRow = plan.band === "main" ? Math.max(UNLINKED_ROW, band.rowsBelow + 1) : band.rowsBelow + 1;
+    spots.push({ x: startX + plan.loose! * BATCH_EVENT_GAP, y: band.eventY + looseRow * BATCH_ROW_GAP });
+  });
+  return { stickies: spots, lanes };
 }
 
-/** Adds placed stickies in one transaction, each with the author and the batch id. */
-export function addStickyBatch(
-  doc: Y.Doc,
-  items: readonly (Omit<BatchItem, "x" | "y" | "event"> & { x: number; y: number; event?: number })[],
-  mark: { author: string; batch: string },
-): Sticky[] {
-  if (exceedsCanvasCap(doc, items.length)) throw new CanvasFullError();
-  const added: Sticky[] = [];
+/** The timeline layout of the stickies alone, with no lanes (ADR-0194). */
+export function layoutTimeline(
+  existing: readonly Pick<Sticky, "kind" | "x" | "y">[],
+  items: readonly BatchItem[],
+): { x: number; y: number }[] {
+  return layoutBatch({ stickies: existing, lanes: [] }, { stickies: [...items], lanes: [] }).stickies;
+}
+
+function exceeds(root: Y.Map<Y.Map<unknown>>, cap: number, adding: number): boolean {
+  return adding > 0 && root.size + adding > cap;
+}
+
+/** Sets the batch marks on one stored object. */
+function mark(root: Y.Map<Y.Map<unknown>>, id: string, marks: { author: string; batch: string }): void {
+  const entry = root.get(id);
+  entry?.set("batch", marks.batch);
+  entry?.set("author", marks.author);
+}
+
+/**
+ * Lays out a parsed batch against the board and writes every object in one transaction, each with
+ * the author and the batch id (ADR-0197). It throws a BatchInputError for a lane or a connector end
+ * that the board does not hold, and a cap error at a cap, and then writes nothing.
+ */
+export function applyStickyBatch(doc: Y.Doc, batch: StickyBatch, marks: { author: string; batch: string }): BatchResult {
+  if (exceedsCanvasCap(doc, batch.stickies.length)) throw new CanvasFullError();
+  if (exceeds(lanesOf(doc), MAX_CANVAS_LANES, batch.lanes.length)) throw new BoardObjectsFullError("lanes", MAX_CANVAS_LANES);
+  if (exceeds(framesOf(doc), MAX_CANVAS_FRAMES, batch.frames.length)) throw new BoardObjectsFullError("frames", MAX_CANVAS_FRAMES);
+  if (exceeds(connectorsOf(doc), MAX_CANVAS_CONNECTORS, batch.connectors.length)) {
+    throw new BoardObjectsFullError("connectors", MAX_CANVAS_CONNECTORS);
+  }
+  const stickies = stickiesOf(doc);
+  for (const connector of batch.connectors) {
+    for (const end of [connector.from, connector.to]) {
+      if (UUID_PATTERN.test(end) && !batch.stickies.some((item) => item.key === end) && !stickies.has(end)) {
+        throw new BatchInputError("a connector names a sticky that the board does not hold");
+      }
+    }
+  }
+  const spots =
+    batch.layout === "none" && batch.lanes.every((lane) => lane.y !== undefined)
+      ? { stickies: batch.stickies.map((item) => ({ x: item.x ?? 0, y: item.y ?? 0 })), lanes: batch.lanes.map((lane) => ({ y: lane.y!, height: lane.height ?? DEFAULT_LANE_HEIGHT })) }
+      : layoutBatch({ stickies: listStickies(doc), lanes: listLanes(doc) }, batch);
+  const result: BatchResult = { stickies: [], lanes: [], frames: [], connectors: [] };
   doc.transact(() => {
-    for (const { event, ...item } of items) {
+    batch.lanes.forEach((input, index) => {
+      const spot = spots.lanes[index]!;
+      const lane = addLane(doc, { name: input.name, y: spot.y, height: spot.height });
+      mark(lanesOf(doc), lane.id, marks);
+      result.lanes.push({ ...lane, ...marks, ...(input.key === undefined ? {} : { key: input.key }) });
+    });
+    const byKey = new Map<string, Sticky>();
+    batch.stickies.forEach((input, index) => {
+      const { event, key, lane, ...fields } = input;
       void event;
-      const sticky = addSticky(doc, { ...item, author: mark.author });
-      stickiesOf(doc).get(sticky.id)?.set("batch", mark.batch);
-      added.push({ ...sticky, batch: mark.batch });
+      void lane;
+      const spot = spots.stickies[index]!;
+      const sticky = addSticky(doc, { ...fields, x: spot.x, y: spot.y, author: marks.author });
+      stickies.get(sticky.id)?.set("batch", marks.batch);
+      const written = { ...sticky, batch: marks.batch, ...(key === undefined ? {} : { key }) };
+      if (key !== undefined) byKey.set(key, written);
+      result.stickies.push(written);
+    });
+    for (const input of batch.frames) {
+      let box = { x: input.x ?? 0, y: input.y ?? 0, width: input.width, height: input.height };
+      if (input.around !== undefined && input.x === undefined) {
+        const inside = input.around.map((key) => byKey.get(key)!);
+        const left = Math.min(...inside.map((s) => s.x)) - BATCH_FRAME_PADDING;
+        const top = Math.min(...inside.map((s) => s.y)) - BATCH_FRAME_PADDING;
+        const right = Math.max(...inside.map((s) => s.x + STICKY_WIDTH)) + BATCH_FRAME_PADDING;
+        const lower = Math.max(...inside.map((s) => s.y + STICKY_HEIGHT)) + BATCH_FRAME_PADDING;
+        box = { x: left, y: top, width: input.width ?? right - left, height: input.height ?? lower - top };
+      }
+      const stored = addFrame(doc, {
+        name: input.name,
+        x: box.x,
+        y: box.y,
+        ...(box.width === undefined ? {} : { width: box.width }),
+        ...(box.height === undefined ? {} : { height: box.height }),
+      });
+      mark(framesOf(doc), stored.id, marks);
+      result.frames.push({ ...stored, ...marks, ...(input.key === undefined ? {} : { key: input.key }) });
+    }
+    for (const input of batch.connectors) {
+      const from = byKey.get(input.from)?.id ?? input.from;
+      const to = byKey.get(input.to)?.id ?? input.to;
+      const held = connectorsOf(doc).size;
+      const connector = addConnector(doc, { from, to });
+      // A pair already joined keeps the connector it had, with no batch mark.
+      if (connectorsOf(doc).size > held) {
+        mark(connectorsOf(doc), connector.id, marks);
+        result.connectors.push({ ...connector, ...marks });
+      } else {
+        result.connectors.push(connector);
+      }
     }
   });
-  return added;
+  return result;
 }
 
-/** The stickies of each pending batch, by batch id, in creation order. */
+/** One agent batch on the board, for the history panel and the summary (ADR-0197). */
+export type AgentBatchInfo = {
+  batch: string;
+  author: string | undefined;
+  /** The creation time of the batch's newest object. */
+  newest: number;
+  stickies: number;
+  lanes: number;
+  frames: number;
+  connectors: number;
+  /** The ids of the batch's stickies, in creation order, so Show can frame them. */
+  stickyIds: string[];
+};
+
+function batchEntries(root: Y.Map<Y.Map<unknown>>): { batch: string; author: unknown; createdAt: number; id: string }[] {
+  const entries: { batch: string; author: unknown; createdAt: number; id: string }[] = [];
+  for (const [id, entry] of root) {
+    if (!(entry instanceof Y.Map)) continue;
+    const batch = entry.get("batch");
+    if (!isBatchId(batch)) continue;
+    const createdAt = entry.get("createdAt");
+    entries.push({ batch, author: entry.get("author"), createdAt: typeof createdAt === "number" ? createdAt : 0, id });
+  }
+  return entries;
+}
+
+/** Every agent batch on the board, newest first, with its author and what it holds. */
+export function listAgentBatches(doc: Y.Doc): AgentBatchInfo[] {
+  const byId = new Map<string, AgentBatchInfo>();
+  const roots: [Y.Map<Y.Map<unknown>>, "stickies" | "lanes" | "frames" | "connectors"][] = [
+    [stickiesOf(doc), "stickies"],
+    [lanesOf(doc), "lanes"],
+    [framesOf(doc), "frames"],
+    [connectorsOf(doc), "connectors"],
+  ];
+  for (const [root, field] of roots) {
+    for (const entry of batchEntries(root)) {
+      let info = byId.get(entry.batch);
+      if (!info) {
+        info = { batch: entry.batch, author: undefined, newest: 0, stickies: 0, lanes: 0, frames: 0, connectors: 0, stickyIds: [] };
+        byId.set(entry.batch, info);
+      }
+      info[field] += 1;
+      info.newest = Math.max(info.newest, entry.createdAt);
+      if (info.author === undefined && typeof entry.author === "string") info.author = entry.author;
+      if (field === "stickies") info.stickyIds.push(entry.id);
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) => b.newest - a.newest || (a.batch < b.batch ? -1 : 1));
+}
+
+/** The sticky ids of each batch, by batch id, in creation order. */
 export function batchesOf(doc: Y.Doc): Map<string, string[]> {
   const batches = new Map<string, string[]>();
   for (const sticky of listStickies(doc)) {
@@ -179,27 +601,36 @@ export function batchesOf(doc: Y.Doc): Map<string, string[]> {
   return batches;
 }
 
-/** Keeps a batch: clears its mark in one transaction. Returns how many stickies it held. */
-export function keepBatch(doc: Y.Doc, batch: string): number {
-  const ids = batchesOf(doc).get(batch) ?? [];
-  if (ids.length === 0) return 0;
+/**
+ * Undoes a batch: deletes its stickies, lanes, frames, and connectors, and every connector that
+ * touches its stickies, in one transaction. Returns how many batch objects it deleted.
+ */
+export function undoBatch(doc: Y.Doc, batch: string): number {
+  const roots = [stickiesOf(doc), lanesOf(doc), framesOf(doc), connectorsOf(doc)];
+  const doomed = roots.map((root) => batchEntries(root).filter((entry) => entry.batch === batch).map((entry) => entry.id));
+  const count = doomed.reduce((sum, ids) => sum + ids.length, 0);
+  if (count === 0) return 0;
   doc.transact(() => {
-    for (const id of ids) stickiesOf(doc).get(id)?.delete("batch");
+    const [stickyIds, laneIds, frameIds, connectorIds] = doomed;
+    for (const id of connectorIds!) connectorsOf(doc).delete(id);
+    for (const id of laneIds!) lanesOf(doc).delete(id);
+    for (const id of frameIds!) framesOf(doc).delete(id);
+    for (const id of stickyIds!) deleteSticky(doc, id);
   });
-  return ids.length;
+  return count;
 }
 
-/** Undoes a batch: deletes its stickies and their connectors in one transaction. Returns the count. */
-export function undoBatch(doc: Y.Doc, batch: string): number {
-  const ids = batchesOf(doc).get(batch) ?? [];
-  if (ids.length === 0) return 0;
-  doc.transact(() => {
-    for (const id of ids) deleteSticky(doc, id);
-  });
-  return ids.length;
+/** Adds placed stickies in one transaction, each with the author and the batch id. */
+export function addStickyBatch(
+  doc: Y.Doc,
+  items: readonly (Omit<BatchItem, "x" | "y" | "event"> & { x: number; y: number; event?: number })[],
+  marks: { author: string; batch: string },
+): Sticky[] {
+  return applyStickyBatch(doc, { layout: "none", stickies: items.map((item) => ({ ...item })), lanes: [], frames: [], connectors: [] }, marks)
+    .stickies;
 }
 
 /** True when the value can be a batch id. */
 export function isBatchId(value: unknown): value is string {
-  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+  return typeof value === "string" && UUID_PATTERN.test(value);
 }

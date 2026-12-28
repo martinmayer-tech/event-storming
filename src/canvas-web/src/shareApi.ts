@@ -1,4 +1,6 @@
 import type { BearerSource } from "./auth";
+import type { ExpiryChoiceId } from "./tokenExpiry";
+
 /** Client for the sharing API (ADR-0015, src/sync-server/docs/openapi.yaml). */
 export type MemberRole = "owner" | "editor" | "viewer";
 export type InviteRole = "editor" | "viewer";
@@ -22,10 +24,13 @@ export interface AgentToken {
   expiresAt: string;
 }
 
-/** The body of an agent token issue. The server defaults `expiresInDays` to 90. */
+/** The body of an agent token issue. With no expiry field the server gives 7 days (ADR-0197). */
 export interface AgentTokenRequest {
   name: string;
   role: InviteRole;
+  /** A named choice such as "7d". The forms send this. */
+  expiresIn?: ExpiryChoiceId;
+  /** Kept for older callers. Send at most one expiry field. */
   expiresInDays?: number;
 }
 
@@ -132,8 +137,13 @@ export function createShareApi(
       const response = await call("GET", "/agent-tokens");
       return (await response.json()) as AgentToken[];
     },
-    async issueAgentToken({ name, role, expiresInDays }) {
-      const body: AgentTokenRequest = expiresInDays === undefined ? { name, role } : { name, role, expiresInDays };
+    async issueAgentToken({ name, role, expiresIn, expiresInDays }) {
+      const body: AgentTokenRequest = {
+        name,
+        role,
+        ...(expiresIn === undefined ? {} : { expiresIn }),
+        ...(expiresInDays === undefined ? {} : { expiresInDays }),
+      };
       const response = await call("POST", "/agent-tokens", body);
       return (await response.json()) as IssuedAgentToken;
     },

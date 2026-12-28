@@ -13,13 +13,6 @@
   color: var(--es-text);
 }
 
-.people-dot {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-}
-
 .people-name {
   flex: 1;
   min-width: 0;

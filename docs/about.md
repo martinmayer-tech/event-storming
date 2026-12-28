@@ -10,6 +10,6 @@ updated: "28 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.44.0` |
+| Version | `0.45.0` |
 | Last feature | `0000186-mcp-web-address` |
 | Updated | `28 DEC 2026` |

@@ -36,7 +36,7 @@ export const registerBoardTools: RegisterTools = (server, ctx) => {
       description:
         "Create a new board with a team agent token, give it the name if you pass one, and make it the open board. " +
         "Every later board tool, such as add_sticky, add_stickies, and get_changes, then works on it. " +
-        "The person who issued the token owns the board. A canvas token gets 403 team-token-only. " +
+        "The person who issued the token owns the board. A board token gets 403 team-token-required, with a hint to create a team token. " +
         "Returns { canvasId, name, role }.",
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       inputSchema: { name: canvasNameSchema.optional() },
@@ -59,7 +59,7 @@ export const registerBoardTools: RegisterTools = (server, ctx) => {
     "list_boards",
     {
       description:
-        `List the boards that this team agent token created, with each board's canvasId, name, role, and phase. Returns { boards }. ${UNTRUSTED}`,
+        `List the boards that this team agent token created, with each board's canvasId, name, role, and phase. A board token gets 403 team-token-required. Returns { boards }. ${UNTRUSTED}`,
       annotations: { readOnlyHint: true, openWorldHint: false },
       inputSchema: {},
     },

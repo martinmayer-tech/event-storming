@@ -13,7 +13,6 @@ import {
   batchesOf,
   checkStickyValue,
   exportCanvas,
-  keepBatch,
   layoutTimeline,
   listConnectors,
   listStickies,
@@ -108,7 +107,8 @@ describe("REQ-001 AC-3: layoutTimeline", () => {
     expect(first).toEqual({ x: 900 + BATCH_EVENT_GAP, y: 520 });
   });
 
-  it("stacks linked stickies near their event: problems above, the rest below", () => {
+  // 0000191 (ADR-0197): people and systems now stack above their event, and problems and chances below.
+  it("stacks linked stickies near their event: people and systems above, the rest below", () => {
     const spots = layoutTimeline(
       [],
       [
@@ -119,10 +119,10 @@ describe("REQ-001 AC-3: layoutTimeline", () => {
         { text: "Self-service", kind: "opportunity", event: 0 },
       ],
     );
-    expect(spots[1]).toEqual({ x: 0, y: BATCH_ROW_GAP });
-    expect(spots[2]).toEqual({ x: 0, y: 2 * BATCH_ROW_GAP });
-    expect(spots[3]).toEqual({ x: 0, y: -BATCH_ROW_GAP });
-    expect(spots[4]).toEqual({ x: 0, y: -2 * BATCH_ROW_GAP });
+    expect(spots[1]).toEqual({ x: 0, y: -BATCH_ROW_GAP });
+    expect(spots[2]).toEqual({ x: 0, y: -2 * BATCH_ROW_GAP });
+    expect(spots[3]).toEqual({ x: 0, y: BATCH_ROW_GAP });
+    expect(spots[4]).toEqual({ x: 0, y: 2 * BATCH_ROW_GAP });
   });
 
   it("puts unlinked stickies in a row below the timeline, after the events", () => {
@@ -136,7 +136,7 @@ describe("REQ-001 AC-3: layoutTimeline", () => {
   });
 });
 
-describe("REQ-001 AC-4: addStickyBatch, keepBatch, and undoBatch", () => {
+describe("REQ-001 AC-4: addStickyBatch and undoBatch", () => {
   it("adds every sticky in one transaction with the author and the batch", () => {
     const d = doc();
     let transactions = 0;
@@ -170,19 +170,6 @@ describe("REQ-001 AC-4: addStickyBatch, keepBatch, and undoBatch", () => {
     });
     expect(() => addStickyBatch(d, items, { author: AGENT, batch: BATCH })).toThrow(CanvasFullError);
     expect(stickies.size).toBe(MAX_CANVAS_STICKIES - 1);
-  });
-
-  it("keepBatch clears the mark in one transaction and leaves the stickies", () => {
-    const d = doc();
-    addStickyBatch(d, [{ text: "a", x: 0, y: 0 }, { text: "b", x: 1, y: 0 }], { author: AGENT, batch: BATCH });
-    let transactions = 0;
-    d.on("afterTransaction", () => {
-      transactions += 1;
-    });
-    expect(keepBatch(d, BATCH)).toBe(2);
-    expect(transactions).toBe(1);
-    expect(listStickies(d).some((s) => "batch" in s)).toBe(false);
-    expect(batchesOf(d).size).toBe(0);
   });
 
   it("undoBatch deletes the batch and its connectors in one transaction, and leaves other stickies", () => {
