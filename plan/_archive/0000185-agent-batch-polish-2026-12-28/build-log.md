@@ -128,12 +128,36 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-28T09:21:37Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-28T09:28:59Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `442` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star,ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Opened PR 213 with one commit over origin/main at ed4b646. (2026-12-28T09:22:32Z)
+- CI passed every check on PR 213, including the three browsers, the Performance gate, and the production rehearsal. (2026-12-28T09:28:56Z)
+- Merged PR 213 as 04bbbf3. The close run on main follows. (2026-12-28T09:32:27Z)
+- Complete: P4 (2026-12-28T09:32:27Z)
+
+- P4 closed: 2026-12-28T09:28:59Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `24` |
+| Total wall clock (s) | `1476` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `0` |
+| Phases skipped | `none` |
+- CI duration: 40s (run 52265260784, 2026-12-28T09:34:06Z)
+- Merged: PR #213 (2026-12-28T09:28:59Z)

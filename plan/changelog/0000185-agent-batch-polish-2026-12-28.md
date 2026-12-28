@@ -2,7 +2,7 @@
 
 **Feature:** Agent batch polish
 **Version:** 0.43.0
-**PR:** pending
+**PR:** [#213](https://github.com/martinmayer-tech/event-storming/pull/213)
 
 ## What changed
 
