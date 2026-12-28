@@ -27,6 +27,7 @@
 | PUT | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Sets phase | any token, editor |
 | GET | `/api/v1/canvases/{canvasId}/name` | `sync-server` | Reads the canvas name (ADR-0181) | any token, any role |
 | PUT | `/api/v1/canvases/{canvasId}/name` | `sync-server` | Renames the canvas (ADR-0181) | any token, editor |
+| GET | `/api/v1/canvases/{canvasId}/workshop` | `sync-server` | Reads the workshop, with vote results after the reveal (ADR-0191) | any token, any role |
 | WebSocket | `/api/v1/canvases/{canvasId}/events` | `sync-server` | Streams sticky changes (ADR-0102, ADR-0145, ADR-0157) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists presence (ADR-0114, ADR-0134) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads history pages (ADR-0028, ADR-0052, ADR-0081, ADR-0088, ADR-0105) | any token, any role |

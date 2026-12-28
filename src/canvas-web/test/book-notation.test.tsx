@@ -97,7 +97,7 @@ describe("0000171 REQ-002 book notation on the board", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pain points" }));
 
     const list = screen.getByRole("list", { name: "Pain points" });
-    const names = () => within(list).queryAllByRole("button").map((button) => button.textContent);
+    const names = () => Array.from(list.querySelectorAll(".pain-point")).map((button) => button.textContent);
     expect(names()).toEqual(["Opportunity: Self-service returns", "Hotspot: Slow refunds", "Opportunity: Untitled"]);
 
     act(() => {

@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000173-pivotal-events"
-version: "0.39.0"
+feature: "0000175-arrow-voting"
+version: "0.40.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -61,6 +61,7 @@ responsibilities:
   - "Draw the book notation: a purple hotspot, a green opportunity, and small value stickies. List hotspots and opportunities in Pain points. Pick a kind in the Stickies panel from a list with icons, and explain each rail kind in a tooltip (ADR-0188)"
   - "Select many stickies with a marquee, Shift with a press, Ctrl or Cmd+A, or the Stickies panel's checkboxes. Move, delete, duplicate, and change the kind of the group from a selection bar, each as one undo step (ADR-0189)"
   - "Mark a domain event pivotal and draw its named line, list pivotal events in a panel, and draw lanes, frames, labels, and connectors only on screen and only on change. Add them from the rail, drag and resize them, connect two selected stickies, and list lanes and frames in the Structure panel (ADR-0190)"
+  - "Run a workshop: a Workshop dock panel with facilitation, vote, progress, and people sections, and a top-bar step strip with a shared timer and a follow line. Vote on hotspots and opportunities in Pain points and rank them after the reveal. Tick validated events and resolved hotspots, and draw author strips, pin avatars, vote counts, and ticks only for stickies on screen (ADR-0191)"
   - "Keep the board smooth: patch the sticky list by id, render only the rows and the zoom readout that change, and make each sticky's shape and labels on its first show. Cull once the view leaves a 400 px reach, move the dot grid by a transform, and load each page as its own chunk. Delete deletes the selected sticky, and a new sticky off screen pans into view (ADR-0186)"
   - "Show Your account at /account, where a person changes their name and email and starts a password change at the sign-in service, and confirm a new email at /account/confirm-email (ADR-0182)"
 

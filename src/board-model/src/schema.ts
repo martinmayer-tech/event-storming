@@ -24,6 +24,19 @@ import {
   type LaneInput,
   type LanePatch,
 } from "./boardObjects";
+import {
+  MAX_CANVAS_PEOPLE,
+  MAX_PINS_EACH,
+  MAX_VOTES_EACH,
+  PEOPLE_ROOT,
+  PINS_ROOT,
+  VOTES_ROOT,
+  WORKSHOP_ROOT,
+  isSubject,
+  isTimerSeconds,
+  isVotesEach,
+  isWorkshopStep,
+} from "./workshop";
 
 /**
  * The shared schema check for changed stickies (ADR-0003, ADR-0020).
@@ -38,7 +51,7 @@ export const STICKIES_ROOT = "stickies";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const INPUT_FIELDS = ["text", "kind", "note", "pivotal", "x", "y"] as const;
+const INPUT_FIELDS = ["text", "kind", "note", "pivotal", "validated", "resolved", "x", "y"] as const;
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -104,6 +117,9 @@ const STICKY_FIELDS: ReadonlySet<string> = new Set([
   "createdAt",
   "note",
   "pivotal",
+  "author",
+  "validated",
+  "resolved",
 ]);
 
 /**
@@ -164,8 +180,11 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   if (value.has("kind") && !isStickyKind(value.get("kind"))) {
     return "kind is not one of STICKY_KINDS";
   }
-  if (value.has("pivotal") && value.get("pivotal") !== true) {
-    return "pivotal is not true";
+  for (const flag of ["pivotal", "validated", "resolved"]) {
+    if (value.has(flag) && value.get(flag) !== true) return `${flag} is not true`;
+  }
+  if (value.has("author") && !isSubject(value.get("author"))) {
+    return "author is not a subject";
   }
   const reason =
     textReason(value.get("text")) ??
@@ -183,9 +202,9 @@ export function checkStickyValue(key: string, value: unknown): string | null {
 }
 
 /** The roots of ADR-0190. A function reads them, since index.ts loads this module first. */
-const OBJECT_ROOTS: ReadonlySet<string> = new Set(["lanes", "frames", "connectors"]);
+const OBJECT_ROOTS: ReadonlySet<string> = new Set(["lanes", "frames", "connectors", "workshop", "votes", "pins", "people"]);
 
-/** Refuses any root name other than stickies, canvas, lanes, frames, and connectors. Reads every root of the document by default. */
+/** Refuses any root name other than stickies, canvas, the board object roots, and the workshop roots of ADR-0191. Reads every root of the document by default. */
 export function checkRoots(
   doc: Y.Doc,
   roots: Iterable<string> = doc.share.keys(),
@@ -324,18 +343,20 @@ export function parseStickyInput(body: unknown): StickyInput {
     fail(noteReason(fields.note));
     input.note = fields.note as string;
   }
-  if ("pivotal" in fields) {
-    fail(pivotalReason(fields.pivotal));
-    input.pivotal = fields.pivotal as boolean;
+  for (const flag of ["pivotal", "validated", "resolved"] as const) {
+    if (flag in fields) {
+      fail(flagReason(flag, fields[flag]));
+      input[flag] = fields[flag] as boolean;
+    }
   }
   return input;
 }
 
-function pivotalReason(value: unknown): string | null {
-  return typeof value === "boolean" ? null : "pivotal is not a boolean";
+function flagReason(name: string, value: unknown): string | null {
+  return typeof value === "boolean" ? null : `${name} is not a boolean`;
 }
 
-/** Parses a patch body: any non-empty subset of text, kind, note, pivotal, x, and y, with no other keys. An empty note clears it. */
+/** Parses a patch body: any non-empty subset of text, kind, note, the three flags, x, and y, with no other keys. An empty note clears it. */
 export function parseStickyPatch(body: unknown): StickyPatch {
   const fields = readBody(body);
   if (Object.keys(fields).length === 0) {
@@ -354,9 +375,11 @@ export function parseStickyPatch(body: unknown): StickyPatch {
     fail(noteReason(fields.note));
     patch.note = fields.note as string;
   }
-  if ("pivotal" in fields) {
-    fail(pivotalReason(fields.pivotal));
-    patch.pivotal = fields.pivotal as boolean;
+  for (const flag of ["pivotal", "validated", "resolved"] as const) {
+    if (flag in fields) {
+      fail(flagReason(flag, fields[flag]));
+      patch[flag] = fields[flag] as boolean;
+    }
   }
   for (const name of ["x", "y"] as const) {
     if (name in fields) {
@@ -490,4 +513,67 @@ export function parseConnectorInput(body: unknown): ConnectorInput {
     if (typeof value !== "string" || !UUID_PATTERN.test(value)) throw new StickyInputError(`${name} is not a sticky id`);
   }
   return { from: (fields.from as string).toLowerCase(), to: (fields.to as string).toLowerCase() };
+}
+
+/** The keys the workshop root may hold, and how each is checked (ADR-0191). */
+const WORKSHOP_RULES: Readonly<Record<string, FieldRule>> = {
+  step: (value) => (isWorkshopStep(value) ? null : "step is not one of WORKSHOP_STEPS"),
+  timerEndsAt: (value) => (isFiniteNumber(value) && value >= 0 ? null : "timerEndsAt is not a finite number of 0 or more"),
+  timerSeconds: (value) => (isTimerSeconds(value) ? null : "timerSeconds is outside the range"),
+  holdHotspots: (value) => (value === true ? null : "holdHotspots is not true"),
+  narrator: (value) => (isSubject(value) ? null : "narrator is not a subject"),
+  voteState: (value) => (value === "open" || value === "revealed" ? null : "voteState is not open or revealed"),
+  votesEach: (value) => (isVotesEach(value) ? null : `votesEach is not 1 to ${MAX_VOTES_EACH}`),
+};
+
+/** A list of sticky ids of at most `cap` entries. Duplicates count, as two votes on one item do. */
+function idListReason(value: unknown, cap: number, what: string): string | null {
+  if (!Array.isArray(value)) return `${what} is not a list`;
+  if (value.length > cap) return `${what} holds more than ${cap} entries`;
+  for (const id of value) {
+    if (typeof id !== "string" || !UUID_PATTERN.test(id)) return `${what} holds an entry that is not a sticky id`;
+  }
+  return null;
+}
+
+/** The per-key value rule of each keyed workshop root. */
+const KEYED_RULES: Readonly<Record<string, FieldRule>> = {
+  [VOTES_ROOT]: (value) => idListReason(value, MAX_VOTES_EACH, "ballot"),
+  [PINS_ROOT]: (value) => idListReason(value, MAX_PINS_EACH, "pins"),
+  [PEOPLE_ROOT]: (value) => (isCanvasName(value) ? null : "name is not a valid name"),
+};
+
+/** The entry cap of each keyed workshop root. */
+export const WORKSHOP_ROOT_CAP = MAX_CANVAS_PEOPLE;
+
+/**
+ * Checks only the given keys of one workshop root (ADR-0191). A key the root no longer holds passes.
+ * Who may change which key is a rule of the sync server, which knows the writer.
+ */
+export function checkChangedWorkshop(doc: Y.Doc, root: string, changedKeys: Iterable<string>): string | null {
+  if (!doc.share.has(root)) return null;
+  let map: Y.Map<unknown>;
+  try {
+    map = doc.getMap<unknown>(root);
+  } catch {
+    return `${root} root is not a map`;
+  }
+  for (const key of changedKeys) {
+    if (!map.has(key)) continue;
+    if (multiValueKey(map, [key]) !== null) return "entry holds more than one value";
+    const value = map.get(key);
+    if (root === WORKSHOP_ROOT) {
+      const rule = WORKSHOP_RULES[key];
+      if (rule === undefined) return `workshop key ${key.slice(0, 64)} is not allowed`;
+      const reason = rule(value);
+      if (reason !== null) return reason;
+      continue;
+    }
+    const rule = KEYED_RULES[root];
+    if (rule === undefined) return `root ${root.slice(0, 64)} holds no workshop entries`;
+    if (!isSubject(key)) return "entry key is not a subject";
+    const reason = rule(value);
+    if (reason !== null) return reason;
+  }
+  return null;
 }

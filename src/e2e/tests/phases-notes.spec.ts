@@ -202,7 +202,8 @@ test.describe("REQ-002 phases, pain points, and technology notes across two brow
       await expect(
         browserB
           .getByRole("list", { name: "Pain points" })
-          .getByRole("listitem"),
+          // Each item names itself in its own button. The resolve control follows it (ADR-0191).
+          .locator(".pain-point"),
       ).toHaveText(["Hotspot: Lost orders", "Hotspot: Slow refunds"]);
     });
 

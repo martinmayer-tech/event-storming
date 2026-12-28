@@ -1,5 +1,5 @@
 import type { Sticky, StickyKind } from "@event-storming/board-model";
-import { memo, useId, useState } from "react";
+import { memo, useId, useState, type ReactNode } from "react";
 import { KindSwatch } from "./KindSwatch";
 import { SidePanel } from "./SidePanel";
 import { STICKY_STYLES } from "./stickyStyles";
@@ -32,15 +32,22 @@ type PainPointsPanelProps = {
   stickies: readonly Sticky[];
   /** Centres the view on the chosen hotspot. */
   onSelect(id: string): void;
+  /** The lines above the list, such as the vote state and the open count (ADR-0191). */
+  header?: ReactNode;
+  /** The controls after each item, such as its vote and resolve buttons (ADR-0191). */
+  itemExtras?: (sticky: Sticky) => ReactNode;
+  /** Orders the list, as a revealed vote ranks it (ADR-0191). */
+  order?: (list: readonly Sticky[]) => Sticky[];
 };
 
 /** A toolbar button that opens a list of every hotspot and opportunity on the canvas. It renders again only when its props change. */
-export const PainPointsPanel = memo(function PainPointsPanel({ stickies, onSelect }: PainPointsPanelProps) {
+export const PainPointsPanel = memo(function PainPointsPanel({ stickies, onSelect, header, itemExtras, order }: PainPointsPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
   const focus = usePanelFocus(open, () => setOpen(false));
-  const hotspots = open ? sortHotspots(stickies) : [];
+  const sorted = open ? sortHotspots(stickies) : [];
+  const hotspots = order ? order(sorted) : sorted;
 
   return (
     <div className="pain-points">
@@ -64,6 +71,7 @@ export const PainPointsPanel = memo(function PainPointsPanel({ stickies, onSelec
           <h2 id={headingId} ref={focus.heading} tabIndex={-1}>
             Pain points
           </h2>
+          {header}
           {hotspots.length === 0 && <p>No hotspots or opportunities yet</p>}
           <ul aria-label="Pain points">
             {hotspots.map((hotspot) => (
@@ -75,6 +83,7 @@ export const PainPointsPanel = memo(function PainPointsPanel({ stickies, onSelec
                   <span className="pain-point-kind">{STICKY_STYLES[hotspot.kind].name}:</span>{" "}
                   {hotspot.text.trim() === "" ? UNTITLED : hotspot.text}
                 </button>
+                {itemExtras?.(hotspot)}
               </li>
             ))}
           </ul>

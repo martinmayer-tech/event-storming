@@ -40,8 +40,8 @@ A failure message reads `{variable} is missing` or `{variable} is invalid`. It n
 |------|-------|--------|-------|
 | `list_stickies` | `{ kind? }` | `{ stickies }`, of that kind only when `kind` is given | `GET /api/v1/canvases/{canvasId}/stickies`, with `?kind=` when given |
 | `get_sticky` | `{ id }` | the sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
-| `add_sticky` | `{ text, kind?, note?, x, y }` | the stored sticky | `POST /api/v1/canvases/{canvasId}/stickies` |
-| `update_sticky` | `{ id, text?, kind?, note?, x?, y? }`, at least one of the five. A `note` of "" clears it. | the sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `add_sticky` | `{ text, kind?, note?, pivotal?, validated?, resolved?, x, y }` | the stored sticky | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `update_sticky` | `{ id, text?, kind?, note?, pivotal?, validated?, resolved?, x?, y? }`, at least one of the eight. A `note` of "" clears it. | the sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `delete_sticky` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `export_canvas` | none | the version 2 canvas file, with the phase and each note | `GET /api/v1/canvases/{canvasId}/export` |
 | `import_canvas` | `{ file }`, a version 1 or 2 file of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
@@ -65,8 +65,9 @@ A failure message reads `{variable} is missing` or `{variable} is invalid`. It n
 | `list_connectors` | none | `{ connectors }`, by creation time | `GET /api/v1/canvases/{canvasId}/connectors` |
 | `add_connector` | `{ from, to }` | the stored connector | `POST /api/v1/canvases/{canvasId}/connectors` |
 | `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
+| `get_workshop` | none | `{ step, holdHotspots, timer, narrator, vote, progress }` | `GET /api/v1/canvases/{canvasId}/workshop` |
 
-The server registers 27 tools.
+The server registers 28 tools.
 
 Input schemas in `src/schemas.ts`:
 
@@ -100,6 +101,13 @@ Chat tools in `src/tools/chat.ts` (ADR-0035):
 - A call with only one of x and y gets the SDK text `MCP error -32602: Input validation error` with no request (ADR-0126).
 - Both descriptions mark chat text and actor names as untrusted data.
 - A `send_chat` past 10 messages in 10 s gets `429 rate-limited`.
+
+Workshop tool in `src/tools/workshop.ts` (ADR-0191):
+
+- `get_workshop` carries `readOnlyHint: true`. Any token for the canvas may call it.
+- While a vote is open, `vote` holds only `state`, `votesEach`, and `voters`. The server adds `results` after the facilitator reveals the vote.
+- Each result holds a sticky `id`, `kind`, `text`, and `votes`. The description marks that text as untrusted data.
+- `add_sticky` and `update_sticky` take optional booleans `validated` and `resolved` and pass them to the request body. `validated` marks a domain event that the walk-through checked. `resolved` marks a hotspot that the group resolved.
 
 A success result holds `structuredContent` with the JSON object and one text item with the same JSON.
 
@@ -164,5 +172,6 @@ Each stderr line holds `time`, `event`, and `canvas`.
 | `createChangeFeed`, `eventStreamUrl` | `src/changeFeed.ts` | The change buffer behind `get_changes` |
 | `registerActivityTools`, `MAX_HISTORY_LIMIT`, `MAX_HISTORY_BEFORE` | `src/tools/activity.ts` | Registers `list_presence` and `get_history`, the history page cap of 100, and the `before` bound |
 | `registerPhaseTools` | `src/tools/phase.ts` | Registers `get_phase` and `set_phase` |
+| `registerWorkshopTools` | `src/tools/workshop.ts` | Registers `get_workshop` |
 | `stickyNoteSchema`, `phaseSchema` | `src/schemas.ts` | The note and phase input schemas |
 | `createMcpServer` | `src/server.ts` | Builds the server with every tool. `close()` runs each disposer, then closes the server. |

@@ -50,6 +50,7 @@ import {
   type FrameNode,
   type StructurePresses,
 } from "./boardLayers";
+import { badgeKey, drawBadges, type StickyDecoration } from "./stickyBadges";
 import { createDragHandler, type DragHandler, type DragPosition, type Point } from "./dragHandler";
 import { cullArea, labelsVisible, needsCull, overlaps } from "./sceneCulling";
 import { NO_SELECTION, idsInRect, rectBetween, selectionDiff } from "./selection";
@@ -75,6 +76,8 @@ import {
 } from "./stickyStyles";
 import {
   DEFAULT_VIEWPORT,
+  MAX_SCALE,
+  MIN_SCALE,
   centreOn,
   fitRect,
   panBy,
@@ -211,6 +214,12 @@ type StickySceneProps = {
   onResizeLane?: (id: string, height: number) => void;
   /** Writes the new size of a frame after a drag of its handle. */
   onResizeFrame?: (id: string, size: { width: number; height: number }) => void;
+  /** The workshop data each sticky's badges show, by sticky id (ADR-0191). */
+  decorations?: ReadonlyMap<string, StickyDecoration>;
+  /** Whether stickies show a strip in their author's colour (ADR-0191). */
+  showAuthors?: boolean;
+  /** Hears each finished view change, as follow-me needs for the narrator (ADR-0191). */
+  onViewChange?: (view: Viewport) => void;
 };
 
 /** The view controls that the scene gives to the page. */
@@ -235,6 +244,10 @@ export type SceneNavigation = SceneControls & {
   fit: () => void;
   /** Pans the least that brings a canvas rectangle into the area the chrome leaves clear (ADR-0186). */
   reveal: (rect: ViewRect) => void;
+  /** Centres the view on a canvas point at a scale, as follow-me does for the narrator's view (ADR-0191). */
+  showView?: (centre: ViewPoint, scale: number) => void;
+  /** The canvas point at the centre and the scale, which follow-me sends. */
+  currentView?: () => { x: number; y: number; scale: number };
 };
 
 /**
@@ -328,6 +341,10 @@ type StickyNode = {
   labels: { kindLabel: Text; label: Text } | null;
   /** The "T" tag that marks a sticky with a technology note. It exists once a shown note needs it. */
   noteMarker: Container | null;
+  /** The workshop badges of a sticky on screen, or null when it shows none (ADR-0191). */
+  badges: Container | null;
+  /** The badge key the badges last drew, so an unchanged sticky skips the redraw. */
+  badgeKey: string;
   style: StickyStyle;
   /** The width and height of the shape box, kept for culling. */
   box: { width: number; height: number };
@@ -418,6 +435,12 @@ type Scene = {
   frameDue: boolean;
   /** Tells the overlay that the view or a dragged sticky moved. */
   onFrame: () => void;
+  /** The workshop data each sticky's badges show (ADR-0191). */
+  decorations: ReadonlyMap<string, StickyDecoration>;
+  /** Whether stickies show their author strip. */
+  showAuthors: boolean;
+  /** Hears each finished view change, for follow-me (ADR-0191). */
+  onViewChange: (view: Viewport) => void;
 };
 
 /** The width that an outline cuts from the top-right corner of its box. */
@@ -687,6 +710,37 @@ function ensureParts(scene: Scene, entry: StickyNode): void {
   }
   if (added) placeParts(entry);
   showLabels(scene, entry);
+  syncBadges(scene, entry);
+}
+
+/**
+ * Draws the workshop badges of a sticky on screen again when its badge key changed (ADR-0191). A sticky
+ * off screen keeps its old key, so it draws once it shows.
+ */
+function syncBadges(scene: Scene, entry: StickyNode): void {
+  const decoration = scene.decorations.get(entry.id);
+  const key = badgeKey(entry.sticky, decoration, scene.showAuthors);
+  if (key === entry.badgeKey) return;
+  entry.badgeKey = key;
+  if (key === "") {
+    entry.badges?.destroy({ children: true });
+    entry.badges = null;
+  } else {
+    if (!entry.badges) {
+      entry.badges = new Container();
+      entry.badges.label = "badges";
+      entry.node.addChild(entry.badges);
+    } else {
+      for (const child of entry.badges.removeChildren()) child.destroy({ children: true });
+    }
+    drawBadges(entry.badges, entry.sticky, entry.box, decoration, scene.showAuthors);
+  }
+  requestRender(scene);
+}
+
+/** Draws the badges of each sticky on screen again after the workshop data changed. */
+function syncAllBadges(scene: Scene): void {
+  for (const entry of scene.shown) syncBadges(scene, entry);
 }
 
 /** Shows the labels at a scale with labels, hides the text under edit, and shows the marker of a note. */
@@ -725,6 +779,8 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
     shape: null,
     labels: null,
     noteMarker: null,
+    badges: null,
+    badgeKey: "",
     style: styleForSticky(sticky),
     box: { width: 0, height: 0 },
     selected: scene.selectedIds.has(sticky.id),
@@ -761,6 +817,7 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
 }
 
 const NO_LANES: readonly Lane[] = [];
+const NO_DECORATIONS: ReadonlyMap<string, StickyDecoration> = new Map();
 const NO_CONNECTORS: readonly Connector[] = [];
 const NO_FRAMES: readonly Frame[] = [];
 
@@ -1235,6 +1292,7 @@ function finishView(scene: Scene): void {
   placePivotNames(scene);
   placeLaneTabs(scene);
   scene.onFrame();
+  scene.onViewChange(scene.view);
   if (scene.view.scale !== scene.shownScale) {
     scene.shownScale = scene.view.scale;
     scene.onScaleChange(scene.view.scale);
@@ -1283,6 +1341,15 @@ function createControls(scene: Scene): SceneNavigation {
       const { width, height } = scene.app.screen;
       const next = revealRect(scene.view, rect, width, height, FIT_INSETS);
       if (next !== scene.view) setView(scene, next);
+    },
+    showView(centre, scale) {
+      const { width, height } = scene.app.screen;
+      const bounded = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+      setView(scene, centreOn({ ...scene.view, scale: bounded }, centre, width, height));
+    },
+    currentView() {
+      const { width, height } = scene.app.screen;
+      return { ...viewCentre(scene.view, width, height), scale: scene.view.scale };
     },
   };
 }
@@ -1553,6 +1620,9 @@ export function StickyScene({
   onMoveLane,
   onResizeLane,
   onResizeFrame,
+  decorations = NO_DECORATIONS,
+  showAuthors = false,
+  onViewChange,
 }: StickySceneProps) {
   // One selected sticky carries the overlay and takes Enter. A group carries the selection bar instead.
   const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
@@ -1571,6 +1641,8 @@ export function StickyScene({
   const onCreateAtRef = useRef(onCreateAt);
   const onSelectRef = useRef(onSelect);
   const onEditRef = useRef(onEdit);
+  const onViewChangeRef = useRef(onViewChange);
+  onViewChangeRef.current = onViewChange;
   const structureRef = useRef({ onMoveLane, onResizeLane, onResizeFrame });
   structureRef.current = { onMoveLane, onResizeLane, onResizeFrame };
 
@@ -1675,6 +1747,9 @@ export function StickyScene({
           onFrame: () => {
             if (started.selectedId !== null) started.frameDue = true;
           },
+          decorations: NO_DECORATIONS,
+          showAuthors: false,
+          onViewChange: (view) => onViewChangeRef.current?.(view),
         };
         current = started;
         listenForDrag(started);
@@ -1747,6 +1822,14 @@ export function StickyScene({
   useEffect(() => {
     if (scene) syncLanes(scene, lanes);
   }, [scene, lanes]);
+
+  useEffect(() => {
+    if (!scene) return;
+    if (scene.decorations === decorations && scene.showAuthors === showAuthors) return;
+    scene.decorations = decorations;
+    scene.showAuthors = showAuthors;
+    syncAllBadges(scene);
+  }, [scene, decorations, showAuthors]);
 
   useEffect(() => {
     if (scene) syncFrames(scene, frames);

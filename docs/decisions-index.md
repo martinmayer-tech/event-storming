@@ -196,6 +196,7 @@
 | [ADR-0188](adr/0188-book-notation.md) | Book notation |
 | [ADR-0189](adr/0189-multi-select.md) | Multi-select |
 | [ADR-0190](adr/0190-board-objects.md) | Pivotal events, lanes, labels, frames, and connectors |
+| [ADR-0191](adr/0191-workshop-running.md) | Workshop running |
 
 ## Status key
 

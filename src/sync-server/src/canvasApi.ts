@@ -38,6 +38,11 @@ import {
   normaliseCanvasName,
   parseCanvasJson,
   parseStickyInput,
+  WORKSHOP_ROOTS,
+  readWorkshop,
+  tallyVotes,
+  voterCount,
+  workshopProgress,
   parseStickyPatch,
   phaseOf,
   serialiseCanvas,
@@ -112,6 +117,7 @@ const LANE = "/api/v1/canvases/{canvasId}/lanes/{laneId}";
 const FRAMES = "/api/v1/canvases/{canvasId}/frames";
 const FRAME = "/api/v1/canvases/{canvasId}/frames/{frameId}";
 const CONNECTORS = "/api/v1/canvases/{canvasId}/connectors";
+const WORKSHOP = "/api/v1/canvases/{canvasId}/workshop";
 const CONNECTOR = "/api/v1/canvases/{canvasId}/connectors/{connectorId}";
 /** The board object collections of ADR-0190, with the template of each list and each entry. */
 const OBJECT_COLLECTIONS: Readonly<Record<string, { list: string; item: string }>> = {
@@ -134,6 +140,29 @@ const AFTER_PATTERN = /^[0-9]{1,15}$/;
 const NUMBER_PATTERN = /^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/;
 /** A chat body holds at most this many bytes, so 500 emoji fit as escaped JSON (ADR-0098). */
 export const MAX_CHAT_BODY_BYTES = 8192;
+
+/**
+ * The workshop as agents read it (ADR-0191): the step, the hold, the timer, whether follow-me runs,
+ * the vote, and the walk-through progress. The ranked results appear only after the reveal, so no
+ * reader learns the votes while they stay hidden in the app.
+ */
+function workshopView(doc: Y.Doc) {
+  const state = readWorkshop(doc);
+  const vote = state.vote && {
+    state: state.vote.state,
+    votesEach: state.vote.votesEach,
+    voters: voterCount(doc),
+    ...(state.vote.state === "revealed" ? { results: tallyVotes(doc) } : {}),
+  };
+  return {
+    step: state.step,
+    holdHotspots: state.holdHotspots,
+    timer: state.timer,
+    narrator: state.narrator !== null,
+    vote,
+    progress: workshopProgress(doc),
+  };
+}
 
 /** The route table of this handler. The OpenAPI file lists each method and path. */
 export const CANVAS_API_ROUTES = [
@@ -169,6 +198,8 @@ export const CANVAS_API_ROUTES = [
   { method: "GET", path: CONNECTORS, operation: "listConnectors", write: false },
   { method: "POST", path: CONNECTORS, operation: "addConnector", write: true },
   { method: "DELETE", path: CONNECTOR, operation: "deleteConnector", write: true },
+  // The workshop state of ADR-0191. Agents read it. Only a live connection changes it.
+  { method: "GET", path: WORKSHOP, operation: "getWorkshop", write: false },
 ] as const;
 
 type CanvasRoute = (typeof CANVAS_API_ROUTES)[number];
@@ -264,6 +295,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "chat" && rawStickyId === undefined) template = CHAT;
   else if (collection === "voice" && rawStickyId === "ice-servers") template = ICE_SERVERS;
   else if (collection === "tutorial-progress" && rawStickyId === undefined) template = TUTORIAL_PROGRESS;
+  else if (collection === "workshop" && rawStickyId === undefined) template = WORKSHOP;
   else if (collection !== undefined && collection in OBJECT_COLLECTIONS) {
     const templates = OBJECT_COLLECTIONS[collection]!;
     template = rawStickyId === undefined ? templates.list : templates.item;
@@ -596,6 +628,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       replica.getMap(LANES_ROOT);
       replica.getMap(FRAMES_ROOT);
       replica.getMap(CONNECTORS_ROOT);
+      for (const root of WORKSHOP_ROOTS) replica.getMap(root);
       Y.applyUpdate(replica, Y.encodeStateAsUpdate(live));
       // Set the id after the load. A remote update that holds the doc's own id makes Yjs pick a new one.
       replica.clientID = restClientId;
@@ -680,6 +713,8 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         const stickies = await read(canvasId, context, listStickies);
         return { status: 200, body: kind === undefined ? stickies : stickies.filter((s) => s.kind === kind) };
       }
+      case "getWorkshop":
+        return { status: 200, body: await read(canvasId, context, workshopView) };
       case "getPhase":
         return { status: 200, body: { phase: await read(canvasId, context, phaseOf) } };
       case "setPhase": {
@@ -704,7 +739,10 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       case "addSticky": {
         const input = parseSticky(parseStickyInput, await readStickyBody(request));
         // addSticky writes the whole sticky map at once and sets the id and createdAt.
-        const sticky = await write(canvasId, context, recheck, "invalid-sticky", (doc) => addSticky(doc, input));
+        // The caller is the author, so an agent's sticky names its token (ADR-0191).
+        const sticky = await write(canvasId, context, recheck, "invalid-sticky", (doc) =>
+          addSticky(doc, { ...input, author: context.subject }),
+        );
         return { status: 201, body: sticky };
       }
       case "updateSticky": {

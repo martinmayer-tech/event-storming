@@ -22,6 +22,7 @@ const TOOL_NAMES = [
   "get_history",
   "get_phase",
   "get_sticky",
+  "get_workshop",
   "import_canvas",
   "list_connectors",
   "list_frames",
@@ -62,7 +63,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 27 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 28 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");
@@ -126,7 +127,7 @@ describe("event-storming-mcp bin", () => {
     expect(occurrences(stderr, token)).toBe(0);
   });
 
-  it("REQ-004 AC-1: stdout holds only JSON-RPC lines and no token over all 27 tools", async () => {
+  it("REQ-004 AC-1: stdout holds only JSON-RPC lines and no token over all 28 tools", async () => {
     const canvas = h.fresh("bin-stdout");
     await h.claim(canvas);
     const sentinel = await h.issue(canvas, "editor");

@@ -214,6 +214,16 @@ Lanes, frames, and connectors give the board its structure (ADR-0190). Tokens an
 
 A bad body, or a connector to a missing sticky, gets 400 `invalid-lane`, `invalid-frame`, or `invalid-connector`. An unknown id gets 404 `lane-not-found`, `frame-not-found`, or `connector-not-found`. Deleting a sticky deletes its connectors. A frame stores no list of its contents.
 
+## Workshop route
+
+The workshop route reads the facilitator state of a canvas (ADR-0191). Any member or agent token may read it. Only the owner's live page changes it, so no route writes it.
+
+| Route | Body | Success | Errors |
+|-------|------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/workshop` | none | 200, `{"step", "holdHotspots", "timer", "narrator", "vote", "progress"}` | 400, 401, 403, 404, 500 |
+
+While a vote is open, `vote` gives the state, the votes each person holds, and the number of voters. The ranked `results` appear only after the facilitator reveals the vote. The ballots travel in the shared canvas document. The app hides them, but a member who reads the raw document can see them. A sticky may hold `validated` and `resolved` ticks, which the sticky routes take. A REST create records the caller as the sticky's `author`.
+
 ## Phase routes
 
 The phase names the EventStorming step of a canvas: `big-picture`, `process-modelling`, or `software-design` (ADR-0024). It guides the palette and legend in the browser. No route refuses a sticky kind because of the phase. The routes give the same 401, 403, and 404 answers as `GET /stickies`.

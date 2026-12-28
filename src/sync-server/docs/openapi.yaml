@@ -441,7 +441,7 @@ paths:
       operationId: updateSticky
       summary: Edit, move, or change the kind of a sticky
       description: |
-        Owner, editor, or editor agent token. The body holds at least one of `text`, `kind`, `note`, `pivotal`, `x`, or `y`.
+        Owner, editor, or editor agent token. The body holds at least one of `text`, `kind`, `note`, `pivotal`, `validated`, `resolved`, `x`, or `y`.
         The server checks the result against the canvas schema (ADR-0020). An empty `note` clears the note.
       security:
         - bearerAuth: []
@@ -820,6 +820,39 @@ paths:
           $ref: "#/components/responses/WriteForbidden"
         "404":
           $ref: "#/components/responses/BoardObjectNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/workshop:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: getWorkshop
+      summary: Read the workshop state of a canvas (ADR-0191)
+      description: |
+        Any member or agent token for the canvas. The body holds the Big Picture step, the hotspot hold, the timer,
+        whether follow-me runs, the vote, and the walk-through progress. While a vote is open the body gives only
+        the number of voters. The ranked `results` appear only after the facilitator reveals the vote. Only a live
+        connection of the owner changes the workshop, so this route reads and never writes.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: The workshop state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workshop"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
         "429":
           $ref: "#/components/responses/CallLimited"
         "500":
@@ -2590,6 +2623,15 @@ components:
         pivotal:
           description: Present and true only on a pivotal event (ADR-0190).
           type: boolean
+        author:
+          description: The subject of the person, or `agent:{tokenId}`, who wrote the sticky (ADR-0191).
+          type: string
+        validated:
+          description: Present and true only on an event the walk-through checked (ADR-0191).
+          type: boolean
+        resolved:
+          description: Present and true only on a hotspot the group resolved (ADR-0191).
+          type: boolean
         x:
           type: number
         y:
@@ -2597,6 +2639,78 @@ components:
         createdAt:
           description: Milliseconds since the Unix epoch.
           type: number
+    Workshop:
+      description: The workshop state of a canvas (ADR-0191).
+      type: object
+      required: [step, holdHotspots, timer, narrator, vote, progress]
+      properties:
+        step:
+          description: The Big Picture step, or null when none is set.
+          type: string
+          nullable: true
+          enum: [kick-off, chaotic-exploration, enforce-timeline, people-systems, walk-through, reverse-narrative, problems-opportunities, vote, wrap-up, null]
+        holdHotspots:
+          description: True while the facilitator holds hotspots back until the problems step.
+          type: boolean
+        timer:
+          type: object
+          nullable: true
+          required: [endsAt, seconds]
+          properties:
+            endsAt:
+              description: Milliseconds since the Unix epoch when the timer ends.
+              type: number
+            seconds:
+              description: The length of the timer, from 1 to 7200.
+              type: integer
+        narrator:
+          description: True while follow-me runs.
+          type: boolean
+        vote:
+          type: object
+          nullable: true
+          required: [state, votesEach, voters]
+          properties:
+            state:
+              type: string
+              enum: [open, revealed]
+            votesEach:
+              type: integer
+              minimum: 1
+              maximum: 10
+            voters:
+              description: The number of people who cast at least one vote.
+              type: integer
+            results:
+              description: Present only after the reveal. Most votes first, then reading order.
+              type: array
+              items:
+                type: object
+                required: [id, kind, text, votes]
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  kind:
+                    $ref: "#/components/schemas/StickyKind"
+                  text:
+                    $ref: "#/components/schemas/StickyText"
+                  votes:
+                    type: integer
+        progress:
+          type: object
+          required: [events, validated, hotspots, resolved, open]
+          properties:
+            events:
+              type: integer
+            validated:
+              type: integer
+            hotspots:
+              type: integer
+            resolved:
+              type: integer
+            open:
+              type: integer
     StickyList:
       description: Every sticky on the canvas, in `listStickies` order.
       type: array
@@ -2616,6 +2730,12 @@ components:
           $ref: "#/components/schemas/StickyNote"
         pivotal:
           description: True marks a pivotal event (ADR-0190).
+          type: boolean
+        validated:
+          description: True ticks an event the walk-through checked (ADR-0191).
+          type: boolean
+        resolved:
+          description: True marks a hotspot resolved (ADR-0191).
           type: boolean
         x:
           description: From -100,000,000 to 100,000,000 (ADR-0080).
@@ -2640,6 +2760,12 @@ components:
           $ref: "#/components/schemas/StickyNote"
         pivotal:
           description: True marks a pivotal event, and false clears the mark (ADR-0190).
+          type: boolean
+        validated:
+          description: True ticks an event as validated, and false clears the tick (ADR-0191).
+          type: boolean
+        resolved:
+          description: True marks a hotspot resolved, and false reopens it (ADR-0191).
           type: boolean
         x:
           description: From -100,000,000 to 100,000,000 (ADR-0080).

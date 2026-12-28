@@ -53,6 +53,8 @@ import {
 import { createPresenceRegistry, personName, presenceActorOf, type PresenceEntry } from "./presence";
 import { createMemoryDocumentStore, createPostgresStorage } from "./storage";
 import { createUpdateCheck } from "./updateCheck";
+import { setPersonName } from "@event-storming/board-model";
+import { createFollowLimiter, mayNarrate, parseFollowView, peopleName, selfMessage } from "./workshopRelay";
 
 export {
   createMemoryAccessStore,
@@ -372,6 +374,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   const tracked = new Set<TrackedConnection>();
   // The update check on a shadow document per loaded canvas (REQ-004, ADR-0020).
   const updateCheck = createUpdateCheck({ log });
+  /** Follow-me views per connection, so one narrator cannot flood the canvas (ADR-0191). */
+  const followLimiter = createFollowLimiter();
 
   /** The stateless presence push (ADR-0023). It never changes the Yjs document. */
   const presencePush = (actors: PresenceEntry[]) => JSON.stringify({ type: "presence", actors });
@@ -706,6 +710,10 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       if (presencePushes === pushesBefore) {
         connection.sendStateless(presencePush(presence.list(documentName)));
       }
+      // The page learns who it is, and the board keeps the verified name for authors and pins (ADR-0191).
+      connection.sendStateless(selfMessage(subject, name, context.role));
+      const document = (connection as { document?: import("yjs").Doc }).document;
+      if (document && !connection.readOnly) setPersonName(document, subject, peopleName(name));
     },
     async afterLoadDocument(data) {
       await updateCheck.afterLoadDocument(data);
@@ -743,9 +751,20 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       }
       await updateCheck.beforeSync(data);
     },
-    async onStateless({ connection, documentName, payload }) {
+    async onStateless({ connection, documentName, payload, document }) {
       const entry = [...byVoiceKey.values()].find((candidate) => candidate.connection === connection);
       if (!entry || entry.canvasId !== documentName) return;
+      const view = parseFollowView(payload);
+      if (view) {
+        // Only the owner the workshop names as narrator steers the other views (ADR-0191).
+        const role = (connection.context as ConnectionContext).role;
+        if (!mayNarrate(document, entry.subject, role) || !followLimiter.take(entry.voiceKey)) return;
+        const relayed = JSON.stringify({ type: "follow-view", ...view });
+        for (const target of tracked) {
+          if (target.canvasId === documentName && target !== entry) target.connection.sendStateless(relayed);
+        }
+        return;
+      }
       if (!voice.allow(entry.voiceKey)) {
         if (!voiceFloods.has(entry.voiceKey)) dropVoice(documentName, "rate-limited");
         voiceFloods.add(entry.voiceKey);

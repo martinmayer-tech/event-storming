@@ -212,6 +212,7 @@ describe("REQ-001 the panel dock and side panels", () => {
       "Pain points",
       "Pivotal events",
       "Structure",
+      "Workshop",
       "Tutorial",
     ]);
   });

@@ -1,6 +1,6 @@
 ---
-version: "0.39.0"
-feature: "0000173-pivotal-events"
+version: "0.40.0"
+feature: "0000175-arrow-voting"
 updated: "28 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "28 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.39.0` |
-| Last feature | `0000173-pivotal-events` |
+| Version | `0.40.0` |
+| Last feature | `0000175-arrow-voting` |
 | Updated | `28 DEC 2026` |

@@ -12,6 +12,7 @@ import { registerChangeTools } from "./tools/changes";
 import { registerNameTools } from "./tools/name";
 import { registerPhaseTools } from "./tools/phase";
 import { registerStickyTools } from "./tools/stickies";
+import { registerWorkshopTools } from "./tools/workshop";
 
 export const SERVER_NAME = "event-storming";
 export const SERVER_VERSION: string = packageJson.version;
@@ -48,6 +49,7 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     registerNameTools(server, ctx),
     registerChatTools(server, ctx),
     registerBoardObjectTools(server, ctx),
+    registerWorkshopTools(server, ctx),
   ];
   return {
     server,

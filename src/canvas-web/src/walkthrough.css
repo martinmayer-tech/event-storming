@@ -1,0 +1,28 @@
+/* The walk-through parts (ADR-0191): the resolve status in Pain points and the Progress section. */
+.walkthrough-open-count {
+  margin: 0 0 8px;
+  color: var(--es-text-muted);
+}
+
+.walkthrough-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+}
+
+.walkthrough-status-word {
+  font-size: 0.85em;
+  color: var(--es-warning);
+}
+
+.walkthrough-status-word.walkthrough-resolved {
+  color: var(--es-success);
+}
+
+.walkthrough-progress progress {
+  display: block;
+  width: 100%;
+  margin: 4px 0 8px;
+  accent-color: var(--es-success);
+}

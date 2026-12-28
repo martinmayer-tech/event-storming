@@ -101,6 +101,11 @@ The end-to-end suite and assistive technology rely on these elements.
 | Pivotal events | button "Pivotal events" with `aria-expanded` in the panel dock | Opens a panel whose list "Pivotal events" holds a button per pivotal event, sorted by `x`, then `y`, then `id`. A button centres the view on its event. |
 | Structure | button "Structure" with `aria-expanded` in the panel dock | Opens a panel with the lists "Lanes" and "Frames". Each row has "Go to {lane or frame} {name}", and for an editor "Rename {lane or frame} {name}" and "Delete {lane or frame} {name}". Rename opens a field named "Lane name" or "Frame name" in place (ADR-0190). |
 | Board structure | list "Board structure" in the "Sticky tools" navigation, after the list "Sticky kinds" | Buttons "Add Lane", "Add Frame", and "Add Label". Each shows a guide as a tooltip and as its description. A lane and a frame land in the middle of the view. A label opens its text on the board (ADR-0190). |
+| Workshop | button "Workshop" with `aria-expanded` in the panel dock | Opens a panel with the sections "Facilitation", "Vote", "Progress", and "People". See "Workshop" below (ADR-0191). |
+| Workshop steps | group "Workshop steps" in the top bar | Shows to everyone. A dot per step with `aria-current="step"` on the current one, the step name, the timer, and the follow line. For an owner each dot is a 24 px button that sets the step. |
+| Validated | icon button "Validated" with `aria-pressed` in the edit menu of a domain event | Sets or clears the sticky's `validated` tick (ADR-0191) |
+| Resolved | icon button "Resolved" with `aria-pressed` in the edit menu of a hotspot | Sets or clears the sticky's `resolved` tick |
+| Pin my interest | icon button "Pin my interest" with `aria-pressed` in the edit menu | Pins or unpins the sticky for the person |
 | Edit form | role `form`, label "Edit sticky" | Fields "Text" (up to 500 characters), "Kind" (the kinds of the current phase plus the kind of the sticky), "Technology note" (a textarea of up to 500 characters), "X", and "Y" (number inputs that take fractions, ADR-0091), then "Save" and "Cancel". The fields start with the values of the sticky, and "Text" takes focus. |
 | Save | button in the edit form | Disabled while "X" or "Y" holds no finite number, or a value past 100,000,000 either way. An unchanged far value from an older canvas still saves (ADR-0080). Calls `updateSticky` with the fields changed since the form opened. Save sends an emptied note as "", which clears it. Save then closes the form, and returns focus to the "Edit" button. |
 | Cancel | button in the edit form | Closes the form, writes nothing, and returns focus to the "Edit" button. Escape anywhere in the form does the same. |
@@ -340,6 +345,26 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 - The hotspot and the opportunity draw as a 120 px square turned 45 degrees. Their labels stay upright inside it.
 - Below 50% zoom the scene draws the shape only. The shape keeps its colour, size, and outline.
 
+## Workshop
+
+The Workshop dock panel and the step strip run a Big Picture workshop (ADR-0191). The page learns its own subject, name, and role from the server's `self` push.
+
+- "Facilitation" shows the step to everyone. For an owner it holds these controls:
+  - a radio group "Step" and the button "Next step"
+  - a "Timer minutes" field with "Start timer", "Add a minute", and "Stop timer"
+  - a "Follow me" toggle with `aria-pressed`
+  - the checkbox "Hold hotspots until the problems step"
+- While the hold runs and the step comes before "Problems and opportunities", the palette offers no hotspot kind to anyone but the owner.
+- "Vote" lets an owner set "Votes each", from 1 to 10 and 2 by default, then "Start vote", "Reveal votes", and "End vote". Others read the vote state and the voter count.
+- During a vote, Pain points shows the votes left. An owner or editor gets "Vote for {text}" on each hotspot and opportunity, and "Take back a vote from {text}" once they hold one. A viewer gets no vote control.
+- Before the reveal each person sees only their own votes. After it the list ranks the items by votes, and the board shows a count on each.
+- Pain points shows "{n} open of {m} hotspots". Each hotspot row shows "Open" or "Resolved", and for an editor "Mark {text} resolved" or "Reopen {text}".
+- "Progress" shows "Validated events: {n} of {m}" with a progress bar, and "Open hotspots: {n} of {m}".
+- "People" lists each recorded person with their colour and pin count, the person first. The checkbox "Show author colours" hides or shows the author strips on this page only.
+- With follow-me on, every other page follows the narrator's view and the strip reads "Following {name}" with "Stop following". After a stop it offers "Follow {name}".
+- When the timer runs out, the live region announces "Time is up".
+- The board draws the author strip, the tick, the vote count, and the pins only for stickies on screen. It redraws them only when a sticky's badge key changes.
+
 ## Chat
 
 The **Chat** button opens the chat panel (ADR-0035).
@@ -423,6 +448,11 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `PivotalPanel`, `sortPivotal(stickies)` | `src/PivotalPanel.tsx` | Props `stickies` and `onSelect(id)`. Renders the "Pivotal events" button and panel (ADR-0190). |
 | `StructurePanel` | `src/StructurePanel.tsx` | Props `lanes`, `frames`, `readOnly`, and callbacks to rename, go to, and delete each lane and frame (ADR-0190). |
 | `useBoardObjects(doc)` | `src/boardObjectStore.ts` | Returns `{ lanes, frames, connectors }`. Each list keeps its object until its own root changes (ADR-0190). |
+| `useWorkshop(doc)`, `useSelf(session)` | `src/workshopStore.ts` | `useWorkshop` returns the workshop state, the ballots, the pins, and the people. Each part keeps its object until its own root changes. `useSelf` returns the server's `self` message, or null until it arrives (ADR-0191). |
+| `WorkshopPanel`, `WorkshopStrip` | `src/WorkshopPanel.tsx`, `src/WorkshopStrip.tsx` | The Workshop dock panel and the top-bar step strip |
+| `authorColour(subject)`, `initialsOf(name)` | `src/authorColour.ts` | One of ten dark colours from a hash of the subject, and one or two initials for a pin avatar |
+| `badgeKey`, `drawBadges` | `src/stickyBadges.ts` | A digest of a sticky's workshop badges, and the draw of the author strip, the tick, the vote count, and the pins. The scene redraws only when the key changes. |
+| `createFollowSender` | `src/followSender.ts` | Sends the narrator's view at most once per 150 ms, with the latest view last |
 | `KIND_GUIDES` | `src/kindGuide.ts` | `Record<StickyKind, string>`. Two or three lines per kind: its meaning, how to name it, and its colour and shape. The tool rail shows each guide as a tooltip to the right of the rail and as the button's description (ADR-0188). |
 | `STICKY_STYLES` | `src/stickyStyles.ts` | `Record<StickyKind, StickyStyle>` in legend order. `StickyStyle` holds `name`, `fill`, `width`, `height`, `rotation` in degrees, and `outline`, a `StickyOutline`. |
 | `outlinePoints(style)`, `OUTLINE_INSET`, `OUTLINE_RADIUS` | `src/stickyStyles.ts` | The outline polygon as a flat `[x0, y0, x1, y1, ...]` list in sticky pixels, before the turn. PixiJS and SVG both read it. The inset is 20 px and the corner radius 16 px. |

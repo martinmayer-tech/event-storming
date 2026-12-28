@@ -97,7 +97,8 @@ test.describe("0000171 book notation", () => {
       await expect(stickyLabels(page)).toHaveCount(4);
       await page.getByRole("button", { name: "Pain points", exact: true }).click();
       const pain = page.getByRole("list", { name: "Pain points" });
-      await expect(pain.getByRole("button")).toHaveCount(2);
+      // Each item names itself in its own button. The resolve control follows it (ADR-0191).
+      await expect(pain.locator(".pain-point")).toHaveCount(2);
       await expect(pain).toContainText("Hotspot: Who approves refunds?");
       await expect(pain).toContainText("Opportunity: Self-service returns");
       for (const id of await blockingViolations(page)) found.push(`pain points: ${id}`);

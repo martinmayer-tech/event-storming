@@ -53,7 +53,7 @@ version: "0.16.9"
 | `importCanvas(doc, data)` | function | Merges stickies into `doc` and sets the phase when `data` names one. Returns `{ added, skipped }`. |
 | `STICKIES_ROOT` | constant | `"stickies"`, the root that holds the stickies |
 | `checkStickyValue(key, value)` | function | Checks one sticky map against its key. Returns null for a pass, or a short reason. |
-| `checkRoots(doc, roots?)` | function | Refuses any root name other than `stickies` and `canvas`. Reads every root of `doc` by default. |
+| `checkRoots(doc, roots?)` | function | Refuses any root name other than `stickies`, `canvas`, the board object roots of ADR-0190, and the workshop roots of ADR-0191. Reads every root of `doc` by default. |
 | `checkCanvasRoot(doc)` | function | Refuses a `canvas` root that is not a map, holds a key other than `phase`, or holds a phase outside `PHASES`. A document with no `canvas` root passes. |
 | `checkChangedStickies(doc, keys, roots?)` | function | Checks the roots, then the `canvas` root when the roots name it, then only the given sticky keys. A key the map no longer holds passes. Returns the first reason, or null. |
 | `hasLoneSurrogate(text)` | function | True when `text` holds a surrogate code unit without its pair. Yjs would store it as U+FFFD (ADR-0107). |
@@ -70,11 +70,27 @@ version: "0.16.9"
 | `BoardObjectsFullError` | class | Extends `Error`. An add or an import past a cap throws it before any write. |
 | `checkObjectValue(root, key, value)`, `checkChangedObjects(doc, root, keys)` | function | Check one lane, frame, or connector map, or the changed keys of one root. Return null for a pass, or a short reason. |
 | `parseLaneInput`, `parseLanePatch`, `parseFrameInput`, `parseFramePatch`, `parseConnectorInput` | function | Parse REST bodies for the lane, frame, and connector routes. Throw `StickyInputError`. |
+| `WORKSHOP_ROOT`, `VOTES_ROOT`, `PINS_ROOT`, `PEOPLE_ROOT`, `WORKSHOP_ROOTS` | constant | `"workshop"`, `"votes"`, `"pins"`, and `"people"`, the roots of ADR-0191, and the list of all four |
+| `WORKSHOP_STEPS`, `PROBLEMS_STEP` | constant | The nine Big Picture steps in order, each with an `id`, a `name`, and a hint in our own words. `PROBLEMS_STEP` is `"problems-opportunities"`. |
+| `DEFAULT_VOTES_EACH`, `MAX_VOTES_EACH`, `MAX_PINS_EACH`, `MAX_TIMER_SECONDS`, `MAX_SUBJECT_LENGTH`, `MAX_CANVAS_PEOPLE` | constant | `2`, `10`, `100`, `7200`, `200`, and `1000` |
+| `VOTABLE_KINDS` | constant | `hotspot` and `opportunity`, the kinds that take votes |
+| `WorkshopState`, `VoteResult`, `WorkshopProgress` | type | `{ step; timer; holdHotspots; narrator; vote }`, `{ id; kind; text; votes }`, and `{ events; validated; hotspots; resolved; open }` |
+| `readWorkshop(doc)`, `hotspotsHeld(state)` | function | Read the workshop root, with a default for each missing or bad key. `hotspotsHeld` holds while the hold is on and the step comes before `PROBLEMS_STEP`. |
+| `setStep`, `startTimer`, `extendTimer`, `stopTimer`, `setHoldHotspots`, `setNarrator` | function | Write the facilitator state. Each throws `RangeError` for a value outside its rule and writes nothing for no change. |
+| `startVote`, `revealVote`, `endVote` | function | Start a vote with empty ballots, show it, or end it and clear the ballots |
+| `castVote`, `retractVote`, `ballotOf`, `voterCount`, `voteCounts`, `tallyVotes` | function | Cast or take back one vote, read a ballot, count voters and votes, and rank the voted hotspots and opportunities. `castVote` throws `RangeError` with no open vote, no vote left, or a sticky that takes no votes. |
+| `workshopProgress(doc)` | function | Counts domain events, validated events, hotspots, resolved hotspots, and open hotspots |
+| `togglePin`, `pinsOf`, `pinnersOf` | function | Pin or unpin a sticky for a subject, read a subject's pins, and list who pinned each live sticky |
+| `setPersonName`, `peopleOf` | function | Record a subject's display name, and read every recorded name. Only the sync server calls `setPersonName`. |
+| `isSubject`, `isWorkshopStep`, `isVotesEach`, `isTimerSeconds` | function | Value checks. A subject holds 1 to 200 characters with no control or bidi control character. |
+| `checkChangedWorkshop(doc, root, keys)` | function | Checks the changed keys of one workshop root. Returns null for a pass, or a short reason. Who may change a key is a sync server rule. |
 | `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, and `y`, with no other key. A `note` of "" clears the note. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
 
 `STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, and `label`. The book kinds come next to last, so every stored kind keeps its place (ADR-0188). The `label` of ADR-0190 comes last, and no phase lists it.
 
 A sticky may hold `pivotal: true`. The model stores the flag only as `true`, and a patch of `false` deletes it. Only a domain event draws it (ADR-0190). The display names, fills, and sizes live in `canvas-web` (ADR-0006).
+
+A sticky may also hold `author`, a subject, and the ticks `validated: true` and `resolved: true` (ADR-0191). The ticks follow the `pivotal` rule. `exportCanvas` writes the ticks and leaves the author out, and `importCanvas` reads the ticks back.
 
 `PHASE_KINDS` holds these kinds (ADR-0024):
 
@@ -115,7 +131,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 | `createdAt` is a finite number of 0 or more | "createdAt is not a finite number of 0 or more" |
 
 - The check refuses a field outside `id`, `kind`, `text`, `x`, `y`, `createdAt`, and `note` (security finding S-005).
-- `checkRoots` refuses a root other than `stickies` and `canvas` with the reason `root {name} is not allowed`.
+- `checkRoots` refuses a root other than `stickies`, `canvas`, the board object roots, and the workshop roots with the reason `root {name} is not allowed`.
 - `checkCanvasRoot` refuses with `canvas root is not a map`, `canvas key {name} is not allowed`, or `phase is not one of PHASES`.
 - A sticky field whose Yjs item holds more than one value fails with `field {name} holds more than one value` (ADR-0127).
 - A stickies entry whose item holds more than one value fails with `sticky entry holds more than one value`.
@@ -249,5 +265,9 @@ No function shows a conflict to the user. A Yjs client id is a random number tha
 | `doc.getMap("lanes")` | `Y.Map<Y.Map<unknown>>` | lane UUID (ADR-0190) |
 | `doc.getMap("frames")` | `Y.Map<Y.Map<unknown>>` | frame UUID |
 | `doc.getMap("connectors")` | `Y.Map<Y.Map<unknown>>` | connector UUID |
+| `doc.getMap("workshop")` | `Y.Map<unknown>` | the facilitator keys `step`, `timerEndsAt`, `timerSeconds`, `holdHotspots`, `narrator`, `voteState`, and `votesEach` (ADR-0191) |
+| `doc.getMap("votes")` | `Y.Map<string[]>` | subject |
+| `doc.getMap("pins")` | `Y.Map<string[]>` | subject |
+| `doc.getMap("people")` | `Y.Map<string>` | subject |
 
 The full field table lives in `src/sync-server/docs/data-contract.md`.
