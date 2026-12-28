@@ -1,3 +1,19 @@
+# Build report - 0000170-smooth-board
+
+**Run speed:** standard
+
+## Phases
+
+| Phase | Agents | Model tier | Wall clock (min) | Wall clock (s) | Parallel batches |
+|-------|--------|------------|------------------|----------------|------------------|
+| P0 Discovery | 0 | primary | 0 | 20 | 0 |
+| P1 Plan | 0 | primary | 0 | 0 | 0 |
+| P2 Implement | 0 | primary | 10 | 644 | 0 |
+| P3 Validate and Accept | 0 | primary | 1 | 108 | 0 |
+| P4 Ship | 0 | primary | 0 | 0 | 0 |
+
+- The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
+
 # Build Report - 0000170-smooth-board
 
 **Run speed:** standard
@@ -17,7 +33,7 @@
 
 | Metric | Value | Threshold | Result |
 |--------|-------|-----------|--------|
-| Rework loops per requirement (highest) | 1 | 2 | ok |
+| Rework loops per requirement (highest) | 0 | 2 | ok |
 | `Blocked:` stops | 0 | 1 | ok |
 | Mid-pipeline design changes | 0 | 1 | ok |
 | Human corrections at gates | 0 | 2 | ok |
