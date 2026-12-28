@@ -178,7 +178,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 164 | 0000168-edit-in-place | Edit stickies in place | People type on the sticky itself, use its edit menu, create the next sticky with Tab or Enter, and see sticky shadows. | shipped | [#192](https://github.com/martinmayer-tech/event-storming/pull/192) |
 | 165 | 0000169-icon-buttons | Icon buttons and click-to-edit titles | Routine actions show as icon buttons with tooltips, and people with edit rights click a title to rename it in place. | shipped | [#194](https://github.com/martinmayer-tech/event-storming/pull/194) |
 | 166 | 0000170-smooth-board | Smooth and responsive board | The board stays smooth while people pan, zoom, and edit together. Effects and per-sticky drawing exist only for stickies on screen, and the perf gate measures main-thread cost. | shipped | [#198](https://github.com/martinmayer-tech/event-storming/pull/198) |
-| 167 | 0000171-book-notation | Book notation | Hotspots turn purple. Opportunity and value stickies join Big Picture, and the pain points panel lists problems and opportunities together. | active | - |
+| 167 | 0000171-book-notation | Book notation | Hotspots turn purple. Opportunity and value stickies join Big Picture, and the pain points panel lists problems and opportunities together. | shipped | [#200](https://github.com/martinmayer-tech/event-storming/pull/200) |
 | 168 | 0000172-multi-select | Select many stickies | A person selects many stickies with a box or Shift and moves, deletes, duplicates, or changes their kind as a group, with undo. | planned | - |
 | 169 | 0000173-pivotal-events | Pivotal events | A person marks a domain event as pivotal. It grows, a named line crosses the board, and a panel lists the pivotal events. | planned | - |
 | 170 | 0000174-lanes-labels-frames | Swimlanes, labels, and frames | Named swimlanes, free labels, and frames give the timeline structure. A frame moves its contents, and all three sync, export, and reach agents. | planned | - |
@@ -625,3 +625,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T16:55:49Z: 0000170-smooth-board set to active (first planned row).
 - 2026-12-27T17:33:53Z: 0000170-smooth-board set to shipped (PR 198 squashed into main).
 - 2026-12-28T00:12:31Z: 0000171-book-notation set to active (first planned row).
+- 2026-12-28T01:04:33Z: 0000171-book-notation set to shipped (PR 200 squashed into main).
