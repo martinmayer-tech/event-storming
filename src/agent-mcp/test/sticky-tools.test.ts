@@ -128,7 +128,7 @@ describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
       required: string[];
     };
     expect(add.properties.text?.maxLength).toBe(500);
-    expect(add.properties.kind?.enum).toHaveLength(12);
+    expect(add.properties.kind?.enum).toHaveLength(13);
     expect([...add.required].sort()).toEqual(["text", "x", "y"]);
   });
 

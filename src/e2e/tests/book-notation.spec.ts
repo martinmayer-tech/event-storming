@@ -59,6 +59,7 @@ test.describe("0000171 book notation", () => {
         "Opportunity",
         "Value created",
         "Value destroyed",
+        "Glossary",
       ]);
       const option = list.getByRole("option", { name: "Opportunity" });
       const icon = await option.locator(".kind-picker-icon").boundingBox();

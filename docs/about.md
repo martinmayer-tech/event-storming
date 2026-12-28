@@ -1,6 +1,6 @@
 ---
-version: "0.40.0"
-feature: "0000175-arrow-voting"
+version: "0.41.0"
+feature: "0000176-book-tutorial"
 updated: "28 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "28 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.40.0` |
-| Last feature | `0000175-arrow-voting` |
+| Version | `0.41.0` |
+| Last feature | `0000176-book-tutorial` |
 | Updated | `28 DEC 2026` |

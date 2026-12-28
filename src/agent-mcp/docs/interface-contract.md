@@ -40,8 +40,8 @@ A failure message reads `{variable} is missing` or `{variable} is invalid`. It n
 |------|-------|--------|-------|
 | `list_stickies` | `{ kind? }` | `{ stickies }`, of that kind only when `kind` is given | `GET /api/v1/canvases/{canvasId}/stickies`, with `?kind=` when given |
 | `get_sticky` | `{ id }` | the sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
-| `add_sticky` | `{ text, kind?, note?, pivotal?, validated?, resolved?, x, y }` | the stored sticky | `POST /api/v1/canvases/{canvasId}/stickies` |
-| `update_sticky` | `{ id, text?, kind?, note?, pivotal?, validated?, resolved?, x?, y? }`, at least one of the eight. A `note` of "" clears it. | the sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `add_sticky` | `{ text, kind?, note?, pivotal?, validated?, resolved?, rephrase?, x, y }` | the stored sticky | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `update_sticky` | `{ id, text?, kind?, note?, pivotal?, validated?, resolved?, rephrase?, x?, y? }`, at least one of the nine. A `note` of "" clears it. | the sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `delete_sticky` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `export_canvas` | none | the version 2 canvas file, with the phase and each note | `GET /api/v1/canvases/{canvasId}/export` |
 | `import_canvas` | `{ file }`, a version 1 or 2 file of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
@@ -76,7 +76,7 @@ Input schemas in `src/schemas.ts`:
 - `note` holds 0 to `MAX_STICKY_NOTE_LENGTH` (500) UTF-16 code units. The SDK refuses a longer note and never cuts it.
 - `phase` is one of `PHASES` from `board-model`.
 - `name` passes `normaliseCanvasName` from `board-model`: 1 to 80 code points after a trim, with no control character, line break, or bidirectional override. The tool sends the name as given, and the server trims it (ADR-0181).
-- `kind` is one of `STICKY_KINDS` from `board-model`.
+- `kind` is one of the 13 `STICKY_KINDS` from `board-model`. The `add_sticky` description explains the `glossary` kind (ADR-0193).
 - `x` and `y` are finite numbers from -100,000,000 to 100,000,000 (ADR-0080).
 - `after` is an integer of 0 or more. `waitMs` is an integer from 0 to 30,000.
 
@@ -108,6 +108,7 @@ Workshop tool in `src/tools/workshop.ts` (ADR-0191):
 - While a vote is open, `vote` holds only `state`, `votesEach`, and `voters`. The server adds `results` after the facilitator reveals the vote.
 - Each result holds a sticky `id`, `kind`, `text`, and `votes`. The description marks that text as untrusted data.
 - `add_sticky` and `update_sticky` take optional booleans `validated` and `resolved` and pass them to the request body. `validated` marks a domain event that the walk-through checked. `resolved` marks a hotspot that the group resolved.
+- `add_sticky` and `update_sticky` also take an optional boolean `rephrase` and pass it to the request body. It flags a sticky to reword without making it a hotspot (ADR-0193).
 
 A success result holds `structuredContent` with the JSON object and one text item with the same JSON.
 

@@ -1,6 +1,6 @@
 /**
  * The Workshop dock button and its panel (ADR-0191). The panel holds the facilitator controls, the
- * vote controls, the walk-through progress, and the people. Each section lives in a file of its own.
+ * vote controls, the walk-through progress, the people, and the wrap-up check of ADR-0193. Each section lives in a file of its own.
  */
 import { memo, useId, useState } from "react";
 import { FacilitatorControls } from "./FacilitatorControls";
@@ -9,6 +9,7 @@ import { ProgressSection } from "./ProgressSection";
 import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 import { VoteControls } from "./VoteControls";
+import { WrapUpSection } from "./WrapUpSection";
 import type { WorkshopSectionProps } from "./workshopSection";
 
 export const WorkshopPanel = memo(function WorkshopPanel(props: WorkshopSectionProps) {
@@ -37,6 +38,7 @@ export const WorkshopPanel = memo(function WorkshopPanel(props: WorkshopSectionP
             <VoteControls {...props} />
             <ProgressSection {...props} />
             <PeopleSection {...props} />
+            <WrapUpSection {...props} />
           </section>
         </SidePanel>
       )}

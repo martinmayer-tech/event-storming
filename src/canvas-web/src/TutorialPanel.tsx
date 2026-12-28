@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type * as Y from "yjs";
+import { applyTemplate } from "@event-storming/board-model";
 import {
   TUTORIAL_STEPS,
   isStepComplete,
@@ -34,6 +35,9 @@ type TutorialPanelProps = {
 const NO_EVENTS: readonly TutorialEvent[] = [];
 
 const LAST_STEP = TUTORIAL_STEPS.length - 1;
+
+/** The step whose panel offers the Add milestones button. */
+const SEED_STEP = "seed-milestones";
 
 /** The Tutorial button and the panel it opens (REQ-003, ADR-0038). */
 export function TutorialPanel({
@@ -160,6 +164,16 @@ export function TutorialPanel({
     goTo(stepIndex + 1);
   }
 
+  // The seed writes the milestones in one transaction, so one undo removes them all.
+  function handleAddMilestones(): void {
+    try {
+      applyTemplate(doc, "big-picture", { milestonesOnly: true });
+      announce("Milestones added: four pivotal domain events");
+    } catch {
+      announce("The board has no room for the milestones");
+    }
+  }
+
   const nextLabel = stepIndex === 0 ? "Start" : stepIndex === LAST_STEP ? "Finish" : "Next";
 
   return (
@@ -202,6 +216,13 @@ export function TutorialPanel({
                 eventstorming.com
               </a>
               .
+            </p>
+          )}
+          {step.id === SEED_STEP && !readOnly && !complete && (
+            <p>
+              <button type="button" onClick={handleAddMilestones}>
+                Add milestones
+              </button>
             </p>
           )}
           {readOnly && (

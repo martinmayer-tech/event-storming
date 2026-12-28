@@ -76,10 +76,11 @@ describe("REQ-001 the tool rail", () => {
       "Add Opportunity",
       "Add Value created",
       "Add Value destroyed",
+      "Add Glossary",
     ]);
 
     fireEvent.click(screen.getByRole("radio", { name: "Software Design" }));
-    expect(names()).toHaveLength(11);
+    expect(names()).toHaveLength(12);
     expect(names()).toContain("Add Aggregate");
   });
 

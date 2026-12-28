@@ -1,8 +1,12 @@
 import {
+  listLanes,
   listStickies,
   phaseOf,
+  readWorkshop,
   type Phase,
   type StickyKind,
+  type VoteState,
+  type WorkshopStep,
 } from "@event-storming/board-model";
 import type * as Y from "yjs";
 
@@ -14,12 +18,37 @@ export type SnapshotSticky = {
   y: number;
   /** True when the sticky holds a technology note. The snapshot never holds the note (ADR-0039). */
   note: boolean;
+  /** True on a pivotal event. */
+  pivotal: boolean;
+  /** True on an event the group ticked as validated. */
+  validated: boolean;
 };
 
-/** The phase and each sticky id, kind, and position at one moment. */
+/** The workshop fields the Big Picture checks read. The owner sets them in the Workshop panel. */
+export type SnapshotWorkshop = {
+  step: WorkshopStep | null;
+  holdHotspots: boolean;
+  vote: VoteState | null;
+  askedMissing: boolean;
+};
+
+/** The workshop state of a board where the owner set nothing. */
+export const EMPTY_WORKSHOP: SnapshotWorkshop = Object.freeze({
+  step: null,
+  holdHotspots: false,
+  vote: null,
+  askedMissing: false,
+});
+
+/**
+ * The phase and each sticky id, kind, and position at one moment.
+ * A start stored before 0000176 holds no lanes or workshop, and the checks read those as empty.
+ */
 export type CanvasSnapshot = {
   phase: Phase;
   stickies: SnapshotSticky[];
+  lanes?: number;
+  workshop?: SnapshotWorkshop;
 };
 
 /** A learner action outside the canvas document. It holds a name only, never an email or text (ADR-0040). */
@@ -72,16 +101,40 @@ export type TutorialStep = {
 
 /** Takes a canvas snapshot with no sticky text. */
 export function snapshotCanvas(doc: Y.Doc): CanvasSnapshot {
+  const workshop = readWorkshop(doc);
   return {
     phase: phaseOf(doc),
-    stickies: listStickies(doc).map(({ id, kind, x, y, note }) => ({
+    stickies: listStickies(doc).map(({ id, kind, x, y, note, pivotal, validated }) => ({
       id,
       kind,
       x,
       y,
       note: note !== undefined && note !== "",
+      pivotal: pivotal === true,
+      validated: validated === true,
     })),
+    lanes: listLanes(doc).length,
+    workshop: {
+      step: workshop.step,
+      holdHotspots: workshop.holdHotspots,
+      vote: workshop.vote?.state ?? null,
+      askedMissing: workshop.askedMissing,
+    },
   };
+}
+
+/** Counts the pivotal domain events in a snapshot. */
+export function pivotalEvents(snapshot: CanvasSnapshot): number {
+  return snapshot.stickies.filter((sticky) => sticky.kind === "domain-event" && sticky.pivotal).length;
+}
+
+/** Counts the stickies the group ticked as validated. */
+export function validatedStickies(snapshot: CanvasSnapshot): number {
+  return snapshot.stickies.filter((sticky) => sticky.validated).length;
+}
+
+function workshopOf(snapshot: CanvasSnapshot): SnapshotWorkshop {
+  return snapshot.workshop ?? EMPTY_WORKSHOP;
 }
 
 /** Counts the stickies of a kind whose id is absent from the start snapshot. */
@@ -140,6 +193,9 @@ export function isStepComplete(
 /** The canvas units a domain event must move for the timeline step. */
 export const TIMELINE_MOVE_DISTANCE = 50;
 
+/** The pivotal domain events the seed step needs on the board. */
+export const MILESTONES_MIN = 3;
+
 const GROUP_NOTE = "Work by anyone on this canvas counts, so a group can do the steps together.";
 
 /** The tutorial steps in order (REQ-002). Later rows add sections (ADR-0037). */
@@ -150,7 +206,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: "Welcome to EventStorming",
     body:
       "EventStorming maps how a business process works with sticky notes on a shared board. " +
-      "A Big Picture session starts with chaotic exploration. Everyone adds the events they know, with no discussion yet. " +
+      "A Big Picture board starts from a few milestones, not a blank board. " +
+      "The group then fills the gaps between them. " +
       "This tutorial runs on this canvas, so each step is real work.",
   },
   {
@@ -163,34 +220,36 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     check: (current) => current.phase === "big-picture",
   },
   {
-    id: "first-event",
+    id: "seed-milestones",
     section: "Big Picture",
-    title: "Add your first domain event",
+    title: "Start from milestones",
     body:
-      "A domain event is something that happened in the business, written in the past tense, such as \"Order placed\". " +
-      "Choose the Domain event kind, type the event, and add the sticky. " +
+      "A few milestones give the group a frame to fill. " +
+      "Select Add milestones to place four pivotal domain events along the timeline. " +
+      "Rename them later in your own words. " +
       GROUP_NOTE,
-    check: (current, start) => newStickiesOfKind(current, start, "domain-event") >= 1,
+    check: (current) => pivotalEvents(current) >= MILESTONES_MIN,
+  },
+  {
+    id: "hold-hotspots",
+    section: "Big Picture",
+    title: "Hold hotspots back",
+    body:
+      "Debate slows down exploration, so problems wait for their own step. " +
+      "The owner opens the Workshop panel and turns on the hotspot hold. " +
+      "If you are not the owner, select Skip step.",
+    check: (current) => workshopOf(current).holdHotspots,
   },
   {
     id: "chaotic-exploration",
     section: "Big Picture",
     title: "Explore without discussion",
     body:
-      "Add four more domain events. Do not sort or debate them yet. Duplicates are fine at this stage. " +
+      "A domain event is something that happened in the business, written in the past tense, such as \"Order placed\". " +
+      "Add five domain events between the milestones. Do not sort or debate them yet. " +
+      "Duplicates are fine at this stage. " +
       GROUP_NOTE,
-    check: (current, start) => newStickiesOfKind(current, start, "domain-event") >= 4,
-  },
-  {
-    id: "timeline",
-    section: "Big Picture",
-    title: "Start the timeline",
-    body:
-      "Move a domain event to start a timeline that runs from left to right. " +
-      "Drag it on the canvas, or use its Move button and the arrow keys. " +
-      GROUP_NOTE,
-    check: (current, start) =>
-      movedSticky(current, start, "domain-event", TIMELINE_MOVE_DISTANCE),
+    check: (current, start) => newStickiesOfKind(current, start, "domain-event") >= 5,
   },
   {
     id: "arrange-timeline",
@@ -198,10 +257,23 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: "Enforce the timeline",
     body:
       "Put the domain events in order from left to right, as they happen in time. " +
-      "Move at least two more domain events into place. Parallel flows can run in rows. " +
+      "Move at least two domain events into place. " +
+      "Drag them on the canvas, or use the Move button and the arrow keys. " +
       GROUP_NOTE,
     check: (current, start) =>
       movedStickies(current, start, "domain-event", TIMELINE_MOVE_DISTANCE) >= 2,
+  },
+  {
+    id: "pivotal-and-lanes",
+    section: "Big Picture",
+    title: "Mark pivotal events and lanes",
+    body:
+      "A pivotal event marks a turn in the story, such as a handover between teams. " +
+      "Mark one more event as pivotal. " +
+      "Add a swimlane where a flow runs in parallel to the main line. " +
+      GROUP_NOTE,
+    check: (current, start) =>
+      pivotalEvents(current) > pivotalEvents(start) && (current.lanes ?? 0) >= 1,
   },
   {
     id: "people-and-systems",
@@ -216,15 +288,49 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
       newStickiesOfKind(current, start, "external-system") >= 1,
   },
   {
-    id: "hotspots",
+    id: "walk-through",
     section: "Big Picture",
-    title: "Mark hotspots",
+    title: "Walk through the story",
     body:
-      "Add a hotspot where the group finds a problem, a question, or a disagreement. " +
-      "Walk the timeline aloud, or tell it backwards from the end, to find them. " +
+      "A narrator tells the story along the timeline while the group listens for gaps. " +
+      "Tick each event the group agrees on as validated. Tick at least one. " +
+      GROUP_NOTE,
+    check: (current, start) => validatedStickies(current) > validatedStickies(start),
+  },
+  {
+    id: "problems-opportunities",
+    section: "Big Picture",
+    title: "Find problems and opportunities",
+    body:
+      "The owner moves the Workshop step strip to Problems and opportunities, which ends the hotspot hold. " +
+      "Add a hotspot for a problem and an opportunity for an idea. " +
       "The Pain points panel lists every hotspot. " +
       GROUP_NOTE,
-    check: (current, start) => newStickiesOfKind(current, start, "hotspot") >= 1,
+    check: (current, start) =>
+      newStickiesOfKind(current, start, "hotspot") >= 1 &&
+      newStickiesOfKind(current, start, "opportunity") >= 1,
+  },
+  {
+    id: "vote",
+    section: "Big Picture",
+    title: "Vote on what matters",
+    body:
+      "The owner starts a vote in the Workshop panel. " +
+      "Each person votes on the problems and opportunities that matter most. " +
+      "The owner then reveals the result. " +
+      "If you are not the owner, ask them, or select Skip step.",
+    check: (current) => workshopOf(current).vote === "revealed",
+  },
+  {
+    id: "wrap-up-checks",
+    section: "Big Picture",
+    title: "Check the result",
+    body:
+      "The Wrap-up check in the Workshop panel counts the events, hotspots, and systems. " +
+      "A full board holds 100 to 200 events. " +
+      "Ask the group what is missing, and the owner ticks the check. " +
+      "If you are not the owner, select Skip step.",
+    check: (current) => workshopOf(current).askedMissing,
   },
   {
     id: "process-modelling",

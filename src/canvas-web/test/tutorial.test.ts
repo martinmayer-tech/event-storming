@@ -1,4 +1,16 @@
-import { addSticky, deleteSticky, setPhase, updateSticky } from "@event-storming/board-model";
+import {
+  addLane,
+  addSticky,
+  applyTemplate,
+  deleteSticky,
+  revealVote,
+  setAskedMissing,
+  setHoldHotspots,
+  setPhase,
+  setStep,
+  startVote,
+  updateSticky,
+} from "@event-storming/board-model";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import {
@@ -7,6 +19,8 @@ import {
   movedStickies,
   movedSticky,
   notedStickies,
+  pivotalEvents,
+  validatedStickies,
   newStickiesOfKind,
   snapshotCanvas,
   NO_ACTIVITY,
@@ -32,6 +46,8 @@ function bigSnapshot(count: number): CanvasSnapshot {
       x: index,
       y: index,
       note: false,
+      pivotal: false,
+      validated: false,
     })),
   };
 }
@@ -48,8 +64,8 @@ describe("req-001-tutorial-engine: canvas snapshots and checks", () => {
     expect(snapshot.phase).toBe("process-modelling");
     expect(snapshot.stickies).toEqual(
       expect.arrayContaining([
-        { id: event.id, kind: "domain-event", x: 10, y: 20, note: false },
-        { id: actor.id, kind: "actor", x: 30, y: 40, note: false },
+        { id: event.id, kind: "domain-event", x: 10, y: 20, note: false, pivotal: false, validated: false },
+        { id: actor.id, kind: "actor", x: 30, y: 40, note: false, pivotal: false, validated: false },
       ]),
     );
     expect(snapshot.stickies).toHaveLength(2);
@@ -97,12 +113,16 @@ describe("req-002-chaotic-exploration-steps: the first section", () => {
     expect(TUTORIAL_STEPS.map((step) => step.id)).toEqual([
       "welcome",
       "big-picture",
-      "first-event",
+      "seed-milestones",
+      "hold-hotspots",
       "chaotic-exploration",
-      "timeline",
       "arrange-timeline",
+      "pivotal-and-lanes",
       "people-and-systems",
-      "hotspots",
+      "walk-through",
+      "problems-opportunities",
+      "vote",
+      "wrap-up-checks",
       "process-modelling",
       "commands",
       "policies",
@@ -137,33 +157,31 @@ describe("req-002-chaotic-exploration-steps: the first section", () => {
 
     start = snapshotCanvas(doc);
     addSticky(doc, { text: "Actor", kind: "actor", x: 0, y: 0 });
-    expect(isStepComplete(stepById("first-event"), snapshotCanvas(doc), start)).toBe(false);
-    addSticky(doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
-    expect(isStepComplete(stepById("first-event"), snapshotCanvas(doc), start)).toBe(true);
-
-    start = snapshotCanvas(doc);
-    for (let index = 0; index < 3; index += 1) {
+    for (let index = 0; index < 4; index += 1) {
       addSticky(doc, { text: `Event ${index}`, kind: "domain-event", x: index, y: 0 });
     }
     expect(isStepComplete(stepById("chaotic-exploration"), snapshotCanvas(doc), start)).toBe(false);
-    addSticky(doc, { text: "Event 3", kind: "domain-event", x: 4, y: 0 });
+    addSticky(doc, { text: "Event 4", kind: "domain-event", x: 5, y: 0 });
     expect(isStepComplete(stepById("chaotic-exploration"), snapshotCanvas(doc), start)).toBe(true);
   });
 
   it("AC-3: moves below 50 canvas units do not count", () => {
     const doc = new Y.Doc();
-    const event = addSticky(doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
+    const events = [0, 1].map((index) =>
+      addSticky(doc, { text: `Event ${index}`, kind: "domain-event", x: index * 300, y: 0 }),
+    );
     const actor = addSticky(doc, { text: "Customer", kind: "actor", x: 0, y: 0 });
     const start = snapshotCanvas(doc);
-    const timeline = stepById("timeline");
+    const arrange = stepById("arrange-timeline");
 
     updateSticky(doc, actor.id, { x: 500, y: 0 });
-    expect(isStepComplete(timeline, snapshotCanvas(doc), start)).toBe(false);
-    updateSticky(doc, event.id, { x: 30, y: 30 });
-    expect(isStepComplete(timeline, snapshotCanvas(doc), start)).toBe(false);
+    updateSticky(doc, events[0]!.id, { x: 30, y: 30 });
+    updateSticky(doc, events[1]!.id, { x: 330, y: 30 });
+    expect(isStepComplete(arrange, snapshotCanvas(doc), start)).toBe(false);
     expect(movedSticky(snapshotCanvas(doc), start, "domain-event", 50)).toBe(false);
-    updateSticky(doc, event.id, { x: 50, y: 0 });
-    expect(isStepComplete(timeline, snapshotCanvas(doc), start)).toBe(true);
+    updateSticky(doc, events[0]!.id, { x: 50, y: 0 });
+    updateSticky(doc, events[1]!.id, { x: 350, y: 0 });
+    expect(isStepComplete(arrange, snapshotCanvas(doc), start)).toBe(true);
   });
 });
 
@@ -194,13 +212,16 @@ describe("0000027 req-001-big-picture-steps: arrange, people and systems, hotspo
     expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
   });
 
-  it("the hotspot step needs a new hotspot", () => {
+  it("the problems step needs a new hotspot and a new opportunity", () => {
     const doc = new Y.Doc();
     addSticky(doc, { text: "Old question", kind: "hotspot", x: 0, y: 0 });
+    addSticky(doc, { text: "Old idea", kind: "opportunity", x: 0, y: 0 });
     const start = snapshotCanvas(doc);
-    const step = stepById("hotspots");
+    const step = stepById("problems-opportunities");
     expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
     addSticky(doc, { text: "Who approves refunds?", kind: "hotspot", x: 0, y: 0 });
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    addSticky(doc, { text: "Refund in one click", kind: "opportunity", x: 0, y: 0 });
     expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
   });
 });
@@ -210,12 +231,16 @@ describe("0000027 req-002-process-design-steps: later phases with sections", () 
     expect(TUTORIAL_STEPS.map((step) => [step.id, step.section])).toEqual([
       ["welcome", "Big Picture"],
       ["big-picture", "Big Picture"],
-      ["first-event", "Big Picture"],
+      ["seed-milestones", "Big Picture"],
+      ["hold-hotspots", "Big Picture"],
       ["chaotic-exploration", "Big Picture"],
-      ["timeline", "Big Picture"],
       ["arrange-timeline", "Big Picture"],
+      ["pivotal-and-lanes", "Big Picture"],
       ["people-and-systems", "Big Picture"],
-      ["hotspots", "Big Picture"],
+      ["walk-through", "Big Picture"],
+      ["problems-opportunities", "Big Picture"],
+      ["vote", "Big Picture"],
+      ["wrap-up-checks", "Big Picture"],
       ["process-modelling", "Process Modelling"],
       ["commands", "Process Modelling"],
       ["policies", "Process Modelling"],
@@ -275,7 +300,9 @@ describe("0000027 req-003-technology-note-step: the note flag", () => {
       note: "PostgreSQL 16 secret",
     });
     const snapshot = snapshotCanvas(doc);
-    expect(snapshot.stickies).toEqual([{ id: sticky.id, kind: "domain-event", x: 0, y: 0, note: true }]);
+    expect(snapshot.stickies).toEqual([
+      { id: sticky.id, kind: "domain-event", x: 0, y: 0, note: true, pivotal: false, validated: false },
+    ]);
     expect(JSON.stringify(snapshot)).not.toContain("secret");
   });
 
@@ -346,7 +373,7 @@ describe("0000029 proximity steps", () => {
   it("req-001-proximity-section AC-1: three Proximity steps sit before the finish", () => {
     const ids = TUTORIAL_STEPS.map((step) => step.id);
     expect(ids.slice(-4)).toEqual(["proximity", "chat-nearby", "voice-nearby", "finish"]);
-    expect(TUTORIAL_STEPS).toHaveLength(23);
+    expect(TUTORIAL_STEPS).toHaveLength(27);
     expect(stepById("proximity").check).toBeUndefined();
     expect(stepById("proximity").body).toContain("1,000 canvas units");
   });
@@ -381,5 +408,176 @@ describe("0000030 req-002-voice-step-check: the voice step needs a listener", ()
     expect(body).toMatch(/second person/);
     expect(body).toContain("Mute");
     expect(body).toContain("Skip step");
+  });
+});
+
+describe("0000176 U4 book-tutorial: the Big Picture flow of the book", () => {
+  it("the welcome says a Big Picture board starts from milestones, not a blank board", () => {
+    const { body, check } = stepById("welcome");
+    expect(check).toBeUndefined();
+    expect(body).toMatch(/milestones/i);
+    expect(body).toMatch(/blank board/i);
+  });
+
+  it("every Big Picture step sits in the Big Picture section, before Process Modelling", () => {
+    const ids = TUTORIAL_STEPS.map((step) => step.id);
+    expect(ids.indexOf("wrap-up-checks")).toBe(ids.indexOf("process-modelling") - 1);
+    for (const step of TUTORIAL_STEPS.slice(0, ids.indexOf("process-modelling"))) {
+      expect(step.section).toBe("Big Picture");
+    }
+  });
+
+  it("the snapshot flags pivotal and validated stickies and holds no text", () => {
+    const doc = new Y.Doc();
+    const pivotal = addSticky(doc, { text: "Order secret", kind: "domain-event", x: 0, y: 0, pivotal: true });
+    const validated = addSticky(doc, { text: "Paid secret", kind: "domain-event", x: 9, y: 0, validated: true });
+    const snapshot = snapshotCanvas(doc);
+    expect(snapshot.stickies).toEqual(
+      expect.arrayContaining([
+        { id: pivotal.id, kind: "domain-event", x: 0, y: 0, note: false, pivotal: true, validated: false },
+        { id: validated.id, kind: "domain-event", x: 9, y: 0, note: false, pivotal: false, validated: true },
+      ]),
+    );
+    expect(pivotalEvents(snapshot)).toBe(1);
+    expect(validatedStickies(snapshot)).toBe(1);
+    expect(JSON.stringify(snapshot)).not.toContain("secret");
+  });
+
+  it("the snapshot holds the lane count and the workshop fields the checks read", () => {
+    const doc = new Y.Doc();
+    expect(snapshotCanvas(doc)).toMatchObject({
+      lanes: 0,
+      workshop: { step: null, holdHotspots: false, vote: null, askedMissing: false },
+    });
+    addLane(doc, { name: "Refunds secret", y: 0 });
+    setHoldHotspots(doc, true);
+    setStep(doc, "vote");
+    startVote(doc);
+    setAskedMissing(doc, true);
+    const snapshot = snapshotCanvas(doc);
+    expect(snapshot).toMatchObject({
+      lanes: 1,
+      workshop: { step: "vote", holdHotspots: true, vote: "open", askedMissing: true },
+    });
+    expect(JSON.stringify(snapshot)).not.toContain("secret");
+  });
+
+  it("taking a snapshot of a fresh doc creates no workshop root", () => {
+    const doc = new Y.Doc();
+    snapshotCanvas(doc);
+    expect(doc.share.has("workshop")).toBe(false);
+  });
+
+  it("seed-milestones needs three pivotal domain events on the board", () => {
+    const doc = new Y.Doc();
+    const step = stepById("seed-milestones");
+    addSticky(doc, { text: "Pivotal hotspot", kind: "hotspot", x: 0, y: 0, pivotal: true });
+    addSticky(doc, { text: "Plain", kind: "domain-event", x: 0, y: 0 });
+    const start = snapshotCanvas(doc);
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    applyTemplate(doc, "big-picture", { milestonesOnly: true });
+    expect(pivotalEvents(snapshotCanvas(doc))).toBe(4);
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
+  });
+
+  it("hold-hotspots reads the hold, and its text lets a person who is not the owner skip", () => {
+    const doc = new Y.Doc();
+    const step = stepById("hold-hotspots");
+    const start = snapshotCanvas(doc);
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    setHoldHotspots(doc, true);
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
+    expect(step.body).toContain("Workshop");
+    expect(step.body).toMatch(/owner/);
+    expect(step.body).toContain("Skip step");
+  });
+
+  it("chaotic-exploration needs five new domain events", () => {
+    const doc = new Y.Doc();
+    applyTemplate(doc, "big-picture", { milestonesOnly: true });
+    const start = snapshotCanvas(doc);
+    const step = stepById("chaotic-exploration");
+    for (let index = 0; index < 4; index += 1) {
+      addSticky(doc, { text: `Event ${index}`, kind: "domain-event", x: index, y: 0 });
+    }
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    addSticky(doc, { text: "Event 4", kind: "domain-event", x: 5, y: 0 });
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
+  });
+
+  it("pivotal-and-lanes needs one more pivotal event and a lane", () => {
+    const doc = new Y.Doc();
+    applyTemplate(doc, "big-picture", { milestonesOnly: true });
+    const plain = addSticky(doc, { text: "Order packed", kind: "domain-event", x: 0, y: 0 });
+    const start = snapshotCanvas(doc);
+    const step = stepById("pivotal-and-lanes");
+
+    addLane(doc, { name: "Refunds", y: 0 });
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    updateSticky(doc, plain.id, { pivotal: true });
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
+  });
+
+  it("pivotal-and-lanes does not pass on a pivotal event with no lane", () => {
+    const doc = new Y.Doc();
+    const plain = addSticky(doc, { text: "Order packed", kind: "domain-event", x: 0, y: 0 });
+    const start = snapshotCanvas(doc);
+    updateSticky(doc, plain.id, { pivotal: true });
+    expect(isStepComplete(stepById("pivotal-and-lanes"), snapshotCanvas(doc), start)).toBe(false);
+  });
+
+  it("walk-through needs one more validated event than at the start", () => {
+    const doc = new Y.Doc();
+    addSticky(doc, { text: "Old tick", kind: "domain-event", x: 0, y: 0, validated: true });
+    const event = addSticky(doc, { text: "Order paid", kind: "domain-event", x: 0, y: 0 });
+    const start = snapshotCanvas(doc);
+    const step = stepById("walk-through");
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    updateSticky(doc, event.id, { validated: true });
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
+    expect(step.body).toMatch(/narrator/i);
+  });
+
+  it("vote completes once the owner reveals the vote", () => {
+    const doc = new Y.Doc();
+    const start = snapshotCanvas(doc);
+    const step = stepById("vote");
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    startVote(doc);
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    revealVote(doc);
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
+  });
+
+  it("wrap-up-checks completes once the owner ticks that someone asked what is missing", () => {
+    const doc = new Y.Doc();
+    const start = snapshotCanvas(doc);
+    const step = stepById("wrap-up-checks");
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(false);
+    setAskedMissing(doc, true);
+    expect(isStepComplete(step, snapshotCanvas(doc), start)).toBe(true);
+    expect(step.body).toMatch(/100 to 200/);
+  });
+
+  it("a stored start with no lanes or workshop fields reads as empty", () => {
+    const doc = new Y.Doc();
+    setHoldHotspots(doc, true);
+    const current = snapshotCanvas(doc);
+    const old: CanvasSnapshot = { phase: "big-picture", stickies: [] };
+    expect(isStepComplete(stepById("hold-hotspots"), current, old)).toBe(true);
+    expect(isStepComplete(stepById("pivotal-and-lanes"), old, old)).toBe(false);
+    expect(isStepComplete(stepById("vote"), old, old)).toBe(false);
+  });
+
+  it("the Big Picture texts follow the house style", () => {
+    const big = TUTORIAL_STEPS.filter((step) => step.section === "Big Picture");
+    for (const step of big) {
+      const text = `${step.title} ${step.body}`;
+      expect(text).not.toMatch(/\b(just|simply|easy|obviously)\b/i);
+      expect(text).not.toMatch(/[—;]/);
+      for (const sentence of step.body.split(/(?<=[.?!])\s+/)) {
+        expect(sentence.split(/\s+/).length).toBeLessThan(25);
+      }
+    }
   });
 });

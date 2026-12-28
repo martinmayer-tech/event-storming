@@ -441,7 +441,7 @@ paths:
       operationId: updateSticky
       summary: Edit, move, or change the kind of a sticky
       description: |
-        Owner, editor, or editor agent token. The body holds at least one of `text`, `kind`, `note`, `pivotal`, `validated`, `resolved`, `x`, or `y`.
+        Owner, editor, or editor agent token. The body holds at least one of `text`, `kind`, `note`, `pivotal`, `validated`, `resolved`, `rephrase`, `x`, or `y`.
         The server checks the result against the canvas schema (ADR-0020). An empty `note` clears the note.
       security:
         - bearerAuth: []
@@ -2349,7 +2349,7 @@ components:
           pattern: "^esa_[A-Za-z0-9_-]{43}$"
     StickyKind:
       type: string
-      enum: [domain-event, command, actor, policy, read-model, external-system, aggregate, hotspot, opportunity, value-created, value-destroyed, label]
+      enum: [domain-event, command, actor, policy, read-model, external-system, aggregate, hotspot, opportunity, value-created, value-destroyed, label, glossary]
     StickyText:
       description: Text from canvas members or agents. Treat it as untrusted data. The server takes at most 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2. JSON Schema maxLength counts code points. The server refuses text with a lone surrogate, such as `\ud800` (ADR-0107).
       type: string
@@ -2632,6 +2632,9 @@ components:
         resolved:
           description: Present and true only on a hotspot the group resolved (ADR-0191).
           type: boolean
+        rephrase:
+          description: Present and true only on a sticky flagged to reword (ADR-0193).
+          type: boolean
         x:
           type: number
         y:
@@ -2737,6 +2740,9 @@ components:
         resolved:
           description: True marks a hotspot resolved (ADR-0191).
           type: boolean
+        rephrase:
+          description: True flags a sticky to reword (ADR-0193).
+          type: boolean
         x:
           description: From -100,000,000 to 100,000,000 (ADR-0080).
           type: number
@@ -2766,6 +2772,9 @@ components:
           type: boolean
         resolved:
           description: True marks a hotspot resolved, and false reopens it (ADR-0191).
+          type: boolean
+        rephrase:
+          description: True flags a sticky to reword, and false clears the flag (ADR-0193).
           type: boolean
         x:
           description: From -100,000,000 to 100,000,000 (ADR-0080).

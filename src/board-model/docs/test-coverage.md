@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 336 |
+| Unit | 352 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -33,13 +33,14 @@ version: "0.16.11"
 | `src/board-model/test/book-notation.test.ts` | 4 |
 | `src/board-model/test/board-objects.test.ts` | 19 |
 | `src/board-model/test/workshop.test.ts` | 25 |
-| Total | 336 |
+| `src/board-model/test/guided-content.test.ts` | 16 |
+| Total | 352 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
 | Case | Covers |
 |------|--------|
-| Constants | `PHASES`, `PHASE_LABELS`, `DEFAULT_PHASE`, and `CANVAS_ROOT` hold their values. `PHASE_KINDS` lists 7, 10, and 11 kinds in `STICKY_KINDS` order. `isPhase` accepts only the three ids. |
+| Constants | `PHASES`, `PHASE_LABELS`, `DEFAULT_PHASE`, and `CANVAS_ROOT` hold their values. `PHASE_KINDS` lists 8, 11, and 12 kinds in `STICKY_KINDS` order. `isPhase` accepts only the three ids. |
 | AC-1 | A new canvas and a 0.9.0 canvas with 3 stickies read `big-picture`. Neither gains a `canvas` root, and the 0.9.0 state stays byte for byte. |
 | `setPhase` | It writes in one update, writes nothing for the stored phase, throws `RangeError` for "storming" with no write, and syncs to a second document |
 | AC-3 | `checkRoots` allows `stickies` and `canvas` and refuses `notes`. The check refuses "storming", a `colour` key, a forged phase through `applyUpdate`, and a `canvas` root of another type. It skips `canvas` when the roots omit it. |
@@ -84,7 +85,7 @@ version: "0.16.11"
 
 | Case | Covers |
 |------|--------|
-| Kinds | `STICKY_KINDS` lists the eight ids in legend order |
+| Kinds | `STICKY_KINDS` lists the thirteen ids in legend order, with `label` and then `glossary` last |
 | AC-1 | An old sticky with no kind reads `domain-event`. A new "Place order" reads `command`. |
 | Default | `addSticky` with no kind writes `domain-event` |
 | AC-2 | An update of kind and x writes only those fields, in one update |
@@ -135,6 +136,15 @@ The seeded generator lives in the test file, so the test adds no dependency. To 
 ## Cases: canvas-name.test.ts (0000165 REQ-001)
 
 A canvas with no name reads `Untitled canvas` and writes no root. A name holds 1 to 80 code points with no space at either end, and no control, separator, bidi, or lone surrogate character. The document check refuses a bad name. Export writes the name only when the canvas holds one, the parser trims it, and import names only a canvas with no name (ADR-0181).
+
+## Cases: guided-content.test.ts (0000176 REQ-001)
+
+| Case | Covers |
+|------|--------|
+| AC-1 | `glossary` comes after `label` in `STICKY_KINDS`. Every phase palette offers it, and a glossary sticky passes the schema check. |
+| AC-2 | `addSticky` and `updateSticky` add, read, and clear the `rephrase` flag. The schema check accepts only `true`. The REST bodies take a boolean only. Export and import keep the flag. |
+| AC-3 | `BOARD_TEMPLATES` lists Blank, Big Picture, and Big Picture remote. Blank writes nothing. Big Picture writes pivotal milestones, lanes, and a definitions frame in one transaction. Big Picture remote adds a braindump frame, one frame per section, and the recipe label. Every template passes the update check. An unknown id throws a `RangeError` and writes nothing. `milestonesOnly` writes the milestones alone (ADR-0193). |
+| AC-4 | `wrapUpChecks` counts events against 100 to 200, hotspots, and external systems. `setAskedMissing` writes the `askedMissing` key in the workshop root (ADR-0193). |
 
 ## Gaps
 

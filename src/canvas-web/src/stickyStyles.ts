@@ -130,6 +130,15 @@ export const STICKY_STYLES: Record<StickyKind, StickyStyle> = {
     outline: "rectangle",
     bare: true,
   },
+  // A definition of a term, placed below the flow (ADR-0193). Pale blue-grey, apart from every kind colour.
+  glossary: {
+    name: "Glossary",
+    fill: "#dde6f3",
+    width: 240,
+    height: 120,
+    rotation: 0,
+    outline: "rectangle",
+  },
 };
 
 /** The text colour on every fill. Its lowest contrast is 5.66:1, on the hotspot. */

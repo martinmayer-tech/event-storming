@@ -27,12 +27,21 @@ describe("0000123 req-001 three browser engines", () => {
     }
   });
 
-  it("AC-1: the end-to-end job runs one CI job per browser, and other jobs install all three (ADR-0192)", () => {
+  it("AC-1: the end-to-end job runs one CI job per browser and two for WebKit, and other jobs install all three (ADR-0192, ADR-0193)", () => {
     const ci = read(".github/workflows/ci.yml");
     const e2e = ci.slice(ci.indexOf("\n  e2e:\n"), ci.indexOf("\n  e2e-summary:\n"));
-    expect(e2e).toContain("browser: [chromium, firefox, webkit]");
+    for (const entry of [
+      "- browser: chromium\n            shard: 1/1",
+      "- browser: firefox\n            shard: 1/1",
+      "- browser: webkit\n            shard: 1/2",
+      "- browser: webkit\n            shard: 2/2",
+    ]) {
+      expect(e2e).toContain(entry);
+    }
     expect(e2e).toContain("playwright install --with-deps ${{ matrix.browser }}");
-    expect(e2e).toContain("playwright test --project=${{ matrix.browser }}");
+    // WebKit runs as two shards, so it takes about as long as the other browsers (ADR-0193).
+    expect(e2e).toContain("playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}");
+    expect(e2e).toContain("name: playwright-report-${{ matrix.browser }}-${{ strategy.job-index }}");
     const rest = ci.replace(e2e, "");
     const installs = rest.match(/playwright install --with-deps[^\n]*/g) ?? [];
     expect(installs.length).toBeGreaterThan(0);

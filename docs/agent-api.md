@@ -114,9 +114,9 @@ Each route accepts an agent token or a member's access token. The token role or 
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|
 | `GET /api/v1/canvases/{canvasId}/stickies` | none. Optional query `kind`. | 200, every sticky, or every sticky of that kind, in `listStickies` order | 400, 401, 403, 404, 500 |
-| `POST /api/v1/canvases/{canvasId}/stickies` | `{"text", "kind"?, "note"?, "pivotal"?, "x", "y"}` | 201, the stored sticky | 400, 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/stickies` | `{"text", "kind"?, "note"?, "pivotal"?, "validated"?, "resolved"?, "rephrase"?, "x", "y"}` | 201, the stored sticky | 400, 401, 403, 404, 500 |
 | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 200, one sticky | 400, 401, 403, 404, 500 |
-| `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | any of `text`, `kind`, `note`, `pivotal`, `x`, `y` | 200, the sticky after the edit | 400, 401, 403, 404, 500 |
+| `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | any of `text`, `kind`, `note`, `pivotal`, `validated`, `resolved`, `rephrase`, `x`, `y` | 200, the sticky after the edit | 400, 401, 403, 404, 500 |
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 204 | 400, 401, 403, 404, 500 |
 | `GET /api/v1/canvases/{canvasId}/export` | none | 200, the canvas file, format version 2 | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/import` | a canvas file | 200, `{"imported", "skipped"}` | 400, 401, 403, 404, 500 |
@@ -124,6 +124,8 @@ Each route accepts an agent token or a member's access token. The token role or 
 `listStickies` order sorts by `createdAt`, then by `id`. Stickies that one server process adds keep their order, also within one millisecond (ADR-0160).
 
 A sticky with `pivotal: true` is a pivotal event (ADR-0190). The board draws it larger, with a named line across the view. A patch of `pivotal: false` clears the mark. The `label` kind is free text with no card. No palette offers it, but every route accepts it.
+
+The `glossary` kind holds what a term means to the group, and every palette offers it (ADR-0193). A sticky with `rephrase: true` carries a flag to reword it. A patch of `rephrase: false` clears the flag.
 
 `{stickyId}` matches in any case. An import before ADR-0077 may have stored an upper-case id. The answer carries the id as stored. An import now stores ids in lower case.
 
@@ -134,17 +136,18 @@ A sticky holds these fields:
 | Field | Rule |
 |-------|------|
 | `id` | A UUID. The server sets it. |
-| `kind` | One of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed` (ADR-0188), or `label` (ADR-0190). A missing kind reads as `domain-event`. |
+| `kind` | One of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed` (ADR-0188), `label` (ADR-0190), or `glossary` (ADR-0193). A missing kind reads as `domain-event`. |
 | `text` | A string of at most 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2 (ADR-0097). Text with a lone surrogate gets 400 `invalid-sticky` (ADR-0107). |
 | `note` | Optional. A technology note of at most 500 UTF-16 code units, with no lone surrogate. An answer holds `note` only when the sticky has one. |
 | `x`, `y` | Finite numbers. A write takes -100,000,000 to 100,000,000 (ADR-0080). Export clamps an older far value into that range (ADR-0082). |
 | `pivotal` | Optional. Only `true`, and only on a domain event that marks a turn in the story. An answer holds it only when set. |
+| `rephrase` | Optional. Only `true`, on a sticky to reword. An answer holds it only when set. |
 | `createdAt` | Milliseconds after the Unix epoch. The server sets it. |
 
 Body rules:
 
 - Send `Content-Type: application/json`.
-- A sticky body holds at most 8,192 bytes, so a full sticky fits even when the client escapes every character as `\uXXXX` (ADR-0029). It holds only `text`, `kind`, `note`, `pivotal`, `x`, and `y`. The server sets `id` and `createdAt`.
+- A sticky body holds at most 8,192 bytes, so a full sticky fits even when the client escapes every character as `\uXXXX` (ADR-0029). It holds only `text`, `kind`, `note`, `x`, `y`, and the flags `pivotal`, `validated`, `resolved`, and `rephrase`. The server sets `id` and `createdAt`.
 - A `PATCH` body holds at least one field. A `note` of `""` clears the note.
 
 The server writes each change in one Yjs transaction. Each connected browser sees it within milliseconds.
@@ -178,7 +181,7 @@ curl -s -X DELETE http://localhost:1234/api/v1/canvases/team-board/stickies/STIC
 }
 ```
 
-Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds the canvas `phase` and each sticky's `note`. It may also hold `lanes`, `frames`, `connectors`, and each sticky's `pivotal` flag (ADR-0190). Older readers skip those keys. Import reads versions 1 and 2. An import body holds at most 5 MiB, with any number of stickies (ADR-0112). Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `phase`, import sets the canvas phase. Export writes the canvas `name` when the canvas holds one. Import sets that name only on a canvas that holds no name (ADR-0181).
+Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds the canvas `phase` and each sticky's `note`. It may also hold `lanes`, `frames`, `connectors`, and each sticky's `pivotal` flag (ADR-0190). It may also hold the `validated`, `resolved`, and `rephrase` flags (ADR-0191, ADR-0193). Older readers skip those keys. Import reads versions 1 and 2. An import body holds at most 5 MiB, with any number of stickies (ADR-0112). Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `phase`, import sets the canvas phase. Export writes the canvas `name` when the canvas holds one. Import sets that name only on a canvas that holds no name (ADR-0181).
 
 ```sh
 curl -s http://localhost:1234/api/v1/canvases/team-board/export \
@@ -520,7 +523,7 @@ The rules for each sticky that an update touches:
 - The document holds two roots at most: the `stickies` map and the `canvas` map.
 - The `canvas` map holds only `phase`, one of the three phases.
 - Each sticky is a Yjs map. Its key is a UUID, and its `id` field equals the key.
-- `kind` is one of the eleven kinds. A sticky with no `kind` passes and reads as `domain-event`.
+- `kind` is one of the thirteen kinds. A sticky with no `kind` passes and reads as `domain-event`.
 - `text` is a string of at most 500 UTF-16 code units.
 - `note`, when present, is a string of at most 500 UTF-16 code units.
 - `x` and `y` are finite numbers.

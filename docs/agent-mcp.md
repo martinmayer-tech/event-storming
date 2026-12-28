@@ -86,8 +86,8 @@ The server lists 28 tools. Each tool input holds a JSON Schema that the host sho
 |------|-------|--------|-------|
 | `list_stickies` | `{ kind? }` | `{ stickies }`, every sticky of the kind, or every sticky, sorted by creation time, then by id | `GET /api/v1/canvases/{canvasId}/stickies` |
 | `get_sticky` | `{ id }` | One sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
-| `add_sticky` | `{ text, kind?, note?, pivotal?, validated?, resolved?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
-| `update_sticky` | `{ id, text?, kind?, note?, pivotal?, validated?, resolved?, x?, y? }` with at least one field to change | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `add_sticky` | `{ text, kind?, note?, pivotal?, validated?, resolved?, rephrase?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `update_sticky` | `{ id, text?, kind?, note?, pivotal?, validated?, resolved?, rephrase?, x?, y? }` with at least one field to change | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `delete_sticky` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `export_canvas` | none | The canvas file, format version 2 | `GET /api/v1/canvases/{canvasId}/export` |
 | `import_canvas` | `{ file }`, a canvas file object of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
@@ -117,8 +117,8 @@ The input rules mirror the sticky rules of the sync server:
 
 - `id` is a UUID in upper or lower case (ADR-0106).
 - `text` holds 0 to 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2 (ADR-0097).
-- `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, and `value-destroyed` (ADR-0188). `add_sticky` uses `domain-event` when `kind` is absent. `list_stickies` sends it as the `kind` query.
-- `note` holds 0 to 500 UTF-16 code units. An empty `note` stores no note, and on `update_sticky` it clears the note.
+- `kind` is one of `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed` (ADR-0188), `label` (ADR-0190), and `glossary` (ADR-0193). `add_sticky` uses `domain-event` when `kind` is absent. `list_stickies` sends it as the `kind` query.
+- `note` holds 0 to 500 UTF-16 code units. An empty `note` stores no note, and on `update_sticky` it clears the note. The flags `pivotal`, `validated`, `resolved`, and `rephrase` are booleans, and `false` clears a flag (ADR-0193).
 - `phase` is one of `big-picture`, `process-modelling`, and `software-design`.
 - `name` holds 1 to 80 code points after a trim, with no control character, line break, or bidirectional override (ADR-0181).
 - `x` and `y` are finite numbers from -100,000,000 to 100,000,000 (ADR-0080).

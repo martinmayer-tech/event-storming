@@ -34,6 +34,7 @@ const BIG_PICTURE_NAMES = [
   "Opportunity",
   "Value created",
   "Value destroyed",
+  "Glossary",
 ];
 const PROCESS_MODELLING_NAMES = [
   "Domain event",
@@ -46,6 +47,7 @@ const PROCESS_MODELLING_NAMES = [
   "Opportunity",
   "Value created",
   "Value destroyed",
+  "Glossary",
 ];
 const SOFTWARE_DESIGN_NAMES = [
   "Domain event",
@@ -59,6 +61,7 @@ const SOFTWARE_DESIGN_NAMES = [
   "Opportunity",
   "Value created",
   "Value destroyed",
+  "Glossary",
 ];
 
 function createSession(
@@ -221,6 +224,7 @@ describe("0000010 req-001-canvas-phases", () => {
       "Opportunity",
       "Value created",
       "Value destroyed",
+      "Glossary",
     ]);
   });
 

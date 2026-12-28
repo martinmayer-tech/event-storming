@@ -21,7 +21,7 @@ version: "0.16.9"
 | `exceedsCanvasCap(doc, adding?)` | function | True when `adding` more stickies, 1 by default, would pass the cap |
 | `CanvasFullError` | class | Extends `Error`. `addSticky` and `importCanvas` throw it before any write. |
 | `isStickyCoordinate(value)` | function | True for a finite number within `MAX_COORDINATE` either way |
-| `STICKY_KINDS` | constant | The eight kind ids in legend order (ADR-0006) |
+| `STICKY_KINDS` | constant | The thirteen kind ids in legend order (ADR-0006) |
 | `DEFAULT_STICKY_KIND` | constant | `"domain-event"` |
 | `StickyKind` | type | One id from `STICKY_KINDS` |
 | `StickyInput` | type | `{ text: string; kind?: StickyKind; note?: string; x: number; y: number }` |
@@ -58,7 +58,7 @@ version: "0.16.9"
 | `checkChangedStickies(doc, keys, roots?)` | function | Checks the roots, then the `canvas` root when the roots name it, then only the given sticky keys. A key the map no longer holds passes. Returns the first reason, or null. |
 | `hasLoneSurrogate(text)` | function | True when `text` holds a surrogate code unit without its pair. Yjs would store it as U+FFFD (ADR-0107). |
 | `StickyInputError` | class | Extends `Error`. Its `reason` names the broken rule. The sync server maps it to 400 `invalid-sticky`. |
-| `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, an optional `kind`, and an optional `note`, with no other key. Refuses an `x` or `y` past `MAX_COORDINATE`. Refuses text or a note with a lone surrogate (ADR-0107). Throws `StickyInputError`. |
+| `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, an optional `kind`, an optional `note`, and the optional booleans in `FLAG_FIELDS`, with no other key. Refuses an `x` or `y` past `MAX_COORDINATE`. Refuses text or a note with a lone surrogate (ADR-0107). Throws `StickyInputError`. |
 | `LANES_ROOT`, `FRAMES_ROOT`, `CONNECTORS_ROOT` | constant | `"lanes"`, `"frames"`, and `"connectors"`, the roots of ADR-0190 |
 | `MAX_CANVAS_LANES`, `MAX_CANVAS_FRAMES`, `MAX_CANVAS_CONNECTORS` | constant | `50`, `500`, and `20000` |
 | `MIN_OBJECT_SIZE`, `MAX_OBJECT_SIZE` | constant | `40` and `100000`, the size range of a lane height and a frame side |
@@ -74,9 +74,9 @@ version: "0.16.9"
 | `WORKSHOP_STEPS`, `PROBLEMS_STEP` | constant | The nine Big Picture steps in order, each with an `id`, a `name`, and a hint in our own words. `PROBLEMS_STEP` is `"problems-opportunities"`. |
 | `DEFAULT_VOTES_EACH`, `MAX_VOTES_EACH`, `MAX_PINS_EACH`, `MAX_TIMER_SECONDS`, `MAX_SUBJECT_LENGTH`, `MAX_CANVAS_PEOPLE` | constant | `2`, `10`, `100`, `7200`, `200`, and `1000` |
 | `VOTABLE_KINDS` | constant | `hotspot` and `opportunity`, the kinds that take votes |
-| `WorkshopState`, `VoteResult`, `WorkshopProgress` | type | `{ step; timer; holdHotspots; narrator; vote }`, `{ id; kind; text; votes }`, and `{ events; validated; hotspots; resolved; open }` |
+| `WorkshopState`, `VoteResult`, `WorkshopProgress` | type | `{ step; timer; holdHotspots; narrator; vote; askedMissing }`, `{ id; kind; text; votes }`, and `{ events; validated; hotspots; resolved; open }` |
 | `readWorkshop(doc)`, `hotspotsHeld(state)` | function | Read the workshop root, with a default for each missing or bad key. `hotspotsHeld` holds while the hold is on and the step comes before `PROBLEMS_STEP`. |
-| `setStep`, `startTimer`, `extendTimer`, `stopTimer`, `setHoldHotspots`, `setNarrator` | function | Write the facilitator state. Each throws `RangeError` for a value outside its rule and writes nothing for no change. |
+| `setStep`, `startTimer`, `extendTimer`, `stopTimer`, `setHoldHotspots`, `setAskedMissing`, `setNarrator` | function | Write the facilitator state. Each throws `RangeError` for a value outside its rule and writes nothing for no change. |
 | `startVote`, `revealVote`, `endVote` | function | Start a vote with empty ballots, show it, or end it and clear the ballots |
 | `castVote`, `retractVote`, `ballotOf`, `voterCount`, `voteCounts`, `tallyVotes` | function | Cast or take back one vote, read a ballot, count voters and votes, and rank the voted hotspots and opportunities. `castVote` throws `RangeError` with no open vote, no vote left, or a sticky that takes no votes. |
 | `workshopProgress(doc)` | function | Counts domain events, validated events, hotspots, resolved hotspots, and open hotspots |
@@ -84,20 +84,30 @@ version: "0.16.9"
 | `setPersonName`, `peopleOf` | function | Record a subject's display name, and read every recorded name. Only the sync server calls `setPersonName`. |
 | `isSubject`, `isWorkshopStep`, `isVotesEach`, `isTimerSeconds` | function | Value checks. A subject holds 1 to 200 characters with no control or bidi control character. |
 | `checkChangedWorkshop(doc, root, keys)` | function | Checks the changed keys of one workshop root. Returns null for a pass, or a short reason. Who may change a key is a sync server rule. |
-| `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, and `y`, with no other key. A `note` of "" clears the note. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
+| `FLAG_FIELDS` | constant | The true-or-absent sticky flags: `pivotal`, `validated`, `resolved`, and `rephrase` (ADR-0193) |
+| `WRAP_UP_EVENTS_MIN`, `WRAP_UP_EVENTS_MAX` | constant | `100` and `200`, the event range the wrap-up check expects of a two-hour Big Picture session (ADR-0193) |
+| `WrapUpChecks` | type | `{ events; eventsMet; hotspots; hotspotsMet; systems; systemsMet; askedMissing }` |
+| `wrapUpChecks(doc)` | function | Counts domain events, hotspots, and external systems, and reads the `askedMissing` tick. Events meet the check from 100 to 200, and hotspots and systems at 1 or more. |
+| `BOARD_TEMPLATES` | constant | The board templates `blank`, `big-picture`, and `big-picture-remote`, each with an `id`, a `name`, a `description`, a `phase`, and its `stickies`, `lanes`, and `frames` (ADR-0193) |
+| `BoardTemplate`, `TemplateSticky`, `TemplateLane`, `TemplateFrame`, `ApplyTemplateOptions` | type | The template data, and `{ milestonesOnly? }` |
+| `boardTemplate(id)` | function | Returns the template of an id, or `undefined` |
+| `applyTemplate(doc, id, options?)` | function | Writes a template's phase, lanes, frames, and stickies in one transaction. `milestonesOnly` writes the pivotal milestones alone and leaves the phase. Throws `RangeError` for an unknown id, and `CanvasFullError` or `BoardObjectsFullError` past a cap, with no write. It never checks that the board is empty. |
+| `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, `y`, and the booleans in `FLAG_FIELDS`, with no other key. A `note` of "" clears the note. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
 
-`STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, and `label`. The book kinds come next to last, so every stored kind keeps its place (ADR-0188). The `label` of ADR-0190 comes last, and no phase lists it.
+`STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, `label`, and `glossary`. The book kinds come next, so every stored kind keeps its place (ADR-0188). The `label` of ADR-0190 follows them, and no phase lists it. The `glossary` of ADR-0193 comes last, and every phase lists it.
 
 A sticky may hold `pivotal: true`. The model stores the flag only as `true`, and a patch of `false` deletes it. Only a domain event draws it (ADR-0190). The display names, fills, and sizes live in `canvas-web` (ADR-0006).
 
 A sticky may also hold `author`, a subject, and the ticks `validated: true` and `resolved: true` (ADR-0191). The ticks follow the `pivotal` rule. `exportCanvas` writes the ticks and leaves the author out, and `importCanvas` reads the ticks back.
 
+A sticky may also hold `rephrase: true`, a flag to reword the sticky (ADR-0193). It follows the `pivotal` rule, and the canvas file keeps it.
+
 `PHASE_KINDS` holds these kinds (ADR-0024):
 
 | Phase | Kinds |
 |-------|-------|
-| `big-picture` | `domain-event`, `actor`, `external-system`, `hotspot`, `opportunity`, `value-created`, `value-destroyed` |
-| `process-modelling` | `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `hotspot`, `opportunity`, `value-created`, `value-destroyed` |
+| `big-picture` | `domain-event`, `actor`, `external-system`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, `glossary` |
+| `process-modelling` | `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, `glossary` |
 | `software-design` | every kind but `label` |
 
 The phase guides the palette and legend only. No function refuses a kind because of the phase.
@@ -265,7 +275,7 @@ No function shows a conflict to the user. A Yjs client id is a random number tha
 | `doc.getMap("lanes")` | `Y.Map<Y.Map<unknown>>` | lane UUID (ADR-0190) |
 | `doc.getMap("frames")` | `Y.Map<Y.Map<unknown>>` | frame UUID |
 | `doc.getMap("connectors")` | `Y.Map<Y.Map<unknown>>` | connector UUID |
-| `doc.getMap("workshop")` | `Y.Map<unknown>` | the facilitator keys `step`, `timerEndsAt`, `timerSeconds`, `holdHotspots`, `narrator`, `voteState`, and `votesEach` (ADR-0191) |
+| `doc.getMap("workshop")` | `Y.Map<unknown>` | the facilitator keys `step`, `timerEndsAt`, `timerSeconds`, `holdHotspots`, `narrator`, `voteState`, and `votesEach` (ADR-0191), and `askedMissing` (ADR-0193) |
 | `doc.getMap("votes")` | `Y.Map<string[]>` | subject |
 | `doc.getMap("pins")` | `Y.Map<string[]>` | subject |
 | `doc.getMap("people")` | `Y.Map<string>` | subject |

@@ -1,4 +1,4 @@
-import { addSticky, setPhase, updateSticky } from "@event-storming/board-model";
+import { addSticky, applyTemplate, setPhase, updateSticky } from "@event-storming/board-model";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
@@ -86,7 +86,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     openTutorial();
 
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(panelText()).toContain("Step 1 of 23");
+    expect(panelText()).toContain("Step 1 of 27");
     expect(panelText()).toContain("Welcome to EventStorming");
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Tutorial" }));
     expect(screen.getByRole("link", { name: /eventstorming\.com/ }).getAttribute("href")).toBe(
@@ -107,7 +107,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     openTutorial();
 
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
-    expect(panelText()).toContain("Step 2 of 23");
+    expect(panelText()).toContain("Step 2 of 27");
     expect(panelText()).toContain("Not done yet");
     const next = screen.getByRole<HTMLButtonElement>("button", { name: "Next" });
     expect(next.disabled).toBe(true);
@@ -118,20 +118,18 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     expect(liveText()).toBe("Step complete: Choose the Big Picture phase");
 
     fireEvent.click(next);
-    expect(panelText()).toContain("Step 3 of 23");
+    expect(panelText()).toContain("Step 3 of 27");
     expect(panelText()).toContain("Not done yet");
-    expect(progress.saved?.stepId).toBe("first-event");
+    expect(progress.saved?.stepId).toBe("seed-milestones");
     expect(progress.saved?.start.stickies).toHaveLength(1);
 
     await canvasChange(() => {
-      addSticky(session.doc, { text: "Customer", kind: "actor", x: 0, y: 0 });
-    });
-    expect(panelText()).toContain("Not done yet");
-    await canvasChange(() => {
       addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
     });
+    expect(panelText()).toContain("Not done yet");
+    await canvasChange(() => applyTemplate(session.doc, "big-picture", { milestonesOnly: true }));
     expect(panelText()).toContain("Step complete");
-    expect(liveText()).toBe("Step complete: Add your first domain event");
+    expect(liveText()).toBe("Step complete: Start from milestones");
   });
 
   it("Back, Skip step, Restart, and Finish move between steps", async () => {
@@ -143,34 +141,37 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip step" }));
-    expect(panelText()).toContain("Step 3 of 23");
+    expect(panelText()).toContain("Step 3 of 27");
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(panelText()).toContain("Step 2 of 23");
+    expect(panelText()).toContain("Step 2 of 27");
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
-    expect(panelText()).toContain("Step 1 of 23");
+    expect(panelText()).toContain("Step 1 of 27");
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
 
-    for (let index = 0; index < 4; index += 1) {
+    for (let index = 0; index < 5; index += 1) {
       fireEvent.click(screen.getByRole("button", { name: index === 0 ? "Start" : "Skip step" }));
     }
-    let eventId = "";
+    expect(panelText()).toContain("Step 6 of 27");
+    const eventIds: string[] = [];
     await canvasChange(() => {
-      eventId = addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 }).id;
+      eventIds.push(addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 }).id);
+      eventIds.push(addSticky(session.doc, { text: "Order paid", kind: "domain-event", x: 300, y: 0 }).id);
     });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip step" }));
-    expect(panelText()).toContain("Step 5 of 23");
+    expect(panelText()).toContain("Step 6 of 27");
     await canvasChange(() => {
-      updateSticky(session.doc, eventId, { x: 200, y: 0 });
+      updateSticky(session.doc, eventIds[0]!, { x: 200, y: 0 });
+      updateSticky(session.doc, eventIds[1]!, { x: 500, y: 0 });
     });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(panelText()).toContain("Step 6 of 23");
+    expect(panelText()).toContain("Step 7 of 27");
     // A new canvas starts in Big Picture, so each later step stays open until skipped.
-    for (let step = 6; step < 23; step += 1) {
+    for (let step = 7; step < 27; step += 1) {
       const skip = screen.queryByRole("button", { name: "Skip step" });
       fireEvent.click(skip ?? screen.getByRole("button", { name: "Next" }));
     }
-    expect(panelText()).toContain("Step 23 of 23");
+    expect(panelText()).toContain("Step 27 of 27");
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
     expect(screen.queryByRole("region", { name: "Tutorial" })).toBeNull();
   });
@@ -182,7 +183,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     render(<CanvasPage canvasId="c1" session={session} tutorialProgress={progress} />);
     openTutorial();
 
-    expect(panelText()).toContain("Step 4 of 23");
+    expect(panelText()).toContain("Step 5 of 27");
     expect(panelText()).toContain("Not done yet");
   });
 
@@ -209,7 +210,7 @@ describe("0000027 req-002-process-design-steps: the section line", () => {
     openTutorial();
 
     expect(screen.getByTestId("tutorial-section").textContent).toBe("Process Modelling");
-    expect(panelText()).toContain("Step 10 of 23");
+    expect(panelText()).toContain("Step 14 of 27");
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(screen.getByTestId("tutorial-section").textContent).toBe("Big Picture");
   });
@@ -221,7 +222,7 @@ describe("0000028 req-001-collaboration-section: the panel activity", () => {
     render(<CanvasPage canvasId="c1" session={createSession()} tutorialProgress={progress} />);
     openTutorial();
 
-    expect(panelText()).toContain("Step 23 of 23");
+    expect(panelText()).toContain("Step 27 of 27");
     expect(panelText()).toContain("Session complete");
   });
 
@@ -234,7 +235,7 @@ describe("0000028 req-001-collaboration-section: the panel activity", () => {
     const { rerender } = render(<TutorialPanel {...props} people={1} events={["invite-sent"]} />);
     openTutorial();
 
-    expect(panelText()).toContain("Step 17 of 23");
+    expect(panelText()).toContain("Step 21 of 27");
     expect(screen.getByTestId("tutorial-section").textContent).toBe("Collaboration");
     expect(panelText()).toContain("Not done yet");
     rerender(<TutorialPanel {...props} people={1} events={["invite-sent", "invite-sent"]} />);
@@ -354,7 +355,7 @@ describe("0000036 REQ-002 AC-2: a trimmed start takes a fresh snapshot on open (
     addSticky(doc, { kind: "domain-event", text: "Order placed", x: 0, y: 0 });
     addSticky(doc, { kind: "domain-event", text: "Order paid", x: 200, y: 0 });
     const progress = memoryProgress({
-      stepId: "first-event",
+      stepId: "chaotic-exploration",
       start: { phase: "big-picture", stickies: [] },
       startTrimmed: true,
     });
@@ -364,15 +365,17 @@ describe("0000036 REQ-002 AC-2: a trimmed start takes a fresh snapshot on open (
 
     openTutorial();
 
-    expect(panelText()).toContain("Add your first domain event");
+    expect(panelText()).toContain("Explore without discussion");
     expect(panelText()).not.toContain("Step complete");
     expect(progress.saved?.startTrimmed).toBeUndefined();
     expect(progress.saved?.start.stickies).toHaveLength(2);
-    expect(progress.saved?.stepId).toBe("first-event");
+    expect(progress.saved?.stepId).toBe("chaotic-exploration");
 
-    // A domain event added after the resume completes the step.
+    // Five domain events added after the resume complete the step.
     await canvasChange(() => {
-      addSticky(doc, { kind: "domain-event", text: "Order shipped", x: 400, y: 0 });
+      for (let index = 0; index < 5; index += 1) {
+        addSticky(doc, { kind: "domain-event", text: `Order shipped ${index}`, x: 400 + index, y: 0 });
+      }
     });
     expect(panelText()).toContain("Step complete");
   });

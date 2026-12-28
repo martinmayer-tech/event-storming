@@ -98,11 +98,12 @@ test.describe("0000167 the board chrome", () => {
         "Add Opportunity",
         "Add Value created",
         "Add Value destroyed",
+        "Add Glossary",
       ]);
       await scan("empty board");
       await owner.getByRole("button", { name: "Take the tutorial" }).click();
       const tutorial = owner.getByRole("region", { name: "Tutorial" });
-      await expect(tutorial).toContainText("Step 1 of 23");
+      await expect(tutorial).toContainText("Step 1 of 27");
       await owner.locator(".side-panel").filter({ has: tutorial }).getByRole("button", { name: "Close panel" }).click();
       await expect(tutorial).toHaveCount(0);
     });

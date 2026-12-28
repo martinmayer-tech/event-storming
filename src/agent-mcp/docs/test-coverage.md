@@ -25,8 +25,8 @@ version: "0.16.18"
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 20 | Nothing. A fake `fetch` answers the token endpoint. The 2 redirect cases start small HTTP servers. |
 | `src/agent-mcp/test/board-object-tools.test.ts` | 2 | A sync server and a Yjs client (ADR-0190) |
-| `src/agent-mcp/test/workshop-tools.test.ts` | 5 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes (ADR-0191). |
-| Total | 152 | 124 unit, 28 integration |
+| `src/agent-mcp/test/workshop-tools.test.ts` | 6 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes (ADR-0191, ADR-0193). |
+| Total | 153 | 125 unit, 28 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
@@ -77,3 +77,5 @@ The same file covers 0000074 (ADR-0090). `read_chat` takes its returned cursor a
 `api-client.test.ts` covers 0000037. A server that never answers ends the call with `0 timeout` at the limit. A body that stops part way does the same. A refused connection keeps `0 unreachable` (ADR-0051).
 
 `workshop-tools.test.ts` covers U3 of 0000175 (ADR-0191). `get_workshop` reads the workshop route, and an open vote carries no results. Results appear after the reveal. The tool is read-only, and its description explains hidden votes and untrusted text. `add_sticky` and `update_sticky` pass `validated` and `resolved` to the request body. A non-boolean mark sends no request, and a revoked token reads `401 invalid-token`.
+
+The same file covers U2 of 0000176 (ADR-0193). `add_sticky` takes the `glossary` kind, and both sticky tools pass `rephrase` to the request body. A non-boolean `rephrase` sends no request. Both schemas list `rephrase` as a boolean, and both descriptions name it. `sticky-tools.test.ts` checks that the kind enum holds 13 kinds.

@@ -232,4 +232,22 @@ describe("0000175 U3: workshop tools against a stub server (ADR-0191)", () => {
     expect(JSON.stringify(revoked.logs)).not.toContain(REVOKED);
     expect(revoked.logs).toContainEqual(expect.objectContaining({ canvas: CANVAS, tool: "get_workshop", code: "invalid-token" }));
   });
+  it("0000176 U2: add_sticky and update_sticky take the glossary kind and pass rephrase through (ADR-0193)", async () => {
+    const mcp = await link(EDITOR);
+    const flagged = await mcp.call("update_sticky", { id: STICKY_ID, rephrase: true });
+    expect(flagged.isError).toBeFalsy();
+    expect(stub.requests.at(-1)?.body).toEqual({ rephrase: true });
+    const added = await mcp.call("add_sticky", { text: "Booking: a held seat", kind: "glossary", rephrase: false, x: 0, y: 0 });
+    expect(added.isError).toBeFalsy();
+    expect(stub.requests.at(-1)).toMatchObject({ method: "POST", body: { kind: "glossary", rephrase: false } });
+    const bad = await mcp.call("update_sticky", { id: STICKY_ID, rephrase: "yes" });
+    expect(bad.isError).toBe(true);
+    const { tools } = await mcp.client.listTools();
+    for (const name of ["add_sticky", "update_sticky"]) {
+      const tool = tools.find((entry) => entry.name === name);
+      const schema = tool?.inputSchema as { properties: Record<string, { type?: string }> };
+      expect(schema.properties.rephrase?.type, name).toBe("boolean");
+      expect(tool?.description, name).toMatch(/rephrase/i);
+    }
+  });
 });

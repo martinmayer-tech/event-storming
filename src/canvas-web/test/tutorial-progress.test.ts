@@ -45,7 +45,7 @@ const PROGRESS: TutorialProgress = {
   stepId: "chaotic-exploration",
   start: {
     phase: "big-picture",
-    stickies: [{ id: "a", kind: "domain-event", x: 10, y: 20, note: false }],
+    stickies: [{ id: "a", kind: "domain-event", x: 10, y: 20, note: false, pivotal: false, validated: false }],
   },
   events: [],
   heard: false,
@@ -123,7 +123,7 @@ describe("0000027 req-004-stable-progress: progress by step id", () => {
     const storage = memoryStorage();
     const progress: TutorialProgress = {
       stepId: "commands",
-      start: { phase: "process-modelling", stickies: [{ id: "b", kind: "command", x: 1, y: 2, note: true }] },
+      start: { phase: "process-modelling", stickies: [{ id: "b", kind: "command", x: 1, y: 2, note: true, pivotal: false, validated: false }] },
       events: [],
       heard: false,
     };
@@ -133,7 +133,7 @@ describe("0000027 req-004-stable-progress: progress by step id", () => {
     expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual(progress);
   });
 
-  it("AC-2: version 1 maps its index through the six original steps", () => {
+  it("AC-2: version 1 maps its index through the six original steps, then to the new steps", () => {
     const storage = memoryStorage();
     storage.setItem(
       key,
@@ -145,12 +145,17 @@ describe("0000027 req-004-stable-progress: progress by step id", () => {
     );
     expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual({
       stepId: "finish",
-      start: { phase: "big-picture", stickies: [{ id: "a", kind: "domain-event", x: 0, y: 0, note: false }] },
+      start: {
+        phase: "big-picture",
+        stickies: [{ id: "a", kind: "domain-event", x: 0, y: 0, note: false, pivotal: false, validated: false }],
+      },
       events: [],
       heard: false,
     });
     storage.setItem(key, JSON.stringify({ version: 1, step: 4, start: { phase: "big-picture", stickies: [] } }));
-    expect(createTutorialProgress("user-1", "canvas-1", storage).load()?.stepId).toBe("timeline");
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()?.stepId).toBe("arrange-timeline");
+    storage.setItem(key, JSON.stringify({ version: 1, step: 2, start: { phase: "big-picture", stickies: [] } }));
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()?.stepId).toBe("chaotic-exploration");
     storage.setItem(key, JSON.stringify({ version: 1, step: 6, start: { phase: "big-picture", stickies: [] } }));
     expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toBeNull();
   });
@@ -189,7 +194,7 @@ describe("0000031 tutorial actions in saved progress", () => {
     const storage = memoryStorage();
     storage.setItem(key, JSON.stringify({ version: 1, step: 4, start }));
     expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual({
-      stepId: "timeline",
+      stepId: "arrange-timeline",
       start,
       events: [],
       heard: false,
@@ -222,5 +227,102 @@ describe("0000031 tutorial actions in saved progress", () => {
       events: [],
       heard: false,
     });
+  });
+});
+
+describe("0000176 U4 book-tutorial: saved progress across the new Big Picture steps", () => {
+  const key = `${TUTORIAL_KEY_PREFIX}user-1:canvas-1`;
+  const start = { phase: "big-picture" as const, stickies: [] };
+
+  it("a removed step id maps to its nearest new step", () => {
+    const storage = memoryStorage();
+    const store = createTutorialProgress("user-1", "canvas-1", storage);
+    const cases = [
+      ["first-event", "chaotic-exploration"],
+      ["timeline", "arrange-timeline"],
+      ["hotspots", "problems-opportunities"],
+    ] as const;
+    for (const version of [2, 3]) {
+      for (const [old, next] of cases) {
+        storage.setItem(key, JSON.stringify({ version, stepId: old, start }));
+        expect(store.load()?.stepId).toBe(next);
+      }
+    }
+  });
+
+  it("a stored sticky with no pivotal or validated flag reads false", () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      key,
+      JSON.stringify({
+        version: 3,
+        stepId: "walk-through",
+        start: { phase: "big-picture", stickies: [{ id: "a", kind: "domain-event", x: 0, y: 0, note: false }] },
+      }),
+    );
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()?.start.stickies).toEqual([
+      { id: "a", kind: "domain-event", x: 0, y: 0, note: false, pivotal: false, validated: false },
+    ]);
+  });
+
+  it("a start with lanes and workshop fields round-trips", () => {
+    const storage = memoryStorage();
+    const progress: TutorialProgress = {
+      stepId: "pivotal-and-lanes",
+      start: {
+        phase: "big-picture",
+        stickies: [{ id: "a", kind: "domain-event", x: 0, y: 0, note: false, pivotal: true, validated: true }],
+        lanes: 2,
+        workshop: { step: "vote", holdHotspots: true, vote: "revealed", askedMissing: true },
+      },
+      events: [],
+      heard: false,
+    };
+    createTutorialProgress("user-1", "canvas-1", storage).save(progress);
+    expect(createTutorialProgress("user-1", "canvas-1", storage).load()).toEqual(progress);
+  });
+
+  it("an older start with no lanes or workshop still parses", () => {
+    const storage = memoryStorage();
+    storage.setItem(key, JSON.stringify({ version: 3, stepId: "vote", start }));
+    const loaded = createTutorialProgress("user-1", "canvas-1", storage).load();
+    expect(loaded?.stepId).toBe("vote");
+    expect(loaded?.start.lanes ?? 0).toBe(0);
+    expect(loaded?.start.workshop?.vote ?? null).toBeNull();
+  });
+
+  it("bad workshop and lane values degrade to defaults, and a bad flag fails the shape check", () => {
+    const storage = memoryStorage();
+    const store = createTutorialProgress("user-1", "canvas-1", storage);
+    storage.setItem(
+      key,
+      JSON.stringify({
+        version: 3,
+        stepId: "vote",
+        start: {
+          phase: "big-picture",
+          stickies: [],
+          lanes: -3,
+          workshop: { step: "nope", holdHotspots: "yes", vote: "maybe", askedMissing: 1, extra: "dropped" },
+        },
+      }),
+    );
+    const loaded = store.load();
+    expect(loaded?.start.lanes ?? 0).toBe(0);
+    expect(loaded?.start.workshop ?? { step: null, holdHotspots: false, vote: null, askedMissing: false }).toEqual({
+      step: null,
+      holdHotspots: false,
+      vote: null,
+      askedMissing: false,
+    });
+    storage.setItem(
+      key,
+      JSON.stringify({
+        version: 3,
+        stepId: "vote",
+        start: { phase: "big-picture", stickies: [{ id: "a", kind: "domain-event", x: 0, y: 0, pivotal: "yes" }] },
+      }),
+    );
+    expect(store.load()).toBeNull();
   });
 });

@@ -92,6 +92,8 @@ import { ZoomControls } from "./ZoomControls";
 import { buildDecorations } from "./decorations";
 import { createFollowSender } from "./followSender";
 import { PinToggle } from "./PinToggle";
+import { RephraseToggle } from "./RephraseToggle";
+import { useTemplateSeed } from "./templateSeed";
 import { OpenCount, ResolveButton } from "./ResolvePainPoints";
 import { VoteButtons, VoteSummary, rankPainPoints } from "./VotePainPoints";
 import { WalkthroughActions } from "./WalkthroughActions";
@@ -120,6 +122,8 @@ type CanvasPageProps = {
   account?: AuthSession;
   /** The team API, which tells the board menu whether to show Team (ADR-0171). */
   teamApi?: TeamApi;
+  /** The board template a new canvas starts from, applied once to the empty board (ADR-0193). */
+  template?: string;
 };
 
 const DENIAL_MESSAGES: Record<DenialReason, string> = {
@@ -238,6 +242,7 @@ export function CanvasPage({
   tutorialProgress,
   account,
   teamApi,
+  template,
 }: CanvasPageProps) {
   // The list patches by id, so an edit to one sticky keeps every other object (ADR-0186).
   const stickies = useStickies(session.doc);
@@ -298,6 +303,19 @@ export function CanvasPage({
   const stickiesFocus = usePanelFocus(stickiesOpen, () => setStickiesOpen(false));
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [sideHost, setSideHost] = useState<HTMLElement | null>(null);
+  const [dock, setDock] = useState<HTMLElement | null>(null);
+  // The dock wraps to two rows on a narrow window, so the side column reads its height and stops above it.
+  useEffect(() => {
+    if (!dock || !sideHost || typeof ResizeObserver === "undefined") return;
+    const place = () => {
+      const offset = sideHost.offsetParent?.getBoundingClientRect().bottom ?? window.innerHeight;
+      sideHost.style.setProperty("--dock-clearance", `${Math.max(0, offset - dock.getBoundingClientRect().top)}px`);
+    };
+    const observer = new ResizeObserver(place);
+    observer.observe(dock);
+    place();
+    return () => observer.disconnect();
+  }, [dock, sideHost]);
   // Set when a new sticky opens its edit form, so the form's Text field keeps focus over the panel heading.
   const focusEditText = useRef(false);
   // The sticky whose Edit button takes focus once an undo has rendered it (ADR-0056).
@@ -911,6 +929,7 @@ export function CanvasPage({
   // Until the server answers, the page offers no edits. The server enforces the role anyway.
   // A stopped session has destroyed its doc, so an edit there could never sync (ADR-0068).
   const readOnly = access.state !== "granted" || access.readOnly || status === "stopped";
+  useTemplateSeed(session.doc, template, !readOnly);
 
   // Follow-me (ADR-0191): every page but the narrator's follows the narrator's view until its person stops.
   const narrator = workshop.state.narrator;
@@ -1146,6 +1165,7 @@ export function CanvasPage({
                   <>
                     <WalkthroughActions doc={session.doc} sticky={selected} announce={setLiveMessage} />
                     <PinToggle doc={session.doc} sticky={selected} self={self} data={workshop} announce={setLiveMessage} />
+                    <RephraseToggle doc={session.doc} sticky={selected} announce={setLiveMessage} />
                   </>
                 }
               />
@@ -1178,7 +1198,7 @@ export function CanvasPage({
             This canvas is full. It holds {MAX_CANVAS_STICKIES.toLocaleString("en-GB")} stickies. Delete one to add another.
           </p>
         )}
-        <nav aria-label="Panels" className="panel-dock board-float">
+        <nav ref={setDock} aria-label="Panels" className="panel-dock board-float">
           <div className="stickies">
             <button
               ref={stickiesFocus.toggle}
