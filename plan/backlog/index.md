@@ -1,10 +1,16 @@
 ---
 title: "Backlog index"
-summary: "1 backlog entries across 1 themes."
+summary: "2 backlog entries across 2 themes."
 ---
 # Backlog index
 
 `node ravintio-north-star/scripts/backlog-index.mjs` writes this file, and CI checks it.
+
+## mcp
+
+| Id | Entry | Priority | Status | Filed |
+|----|-------|----------|--------|-------|
+| 0000192 | MCP gaps from bundle 7 | medium | open | 2026-12-28 |
 
 ## ui
 

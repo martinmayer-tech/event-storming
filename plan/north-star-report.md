@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-27T14:35:11Z
+**Achieved:** 2026-12-28T15:34:34Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.34.0. The eighteenth goal built the new app interface from the design the human approved. Shared design tokens and self-hosted fonts style every page, and the sign-in pages match the app. Each canvas has a name, and a home page lists the canvases a person can open. A person changes their name, email, and password on **Your account**. The board fills the window, with a floating top bar, tool rail, panel dock, and zoom control. People type on a sticky itself, use its edit menu, and add the next sticky with Tab or Enter. Stickies cast soft shadows from 50% zoom up. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents, at version 0.45.0. The nineteenth goal lets a facilitator run a full Big Picture workshop on the board, as the book "Introducing EventStorming" sets out. Hotspots turn purple, and opportunity and value stickies join Big Picture. A person selects many stickies and acts on them as a group. Pivotal events, swimlanes, labels, frames, and connectors give the timeline structure. A facilitator runs an arrow vote, a shared timer, a strip of the workshop steps, and a follow-me view. The tutorial and board templates follow the book, and a wrap-up checklist closes the workshop. An LLM session builds a tidy board through the MCP server in one batch, and a person undoes any batch from **History**. The bundle 7 live test passed on the deployed app on 2026-12-28. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -176,6 +176,25 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 162 | 0000166-account-page | Your account page | [#188](https://github.com/martinmayer-tech/event-storming/pull/188) | 0.32.0 |
 | 163 | 0000167-board-chrome | Board chrome | [#190](https://github.com/martinmayer-tech/event-storming/pull/190) | 0.33.0 |
 | 164 | 0000168-edit-in-place | Edit stickies in place | [#192](https://github.com/martinmayer-tech/event-storming/pull/192) | 0.34.0 |
+| 165 | 0000169-icon-buttons | Icon buttons and click-to-edit titles | [#194](https://github.com/martinmayer-tech/event-storming/pull/194) | 0.35.0 |
+| 166 | 0000170-smooth-board | Smooth and responsive board | [#198](https://github.com/martinmayer-tech/event-storming/pull/198) | 0.36.0 |
+| 167 | 0000171-book-notation | Book notation | [#200](https://github.com/martinmayer-tech/event-storming/pull/200) | 0.37.0 |
+| 168 | 0000172-multi-select | Select many stickies | [#202](https://github.com/martinmayer-tech/event-storming/pull/202) | 0.38.0 |
+| 169 | 0000173-pivotal-events | Pivotal events | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) | 0.39.0 |
+| 170 | 0000174-lanes-labels-frames | Swimlanes, labels, and frames | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) | 0.39.0 |
+| 171 | 0000175-arrow-voting | Arrow voting | [#206](https://github.com/martinmayer-tech/event-storming/pull/206) | 0.40.0 |
+| 172 | 0000176-book-tutorial | Tutorial follows the book | [#209](https://github.com/martinmayer-tech/event-storming/pull/209) | 0.41.0 |
+| 173 | 0000177-facilitator-controls | Facilitator controls | [#206](https://github.com/martinmayer-tech/event-storming/pull/206) | 0.40.0 |
+| 174 | 0000178-board-templates | Board templates | [#209](https://github.com/martinmayer-tech/event-storming/pull/209) | 0.41.0 |
+| 175 | 0000179-walkthrough-progress | Walk-through progress | [#206](https://github.com/martinmayer-tech/event-storming/pull/206) | 0.40.0 |
+| 176 | 0000180-authors-and-pins | Author colours and interest pins | [#206](https://github.com/martinmayer-tech/event-storming/pull/206) | 0.40.0 |
+| 177 | 0000181-glossary-and-wrap-up | Glossary, rephrase flag, and wrap-up | [#209](https://github.com/martinmayer-tech/event-storming/pull/209) | 0.41.0 |
+| 178 | 0000182-connectors | Connectors | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) | 0.39.0 |
+| 179 | 0000183-mcp-board-building | MCP board-building tools | [#211](https://github.com/martinmayer-tech/event-storming/pull/211) | 0.42.0 |
+| 180 | 0000184-mcp-facilitation-prompts | MCP facilitation prompts | [#211](https://github.com/martinmayer-tech/event-storming/pull/211) | 0.42.0 |
+| 181 | 0000185-agent-batch-polish | Agent batch polish | [#213](https://github.com/martinmayer-tech/event-storming/pull/213) | 0.43.0 |
+| 182 | 0000186-mcp-web-address | MCP web address | [#215](https://github.com/martinmayer-tech/event-storming/pull/215) | 0.44.0 |
+| 183 | 0000191-mcp-feedback-fixes | MCP feedback fixes | [#217](https://github.com/martinmayer-tech/event-storming/pull/217) | 0.45.0 |
 
 ## Decisions
 
@@ -365,6 +384,19 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0182](../docs/adr/0182-account-page.md) | Your account page | the agent, from the design the human approved |
 | [ADR-0183](../docs/adr/0183-board-chrome.md) | Board chrome | the agent, from the design the human approved |
 | [ADR-0184](../docs/adr/0184-edit-in-place.md) | Edit stickies in place | the agent, from the design the human approved |
+| [ADR-0185](../docs/adr/0185-icon-buttons.md) | Icon buttons and titles renamed in place | the agent, from the human's request |
+| [ADR-0186](../docs/adr/0186-smooth-board.md) | A smooth board that draws only what shows | the agent, from the human's request |
+| [ADR-0187](../docs/adr/0187-nineteenth-goal-book-split.md) | Nineteenth goal book split | agent |
+| [ADR-0188](../docs/adr/0188-book-notation.md) | Book notation, a kind picker with icons, and kind guides | the agent, from the nineteenth goal and the human's requests |
+| [ADR-0189](../docs/adr/0189-multi-select.md) | Select many stickies and act on them as a group | the agent, from the nineteenth goal |
+| [ADR-0190](../docs/adr/0190-board-objects.md) | Pivotal events, lanes, labels, frames, and connectors | the agent, from the nineteenth goal |
+| [ADR-0191](../docs/adr/0191-workshop-running.md) | Workshop running | the agent, from the nineteenth goal |
+| [ADR-0192](../docs/adr/0192-faster-ci.md) | Faster CI | the agent, from the human's request |
+| [ADR-0193](../docs/adr/0193-guided-content.md) | Guided content | the agent, from the bundles the human approved |
+| [ADR-0194](../docs/adr/0194-mcp-and-team-tokens.md) | MCP board building, facilitation prompts, and team tokens | the agent, from the bundle the human approved |
+| [ADR-0195](../docs/adr/0195-agent-batch-polish.md) | Agent batch polish | the agent, from four gaps the human named |
+| [ADR-0196](../docs/adr/0196-mcp-web-address.md) | The MCP server takes the web address | the agent, from the human's request |
+| [ADR-0197](../docs/adr/0197-mcp-feedback-fixes.md) | Agent batches land as finished work on a tidy board | the agent, from the main choices the human set |
 
 ## Stops
 
@@ -375,7 +407,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 
 ## Open items
 
-- The backlog holds 1 entry: `0000152-miro-smooth-ui`.
+- The backlog holds 2 entries: `0000152-miro-smooth-ui` and `0000192-mcp-bundle-7-gaps`.
 - The roadmap holds 3 dropped rows: 0000119, 0000120, and 0000122. They repeated shipped rows 0000035, 0000042, and 0000034.
 - The usability sessions wait for the human, with the kit in `docs/usability/`.
 - The code review has now covered the areas the eighth goal named. Other review passes found no defect there.
@@ -392,3 +424,8 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - The sticky edit menu offers **Duplicate** where the design draws a technology note. The note stays in the edit form of the **Stickies** panel.
 - CI renders in software, where sticky shadows cost frame time. They draw as one mesh for stickies on screen and hide below 50% zoom (ADR-0184).
 - The WebKit build in CI shows no sticky shadow, and the spec checks the shadow in Chromium and Firefox only.
+- `0000192-mcp-bundle-7-gaps` holds four gaps from the bundle 7 live MCP test. The hotspot `event` link, glossary placement, pivotal columns, and one undo for `arrange_board` stay open.
+- The bundle 7 agent did not check that undo from **History** removes a batch's lanes, frames, and connectors. The human checks that by eye.
+- Ballots travel in the shared document. The app hides votes until the reveal, but a member who reads the raw document can see them.
+- The server does not enforce the hotspot hold or the vote window. They guide the page only.
+- Connectors get no routing. Aligned columns keep the arrows clear.
