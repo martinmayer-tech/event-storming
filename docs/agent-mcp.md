@@ -41,10 +41,10 @@ The process reads its environment variables once at start.
 
 | Variable | Default | Rule |
 |----------|---------|------|
-| `EVENT_STORMING_URL` | `http://localhost:1234` | Sync server base URL: `https`, or `http` to `localhost`, `127.0.0.1`, or `[::1]`. No `?`, `#`, or user info (ADR-0131). The process drops trailing slashes. |
+| `EVENT_STORMING_URL` | `http://localhost:1234` | The web address of the app or its sync server, with or without a scheme. [Addresses](#addresses) shows each form (ADR-0196). Plain `http` works for `localhost`, `127.0.0.1`, or `[::1]` only. No `?`, `#`, or user info (ADR-0131). |
 | `EVENT_STORMING_CANVAS` | none | The canvas id to open at start. It must match `^[a-z0-9-]{1,64}$`. Leave it out with a team token, which opens or creates a board through the tools (ADR-0194). |
 | `EVENT_STORMING_TOKEN` | none, required | An agent token, or an OpenID Connect access token of a member. It holds 1 to 8,192 visible ASCII characters, with no space. |
-| `EVENT_STORMING_OIDC_ISSUER` | none | The issuer URL of the OpenID Connect provider. It follows the `EVENT_STORMING_URL` rule. Give the final address, because the process follows no redirect (ADR-0156). |
+| `EVENT_STORMING_OIDC_ISSUER` | none | The issuer URL of the OpenID Connect provider. It needs a scheme and follows the `EVENT_STORMING_URL` rule. Give the final address, because the process follows no redirect (ADR-0156). |
 | `EVENT_STORMING_OIDC_CLIENT_ID` | none | The public client that issued the refresh token, such as the web app client. |
 | `EVENT_STORMING_REFRESH_TOKEN` | none | The refresh token that goes with `EVENT_STORMING_TOKEN`. It follows the token rule. |
 
@@ -57,6 +57,33 @@ The token role applies to every tool. A viewer token reads, and each write gets 
 To work on a second canvas with a board token, start a second process with its own canvas id and token. A team token switches boards with `open_board`.
 
 With no open board, every board tool answers `400 no-board`. Call `create_board`, `list_boards`, or `open_board` first.
+
+## Addresses
+
+Set `EVENT_STORMING_URL` to the address you open in the browser. You may leave out `https://`. A bare `localhost` or `127.0.0.1` means `http`, and any other bare host means `https`. An explicit `http://` works for those local hosts only.
+
+At start the process finds the sync server in three steps (ADR-0196):
+
+1. If the address answers the sync server's `/health` route, the process uses it as it is.
+2. Otherwise the process reads `/.well-known/event-storming.json` from the address. The web app serves this file, and it names the sync server.
+3. Otherwise the process tries `sync.` plus the host.
+
+If all three fail, the process exits with code 1 and names each address it tried. A `sync.` address still works, so an older config needs no change.
+
+These forms all work for an app at `event-storming.domain.com`, and for a local copy:
+
+| You set | The process uses |
+|---------|------------------|
+| `event-storming.domain.com` | `https://sync.event-storming.domain.com` |
+| `sync.event-storming.domain.com` | `https://sync.event-storming.domain.com` |
+| `https://event-storming.domain.com` | `https://sync.event-storming.domain.com` |
+| `https://sync.event-storming.domain.com` | `https://sync.event-storming.domain.com` |
+| `localhost:1234` | `http://localhost:1234` |
+| `127.0.0.1:1234` | `http://127.0.0.1:1234` |
+| `http://localhost:1234` | `http://localhost:1234` |
+| `localhost:5173` | `http://localhost:1234`, from the web dev server's discovery file |
+
+The discovery file may name only the same host or one of its subdomains. The process refuses a file that points elsewhere, so your token never leaves your app's domain. The health and discovery requests never carry the token.
 
 ## Team tokens
 
@@ -86,14 +113,24 @@ Get a team token first, as [Team tokens](#team-tokens) explains. Clone this repo
 
 ```sh
 claude mcp add event-storming --scope local \
-  -e EVENT_STORMING_URL=https://sync.example.com \
+  -e EVENT_STORMING_URL=events.example.com \
   -e EVENT_STORMING_TOKEN=esa_... \
   -- node /path/to/event-storming/src/agent-mcp/bin/event-storming-mcp.mjs
 ```
 
-- `EVENT_STORMING_URL` is the sync server of the deployed app: `https://sync.` followed by the app's domain.
+- `EVENT_STORMING_URL` is the web address of the deployed app, as your browser shows it. The process finds the sync server itself, as [Addresses](#addresses) explains.
 - `--scope local` keeps the token in your own Claude Code settings. Never use `--scope project` with a real token, as that writes it to a file in the repository.
 - Leave `EVENT_STORMING_CANVAS` out. The session creates or opens a board through the tools.
+
+With a board token, add the board id from the board's address, and the session opens that board at start:
+
+```sh
+claude mcp add event-storming --scope local \
+  -e EVENT_STORMING_URL=events.example.com \
+  -e EVENT_STORMING_CANVAS=checkout \
+  -e EVENT_STORMING_TOKEN=esa_... \
+  -- node /path/to/event-storming/src/agent-mcp/bin/event-storming-mcp.mjs
+```
 
 Start Claude Code and run `/mcp` to check that `event-storming` shows as connected. Then ask for a board, for example "Create a board called Checkout and seed a Big Picture timeline". The session calls `create_board`, then the `seed_timeline` prompt guides `add_stickies`. Open the board in the app to keep or undo each batch.
 
@@ -108,7 +145,7 @@ Open **Settings**, then **Developer**, then **Edit Config** in Claude Desktop. A
       "command": "node",
       "args": ["/path/to/event-storming/src/agent-mcp/bin/event-storming-mcp.mjs"],
       "env": {
-        "EVENT_STORMING_URL": "https://sync.example.com",
+        "EVENT_STORMING_URL": "events.example.com",
         "EVENT_STORMING_TOKEN": "esa_..."
       }
     }
@@ -120,7 +157,7 @@ Claude Desktop needs Node.js 22.12 or later on its path. The prompts show in the
 
 ## MCP host config
 
-Most MCP hosts read a JSON file with an `mcpServers` object, as [Connect Claude Desktop](#connect-claude-desktop) shows. Put the absolute path of your clone in `args`. Put the real token in `env`, or let the host read it from a secret store. With a board token, add `EVENT_STORMING_CANVAS` with the board id to `env`. For a local sync server, set `EVENT_STORMING_URL` to `http://localhost:1234`.
+Most MCP hosts read a JSON file with an `mcpServers` object, as [Connect Claude Desktop](#connect-claude-desktop) shows. Put the absolute path of your clone in `args`. Put the real token in `env`, or let the host read it from a secret store. With a board token, add `EVENT_STORMING_CANVAS` with the board id to `env`. For a local copy, set `EVENT_STORMING_URL` to `localhost:5173` or `localhost:1234`.
 
 Never commit a file that holds a real token.
 

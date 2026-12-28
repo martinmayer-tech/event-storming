@@ -25,14 +25,24 @@ version: "0.14.0"
 
 | Variable | Default | Rule |
 |----------|---------|------|
-| `EVENT_STORMING_URL` | `http://localhost:1234` | An `https` URL, or an `http` URL to `localhost`, `127.0.0.1`, or `[::1]`, with no `?`, `#`, or user info (ADR-0131). `parseConfig` drops trailing slashes. |
+| `EVENT_STORMING_URL` | `http://localhost:1234` | The web or sync address. An `https` URL, or an `http` URL to `localhost`, `127.0.0.1`, or `[::1]`, with no `?`, `#`, or user info (ADR-0131). `normaliseAddress` adds `https://` to a bare host, or `http://` to a bare loopback host, and drops spaces and trailing slashes (ADR-0196). |
 | `EVENT_STORMING_CANVAS` | none | Matches `^[a-z0-9-]{1,64}$`. It names the board that opens at start. With no value, no board opens until `create_board` or `open_board` runs (ADR-0194). |
 | `EVENT_STORMING_TOKEN` | none, required | 1 to 8,192 visible ASCII characters, with no space. An empty value counts as missing. |
-| `EVENT_STORMING_OIDC_ISSUER` | none | Same rule as `EVENT_STORMING_URL`. Set all three renewal variables or none (ADR-0034). Discovery and renewal follow no redirect (ADR-0156). |
+| `EVENT_STORMING_OIDC_ISSUER` | none | Same rule as `EVENT_STORMING_URL`, with the scheme required. Set all three renewal variables or none (ADR-0034). Discovery and renewal follow no redirect (ADR-0156). |
 | `EVENT_STORMING_OIDC_CLIENT_ID` | none | Matches `^[\w.-]{1,128}$`. |
 | `EVENT_STORMING_REFRESH_TOKEN` | none | Same rule as `EVENT_STORMING_TOKEN`. |
 
 A failure message reads `{variable} is missing` or `{variable} is invalid`. It never holds the value.
+
+## Start-up discovery
+
+After the variable check, `resolveServiceUrl` finds the sync server before the server modules load (ADR-0196).
+
+1. `GET {address}/health` must answer 200 with `{"status":"ok"}`. The process then uses the address.
+2. `GET {origin}/.well-known/event-storming.json` must hold `apiVersion` `v1` and an `apiUrl` that passes the URL rule. Its host must equal the address host or be a subdomain of it, and its `/health` must answer.
+3. `GET {scheme}://sync.{host}{:port}/health` must answer. The step skips an IP literal and a host that starts with `sync.`.
+
+Each request carries no Authorization header and no cookie, follows no redirect, and stops after 5 s. If every step fails, stderr reads `EVENT_STORMING_URL names no reachable Event Storming server. Tried: ...` with each URL and its problem, and the process exits with code 1.
 
 ## Tools
 

@@ -9,6 +9,16 @@ try {
   process.exit(1);
 }
 
+// The address may name the web app, so find the sync server before any token leaves (ADR-0196).
+// The resolver gets the address only, never the token.
+const { ResolveError, resolveServiceUrl } = await import("./resolve");
+try {
+  config = { ...config, url: (await resolveServiceUrl(config.url, undefined)).url };
+} catch (error) {
+  process.stderr.write(`${error instanceof ResolveError ? error.message : "finding the sync server failed"}\n`);
+  process.exit(1);
+}
+
 // The server modules load only after the config check passes, so a config error exits fast (ADR-0048).
 const [{ StdioServerTransport }, { boardLabel, createApiClient }, { createStderrLogger }, { createMcpServer }, tokenSources] =
   await Promise.all([

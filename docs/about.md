@@ -1,6 +1,6 @@
 ---
-version: "0.43.0"
-feature: "0000185-agent-batch-polish"
+version: "0.44.0"
+feature: "0000186-mcp-web-address"
 updated: "28 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "28 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.43.0` |
-| Last feature | `0000185-agent-batch-polish` |
+| Version | `0.44.0` |
+| Last feature | `0000186-mcp-web-address` |
 | Updated | `28 DEC 2026` |

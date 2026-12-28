@@ -79,7 +79,8 @@ version: "0.30.0"
 | `src/canvas-web/test/agent-batch-bar.test.tsx` | 14 |
 | `src/canvas-web/test/agent-tokens-page.test.tsx` | 15 |
 | `src/canvas-web/test/agent-badge.test.tsx` | 5 |
-| Total | 789 |
+| `src/canvas-web/test/discovery.test.ts` | 12 |
+| Total | 801 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -89,7 +90,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 785 |
+| Unit | 797 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page and the **Agent changes** bar with axe-core. |
 
@@ -259,6 +260,8 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | U1 (0000185) | unit | `test/agent-badge.test.tsx`: an agent sticky draws the spark, and a sticky of a pending batch draws a dashed outline until **Keep**. A move or a text edit draws nothing again, and an agent sticky off screen draws no badge (ADR-0195). |
 | U2 (0000185) | unit | `test/agent-batch-bar.test.tsx`: **Show** fits a wide batch on screen with padding, and stops at 100% for one sticky (ADR-0195). |
 | U3 (0000185) | unit | `test/share-panel.test.tsx`: the share client reads the team tokens of the board. The Share panel lists them without actions, and team Owners and Admins get a link to the **Agent tokens** page (ADR-0195). |
+| U1 and U4 (0000186) | unit | `test/discovery.test.ts`: the discovery document names the API version and the sync server from the build settings, or the page host on port 1234. The nginx block sends JSON, the cache lifetime, and the policy headers, and the image writes it. The Vite dev and preview servers serve the same JSON, and preview adds the policy headers (ADR-0196). |
+| E2E 0000186 | end-to-end | `src/e2e/tests/discovery.spec.ts` reads the file from the built page. `src/e2e/rehearsal/public.rehearsal.ts` reads it through Caddy in the production stack. |
 | E2E 0000183 | end-to-end | `src/e2e/tests/agent-tokens-batches.spec.ts` covers the **Agent tokens** page and the **Agent changes** bar, with axe-core. |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |

@@ -22,9 +22,14 @@ RUN pnpm --filter @event-storming/canvas-web build
 RUN node --experimental-strip-types --input-type=module -e \
   "import { nginxHeaders } from './src/canvas-web/securityHeaders.ts'; process.stdout.write(nginxHeaders(process.env))" \
   > security-headers.conf
+# The discovery file names the same sync server as the page (ADR-0196).
+RUN node --experimental-strip-types --input-type=module -e \
+  "import { nginxDiscovery } from './src/canvas-web/discovery.ts'; process.stdout.write(nginxDiscovery(process.env))" \
+  > discovery.conf
 
 FROM nginx:1.30.9-alpine
 COPY src/canvas-web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/security-headers.conf /etc/nginx/security-headers.conf
+COPY --from=build /app/discovery.conf /etc/nginx/discovery.conf
 COPY --from=build /app/src/canvas-web/dist /usr/share/nginx/html
 EXPOSE 5173

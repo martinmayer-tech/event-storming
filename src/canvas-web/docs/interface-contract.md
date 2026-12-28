@@ -61,6 +61,15 @@ nginx sends every path to `index.html`. Every response carries these headers (AD
 | `VITE_API_URL` | Build time | The HTTP origin of `VITE_SYNC_URL` when empty, such as `http://localhost:1234` |
 | `perf` query parameter | Each page load | Off. The value `1` turns on frame timing. |
 
+## Discovery file
+
+`GET /.well-known/event-storming.json` answers 200 with `Content-Type: application/json` and `Cache-Control: public, max-age=300` (ADR-0196). The body reads `{"service":"event-storming","apiVersion":"v1","apiUrl":"...","syncUrl":"..."}`.
+
+- `syncUrl` is the origin of `VITE_SYNC_URL`, or `ws://{request host}:1234` when empty.
+- `apiUrl` is the origin of `VITE_API_URL`, or the HTTP origin of `syncUrl` when empty.
+- The image serves it from `/etc/nginx/discovery.conf`, which the build writes with `nginxDiscovery`. It carries the policy headers too.
+- The Vite dev and preview servers serve it through `discoveryPlugin`. Preview adds the policy headers, and dev sends none.
+
 ## Page contract
 
 The end-to-end suite and assistive technology rely on these elements.

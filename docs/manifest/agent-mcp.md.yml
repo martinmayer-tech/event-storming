@@ -11,6 +11,7 @@ sections:
   - "Overview"
   - "Install and start"
   - "Configuration"
+  - "Addresses"
   - "Team tokens"
   - "Agent batches"
   - "Connect Claude Code"
@@ -27,7 +28,7 @@ sections:
   - "Logs"
   - "Security"
 limits:
-  words: 3500
+  words: 3700
   list_items: 10
 owner: ravintio-implement
 update_when:

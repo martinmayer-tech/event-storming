@@ -85,15 +85,36 @@ describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   it("0000183 REQ-009: shows how to connect Claude Code and Claude Desktop to a deployed server with a team token", () => {
     expect(page).toContain("## Connect Claude Code");
     expect(page).toContain("## Connect Claude Desktop");
-    expect(page).toMatch(/claude mcp add event-storming[^`]*EVENT_STORMING_URL=https:\/\/sync\./);
+    // 0000186: the examples name the web address with no scheme, as a person copies it (ADR-0196).
+    expect(page).toMatch(/claude mcp add event-storming[^`]*EVENT_STORMING_URL=events\.example\.com /);
     expect(page).toContain("claude_desktop_config.json");
     // A team token needs no canvas, so the deployed example leaves EVENT_STORMING_CANVAS out.
     const desktop = page.slice(page.indexOf("## Connect Claude Desktop"));
     const json = /```json\n([\s\S]*?)```/.exec(desktop)?.[1] ?? "";
     const config = JSON.parse(json) as { mcpServers: Record<string, { env: Record<string, string> }> };
     const env = config.mcpServers["event-storming"]?.env ?? {};
-    expect(env.EVENT_STORMING_URL).toMatch(/^https:\/\/sync\./);
+    expect(env.EVENT_STORMING_URL).toBe("events.example.com");
     expect(env).not.toHaveProperty("EVENT_STORMING_CANVAS");
+  });
+
+  it("0000186 REQ-004: a table shows every address form and the sync server each one finds", () => {
+    const section = page.slice(page.indexOf("## Addresses"));
+    expect(page).toContain("## Addresses");
+    for (const form of [
+      "event-storming.domain.com",
+      "sync.event-storming.domain.com",
+      "https://event-storming.domain.com",
+      "https://sync.event-storming.domain.com",
+      "localhost:1234",
+      "127.0.0.1:1234",
+      "http://localhost:1234",
+      "localhost:5173",
+    ]) {
+      expect(section, form).toMatch(new RegExp(`^\\| \`${form.replace(/\./g, "\\.")}\` \\|`, "m"));
+    }
+    expect(section).toContain("`/.well-known/event-storming.json`");
+    expect(section).toMatch(/A `sync\.` address still works/);
+    expect(page).toMatch(/ADR-0196/);
   });
 
   it("holds exactly one MCP host config block with the bin, the env vars, and a placeholder token", () => {

@@ -1,6 +1,10 @@
 // 0000183 REQ-010: the bundle 5 path. A session starts the bin as Claude Code would, with a team
 // token and no canvas, and builds a Big Picture board through the tools and prompts (ADR-0194).
+// 0000186 REQ-003: the session names the web address with no scheme, as a person copies it from the
+// browser, and the server finds the sync server through the discovery file (ADR-0196).
 import { mkdtempSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,17 +21,32 @@ describe("REQ-010 the bundle 5 path over stdio", () => {
   let client: Client;
   let stderr = "";
   let token: string;
+  let web: Server;
+  const webRequests: { url: string; authorization?: string }[] = [];
 
   beforeAll(async () => {
     h = await startHarness();
     token = await h.issueTeam("editor");
+    // The web app as nginx serves it: the discovery file, and the page for every other path.
+    web = createServer((request, response) => {
+      webRequests.push({ url: request.url ?? "", authorization: request.headers.authorization });
+      if (request.url === "/.well-known/event-storming.json") {
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ service: "event-storming", apiVersion: "v1", apiUrl: h.baseUrl, syncUrl: h.baseUrl.replace(/^http/, "ws") }));
+        return;
+      }
+      response.writeHead(200, { "Content-Type": "text/html" });
+      response.end("<!doctype html><html></html>");
+    });
+    await new Promise<void>((resolve) => web.listen(0, "127.0.0.1", resolve));
+    const webAddress = `127.0.0.1:${(web.address() as AddressInfo).port}`;
     // Claude Code starts the server from the person's project folder, not from this package.
     const elsewhere = mkdtempSync(path.join(tmpdir(), "es-mcp-"));
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [BIN_PATH],
       cwd: elsewhere,
-      env: childEnv({ EVENT_STORMING_URL: h.baseUrl, EVENT_STORMING_TOKEN: token }) as Record<string, string>,
+      env: childEnv({ EVENT_STORMING_URL: webAddress, EVENT_STORMING_TOKEN: token }) as Record<string, string>,
       stderr: "pipe",
     });
     transport.stderr?.on("data", (chunk: Buffer) => {
@@ -40,6 +59,7 @@ describe("REQ-010 the bundle 5 path over stdio", () => {
   afterAll(async () => {
     await client?.close();
     await h?.stop();
+    await new Promise((resolve) => web?.close(resolve));
   });
 
   async function call(name: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
@@ -93,5 +113,8 @@ describe("REQ-010 the bundle 5 path over stdio", () => {
     expect(JSON.stringify(resource.contents)).toContain("Board created");
 
     expect(stderr).not.toContain(token);
+    // The server asked the web address for health and the discovery file, and sent the token to neither.
+    expect(webRequests.map((r) => r.url)).toEqual(["/health", "/.well-known/event-storming.json"]);
+    expect(webRequests.every((r) => r.authorization === undefined)).toBe(true);
   }, 30_000);
 });
