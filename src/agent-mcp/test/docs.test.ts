@@ -43,6 +43,10 @@ const TOOLS = [
   "open_board",
   "add_stickies",
   "get_board_summary",
+  // The tools of ADR-0197.
+  "add_pivotal_event",
+  "set_pivotal_label",
+  "arrange_board",
 ];
 const PROMPTS = [
   "seed_timeline",
@@ -68,7 +72,7 @@ function openapiRoutes(): Set<string> {
 describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   const page = read("docs/agent-mcp.md");
 
-  it("names all 33 tools and all 3 env vars", () => {
+  it("names all 36 tools and all 3 env vars", () => {
     for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
     for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
   });
@@ -78,7 +82,9 @@ describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
     for (const resource of RESOURCES) expect(page, resource).toContain(`\`${resource}\``);
     expect(page).toContain("## Team tokens");
     expect(page).toContain("**Agent tokens**");
-    expect(page).toContain("**Keep**");
+    // 0000191 REQ-005: a batch lands as finished work, and a person undoes it from the History panel.
+    expect(page).not.toContain("**Keep**");
+    expect(page).toContain("**History**");
     expect(page).toContain("**Undo**");
   });
 
@@ -145,6 +151,25 @@ describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
 
   it("links the error table in docs/agent-api.md", () => {
     expect(page).toMatch(/\]\(agent-api\.md#errors\)/);
+  });
+});
+
+describe("0000191 REQ-005: the setup page covers the ADR-0197 batch body and tools", () => {
+  const page = read("docs/agent-mcp.md");
+
+  it("describes lanes, keys, connectors, frames, pivotalLabel, arrange_board, and the team token error", () => {
+    for (const word of ["`lanes`", "`key`", "`lane`", "`connectors`", "`frames`", "`around`", "`pivotalLabel`"]) {
+      expect(page, word).toContain(word);
+    }
+    expect(page).toContain("`/api/v1/canvases/{canvasId}/arrange`");
+    expect(page).toContain("`team-token-required`");
+    expect(page).toMatch(/ADR-0197/);
+    expect(page).not.toMatch(/0000191/);
+  });
+
+  it("the interface contract lists the new tools", () => {
+    const contract = read("src/agent-mcp/docs/interface-contract.md");
+    for (const tool of ["add_pivotal_event", "set_pivotal_label", "arrange_board"]) expect(contract, tool).toContain(`\`${tool}\``);
   });
 });
 

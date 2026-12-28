@@ -139,6 +139,50 @@ test.describe("0000005 human sign-in and canvas access", () => {
     await share(alice, "bob@example.test", "editor");
   });
 
+  test("0000191 REQ-008 AC-1, AC-2, and AC-4: the Share panel copies the board id and name, and warns about long tokens", async ({
+    browser,
+    browserName,
+  }) => {
+    const canvasId = newCanvasId();
+    // Only Chromium grants clipboard read to a test. Firefox and WebKit check the announcement alone.
+    const readable = browserName === "chromium";
+    const context = await browser.newContext(readable ? { permissions: ["clipboard-read", "clipboard-write"] } : {});
+    contexts.push(context);
+    const alice = await context.newPage();
+    await signIn(alice, "alice", `/c/${canvasId}`);
+    await expect(alice.getByRole("status")).toHaveText("Connected");
+    const panel = alice.getByRole("region", { name: "Sharing" });
+    await panel.getByRole("button", { name: "Share" }).click();
+    const dialog = alice.getByRole("dialog");
+    const clipboard = () => alice.evaluate(() => navigator.clipboard.readText());
+
+    // The board id shows in code font, with only a copy icon beside it.
+    await expect(dialog.locator("code", { hasText: canvasId })).toBeVisible();
+    await dialog.getByRole("button", { name: "Copy board id" }).click();
+    await expect(dialog.getByText("Board id copied")).toBeVisible();
+    if (readable) expect(await clipboard()).toBe(canvasId);
+
+    // The board name has its own copy button, which never copies the id.
+    const title = (await dialog.getByRole("heading", { level: 2 }).textContent()) ?? "";
+    const boardName = title.replace(/^Share “/, "").replace(/”$/, "");
+    await dialog.getByRole("button", { name: "Copy board name" }).click();
+    await expect(dialog.getByText("Board name copied")).toBeVisible();
+    if (readable) expect(await clipboard()).toBe(boardName);
+
+    // Ends after defaults to 7 days, and 12 months shows a warning that screen readers hear.
+    const agents = dialog.getByRole("region", { name: "AI agents" });
+    await agents.getByRole("button", { name: "Add an AI agent" }).click();
+    const endsAfter = agents.getByLabel("Ends after");
+    await expect(endsAfter).toHaveValue("7d");
+    await endsAfter.selectOption("12mo");
+    await expect(agents.getByRole("alert")).toContainText("Long-lived tokens are risky.");
+    await agents.getByLabel("Agent token name").fill("Year bot");
+    await agents.getByRole("button", { name: "Add agent" }).click();
+    await agents.getByRole("button", { name: "Done" }).click();
+    await expect(agents.getByRole("list", { name: "Agent tokens" })).toContainText("ends in 12 months");
+    await closeShare(alice);
+  });
+
   test("REQ-006 AC-2: the API refuses a foreign origin", async ({ request }) => {
     const response = await request.get(`${SYNC_HTTP}/api/v1/canvases/${newCanvasId()}/members`, {
       headers: { Origin: "http://evil.example" },

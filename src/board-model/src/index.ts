@@ -212,6 +212,8 @@ export type StickyInput = {
   note?: string;
   /** Marks a pivotal event (ADR-0190). False stores no key. */
   pivotal?: boolean;
+  /** The phase label of a pivotal event, shown in the Pivotal events lane (ADR-0197). It marks the event pivotal. */
+  pivotalLabel?: string;
   /** The subject of the person or agent who wrote the sticky (ADR-0191). */
   author?: string;
   /** Marks an event the walk-through checked (ADR-0191). False stores no key. */
@@ -235,6 +237,8 @@ export type Sticky = {
   note?: string;
   /** Present only on a pivotal event (ADR-0190). */
   pivotal?: true;
+  /** The phase label of a pivotal event, when it has one (ADR-0197). */
+  pivotalLabel?: string;
   /** The subject of the writer, when the sticky records one (ADR-0191). */
   author?: string;
   /** Present only on a validated event (ADR-0191). */
@@ -243,7 +247,7 @@ export type Sticky = {
   resolved?: true;
   /** Present only on a sticky flagged to reword (ADR-0193). */
   rephrase?: true;
-  /** The agent batch that added the sticky, until a person keeps or undoes it (ADR-0194). */
+  /** The agent batch that added the sticky (ADR-0194). It stays, so the history panel can undo the batch (ADR-0197). */
   batch?: string;
 };
 
@@ -252,8 +256,10 @@ export type StickyPatch = {
   kind?: StickyKind;
   /** An empty note deletes the key. */
   note?: string;
-  /** True marks a pivotal event, and false deletes the key (ADR-0190). */
+  /** True marks a pivotal event, and false deletes the key and its label (ADR-0190, ADR-0197). */
   pivotal?: boolean;
+  /** A label marks the event pivotal and names its phase. Null deletes the label (ADR-0197). */
+  pivotalLabel?: string | null;
   /** True ticks the sticky as validated, and false deletes the key (ADR-0191). */
   validated?: boolean;
   /** True marks the sticky resolved, and false deletes the key (ADR-0191). */
@@ -292,6 +298,9 @@ function assertValidFields(patch: StickyPatch): void {
     throw new RangeError(
       `Sticky note exceeds ${MAX_STICKY_NOTE_LENGTH} characters`,
     );
+  }
+  if (patch.pivotalLabel !== undefined && patch.pivotalLabel !== null && !isCanvasName(patch.pivotalLabel)) {
+    throw new RangeError("Pivotal label is not a valid name");
   }
   for (const coordinate of [patch.x, patch.y]) {
     if (coordinate !== undefined && !Number.isFinite(coordinate)) {
@@ -338,9 +347,10 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
   if (input.note !== undefined && input.note !== "") {
     sticky.note = input.note;
   }
-  if (input.pivotal === true) {
+  if (input.pivotal === true || input.pivotalLabel !== undefined) {
     sticky.pivotal = true;
   }
+  if (input.pivotalLabel !== undefined) sticky.pivotalLabel = input.pivotalLabel;
   if (input.author !== undefined) sticky.author = input.author;
   if (input.validated === true) sticky.validated = true;
   if (input.resolved === true) sticky.resolved = true;
@@ -374,10 +384,17 @@ export function updateSticky(
   const noteChanged =
     note !== undefined &&
     (note === "" ? sticky.has("note") : sticky.get("note") !== note);
-  const flags = FLAG_FIELDS.filter(
-    (field) => patch[field] !== undefined && (sticky.get(field) === true) !== patch[field],
-  );
-  if (changed.length > 0 || noteChanged || flags.length > 0) {
+  // A label marks the event pivotal. Clearing the flag clears the label too (ADR-0197).
+  const label = patch.pivotalLabel;
+  const wantsPivotal = typeof label === "string" ? true : patch.pivotal;
+  const flags = FLAG_FIELDS.filter((field) => {
+    const wanted = field === "pivotal" ? wantsPivotal : patch[field];
+    return wanted !== undefined && (sticky.get(field) === true) !== wanted;
+  });
+  const nextLabel = wantsPivotal === false ? null : label;
+  const labelChanged =
+    nextLabel !== undefined && (nextLabel === null ? sticky.has("pivotalLabel") : sticky.get("pivotalLabel") !== nextLabel);
+  if (changed.length > 0 || noteChanged || flags.length > 0 || labelChanged) {
     doc.transact(() => {
       for (const field of changed) {
         sticky.set(field, patch[field]);
@@ -390,13 +407,29 @@ export function updateSticky(
         }
       }
       for (const field of flags) {
-        if (patch[field]) sticky.set(field, true);
+        if (field === "pivotal" ? wantsPivotal : patch[field]) sticky.set(field, true);
         else sticky.delete(field);
+      }
+      if (labelChanged) {
+        if (nextLabel === null) sticky.delete("pivotalLabel");
+        else sticky.set("pivotalLabel", nextLabel);
       }
     });
   }
 
   return true;
+}
+
+/**
+ * Writes or clears the phase label of a pivotal event (ADR-0197). A label is trimmed and marks the
+ * event pivotal. Null deletes the label and keeps the flag. Returns false for an unknown id, and
+ * throws a RangeError for a label that breaks the name rules.
+ */
+export function setPivotalLabel(doc: Y.Doc, id: string, label: string | null): boolean {
+  if (label === null) return updateSticky(doc, id, { pivotalLabel: null });
+  const trimmed = normaliseCanvasName(label);
+  if (trimmed === null) throw new RangeError("Pivotal label is not a valid name");
+  return updateSticky(doc, id, { pivotalLabel: trimmed });
 }
 
 /**
@@ -451,6 +484,7 @@ function readSticky(entry: Y.Map<unknown>): Sticky {
   }
   if ("author" in sticky && !isSubject(sticky.author)) delete sticky.author;
   if ("batch" in sticky && !isBatchId(sticky.batch)) delete sticky.batch;
+  if ("pivotalLabel" in sticky && (sticky.pivotal !== true || !isCanvasName(sticky.pivotalLabel))) delete sticky.pivotalLabel;
   return isStickyKind(sticky.kind)
     ? sticky
     : { ...sticky, kind: DEFAULT_STICKY_KIND };
@@ -476,3 +510,4 @@ export * from "./schema";
 export * from "./chat";
 export * from "./voice";
 export * from "./agentBatch";
+export * from "./arrange";

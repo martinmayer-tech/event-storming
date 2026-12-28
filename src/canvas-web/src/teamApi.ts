@@ -1,4 +1,6 @@
 import type { BearerSource } from "./auth";
+import type { ExpiryChoiceId } from "./tokenExpiry";
+
 /** Client for the team API (ADR-0169, src/sync-server/docs/openapi.yaml). */
 
 export type TeamRole = "owner" | "admin" | "member";
@@ -162,10 +164,13 @@ export interface TeamAgentToken {
   expiresAt: string;
 }
 
-/** The body of a team token issue. The server defaults `expiresInDays` to 90 (ADR-0194). */
+/** The body of a team token issue. With no expiry field the server gives 7 days (ADR-0194, ADR-0197). */
 export interface TeamTokenRequest {
   name: string;
   role: "editor" | "viewer";
+  /** A named choice such as "7d". The form sends this. */
+  expiresIn?: ExpiryChoiceId;
+  /** Kept for older callers. Send at most one expiry field. */
   expiresInDays?: number;
 }
 
@@ -307,8 +312,13 @@ export function createTeamApi(
     async listAgentTokens() {
       return (await call<{ tokens: TeamAgentToken[] }>("GET", "/agent-tokens")).tokens;
     },
-    issueTeamToken({ name, role, expiresInDays }) {
-      const body: TeamTokenRequest = expiresInDays === undefined ? { name, role } : { name, role, expiresInDays };
+    issueTeamToken({ name, role, expiresIn, expiresInDays }) {
+      const body: TeamTokenRequest = {
+        name,
+        role,
+        ...(expiresIn === undefined ? {} : { expiresIn }),
+        ...(expiresInDays === undefined ? {} : { expiresInDays }),
+      };
       return call<IssuedTeamToken>("POST", "/agent-tokens", body);
     },
     async revokeAgentToken(tokenId) {

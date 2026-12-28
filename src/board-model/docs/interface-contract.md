@@ -93,14 +93,22 @@ version: "0.16.9"
 | `boardTemplate(id)` | function | Returns the template of an id, or `undefined` |
 | `applyTemplate(doc, id, options?)` | function | Writes a template's phase, lanes, frames, and stickies in one transaction. `milestonesOnly` writes the pivotal milestones alone and leaves the phase. Throws `RangeError` for an unknown id, and `CanvasFullError` or `BoardObjectsFullError` past a cap, with no write. It never checks that the board is empty. |
 | `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, `y`, and the booleans in `FLAG_FIELDS`, with no other key. A `note` of "" clears the note. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
-| `MAX_BATCH_STICKIES`, `BATCH_EVENT_GAP`, `BATCH_ROW_GAP` | constant | `200`, the most stickies of one agent batch, and the `240` and `180` gaps of the timeline layout (ADR-0194) |
-| `BatchLayout`, `BatchItem`, `StickyBatch` | type | `"timeline" \| "none"`, one sticky of a batch with an optional `event` index and optional `x` and `y`, and `{ layout; stickies }` |
+| `MAX_BATCH_STICKIES`, `MAX_BATCH_LANES`, `MAX_BATCH_FRAMES`, `MAX_BATCH_CONNECTORS` | constant | `200`, `20`, `50`, and `400`, the most of each object one agent batch adds (ADR-0194, ADR-0197) |
+| `BATCH_EVENT_GAP`, `BATCH_ROW_GAP`, `BATCH_LANE_PADDING`, `BATCH_LANE_GAP`, `BATCH_FRAME_PADDING` | constant | `240`, `180`, `40`, `20`, and `40`, the gaps and padding of the batch layout |
+| `BatchLayout`, `BatchItem`, `BatchLane`, `BatchFrame`, `BatchConnector`, `StickyBatch`, `BatchResult` | type | `"timeline" \| "none"`. A batch sticky takes an optional `event` index, `key`, `lane`, `x`, and `y`. A lane takes a `key`, a `name`, and an optional `y` and `height`. A frame takes a `name` and either a place or `around`, a list of sticky keys. A connector joins two ends, each a sticky key of the batch or a sticky id on the board. `StickyBatch` is `{ layout; stickies; lanes; frames; connectors }`. `BatchResult` gives back each written object with its key. |
 | `BatchInputError` | class | Extends `RangeError`. Its `reason` names the broken rule. The sync server maps it to 400 `invalid-batch`. |
-| `parseStickyBatch(body)` | function | Parses `{ stickies, layout? }` with 1 to 200 items. Each item follows `parseStickyInput`, `x` and `y` travel together, and `event` names an earlier domain event of the batch. The layout defaults to `timeline`. Throws `BatchInputError`. |
-| `layoutTimeline(existing, items)` | function | Returns an `{ x, y }` for each item. Events run left to right after the rightmost domain event on the board. A linked hotspot or opportunity sits above its event, and other linked kinds below. Unlinked stickies run in a row below the timeline. A given `x` and `y` stay. |
-| `addStickyBatch(doc, placed, { author, batch })` | function | Writes the placed stickies in one transaction, each with the author and the batch id, and returns them. Throws `CanvasFullError` past the cap, with no write. |
-| `batchesOf(doc)` | function | Maps each pending batch id to its sticky ids, in creation order |
-| `keepBatch(doc, batch)`, `undoBatch(doc, batch)` | function | Clear a batch's marks, or delete its stickies and their connectors, each in one transaction. Both return the sticky count. |
+| `parseStickyBatch(body)` | function | Parses `{ stickies?, lanes?, frames?, connectors?, layout? }` with at least one object, up to the batch caps. Keys are unique and hold 1 to 64 letters, digits, `.`, `:`, `-`, or `_`. `pivotalLabel` goes only on a domain event. The layout defaults to `timeline`. Throws `BatchInputError` (ADR-0197). |
+| `layoutBatch(existing, batch)` | function | Returns an `{ x, y }` for each sticky and a `{ y, height }` for each lane. Events take one column each after the rightmost event on the board, so time runs left to right across every lane. Each lane is a row, with people and systems above their event and other linked kinds below. A pivotal event gets an empty column after it. New lanes stack below those on the board, and a given `x` and `y` stay (ADR-0197). |
+| `layoutTimeline(existing, items)` | function | The sticky layout of ADR-0194, which `layoutBatch` now serves |
+| `applyStickyBatch(doc, batch, { author, batch })` | function | Lays out a parsed batch and writes every sticky, lane, frame, and connector in one transaction, each with the author and the batch id. Returns a `BatchResult`. An unknown lane or connector end throws `BatchInputError`, and a cap throws `CanvasFullError` or `BoardObjectsFullError`, with no write (ADR-0197). |
+| `addStickyBatch(doc, placed, { author, batch })` | function | Writes placed stickies through `applyStickyBatch` with layout `none`, and returns them |
+| `AgentBatchInfo`, `listAgentBatches(doc)` | type, function | Lists each agent batch newest first, with its `author`, its `newest` creation time, its counts of stickies, lanes, frames, and connectors, and its `stickyIds` (ADR-0197) |
+| `batchesOf(doc)` | function | Maps each batch id to its sticky ids, in creation order |
+| `undoBatch(doc, batch)` | function | Deletes the batch's stickies, lanes, frames, and connectors, and every connector at its stickies, in one transaction. Returns how many batch objects it deleted (ADR-0197). |
+| `setPivotalLabel(doc, id, label)` | function | Writes a trimmed phase label on an event and marks it pivotal. Null deletes the label and keeps the flag. Returns `false` for an unknown id and throws `RangeError` for a label that breaks the name rules (ADR-0197). |
+| `STICKY_SIZES` | constant | The drawn width and height of each kind in px. `canvas-web` draws the same sizes (ADR-0197). |
+| `ArrangeInput`, `ArrangePlan`, `planArrangement(input)` | type, function | A pure plan for **Tidy up**. Events take one column each in x order across every lane. Linked stickies join the event they share a connector with, else the nearest event of their lane. Frames fit the stickies they held. The plan holds the new place of each sticky, lane, and frame, and the same board in any order gives the same plan (ADR-0197). |
+| `arrangeBoard(doc)` | function | Writes the plan in one transaction, only the values that change, and returns `{ moved, lanes, frames }`. A tidy board takes no write (ADR-0197). |
 | `isBatchId(value)` | function | True for a UUID string |
 
 `STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, `label`, and `glossary`. The book kinds come next, so every stored kind keeps its place (ADR-0188). The `label` of ADR-0190 follows them, and no phase lists it. The `glossary` of ADR-0193 comes last, and every phase lists it.
@@ -111,7 +119,9 @@ A sticky may also hold `author`, a subject, and the ticks `validated: true` and 
 
 A sticky may also hold `rephrase: true`, a flag to reword the sticky (ADR-0193). It follows the `pivotal` rule, and the canvas file keeps it.
 
-A sticky may also hold `batch`, the UUID of the agent batch that added it (ADR-0194). `keepBatch` deletes the key, and `undoBatch` deletes the stickies. The schema check refuses a `batch` that is not a UUID, and `exportCanvas` leaves the field out.
+A sticky, lane, frame, or connector may also hold `batch`, the UUID of the agent batch that added it (ADR-0194, ADR-0197). The mark stays for good, since a batch lands as finished work with no keep step. `undoBatch` deletes every object of the batch. The schema check refuses a `batch` that is not a UUID, and `exportCanvas` leaves the field out.
+
+A domain event may hold `pivotalLabel`, a phase name of 1 to 80 code points (ADR-0197). A label marks the event pivotal, and clearing `pivotal` clears the label in the same write. The REST create body takes it as a string, and the patch as a string or `null`. The canvas file keeps it.
 
 `PHASE_KINDS` holds these kinds (ADR-0024):
 

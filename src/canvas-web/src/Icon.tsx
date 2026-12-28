@@ -21,6 +21,8 @@ const PATHS = {
   pin: ["M12 21v-7", "M8 4h8l-1 6 3 4H6l3-4z"],
   // The rephrase flag of ADR-0193.
   flag: ["M5 21V4", "M5 4h12l-3 4 3 4H5"],
+  // The long-lived token warning of ADR-0197.
+  warning: ["M12 3L2 20h20z", "M12 9v5", "M12 17h.01"],
 } as const;
 
 export type IconName = keyof typeof PATHS;

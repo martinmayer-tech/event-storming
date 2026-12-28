@@ -79,8 +79,8 @@ paths:
         email, at most 1,000 (ADR-0181). The list holds each canvas's name, the caller's role, the phase, a preview
         of up to six sticky kinds, and the time of the last stored change, newest first. A canvas with nothing
         stored yet reads `Untitled canvas`, `big-picture`, and no preview, with its claim time.
-        The first visit to an invited canvas accepts the invite. A canvas agent token answers 403 `human-only`,
-        because it belongs to one canvas. A team agent token lists the boards it created, each with the token's
+        The first visit to an invited canvas accepts the invite. A canvas agent token answers 403
+        `team-token-required`, because it belongs to one canvas (ADR-0197). A team agent token lists the boards it created, each with the token's
         role and `invited` false (ADR-0194).
       security:
         - bearerAuth: []
@@ -94,7 +94,7 @@ paths:
         "401":
           $ref: "#/components/responses/InvalidToken"
         "403":
-          description: The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), or carried a canvas agent token (`human-only`).
+          description: The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), or carried a canvas agent token (`team-token-required`).
           content:
             application/json:
               schema:
@@ -143,8 +143,9 @@ paths:
           $ref: "#/components/responses/InvalidToken"
         "403":
           description: |
-            The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), carried a person's token or a
-            canvas agent token (`team-token-only`), or a viewer team token (`read-only`).
+            The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), carried a person's token
+            (`team-token-only`), carried a canvas agent token (`team-token-required`), or carried a viewer team
+            token (`read-only`).
           content:
             application/json:
               schema:
@@ -534,6 +535,65 @@ paths:
           $ref: "#/components/responses/CanvasNotFound"
         "409":
           $ref: "#/components/responses/CanvasFull"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/arrange:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    post:
+      operationId: arrangeBoard
+      summary: Tidy up the board
+      description: |
+        Owner, editor, or editor agent token (ADR-0197). Places the whole board on the grid of the batch layout
+        in one transaction, so every client gets it in one update. Domain events take one column each in x order
+        across every lane. Each lane is a row, with actors and external systems above their event and every
+        other kind below. A pivotal event gets an empty column after it. Lanes stack in their order and fit their
+        rows, and frames grow to fit the stickies they held. No two stickies overlap. The body is an empty
+        object. The call takes one write from the call limit. A board that is already tidy answers zero counts
+        and writes nothing.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        "200":
+          description: How many stickies, lanes, and frames the tidy changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [moved, lanes, frames]
+                properties:
+                  moved:
+                    type: integer
+                    minimum: 0
+                  lanes:
+                    type: integer
+                    minimum: 0
+                  frames:
+                    type: integer
+                    minimum: 0
+        "400":
+          description: The body is not an empty JSON object (`invalid-body`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
         "429":
           $ref: "#/components/responses/CallLimited"
         "500":
@@ -2716,11 +2776,25 @@ components:
           $ref: "#/components/schemas/AgentTokenName"
         role:
           $ref: "#/components/schemas/SharedRole"
+        expiresInHours:
+          description: >-
+            The token lifetime in hours. Send at most one of expiresInHours, expiresIn, and
+            expiresInDays. With none, the token ends after 7 days (168 hours). Two at once get
+            400 invalid-body.
+          type: integer
+          minimum: 6
+          maximum: 8760
+        expiresIn:
+          description: >-
+            A named lifetime. 6mo is 4380 hours and 12mo is 8760 hours. Choose the shortest time
+            that covers the work.
+          type: string
+          enum: ["6h", "12h", "1d", "3d", "7d", "14d", "30d", "60d", "90d", "6mo", "12mo"]
         expiresInDays:
+          description: The lifetime in whole days, kept for older clients. The server maps it to hours.
           type: integer
           minimum: 1
           maximum: 365
-          default: 90
     IssuedAgentToken:
       type: object
       required: [id, name, role, createdBy, createdAt, expiresAt, token]

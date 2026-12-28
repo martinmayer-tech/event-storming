@@ -31,7 +31,11 @@ export interface IssueAgentTokenInput {
   name: string;
   role: AgentTokenRole;
   createdBy: string;
-  /** An integer from 1 to 365. Defaults to 90. */
+  /** An integer from 6 to 8760. Give at most one expiry field. The default is 7 days (ADR-0197). */
+  expiresInHours?: number;
+  /** One of the named choices in EXPIRY_CHOICES, such as "7d" or "6mo". */
+  expiresIn?: string;
+  /** An integer from 1 to 365, kept for older clients and mapped to hours. */
   expiresInDays?: number;
 }
 
@@ -40,7 +44,11 @@ export interface IssueTeamAgentTokenInput {
   name: string;
   role: AgentTokenRole;
   createdBy: string;
-  /** An integer from 1 to 365. Defaults to 90. */
+  /** An integer from 6 to 8760. Give at most one expiry field. The default is 7 days (ADR-0197). */
+  expiresInHours?: number;
+  /** One of the named choices in EXPIRY_CHOICES, such as "7d" or "6mo". */
+  expiresIn?: string;
+  /** An integer from 1 to 365, kept for older clients and mapped to hours. */
   expiresInDays?: number;
 }
 
@@ -127,13 +135,30 @@ export const MAX_ACTIVE_AGENT_TOKENS = 20;
 export const MAX_ACTIVE_TEAM_TOKENS = 20;
 /** A team token creates at most this many boards (ADR-0194). */
 export const MAX_TEAM_TOKEN_BOARDS = 100;
-export const DEFAULT_EXPIRES_IN_DAYS = 90;
 export const MAX_EXPIRES_IN_DAYS = 365;
+/** The range of a token lifetime in hours, and the default of 7 days (ADR-0197). */
+export const MIN_EXPIRES_IN_HOURS = 6;
+export const MAX_EXPIRES_IN_HOURS = 8760;
+export const DEFAULT_EXPIRES_IN_HOURS = 168;
+/** The named lifetimes a client may send as `expiresIn`. A month counts as 730 hours, so 12 months is 365 days. */
+export const EXPIRY_CHOICES: readonly { id: string; hours: number }[] = [
+  { id: "6h", hours: 6 },
+  { id: "12h", hours: 12 },
+  { id: "1d", hours: 24 },
+  { id: "3d", hours: 72 },
+  { id: "7d", hours: 168 },
+  { id: "14d", hours: 336 },
+  { id: "30d", hours: 720 },
+  { id: "60d", hours: 1440 },
+  { id: "90d", hours: 2160 },
+  { id: "6mo", hours: 4380 },
+  { id: "12mo", hours: 8760 },
+];
 export const AGENT_TOKEN_PATTERN = /^esa_[A-Za-z0-9_-]{43}$/;
 
 const SECRET_PREFIX = "esa_";
 const SECRET_BYTES = 32;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 const NAME_PATTERN = /^\P{Cc}{1,64}$/u;
 /**
  * A code point a panel can show. Whitespace, separators, format characters, combining marks,
@@ -154,9 +179,30 @@ function newSecret(): string {
   return SECRET_PREFIX + randomBytes(SECRET_BYTES).toString("base64url");
 }
 
-/** Checks the input and returns the expiry in days. Throws `invalid-input` on any breach. */
+/**
+ * Returns the lifetime in hours from the one expiry field the input holds, or the default.
+ * Throws `invalid-input` for two fields at once or a value out of range.
+ */
+export function expiryHours(input: Pick<IssueTeamAgentTokenInput, "expiresInHours" | "expiresIn" | "expiresInDays">): number {
+  const given = (["expiresInHours", "expiresIn", "expiresInDays"] as const).filter((key) => input[key] !== undefined);
+  if (given.length > 1) throw new AgentTokenError("invalid-input");
+  const { expiresInHours: hours, expiresIn: named, expiresInDays: days } = input;
+  if (hours !== undefined) {
+    if (Number.isInteger(hours) && hours >= MIN_EXPIRES_IN_HOURS && hours <= MAX_EXPIRES_IN_HOURS) return hours;
+  } else if (named !== undefined) {
+    const choice = EXPIRY_CHOICES.find((option) => option.id === named);
+    if (choice) return choice.hours;
+  } else if (days !== undefined) {
+    if (Number.isInteger(days) && days >= 1 && days <= MAX_EXPIRES_IN_DAYS) return Math.min(days * 24, MAX_EXPIRES_IN_HOURS);
+  } else {
+    return DEFAULT_EXPIRES_IN_HOURS;
+  }
+  throw new AgentTokenError("invalid-input");
+}
+
+/** Checks the input and returns the expiry in hours. Throws `invalid-input` on any breach. */
 function checkInput(input: IssueTeamAgentTokenInput): number {
-  const days = input.expiresInDays ?? DEFAULT_EXPIRES_IN_DAYS;
+  const hours = expiryHours(input);
   const valid =
     typeof input.name === "string" &&
     NAME_PATTERN.test(input.name) &&
@@ -164,12 +210,9 @@ function checkInput(input: IssueTeamAgentTokenInput): number {
     !LONE_SURROGATE.test(input.name) &&
     // A name never holds an email address, which every member would see (ADR-0130).
     !input.name.includes("@") &&
-    ROLES.includes(input.role) &&
-    Number.isInteger(days) &&
-    days >= 1 &&
-    days <= MAX_EXPIRES_IN_DAYS;
+    ROLES.includes(input.role);
   if (!valid) throw new AgentTokenError("invalid-input");
-  return days;
+  return hours;
 }
 
 /** Builds a new token record with its secret and hash. A canvas id makes a canvas token. */
@@ -177,7 +220,7 @@ function mint(
   input: IssueTeamAgentTokenInput & { canvasId?: string },
   now: Date,
 ): { token: AgentToken; secret: string; hash: Buffer } {
-  const days = checkInput(input);
+  const hours = checkInput(input);
   const secret = newSecret();
   const canvasId = input.canvasId ?? null;
   const token: AgentToken = {
@@ -189,7 +232,7 @@ function mint(
     canvases: canvasId === null ? [] : [canvasId],
     createdBy: input.createdBy,
     createdAt: new Date(now.getTime()),
-    expiresAt: new Date(now.getTime() + days * DAY_MS),
+    expiresAt: new Date(now.getTime() + hours * HOUR_MS),
   };
   return { token, secret, hash: hashSecret(secret) };
 }

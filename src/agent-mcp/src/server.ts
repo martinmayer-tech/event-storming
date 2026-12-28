@@ -16,6 +16,7 @@ import { registerWorkshopTools } from "./tools/workshop";
 import { registerBatchTools } from "./tools/batch";
 import { registerBoardTools } from "./tools/boards";
 import { registerSummaryTools } from "./tools/summary";
+import { registerPivotalTools } from "./tools/pivotal";
 import { registerFacilitation } from "./facilitation";
 
 export const SERVER_NAME = "event-storming";
@@ -63,6 +64,8 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     registerBoardTools(server, ctx),
     registerBatchTools(server, ctx),
     registerSummaryTools(server, ctx),
+    // The pivotal event and arrange tools of ADR-0197.
+    registerPivotalTools(server, ctx),
     registerFacilitation(server, ctx),
   ];
   return {

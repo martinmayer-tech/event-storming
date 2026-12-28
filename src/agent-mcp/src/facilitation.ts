@@ -12,7 +12,7 @@ export const SUMMARY_URI = "event-storming://board/summary";
 /** The review rule every prompt ends with (ADR-0194). */
 const REVIEW_RULE =
   "You propose and a person decides. Each add_stickies call lands as one batch on the board. " +
-  "A person reviews it and keeps or undoes it as a whole, so keep each batch small and on one theme. " +
+  "It lands as finished work, and a person can undo it as a whole from the History panel, so keep each batch on one theme. " +
   "Never delete what people wrote. Read the method guide resource event-storming://guide/method for the kinds and steps.";
 
 /** What the prompts and the summary resource say while no board is open. */
@@ -54,9 +54,9 @@ const STEPS: { name: string; title: string; description: string; instructions: s
     description: "Find the few events that split the story into stages, and add lanes for parallel flows.",
     instructions:
       "Propose three to six pivotal events: moments where the story changes stage, such as when money moves or a promise is made. " +
-      "Explain each choice in one sentence. When the group agrees, set pivotal: true with update_sticky. " +
-      "Where flows run side by side, propose a lane and add it with add_lane. " +
-      "Labels that name each stage can go in one add_stickies batch with kind label.",
+      "Explain each choice in one sentence. When the group agrees, add a new pivotal event with add_pivotal_event, " +
+      "or give an existing event a phase label with set_pivotal_label. Each label names a stage in the Pivotal events lane. " +
+      "Where flows run side by side, propose lanes and send them with add_stickies, each sticky with its lane.",
   },
   {
     name: "people_and_systems",
@@ -65,8 +65,8 @@ const STEPS: { name: string; title: string; description: string; instructions: s
     instructions:
       "For each part of the timeline, propose the actor stickies (kind actor) for the people and roles who act or decide, " +
       "and the external-system stickies (kind external-system) for the systems and outside forces the flow depends on. " +
-      "Name systems exactly. Place each next to the event it touches by giving x and y near that event, " +
-      "and send them with add_stickies. Use add_connector only when an arrow makes a link clearer.",
+      "Name systems exactly. Link each to the event it touches with event, so the layout stacks it above that event, " +
+      "and send them with add_stickies. Add connectors in the same call only when an arrow makes a link clearer.",
   },
   {
     name: "problems_and_opportunities",
@@ -75,7 +75,7 @@ const STEPS: { name: string; title: string; description: string; instructions: s
     instructions:
       "Read the timeline for problems, risks, open questions, and disagreements, and propose hotspot stickies (kind hotspot) for them. " +
       "Propose opportunity stickies (kind opportunity) for ideas that would make things better. " +
-      "Write each in plain words and place it near the event it concerns. Send them with add_stickies. " +
+      "Write each in plain words and link it to the event it concerns, so the layout stacks it below. Send them with add_stickies. " +
       "When the group answers a hotspot, set resolved: true with update_sticky. Do not vote or argue for a result.",
   },
   {

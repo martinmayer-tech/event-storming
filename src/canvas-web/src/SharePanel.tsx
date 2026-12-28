@@ -8,7 +8,9 @@ import {
   type IssuedAgentToken,
   type ShareApi,
 } from "./shareApi";
+import { ExpiryField } from "./ExpiryField";
 import { IconButton } from "./IconButton";
+import { DEFAULT_EXPIRY, timeLeftText, type ExpiryChoiceId } from "./tokenExpiry";
 import { usePanelFocus } from "./usePanelFocus";
 import { codePointLength } from "./historyApi";
 import type { TeamApi } from "./teamApi";
@@ -17,6 +19,8 @@ export interface SharePanelProps {
   api: ShareApi;
   /** The canvas name, which the dialog title and the access note show. */
   canvasName?: string;
+  /** The board id, which the dialog shows with a copy button (ADR-0197). */
+  canvasId?: string;
   /** Hears each invite the server accepts. It receives no email (ADR-0040). */
   onInvite?: () => void;
   /** Tells whether the person is a team Owner or Admin, who get a link to the Agent tokens page (ADR-0195). */
@@ -56,6 +60,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
   const [tokens, setTokens] = useState<AgentToken[] | null>(null);
   const [name, setName] = useState("");
   const [role, setRole] = useState<InviteRole>("editor");
+  const [expiresIn, setExpiresIn] = useState<ExpiryChoiceId>(DEFAULT_EXPIRY);
   const [issued, setIssued] = useState<IssuedAgentToken | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -116,7 +121,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
       return;
     }
     void change(async () => {
-      setIssued(await api.issueAgentToken({ name: agentName, role }));
+      setIssued(await api.issueAgentToken({ name: agentName, role, expiresIn }));
       setName("");
     });
   }
@@ -164,7 +169,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
                 <span className="share-who">
                   <span className="share-name">{token.name}</span>
                   <span className="share-detail">
-                    {ROLE_NAMES[token.role]} · token ends on {token.expiresAt.slice(0, 10)}
+                    {ROLE_NAMES[token.role]} · token {timeLeftText(token.expiresAt)} · {token.expiresAt.slice(0, 10)}
                   </span>
                 </span>
                 <IconButton icon="close" tone="danger" label={`Revoke ${token.name}`} onClick={() => handleRevoke(token)} />
@@ -221,6 +226,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
               <option value="viewer">Viewer</option>
             </select>
           </div>
+          <ExpiryField id="share-agent-expiry" value={expiresIn} onChange={setExpiresIn} />
           <button type="submit" className="es-button es-button-primary">
             Add agent
           </button>
@@ -277,7 +283,7 @@ function TeamTokensSection({ api, teamApi }: { api: ShareApi; teamApi?: Pick<Tea
             <span className="share-who">
               <span className="share-name">{token.name}</span>
               <span className="share-detail">
-                {ROLE_NAMES[token.role]} · token ends on {token.expiresAt.slice(0, 10)}
+                {ROLE_NAMES[token.role]} · token {timeLeftText(token.expiresAt)} · {token.expiresAt.slice(0, 10)}
               </span>
             </span>
           </li>
@@ -324,13 +330,14 @@ const TABBABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="radio"]), input[type="radio"]:checked:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
 /** Lists who can open the canvas. The owner and editors invite. Only the owner withdraws and removes. */
-export function SharePanel({ api, canvasName, onInvite, teamApi }: SharePanelProps) {
+export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi }: SharePanelProps) {
   const [open, setOpen] = useState(false);
   const focus = usePanelFocus(open, () => setOpen(false));
   const [access, setAccess] = useState<CanvasAccessList | null>(null);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<InviteRole>("editor");
   const [error, setError] = useState<string | null>(null);
+  const [copyNotice, setCopyNotice] = useState("");
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const roleHelpId = useId();
@@ -374,7 +381,18 @@ export function SharePanel({ api, canvasName, onInvite, teamApi }: SharePanelPro
       // The dialog never shows the list of an earlier open.
       setAccess(null);
       setError(null);
+      setCopyNotice("");
       void refresh();
+    }
+  }
+
+  /** Copies the board id or name, and announces which one it copied. */
+  async function copy(text: string, done: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyNotice(done);
+    } catch {
+      setCopyNotice("Copy failed. Select the text and copy it by hand.");
     }
   }
 
@@ -441,8 +459,25 @@ export function SharePanel({ api, canvasName, onInvite, teamApi }: SharePanelPro
               <h2 id={titleId} ref={focus.heading} tabIndex={-1}>
                 Share “{name}”
               </h2>
+              {canvasName && (
+                <IconButton
+                  icon="copy"
+                  label="Copy board name"
+                  className="share-copy-name"
+                  onClick={() => void copy(canvasName, "Board name copied")}
+                />
+              )}
               <IconButton icon="close" label="Close" className="share-close" onClick={focus.dismiss} />
             </div>
+            {canvasId && (
+              <p className="share-board-id">
+                <code>{canvasId}</code>
+                <IconButton icon="copy" label="Copy board id" onClick={() => void copy(canvasId, "Board id copied")} />
+              </p>
+            )}
+            <p className="share-notice" aria-live="polite">
+              {copyNotice}
+            </p>
             {canInvite && (
               <form className="share-invite" onSubmit={handleInvite}>
                 <label htmlFor="share-email" className="share-invite-label">

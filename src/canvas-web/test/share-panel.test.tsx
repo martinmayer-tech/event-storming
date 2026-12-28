@@ -254,7 +254,8 @@ describe("req-001 Agents section of the Share panel", () => {
     const list = await within(agents).findByRole("list", { name: "Agent tokens" });
     const row = within(list).getByText("Summariser").closest("li");
     expect(row?.textContent).toContain("Editor");
-    expect(row?.textContent).toContain("token ends on 2027-03-09");
+    // 0000191 REQ-008: the row shows the time left and the end date.
+    expect(row?.textContent).toMatch(/token ends in \d+ (days|months) · 2027-03-09/);
   });
 
   it("0000183 ADR-0194: the form names the token and says how the agent appears on the board", async () => {
@@ -678,13 +679,15 @@ describe("0000167 share dialog (ADR-0183)", () => {
     expect(dialog.textContent).toContain("Viewers see the board and its panels, but can’t change anything.");
 
     await within(dialog).findByRole("button", { name: "Add an AI agent" });
-    const close = within(dialog).getByRole("button", { name: "Close" });
+    // 0000191 REQ-008: the board name copy button beside the title is the first stop.
+    const first = within(dialog).getByRole("button", { name: "Copy board name" });
     const buttons = within(dialog).getAllByRole("button");
+    expect(buttons[0]).toBe(first);
     const last = buttons[buttons.length - 1]!;
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });
-    expect(document.activeElement).toBe(close);
-    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(last);
   });
 
@@ -735,7 +738,7 @@ describe("0000185 team tokens in the Share panel (ADR-0195)", () => {
     const list = await within(region).findByRole("list", { name: "Team agent tokens on this board" });
     const row = within(list).getByText("Builder").closest("li");
     expect(row?.textContent).toContain("Editor");
-    expect(row?.textContent).toContain("token ends on 2027-03-20");
+    expect(row?.textContent).toMatch(/token ends in \d+ (days|months) · 2027-03-20/);
     expect(within(region).queryByRole("button")).toBeNull();
     expect(within(region).queryByRole("link")).toBeNull();
   });

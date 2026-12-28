@@ -252,7 +252,8 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | validated | boolean | yes | none, absent until set | Only `true`, on a domain event the walk-through checked. A write of `false` deletes the key (ADR-0191). |
 | resolved | boolean | yes | none, absent until set | Only `true`, on a hotspot the group resolved. A write of `false` deletes the key (ADR-0191). |
 | rephrase | boolean | yes | none, absent until set | Only `true`, on a sticky flagged to reword. A write of `false` deletes the key (ADR-0193). |
-| batch | string | yes | none, absent unless an agent batch added the sticky | A UUID, the agent batch of ADR-0194. Keep deletes the key, and undo deletes the sticky. The canvas file leaves it out. |
+| pivotalLabel | string | yes | none, absent until set | 1 to 80 code points, the phase label of a pivotal domain event. A label marks the event pivotal, and clearing `pivotal` deletes it. The canvas file keeps it (ADR-0197). |
+| batch | string | yes | none, absent unless an agent batch added the sticky | A UUID, the agent batch of ADR-0194. The key stays for good, and undo deletes the sticky (ADR-0197). The canvas file leaves it out. |
 
 ### Lane, frame, and connector
 
@@ -261,6 +262,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | lane | id, name, y, height, createdAt | string, string, number, number, number | `id` equals the key. `name` holds 1 to 80 code points with no line break. `y` is a coordinate, and `height` runs from 40 to 100,000. |
 | frame | id, name, x, y, width, height, createdAt | string, string, number, number, number, number, number | As a lane, with `x` a coordinate and `width` from 40 to 100,000 |
 | connector | id, from, to, createdAt | string, string, string, number | `from` and `to` are sticky UUIDs that differ. A reader skips a connector whose end the canvas no longer holds. |
+| lane, frame, connector | batch, author | string, string | Optional. An agent batch writes both: the batch UUID and the writer's subject. Undo deletes the object (ADR-0197). |
 
 ### Workshop roots
 

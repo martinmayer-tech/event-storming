@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 366 |
+| Unit | 408 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -34,8 +34,10 @@ version: "0.16.11"
 | `src/board-model/test/board-objects.test.ts` | 19 |
 | `src/board-model/test/workshop.test.ts` | 25 |
 | `src/board-model/test/guided-content.test.ts` | 16 |
-| `src/board-model/test/agent-batch.test.ts` | 14 |
-| Total | 366 |
+| `src/board-model/test/agent-batch.test.ts` | 13 |
+| `src/board-model/test/agent-batch-v2.test.ts` | 26 |
+| `src/board-model/test/arrange.test.ts` | 17 |
+| Total | 408 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -154,7 +156,25 @@ A canvas with no name reads `Untitled canvas` and writes no root. A name holds 1
 | AC-1 | The schema check passes a `batch` UUID and refuses anything else. The REST sticky body refuses the field, and `exportCanvas` leaves it out (ADR-0194). |
 | AC-2 | `parseStickyBatch` reads stickies with an optional `event` link and a layout. It defaults to `timeline` and needs `x` and `y` with layout `none`. It refuses an empty list, 201 stickies, an unknown key, and a bad event link. |
 | AC-3 | `layoutTimeline` places events left to right in the given order, after the rightmost event on the board. Hotspots and opportunities sit above their event and other kinds below. Unlinked stickies run in a row below the timeline, and a given `x` and `y` stay. |
-| AC-4 | `addStickyBatch` writes every sticky in one transaction with the author and the batch. A batch past the canvas cap writes nothing. `keepBatch` clears the marks, and `undoBatch` deletes the batch and its connectors, each in one transaction. |
+| AC-4 | `addStickyBatch` writes every sticky in one transaction with the author and the batch. A batch past the canvas cap writes nothing. `undoBatch` deletes the batch and its connectors in one transaction. |
+
+## Cases: agent-batch-v2.test.ts (0000191 REQ-001)
+
+| Case | Covers |
+|------|--------|
+| AC-1 | The batch body reads stickies with a key and a lane, plus lanes, frames, and connectors. It takes connectors alone. It refuses an empty batch, a repeated or bad key, an unknown field, an unknown connector end, and a frame around an unknown key. It takes `pivotalLabel` only on a domain event, and caps lanes, frames, and connectors. |
+| AC-2 | `applyStickyBatch` writes every object in one transaction with the batch id and gives back the keys. It places a sticky in a lane already on the board by name. An unknown lane name or sticky id writes nothing. |
+| AC-3 to AC-5 | `layoutBatch` gives each lane its own row and keeps one time order across lanes. People and systems sit above their event, and problems and chances below. A pivotal event gets an empty column after it. No two stickies overlap, and new lanes start below the lanes already on the board. |
+| AC-6 | `undoBatch` deletes the stickies, lanes, frames, and connectors of the batch in one transaction. `listAgentBatches` lists each batch newest first with its author and counts. The model has no keep step, and the batch and author marks pass the lane, frame, and connector checks. |
+| AC-7 | The document check passes a valid `pivotalLabel` and fails a bad one. `setPivotalLabel` writes and clears the label and marks the event pivotal. Clearing the pivotal flag clears the label in the same write. The REST bodies take the label, and it travels through canvas export and import. |
+
+## Cases: arrange.test.ts (0000191 REQ-007)
+
+| Case | Covers |
+|------|--------|
+| AC-1 | `planArrangement` knows the drawn size of every kind from `STICKY_SIZES`. Events run left to right in x order on one row per lane, with one time order across lanes. Lanes fit their rows. Linked stickies attach through a connector, then to the nearest event in their lane. Labels and terms far from any event go in a loose row. A pivotal event gets an empty column after it. Seeded messy boards end with no overlaps. |
+| AC-2 | Each frame grows to fit the stickies it held, with padding, and keeps its name. |
+| AC-3 | `arrangeBoard` writes the whole tidy in one transaction and answers what changed. A tidy or empty board gets no write. The count covers only objects whose values changed, and the plan stays the same in any object order. |
 
 ## Gaps
 

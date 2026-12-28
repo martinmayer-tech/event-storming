@@ -7,6 +7,7 @@ import {
   addConnector,
   addFrame,
   addLane,
+  arrangeBoard,
   connectorBetween,
   deleteConnector,
   deleteFrame,
@@ -26,6 +27,8 @@ import {
   deleteSticky,
   exceedsCanvasCap,
   getSticky,
+  undoBatch,
+  type AgentBatchInfo,
   setPhase,
   updateSticky,
   type Sticky,
@@ -74,13 +77,16 @@ import { PhaseSelect, usePhase } from "./PhaseSelect";
 import { PresenceList } from "./PresenceList";
 import { NO_SELECTION, rangeBetween, toggled, withAll } from "./selection";
 import { SelectionBar } from "./SelectionBar";
-import { AgentBatchBar } from "./AgentBatchBar";
+import { AgentBatchList } from "./AgentBatchList";
+import { AgentNotice } from "./AgentNotice";
+import { useAgentBatches } from "./agentBatches";
 import { SharePanel } from "./SharePanel";
 import type { ShareApi } from "./shareApi";
 import { SidePanel, SidePanelHost } from "./SidePanel";
 import { StickyEditForm } from "./StickyEditForm";
 import { StickyOverlay, nextStickyPosition, type NextDirection } from "./StickyOverlay";
 import { StickyScene, type SceneNavigation } from "./StickyScene";
+import { PivotalLane, createViewStore } from "./PivotalLane";
 import type { TeamApi } from "./teamApi";
 import { ToolRail } from "./ToolRail";
 import { usePanelFocus } from "./usePanelFocus";
@@ -278,10 +284,22 @@ export function CanvasPage({
   controlsRef.current = controls;
   // The zoom readout subscribes to the scale itself, so a wheel zoom renders the readout and not the page.
   const scale = useMemo(() => createScaleStore(), []);
+  // The view for the Pivotal events lane, outside React state, so a pan renders the lane alone (ADR-0197).
+  const viewStore = useMemo(() => createViewStore({ x: 0, y: 0, scale: 1 }), []);
   const phase = usePhase(session.doc);
   // The workshop state, and who this page is, as the server's self message tells it (ADR-0191).
   const self = useSelf(session);
   const workshop = useWorkshop(session.doc);
+  // The agents this page has seen keep their names after they leave, so their stickies stay named (ADR-0197).
+  const agentNames = useRef(new Map<string, string>());
+  const authorNames = useMemo(() => {
+    for (const actor of presence) {
+      if (actor.kind === "agent" && actor.name) agentNames.current.set(`agent:${actor.id}`, actor.name);
+    }
+    const names = new Map<string, string>(agentNames.current);
+    for (const [subject, name] of workshop.people) names.set(subject, name);
+    return names;
+  }, [presence, workshop.people]);
   // While the facilitator holds hotspots back, only the owner's palette offers them.
   const held = hotspotsHeld(workshop.state) && self?.role !== "owner";
   const phaseKinds = useMemo(
@@ -301,6 +319,7 @@ export function CanvasPage({
   const textInput = useRef<HTMLInputElement>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
   const deletes = useDeleteUndo(session.doc);
+  const agentBatches = useAgentBatches(session.doc);
   const canvasName = useCanvasName(session.doc);
   // The board's own panel holds the add form and the sticky list, the text view of the board (ADR-0183).
   const [stickiesOpen, setStickiesOpen] = useState(false);
@@ -787,6 +806,10 @@ export function CanvasPage({
     if (full) return;
     const step = deletes.undo();
     if (!step) return;
+    if (step.name === "tidy up") {
+      setLiveMessage("Undid tidy up");
+      return;
+    }
     const [first] = step.ids;
     if (step.name === "delete" && step.ids.length === 1 && first !== undefined) {
       const sticky = getSticky(session.doc, first);
@@ -799,6 +822,17 @@ export function CanvasPage({
     if (step.name !== "duplicate") setSelection(new Set(present));
     setLiveMessage(`Undid ${step.name} of ${countLabel(step.ids.length)}`);
   }
+  /** Tidy up places the board on the batch grid as one undo step (ADR-0197). */
+  function tidyUp(): void {
+    if (readOnly) return;
+    let changed = 0;
+    deletes.step("tidy up", [], () => {
+      const counts = arrangeBoard(session.doc);
+      changed = counts.moved + counts.lanes + counts.frames;
+    });
+    setLiveMessage(changed > 0 ? "Board tidied" : "Board already tidy");
+  }
+
   const undoRef = useRef(handleUndo);
   undoRef.current = handleUndo;
 
@@ -888,6 +922,14 @@ export function CanvasPage({
     if (named !== undefined) return named;
     const tokenId = author.startsWith("agent:") ? author.slice("agent:".length) : null;
     return presence.find((actor) => actor.kind === "agent" && actor.id === tokenId)?.name ?? null;
+  }
+
+  /** Removes a whole agent batch as one undo step, so one Ctrl+Z brings it all back (ADR-0197). */
+  function undoAgentBatch(info: AgentBatchInfo, label: string): void {
+    deletes.step("delete", info.stickyIds, () => {
+      undoBatch(session.doc, info.batch);
+    });
+    setLiveMessage(`Removed ${label}`);
   }
 
   /**
@@ -995,6 +1037,11 @@ export function CanvasPage({
     if (view) followSender.push(view);
     return () => followSender.stop();
   }, [isNarrator, controls, followSender]);
+  // The scene's first view reaches the lane once the controls exist.
+  useEffect(() => {
+    const view = controls?.viewTransform?.();
+    if (view) viewStore.set(view);
+  }, [controls, viewStore]);
   const handleViewChange = useCallback(() => {
     const view = controlsRef.current?.currentView?.();
     if (view) followSender.push(view);
@@ -1133,7 +1180,7 @@ export function CanvasPage({
             {unsyncedLabel(unsynced)}
           </p>
           {granted && access.readOnly && <p className="view-only-badge">View only</p>}
-          {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} onInvite={recordInvite} teamApi={teamApi} />}
+          {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} canvasId={canvasId} onInvite={recordInvite} teamApi={teamApi} />}
           <BoardMenu
             doc={session.doc}
             canvasId={canvasId}
@@ -1142,6 +1189,14 @@ export function CanvasPage({
             teamApi={teamApi}
           />
         </header>
+        <PivotalLane
+          doc={session.doc}
+          stickies={stickies}
+          view={viewStore}
+          readOnly={readOnly}
+          cover={sideHost}
+          announce={setLiveMessage}
+        />
         {readOnly ? (
           // A viewer gets the kinds as a legend, with no tool to add one.
           <div className="tool-rail tool-rail-legend board-float">
@@ -1180,7 +1235,11 @@ export function CanvasPage({
           onResizeFrame={readOnly ? undefined : resizeFrame}
           decorations={decorations}
           showAuthors={showAuthors}
-          onViewChange={isNarrator ? handleViewChange : undefined}
+          authorNames={authorNames}
+          onViewChange={(view) => {
+            viewStore.set(view);
+            if (isNarrator) handleViewChange();
+          }}
           overlay={
             selected && (
               <StickyOverlay
@@ -1229,15 +1288,7 @@ export function CanvasPage({
             }}
           />
         )}
-        <AgentBatchBar
-          doc={session.doc}
-          stickies={stickies}
-          nameOf={authorName}
-          canEdit={!readOnly}
-          runUndo={(ids, write) => deletes.step("delete", ids, write)}
-          onShow={showBatch}
-          announce={setLiveMessage}
-        />
+        <AgentNotice batches={agentBatches} nameOf={authorName} announce={setLiveMessage} />
         {empty && granted && (
           <EmptyBoard
             canEdit={!readOnly}
@@ -1329,10 +1380,25 @@ export function CanvasPage({
             onGoToFrame={(frame: Frame) => controls?.centreOnPoint({ x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 })}
             onDeleteLane={(id) => deleteStructure("lane", id)}
             onDeleteFrame={(id) => deleteStructure("frame", id)}
+            onTidyUp={tidyUp}
           />
           <WorkshopPanel {...sectionProps} />
           {historyApi && granted && (
-            <HistoryPanel api={historyApi} onHistory={session.onHistory} onStatus={session.onStatus} onOpen={recordHistoryOpen} />
+            <HistoryPanel
+              api={historyApi}
+              onHistory={session.onHistory}
+              onStatus={session.onStatus}
+              onOpen={recordHistoryOpen}
+              agentBatches={
+                <AgentBatchList
+                  batches={agentBatches}
+                  nameOf={authorName}
+                  canEdit={!readOnly}
+                  onShow={(info) => showBatch(info.stickyIds.flatMap((id) => getSticky(session.doc, id) ?? []))}
+                  onUndo={undoAgentBatch}
+                />
+              }
+            />
           )}
           {chatApi && granted && (
             <ChatPanel api={chatApi} onChat={session.onChat} onStatus={session.onStatus} viewCentre={() => controls?.viewCentre() ?? null} onSend={recordChat} />

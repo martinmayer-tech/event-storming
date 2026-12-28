@@ -27,7 +27,7 @@ export type WorkshopSectionProps = {
   /** Writes a line to the page's polite live region. */
   announce(message: string): void;
   follow: FollowState;
-  /** Whether this page shows author strips, a choice of each person. */
+  /** Whether this page shows author names on stickies, a choice of each person. */
   showAuthors: boolean;
   onShowAuthors(show: boolean): void;
 };

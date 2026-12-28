@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { HISTORY_PAGE_SIZE, type HistoryAction, type HistoryApi, type HistoryEntry } from "./historyApi";
 import { AgentBadge } from "./PresenceList";
 import type { ConnectionStatus } from "./session";
@@ -15,6 +15,8 @@ type HistoryPanelProps = {
   onOpen?: () => void;
   /** Each change of the canvas link status. An open panel catches up on a return to `connected` (ADR-0070). */
   onStatus?: (listener: (status: ConnectionStatus) => void) => () => void;
+  /** The agent batches section, which sits above the server history (ADR-0197). */
+  agentBatches?: ReactNode;
 };
 
 type LoadState = "loading" | "ready" | "failed";
@@ -98,7 +100,7 @@ function appendPage(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry
 }
 
 /** The History button and the panel it opens (REQ-002). Excerpts render as text, never as HTML. */
-export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus }: HistoryPanelProps) {
+export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus, agentBatches }: HistoryPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
@@ -239,6 +241,7 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus 
           <h2 id={headingId} ref={focus.heading} tabIndex={-1}>
             History
           </h2>
+          {agentBatches}
           {state === "loading" && <p role="status">Loading history</p>}
           {state === "failed" && <p role="alert">History is unavailable</p>}
           {state === "ready" && entries.length === 0 && <p>No changes yet</p>}

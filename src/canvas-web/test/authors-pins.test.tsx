@@ -1,4 +1,5 @@
-// 0000175 bundle 2 (ADR-0191) U7: the author strip, the interest pins, and the People section.
+// 0000175 bundle 2 (ADR-0191) U7: the author marks, the interest pins, and the People section.
+// 0000191 REQ-003 (ADR-0197) U8: the author name replaces the strip, and the switch reads Show author names.
 import { addSticky, pinsOf, setPersonName, togglePin } from "@event-storming/board-model";
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -68,22 +69,43 @@ describe("author colours", () => {
   });
 });
 
-describe("the author strip on the board", () => {
-  it("draws a strip on a sticky with an author, and hides it when the person turns author colours off", async () => {
+describe("REQ-003 AC-2: the author name on the board", () => {
+  it("draws the name on a sticky with an author, and hides it when the person turns author names off", async () => {
     const session = sessionAs({ id: ALICE, name: "Alice", role: "owner" });
+    setPersonName(session.doc, ALICE, "Alice");
     addSticky(session.doc, { text: "Order placed", x: 0, y: 0, author: ALICE });
+    // A pinned sticky keeps its badges once the name hides, so its container redraws in place.
+    const pinned = addSticky(session.doc, { text: "Payment taken", x: 400, y: 0, author: ALICE });
+    togglePin(session.doc, BOB, pinned.id);
     await renderBoard(session);
     const container = badges(kit.node(0));
-    expect(container?.children.some((child) => child.label === "author-strip")).toBe(true);
+    expect(container?.children.some((child) => child.label === "author-name")).toBe(true);
+    const kept = badges(kit.node(1));
+    expect(kept?.children.some((child) => child.label === "author-name")).toBe(true);
+    expect(container?.children.some((child) => child.label === "author-strip")).toBe(false);
     const destroyed = vi.spyOn(container as unknown as { destroy(): void }, "destroy");
 
     const people = openWorkshop();
-    const toggle = within(people).getByRole("checkbox", { name: "Show author colours" }) as HTMLInputElement;
+    expect(within(people).queryByRole("checkbox", { name: "Show author colours" })).toBeNull();
+    const toggle = within(people).getByRole("checkbox", { name: "Show author names" }) as HTMLInputElement;
     expect(toggle.checked).toBe(true);
     fireEvent.click(toggle);
     expect(toggle.checked).toBe(false);
     // The fake's destroy leaves the node in its parent, where real PixiJS detaches it, so watch the call.
     expect(destroyed).toHaveBeenCalled();
+    expect(badges(kit.node(1))).toBe(kept);
+    expect(kept?.children.some((child) => child.label === "author-name")).toBe(false);
+    expect(kept?.children.some((child) => child.label === "pin-avatar")).toBe(true);
+  });
+
+  it("names an agent sticky from the people root when the agent is not present", async () => {
+    const session = sessionAs({ id: ALICE, name: "Alice", role: "owner" });
+    const agent = `agent:${uuid(42)}`;
+    setPersonName(session.doc, agent, "Planner Bot");
+    addSticky(session.doc, { text: "Board created", x: 0, y: 0, author: agent });
+    await renderBoard(session);
+    const name = badges(kit.node(0))?.children.find((child) => child.label === "author-name");
+    expect(name?.text).toBe("Planner Bot");
   });
 });
 
@@ -140,6 +162,18 @@ describe("the interest pin", () => {
 });
 
 describe("the People section", () => {
+  it("REQ-003 AC-2: shows no colour dots, and lists people but not agents", async () => {
+    const session = sessionAs({ id: ALICE, name: "Alice", role: "owner" });
+    setPersonName(session.doc, BOB, "Bob");
+    setPersonName(session.doc, `agent:${uuid(7)}`, "Planner Bot");
+    await renderBoard(session);
+    const people = openWorkshop();
+    expect(people.querySelector(".people-dot")).toBeNull();
+    const rows = within(people).getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("Alice"), expect.stringContaining("Bob")]);
+    expect(people.textContent).not.toContain("Planner Bot");
+  });
+
   it("lists each person with their name and pin count, and marks the person as you", async () => {
     const session = sessionAs({ id: ALICE, name: "Alice", role: "owner" });
     const first = addSticky(session.doc, { text: "One", x: 0, y: 0 });

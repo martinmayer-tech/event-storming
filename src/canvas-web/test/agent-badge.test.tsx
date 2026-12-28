@@ -1,7 +1,7 @@
-// 0000185 (ADR-0195): agent stickies carry a small spark badge, and a sticky in a pending agent batch draws
-// a dashed outline until a person keeps the batch. Both marks follow the badge key of ADR-0191, so the
-// scene draws them only for stickies on screen and draws them again only when they change.
-import { addSticky, addStickyBatch, keepBatch, updateSticky } from "@event-storming/board-model";
+// 0000185 (ADR-0195): agent stickies carry a small spark badge. The mark follows the badge key of ADR-0191,
+// so the scene draws it only for stickies on screen and draws it again only when it changes.
+// 0000191 REQ-006 (ADR-0197): a batch lands as finished work, so its stickies draw no dashed outline.
+import { addSticky, addStickyBatch, updateSticky } from "@event-storming/board-model";
 import { act, cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CanvasSession } from "../src/session";
@@ -50,7 +50,7 @@ describe("the agent badge on the board", () => {
     expect(mark(kit.node(1), "agent-badge")).toBeUndefined();
   });
 
-  it("draws a dashed outline on each sticky of a pending batch until a person keeps it", async () => {
+  it("draws the spark and no dashed outline on each sticky of an agent batch", async () => {
     const session = owner();
     addStickyBatch(
       session.doc,
@@ -62,16 +62,9 @@ describe("the agent badge on the board", () => {
     );
     await renderBoard(session);
     for (const index of [0, 1]) {
-      const outline = mark(kit.node(index), "pending-outline");
-      expect(outline).toBeTruthy();
-      // A dashed line is many short strokes, more than the four sides of a plain box.
-      expect(outline?.points?.length ?? 0).toBeGreaterThan(16);
+      expect(mark(kit.node(index), "pending-outline")).toBeUndefined();
       expect(mark(kit.node(index), "agent-badge")).toBeTruthy();
     }
-    act(() => keepBatch(session.doc, BATCH));
-    kit.frame();
-    expect(mark(kit.node(0), "pending-outline")).toBeUndefined();
-    expect(mark(kit.node(0), "agent-badge")).toBeTruthy();
   });
 
   it("does not draw the marks again when the sticky only moves or its text changes", async () => {
@@ -94,14 +87,13 @@ describe("the agent badge on the board", () => {
 });
 
 describe("the badge key of agent marks", () => {
-  it("changes for an agent author even with author colours off, and for a pending batch, but not for a move", () => {
+  it("changes for an agent author even with author colours off, but not for a batch mark or a move", () => {
     const sticky = addSticky(createSession().doc, { text: "Order placed", x: 0, y: 0 });
-    expect(badgeKey(sticky, undefined, false)).toBe("");
-    const agent = badgeKey({ ...sticky, author: AGENT }, undefined, false);
+    expect(badgeKey(sticky, undefined, null)).toBe("");
+    const agent = badgeKey({ ...sticky, author: AGENT }, undefined, null);
     expect(agent).not.toBe("");
-    expect(badgeKey({ ...sticky, author: ALICE }, undefined, false)).toBe("");
-    const pending = badgeKey({ ...sticky, author: AGENT, batch: BATCH }, undefined, false);
-    expect(pending).not.toBe(agent);
-    expect(badgeKey({ ...sticky, author: AGENT, batch: BATCH, x: 500 }, undefined, false)).toBe(pending);
+    expect(badgeKey({ ...sticky, author: ALICE }, undefined, null)).toBe("");
+    expect(badgeKey({ ...sticky, author: AGENT, batch: BATCH }, undefined, null)).toBe(agent);
+    expect(badgeKey({ ...sticky, author: AGENT, batch: BATCH, x: 500 }, undefined, null)).toBe(agent);
   });
 });

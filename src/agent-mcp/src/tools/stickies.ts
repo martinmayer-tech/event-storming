@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { runTool } from "../result";
-import { coordinateSchema, stickyIdSchema, stickyKindSchema, stickyNoteSchema, stickyTextSchema } from "../schemas";
+import { coordinateSchema, pivotalLabelSchema, stickyIdSchema, stickyKindSchema, stickyNoteSchema, stickyTextSchema } from "../schemas";
 import type { Disposer, ToolContext } from "../server";
 
 /** Tells the model that sticky text and notes come from other people (ADR-0022 and ADR-0024 risk). */
@@ -27,6 +27,10 @@ const updateInput = z
     kind: stickyKindSchema.optional(),
     note: stickyNoteSchema.optional(),
     pivotal: pivotalSchema.optional(),
+    pivotalLabel: pivotalLabelSchema
+      .nullable()
+      .optional()
+      .describe("The phase label in the Pivotal events lane. A label marks the event pivotal, and null removes the label only."),
     validated: validatedSchema.optional(),
     resolved: resolvedSchema.optional(),
     rephrase: rephraseSchema.optional(),
@@ -39,12 +43,13 @@ const updateInput = z
       input.kind !== undefined ||
       input.note !== undefined ||
       input.pivotal !== undefined ||
+      input.pivotalLabel !== undefined ||
       input.validated !== undefined ||
       input.resolved !== undefined ||
       input.rephrase !== undefined ||
       input.x !== undefined ||
       input.y !== undefined,
-    { message: "Give at least one of text, kind, note, pivotal, validated, resolved, rephrase, x, or y" },
+    { message: "Give at least one of text, kind, note, pivotal, pivotalLabel, validated, resolved, rephrase, x, or y" },
   );
 
 /** Builds the list query from the kind the agent gave, if any. */
@@ -111,7 +116,9 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
     "update_sticky",
     {
       description:
-        "Edit, move, or re-kind one sticky. Give its id and at least one of text, kind, note, pivotal, validated, resolved, rephrase, x, or y. " +
+        "Edit, move, or re-kind one sticky. Give its id and at least one of text, kind, note, pivotal, pivotalLabel, validated, resolved, rephrase, x, or y. " +
+        "pivotalLabel names the event's phase in the Pivotal events lane and marks it pivotal. " +
+        "Pivotal false removes the pivotal line and the label together. " +
         "Rephrase flags a sticky to reword without making it a hotspot. " +
         "Validated marks a domain event that the walk-through checked. Resolved marks a hotspot that the group resolved. " +
         `An empty note clears the note, and false clears a mark. Returns the sticky after the edit. ${UNTRUSTED}`,

@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 
 /** The name of an undo step, which the Undo button reads: "Undo delete", "Undo move", and so on. */
-export type UndoStepName = "delete" | "move" | "duplicate" | "kind change" | "connect";
+export type UndoStepName = "delete" | "move" | "duplicate" | "kind change" | "connect" | "tidy up";
 
 /** The step that an undo reverted, and the stickies it named. */
 export type UndoneStep = { name: UndoStepName; ids: readonly string[] };

@@ -9,6 +9,8 @@ export const SUMMARY_UNTRUSTED =
 export const DEFAULT_SUMMARY_CHARS = 12_000;
 /** The longest sticky text the summary shows, in characters. */
 export const SUMMARY_TEXT_CHARS = 80;
+/** The longest sticky text a connector end shows, in characters (ADR-0197). */
+export const SUMMARY_END_CHARS = 40;
 /** How far a sticky may sit from a domain event and still read as near it, in canvas pixels. */
 export const NEAR_RADIUS = 400;
 /** The event count a Big Picture board often reaches before it feels complete. */
@@ -71,12 +73,15 @@ export async function readBoard(client: ApiClient): Promise<BoardSnapshot> {
   };
 }
 
-/** Folds line breaks and control characters into spaces and cuts the text to SUMMARY_TEXT_CHARS. */
-function clean(text: string): string {
+/** Folds line breaks and control characters into spaces and cuts the text to `limit` characters. */
+function clean(text: string, limit = SUMMARY_TEXT_CHARS): string {
   const flat = text.replace(/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu, " ").replace(/\s+/g, " ").trim();
   const chars = Array.from(flat);
-  return chars.length <= SUMMARY_TEXT_CHARS ? flat : `${chars.slice(0, SUMMARY_TEXT_CHARS - 1).join("")}…`;
+  return chars.length <= limit ? flat : `${chars.slice(0, limit - 1).join("")}…`;
 }
+
+/** "1 lane" or "2 lanes". */
+const count = (n: number, noun: string, plural = `${noun}s`) => `${n} ${n === 1 ? noun : plural}`;
 
 const byPosition = (a: Sticky, b: Sticky) => a.x - b.x || a.y - b.y || a.createdAt - b.createdAt;
 
@@ -153,10 +158,33 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
     for (const sticky of elsewhere.sort(byPosition)) lines.push(`  - ${sticky.kind} ${quote(sticky)}`);
   }
 
+  // Pivotal events mark the phase boundaries, each with its label in the Pivotal events lane (ADR-0197).
+  const pivotal = events.filter((event) => event.pivotal).sort(byPosition);
+  lines.push(`Pivotal events, left to right: ${pivotal.length}`);
+  for (const event of pivotal) {
+    lines.push(`  - ${quote(event)}: ${event.pivotalLabel === undefined ? "(no label)" : `label "${clean(event.pivotalLabel)}"`}`);
+  }
+
+  // A hotspot belongs to the event a connector joins it to, else the nearest event by x in its lane band.
+  const byId = new Map(board.stickies.map((sticky) => [sticky.id, sticky]));
+  const eventOf = (hotspot: Sticky): string => {
+    for (const connector of board.connectors) {
+      const other = connector.from === hotspot.id ? connector.to : connector.to === hotspot.id ? connector.from : undefined;
+      const target = other === undefined ? undefined : byId.get(other);
+      if (target?.kind === "domain-event") return `event "${clean(target.text)}" (by connector)`;
+    }
+    const band = laneOf(hotspot);
+    let best: Sticky | undefined;
+    for (const event of events) {
+      if (laneOf(event) !== band) continue;
+      if (!best || Math.abs(event.x - hotspot.x) < Math.abs(best.x - hotspot.x)) best = event;
+    }
+    return best ? `event "${clean(best.text)}" (nearest by x)` : "no event in its lane";
+  };
   const hotspots = board.stickies.filter((sticky) => sticky.kind === "hotspot").sort(byPosition);
   const resolved = hotspots.filter((sticky) => sticky.resolved).length;
   lines.push(`Hotspots: ${hotspots.length - resolved} open, ${resolved} resolved`);
-  for (const sticky of hotspots) lines.push(`  - ${sticky.resolved ? "resolved" : "open"} ${quote(sticky)}`);
+  for (const sticky of hotspots) lines.push(`  - ${sticky.resolved ? "resolved" : "open"} ${quote(sticky)}, ${eventOf(sticky)}`);
 
   const opportunities = board.stickies.filter((sticky) => sticky.kind === "opportunity").sort(byPosition);
   lines.push(`Opportunities: ${opportunities.length}`);
@@ -165,6 +193,11 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
   lines.push(`Frames: ${board.frames.length}`);
   for (const frame of board.frames) lines.push(`  - ${shortId(frame.id)} "${clean(frame.name)}"`);
   lines.push(`Connectors: ${board.connectors.length}`);
+  const end = (stickyId: string) => {
+    const sticky = byId.get(stickyId);
+    return sticky ? `"${clean(sticky.text, SUMMARY_END_CHARS)}"` : `(gone ${shortId(stickyId)})`;
+  };
+  for (const connector of board.connectors) lines.push(`  - ${end(connector.from)} -> ${end(connector.to)}`);
 
   const vote = workshop?.vote;
   if (!vote) {
@@ -177,17 +210,34 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
     }
   }
 
-  const batches = new Map<string, number>();
-  for (const sticky of board.stickies) if (sticky.batch) batches.set(sticky.batch, (batches.get(sticky.batch) ?? 0) + 1);
-  lines.push(`Pending agent batches: ${batches.size}`);
-  for (const [batch, count] of batches) lines.push(`  - batch ${shortId(batch)}: ${count} stickies, waiting for a person to keep or undo`);
+  // Agent batches land as finished work. A person can undo one from the History panel (ADR-0197).
+  const batches = new Map<string, { stickies: number; lanes: number; frames: number; connectors: number }>();
+  const tally = (batch: string | undefined, field: "stickies" | "lanes" | "frames" | "connectors") => {
+    if (!batch) return;
+    const entry = batches.get(batch) ?? { stickies: 0, lanes: 0, frames: 0, connectors: 0 };
+    entry[field] += 1;
+    batches.set(batch, entry);
+  };
+  for (const sticky of board.stickies) tally(sticky.batch, "stickies");
+  for (const lane of board.lanes) tally(lane.batch, "lanes");
+  for (const frame of board.frames) tally(frame.batch, "frames");
+  for (const connector of board.connectors) tally(connector.batch, "connectors");
+  lines.push(`Agent batches: ${batches.size}`);
+  for (const [batch, n] of batches) {
+    const parts = [
+      count(n.stickies, "sticky", "stickies"),
+      count(n.lanes, "lane"),
+      count(n.frames, "frame"),
+      count(n.connectors, "connector"),
+    ];
+    lines.push(`  - batch ${shortId(batch)}: ${parts.join(", ")}`);
+  }
 
   const validated = events.filter((event) => event.validated).length;
   lines.push(
     `Wrap-up: ${events.length} domain events. A Big Picture board often holds ${EVENT_TARGET} before the story feels complete.`,
   );
   lines.push(`  - ${validated} of ${events.length} events validated, ${hotspots.length - resolved} hotspots open.`);
-  if (batches.size > 0) lines.push(`  - ${batches.size} agent batches still wait for review.`);
 
   return fit(lines, maxChars);
 }

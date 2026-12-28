@@ -167,7 +167,7 @@ describe("req-001-agent-tokens: owner routes and token checks (U4)", () => {
   });
 
   describe("req-001-agent-tokens: issue, list, revoke", () => {
-    it("AC-1: the owner lists none, issues one with a 90-day expiry, and lists it with no secret", async () => {
+    it("AC-1: the owner lists none, issues one with a 7-day expiry (ADR-0197), and lists it with no secret", async () => {
       const canvasId = fresh("issue");
       await claim(canvasId);
 
@@ -185,7 +185,7 @@ describe("req-001-agent-tokens: owner routes and token checks (U4)", () => {
         expiresAt: expect.any(String),
         token: expect.stringMatching(SECRET_PATTERN),
       });
-      expect(Date.parse(created.expiresAt) - Date.parse(created.createdAt)).toBe(90 * DAY_MS);
+      expect(Date.parse(created.expiresAt) - Date.parse(created.createdAt)).toBe(7 * DAY_MS);
 
       const list = await call("GET", tokensPath(canvasId));
       expect(list.status).toBe(200);

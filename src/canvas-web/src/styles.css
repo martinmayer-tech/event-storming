@@ -590,6 +590,27 @@ button {
   color: var(--es-danger);
 }
 
+/* A warning that stays in view under a field, with its icon (ADR-0197). */
+.es-warning-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--es-warning-edge);
+  border-radius: var(--es-radius-md);
+  background: var(--es-warning-fill);
+  color: var(--es-warning);
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.es-warning-note .es-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
 /* A choice drawn as a card, for radio buttons in dialogs. */
 .es-choice {
   display: flex;
@@ -1914,6 +1935,20 @@ button {
   padding: 2px 0;
 }
 
+/* Tidy up leads the Structure panel, with a line on what it does (ADR-0197). */
+.structure-tidy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+
+.structure-tidy span {
+  color: var(--es-text-muted);
+  font-size: 13px;
+}
+
 .structure-list .structure-name,
 .structure-list .title-editor {
   flex: 1;
@@ -2308,10 +2343,37 @@ button {
 }
 
 .share-title h2 {
-  flex: 1;
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
   font: 600 20px/1.25 var(--es-font-heading);
   overflow-wrap: anywhere;
+}
+
+/* The board name copy button sits beside the title, and Close stays at the far end (ADR-0197). */
+.share-title .share-close {
+  margin-left: auto;
+}
+
+/* The board id, selectable, with its copy button beside it. */
+.share-board-id {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 4px 24px 0;
+}
+
+.share-board-id code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--es-text-muted);
+  user-select: all;
+}
+
+.share-dialog > .share-notice {
+  margin: 4px 24px 0;
 }
 
 .board .share-close {
@@ -2682,4 +2744,82 @@ button {
   height: 18px;
   margin: 0;
   accent-color: var(--es-accent);
+}
+
+/* The Pivotal events lane (ADR-0197): a fixed band under the top bar that names each phase above its line. */
+.pivotal-lane {
+  position: absolute;
+  top: var(--pivotal-lane-top, 68px);
+  right: 0;
+  left: 0;
+  /* Below the sticky menu and every panel, so the lane never covers a control. */
+  z-index: 4;
+  height: 34px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pivotal-lane-title {
+  position: absolute;
+  top: 6px;
+  left: 12px;
+  padding: 2px 8px;
+  border-radius: var(--es-radius-sm);
+  background: color-mix(in srgb, var(--es-surface) 85%, transparent);
+  color: var(--es-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pivotal-lane-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pivotal-lane-item {
+  position: absolute;
+  top: 2px;
+  max-width: 220px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.pivotal-lane-label {
+  display: block;
+  overflow: hidden;
+  box-sizing: border-box;
+  /* 28 px keeps the label above the 24 px target size of WCAG 2.5.8. */
+  min-width: 28px;
+  max-width: 220px;
+  min-height: 28px;
+  padding: 5px 10px;
+  line-height: 16px;
+  border: 1px dashed var(--es-text);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-surface);
+  color: var(--es-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.pivotal-lane-label {
+  cursor: text;
+}
+
+button.pivotal-lane-label:focus-visible {
+  outline: 2px solid var(--es-accent);
+  outline-offset: 2px;
+}
+
+.pivotal-lane-unnamed {
+  color: var(--es-text-muted);
+  font-weight: 500;
+}
+
+.pivotal-lane-form input {
+  width: 200px;
 }

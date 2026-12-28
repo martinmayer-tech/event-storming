@@ -194,6 +194,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 180 | 0000184-mcp-facilitation-prompts | MCP facilitation prompts | The MCP server offers prompts and resources for each workshop step, so an LLM session helps fill a board and a person reviews what it adds. | shipped | [#211](https://github.com/martinmayer-tech/event-storming/pull/211) |
 | 181 | 0000185-agent-batch-polish | Agent batch polish | Agent stickies carry a badge, pending batches show a dashed outline, Show fits the whole batch, the Share panel lists team tokens, and a revoked token cannot leave an empty board. | shipped | [#213](https://github.com/martinmayer-tech/event-storming/pull/213) |
 | 182 | 0000186-mcp-web-address | MCP web address | A person points the MCP server at the web address of the app, with or without https, and the server finds the sync server itself. | shipped | [#215](https://github.com/martinmayer-tech/event-storming/pull/215) |
+| 183 | 0000191-mcp-feedback-fixes | MCP feedback fixes | An agent builds a tidy board with lanes, connectors, and pivotal phases in one batch, and its changes land without a review bar. People see author names, and tokens end after a chosen time. | active | - |
 
 ## Change log
 
@@ -652,3 +653,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-28T13:27:25Z: the human asked the MCP server to accept the web address of the app. Added row 0000186 as planned at order 182.
 - 2026-12-28T13:27:25Z: 0000186-mcp-web-address set to active (first planned row).
 - 2026-12-28T13:57:48Z: 0000186-mcp-web-address set to shipped (PR 215 squashed into main).
+- 2026-12-28T14:05:43Z: the human asked to fix the bundle 5 feedback and the token expiry as bundle 6. Added row 0000191 as planned at order 183.
+- 2026-12-28T14:05:43Z: 0000191-mcp-feedback-fixes set to active (first planned row).

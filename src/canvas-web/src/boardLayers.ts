@@ -8,34 +8,32 @@ import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent } from
 import { STICKY_TEXT_COLOUR } from "./stickyStyles";
 import type { ViewRect } from "./viewport";
 
-/** The colour of a pivotal line and its name. */
-export const PIVOTAL_LINE_COLOUR = "#c2410c";
+/** The colour of a pivotal line: the dark text ink, so it reads as a phase boundary and never as an error (ADR-0197). */
+export const PIVOTAL_LINE_COLOUR = "#1f2328";
 
 /** The width of a pivotal line, in screen pixels at any zoom. */
-const PIVOTAL_LINE_WIDTH = 2;
+const PIVOTAL_LINE_WIDTH = 1;
+/** The length of one dot of a pivotal line, and the gap after it, in screen pixels. */
+const PIVOTAL_DOT = 2;
+const PIVOTAL_GAP = 4;
 
 /** The gap in screen pixels between a pinned name and the view edge or its line. */
 const NAME_INSET = 8;
-/** The screen distance from the top of the view to a pivotal name, below the floating top bar. */
-const PIVOT_NAME_TOP = 68;
 /** The screen distance from the left of the view to a lane tab, clear of the tool rail. */
 const LANE_TAB_LEFT = 112;
 
-const NAME_STYLE = {
-  fontFamily: "system-ui, sans-serif",
-  fontSize: 13,
-  fontWeight: "700",
-  fill: PIVOTAL_LINE_COLOUR,
-} as const;
-
-/** A drawn pivotal line: the line and its name, inside one container. */
+/**
+ * A drawn pivotal line, inside one container. Its name lives in the Pivotal events lane of the page,
+ * not on the canvas (ADR-0197).
+ */
 export type PivotNode = {
   id: string;
   node: Container;
   line: Graphics;
-  name: Text;
   /** The canvas x the line last drew at, or null before the first draw. */
   x: number | null;
+  /** The canvas y the line last started at: the bottom edge of its sticky. */
+  top: number | null;
   /** The culled area the line last drew across. The same object means no redraw. */
   drawnAcross: ViewRect | null;
 };
@@ -89,14 +87,13 @@ export function createBoardLayers(): BoardLayers {
 }
 
 /** Makes the line and name of a pivotal event. It draws nothing until the scene places it. */
-export function createPivot(layers: BoardLayers, id: string, text: string): PivotNode {
+export function createPivot(layers: BoardLayers, id: string): PivotNode {
   const node = new Container();
   node.eventMode = "none";
   const line = new Graphics();
-  const name = new Text({ text, style: NAME_STYLE });
-  node.addChild(line, name);
+  node.addChild(line);
   layers.pivots.addChild(node);
-  const pivot: PivotNode = { id, node, line, name, x: null, drawnAcross: null };
+  const pivot: PivotNode = { id, node, line, x: null, top: null, drawnAcross: null };
   layers.pivotNodes.set(id, pivot);
   return pivot;
 }
@@ -110,28 +107,28 @@ export function removePivot(layers: BoardLayers, id: string): void {
 }
 
 /**
- * Draws a pivotal line at canvas x across the culled area, and hides it when x lies outside. A line at
- * the same x across the same area keeps its path.
+ * Draws a pivotal line as a thin dotted line at canvas x, from `top` (the bottom edge of its sticky)
+ * down to the bottom of the culled area, and hides it when no part lies inside (ADR-0197). The dots keep
+ * their place from the sticky, so a pan never makes them crawl. A line at the same place across the same
+ * area keeps its path.
  */
-export function drawPivot(pivot: PivotNode, x: number, culled: ViewRect | null, scale: number): void {
-  const on = culled !== null && x >= culled.x && x <= culled.x + culled.width;
+export function drawPivot(pivot: PivotNode, x: number, top: number, culled: ViewRect | null, scale: number): void {
+  const bottom = culled === null ? top : culled.y + culled.height;
+  const on = culled !== null && x >= culled.x && x <= culled.x + culled.width && top < bottom;
   if (pivot.node.visible !== on) pivot.node.visible = on;
   if (!on || culled === null) return;
-  if (pivot.x === x && pivot.drawnAcross === culled) return;
+  if (pivot.x === x && pivot.top === top && pivot.drawnAcross === culled) return;
   pivot.x = x;
+  pivot.top = top;
   pivot.drawnAcross = culled;
-  pivot.line
-    .clear()
-    .moveTo(x, culled.y)
-    .lineTo(x, culled.y + culled.height)
-    .stroke({ width: PIVOTAL_LINE_WIDTH / scale, color: PIVOTAL_LINE_COLOUR, alpha: 0.7 });
-}
-
-/** Pins the name of a pivotal line near the top of the view, beside its line, at one screen size. */
-export function placePivotName(pivot: PivotNode, visible: ViewRect, scale: number): void {
-  if (pivot.x === null) return;
-  pivot.name.scale.set(1 / scale);
-  pivot.name.position.set(pivot.x + NAME_INSET / scale, visible.y + PIVOT_NAME_TOP / scale);
+  const dot = PIVOTAL_DOT / scale;
+  const period = (PIVOTAL_DOT + PIVOTAL_GAP) / scale;
+  const first = culled.y > top ? top + Math.ceil((culled.y - top) / period) * period : top;
+  pivot.line.clear();
+  for (let at = first; at < bottom; at += period) {
+    pivot.line.moveTo(x, at).lineTo(x, Math.min(at + dot, bottom));
+  }
+  pivot.line.stroke({ width: PIVOTAL_LINE_WIDTH / scale, color: PIVOTAL_LINE_COLOUR, alpha: 0.85 });
 }
 
 /** The text colour the structure uses for names on a light band. */

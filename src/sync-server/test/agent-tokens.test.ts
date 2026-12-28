@@ -55,7 +55,7 @@ function nearMiss(secret: string): string {
 /** The rules every AgentTokenStore implementation must keep. */
 function agentTokenContract(harness: Harness): void {
   describe("req-001-agent-tokens", () => {
-    it("AC-1: issue returns an esa_ secret once and a record with a 90-day expiry", async () => {
+    it("AC-1: issue returns an esa_ secret once and a record with a 7-day expiry (ADR-0197)", async () => {
       await harness.canvas("tokens");
       const store = harness.store();
       expect(await store.list("tokens")).toEqual([]);
@@ -76,7 +76,7 @@ function agentTokenContract(harness: Harness): void {
         canvases: ["tokens"],
         createdBy: OWNER,
         createdAt: T0,
-        expiresAt: new Date(T0.getTime() + 90 * DAY_MS),
+        expiresAt: new Date(T0.getTime() + 7 * DAY_MS),
       });
       expect(harness.logs).toContainEqual(
         expect.objectContaining({ event: "agent-token-issued", canvasId: "tokens", tokenId: issued.token.id }),

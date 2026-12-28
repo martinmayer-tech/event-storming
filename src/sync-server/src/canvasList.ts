@@ -104,7 +104,8 @@ export function createCanvasListHandler(options: CanvasListHandlerOptions): Requ
     const token = bearerToken(request);
     if (AGENT_TOKEN_PATTERN.test(token)) {
       const grant = await verifyAgent(token, "listCanvases");
-      if (grant.scope !== "team") throw new ApiError(403, "human-only");
+      // A board token belongs to one board, so the error names the token it lacks (ADR-0197).
+      if (grant.scope !== "team") throw new ApiError(403, "team-token-required");
       return listForTeamToken(grant);
     }
     let caller;
@@ -140,7 +141,7 @@ export function createCanvasListHandler(options: CanvasListHandlerOptions): Requ
 
   /**
    * Creates a board for a team token (ADR-0194). The issuer owns it, and the token works on it with
-   * its own role. A person or a canvas token gets 403 `team-token-only`.
+   * its own role. A person gets 403 `team-token-only`, and a canvas token gets 403 `team-token-required`.
    */
   async function create(request: IncomingMessage): Promise<{ canvasId: string; name: string; role: string }> {
     const token = bearerToken(request);
@@ -155,7 +156,7 @@ export function createCanvasListHandler(options: CanvasListHandlerOptions): Requ
       throw new ApiError(403, "team-token-only");
     }
     const grant = await verifyAgent(token, "createCanvas");
-    if (grant.scope !== "team") throw new ApiError(403, "team-token-only");
+    if (grant.scope !== "team") throw new ApiError(403, "team-token-required");
     if (grant.role === "viewer") throw new ApiError(403, "read-only");
     if (!options.callLimiter.take(agentSubject(grant.tokenId), true)) throw new ApiError(429, "rate-limited");
     await readCreateBody(request);

@@ -71,16 +71,22 @@ version: "0.30.0"
 | `src/canvas-web/test/arrow-voting.test.tsx` | 9 |
 | `src/canvas-web/test/facilitator-controls.test.tsx` | 10 |
 | `src/canvas-web/test/walkthrough-progress.test.tsx` | 8 |
-| `src/canvas-web/test/authors-pins.test.tsx` | 8 |
+| `src/canvas-web/test/authors-pins.test.tsx` | 10 |
 | `src/canvas-web/test/guided-hooks.test.tsx` | 4 |
 | `src/canvas-web/test/board-templates.test.tsx` | 11 |
 | `src/canvas-web/test/glossary-wrap-up.test.tsx` | 13 |
 | `src/canvas-web/test/book-tutorial.test.tsx` | 10 |
-| `src/canvas-web/test/agent-batch-bar.test.tsx` | 14 |
 | `src/canvas-web/test/agent-tokens-page.test.tsx` | 15 |
 | `src/canvas-web/test/agent-badge.test.tsx` | 5 |
 | `src/canvas-web/test/discovery.test.ts` | 12 |
-| Total | 801 |
+| `src/canvas-web/test/agent-notice.test.tsx` | 10 |
+| `src/canvas-web/test/agent-batches-history.test.tsx` | 12 |
+| `src/canvas-web/test/author-names.test.tsx` | 6 |
+| `src/canvas-web/test/pivotal-lane.test.tsx` | 7 |
+| `src/canvas-web/test/tidy-up.test.tsx` | 4 |
+| `src/canvas-web/test/token-expiry.test.tsx` | 21 |
+| `src/canvas-web/test/share-copy.test.tsx` | 4 |
+| Total | 853 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -90,9 +96,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 797 |
+| Unit | 849 |
 | Integration | 4, in `sync-link.test.ts` |
-| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page and the **Agent changes** bar with axe-core. |
+| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page, the agent notice, and agent batches in the History panel with axe-core. `tidy-up.spec.ts` covers **Tidy up** on a messy board. |
 
 ## Cases
 
@@ -255,14 +261,20 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | U5 (0000176) | unit | `test/board-templates.test.tsx`: the home page links each template but Blank to `/new?template={id}`, and **New canvas** stays blank. `templateFromSearch` keeps a known id and drops Blank or an unknown id. The seed writes once to an empty board the person may edit, and never again after the board empties (ADR-0193). |
 | U6 (0000176) | unit | `test/glossary-wrap-up.test.tsx`: the rail and the kind picker offer the glossary kind in every phase. **Rephrase** sets and clears the flag on every kind but a label, and the board draws the flag. The wrap-up rows read met or not met as the board changes. Only the owner gets the what-is-missing checkbox (ADR-0193). |
 | E2E 0000176 | end-to-end | `src/e2e/tests/guided-content.spec.ts` opens a board from the remote template, adds a glossary sticky, flags it to rephrase, and ticks the wrap-up check, with axe-core. `src/e2e/tests/tutorial.spec.ts` starts the tutorial from the seeded milestones. |
-| U6 (0000183) | unit | `test/agent-batch-bar.test.tsx`: the **Agent changes** bar shows one row per pending batch, newest first, and names the agent from the people or presence list. **Keep** clears the marks, and **Undo** removes the batch as one step that the page's undo brings back. **Show** moves the view, and a viewer gets no buttons (ADR-0194). |
+| U6 (0000183) | unit | The **Agent changes** bar and its test are gone. `test/agent-batches-history.test.tsx` now covers agent batches in the History panel (ADR-0194, ADR-0197). |
 | U7 (0000183) | unit | `test/agent-tokens-page.test.tsx`: the team client lists, issues, and revokes tokens. The **Agent tokens** page lists every token, confirms a revoke, and shows a new secret once. A Member sees a message, and only Owners and Admins see the link on the **Team** page. `test/share-panel.test.tsx`: the Share form says **Agent token name**, with its hint, and **Token permission** (ADR-0194). |
-| U1 (0000185) | unit | `test/agent-badge.test.tsx`: an agent sticky draws the spark, and a sticky of a pending batch draws a dashed outline until **Keep**. A move or a text edit draws nothing again, and an agent sticky off screen draws no badge (ADR-0195). |
-| U2 (0000185) | unit | `test/agent-batch-bar.test.tsx`: **Show** fits a wide batch on screen with padding, and stops at 100% for one sticky (ADR-0195). |
+| U1 (0000185) | unit | `test/agent-badge.test.tsx`: an agent sticky draws the spark, and a sticky of an agent batch draws no dashed outline. A move or a text edit draws nothing again, and an agent sticky off screen draws no badge (ADR-0195, ADR-0197). |
+| U2 (0000185) | unit | `test/agent-batches-history.test.tsx`: **Show** fits a wide batch on screen with padding (ADR-0195). |
 | U3 (0000185) | unit | `test/share-panel.test.tsx`: the share client reads the team tokens of the board. The Share panel lists them without actions, and team Owners and Admins get a link to the **Agent tokens** page (ADR-0195). |
 | U1 and U4 (0000186) | unit | `test/discovery.test.ts`: the discovery document names the API version and the sync server from the build settings, or the page host on port 1234. The nginx block sends JSON, the cache lifetime, and the policy headers, and the image writes it. The Vite dev and preview servers serve the same JSON, and preview adds the policy headers (ADR-0196). |
 | E2E 0000186 | end-to-end | `src/e2e/tests/discovery.spec.ts` reads the file from the built page. `src/e2e/rehearsal/public.rehearsal.ts` reads it through Caddy in the production stack. |
-| E2E 0000183 | end-to-end | `src/e2e/tests/agent-tokens-batches.spec.ts` covers the **Agent tokens** page and the **Agent changes** bar, with axe-core. |
+| REQ-003 (0000191) | unit | `test/author-names.test.tsx`: each sticky draws its author's name at the bottom in small text, with no colour strip. An agent's name sits beside its spark, or reads "Agent" when the page lacks the token name. A rename redraws the name, a long name ends in an ellipsis, and the name hides below the label scale. `test/authors-pins.test.tsx`: the people panel shows no colour dots and lists people but not agents (ADR-0197). |
+| REQ-004 (0000191) | unit | `test/pivotal-lane.test.tsx`: a pivotal event draws a thin dotted black line down the board that moves with the sticky. The fixed **Pivotal events** lane shows each label above its line, or the event text with no label, and follows the view. An editor renames a label in place, and a viewer reads it as text (ADR-0197). |
+| REQ-006 (0000191) | unit | `test/agent-notice.test.tsx`: a new agent batch shows a short notice with no review bar and no **Keep** button. It names the agent, counts what the batch added, and speaks through the polite live region. It fades after about 5 seconds, holds no button, and never takes focus. `test/agent-batches-history.test.tsx`: the History panel lists each batch newest first with the agent's name. **Undo**, for owners and editors, removes the whole batch, and one Ctrl+Z brings it back. **Show** frames the batch, and a viewer gets no **Undo** (ADR-0197). |
+| REQ-007 (0000191) | unit | `test/tidy-up.test.tsx`: the layout reads the sticky sizes that the board draws. An editor's **Tidy up** arranges the board and announces it, one undo step brings the old layout back, and a viewer gets no **Tidy up** (ADR-0197). |
+| REQ-008 (0000191) | unit | `test/token-expiry.test.tsx`: the **Ends after** choice lists eleven ends with 7 days as the default. It cautions at 60 and 90 days and warns at 6 and 12 months. The Share panel and the **Agent tokens** page send the choice and show each token's time left. `test/share-copy.test.tsx`: the Share panel copies the board id and the board name, each with its own button, and announces each copy (ADR-0197). |
+| E2E 0000191 | end-to-end | `src/e2e/tests/tidy-up.spec.ts` tidies a messy board onto a clean grid with no overlaps. `src/e2e/tests/agent-tokens-batches.spec.ts` covers the agent notice and the History panel undo. |
+| E2E 0000183 | end-to-end | `src/e2e/tests/agent-tokens-batches.spec.ts` covers the **Agent tokens** page, with axe-core. |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |

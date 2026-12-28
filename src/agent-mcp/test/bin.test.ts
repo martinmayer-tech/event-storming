@@ -11,8 +11,10 @@ const TOOL_NAMES = [
   "add_connector",
   "add_frame",
   "add_lane",
+  "add_pivotal_event",
   "add_stickies",
   "add_sticky",
+  "arrange_board",
   "create_board",
   "delete_connector",
   "delete_frame",
@@ -38,6 +40,7 @@ const TOOL_NAMES = [
   "send_chat",
   "set_canvas_name",
   "set_phase",
+  "set_pivotal_label",
   "update_frame",
   "update_lane",
   "update_sticky",
@@ -68,7 +71,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 33 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 36 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");

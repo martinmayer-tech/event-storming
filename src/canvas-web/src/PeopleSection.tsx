@@ -1,7 +1,6 @@
-/** The people of the Workshop panel, each with their colour, and the author strip switch (ADR-0191). */
+/** The people of the Workshop panel, and the switch that shows author names on stickies (ADR-0191, ADR-0197). */
 import "./people.css";
 import { useId, useMemo } from "react";
-import { authorColour } from "./authorColour";
 import type { WorkshopSectionProps } from "./workshopSection";
 
 type PersonRow = { subject: string; name: string; you: boolean; pins: number };
@@ -14,7 +13,8 @@ function pinCount(count: number): string {
 export function PeopleSection({ data, self, showAuthors, onShowAuthors }: WorkshopSectionProps) {
   const headingId = useId();
   const rows = useMemo(() => {
-    const names = new Map(data.people);
+    // The people root also names agents, for their stickies. The list shows people only (ADR-0197).
+    const names = new Map([...data.people].filter(([subject]) => !subject.startsWith("agent:")));
     if (self && !names.has(self.id)) names.set(self.id, self.name);
     const list: PersonRow[] = [...names].map(([subject, name]) => ({
       subject,
@@ -32,7 +32,6 @@ export function PeopleSection({ data, self, showAuthors, onShowAuthors }: Worksh
       <ul className="people-list">
         {rows.map((row) => (
           <li key={row.subject} className="people-row">
-            <span aria-hidden="true" className="people-dot" style={{ backgroundColor: authorColour(row.subject) }} />
             <span className="people-name">
               {row.name}
               {row.you && <span className="people-you"> (you)</span>}
@@ -43,7 +42,7 @@ export function PeopleSection({ data, self, showAuthors, onShowAuthors }: Worksh
       </ul>
       <label className="people-show-authors">
         <input type="checkbox" checked={showAuthors} onChange={(event) => onShowAuthors(event.target.checked)} />
-        Show author colours
+        Show author names
       </label>
     </section>
   );

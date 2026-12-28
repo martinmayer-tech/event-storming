@@ -19,7 +19,11 @@ async function blockingViolations(page: Page): Promise<string[]> {
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   return results.violations
     .filter((violation) => BLOCKING_IMPACTS.has(violation.impact ?? ""))
-    .map((violation) => `${violation.id} (${violation.impact}, ${violation.nodes.length} nodes)`);
+    .map((violation) => {
+      // Each node's selector and summary name the element, so a failure says what to fix.
+      const nodes = violation.nodes.map((node) => `${node.target.join(" ")}: ${node.failureSummary ?? ""}`).join("; ");
+      return `${violation.id} (${violation.impact}, ${violation.nodes.length} nodes) ${nodes}`;
+    });
 }
 
 function stickyLabels(page: Page): Locator {

@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AppHeader } from "./AppHeader";
+import { ExpiryField } from "./ExpiryField";
+import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
 import { codePointLength } from "./historyApi";
 import {
@@ -10,6 +12,7 @@ import {
   type TeamAgentTokenApi,
   type TeamApi,
 } from "./teamApi";
+import { DEFAULT_EXPIRY, isLongLived, timeLeftText, type ExpiryChoiceId } from "./tokenExpiry";
 import "./agent-tokens-page.css";
 
 export interface AgentTokensPageProps {
@@ -32,7 +35,7 @@ const TOKEN_ERRORS: Record<string, string> = {
   "token-limit": "The team holds the most agent tokens allowed. Revoke one before you add another.",
   "not-allowed": MEMBERS_ONLY,
   "rate-limited": "Too many requests. Wait a minute, then try again.",
-  "invalid-body": "The server refused the agent token name, permission, or days.",
+  "invalid-body": "The server refused the agent token name, permission, or end time.",
   "token-not-found": "That agent token no longer exists.",
 };
 
@@ -43,10 +46,6 @@ function errorText(error: unknown): string {
 
 /** The most code points the server accepts in an agent token name (ADR-0079). */
 const MAX_NAME_LENGTH = 64;
-/** The days a new token lasts unless the person picks others, and the range the server accepts. */
-const DEFAULT_DAYS = 90;
-const MIN_DAYS = 1;
-const MAX_DAYS = 365;
 
 /** A date in British style, such as "28 March 2027". */
 function dateText(iso: string): string {
@@ -136,7 +135,7 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
   const [issued, setIssued] = useState<IssuedTeamToken | null>(null);
   const [name, setName] = useState("");
   const [role, setRole] = useState<TokenRole>("editor");
-  const [days, setDays] = useState(String(DEFAULT_DAYS));
+  const [expiresIn, setExpiresIn] = useState<ExpiryChoiceId>(DEFAULT_EXPIRY);
   // One change runs at a time, so a double click issues one token (ADR-0071).
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -191,13 +190,8 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
       setError(`Use at most ${MAX_NAME_LENGTH} characters for the agent token name.`);
       return;
     }
-    const expiresInDays = Number(days);
-    if (!Number.isInteger(expiresInDays) || expiresInDays < MIN_DAYS || expiresInDays > MAX_DAYS) {
-      setError(`Enter a whole number of days from ${MIN_DAYS} to ${MAX_DAYS}.`);
-      return;
-    }
     void change(async () => {
-      setIssued(await api.issueTeamToken({ name: tokenName, role, expiresInDays }));
+      setIssued(await api.issueTeamToken({ name: tokenName, role, expiresIn }));
       setName("");
     });
   }
@@ -296,26 +290,40 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
                       </td>
                     </tr>
                   )}
-                  {tokens.map((token) => (
-                    <tr key={token.id}>
-                      <td className="team-person-name">{token.name}</td>
-                      <td>{KIND_LABELS[token.scope]}</td>
-                      <td>
-                        <BoardLinks token={token} />
-                      </td>
-                      <td>{ROLE_LABELS[token.role]}</td>
-                      <td>{token.issuer.name}</td>
-                      <td>{dateText(token.expiresAt)}</td>
-                      <td className="team-actions agent-tokens-actions">
-                        <IconButton
-                          icon="bin"
-                          tone="danger"
-                          label={`Revoke ${token.name}`}
-                          onClick={() => setConfirming(token)}
-                        />
-                      </td>
-                    </tr>
-                  ))}
+                  {tokens.map((token) => {
+                    const long = isLongLived(token.expiresAt);
+                    return (
+                      <tr key={token.id} className={long ? "agent-tokens-long" : undefined}>
+                        <td className="team-person-name">{token.name}</td>
+                        <td>{KIND_LABELS[token.scope]}</td>
+                        <td>
+                          <BoardLinks token={token} />
+                        </td>
+                        <td>{ROLE_LABELS[token.role]}</td>
+                        <td>{token.issuer.name}</td>
+                        <td>
+                          <span className="agent-tokens-ends">
+                            <span>{dateText(token.expiresAt)}</span>
+                            <span className="agent-tokens-muted">{timeLeftText(token.expiresAt)}</span>
+                            {long && (
+                              <span className="es-badge es-badge-warning agent-tokens-long-badge">
+                                <Icon name="warning" size={14} />
+                                More than 90 days left
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td className="team-actions agent-tokens-actions">
+                          <IconButton
+                            icon="bin"
+                            tone="danger"
+                            label={`Revoke ${token.name}`}
+                            onClick={() => setConfirming(token)}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -352,24 +360,7 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
                     <option value="viewer">Viewer</option>
                   </select>
                 </div>
-                <div className="es-field">
-                  <label htmlFor="agent-tokens-days">Ends after</label>
-                  <span className="agent-tokens-days">
-                    <input
-                      id="agent-tokens-days"
-                      className="es-input"
-                      type="number"
-                      required
-                      min={MIN_DAYS}
-                      max={MAX_DAYS}
-                      step={1}
-                      aria-describedby="agent-tokens-days-unit"
-                      value={days}
-                      onChange={(event) => setDays(event.target.value)}
-                    />
-                    <span id="agent-tokens-days-unit">days</span>
-                  </span>
-                </div>
+                <ExpiryField id="agent-tokens-expiry" value={expiresIn} onChange={setExpiresIn} />
               </div>
               <div>
                 <button type="submit" className="es-button es-button-primary" disabled={busy}>

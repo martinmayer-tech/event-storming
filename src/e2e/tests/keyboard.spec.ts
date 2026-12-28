@@ -232,9 +232,14 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
       await expect(owner.getByRole("dialog").getByRole("heading", { name: /^Share “/ })).toBeFocused();
       const email = sharing.getByLabel("Email");
       await expect(email).toBeVisible();
-      // The dialog's Close button sits beside its heading, so the email field comes second.
+      // The board name copy button and Close sit beside the heading. The board id copy button comes next,
+      // so the email field comes fourth (ADR-0197).
+      await keys.press("Tab");
+      await expect(sharing.getByRole("button", { name: "Copy board name", exact: true })).toBeFocused();
       await keys.press("Tab");
       await expect(sharing.getByRole("button", { name: "Close", exact: true })).toBeFocused();
+      await keys.press("Tab");
+      await expect(sharing.getByRole("button", { name: "Copy board id", exact: true })).toBeFocused();
       await keys.press("Tab");
       await expect(email).toBeFocused();
       await keys.type("carol@example.test");

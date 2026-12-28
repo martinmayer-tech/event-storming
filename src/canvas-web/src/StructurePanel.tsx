@@ -15,6 +15,8 @@ type StructurePanelProps = {
   onGoToFrame(frame: Frame): void;
   onDeleteLane(id: string): void;
   onDeleteFrame(id: string): void;
+  /** Places the board on a clean grid as one undo step (ADR-0197). Without it the panel offers no Tidy up. */
+  onTidyUp?(): void;
 };
 
 type Row = { id: string; name: string; kind: "lane" | "frame" };
@@ -23,7 +25,8 @@ const HELP = `Use 1 to ${MAX_CANVAS_NAME_LENGTH} characters, with no line break.
 
 /**
  * A dock button that opens the lanes and frames of the board (ADR-0190). Each row renames its entry in
- * place, centres the view on it, or deletes it. A viewer reads the lists and jumps, and changes nothing.
+ * place, centres the view on it, or deletes it. An editor's Tidy up lines up the whole board (ADR-0197). A viewer
+ * reads the lists and jumps, and changes nothing.
  */
 export const StructurePanel = memo(function StructurePanel(props: StructurePanelProps) {
   const { lanes, frames, readOnly } = props;
@@ -103,6 +106,14 @@ export const StructurePanel = memo(function StructurePanel(props: StructurePanel
             <h2 id={headingId} ref={focus.heading} tabIndex={-1}>
               Structure
             </h2>
+            {!readOnly && props.onTidyUp && (
+              <p className="structure-tidy">
+                <button type="button" onClick={props.onTidyUp}>
+                  Tidy up
+                </button>
+                <span>Lines up events, lanes, and frames on a grid. Undo puts them back.</span>
+              </p>
+            )}
             {renderRows(
               lanes.map((lane) => ({ id: lane.id, name: lane.name, kind: "lane" as const })),
               "Lanes",

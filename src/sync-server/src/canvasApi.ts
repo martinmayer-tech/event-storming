@@ -4,8 +4,8 @@ import * as Y from "yjs";
 import {
   BatchInputError,
   BoardObjectsFullError,
-  addStickyBatch,
-  layoutTimeline,
+  applyStickyBatch,
+  arrangeBoard,
   parseStickyBatch,
   type StickyBatch,
   CANVAS_ROOT,
@@ -53,6 +53,7 @@ import {
   phaseOf,
   serialiseCanvas,
   setCanvasName,
+  setPersonName,
   setPhase,
   updateSticky,
   type ChatPoint,
@@ -83,6 +84,7 @@ import {
 import type { HistoryStore } from "./history";
 import type { Logger, RequestHandler } from "./index";
 import { callerName, type PresenceEntry } from "./presence";
+import { peopleName } from "./workshopRelay";
 import type { UpdateCheck } from "./updateCheck";
 import { refuseUpload } from "./uploadDrain";
 
@@ -110,6 +112,7 @@ const PERSON_ONLY_OPERATIONS: ReadonlySet<string> = new Set(["getIceServers", "g
 const STICKIES = "/api/v1/canvases/{canvasId}/stickies";
 const STICKY = "/api/v1/canvases/{canvasId}/stickies/{stickyId}";
 const STICKY_BATCHES = "/api/v1/canvases/{canvasId}/sticky-batches";
+const ARRANGE = "/api/v1/canvases/{canvasId}/arrange";
 const EXPORT = "/api/v1/canvases/{canvasId}/export";
 const IMPORT = "/api/v1/canvases/{canvasId}/import";
 const PRESENCE = "/api/v1/canvases/{canvasId}/presence";
@@ -135,7 +138,7 @@ const OBJECT_COLLECTIONS: Readonly<Record<string, { list: string; item: string }
 
 /** A sticky batch body holds at most 256 KiB, room for 200 stickies with full text and notes (ADR-0194). */
 export const MAX_BATCH_BODY_BYTES = 256 * 1024;
-/** A batch takes one write from the limiter for each this many stickies (ADR-0194). */
+/** A batch takes one write from the limiter for each this many objects: stickies, lanes, frames, and connectors (ADR-0194, ADR-0197). */
 export const BATCH_STICKIES_PER_WRITE = 20;
 
 /** A history page holds this many entries when the query names no limit. */
@@ -182,6 +185,8 @@ export const CANVAS_API_ROUTES = [
   { method: "POST", path: STICKIES, operation: "addSticky", write: true },
   // A batch of n stickies takes ceil(n / BATCH_STICKIES_PER_WRITE) writes from the limiter (ADR-0194).
   { method: "POST", path: STICKY_BATCHES, operation: "addStickyBatch", write: true },
+  // Tidy up places the whole board on the grid in one write (ADR-0197).
+  { method: "POST", path: ARRANGE, operation: "arrangeBoard", write: true },
   { method: "GET", path: STICKY, operation: "getSticky", write: false },
   { method: "PATCH", path: STICKY, operation: "updateSticky", write: true },
   { method: "DELETE", path: STICKY, operation: "deleteSticky", write: true },
@@ -301,6 +306,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   let template: string;
   if (collection === "stickies") template = rawStickyId === undefined ? STICKIES : STICKY;
   else if (collection === "sticky-batches" && rawStickyId === undefined) template = STICKY_BATCHES;
+  else if (collection === "arrange" && rawStickyId === undefined) template = ARRANGE;
   else if (collection === "export" && rawStickyId === undefined) template = EXPORT;
   else if (collection === "import" && rawStickyId === undefined) template = IMPORT;
   else if (collection === "presence" && rawStickyId === undefined) template = PRESENCE;
@@ -450,6 +456,22 @@ async function readNameBody(request: IncomingMessage): Promise<string> {
   const trimmed = normaliseCanvasName(name);
   if (trimmed === null) throw new ApiError(400, "invalid-name");
   return trimmed;
+}
+
+/** Reads a `POST /arrange` body: an empty object, else 400 `invalid-body` (ADR-0197). */
+async function readArrangeBody(request: IncomingMessage): Promise<void> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") {
+      throw new ApiError(400, "invalid-body");
+    }
+    throw error;
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body) || Object.keys(body).length > 0) {
+    throw new ApiError(400, "invalid-body");
+  }
 }
 
 function decode(segment: string): string {
@@ -670,7 +692,12 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         throw new RefusedWrite(400, refusal);
       }
       // The nested applyUpdate joins the direct connection's transaction, whose origin holds the context.
-      await connection.transact((doc) => Y.applyUpdate(doc, diff));
+      // An agent's write also records its token name, so every page names its stickies after it leaves (ADR-0197).
+      // The server writes the people root itself, after the check, as the socket path does (ADR-0191).
+      await connection.transact((doc) => {
+        Y.applyUpdate(doc, diff);
+        if (context.kind === "agent") setPersonName(doc, context.subject, peopleName(context.name));
+      });
       return result;
     } catch (error) {
       if (error instanceof CanvasFullError || error instanceof BoardObjectsFullError) {
@@ -780,22 +807,24 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       case "addStickyBatch": {
         const batch = await readBatchBody(request);
         // The route check took one write. The rest of the batch takes its share now, before any write.
-        const writes = Math.ceil(batch.stickies.length / BATCH_STICKIES_PER_WRITE);
+        const objects = batch.stickies.length + batch.lanes.length + batch.frames.length + batch.connectors.length;
+        const writes = Math.ceil(objects / BATCH_STICKIES_PER_WRITE);
         for (let taken = 1; taken < writes; taken += 1) {
           if (!options.callLimiter.take(context.subject, true)) throw new ApiError(429, "rate-limited");
         }
         const id = randomUUID();
-        // The layout reads the replica, so the batch lands right of the live board's events.
-        // One replica change gives one diff, so every client gets the batch in one update.
-        const added = await write(canvasId, context, recheck, "invalid-batch", (doc) => {
-          const spots = layoutTimeline(listStickies(doc), batch.stickies);
-          const placed = batch.stickies.map((item, index) => {
-            const spot = spots[index] ?? { x: 0, y: 0 };
-            return { ...item, x: spot.x, y: spot.y };
-          });
-          return addStickyBatch(doc, placed, { author: context.subject, batch: id });
-        });
-        return { status: 201, body: { batch: id, stickies: added } };
+        // The layout reads the replica, so the batch lands right of the live board's events and below its lanes.
+        // One replica change gives one diff, so every client gets the whole batch in one update (ADR-0197).
+        const added = await write(canvasId, context, recheck, "invalid-batch", (doc) =>
+          objectWrite("invalid-batch", () => applyStickyBatch(doc, batch, { author: context.subject, batch: id })),
+        );
+        return { status: 201, body: { batch: id, ...added } };
+      }
+      case "arrangeBoard": {
+        await readArrangeBody(request);
+        // The tidy runs on the replica, so every client gets the whole layout in one update (ADR-0197).
+        const counts = await write(canvasId, context, recheck, "invalid-body", (doc) => arrangeBoard(doc));
+        return { status: 200, body: counts };
       }
       case "updateSticky": {
         const patch = parseSticky(parseStickyPatch, await readStickyBody(request));

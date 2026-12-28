@@ -159,6 +159,8 @@ test.describe("0000169 icon buttons and titles renamed in place", () => {
       const cancel = panel.getByRole("button", { name: "Cancel invite for carol@example.test" });
       await expectIconButton(cancel);
       await expectIconButton(panel.getByRole("button", { name: "Close", exact: true }));
+      await expectIconButton(panel.getByRole("button", { name: "Copy board id", exact: true }));
+      await expectIconButton(panel.getByRole("button", { name: "Copy board name", exact: true }));
       await scan("share dialog");
       await closeShare(owner);
     });

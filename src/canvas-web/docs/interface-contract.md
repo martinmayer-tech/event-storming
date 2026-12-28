@@ -102,7 +102,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Move live region | `aria-live="polite"`, no role, class `visually-hidden` | After each nudge: "{kind name} {text} at x {x}, y {y}", with the position the nudge wrote (ADR-0083). After a delete: "Deleted {kind name}: {text}". After an undo: "Restored {kind name}: {text}". After another client deletes the sticky under edit: "Another person deleted {kind name}: {text}" (ADR-0059). It never reads the note. |
 | Edit button | button, accessible name "Edit {kind name}: {text}" | Opens the edit form in its item. One form opens at a time. Carries `aria-expanded`. |
 | Delete button | button, accessible name "Delete {kind name}: {text}" | Calls `deleteSticky` in a transaction with the page's delete origin. Focus moves to the "Edit" button of the next item, or to the "Sticky text" box when no item follows. |
-| Undo delete | button "Undo delete", before the list | Shows to an editor while the page holds a delete to undo. Restores the latest sticky this page deleted, with its id, kind, text, note, and position. Focus moves to that sticky's "Edit" button (ADR-0056). After a group step it reads "Undo move", "Undo duplicate", "Undo kind change", or "Undo delete" for that step (ADR-0189). |
+| Undo delete | button "Undo delete", before the list | Shows to an editor while the page holds a delete to undo. Restores the latest sticky this page deleted, with its id, kind, text, note, and position. Focus moves to that sticky's "Edit" button (ADR-0056). After a group step it reads "Undo move", "Undo duplicate", "Undo kind change", or "Undo delete" for that step (ADR-0189). After **Tidy up** it reads "Undo tidy up" (ADR-0197). |
 | Select all | checkbox "Select all", before the list | Shows to an editor with at least one sticky. Checked when every sticky is selected, mixed for part of the list. A click selects every sticky, or clears them all (ADR-0189). |
 | Row checkbox | checkbox "Select {kind name}: {text}" in each row | Shows to an editor. A click adds the sticky to the selection or takes it out. Shift with a click adds every row from the last row a click changed (ADR-0189). |
 | Selection bar | role `toolbar`, label "Selection" | Shows to an editor while two or more stickies are selected. Holds "{n} selected", a kind picker labelled "Change kind" that reads "Mixed kinds" for mixed kinds, and icon buttons "Duplicate {n} stickies", "Delete {n} stickies", and "Clear selection" (ADR-0189). |
@@ -110,7 +110,9 @@ The end-to-end suite and assistive technology rely on these elements.
 | Remove the connector | icon button "Remove the connector" in the selection bar | Shows with exactly two stickies selected that a connector joins. Removes it as one undo step. |
 | Pivotal event | icon button "Pivotal event" with `aria-pressed` in the edit menu of a domain event | Sets or clears the sticky's `pivotal` flag (ADR-0190) |
 | Pivotal events | button "Pivotal events" with `aria-expanded` in the panel dock | Opens a panel whose list "Pivotal events" holds a button per pivotal event, sorted by `x`, then `y`, then `id`. A button centres the view on its event. |
-| Structure | button "Structure" with `aria-expanded` in the panel dock | Opens a panel with the lists "Lanes" and "Frames". Each row has "Go to {lane or frame} {name}", and for an editor "Rename {lane or frame} {name}" and "Delete {lane or frame} {name}". Rename opens a field named "Lane name" or "Frame name" in place (ADR-0190). |
+| Pivotal line | drawn on the board | A pivotal event draws a thin dotted black line down the board from the bottom edge of its sticky. The canvas shows no name. The line moves with the sticky (ADR-0197). |
+| Pivotal events lane | `section` "Pivotal events lane", fixed under the top bar | Shows while the board holds a pivotal event. Each label sits above its line and follows the view, and reads the event's `pivotalLabel`, else its text. An editor's label is a button that opens the field "Phase label" in place. An empty name clears the label. A viewer reads the labels as text (ADR-0197). |
+| Structure | button "Structure" with `aria-expanded` in the panel dock | Opens a panel with the lists "Lanes" and "Frames". Each row has "Go to {lane or frame} {name}", and for an editor "Rename {lane or frame} {name}" and "Delete {lane or frame} {name}". Rename opens a field named "Lane name" or "Frame name" in place (ADR-0190). An editor also gets **Tidy up**, which runs `arrangeBoard` as one undo step and announces "Board tidied" or "Board already tidy" (ADR-0197). |
 | Board structure | list "Board structure" in the "Sticky tools" navigation, after the list "Sticky kinds" | Buttons "Add Lane", "Add Frame", and "Add Label". Each shows a guide as a tooltip and as its description. A lane and a frame land in the middle of the view. A label opens its text on the board (ADR-0190). |
 | Workshop | button "Workshop" with `aria-expanded` in the panel dock | Opens a panel with the sections "Facilitation", "Vote", "Progress", and "People". See "Workshop" below (ADR-0191). |
 | Workshop steps | group "Workshop steps" in the top bar | Shows to everyone. A dot per step with `aria-current="step"` on the current one, the step name, the timer, and the follow line. For an owner each dot is a 24 px button that sets the step. |
@@ -209,6 +211,8 @@ The History panel:
 - "Load older" reads the next 50 entries with `before`. It shows while `next` is not null. If a push already shows a row, the row keeps its pushed form. When the last page arrives, focus moves to the list. Each open resets the older page load state, so a close during a load leaves "Load older" usable (ADR-0060).
 - While the panel is open, each return of the link to `connected` reads the newest 50 entries again. It then reads older pages until one reaches the newest shown row. One catch-up reads at most `MAX_CATCH_UP_PAGES` (4) pages, and an empty panel reads one (ADR-0095). The panel adds each missed entry and replaces each known one with the server version. Rows follow id order, newest first (ADR-0093). If the pages reach the shown rows, "Load older" keeps its cursor (ADR-0070). Otherwise the panel keeps only rows newer than the pages, and "Load older" continues from the last page.
 - A late answer for a closed panel changes nothing.
+- Above the entries, the section "Agent batches" lists each agent batch on the board, newest first (ADR-0197). Each row reads "{name} added {summary}", such as "Design bot added 3 stickies and 2 connectors". The name comes from the people list or the presence list, else "An agent".
+- "Show {summary} from {name}" fits the batch's stickies in view with padding, at 100% at most. An owner or an editor also gets "Undo {summary} from {name}". **Undo** deletes the whole batch as one step of the page's undo, so one Ctrl+Z brings back its stickies, lanes, frames, and connectors. The live region announces "Removed {summary} from {name}".
 
 ## Share panel
 
@@ -225,12 +229,13 @@ The History panel:
 - Each open clears the lists. A role `status` line reads "Loading members" until the fresh list or an error arrives (ADR-0061).
 - A close or a newer request makes an older answer stale. A stale answer sets neither the list nor the error.
 - One invite, remove, or withdraw runs at a time. A submit or click during a running request sends nothing (ADR-0071).
+- The dialog shows the board id in code font beside the icon button "Copy board id". The icon button "Copy board name" sits beside the board name. Each copies its own text, and a polite line announces "Board id copied" or "Board name copied" (ADR-0197).
 
 The owner also sees an **Agents** section (ADR-0019). A member who is not the owner never sees it.
 
 - The section loads `GET /api/v1/canvases/{canvasId}/agent-tokens` each time the panel opens.
-- The "Agent tokens" list shows each token's name, "{role}, expires {date}", and a "Revoke {name}" button. With no token it shows "No agent has a token for this canvas."
-- A form with "Agent token name" (64 code points at most, ADR-0079), "Token permission" ("Editor" or "Viewer"), and "Add agent" issues a token with `POST`. The name field has the hint "The agent appears under this name on the board." (ADR-0194).
+- The "Agent tokens" list shows each token's name, "{role} · token ends in {time left} · {date}", and a "Revoke {name}" button (ADR-0197). With no token it shows "No agent has a token for this canvas."
+- A form with "Agent token name" (64 code points at most, ADR-0079), "Token permission" ("Editor" or "Viewer"), "Ends after", and "Add agent" issues a token. It sends a `POST`. The name field has the hint "The agent appears under this name on the board." (ADR-0194).
 - A trimmed name above 64 code points shows "Use at most 64 characters for the agent token name." and sends no request.
 - After an issue, the "New agent token" box shows the secret once, with "Copy it now. The token will not show again." and the "Copy" and "Done" buttons. "Done" drops the secret, and closing the panel unmounts it.
 - "Revoke {name}" calls `DELETE .../agent-tokens/{tokenId}` and shows "Revoked {name}."
@@ -242,7 +247,7 @@ The owner also sees an **Agents** section (ADR-0019). A member who is not the ow
 Every member also sees a **Team agent tokens** section when a team token works on the board (ADR-0195).
 
 - The section loads `GET /api/v1/canvases/{canvasId}/team-tokens` each time the panel opens. A board with no team token, or a refused load, shows no section.
-- The "Team agent tokens on this board" list shows each token's name and "{role} · token ends on {date}", with no buttons.
+- The "Team agent tokens on this board" list shows each token's name and "{role} · token ends in {time left} · {date}", with no buttons.
 - A team Owner or Admin also sees the link "Manage team tokens on the Agent tokens page" to `/team/agent-tokens`. The panel reads the role through the optional `teamApi.me`.
 
 ## Agent tokens page
@@ -254,23 +259,23 @@ Every member also sees a **Team agent tokens** section when a team token works o
   - "Agent token name"
   - "Kind", which reads "Board token" or "Team token"
   - "Board", where each board name links to its board, and a team token with none reads "No boards yet"
-  - "Token permission", "Issued by", and "Ends on"
+  - "Token permission", "Issued by", and "Ends on", which adds the time left. A token with more than 90 days left also shows the badge "More than 90 days left" (ADR-0197).
 - "Revoke {name}" opens a modal dialog "Revoke {name}?" that says the agent loses access to every board of the token at once. Focus stays inside it and returns after it closes. A revoke shows "Revoked {name}."
-- The form "Create a team token" takes "Agent token name" (64 code points at most), "Token permission", and "Ends after". "Ends after" takes 1 to 365 days, 90 by default. "Create team token" issues it.
+- The form "Create a team token" takes "Agent token name" (64 code points at most), "Token permission", and "Ends after". "Create team token" issues it.
+- "Ends after" is a select with eleven choices from 6 hours to 12 months, 7 days by default (ADR-0197). Both this form and the Share panel use it. It sends the choice as `expiresIn`. 60 and 90 days show a caution under the field. 6 and 12 months show a warning in a role `alert` line. The field names that line in `aria-describedby`.
 - After an issue, the "New team token" box shows the secret once, with "Copy it now. The token will not show again."
 - The page shows the codes `token-limit`, `rate-limited`, `invalid-body`, and `token-not-found` as plain text, and any other refusal with the generic text.
 - One issue or revoke runs at a time, and the page sets `aria-busy` while a request runs.
 
-## Agent changes bar
+## Agent notice and author names
 
-`AgentBatchBar` shows the sticky batches an agent added and nobody reviewed yet (ADR-0194). With no pending batch it renders nothing.
+An agent batch lands as finished work, with no review bar and no keep step (ADR-0197).
 
-- The section "Agent changes" lists one row per pending batch, newest first. Each row reads "{name} added {n} stickies", with the agent's name from the people list or the presence list, else "An agent".
-- "Show {n} stickies from {name}" fits the whole batch in view with 48 canvas pixels of padding, at 100% at most (ADR-0195).
-- An owner or an editor also gets "Keep {n} stickies from {name}" and "Undo {n} stickies from {name}". A viewer sees the rows without them.
-- **Keep** clears the batch mark in one transaction. **Undo** deletes the batch in one transaction, as one step of the board's delete undo, so Ctrl+Z brings it back.
-- The live region announces "Kept {n} stickies from {name}" or "Removed {n} stickies from {name}".
-- On the board, an agent sticky draws a spark in its bottom-left corner. A sticky of a pending batch draws a dashed blue outline until **Keep**. Both marks join the badge key of ADR-0191, so only stickies on screen draw them, and only on change (ADR-0195).
+- `AgentNotice` shows a short notice when a batch the page has not seen arrives. It reads "{name} added {summary}", or "An agent added {summary}". Batches already on the board when the page opens show no notice.
+- The polite live region announces the same text. The notice fades after 5 s (`AGENT_NOTICE_MS`) with no click. It holds no control and never takes focus. A viewer sees it too.
+- The History panel lists and undoes the batches. See "Presence and history".
+- Each sticky with an author draws the author's name in small text at the bottom, with no colour strip. An agent's name sits beside its spark, and reads "Agent" when the page lacks the token name. A long name ends in an ellipsis, and the name hides below the label scale.
+- On the board, an agent sticky draws a spark in its bottom-left corner. The spark and the name join the badge key of ADR-0191, so only stickies on screen draw them, and only on change (ADR-0195, ADR-0197).
 
 ## Phases and notes
 
@@ -408,10 +413,10 @@ The Workshop dock panel and the step strip run a Big Picture workshop (ADR-0191)
 - Before the reveal each person sees only their own votes. After it the list ranks the items by votes, and the board shows a count on each.
 - Pain points shows "{n} open of {m} hotspots". Each hotspot row shows "Open" or "Resolved", and for an editor "Mark {text} resolved" or "Reopen {text}".
 - "Progress" shows "Validated events: {n} of {m}" with a progress bar, and "Open hotspots: {n} of {m}".
-- "People" lists each recorded person with their colour and pin count, the person first. The checkbox "Show author colours" hides or shows the author strips on this page only.
+- "People" lists each recorded person with their pin count, the person first. It lists no agents. The checkbox "Show author names" hides or shows the author names on this page only.
 - With follow-me on, every other page follows the narrator's view and the strip reads "Following {name}" with "Stop following". After a stop it offers "Follow {name}".
 - When the timer runs out, the live region announces "Time is up".
-- The board draws the author strip, the tick, the vote count, and the pins only for stickies on screen. It redraws them only when a sticky's badge key changes.
+- The board draws the author name, the tick, the vote count, and the pins only for stickies on screen. It redraws them only when a sticky's badge key changes.
 - "Wrap-up check" lists four rows, each with "Met" or "Not met" and an icon. The rows count the events against 100 to 200, the hotspots, and the external systems. The last reads "Someone asked the room “What is missing?”". Only an owner gets that last row as a checkbox, which writes `askedMissing` (ADR-0193).
 - The side column reads the dock's height, so a dock that wraps to two rows never covers an open panel.
 
@@ -457,7 +462,7 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 |--------|------|----------|
 | `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, optional `chatApi`, and optional `voiceApi`. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
 | `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Prop `actors` (`PresenceActor[]`). Renders the "People on this canvas" list. `AgentBadge` renders the "Agent" text badge. |
-| `HistoryPanel`, `relativeTime(iso, now)`, `MAX_CATCH_UP_PAGES` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, optional `now` clock, optional `onOpen()`, called on each opening (ADR-0040), and optional `onStatus(listener)` (ADR-0070). Renders the "History" button and panel. `relativeTime` words the age of an ISO time. `MAX_CATCH_UP_PAGES` caps the pages of one catch-up (ADR-0095). |
+| `HistoryPanel`, `relativeTime(iso, now)`, `MAX_CATCH_UP_PAGES` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, optional `now` clock, optional `onOpen()`, called on each opening (ADR-0040), optional `onStatus(listener)` (ADR-0070), and optional `agentBatches`, a node shown above the entries (ADR-0197). Renders the "History" button and panel. `relativeTime` words the age of an ISO time. `MAX_CATCH_UP_PAGES` caps the pages of one catch-up (ADR-0095). |
 | `ChatPanel` | `src/ChatPanel.tsx` | Props `api` (`ChatApi`), `onChat(listener)`, `viewCentre()`, optional `now` clock, optional `onSend()`, called with no text after an accepted message (ADR-0041), and optional `onStatus(listener)` (ADR-0070). Renders the "Chat" button and panel. |
 | `VoicePanel` | `src/VoicePanel.tsx` | Prop `manager` (`VoiceManager`). Renders the "Voice" button and panel, and the remote `audio` elements. |
 | `createVoiceManager(options)` | `src/voice.ts` | Takes `transport` with an optional `onStatus`, `iceServers()`, `viewCentre()`, and optional `getUserMedia` and `createPeer` factories. Returns `join()`, `setMuted(muted)`, `leave()`, `state()`, and `subscribe(listener)`. The joined state holds `muted`, `talking`, and `heard`. `heard` holds true when Mute is off and a connected link lists an audio `remote-inbound-rtp` record. The manager polls each connected link every `VOICE_HEARD_INTERVAL_MS`, 1,000 ms. `isVoiceHeard(state)` reads `heard`. `onceVoiceHeard(manager, listener)` calls the listener the first time `heard` holds true, and returns the unsubscribe (ADR-0043). |
@@ -468,10 +473,15 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `isHistoryEntry(value)`, `isActorKind(value)` | `src/historyApi.ts` | Check an entry against the `HistoryEntry` schema, and an actor kind against `human` and `agent` |
 | `HistoryEntry`, `HistoryPage`, `HistoryActor`, `HistoryAction`, `HistoryQuery`, `ActorKind` | `src/historyApi.ts` | The history shapes of the OpenAPI file |
 | `UserMenu` | `src/UserMenu.tsx` | Prop `session` (`AuthSession`). Renders the "Account" menu. |
-| `AgentBatchBar`, `pendingBatches(stickies)`, `PendingBatch` | `src/AgentBatchBar.tsx` | Props `doc`, `stickies`, `nameOf(author)`, `canEdit`, `runUndo(ids, write)`, `onShow(stickies)`, and `announce(message)`. Renders the "Agent changes" bar. `pendingBatches` groups the stickies by batch, newest first (ADR-0194). |
+| `AgentNotice`, `AGENT_NOTICE_MS` | `src/AgentNotice.tsx` | Props `batches`, `nameOf(author)`, and `announce(message)`. Renders the notice for a new agent batch, which fades after 5,000 ms (ADR-0197). |
+| `AgentBatchList` | `src/AgentBatchList.tsx` | Props `batches`, `nameOf(author)`, `canEdit`, `onShow(info)`, and `onUndo(info, label)`. Renders the "Agent batches" section of the History panel (ADR-0197). |
+| `useAgentBatches(doc)`, `batchSummary(info)` | `src/agentBatches.ts` | The agent batches of `listAgentBatches`, newest first, following every change to the four object roots. `batchSummary` reads what a batch added, such as "3 stickies, 2 lanes, and 6 connectors" (ADR-0197). |
+| `PivotalLane`, `createViewStore(initial)`, `ViewStore` | `src/PivotalLane.tsx` | Props `doc`, `stickies`, `view`, `readOnly`, and `announce(message)`. Renders the Pivotal events lane. The view store holds the view outside React state, so a pan renders the lane alone (ADR-0197). |
+| `ExpiryField` | `src/ExpiryField.tsx` | Props `id`, `value`, and `onChange(value)`. Renders "Ends after" with its caution or warning (ADR-0197). |
+| `EXPIRY_CHOICES`, `DEFAULT_EXPIRY`, `ExpiryChoiceId`, `expiryWarning(id)`, `timeLeftText(expiresAt, now?)`, `isLongLived(expiresAt, now?)` | `src/tokenExpiry.ts` | The eleven token lifetimes and their warnings, the time-left text such as "ends in 5 hours", and the more-than-90-days check (ADR-0197) |
 | `AgentTokensPage` | `src/AgentTokensPage.tsx` | Props `api` (the `me` call and `TeamAgentTokenApi`) and optional `account`. Renders the **Agent tokens** page (ADR-0194). |
 | `TeamAgentTokenApi`, `TeamAgentToken`, `AgentTokenBoard`, `TeamTokenRequest`, `IssuedTeamToken` | `src/teamApi.ts` | `createTeamApi` also returns `listAgentTokens`, `issueTeamToken`, and `revokeAgentToken` on `/api/v1/team/agent-tokens`. Only `IssuedTeamToken` holds the secret `token`. |
-| `SharePanel` | `src/SharePanel.tsx` | Prop `api` (`ShareApi`) and optional `onInvite()`, called with no email after an accepted invite (ADR-0040). Renders the "Sharing" section. |
+| `SharePanel` | `src/SharePanel.tsx` | Prop `api` (`ShareApi`), optional `onInvite()`, called with no email after an accepted invite (ADR-0040), and optional `canvasId` for the copy button (ADR-0197). Renders the "Sharing" section. |
 | `startAuth(client, location, replacePath, now?, isOnline?)` | `src/auth.ts` | Resolves an `AuthSession` (`username`, `getAccessToken(options?)`, `currentAccessToken()`, `signOut()`), or null when the page leaves for the identity provider. Throws `SignInError` when the callback fails. |
 | `RenewalError`, `endsSession(error)`, `TokenOptions`, `RENEWAL_MARGIN_MS` | `src/auth.ts` | A failed renewal with its `offline` and `ended` flags, the session-ending code check, the `forceRenewal` option, and the 30,000 ms margin |
 | `safeReturnPath(value)`, `displayName(username)`, `CALLBACK_PATH` | `src/auth.ts` | The return path check, the 64-character name cut, and `/auth/callback` |
@@ -499,12 +509,12 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `PainPointsPanel`, `sortHotspots(stickies)` | `src/PainPointsPanel.tsx` | Props `stickies` and `onSelect(id)`. Renders the "Pain points" button and panel. `sortHotspots` keeps the hotspots and opportunities, sorted by `y`, then `x`, then `id`. |
 | `KindPicker` | `src/KindPicker.tsx` | Props `id`, `label`, `value`, `kinds`, and `onChange(kind)`. A button with role `combobox` and a `listbox` popup named by `label`. The button and each option show the tool rail swatch to the left of the kind name. Focus stays on the button, and `aria-activedescendant` marks the active option. Arrow keys, Home, End, Enter, Space, Tab, and type-ahead choose. Escape closes the list and stops there. The **Stickies** palette and the edit form use it (ADR-0188). |
 | `PivotalPanel`, `sortPivotal(stickies)` | `src/PivotalPanel.tsx` | Props `stickies` and `onSelect(id)`. Renders the "Pivotal events" button and panel (ADR-0190). |
-| `StructurePanel` | `src/StructurePanel.tsx` | Props `lanes`, `frames`, `readOnly`, and callbacks to rename, go to, and delete each lane and frame (ADR-0190). |
+| `StructurePanel` | `src/StructurePanel.tsx` | Props `lanes`, `frames`, `readOnly`, callbacks to rename, go to, and delete each lane and frame (ADR-0190), and optional `onTidyUp()` (ADR-0197). |
 | `useBoardObjects(doc)` | `src/boardObjectStore.ts` | Returns `{ lanes, frames, connectors }`. Each list keeps its object until its own root changes (ADR-0190). |
 | `useWorkshop(doc)`, `useSelf(session)` | `src/workshopStore.ts` | `useWorkshop` returns the workshop state, the ballots, the pins, and the people. Each part keeps its object until its own root changes. `useSelf` returns the server's `self` message, or null until it arrives (ADR-0191). |
 | `WorkshopPanel`, `WorkshopStrip` | `src/WorkshopPanel.tsx`, `src/WorkshopStrip.tsx` | The Workshop dock panel and the top-bar step strip |
 | `authorColour(subject)`, `initialsOf(name)` | `src/authorColour.ts` | One of ten dark colours from a hash of the subject, and one or two initials for a pin avatar |
-| `badgeKey`, `drawBadges` | `src/stickyBadges.ts` | A digest of a sticky's workshop badges, and the draw of the author strip, the tick, the vote count, and the pins. The scene redraws only when the key changes. |
+| `badgeKey`, `drawBadges` | `src/stickyBadges.ts` | A digest of a sticky's workshop badges, and the draw of the author name, the tick, the vote count, and the pins. The scene redraws only when the key changes. |
 | `createFollowSender` | `src/followSender.ts` | Sends the narrator's view at most once per 150 ms, with the latest view last |
 | `templateFromSearch(search)`, `useTemplateSeed(doc, template, canSeed)` | `src/templateSeed.ts` | Reads a known template id other than `blank` from a `/new` query. Writes the template once to an empty board when `canSeed` holds. A board that holds anything at that first chance never gets it (ADR-0193). |
 | `RephraseToggle`, `WrapUpSection` | `src/RephraseToggle.tsx`, `src/WrapUpSection.tsx` | The **Rephrase** toggle of the edit menu, and the **Wrap-up check** section of the Workshop panel |
