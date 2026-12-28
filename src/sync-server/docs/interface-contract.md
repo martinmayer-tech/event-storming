@@ -170,6 +170,8 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 
 ## Team agent tokens
 
+`GET /api/v1/canvases/{canvasId}/team-tokens` lets any board member read the active team tokens that work on the board (ADR-0195). It answers 200 with `{"tokens"}`, each with `id`, `name`, `role`, `createdAt`, and `expiresAt`, and never a secret. An agent token gets 403 `human-only`, a non-member 403 `not-member`, and an unknown board 404 `canvas-not-found`.
+
 `src/teamAgentTokens.ts` serves the team routes of ADR-0194. Only a team Owner or Admin calls them, with an OIDC access token.
 
 | Method and path | Success |
@@ -260,6 +262,7 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 - A person or a canvas token gets 403 `team-token-only`. A viewer team token gets 403 `read-only`.
 - Any other body gets 400 `invalid-body`.
 - A token with 100 boards gets 409 `board-limit`. An issuer at the owner cap of ADR-0151 gets 409 `canvas-limit`.
+- If the token record fails after the claim, the server deletes the claimed board through `releaseClaim`. A token revoked meanwhile gets 401 `invalid-token`, and a token filled meanwhile gets 409 `board-limit` (ADR-0195).
 - A team token reaches only the boards it created. Any other board answers 401 `invalid-token` over REST, Yjs, and the event stream.
 
 ## Event stream
@@ -464,6 +467,7 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires. A token that has already expired gets `rejected` instead. |
 | `connection-closed` | `canvasId`, `subject`, `reason: "access-changed"` | `closeConnections` closes a connection |
 | `canvas-claimed` | `canvasId`, `subject` | The first signed-in opener claims a canvas |
+| `canvas-released` | `canvasId`, `subject` | The server deletes a team token's claimed board after the token record failed (ADR-0195) |
 | `invite-accepted` | `canvasId`, `subject`, `role` | An invite turns into membership |
 | `invite-added` | `canvasId`, `actor` | The owner creates or updates an invite |
 | `invite-removed` | `canvasId`, `actor` | The owner withdraws an invite |
@@ -499,7 +503,7 @@ On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":.
 | `MAX_ORIGIN_LENGTH` | 2048 |
 | `createTokenVerifier(options)` | Options: `issuer`, `audience`, optional `jwksUrl`, optional `keySet`, and optional `now` (a clock in milliseconds, default `Date.now`). Returns a `TokenVerifier` whose `verify(token)` resolves a `VerifiedToken` or rejects with `InvalidTokenError`. |
 | `InvalidTokenError` | The refusal error. Its `reason` reads `invalid-token`, and its message never holds the token. |
-| `createMemoryAccessStore`, `createPostgresAccessStore` | The two `AccessStore` implementations, with the same rules |
+| `createMemoryAccessStore`, `createPostgresAccessStore` | The two `AccessStore` implementations, with the same rules. `releaseClaim` deletes a board that its owner alone holds (ADR-0195). |
 | `SyncServerOptions`, `SyncServer`, `ConnectionContext`, `RequestHandler`, `Logger`, `LogEvent` | Types for the above |
 | `AccessStore`, `AccessUser`, `CanvasAccess`, `Invite`, `InviteRole`, `Member`, `PutInviteResult`, `RemoveMemberResult`, `Role` | Access types |
 | `HistoryEntry`, `HistoryPage`, `HistoryStore` | History types |

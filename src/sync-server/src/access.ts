@@ -133,6 +133,12 @@ export interface AccessStore {
    * verified email. At most MAX_LISTED_CANVASES, newest claim first. Reads only (ADR-0181).
    */
   canvasesOf: (user: AccessUser) => Promise<OpenableCanvas[]>;
+  /**
+   * Deletes a board that `subject` claimed, while they own it, no one else belongs to it, it holds no
+   * invite, and nothing is saved for it. Returns true when the board went. The board creation of a
+   * team token uses it when the token record fails after the claim (ADR-0195).
+   */
+  releaseClaim: (canvasId: string, subject: string) => Promise<boolean>;
 }
 
 export interface AccessStoreOptions {
@@ -206,6 +212,15 @@ export function createMemoryAccessStore(options: AccessStoreOptions): AccessStor
     },
     async canvasExists(canvasId) {
       return canvases.has(canvasId);
+    },
+    async releaseClaim(canvasId, subject) {
+      const canvas = canvases.get(canvasId);
+      if (!canvas || canvas.invites.size > 0 || canvas.members.size !== 1) return false;
+      if (canvas.members.get(subject)?.role !== "owner") return false;
+      canvases.delete(canvasId);
+      createdAt.delete(canvasId);
+      log({ event: "canvas-released", canvasId, subject });
+      return true;
     },
     async listAccess(canvasId) {
       const canvas = canvases.get(canvasId);
@@ -413,6 +428,22 @@ export function createPostgresAccessStore(options: PostgresAccessStoreOptions): 
         log({ event: "invite-accepted", canvasId, subject: user.subject, role: outcome.role });
       }
       return outcome.role;
+    },
+    async releaseClaim(canvasId, subject) {
+      // One statement checks and deletes, so a join or a save meanwhile keeps the board.
+      // The member and invite rows go with the board row by cascade.
+      const result = await query(
+        canvasId,
+        `delete from canvases c
+         where c.canvas_id = $1 and c.owner_subject = $2
+           and not exists (select 1 from canvas_members m where m.canvas_id = $1 and m.subject <> $2)
+           and not exists (select 1 from canvas_invites i where i.canvas_id = $1)
+           and not exists (select 1 from canvas_documents d where d.canvas_id = $1)`,
+        [canvasId, subject],
+      );
+      if (result.rowCount !== 1) return false;
+      log({ event: "canvas-released", canvasId, subject });
+      return true;
     },
     async canvasExists(canvasId) {
       const result = await query(canvasId, "select 1 from canvases where canvas_id = $1", [

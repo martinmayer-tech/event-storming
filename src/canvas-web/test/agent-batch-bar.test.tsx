@@ -183,6 +183,37 @@ describe("the agent batch bar", () => {
     expect(after).not.toEqual(before);
   });
 
+  it("0000185: Show fits the whole batch on screen with padding, zooming out as needed", async () => {
+    const session = owner();
+    setPersonName(session.doc, `agent:${PLANNER_TOKEN}`, "Planner");
+    addBatch(session.doc, PLANNER_TOKEN, BATCH_ONE, 6, 4000, 3000);
+    await renderBoard(session);
+    fireEvent.click(within(bar()).getByRole("button", { name: "Show 6 stickies from Planner" }));
+    const layer = kit.layer();
+    const scale = layer.scale.x;
+    expect(scale).toBeLessThan(1);
+    // The first sticky's left edge and the last sticky's right edge, on screen.
+    const left = 4000 * scale + layer.position.x;
+    const right = (4000 + 5 * 240 + 160) * scale + layer.position.x;
+    const top = 3000 * scale + layer.position.y;
+    // The fit keeps clear of the rail on the left and the bars above and below, plus its padding.
+    expect(left).toBeGreaterThan(112 + 20 * scale);
+    expect(right).toBeLessThan(800 - 32 - 20 * scale);
+    expect(top).toBeGreaterThan(80);
+  });
+
+  it("0000185: Show caps the zoom at 100%, so a one-sticky batch does not fill the screen", async () => {
+    const session = owner();
+    setPersonName(session.doc, `agent:${PLANNER_TOKEN}`, "Planner");
+    addBatch(session.doc, PLANNER_TOKEN, BATCH_ONE, 1, 4000, 3000);
+    await renderBoard(session);
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(kit.layer().scale.x).toBeLessThan(1);
+    fireEvent.click(within(bar()).getByRole("button", { name: "Show 1 sticky from Planner" }));
+    expect(kit.layer().scale.x).toBe(1);
+  });
+
   it("gives a viewer the text without Keep or Undo", async () => {
     const session = viewer();
     setPersonName(session.doc, `agent:${PLANNER_TOKEN}`, "Planner");

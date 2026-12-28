@@ -187,6 +187,36 @@ paths:
           $ref: "#/components/responses/CallLimited"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/team-tokens:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listBoardTeamTokens
+      summary: List the team tokens that work on a board
+      description: |
+        Any member calls this with an OIDC access token. The list holds the active team tokens that created the board.
+        It never holds a secret or hash. An agent token gets 403 `human-only`. Only the team routes change these tokens (ADR-0195).
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The active team tokens of the board, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardTeamTokenList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/invites/{email}:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -2226,6 +2256,32 @@ components:
         expiresAt:
           type: string
           format: date-time
+    BoardTeamTokenList:
+      description: The active team tokens that work on one board (ADR-0195). It never holds a secret or hash.
+      type: object
+      required: [tokens]
+      additionalProperties: false
+      properties:
+        tokens:
+          type: array
+          items:
+            type: object
+            required: [id, name, role, createdAt, expiresAt]
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                $ref: "#/components/schemas/AgentTokenName"
+              role:
+                $ref: "#/components/schemas/SharedRole"
+              createdAt:
+                type: string
+                format: date-time
+              expiresAt:
+                type: string
+                format: date-time
     TeamAgentTokenList:
       type: object
       required: [tokens]

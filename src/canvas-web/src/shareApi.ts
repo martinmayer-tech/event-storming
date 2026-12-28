@@ -34,6 +34,15 @@ export interface IssuedAgentToken extends AgentToken {
   token: string;
 }
 
+/** An active team token that works on the board (ADR-0195). Only the team page changes it. */
+export interface BoardTeamToken {
+  id: string;
+  name: string;
+  role: InviteRole;
+  createdAt: string;
+  expiresAt: string;
+}
+
 export interface ShareApi {
   listAccess(): Promise<CanvasAccessList>;
   putInvite(email: string, role: InviteRole): Promise<void>;
@@ -42,6 +51,8 @@ export interface ShareApi {
   listAgentTokens(): Promise<AgentToken[]>;
   issueAgentToken(request: AgentTokenRequest): Promise<IssuedAgentToken>;
   revokeAgentToken(tokenId: string): Promise<void>;
+  /** The team tokens that work on the board. A client without it shows no team token list. */
+  listTeamTokens?(): Promise<BoardTeamToken[]>;
 }
 
 export class ShareApiError extends Error {
@@ -128,6 +139,10 @@ export function createShareApi(
     },
     async revokeAgentToken(tokenId) {
       await call("DELETE", `/agent-tokens/${encodeURIComponent(tokenId)}`);
+    },
+    async listTeamTokens() {
+      const response = await call("GET", "/team-tokens");
+      return ((await response.json()) as { tokens: BoardTeamToken[] }).tokens;
     },
   };
 }

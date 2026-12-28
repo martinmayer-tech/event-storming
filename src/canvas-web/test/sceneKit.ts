@@ -19,6 +19,7 @@ export type FakeNode = {
   clears?: number;
   points?: Array<{ x: number; y: number }>;
   position: { x: number; y: number };
+  scale: { x: number; y: number };
   emit(name: string, event: unknown): void;
 };
 

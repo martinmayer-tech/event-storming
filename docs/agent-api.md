@@ -399,6 +399,7 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Invites an email, or sets a member's role (ADR-0085, ADR-0099, ADR-0124). The email holds at most 254 code points. |
 | `DELETE /api/v1/canvases/{canvasId}/invites/{email}` | Withdraws an invite |
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Removes a member |
+| `GET /api/v1/canvases/{canvasId}/team-tokens` | Lists the active team tokens that work on the board, for any member. It never holds a secret, and an agent token gets 403 `human-only` (ADR-0195) |
 | `GET /api/v1/canvases/{canvasId}/voice/ice-servers` | Gives a browser its STUN and TURN servers for proximity voice |
 | `GET /api/v1/canvases/{canvasId}/tutorial-progress` | Reads the caller's own tutorial progress |
 | `GET /api/v1/team/me` | Reads the caller's own team role and any waiting email change (ADR-0169, ADR-0182) |

@@ -700,3 +700,62 @@ describe("0000167 share dialog (ADR-0183)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("0000185 team tokens in the Share panel (ADR-0195)", () => {
+  const BUILDER = {
+    id: "2c4e6a8b-1d3f-4a5b-9c7d-8e6f4a2b0c1d",
+    name: "Builder",
+    role: "editor" as const,
+    createdAt: "2026-12-20T06:00:00Z",
+    expiresAt: "2027-03-20T06:00:00Z",
+  };
+
+  function teamApi(role: "owner" | "admin" | "member") {
+    return { me: vi.fn(async () => ({ role }) as Awaited<ReturnType<import("../src/teamApi").TeamApi["me"]>>) };
+  }
+
+  async function openTeamTokens(api: ShareApi, team?: ReturnType<typeof teamApi>): Promise<HTMLElement> {
+    render(<SharePanel api={api} teamApi={team} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    return screen.findByRole("region", { name: "Team agent tokens" });
+  }
+
+  it("the client reads the team tokens of the board", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { tokens: [BUILDER] }));
+    const api = createShareApi("http://127.0.0.1:1234", "c1", () => "token-a", fetchMock);
+    expect(await api.listTeamTokens?.()).toEqual([BUILDER]);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:1234/api/v1/canvases/c1/team-tokens");
+    expect(init.method).toBe("GET");
+  });
+
+  it("lists each team token with its permission and expiry, read-only, to an editor", async () => {
+    const api = { ...fakeApi({ ...OWNER_VIEW, role: "editor" }), listTeamTokens: vi.fn(async () => [BUILDER]) };
+    const region = await openTeamTokens(api, teamApi("member"));
+    const list = await within(region).findByRole("list", { name: "Team agent tokens on this board" });
+    const row = within(list).getByText("Builder").closest("li");
+    expect(row?.textContent).toContain("Editor");
+    expect(row?.textContent).toContain("token ends on 2027-03-20");
+    expect(within(region).queryByRole("button")).toBeNull();
+    expect(within(region).queryByRole("link")).toBeNull();
+  });
+
+  it("gives team Owners and Admins a link to the Agent tokens page", async () => {
+    for (const role of ["owner", "admin"] as const) {
+      const api = { ...fakeApi(OWNER_VIEW), listTeamTokens: vi.fn(async () => [BUILDER]) };
+      const region = await openTeamTokens(api, teamApi(role));
+      const link = await within(region).findByRole("link", { name: "Manage team tokens on the Agent tokens page" });
+      expect(link.getAttribute("href")).toBe("/team/agent-tokens");
+      cleanup();
+    }
+  });
+
+  it("shows no team token section on a board that no team token works on", async () => {
+    const api = { ...fakeApi(OWNER_VIEW), listTeamTokens: vi.fn(async () => []) };
+    render(<SharePanel api={api} teamApi={teamApi("owner")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await screen.findByText("bob@example.test");
+    await waitFor(() => expect(api.listTeamTokens).toHaveBeenCalled());
+    expect(screen.queryByRole("region", { name: "Team agent tokens" })).toBeNull();
+  });
+});
