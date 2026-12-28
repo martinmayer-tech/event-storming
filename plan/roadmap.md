@@ -182,7 +182,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 168 | 0000172-multi-select | Select many stickies | A person selects many stickies with a box or Shift and moves, deletes, duplicates, or changes their kind as a group, with undo. | shipped | [#202](https://github.com/martinmayer-tech/event-storming/pull/202) |
 | 169 | 0000173-pivotal-events | Pivotal events | A person marks a domain event as pivotal. It grows, a named line crosses the board, and a panel lists the pivotal events. | shipped | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) |
 | 170 | 0000174-lanes-labels-frames | Swimlanes, labels, and frames | Named swimlanes, free labels, and frames give the timeline structure. A frame moves its contents, and all three sync, export, and reach agents. | shipped | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) |
-| 171 | 0000175-arrow-voting | Arrow voting | A facilitator runs a vote on hotspots and opportunities. Votes stay hidden until the reveal, then the board ranks the results. | planned | - |
+| 171 | 0000175-arrow-voting | Arrow voting | A facilitator runs a vote on hotspots and opportunities. Votes stay hidden until the reveal, then the board ranks the results. | active | - |
 | 172 | 0000176-book-tutorial | Tutorial follows the book | The tutorial starts from seeded milestones and runs through pivotal events, the walk-through, problems and opportunities, the vote, and the wrap-up checks. | planned | - |
 | 173 | 0000177-facilitator-controls | Facilitator controls | A facilitator runs a shared timer, a strip of the workshop steps, and a follow-me view, and can hold hotspots back until the problems step. | planned | - |
 | 174 | 0000178-board-templates | Board templates | A new board can start from a template with seeded milestones and frames, so a group doesn't start from a blank board. | planned | - |
@@ -632,3 +632,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-28T04:33:34Z: 0000173-pivotal-events set to shipped (PR 204 squashed into main).
 - 2026-12-28T04:33:34Z: 0000174-lanes-labels-frames set to shipped (bundled into PR 204 with 0000173).
 - 2026-12-28T04:33:34Z: 0000182-connectors set to shipped (bundled into PR 204 with 0000173).
+- 2026-12-28T04:50:27Z: 0000175-arrow-voting set to active (first planned row).

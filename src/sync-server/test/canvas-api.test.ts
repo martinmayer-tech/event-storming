@@ -224,6 +224,8 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
         x: 10,
         y: 20,
         createdAt: expect.any(Number),
+        // A REST create records the caller as the author (ADR-0191).
+        author: expect.stringMatching(/^agent:/),
       });
       expect(sticky.createdAt).toBeGreaterThanOrEqual(before);
       expect(await waitFor(() => seen().some((s) => s.id === sticky.id))).toBe(true);
@@ -311,8 +313,9 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       console.info(`U5 REST write to Yjs client over 100 writes: p50 ${p50.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms`);
       expect(p95).toBeLessThan(200);
       expect(stickies.size).toBe(100);
-      // REST writes share one Yjs client id, so the state vector stays small.
-      expect(Y.decodeStateVector(Y.encodeStateVector(client.document)).size).toBe(1);
+      // REST writes share one Yjs client id, so the state vector stays small. The server's people
+      // entry for the connected owner holds the one other id (ADR-0191).
+      expect(Y.decodeStateVector(Y.encodeStateVector(client.document)).size).toBe(2);
     });
   });
 
@@ -717,7 +720,14 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
         phase: "big-picture",
         canvasId: source,
         exportedAt: expect.any(String),
-        stickies: (await (await call("GET", stickiesPath(source), { token: sourceToken })).json()) as Sticky[],
+        // Export leaves the author out, so the file holds each sticky without it (ADR-0191).
+        stickies: ((await (await call("GET", stickiesPath(source), { token: sourceToken })).json()) as Sticky[]).map(
+          (sticky) => {
+            const rest: Partial<Sticky> = { ...sticky };
+            delete rest.author;
+            return rest;
+          },
+        ),
       });
       expect(file.stickies).toHaveLength(3);
 

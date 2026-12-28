@@ -43,6 +43,12 @@ export function createPixiFake() {
       this.children.splice(index, 0, child);
       child.parent = this;
     }
+    removeChildren(): FakeContainer[] {
+      const removed = this.children;
+      this.children = [];
+      for (const child of removed) child.parent = null;
+      return removed;
+    }
     removeChild(child: FakeContainer): void {
       this.children = this.children.filter((entry) => entry !== child);
       child.parent = null;

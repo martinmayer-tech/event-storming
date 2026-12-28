@@ -1,0 +1,42 @@
+/* The arrow vote parts of the Workshop and Pain points panels (ADR-0191). */
+.vote-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vote-row input[type="number"] {
+  width: 4.5em;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--es-border-strong);
+  border-radius: var(--es-radius-sm);
+  font: inherit;
+}
+
+.vote-status,
+.vote-summary {
+  margin: 0 0 8px;
+  color: var(--es-text-muted);
+}
+
+.vote-summary {
+  padding: 8px 10px;
+  border-radius: var(--es-radius-sm);
+  background: var(--es-accent-tint);
+  color: var(--es-text);
+}
+
+.vote-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vote-own,
+.vote-total {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--es-accent);
+}

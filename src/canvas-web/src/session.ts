@@ -75,9 +75,45 @@ export interface PresenceActor {
   lastSeenAt: string;
 }
 
+/** Who this connection is, as the server's self message tells it (ADR-0191). */
+export interface SelfInfo {
+  /** The OIDC subject, or `agent:{tokenId}`. Ballots, pins, and authors name it. */
+  id: string;
+  name: string;
+  role: "owner" | "editor" | "viewer";
+}
+
+/** The narrator's view centre and scale, which follow-me relays (ADR-0191). */
+export interface FollowView {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+/** The scale range of the board view, so a relayed view stays one the board can show. */
+const FOLLOW_MIN_SCALE = 0.1;
+const FOLLOW_MAX_SCALE = 4;
+/** The farthest centre a relayed view may name. */
+const FOLLOW_MAX_OFFSET = 1e9;
+
+function isFollowView(value: Record<string, unknown>): boolean {
+  const { x, y, scale } = value;
+  return (
+    typeof x === "number" &&
+    typeof y === "number" &&
+    typeof scale === "number" &&
+    Math.abs(x) <= FOLLOW_MAX_OFFSET &&
+    Math.abs(y) <= FOLLOW_MAX_OFFSET &&
+    scale >= FOLLOW_MIN_SCALE &&
+    scale <= FOLLOW_MAX_SCALE
+  );
+}
+
 /** A stateless message the sync server pushes to the browsers of a canvas. */
 export type StatelessMessage =
   | { type: "presence"; actors: PresenceActor[] }
+  | { type: "self"; self: SelfInfo }
+  | { type: "follow-view"; view: FollowView }
   | { type: "history"; entry: HistoryEntry }
   | { type: "chat"; message: ChatMessage }
   | VoicePush;
@@ -202,6 +238,17 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
   if (message.type === "chat" && isChatMessage(message.message)) {
     return { type: "chat", message: cleanChatMessage(message.message) };
   }
+  if (message.type === "self") {
+    const { id, name, role } = message;
+    if (typeof id !== "string" || id.length === 0 || id.length > 200) return null;
+    if (typeof name !== "string" || name.length === 0 || codePointLength(name) > 64) return null;
+    if (role !== "owner" && role !== "editor" && role !== "viewer") return null;
+    return { type: "self", self: { id, name, role } };
+  }
+  if (message.type === "follow-view") {
+    if (!isFollowView(message)) return null;
+    return { type: "follow-view", view: { x: message.x as number, y: message.y as number, scale: message.scale as number } };
+  }
   return parseVoicePush(message);
 }
 
@@ -226,6 +273,14 @@ export type CanvasSession = {
   onVoice?(listener: (push: VoicePush) => void): () => void;
   /** Sends a voice message as a stateless message (0000025 REQ-004). */
   sendVoice?(message: VoiceClientMessage): void;
+  /** Who this connection is, once the server's self message arrives (ADR-0191). */
+  self?: SelfInfo;
+  /** Receives each self message, as after a reconnect with a new role. */
+  onSelf?(listener: (self: SelfInfo) => void): () => void;
+  /** Receives each narrator view that follow-me relays (ADR-0191). */
+  onFollowView?(listener: (view: FollowView) => void): () => void;
+  /** Sends this narrator's view. The server relays it only from the narrator the workshop names. */
+  sendFollowView?(view: FollowView): void;
   destroy(): void;
 };
 
@@ -339,6 +394,8 @@ export function connectCanvas(
   const historyListeners = new Set<(entry: HistoryEntry) => void>();
   const chatListeners = new Set<(message: ChatMessage) => void>();
   const voiceListeners = new Set<(push: VoicePush) => void>();
+  const selfListeners = new Set<(self: SelfInfo) => void>();
+  const followListeners = new Set<(view: FollowView) => void>();
 
   let socket = WebSocketStatus.Disconnected;
   // A reconnect attempt failed since the link was last up.
@@ -407,6 +464,21 @@ export function connectCanvas(
     sendVoice(message) {
       if (!destroyed && !stopped) provider.sendStateless?.(JSON.stringify(message));
     },
+    onSelf(listener) {
+      selfListeners.add(listener);
+      return () => {
+        selfListeners.delete(listener);
+      };
+    },
+    onFollowView(listener) {
+      followListeners.add(listener);
+      return () => {
+        followListeners.delete(listener);
+      };
+    },
+    sendFollowView(view) {
+      if (!destroyed && !stopped) provider.sendStateless?.(JSON.stringify({ type: "follow-view", ...view }));
+    },
     destroy() {
       destroyed = true;
       clearRenewalRetry();
@@ -423,6 +495,8 @@ export function connectCanvas(
       historyListeners.clear();
       chatListeners.clear();
       voiceListeners.clear();
+      selfListeners.clear();
+      followListeners.clear();
       provider.destroy();
       void local?.close();
       doc.destroy();
@@ -492,6 +566,11 @@ export function connectCanvas(
       for (const listener of chatListeners) {
         listener(message.message);
       }
+    } else if (message?.type === "self") {
+      session.self = message.self;
+      for (const listener of selfListeners) listener(message.self);
+    } else if (message?.type === "follow-view") {
+      for (const listener of followListeners) listener(message.view);
     } else if (message) {
       for (const listener of voiceListeners) {
         listener(message);

@@ -11,6 +11,10 @@ const UNTRUSTED =
 /** A pivotal event draws larger, with a named line across the board (ADR-0190). */
 const pivotalSchema = z.boolean().describe("True marks a domain event as pivotal, and false clears the mark");
 
+/** Walk-through marks on a sticky (ADR-0191). */
+const validatedSchema = z.boolean().describe("True marks a domain event that the walk-through checked, and false clears the mark");
+const resolvedSchema = z.boolean().describe("True marks a hotspot that the group resolved, and false clears the mark");
+
 const stickyPath = (id: string) => `/stickies/${encodeURIComponent(id)}`;
 
 const updateInput = z
@@ -20,6 +24,8 @@ const updateInput = z
     kind: stickyKindSchema.optional(),
     note: stickyNoteSchema.optional(),
     pivotal: pivotalSchema.optional(),
+    validated: validatedSchema.optional(),
+    resolved: resolvedSchema.optional(),
     x: coordinateSchema.optional(),
     y: coordinateSchema.optional(),
   })
@@ -29,9 +35,11 @@ const updateInput = z
       input.kind !== undefined ||
       input.note !== undefined ||
       input.pivotal !== undefined ||
+      input.validated !== undefined ||
+      input.resolved !== undefined ||
       input.x !== undefined ||
       input.y !== undefined,
-    { message: "Give at least one of text, kind, note, pivotal, x, or y" },
+    { message: "Give at least one of text, kind, note, pivotal, validated, resolved, x, or y" },
   );
 
 /** Builds the list query from the kind the agent gave, if any. */
@@ -74,6 +82,7 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
       description:
         "Add a sticky at canvas position x, y. The kind defaults to domain-event. The label kind is free text with no card. " +
         "An optional note holds a technology note, and pivotal true marks a pivotal event. " +
+        "Validated true marks a checked domain event, and resolved true marks a resolved hotspot. " +
         `Returns the new sticky with its id. ${UNTRUSTED}`,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       inputSchema: {
@@ -81,6 +90,8 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
         kind: stickyKindSchema.optional(),
         note: stickyNoteSchema.optional(),
         pivotal: pivotalSchema.optional(),
+        validated: validatedSchema.optional(),
+        resolved: resolvedSchema.optional(),
         x: coordinateSchema,
         y: coordinateSchema,
       },
@@ -93,8 +104,9 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
     "update_sticky",
     {
       description:
-        "Edit, move, or re-kind one sticky. Give its id and at least one of text, kind, note, pivotal, x, or y. " +
-        `An empty note clears the note, and pivotal false clears the mark. Returns the sticky after the edit. ${UNTRUSTED}`,
+        "Edit, move, or re-kind one sticky. Give its id and at least one of text, kind, note, pivotal, validated, resolved, x, or y. " +
+        "Validated marks a domain event that the walk-through checked. Resolved marks a hotspot that the group resolved. " +
+        `An empty note clears the note, and false clears a mark. Returns the sticky after the edit. ${UNTRUSTED}`,
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
       inputSchema: updateInput,
     },

@@ -80,14 +80,14 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 27 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 28 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
 | `list_stickies` | `{ kind? }` | `{ stickies }`, every sticky of the kind, or every sticky, sorted by creation time, then by id | `GET /api/v1/canvases/{canvasId}/stickies` |
 | `get_sticky` | `{ id }` | One sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
-| `add_sticky` | `{ text, kind?, note?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
-| `update_sticky` | `{ id, text?, kind?, note?, x?, y? }` with at least one field to change | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `add_sticky` | `{ text, kind?, note?, pivotal?, validated?, resolved?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `update_sticky` | `{ id, text?, kind?, note?, pivotal?, validated?, resolved?, x?, y? }` with at least one field to change | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `delete_sticky` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `export_canvas` | none | The canvas file, format version 2 | `GET /api/v1/canvases/{canvasId}/export` |
 | `import_canvas` | `{ file }`, a canvas file object of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
@@ -111,6 +111,7 @@ The server lists 27 tools. Each tool input holds a JSON Schema that the host sho
 | `list_connectors` | none | `{ connectors }`, by creation time | `GET /api/v1/canvases/{canvasId}/connectors` |
 | `add_connector` | `{ from, to }` | The stored connector | `POST /api/v1/canvases/{canvasId}/connectors` |
 | `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
+| `get_workshop` | none | `{ step, holdHotspots, timer, narrator, vote, progress }`. Vote results appear only after the facilitator reveals the vote. | `GET /api/v1/canvases/{canvasId}/workshop` |
 
 The input rules mirror the sticky rules of the sync server:
 
@@ -317,7 +318,7 @@ A configuration failure writes one plain text line instead, as **Configuration**
 ## Security
 
 - Treat canvas text and notes as untrusted input. People and other agents write the stickies. A sticky can hold text or a note that tries to steer the agent.
-- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_phase`, `get_canvas_name`, `read_chat`, `list_lanes`, `list_frames`, and `list_connectors` set `readOnlyHint`. `set_phase` and `set_canvas_name` set `idempotentHint`. `update_sticky`, `delete_sticky`, `import_canvas`, and each lane, frame, and connector update or delete set `destructiveHint`. Configure the host to ask before a destructive tool runs.
+- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_phase`, `get_canvas_name`, `read_chat`, `list_lanes`, `list_frames`, `list_connectors`, and `get_workshop` set `readOnlyHint`. `set_phase` and `set_canvas_name` set `idempotentHint`. `update_sticky`, `delete_sticky`, `import_canvas`, and each lane, frame, and connector update or delete set `destructiveHint`. Configure the host to ask before a destructive tool runs.
 - The descriptions of every tool that returns sticky text, notes, or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
 - The token stays in the process environment and the `Authorization` header. No log line and no tool result holds it.

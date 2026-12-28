@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { deleteConnectorsOf } from "./boardObjects";
+import { isSubject } from "./workshop";
 
 export const MAX_STICKY_TEXT_LENGTH = 500;
 
@@ -207,6 +208,12 @@ export type StickyInput = {
   note?: string;
   /** Marks a pivotal event (ADR-0190). False stores no key. */
   pivotal?: boolean;
+  /** The subject of the person or agent who wrote the sticky (ADR-0191). */
+  author?: string;
+  /** Marks an event the walk-through checked (ADR-0191). False stores no key. */
+  validated?: boolean;
+  /** Marks a hotspot the group resolved (ADR-0191). False stores no key. */
+  resolved?: boolean;
   x: number;
   y: number;
 };
@@ -222,6 +229,12 @@ export type Sticky = {
   note?: string;
   /** Present only on a pivotal event (ADR-0190). */
   pivotal?: true;
+  /** The subject of the writer, when the sticky records one (ADR-0191). */
+  author?: string;
+  /** Present only on a validated event (ADR-0191). */
+  validated?: true;
+  /** Present only on a resolved hotspot (ADR-0191). */
+  resolved?: true;
 };
 
 export type StickyPatch = {
@@ -231,11 +244,18 @@ export type StickyPatch = {
   note?: string;
   /** True marks a pivotal event, and false deletes the key (ADR-0190). */
   pivotal?: boolean;
+  /** True ticks the sticky as validated, and false deletes the key (ADR-0191). */
+  validated?: boolean;
+  /** True marks the sticky resolved, and false deletes the key (ADR-0191). */
+  resolved?: boolean;
   x?: number;
   y?: number;
 };
 
 const PATCH_FIELDS = ["text", "kind", "x", "y"] as const;
+
+/** The true-or-absent flags of a sticky: pivotal (ADR-0190), validated, and resolved (ADR-0191). */
+const FLAG_FIELDS = ["pivotal", "validated", "resolved"] as const;
 
 /** Internal accessor shared with canvasJson. */
 export function stickiesOf(doc: Y.Doc): Y.Map<Y.Map<unknown>> {
@@ -290,6 +310,9 @@ export function exceedsCanvasCap(doc: Y.Doc, adding = 1): boolean {
 /** Throws a CanvasFullError on a full canvas, and writes nothing. */
 export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
   assertValidFields(input);
+  if (input.author !== undefined && !isSubject(input.author)) {
+    throw new RangeError("Sticky author is not a subject");
+  }
   if (exceedsCanvasCap(doc)) throw new CanvasFullError();
 
   const sticky: Sticky = {
@@ -306,6 +329,9 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
   if (input.pivotal === true) {
     sticky.pivotal = true;
   }
+  if (input.author !== undefined) sticky.author = input.author;
+  if (input.validated === true) sticky.validated = true;
+  if (input.resolved === true) sticky.resolved = true;
 
   stickiesOf(doc).set(sticky.id, new Y.Map<unknown>(Object.entries(sticky)));
 
@@ -335,9 +361,10 @@ export function updateSticky(
   const noteChanged =
     note !== undefined &&
     (note === "" ? sticky.has("note") : sticky.get("note") !== note);
-  const pivotal = patch.pivotal;
-  const pivotalChanged = pivotal !== undefined && (sticky.get("pivotal") === true) !== pivotal;
-  if (changed.length > 0 || noteChanged || pivotalChanged) {
+  const flags = FLAG_FIELDS.filter(
+    (field) => patch[field] !== undefined && (sticky.get(field) === true) !== patch[field],
+  );
+  if (changed.length > 0 || noteChanged || flags.length > 0) {
     doc.transact(() => {
       for (const field of changed) {
         sticky.set(field, patch[field]);
@@ -349,9 +376,9 @@ export function updateSticky(
           sticky.set("note", note);
         }
       }
-      if (pivotalChanged) {
-        if (pivotal) sticky.set("pivotal", true);
-        else sticky.delete("pivotal");
+      for (const field of flags) {
+        if (patch[field]) sticky.set(field, true);
+        else sticky.delete(field);
       }
     });
   }
@@ -406,9 +433,10 @@ function readSticky(entry: Y.Map<unknown>): Sticky {
   if ("note" in sticky && (typeof sticky.note !== "string" || sticky.note === "")) {
     delete sticky.note;
   }
-  if ("pivotal" in sticky && sticky.pivotal !== true) {
-    delete sticky.pivotal;
+  for (const field of FLAG_FIELDS) {
+    if (field in sticky && sticky[field] !== true) delete sticky[field];
   }
+  if ("author" in sticky && !isSubject(sticky.author)) delete sticky.author;
   return isStickyKind(sticky.kind)
     ? sticky
     : { ...sticky, kind: DEFAULT_STICKY_KIND };
@@ -427,6 +455,7 @@ export function listStickies(doc: Y.Doc): Sticky[] {
 }
 
 export * from "./boardObjects";
+export * from "./workshop";
 export * from "./canvasJson";
 export * from "./schema";
 export * from "./chat";

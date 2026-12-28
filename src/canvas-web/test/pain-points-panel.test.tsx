@@ -72,7 +72,8 @@ function painPoints(): string[] {
   const list = screen.getByRole("list", { name: "Pain points" });
   return within(list)
     .queryAllByRole("listitem")
-    .map((item) => item.textContent ?? "");
+    // Each item's own button names it. The vote and resolve controls follow it (ADR-0191).
+    .map((item) => item.querySelector(".pain-point")?.textContent ?? "");
 }
 
 function hotspot(id: string, text: string, x: number, y: number): Sticky {

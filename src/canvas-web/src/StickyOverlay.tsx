@@ -4,7 +4,7 @@ import {
   type Sticky,
   type StickyKind,
 } from "@event-storming/board-model";
-import { useId, type KeyboardEvent } from "react";
+import { useId, type KeyboardEvent, type ReactNode } from "react";
 import { IconButton } from "./IconButton";
 import { KindSelect } from "./KindSelect";
 import { KIND_LABEL_HEIGHT, boundingBox, labelArea, styleForKind } from "./stickyStyles";
@@ -59,6 +59,8 @@ type StickyOverlayProps = {
   onPivotal?(pivotal: boolean): void;
   onDuplicate(): void;
   onDelete(): void;
+  /** More toggles before Duplicate, such as the walk-through ticks and the interest pin (ADR-0191). */
+  actions?: ReactNode;
 };
 
 /**
@@ -76,6 +78,7 @@ export function StickyOverlay({
   onKind,
   onPivotal,
   onDuplicate,
+  actions,
   onDelete,
 }: StickyOverlayProps) {
   const id = useId();
@@ -122,6 +125,7 @@ export function StickyOverlay({
             onClick={() => onPivotal(sticky.pivotal !== true)}
           />
         )}
+        {actions}
         <IconButton icon="copy" label="Duplicate" onClick={onDuplicate} />
         <IconButton icon="bin" tone="danger" label="Delete" className="sticky-menu-delete" onClick={onDelete} />
       </div>

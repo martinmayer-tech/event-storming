@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000173-pivotal-events"
-version: "0.33.0"
+feature: "0000175-arrow-voting"
+version: "0.34.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -54,6 +54,7 @@ responsibilities:
   - "Run the book notation spec: the book kinds in Big Picture, the kind picker by press and keyboard, Pain points with opportunities, and the rail kind guides, with axe-core. Choose kinds through chooseKind in auth/board.ts, and seed the perf canvas with the first eight kinds (ADR-0188)"
   - "Measure the main thread in the Performance gate: input latency, blocking time, and the Stickies panel open time, in a remote-edit phase and a panel phase, against the base on the same runner. Run the smooth board spec for the Delete key and the pan to a new sticky, with axe-core (ADR-0186)"
   - "Run the board objects spec: a pivotal event, a lane renamed in the Structure panel, a frame title drag, a label, and a connector, with axe-core (ADR-0190)"
+  - "Run the workshop running spec: a validated tick, a pin, a step and a timer on the strip, a vote ranked after the reveal, and a resolved hotspot, with axe-core. Check that the dock, the strip, and the Tutorial button stay clear at six window widths (ADR-0191)"
   - "Share the board steps in auth/board.ts: open the Stickies panel and the user menu, pick a phase or an invite role, and close the share dialog (ADR-0183)"
 
 exceptions:

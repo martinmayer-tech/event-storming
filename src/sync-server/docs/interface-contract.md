@@ -23,6 +23,7 @@ version: "0.18.28"
 | Chat | `POST /chat` and `GET /chat` under each canvas, and a stateless push over the Yjs WebSocket. See "Chat" below. |
 | Voice | `GET /voice/ice-servers` under each canvas, and stateless voice messages over the Yjs WebSocket. See "Voice" below. |
 | Tutorial progress | `GET` and `PUT /tutorial-progress` under each canvas. See "Tutorial progress" below. |
+| Workshop | `GET /workshop` under each canvas, the `self` push, and the `follow-view` relay over the Yjs WebSocket. See "Workshop" below. |
 | Port | `PORT` environment variable, default 1234 |
 | Bind address | `0.0.0.0` from `src/main.ts`. `127.0.0.1` by default from `createSyncServer`. |
 | Message cap | 16 MiB per Yjs WebSocket message, so an offline diff syncs on reconnect (ADR-0087). 1 MiB per event stream message. Both use `maxPayload`. |
@@ -186,6 +187,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | `POST /api/v1/canvases/{canvasId}/lanes` and `/frames` and `/connectors` | Owner, editor, editor token | 201 with the lane, frame, or connector |
 | `PATCH /api/v1/canvases/{canvasId}/lanes/{laneId}` and `/frames/{frameId}` | Owner, editor, editor token | 200 with the lane or frame after the edit |
 | `DELETE /api/v1/canvases/{canvasId}/lanes/{laneId}` and `/frames/{frameId}` and `/connectors/{connectorId}` | Owner, editor, editor token | 204 |
+| `GET /api/v1/canvases/{canvasId}/workshop` | Any member or token | 200 with `{"step", "holdHotspots", "timer", "narrator", "vote", "progress"}`. The vote holds ranked `results` only after the reveal (ADR-0191). |
 | `GET /api/v1/canvases/{canvasId}/presence` | Any member or token | 200 with `{"actors"}` |
 | `GET /api/v1/canvases/{canvasId}/history` | Any member or token | 200 with `{"entries", "next"}` |
 | `POST /api/v1/canvases/{canvasId}/chat` | Any member or token | 201 with the message |
@@ -302,13 +304,15 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 
 ### Stateless pushes
 
-The server sends two JSON messages over each Hocuspocus connection of the canvas with `sendStateless`. They never change the Yjs document.
+The server sends JSON messages over each Hocuspocus connection of the canvas with `sendStateless`. They never change the Yjs document.
 
 | Message | When |
 |---------|------|
 | `{"type": "presence", "actors": [...]}` | The presence list of the canvas changes. A new connection gets the current list at once. |
 | `{"type": "history", "entry": {...}}` | The recorder writes or merges an entry |
 | `{"type": "chat", "message": {...}}` | A member or agent sends a chat message |
+| `{"type": "self", "id", "name", "role"}` | Once, when a connection connects. It tells the page its own subject, verified name, and role (ADR-0191). |
+| `{"type": "follow-view", "x", "y", "scale"}` | The narrator's page sends its view. See "Workshop" below. |
 | `{"type": "voice-roster", ...}`, `voice-signal`, or `voice-error` | See "Voice" below. Each goes only to connections in voice. |
 
 ## Chat
@@ -352,6 +356,17 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 - canvas-web owns the record format (ADR-0044) and checks each field again when it loads a record.
 - No log line holds a record.
 
+## Workshop
+
+`src/workshopRelay.ts` and the update check carry the workshop of ADR-0191.
+
+- On connect, each connection gets the `self` push. For a writable connection the server also writes the verified name to the `people` root. A name that fails the canvas name rule reads `Someone`.
+- A page sends `{"type": "follow-view", "x", "y", "scale"}` of at most 200 bytes, with a scale from 0.1 to 4.
+- The server relays it to every other connection of the canvas only when the sender is an owner whom the `workshop` root names as `narrator`. It drops any other follow-view in silence.
+- Each connection may send 40 follow-view messages per 4 s. The page sends at most one per 150 ms.
+- A REST create records the caller's subject as the sticky's `author`. For an agent token the subject reads `agent:{tokenId}`.
+- `GET /workshop` reads the state and never writes. While a vote runs, `vote` gives `state`, `votesEach`, and `voters`, and `results` appear only after the reveal.
+
 ## Update check
 
 `src/updateCheck.ts` keeps a shadow Yjs document per loaded canvas (ADR-0020).
@@ -359,6 +374,11 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 - `afterLoadDocument` builds the shadow, and `afterUnloadDocument` drops it.
 - `beforeSync` applies each SyncStep2 and Update message from a writable connection to the shadow first. It then runs `checkChangedStickies` on the roots and sticky keys that the update touched.
 - The shadow also defines the `lanes`, `frames`, and `connectors` roots, checks their changed keys with `checkChangedObjects`, and refuses a change past their caps (ADR-0190).
+- It defines the `workshop`, `votes`, `pins`, and `people` roots too, and checks their changed keys with `checkChangedWorkshop` (ADR-0191). Then it applies the writer rules:
+  - Only an owner changes `workshop`.
+  - A person changes only the ballot and pins under their own subject. An owner may also delete another person's ballot.
+  - No client changes `people`. The server writes it outside the check.
+  - A REST write has no writer, so `checkUpdate` refuses any change to a workshop root.
 - The shadow defines the `stickies` and `canvas` roots before any update applies. The check refuses list content in either root, a `canvas` key other than `phase`, and a phase outside `PHASES` (ADR-0024).
 - A refusal throws `{ reason: "invalid-update" }` and rebuilds the shadow from the live document.
 - `checkUpdate(canvasId, update, subject)` runs the same check for a REST write. It returns null for a pass, or the failed rule.

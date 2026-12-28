@@ -7,7 +7,14 @@ import {
   MAX_CANVAS_CONNECTORS,
   MAX_CANVAS_FRAMES,
   MAX_CANVAS_LANES,
+  MAX_CANVAS_PEOPLE,
+  PEOPLE_ROOT,
+  PINS_ROOT,
   STICKIES_ROOT,
+  VOTES_ROOT,
+  WORKSHOP_ROOT,
+  WORKSHOP_ROOTS,
+  checkChangedWorkshop,
   checkChangedObjects,
   checkChangedStickies,
   exceedsCanvasCap,
@@ -28,7 +35,37 @@ const OBJECT_ROOTS: ReadonlyArray<{ name: string; cap: number; what: string }> =
   { name: LANES_ROOT, cap: MAX_CANVAS_LANES, what: "lanes" },
   { name: FRAMES_ROOT, cap: MAX_CANVAS_FRAMES, what: "frames" },
   { name: CONNECTORS_ROOT, cap: MAX_CANVAS_CONNECTORS, what: "connectors" },
+  // The workshop roots of ADR-0191. The workshop root holds a few fixed keys, which its check names.
+  { name: WORKSHOP_ROOT, cap: 16, what: "workshop keys" },
+  { name: VOTES_ROOT, cap: MAX_CANVAS_PEOPLE, what: "ballots" },
+  { name: PINS_ROOT, cap: MAX_CANVAS_PEOPLE, what: "pin lists" },
+  { name: PEOPLE_ROOT, cap: MAX_CANVAS_PEOPLE, what: "people" },
 ];
+
+const WORKSHOP_ROOT_NAMES: ReadonlySet<string> = new Set(WORKSHOP_ROOTS);
+
+/** The person or agent behind a live connection, as `onAuthenticate` verified them. */
+export interface Writer {
+  subject: string;
+  role: string;
+}
+
+/**
+ * Who may change which workshop key (ADR-0191). Only an owner changes the workshop root. A person
+ * changes only their own ballot and pins, and an owner may clear any ballot. Only the server writes
+ * the people. A REST change has no writer here, so it may not touch a workshop root at all.
+ */
+function writerRule(doc: Y.Doc, root: string, keys: ReadonlySet<string>, writer: Writer | undefined): string | null {
+  if (!writer) return `${root} changes only over a live connection, never through the workshop REST routes`;
+  if (root === WORKSHOP_ROOT) return writer.role === "owner" ? null : "only an owner changes the workshop";
+  if (root === PEOPLE_ROOT) return "only the server writes the people";
+  for (const key of keys) {
+    if (key === writer.subject) continue;
+    if (root === VOTES_ROOT && writer.role === "owner" && !doc.getMap(root).has(key)) continue;
+    return root === VOTES_ROOT ? "ballot belongs to another person" : "pins belong to another person";
+  }
+  return null;
+}
 
 /** The document close reason a refused connection gets. */
 export const INVALID_UPDATE_REASON = "invalid-update";
@@ -178,7 +215,7 @@ class Shadow {
   }
 
   /** Applies the update to the shadow and checks what it changed. Rebuilds after a refusal. */
-  check(update: Uint8Array): string | null {
+  check(update: Uint8Array, writer?: Writer): string | null {
     let rule: string | null = null;
     try {
       this.doc.transact((tr) => {
@@ -196,7 +233,12 @@ class Shadow {
         else if (changes.objectListContent) rule = "board object root holds list content";
         else rule = checkChangedStickies(this.doc, changes.keys, changes.roots);
         for (const [root, keys] of changes.objectKeys) {
-          if (rule === null) rule = checkChangedObjects(this.doc, root, keys);
+          if (rule !== null) break;
+          if (WORKSHOP_ROOT_NAMES.has(root)) {
+            rule = checkChangedWorkshop(this.doc, root, keys) ?? writerRule(this.doc, root, keys, writer);
+          } else {
+            rule = checkChangedObjects(this.doc, root, keys);
+          }
         }
         // A change inside one sticky leaves the count alone, so only a change of the map counts.
         if (rule === null && tr.changed.has(this.stickies) && this.growsPastCap()) rule = "canvas is full";
@@ -236,6 +278,13 @@ function subjectOf(context: unknown): string | undefined {
   return typeof subject === "string" ? subject : undefined;
 }
 
+/** The writer of a live connection, from its verified context. */
+function writerOf(context: unknown): Writer | undefined {
+  const subject = subjectOf(context);
+  const role = (context as { role?: unknown } | null | undefined)?.role;
+  return subject !== undefined && typeof role === "string" ? { subject, role } : undefined;
+}
+
 export function createUpdateCheck(options: { log: Logger }): UpdateCheck {
   const { log } = options;
   const shadows = new Map<string, Shadow>();
@@ -271,7 +320,7 @@ export function createUpdateCheck(options: { log: Logger }): UpdateCheck {
       if ((type !== SYNC_STEP_2 && type !== SYNC_UPDATE) || connection.readOnly) return;
       let shadow = shadows.get(documentName);
       if (shadow?.live !== document) shadow = load(documentName, document);
-      const rule = shadow.check(payload);
+      const rule = shadow.check(payload, writerOf(context));
       if (rule === null) return;
       refuse(documentName, INVALID_UPDATE_REASON, rule, subjectOf(context));
       // Hocuspocus closes the document with this reason. Never throw null or a string (quirk Q2).

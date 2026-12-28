@@ -21,6 +21,7 @@ import {
   MAX_COORDINATE,
   MAX_STICKY_TEXT_LENGTH,
   PHASE_KINDS,
+  hotspotsHeld,
   addSticky,
   deleteSticky,
   exceedsCanvasCap,
@@ -88,6 +89,16 @@ import { TutorialPanel } from "./TutorialPanel";
 import type { TutorialEvent } from "./tutorial";
 import type { TutorialProgressStore } from "./tutorialProgress";
 import { ZoomControls } from "./ZoomControls";
+import { buildDecorations } from "./decorations";
+import { createFollowSender } from "./followSender";
+import { PinToggle } from "./PinToggle";
+import { OpenCount, ResolveButton } from "./ResolvePainPoints";
+import { VoteButtons, VoteSummary, rankPainPoints } from "./VotePainPoints";
+import { WalkthroughActions } from "./WalkthroughActions";
+import { WorkshopPanel } from "./WorkshopPanel";
+import type { FollowState, WorkshopSectionProps } from "./workshopSection";
+import { WorkshopStrip } from "./WorkshopStrip";
+import { useSelf, useWorkshop } from "./workshopStore";
 
 /** The factor of one press of "Zoom in". The "+" key in StickyScene matches it. */
 const ZOOM_STEP = 1.25;
@@ -259,7 +270,23 @@ export function CanvasPage({
   // The zoom readout subscribes to the scale itself, so a wheel zoom renders the readout and not the page.
   const scale = useMemo(() => createScaleStore(), []);
   const phase = usePhase(session.doc);
-  const phaseKinds = PHASE_KINDS[phase];
+  // The workshop state, and who this page is, as the server's self message tells it (ADR-0191).
+  const self = useSelf(session);
+  const workshop = useWorkshop(session.doc);
+  // While the facilitator holds hotspots back, only the owner's palette offers them.
+  const held = hotspotsHeld(workshop.state) && self?.role !== "owner";
+  const phaseKinds = useMemo(
+    () => (held ? PHASE_KINDS[phase].filter((option) => option !== "hotspot") : PHASE_KINDS[phase]),
+    [phase, held],
+  );
+  // A sticky this person adds records them as its author.
+  const authorField = self ? { author: self.id } : {};
+  const [showAuthors, setShowAuthors] = useState(true);
+  const decorations = useMemo(
+    () => buildDecorations(workshop, self),
+    // The decorations read the vote, the ballots, the pins, and the people, never the step or timer.
+    [workshop.state.vote, workshop.ballots, workshop.pins, workshop.people, self],
+  );
   // The phase can drop the chosen kind. The palette then offers its first kind.
   const paletteKind = phaseKinds.includes(kind) ? kind : (phaseKinds[0] ?? DEFAULT_STICKY_KIND);
   const textInput = useRef<HTMLInputElement>(null);
@@ -573,6 +600,7 @@ export function CanvasPage({
     deletes.step("duplicate", group.map(({ id }) => id), () => {
       for (const sticky of group) {
         const copy = addSticky(session.doc, {
+          ...authorField,
           text: sticky.text,
           kind: sticky.kind,
           ...(sticky.note === undefined ? {} : { note: sticky.note }),
@@ -623,6 +651,7 @@ export function CanvasPage({
     }
     const position = nextStickyPosition(current, direction);
     const next = addSticky(session.doc, {
+      ...authorField,
       text: "",
       kind: current.kind,
       x: clampCoordinate(Math.round(position.x)),
@@ -639,6 +668,7 @@ export function CanvasPage({
     const sticky = getSticky(session.doc, id);
     if (!sticky || readOnly || exceedsCanvasCap(session.doc)) return;
     const copy = addSticky(session.doc, {
+      ...authorField,
       text: sticky.text,
       kind: sticky.kind,
       ...(sticky.note === undefined ? {} : { note: sticky.note }),
@@ -669,6 +699,7 @@ export function CanvasPage({
     commitInPlace();
     const style = styleForKind(chosen);
     const sticky = addSticky(session.doc, {
+      ...authorField,
       text: "",
       kind: chosen,
       x: clampCoordinate(Math.round(centre.x - style.width / 2)),
@@ -702,7 +733,7 @@ export function CanvasPage({
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     if (full) return;
-    const added = addSticky(session.doc, { text, kind: paletteKind, ...nextPosition(stickies.length) });
+    const added = addSticky(session.doc, { ...authorField, text, kind: paletteKind, ...nextPosition(stickies.length) });
     revealSticky(added);
     setText("");
   }
@@ -881,6 +912,61 @@ export function CanvasPage({
   // A stopped session has destroyed its doc, so an edit there could never sync (ADR-0068).
   const readOnly = access.state !== "granted" || access.readOnly || status === "stopped";
 
+  // Follow-me (ADR-0191): every page but the narrator's follows the narrator's view until its person stops.
+  const narrator = workshop.state.narrator;
+  const isNarrator = narrator !== null && self?.id === narrator;
+  const [followStopped, setFollowStopped] = useState(false);
+  useEffect(() => setFollowStopped(false), [narrator]);
+  const following = narrator !== null && !isNarrator && !followStopped;
+  const narratorName =
+    narrator === null || isNarrator
+      ? null
+      : (workshop.people.get(narrator) ?? presence.find((actor) => actor.id === narrator)?.name ?? "The facilitator");
+  useEffect(() => {
+    if (!following) return;
+    return session.onFollowView?.((view) => controlsRef.current?.showView?.({ x: view.x, y: view.y }, view.scale));
+  }, [following, session]);
+  const followSender = useMemo(() => createFollowSender((view) => session.sendFollowView?.(view)), [session]);
+  useEffect(() => {
+    if (!isNarrator) return;
+    const view = controls?.currentView?.();
+    if (view) followSender.push(view);
+    return () => followSender.stop();
+  }, [isNarrator, controls, followSender]);
+  const handleViewChange = useCallback(() => {
+    const view = controlsRef.current?.currentView?.();
+    if (view) followSender.push(view);
+  }, [followSender]);
+  const follow: FollowState = useMemo(
+    () => ({ narratorName, following, stop: () => setFollowStopped(true), resume: () => setFollowStopped(false) }),
+    [narratorName, following],
+  );
+  const sectionProps: WorkshopSectionProps = {
+    doc: session.doc,
+    data: workshop,
+    self,
+    stickies,
+    readOnly,
+    announce: setLiveMessage,
+    follow,
+    showAuthors,
+    onShowAuthors: setShowAuthors,
+  };
+  const voteParts = { doc: session.doc, data: workshop, self, readOnly, announce: setLiveMessage };
+  const painHeader = (
+    <>
+      <VoteSummary {...voteParts} />
+      <OpenCount stickies={stickies} />
+    </>
+  );
+  const painExtras = (sticky: Sticky) => (
+    <>
+      <VoteButtons {...voteParts} sticky={sticky} />
+      <ResolveButton doc={session.doc} sticky={sticky} readOnly={readOnly} announce={setLiveMessage} />
+    </>
+  );
+  const painOrder = (list: readonly Sticky[]) => rankPainPoints(list, workshop);
+
   // Ctrl+Z or Cmd+Z outside a text field undoes the latest delete. A field keeps its own undo.
   useEffect(() => {
     if (readOnly) return;
@@ -971,6 +1057,7 @@ export function CanvasPage({
             disabled={readOnly}
             onChange={(next) => setPhase(session.doc, next)}
           />
+          <WorkshopStrip doc={session.doc} data={workshop} self={self} follow={follow} announce={setLiveMessage} />
           <div className="board-spacer" />
           <PresenceList actors={presence} />
           <p role="status" className={`status status-${status}`}>
@@ -1029,6 +1116,9 @@ export function CanvasPage({
           onMoveLane={readOnly ? undefined : moveLane}
           onResizeLane={readOnly ? undefined : resizeLane}
           onResizeFrame={readOnly ? undefined : resizeFrame}
+          decorations={decorations}
+          showAuthors={showAuthors}
+          onViewChange={isNarrator ? handleViewChange : undefined}
           overlay={
             selected && (
               <StickyOverlay
@@ -1052,6 +1142,12 @@ export function CanvasPage({
                 }}
                 onDuplicate={() => duplicateSticky(selected.id)}
                 onDelete={() => deleteSelected(selected.id)}
+                actions={
+                  <>
+                    <WalkthroughActions doc={session.doc} sticky={selected} announce={setLiveMessage} />
+                    <PinToggle doc={session.doc} sticky={selected} self={self} data={workshop} announce={setLiveMessage} />
+                  </>
+                }
               />
             )
           }
@@ -1143,7 +1239,13 @@ export function CanvasPage({
               </SidePanel>
             )}
           </div>
-          <PainPointsPanel stickies={stickies} onSelect={centreOnHotspot} />
+          <PainPointsPanel
+            stickies={stickies}
+            onSelect={centreOnHotspot}
+            header={painHeader}
+            itemExtras={painExtras}
+            order={painOrder}
+          />
           <PivotalPanel stickies={stickies} onSelect={centreOnHotspot} />
           <StructurePanel
             lanes={lanes}
@@ -1156,6 +1258,7 @@ export function CanvasPage({
             onDeleteLane={(id) => deleteStructure("lane", id)}
             onDeleteFrame={(id) => deleteStructure("frame", id)}
           />
+          <WorkshopPanel {...sectionProps} />
           {historyApi && granted && (
             <HistoryPanel api={historyApi} onHistory={session.onHistory} onStatus={session.onStatus} onOpen={recordHistoryOpen} />
           )}

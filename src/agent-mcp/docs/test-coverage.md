@@ -25,11 +25,12 @@ version: "0.16.18"
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 20 | Nothing. A fake `fetch` answers the token endpoint. The 2 redirect cases start small HTTP servers. |
 | `src/agent-mcp/test/board-object-tools.test.ts` | 2 | A sync server and a Yjs client (ADR-0190) |
-| Total | 147 | 119 unit, 28 integration |
+| `src/agent-mcp/test/workshop-tools.test.ts` | 5 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes (ADR-0191). |
+| Total | 152 | 124 unit, 28 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
-`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 27 tools.
+`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 28 tools.
 
 `sticky-tools.test.ts` covers 0000064. `add_sticky` and `update_sticky` show the coordinate range in their schemas and refuse a far coordinate before any call to the sync server (ADR-0080).
 
@@ -74,3 +75,5 @@ The same file covers 0000074 (ADR-0090). `read_chat` takes its returned cursor a
 `config.test.ts` covers 0000034. A module probe, `test/fixtures/module-probe.mjs`, records each module a start resolves. A config error loads `src/config.ts` and no MCP SDK or server module. The block runs one untimed start before the two 2 s checks, so they time a warm start (ADR-0048).
 
 `api-client.test.ts` covers 0000037. A server that never answers ends the call with `0 timeout` at the limit. A body that stops part way does the same. A refused connection keeps `0 unreachable` (ADR-0051).
+
+`workshop-tools.test.ts` covers U3 of 0000175 (ADR-0191). `get_workshop` reads the workshop route, and an open vote carries no results. Results appear after the reveal. The tool is read-only, and its description explains hidden votes and untrusted text. `add_sticky` and `update_sticky` pass `validated` and `resolved` to the request body. A non-boolean mark sends no request, and a revoked token reads `401 invalid-token`.

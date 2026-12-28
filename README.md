@@ -95,9 +95,13 @@ The board fills the window, and its controls float over it (ADR-0183).
 - **Act on the group:** drag any selected sticky to move them all. A bar under the top bar shows the count, a kind picker, and the **Duplicate**, **Delete**, and **Clear selection** icons. Delete removes the group too, and Ctrl+Z undoes each group action as one step. A box that holds a whole frame selects the frame too, and the group drag carries it.
 - **Connect two stickies:** select one, then Shift and press the other. The bar's **Connect** icon draws an arrow from the first to the second, and the arrow follows them as they move. With the pair selected again, **Remove the connector** takes it away. Deleting a sticky removes its arrows, and Ctrl+Z brings both back.
 - **Pivotal events:** a domain event's edit menu has a **Pivotal event** toggle. A pivotal event draws larger, with a named line across the board, to mark a turn in the story.
+- **Run a workshop:** the top bar shows the Big Picture steps as dots, with the current step, a shared timer, and a follow line (ADR-0191). The **Workshop** panel lets the owner set the step, run the timer, start **Follow me**, and hold hotspots back until the problems step.
+- **Vote:** the owner starts a vote with two votes each by default. Owners and editors vote on hotspots and opportunities in **Pain points**. Each person sees only their own votes until the owner reveals them, and then the list ranks the results.
+- **Walk-through ticks:** a domain event's edit menu has a **Validated** toggle, and a hotspot's has **Resolved**. The **Workshop** panel counts validated events and open hotspots.
+- **Authors and pins:** each sticky shows a strip in its author's colour. **Pin my interest** in the edit menu adds your avatar to a sticky. The **Workshop** panel lists the people, and **Show author colours** hides the strips.
 - **Type on a sticky:** double-click it, or select it and press Enter. Escape or a press elsewhere writes the text. While you type, Tab adds the next sticky to the right, Shift+Tab to the left, and Enter below, each of the same kind. A hint under the sticky lists these keys.
 - Each sticky casts a soft shadow down and to the right, and a deeper one while you drag it. Below 50% zoom the shadows hide with the text. The selected sticky shows a blue edge.
-- **Panel dock:** **Stickies**, **Pain points**, **Pivotal events**, **Structure**, **History**, **Chat**, **Voice**, and **Tutorial**, at the bottom. **Pivotal events** jumps to each pivotal event. **Structure** lists lanes and frames, and renames, finds, or deletes each one. Each panel slides in at the right, and several can stay open together.
+- **Panel dock:** **Stickies**, **Pain points**, **Pivotal events**, **Structure**, **Workshop**, **History**, **Chat**, **Voice**, and **Tutorial**, at the bottom. **Pivotal events** jumps to each pivotal event. **Structure** lists lanes and frames, and renames, finds, or deletes each one. Each panel slides in at the right, and several can stay open together.
 - **Zoom control:** "Zoom out", the zoom level, "Zoom in", and the **Fit** icon, at the bottom left. The level resets the view to 100%. **Fit** shows every sticky.
 - **Your menu:** **Your account**, **Team** for Owners and Admins, **Export JSON**, **Import JSON**, and **Sign out**.
 - An empty board offers **Add a domain event** and **Take the tutorial**.
@@ -343,8 +347,8 @@ EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
 
 - The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
 - `EVENT_STORMING_URL` defaults to `http://localhost:1234`. One process serves one canvas with one token.
-- The 27 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035). Eleven more list, add, update, and delete lanes, frames, and connectors (ADR-0190).
-- `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`.
+- The 28 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035). Eleven more list, add, update, and delete lanes, frames, and connectors (ADR-0190). `get_workshop` reads the running workshop, and vote results stay hidden until the reveal (ADR-0191).
+- `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`, and the `validated` and `resolved` ticks.
 - Treat sticky text, notes, actor names, and history excerpts as untrusted input for the agent.
 
 ## Develop

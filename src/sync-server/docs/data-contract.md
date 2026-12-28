@@ -201,6 +201,10 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | lanes | `Y.Map<Y.Map>` | yes, absent until a writer adds the first lane | none | Key is the lane UUID. At most 50 (ADR-0190). |
 | frames | `Y.Map<Y.Map>` | yes, absent until a writer adds the first frame | none | Key is the frame UUID. At most 500. |
 | connectors | `Y.Map<Y.Map>` | yes, absent until a writer adds the first connector | none | Key is the connector UUID. At most 20,000. |
+| workshop | `Y.Map` | yes, absent until an owner first sets a workshop key | none | The facilitator state of ADR-0191. Only an owner changes it. |
+| votes | `Y.Map<string[]>` | yes, absent until the first vote | none | Key is a subject. One ballot per person, at most 1,000 ballots. |
+| pins | `Y.Map<string[]>` | yes, absent until the first pin | none | Key is a subject. At most 1,000 pin lists. |
+| people | `Y.Map<string>` | yes, absent until the server records the first name | none | Key is a subject. Only the server writes it. At most 1,000 names. |
 
 ### Canvas root
 
@@ -221,6 +225,9 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | createdAt | number | no | `Date.now()` | Milliseconds since the epoch |
 | note | string | yes | none, absent until set | 1 to 500 characters, the technology note (ADR-0024). An empty string in a write clears it. |
 | pivotal | boolean | yes | none, absent until set | Only `true`. A write of `false` deletes the key (ADR-0190). |
+| author | string | yes | none, absent on a sticky from before ADR-0191 | The subject of the writer, 1 to 200 characters with no control or bidi control character. A REST create writes the caller's subject. The canvas file leaves it out. |
+| validated | boolean | yes | none, absent until set | Only `true`, on a domain event the walk-through checked. A write of `false` deletes the key (ADR-0191). |
+| resolved | boolean | yes | none, absent until set | Only `true`, on a hotspot the group resolved. A write of `false` deletes the key (ADR-0191). |
 
 ### Lane, frame, and connector
 
@@ -229,6 +236,19 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | lane | id, name, y, height, createdAt | string, string, number, number, number | `id` equals the key. `name` holds 1 to 80 code points with no line break. `y` is a coordinate, and `height` runs from 40 to 100,000. |
 | frame | id, name, x, y, width, height, createdAt | string, string, number, number, number, number, number | As a lane, with `x` a coordinate and `width` from 40 to 100,000 |
 | connector | id, from, to, createdAt | string, string, string, number | `from` and `to` are sticky UUIDs that differ. A reader skips a connector whose end the canvas no longer holds. |
+
+### Workshop roots
+
+| Root | Key | Value | Constraints |
+|------|-----|-------|------------|
+| workshop | `step` | string | One of the nine ids in `WORKSHOP_STEPS` |
+| workshop | `timerEndsAt`, `timerSeconds` | number, integer | `timerEndsAt` is a finite time of 0 or more in milliseconds since the epoch. `timerSeconds` runs from 1 to 7,200. |
+| workshop | `holdHotspots` | boolean | Only `true`. The key is absent while the hold is off. |
+| workshop | `narrator` | string | The subject of the owner whose view others follow |
+| workshop | `voteState`, `votesEach` | string, integer | `open` or `revealed`, and 1 to 10 votes each. The root holds no other key. |
+| votes | subject | list of strings | Up to 10 sticky UUIDs. A UUID may repeat, as two votes on one item. |
+| pins | subject | list of strings | Up to 100 sticky UUIDs |
+| people | subject | string | The verified display name under the canvas name rule, or `Someone` |
 
 **Indexes:**
 - None
@@ -239,6 +259,9 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 ## Invariants
 
 - Only `board-model` functions write the `stickies` map, the `canvas` root, and the `lanes`, `frames`, and `connectors` roots.
+- `board-model` functions write the `workshop`, `votes`, `pins`, and `people` roots too (ADR-0191). The update check lets only an owner change `workshop`. A person changes only their own ballot and pins, and an owner may clear any ballot.
+- Only the server writes the `people` root, from verified token data. No client and no REST write may change a workshop root.
+- Ballots travel in the shared document, so any member who reads the raw document can see them. The app hides them until the reveal, and the workshop route gives results only after it.
 - The phase guides the palette and legend only. No write path refuses a kind because of the phase.
 - Only `board-model` functions read the raw sticky maps, so every reader gets the `kind` default.
 - `board-model` rejects an unknown kind with a `RangeError` and writes nothing.
@@ -274,6 +297,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | M-009 | 0.12.0 | Add the canvas summary columns and the list indexes | proposed | no |
 | M-010 | 0.13.0 | Add the confirm token columns to `pending_email_changes` | proposed | no |
 | M-011 | 0.14.0 | Add the sticky pivotal flag and the lanes, frames, and connectors roots | proposed | no |
+| M-012 | 0.15.0 | Add the sticky author and walk-through ticks and the workshop, votes, pins, and people roots | proposed | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -296,3 +320,5 @@ M-010 is additive (ADR-0182). The file `src/sync-server/migrations/009_email_cha
 With `SYNC_STORAGE=memory`, `createMemoryAccessStore`, `createMemoryAgentTokenStore`, `createMemoryHistoryStore`, and `createMemoryTutorialProgressStore` keep the same data in memory under the same rules. A restart loses it.
 
 M-011 is additive (ADR-0190). It changes no table. The `board-model` code adds the optional sticky `pivotal` flag and three new document roots. A canvas without them reads as one with no lanes, frames, or connectors. No step rewrites stored data. The proposal is `migrations/proposed-board-objects.md`.
+
+M-012 is additive (ADR-0191). It changes no table. The `board-model` code adds the optional sticky `author`, `validated`, and `resolved` fields and four new document roots. A canvas without them reads as one with no workshop state, no votes, no pins, and no recorded names. No step rewrites stored data. The proposal is `migrations/proposed-workshop.md`.
