@@ -13,8 +13,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request that changes only records and docs skips the app jobs (ADR-0192).
+  # A push to main always runs every job.
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then echo "app=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files=$(git diff --name-only "$BASE...$HEAD")
+          echo "$files"
+          if echo "$files" | grep -qvE '^(plan/|docs/)|\.md$'; then app=true; else app=false; fi
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+
   checks:
     name: Lint, types, and unit and integration tests
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -49,8 +75,14 @@ jobs:
       - run: pnpm audit --audit-level high
 
   e2e:
-    name: End-to-end tests
+    name: End-to-end tests (${{ matrix.browser }})
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -61,29 +93,46 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps ${{ matrix.browser }}
       - name: Start Keycloak with the test realm
         run: docker compose up -d --wait keycloak
-      # The team API against a real Keycloak (ADR-0169).
+      # The team API against a real Keycloak (ADR-0169). It runs once, beside Chromium.
       # Mailpit starts with Keycloak and takes the set-up email (ADR-0172).
-      - run: pnpm --filter @event-storming/sync-server exec vitest run test/team-keycloak.test.ts
+      - if: matrix.browser == 'chromium'
+        run: pnpm --filter @event-storming/sync-server exec vitest run test/team-keycloak.test.ts
         env:
           TEST_KEYCLOAK_URL: http://127.0.0.1:8080
           TEST_MAILPIT_URL: http://127.0.0.1:8025
-      - run: pnpm test:e2e
+      - run: pnpm --filter @event-storming/e2e exec playwright test --project=${{ matrix.browser }}
         env:
           CI: "true"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: src/e2e/playwright-report
           retention-days: 7
       - if: always()
         run: docker compose down
 
+  # One check under the old name, so tools that wait for "End-to-end tests" still find it.
+  e2e-summary:
+    name: End-to-end tests
+    needs: [changes, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULT: ${{ needs.e2e.result }}
+          APP: ${{ needs.changes.outputs.app }}
+        run: |
+          echo "app=$APP e2e=$RESULT"
+          if [ "$APP" = "true" ] && [ "$RESULT" != "success" ]; then exit 1; fi
+
   perf:
     name: Performance gate
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -135,6 +184,8 @@ jobs:
 
   terraform:
     name: Terraform
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -147,6 +198,8 @@ jobs:
 
   rehearsal:
     name: Production rehearsal
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -164,6 +217,8 @@ jobs:
 
   compose:
     name: Docker Compose build
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
