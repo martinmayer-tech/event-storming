@@ -1,0 +1,54 @@
+/* The template starts on the home page (ADR-0193). A compact row, so the canvas grid stays the main content. */
+.home-templates {
+  margin-top: 20px;
+}
+
+.app-main .home-templates h2 {
+  margin: 0;
+  color: var(--es-text-muted);
+  font: 600 14px/1.4 var(--es-font-body);
+}
+
+.home-template-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-main .home-template {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+  background: var(--es-surface);
+  color: var(--es-text);
+  text-decoration: none;
+}
+
+.app-main .home-template:hover {
+  border-color: var(--es-border-strong);
+  background: var(--es-accent-tint);
+  color: var(--es-text);
+}
+
+.app-main .home-template:focus-visible {
+  outline: 2px solid var(--es-accent);
+  outline-offset: 2px;
+}
+
+.home-template-name {
+  font-weight: 600;
+}
+
+.home-template-description {
+  color: var(--es-text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}

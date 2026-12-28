@@ -292,6 +292,7 @@ describe("REQ-001 the edit menu", () => {
       "Opportunity",
       "Value created",
       "Value destroyed",
+      "Glossary",
     ]);
     fireEvent.change(kind, { target: { value: "hotspot" } });
     expect(stickies(session)[0]?.kind).toBe("hotspot");

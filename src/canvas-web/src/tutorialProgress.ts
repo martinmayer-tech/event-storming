@@ -1,5 +1,12 @@
-import { STICKY_KINDS, isPhase } from "@event-storming/board-model";
-import { TUTORIAL_STEPS, isTutorialEvent, type CanvasSnapshot, type SnapshotSticky, type TutorialEvent } from "./tutorial";
+import { STICKY_KINDS, isPhase, isWorkshopStep } from "@event-storming/board-model";
+import {
+  TUTORIAL_STEPS,
+  isTutorialEvent,
+  type CanvasSnapshot,
+  type SnapshotSticky,
+  type SnapshotWorkshop,
+  type TutorialEvent,
+} from "./tutorial";
 import { TutorialProgressApiError, type TutorialProgressApi } from "./tutorialProgressApi";
 
 /** Every tutorial key starts with this prefix, so sign-out can remove them all (ADR-0038). */
@@ -16,6 +23,13 @@ const VERSION_1_STEP_IDS = [
   "timeline",
   "finish",
 ] as const;
+
+/** Step ids that 0000176 removed, each with its nearest new step, so saved progress survives. */
+const RENAMED_STEP_IDS: ReadonlyMap<string, string> = new Map([
+  ["first-event", "chaotic-exploration"],
+  ["timeline", "arrange-timeline"],
+  ["hotspots", "problems-opportunities"],
+]);
 
 /** The current step id, the snapshot taken when the step began, and the actions kept with it (ADR-0044). */
 export type TutorialProgress = {
@@ -49,8 +63,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** A stored sticky. Version 1 stored no note flag, so the flag may be absent. */
-type StoredSticky = Omit<SnapshotSticky, "note"> & { note?: boolean };
+/** A stored sticky. Older records stored no note, pivotal, or validated flag, so each may be absent. */
+type StoredSticky = Omit<SnapshotSticky, "note" | "pivotal" | "validated"> & {
+  note?: boolean;
+  pivotal?: boolean;
+  validated?: boolean;
+};
+
+function isOptionalFlag(value: unknown): boolean {
+  return value === undefined || typeof value === "boolean";
+}
 
 function isStoredSticky(value: unknown): value is StoredSticky {
   return (
@@ -59,11 +81,31 @@ function isStoredSticky(value: unknown): value is StoredSticky {
     (STICKY_KINDS as readonly unknown[]).includes(value.kind) &&
     Number.isFinite(value.x) &&
     Number.isFinite(value.y) &&
-    (value.note === undefined || typeof value.note === "boolean")
+    isOptionalFlag(value.note) &&
+    isOptionalFlag(value.pivotal) &&
+    isOptionalFlag(value.validated)
   );
 }
 
-type StoredSnapshot = { phase: CanvasSnapshot["phase"]; stickies: StoredSticky[] };
+type StoredSnapshot = { phase: CanvasSnapshot["phase"]; stickies: StoredSticky[]; lanes?: unknown; workshop?: unknown };
+
+/** Reads a stored lane count. Records from before 0000176 hold none, and a bad value reads as none. */
+function storedLanes(value: unknown): number | undefined {
+  return Number.isInteger(value) && (value as number) >= 0 ? (value as number) : undefined;
+}
+
+/** Reads stored workshop fields, with a default for each bad or absent field. */
+function storedWorkshop(value: unknown): SnapshotWorkshop | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  return {
+    step: isWorkshopStep(value.step) ? value.step : null,
+    holdHotspots: value.holdHotspots === true,
+    vote: value.vote === "open" || value.vote === "revealed" ? value.vote : null,
+    askedMissing: value.askedMissing === true,
+  };
+}
 
 function isSnapshot(value: unknown): value is StoredSnapshot {
   return (
@@ -88,15 +130,15 @@ export function distinctEvents(value: unknown): TutorialEvent[] {
   return names;
 }
 
-/** Reads the step id of versions 2 and 3, or maps the step index of version 1. */
+/** Reads the step id of versions 2 and 3, or maps the step index of version 1. A removed id maps to its nearest new step. */
 function storedStepId(value: Record<string, unknown>): string | null {
+  let stepId: string | null = null;
   if (value.version === PROGRESS_VERSION || value.version === 2) {
-    return typeof value.stepId === "string" ? value.stepId : null;
+    stepId = typeof value.stepId === "string" ? value.stepId : null;
+  } else if (value.version === 1 && Number.isInteger(value.step)) {
+    stepId = VERSION_1_STEP_IDS[value.step as number] ?? null;
   }
-  if (value.version === 1 && Number.isInteger(value.step)) {
-    return VERSION_1_STEP_IDS[value.step as number] ?? null;
-  }
-  return null;
+  return stepId === null ? null : (RENAMED_STEP_IDS.get(stepId) ?? stepId);
 }
 
 /** Reads a stored value, or null when it fails the shape check. */
@@ -124,18 +166,24 @@ export function parseProgressRecord(value: unknown): TutorialProgress | null {
   }
   // Keep only the known fields, so no stray stored field reaches the page.
   const trimmed = (value.start as Record<string, unknown>).trimmed === true;
+  const lanes = storedLanes(value.start.lanes);
+  const workshop = storedWorkshop(value.start.workshop);
   return {
     ...(trimmed ? { startTrimmed: true as const } : {}),
     stepId,
     start: {
       phase: value.start.phase,
-      stickies: value.start.stickies.map(({ id, kind, x, y, note }) => ({
+      stickies: value.start.stickies.map(({ id, kind, x, y, note, pivotal, validated }) => ({
         id,
         kind,
         x,
         y,
         note: note === true,
+        pivotal: pivotal === true,
+        validated: validated === true,
       })),
+      ...(lanes === undefined ? {} : { lanes }),
+      ...(workshop === undefined ? {} : { workshop }),
     },
     events: value.version === PROGRESS_VERSION ? distinctEvents(value.events) : [],
     heard: value.version === PROGRESS_VERSION && value.heard === true,

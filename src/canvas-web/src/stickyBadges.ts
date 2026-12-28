@@ -1,11 +1,12 @@
 /**
  * The marks the workshop adds to a sticky on the board (ADR-0191): the author strip, the walk-through
- * tick, the vote count, and the interest pins. The scene draws them only for stickies on screen, and
+ * tick, the vote count, and the interest pins. The rephrase flag of ADR-0193 draws here too. The scene draws them only for stickies on screen, and
  * draws them again only when the badge key changes.
  */
 import type { Sticky } from "@event-storming/board-model";
 import type { Container } from "pixi.js";
 import { drawAuthorStrip, drawPinAvatars } from "./authorBadges";
+import { drawRephraseBadge } from "./rephraseBadge";
 import { drawVoteBadge } from "./voteBadge";
 import { drawWalkthroughBadge } from "./walkthroughBadge";
 
@@ -33,13 +34,14 @@ export function badgeKey(sticky: Sticky, decoration: StickyDecoration | undefine
   const author = showAuthor && sticky.author !== undefined ? sticky.author : "";
   const votes = decoration?.votes ?? 0;
   const pins = decoration?.pins ?? [];
-  if (!author && !sticky.validated && !sticky.resolved && votes === 0 && pins.length === 0) return "";
+  if (!author && !sticky.validated && !sticky.resolved && !sticky.rephrase && votes === 0 && pins.length === 0) return "";
   return [
     sticky.kind,
     sticky.pivotal ? "p" : "",
     author,
     sticky.validated ? "v" : "",
     sticky.resolved ? "r" : "",
+    sticky.rephrase ? "f" : "",
     votes,
     decoration?.revealed ? "all" : "own",
     pins.map((pin) => `${pin.subject}:${pin.colour}:${pin.initials}`).join(","),
@@ -56,6 +58,7 @@ export function drawBadges(
 ): void {
   if (showAuthor && sticky.author !== undefined) drawAuthorStrip(container, sticky.author, box);
   drawWalkthroughBadge(container, sticky, box);
+  drawRephraseBadge(container, sticky, box);
   if ((decoration?.votes ?? 0) > 0) drawVoteBadge(container, decoration?.votes ?? 0, decoration?.revealed === true, box);
   if (decoration?.pins && decoration.pins.length > 0) drawPinAvatars(container, decoration.pins, box);
 }

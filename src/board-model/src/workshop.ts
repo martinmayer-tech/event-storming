@@ -58,6 +58,8 @@ export type WorkshopState = {
   holdHotspots: boolean;
   narrator: string | null;
   vote: { state: VoteState; votesEach: number } | null;
+  /** True once the owner ticked that someone asked "what is missing?" (ADR-0193). */
+  askedMissing: boolean;
 };
 
 /** One ranked row of a vote. */
@@ -106,7 +108,7 @@ function listRoot(doc: Y.Doc, name: string): Y.Map<unknown> {
 
 /** Reads the facilitator state. A missing root reads as an empty state. Never creates the root. */
 export function readWorkshop(doc: Y.Doc): WorkshopState {
-  const state: WorkshopState = { step: null, timer: null, holdHotspots: false, narrator: null, vote: null };
+  const state: WorkshopState = { step: null, timer: null, holdHotspots: false, narrator: null, vote: null, askedMissing: false };
   if (!doc.share.has(WORKSHOP_ROOT)) return state;
   const root = workshopOf(doc);
   const step = root.get("step");
@@ -117,6 +119,7 @@ export function readWorkshop(doc: Y.Doc): WorkshopState {
     state.timer = { endsAt, seconds };
   }
   state.holdHotspots = root.get("holdHotspots") === true;
+  state.askedMissing = root.get("askedMissing") === true;
   const narrator = root.get("narrator");
   if (isSubject(narrator)) state.narrator = narrator;
   const voteState = root.get("voteState");
@@ -178,6 +181,11 @@ export function stopTimer(doc: Y.Doc): void {
 /** Holds hotspots back until the problems step, or lets anyone add them. */
 export function setHoldHotspots(doc: Y.Doc, hold: boolean): void {
   writeWorkshop(doc, { holdHotspots: hold ? true : undefined });
+}
+
+/** Ticks or clears the wrap-up check that someone asked "what is missing?" (ADR-0193). */
+export function setAskedMissing(doc: Y.Doc, asked: boolean): void {
+  writeWorkshop(doc, { askedMissing: asked ? true : undefined });
 }
 
 /** Names the narrator that every other page follows, or ends follow-me with null. */
@@ -343,4 +351,41 @@ export function setPersonName(doc: Y.Doc, subject: string, name: string): void {
   if (!isSubject(subject)) throw new RangeError("Person is not a subject");
   const people = listRoot(doc, PEOPLE_ROOT);
   if (people.get(subject) !== name) people.set(subject, name);
+}
+
+/** The fewest events the wrap-up check expects of a two-hour Big Picture session (ADR-0193). */
+export const WRAP_UP_EVENTS_MIN = 100;
+/** The most events the wrap-up check expects of a two-hour Big Picture session (ADR-0193). */
+export const WRAP_UP_EVENTS_MAX = 200;
+
+/** The book's visual checklist for the end of a Big Picture session, in our own words (ADR-0193). */
+export type WrapUpChecks = {
+  events: number;
+  eventsMet: boolean;
+  hotspots: number;
+  hotspotsMet: boolean;
+  systems: number;
+  systemsMet: boolean;
+  askedMissing: boolean;
+};
+
+/** Counts the events, hotspots, and external systems, and reads the what-is-missing tick. */
+export function wrapUpChecks(doc: Y.Doc): WrapUpChecks {
+  let events = 0;
+  let hotspots = 0;
+  let systems = 0;
+  for (const sticky of listStickies(doc)) {
+    if (sticky.kind === "domain-event") events += 1;
+    else if (sticky.kind === "hotspot") hotspots += 1;
+    else if (sticky.kind === "external-system") systems += 1;
+  }
+  return {
+    events,
+    eventsMet: events >= WRAP_UP_EVENTS_MIN && events <= WRAP_UP_EVENTS_MAX,
+    hotspots,
+    hotspotsMet: hotspots > 0,
+    systems,
+    systemsMet: systems > 0,
+    askedMissing: readWorkshop(doc).askedMissing,
+  };
 }

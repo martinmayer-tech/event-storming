@@ -198,6 +198,7 @@
 | [ADR-0190](adr/0190-board-objects.md) | Pivotal events, lanes, labels, frames, and connectors |
 | [ADR-0191](adr/0191-workshop-running.md) | Workshop running |
 | [ADR-0192](adr/0192-faster-ci.md) | Faster CI: browsers in parallel, records PRs skip app jobs |
+| [ADR-0193](adr/0193-guided-content.md) | Guided content: book tutorial, board templates, glossary, rephrase flag, and wrap-up |
 
 ## Status key
 

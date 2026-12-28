@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import {
   CANVAS_ROOT,
+  FLAG_FIELDS,
   MAX_COORDINATE,
   MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
@@ -51,7 +52,7 @@ export const STICKIES_ROOT = "stickies";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const INPUT_FIELDS = ["text", "kind", "note", "pivotal", "validated", "resolved", "x", "y"] as const;
+const INPUT_FIELDS = ["text", "kind", "note", "pivotal", "validated", "resolved", "rephrase", "x", "y"] as const;
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -120,6 +121,7 @@ const STICKY_FIELDS: ReadonlySet<string> = new Set([
   "author",
   "validated",
   "resolved",
+  "rephrase",
 ]);
 
 /**
@@ -180,7 +182,7 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   if (value.has("kind") && !isStickyKind(value.get("kind"))) {
     return "kind is not one of STICKY_KINDS";
   }
-  for (const flag of ["pivotal", "validated", "resolved"]) {
+  for (const flag of FLAG_FIELDS) {
     if (value.has(flag) && value.get(flag) !== true) return `${flag} is not true`;
   }
   if (value.has("author") && !isSubject(value.get("author"))) {
@@ -343,7 +345,7 @@ export function parseStickyInput(body: unknown): StickyInput {
     fail(noteReason(fields.note));
     input.note = fields.note as string;
   }
-  for (const flag of ["pivotal", "validated", "resolved"] as const) {
+  for (const flag of FLAG_FIELDS) {
     if (flag in fields) {
       fail(flagReason(flag, fields[flag]));
       input[flag] = fields[flag] as boolean;
@@ -375,7 +377,7 @@ export function parseStickyPatch(body: unknown): StickyPatch {
     fail(noteReason(fields.note));
     patch.note = fields.note as string;
   }
-  for (const flag of ["pivotal", "validated", "resolved"] as const) {
+  for (const flag of FLAG_FIELDS) {
     if (flag in fields) {
       fail(flagReason(flag, fields[flag]));
       patch[flag] = fields[flag] as boolean;
@@ -524,6 +526,7 @@ const WORKSHOP_RULES: Readonly<Record<string, FieldRule>> = {
   narrator: (value) => (isSubject(value) ? null : "narrator is not a subject"),
   voteState: (value) => (value === "open" || value === "revealed" ? null : "voteState is not open or revealed"),
   votesEach: (value) => (isVotesEach(value) ? null : `votesEach is not 1 to ${MAX_VOTES_EACH}`),
+  askedMissing: (value) => (value === true ? null : "askedMissing is not true"),
 };
 
 /** A list of sticky ids of at most `cap` entries. Duplicates count, as two votes on one item do. */

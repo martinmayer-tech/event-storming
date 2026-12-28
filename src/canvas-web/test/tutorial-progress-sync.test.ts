@@ -37,7 +37,7 @@ const WELCOME: TutorialProgress = {
 };
 const HISTORY: TutorialProgress = {
   stepId: "history",
-  start: { phase: "big-picture", stickies: [{ id: "a", kind: "domain-event", x: 1, y: 2, note: false }] },
+  start: { phase: "big-picture", stickies: [{ id: "a", kind: "domain-event", x: 1, y: 2, note: false, pivotal: false, validated: false }] },
   events: ["history-opened"],
   heard: true,
 };
@@ -269,6 +269,8 @@ describe("0000036 trimmed record on large canvases (ADR-0050)", () => {
         x: 12345.5 + i,
         y: -6789.25,
         note: false,
+        pivotal: false,
+        validated: false,
       })),
     };
   }
@@ -325,5 +327,21 @@ describe("0000036 trimmed record on large canvases (ADR-0050)", () => {
     const remote = { version: 3, stepId: "history", start: { phase: "big-picture", stickies: [], trimmed: true }, events: [], heard: false };
     await pullTutorialProgress(local, fakeApi(remote).api);
     expect(local.load()).toEqual({ stepId: "history", start: { phase: "big-picture", stickies: [] }, events: [], heard: false, startTrimmed: true });
+  });
+});
+
+describe("0000176 U4 book-tutorial: server records with removed step ids", () => {
+  it("a server record for a removed step id maps to its nearest new step", () => {
+    const start = { phase: "big-picture", stickies: [] };
+    expect(parseProgressRecord({ version: 3, stepId: "first-event", start })?.stepId).toBe("chaotic-exploration");
+    expect(parseProgressRecord({ version: 3, stepId: "hotspots", start })?.stepId).toBe("problems-opportunities");
+    expect(parseProgressRecord({ version: 1, step: 4, start })?.stepId).toBe("arrange-timeline");
+  });
+
+  it("the pull saves a mapped record to the browser copy", async () => {
+    const local = createTutorialProgress("ada", "c1", memoryStorage());
+    const remote = { version: 3, stepId: "timeline", start: { phase: "big-picture", stickies: [] }, events: [], heard: false };
+    await pullTutorialProgress(local, fakeApi(remote).api);
+    expect(local.load()?.stepId).toBe("arrange-timeline");
   });
 });

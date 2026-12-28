@@ -20,6 +20,7 @@ import { createCanvasListApi } from "./canvasListApi";
 import { BlockEmailChangePage } from "./BlockEmailChangePage";
 import { ConfirmEmailPage } from "./ConfirmEmailPage";
 import { UserMenu } from "./UserMenu";
+import { templateFromSearch } from "./templateSeed";
 // The app serves its fonts itself, so the strict policy holds (ADR-0155, ADR-0179).
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
@@ -177,6 +178,8 @@ async function boot(): Promise<void> {
     );
     return;
   }
+  // A new board may start from a template. The new address drops the query (ADR-0193).
+  const template = isNew ? templateFromSearch(window.location.search) : undefined;
   const canvasId = pathCanvasId ?? newCanvasId();
   const subject = subjectFromToken(auth.currentAccessToken());
   // Without a subject or IndexedDB, the page runs without a local copy (ADR-0017).
@@ -239,6 +242,7 @@ async function boot(): Promise<void> {
         tutorialProgress={localProgress ? createSyncedTutorialProgress(localProgress, progressApi) : undefined}
         account={account}
         teamApi={teamApi}
+        template={template}
       />
     </StrictMode>,
   );

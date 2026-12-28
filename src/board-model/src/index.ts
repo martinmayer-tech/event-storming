@@ -22,8 +22,8 @@ export function isStickyCoordinate(value: unknown): value is number {
 }
 
 /**
- * The twelve sticky kind ids, in legend order (ADR-0006). The book kinds of ADR-0188 come next, and
- * the label of ADR-0190 comes last, so every stored kind keeps its place.
+ * The thirteen sticky kind ids, in legend order (ADR-0006). The book kinds of ADR-0188 come next, then
+ * the label of ADR-0190, and the glossary of ADR-0193 comes last, so every stored kind keeps its place.
  */
 export const STICKY_KINDS = [
   "domain-event",
@@ -38,6 +38,7 @@ export const STICKY_KINDS = [
   "value-created",
   "value-destroyed",
   "label",
+  "glossary",
 ] as const;
 
 export type StickyKind = (typeof STICKY_KINDS)[number];
@@ -86,6 +87,7 @@ export const PHASE_KINDS: Readonly<Record<Phase, readonly StickyKind[]>> = {
     "opportunity",
     "value-created",
     "value-destroyed",
+    "glossary",
   ]),
   "process-modelling": kindsOf([
     "domain-event",
@@ -98,6 +100,7 @@ export const PHASE_KINDS: Readonly<Record<Phase, readonly StickyKind[]>> = {
     "opportunity",
     "value-created",
     "value-destroyed",
+    "glossary",
   ]),
   // A label is board structure, not a kind of the method, so no palette lists it (ADR-0190).
   "software-design": STICKY_KINDS.filter((kind) => kind !== "label"),
@@ -214,6 +217,8 @@ export type StickyInput = {
   validated?: boolean;
   /** Marks a hotspot the group resolved (ADR-0191). False stores no key. */
   resolved?: boolean;
+  /** Flags a sticky to reword, the book's quiet turn (ADR-0193). False stores no key. */
+  rephrase?: boolean;
   x: number;
   y: number;
 };
@@ -235,6 +240,8 @@ export type Sticky = {
   validated?: true;
   /** Present only on a resolved hotspot (ADR-0191). */
   resolved?: true;
+  /** Present only on a sticky flagged to reword (ADR-0193). */
+  rephrase?: true;
 };
 
 export type StickyPatch = {
@@ -248,14 +255,16 @@ export type StickyPatch = {
   validated?: boolean;
   /** True marks the sticky resolved, and false deletes the key (ADR-0191). */
   resolved?: boolean;
+  /** True flags the sticky to reword, and false deletes the key (ADR-0193). */
+  rephrase?: boolean;
   x?: number;
   y?: number;
 };
 
 const PATCH_FIELDS = ["text", "kind", "x", "y"] as const;
 
-/** The true-or-absent flags of a sticky: pivotal (ADR-0190), validated, and resolved (ADR-0191). */
-const FLAG_FIELDS = ["pivotal", "validated", "resolved"] as const;
+/** The true-or-absent flags of a sticky: pivotal (ADR-0190), validated, resolved (ADR-0191), and rephrase (ADR-0193). */
+export const FLAG_FIELDS = ["pivotal", "validated", "resolved", "rephrase"] as const;
 
 /** Internal accessor shared with canvasJson. */
 export function stickiesOf(doc: Y.Doc): Y.Map<Y.Map<unknown>> {
@@ -332,6 +341,7 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
   if (input.author !== undefined) sticky.author = input.author;
   if (input.validated === true) sticky.validated = true;
   if (input.resolved === true) sticky.resolved = true;
+  if (input.rephrase === true) sticky.rephrase = true;
 
   stickiesOf(doc).set(sticky.id, new Y.Map<unknown>(Object.entries(sticky)));
 
@@ -456,6 +466,7 @@ export function listStickies(doc: Y.Doc): Sticky[] {
 
 export * from "./boardObjects";
 export * from "./workshop";
+export * from "./templates";
 export * from "./canvasJson";
 export * from "./schema";
 export * from "./chat";

@@ -75,14 +75,23 @@ jobs:
       - run: pnpm audit --audit-level high
 
   e2e:
-    name: End-to-end tests (${{ matrix.browser }})
+    name: End-to-end tests (${{ matrix.browser }} ${{ matrix.shard }})
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        # WebKit takes about three times as long, so it runs as two shards (ADR-0193).
+        include:
+          - browser: chromium
+            shard: 1/1
+          - browser: firefox
+            shard: 1/1
+          - browser: webkit
+            shard: 1/2
+          - browser: webkit
+            shard: 2/2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -103,13 +112,13 @@ jobs:
         env:
           TEST_KEYCLOAK_URL: http://127.0.0.1:8080
           TEST_MAILPIT_URL: http://127.0.0.1:8025
-      - run: pnpm --filter @event-storming/e2e exec playwright test --project=${{ matrix.browser }}
+      - run: pnpm --filter @event-storming/e2e exec playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}
         env:
           CI: "true"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ strategy.job-index }}
           path: src/e2e/playwright-report
           retention-days: 7
       - if: always()

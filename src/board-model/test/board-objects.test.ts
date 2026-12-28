@@ -81,8 +81,8 @@ describe("REQ-001 AC-1: pivotal events", () => {
 
 describe("REQ-001 AC-2: the label kind", () => {
   it("is the twelfth kind, and no phase palette lists it", () => {
-    expect(STICKY_KINDS).toHaveLength(12);
-    expect(STICKY_KINDS.at(-1)).toBe("label");
+    expect(STICKY_KINDS).toHaveLength(13);
+    expect(STICKY_KINDS[11]).toBe("label");
     for (const phase of PHASES) expect(PHASE_KINDS[phase]).not.toContain("label");
   });
 

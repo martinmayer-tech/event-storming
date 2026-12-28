@@ -219,6 +219,19 @@ describe("REQ-002 AC-2 to AC-5: the self message, the people, follow-me, and the
     expect(heard.length).toBe(before);
   });
 
+  it("0000176 U2: REST takes the glossary kind and the rephrase flag, and refuses a bad flag (ADR-0193)", async () => {
+    const { canvasId, editor } = await claimed();
+    const base = `/api/v1/canvases/${canvasId}`;
+    const created = (await (
+      await call("POST", `${base}/stickies`, editor.token, { text: "Booking: a held seat", kind: "glossary", x: 0, y: 0, rephrase: true })
+    ).json()) as { id: string; kind: string; rephrase?: boolean };
+    expect(created.kind).toBe("glossary");
+    expect(created.rephrase).toBe(true);
+    const cleared = await call("PATCH", `${base}/stickies/${created.id}`, editor.token, { rephrase: false });
+    expect(await cleared.json()).not.toHaveProperty("rephrase");
+    expect((await call("PATCH", `${base}/stickies/${created.id}`, editor.token, { rephrase: "yes" })).status).toBe(400);
+  });
+
   it("records the REST author, takes the ticks, and reads the workshop with results only after the reveal", async () => {
     const { canvasId, provider, editor } = await claimed();
     const base = `/api/v1/canvases/${canvasId}`;

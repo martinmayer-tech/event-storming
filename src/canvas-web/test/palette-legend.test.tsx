@@ -37,6 +37,7 @@ const LEGEND_NAMES = [
   "Opportunity",
   "Value created",
   "Value destroyed",
+  "Glossary",
 ];
 
 function createSession(readOnly = false): CanvasSession {

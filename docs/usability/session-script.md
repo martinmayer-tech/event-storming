@@ -33,12 +33,16 @@ For each step, note the time, any hesitation, and any hint you give. Ask the pro
 |---------|---------|-----------|-------|
 | `welcome` | Big Picture | Finds the tutorial and reads the text | "What do you expect next?" |
 | `big-picture` | Big Picture | Finds the **Phase** select | "How did you find the phase?" |
-| `first-event` | Big Picture | Picks the domain event kind and adds a sticky | "Did the colour and shape match your workshops?" |
-| `chaotic-exploration` | Big Picture | Adds several events fast | "How does this compare with a paper wall?" |
-| `timeline` | Big Picture | Understands left to right as time | none |
-| `arrange-timeline` | Big Picture | Drags or uses the keyboard to move stickies | "How would you move many at once?" |
+| `seed-milestones` | Big Picture | Finds **Add milestones** and sees four pivotal events appear | "Do a few milestones help more than a blank board?" |
+| `hold-hotspots` | Big Picture | Finds the hotspot hold in the **Workshop** panel, or skips as a non-owner | "Why would a facilitator hold problems back?" |
+| `chaotic-exploration` | Big Picture | Picks the domain event kind and adds several events fast | "How does this compare with a paper wall?" |
+| `arrange-timeline` | Big Picture | Drags or uses the keyboard to move stickies into time order | "How would you move many at once?" |
+| `pivotal-and-lanes` | Big Picture | Marks a pivotal event and adds a swimlane | "When would you use a lane in your own workshops?" |
 | `people-and-systems` | Big Picture | Tells actor from external system | none |
-| `hotspots` | Big Picture | Adds a hotspot and finds **Pain points** | "Where would you look for open problems later?" |
+| `walk-through` | Big Picture | Ticks an event as validated during the story | none |
+| `problems-opportunities` | Big Picture | Adds a hotspot and an opportunity, and finds **Pain points** | "Where would you look for open problems later?" |
+| `vote` | Big Picture | Votes, or asks the owner to start and reveal the vote | "Was the result clear once revealed?" |
+| `wrap-up-checks` | Big Picture | Reads the **Wrap-up check** counts and asks what is missing | "What would you do with the board next?" |
 | `process-modelling` | Process Modelling | Changes the phase | none |
 | `commands` | Process Modelling | Adds a command next to an event | none |
 | `policies` | Process Modelling | Adds a policy | "Is the word policy clear here?" |

@@ -66,4 +66,9 @@ export const KIND_GUIDES: Readonly<Record<StickyKind, string>> = {
     'Write a short heading, such as "Checkout" or "After payment".',
     "Black text with no card, moved and edited like a sticky.",
   ].join("\n"),
+  glossary: [
+    "Glossary: what a term means to this group.",
+    'Write the term and its meaning, such as "Booking: a held seat".',
+    "Pale blue-grey card, placed below the flow.",
+  ].join("\n"),
 };

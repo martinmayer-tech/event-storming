@@ -60,42 +60,60 @@ test.describe("0000026 tutorial in the browser", () => {
     const panel = page.getByRole("region", { name: "Tutorial" });
 
     await page.getByRole("button", { name: "Tutorial", exact: true }).click();
-    await expect(panel).toContainText("Step 1 of 23");
+    await expect(panel).toContainText("Step 1 of 27");
+    await expect(panel).toContainText("milestones");
     expect(await blockingIssues(page)).toEqual([]);
 
     await panel.getByRole("button", { name: "Start" }).click();
-    await expect(panel).toContainText("Step 2 of 23");
+    await expect(panel).toContainText("Step 2 of 27");
     // A new canvas opens at Big Picture, so the phase step is complete at once.
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
     await panel.getByRole("button", { name: "Next" }).click();
 
-    await expect(panel).toContainText("Step 3 of 23");
+    // 0000176: the board starts from milestones, not a blank board.
+    await expect(panel).toContainText("Step 3 of 27");
+    await expect(panel).toContainText("Start from milestones");
     await expect(panel).toContainText("Not done yet");
-    await addDomainEvent(page, "Order placed");
+    await panel.getByRole("button", { name: "Add milestones" }).click();
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+    await expect(panel.getByRole("button", { name: "Add milestones" })).toHaveCount(0);
     expect(await blockingIssues(page)).toEqual([]);
     await panel.getByRole("button", { name: "Next" }).click();
 
-    await expect(panel).toContainText("Step 4 of 23");
-    for (const text of ["Payment taken", "Order shipped", "Order delivered", "Invoice sent"]) {
+    // The hotspot hold belongs to the Workshop panel, which the workshop spec covers.
+    await expect(panel).toContainText("Step 4 of 27");
+    await expect(panel).toContainText("Hold hotspots back");
+    await panel.getByRole("button", { name: "Skip step" }).click();
+
+    await expect(panel).toContainText("Step 5 of 27");
+    await expect(panel).toContainText("Not done yet");
+    for (const text of ["Order placed", "Payment taken", "Order shipped", "Order delivered", "Invoice sent"]) {
       await addDomainEvent(page, text);
     }
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
     await panel.getByRole("button", { name: "Next" }).click();
 
-    await expect(panel).toContainText("Step 5 of 23");
-    const move = page.getByRole("button", { name: "Move Domain event: Order placed", exact: true });
-    await move.click();
-    await move.press("Shift+ArrowRight");
-    await move.press("Enter");
+    await expect(panel).toContainText("Step 6 of 27");
+    await expect(panel).toContainText("Enforce the timeline");
+    for (const name of ["Order placed", "Payment taken"]) {
+      const move = page.getByRole("button", { name: `Move Domain event: ${name}`, exact: true });
+      await move.click();
+      await move.press("Shift+ArrowRight");
+      await move.press("Enter");
+    }
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
     await panel.getByRole("button", { name: "Next" }).click();
 
-    await expect(panel).toContainText("Step 6 of 23");
-    await expect(panel).toContainText("Enforce the timeline");
+    await expect(panel).toContainText("Step 7 of 27");
+    await expect(panel).toContainText("Mark pivotal events and lanes");
 
-    await expect(stickyLabels(peer.page)).toHaveCount(5, { timeout: SYNC_TIMEOUT });
+    // Four milestones and five events reach the peer.
+    await expect(stickyLabels(peer.page)).toHaveCount(9, { timeout: SYNC_TIMEOUT });
     await expect(stickyLabels(peer.page)).toContainText([
+      "Domain event: Need noticed",
+      "Domain event: Commitment made",
+      "Domain event: Service delivered",
+      "Domain event: Payment settled",
       "Domain event: Order placed",
       "Domain event: Payment taken",
       "Domain event: Order shipped",
@@ -107,13 +125,13 @@ test.describe("0000026 tutorial in the browser", () => {
     await page.reload();
     await expect(page.getByRole("status")).toHaveText("Connected");
     await page.getByRole("button", { name: "Tutorial", exact: true }).click();
-    await expect(panel).toContainText("Step 6 of 23");
+    await expect(panel).toContainText("Step 7 of 27");
 
     await learner.context.close();
     await peer.context.close();
   });
 
-  test("0000027 req-001-big-picture-steps AC-3: a peer's hotspot completes the learner's step", async ({
+  test("0000027 req-001-big-picture-steps AC-3: a peer's hotspot and opportunity complete the learner's step", async ({
     browser,
   }) => {
     const canvasId = randomCanvasId();
@@ -124,20 +142,30 @@ test.describe("0000026 tutorial in the browser", () => {
 
     await page.getByRole("button", { name: "Tutorial", exact: true }).click();
     await panel.getByRole("button", { name: "Start" }).click();
-    // Skip to the hotspot step. Step 2 completes at once on a new Big Picture canvas.
+    // Skip to the problems step. Step 2 completes at once on a new Big Picture canvas.
     await panel.getByRole("button", { name: "Next" }).click();
-    for (let step = 3; step < 8; step += 1) {
+    for (let step = 3; step < 10; step += 1) {
       await panel.getByRole("button", { name: "Skip step" }).click();
     }
-    await expect(panel).toContainText("Step 8 of 23");
-    await expect(panel).toContainText("Mark hotspots");
+    await expect(panel).toContainText("Step 10 of 27");
+    await expect(panel).toContainText("Find problems and opportunities");
     await expect(panel).toContainText("Not done yet");
 
     await chooseKind(peer.page.getByLabel("Sticky kind"), "Hotspot");
     await peer.page.getByLabel("Sticky text").fill("Who approves refunds?");
     await peer.page.getByRole("button", { name: "Add sticky" }).click();
+    await expect(panel).toContainText("Not done yet");
+    await chooseKind(peer.page.getByLabel("Sticky kind"), "Opportunity");
+    await peer.page.getByLabel("Sticky text").fill("Refund in one click");
+    await peer.page.getByRole("button", { name: "Add sticky" }).click();
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
     await panel.getByRole("button", { name: "Next" }).click();
+
+    // The vote and wrap-up steps need the owner's Workshop panel, so the learner skips them here.
+    for (const title of ["Vote on what matters", "Check the result"]) {
+      await expect(panel).toContainText(title);
+      await panel.getByRole("button", { name: "Skip step" }).click();
+    }
 
     await expect(page.getByTestId("tutorial-section")).toHaveText("Process Modelling");
     await pickPhase(page, "Process Modelling");
@@ -170,7 +198,7 @@ test.describe("0000026 tutorial in the browser", () => {
       const skip = panel.getByRole("button", { name: "Skip step" });
       await ((await skip.count()) > 0 ? skip : panel.getByRole("button", { name: "Next" })).click();
     }
-    await expect(panel).toContainText("Step 17 of 23");
+    await expect(panel).toContainText("Step 21 of 27");
     await expect(page.getByTestId("tutorial-section")).toHaveText("Collaboration");
     await expect(panel).toContainText("Not done yet");
 
@@ -196,7 +224,7 @@ test.describe("0000026 tutorial in the browser", () => {
     await page.getByRole("button", { name: "History" }).click();
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
     await panel.getByRole("button", { name: "Next" }).click();
-    await expect(panel).toContainText("Step 20 of 23");
+    await expect(panel).toContainText("Step 24 of 27");
     await expect(page.getByTestId("tutorial-section")).toHaveText("Proximity");
 
     await owner.context.close();
@@ -235,7 +263,7 @@ test.describe("0000029 proximity tutorial in the browser", () => {
       const skip = panel.getByRole("button", { name: "Skip step" });
       await ((await skip.count()) > 0 ? skip : panel.getByRole("button", { name: "Next" })).click();
     }
-    await expect(panel).toContainText("Step 21 of 23");
+    await expect(panel).toContainText("Step 25 of 27");
     await expect(page.getByTestId("tutorial-section")).toHaveText("Proximity");
     await expect(panel).toContainText("Not done yet");
 
@@ -271,7 +299,7 @@ test.describe("0000029 proximity tutorial in the browser", () => {
 
     await voice.getByRole("button", { name: "Leave voice" }).click();
     await panel.getByRole("button", { name: "Next" }).click();
-    await expect(panel).toContainText("Step 23 of 23");
+    await expect(panel).toContainText("Step 27 of 27");
 
     await listenerContext.close();
     await learnerContext.close();
@@ -290,8 +318,18 @@ test.describe("0000031 tutorial actions survive a reload", () => {
       await ((await skip.count()) > 0 ? skip : panel.getByRole("button", { name: "Next" })).click();
     }
     await expect(panel).toContainText("Not done yet");
+    // The skips above can meet the server's rate limit, so the reload waits until the history action is saved.
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().includes("/tutorial-progress") &&
+        response.request().method() === "PUT" &&
+        response.ok() &&
+        (response.request().postData() ?? "").includes("history-opened"),
+      { timeout: 30_000 },
+    );
     await page.getByRole("button", { name: "History" }).click();
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
+    await saved;
 
     await page.reload();
     await expect(page.getByRole("status")).toHaveText("Connected");

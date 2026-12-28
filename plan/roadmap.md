@@ -183,7 +183,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 169 | 0000173-pivotal-events | Pivotal events | A person marks a domain event as pivotal. It grows, a named line crosses the board, and a panel lists the pivotal events. | shipped | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) |
 | 170 | 0000174-lanes-labels-frames | Swimlanes, labels, and frames | Named swimlanes, free labels, and frames give the timeline structure. A frame moves its contents, and all three sync, export, and reach agents. | shipped | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) |
 | 171 | 0000175-arrow-voting | Arrow voting | A facilitator runs a vote on hotspots and opportunities. Votes stay hidden until the reveal, then the board ranks the results. | shipped | [#206](https://github.com/martinmayer-tech/event-storming/pull/206) |
-| 172 | 0000176-book-tutorial | Tutorial follows the book | The tutorial starts from seeded milestones and runs through pivotal events, the walk-through, problems and opportunities, the vote, and the wrap-up checks. | planned | - |
+| 172 | 0000176-book-tutorial | Tutorial follows the book | The tutorial starts from seeded milestones and runs through pivotal events, the walk-through, problems and opportunities, the vote, and the wrap-up checks. | active | - |
 | 173 | 0000177-facilitator-controls | Facilitator controls | A facilitator runs a shared timer, a strip of the workshop steps, and a follow-me view, and can hold hotspots back until the problems step. | shipped | [#206](https://github.com/martinmayer-tech/event-storming/pull/206) |
 | 174 | 0000178-board-templates | Board templates | A new board can start from a template with seeded milestones and frames, so a group doesn't start from a blank board. | planned | - |
 | 175 | 0000179-walkthrough-progress | Walk-through progress | The walk-through ticks off each event the group checks. Hotspots show as open or resolved, with a count of the open ones. | shipped | [#206](https://github.com/martinmayer-tech/event-storming/pull/206) |
@@ -637,3 +637,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-28T06:21:18Z: 0000177-facilitator-controls set to shipped (bundled into PR 206 with 0000175).
 - 2026-12-28T06:21:18Z: 0000179-walkthrough-progress set to shipped (bundled into PR 206 with 0000175).
 - 2026-12-28T06:21:18Z: 0000180-authors-and-pins set to shipped (bundled into PR 206 with 0000175).
+- 2026-12-28T06:52:17Z: 0000176-book-tutorial set to active (first planned row).

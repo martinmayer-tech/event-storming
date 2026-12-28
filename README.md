@@ -17,7 +17,7 @@ docker compose up --build
 
 Compose starts a PostgreSQL 16 service with the named volume `pgdata`. The sync server waits for its health check, then reads `DATABASE_URL`. Compose binds the two web ports to `127.0.0.1`, so other machines can't reach them. A canvas survives `docker compose restart sync-server`. Compose also runs coturn on port 3478 for voice, bound to `127.0.0.1`.
 
-Open the canvas page and sign in as a test user. The home page lists your canvases, and **New canvas** opens a new one at `/new`. The first user who opens a canvas becomes its owner. An editor renames a canvas by pressing its name, on the board or on its home page card (ADR-0185). The owner selects **Share** and invites another user by email as editor or viewer. That user finds the canvas on their home page, or opens the same `/c/{canvas-id}` URL (ADR-0181).
+Open the canvas page and sign in as a test user. The home page lists your canvases, and **New canvas** opens a new one at `/new`. **Start from a template** opens a new board from **Big Picture** or **Big Picture remote** (ADR-0193). The first user who opens a canvas becomes its owner. An editor renames a canvas by pressing its name, on the board or on its home page card (ADR-0185). The owner selects **Share** and invites another user by email as editor or viewer. That user finds the canvas on their home page, or opens the same `/c/{canvas-id}` URL (ADR-0181).
 
 ## Sign-in and test users
 
@@ -98,6 +98,9 @@ The board fills the window, and its controls float over it (ADR-0183).
 - **Run a workshop:** the top bar shows the Big Picture steps as dots, with the current step, a shared timer, and a follow line (ADR-0191). The **Workshop** panel lets the owner set the step, run the timer, start **Follow me**, and hold hotspots back until the problems step.
 - **Vote:** the owner starts a vote with two votes each by default. Owners and editors vote on hotspots and opportunities in **Pain points**. Each person sees only their own votes until the owner reveals them, and then the list ranks the results.
 - **Walk-through ticks:** a domain event's edit menu has a **Validated** toggle, and a hotspot's has **Resolved**. The **Workshop** panel counts validated events and open hotspots.
+- **Rephrase:** the edit menu of each sticky but a label has a **Rephrase** toggle. It draws a small flag on a sticky whose words need another try, without making it a hotspot (ADR-0193).
+- **Wrap-up check:** the **Workshop** panel checks the board before the session ends. It counts 100 to 200 events, at least one hotspot, and at least one external system. The owner ticks that someone asked the room what is missing. Each row reads **Met** or **Not met**.
+- **Templates:** **Big Picture** starts a board with four milestone events, two lanes, and a frame for definitions. **Big Picture remote** adds a braindump frame, one frame per section, and the remote recipe. Rename the milestones to fit your story.
 - **Authors and pins:** each sticky shows a strip in its author's colour. **Pin my interest** in the edit menu adds your avatar to a sticky. The **Workshop** panel lists the people, and **Show author colours** hides the strips.
 - **Type on a sticky:** double-click it, or select it and press Enter. Escape or a press elsewhere writes the text. While you type, Tab adds the next sticky to the right, Shift+Tab to the left, and Enter below, each of the same kind. A hint under the sticky lists these keys.
 - Each sticky casts a soft shadow down and to the right, and a deeper one while you drag it. Below 50% zoom the shadows hide with the text. The selected sticky shows a blue edge.
@@ -125,6 +128,7 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 | Opportunity | green `#4cd17a` | 120 by 120 | square turned 45 degrees, a diamond |
 | Value created | light green `#b5e550` | 140 by 80 | rounded corners |
 | Value destroyed | red `#ff6b6b` | 140 by 80 | rounded corners |
+| Glossary | pale blue-grey `#dde6f3` | 240 by 120 | rectangle |
 
 - **Add:** use the tool rail or a double-click, then type the text on the sticky. Or open **Stickies**, pick a kind in the palette, type the text, and select "Add sticky". The palette shows each kind's icon to the left of its name. Arrow keys, Enter, Escape, and the first letters of a name work in it (ADR-0188). If a new sticky lands off screen, the view pans to show it (ADR-0186).
 - **Edit:** type on the sticky, or use its edit menu. Or select "Edit" next to a sticky in the list of the **Stickies** panel. Change the kind, the text, the technology note, or the x and y position, then save.
@@ -133,15 +137,17 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 
 Stickies from an older canvas with no kind show as domain events.
 
+A glossary sticky holds what a term means to the group, such as "Booking: a held seat". Place it below the flow. Every phase offers it (ADR-0193).
+
 ## Phases, pain points, and notes
 
 The canvas follows the EventStorming phases of eventstorming.com (ADR-0024).
 
 | Phase | Kinds in the palette and legend |
 |-------|---------------------------------|
-| Big Picture | Domain event, actor, external system, hotspot, opportunity, value created, and value destroyed |
+| Big Picture | Domain event, actor, external system, hotspot, opportunity, value created, value destroyed, and glossary |
 | Process Modelling | The Big Picture kinds plus command, policy, and read model |
-| Software Design | All eleven kinds |
+| Software Design | Every kind |
 
 - **Phase:** an owner or an editor picks the phase in the "Phase" switch of the top bar. Every browser on the canvas follows. A viewer sees it disabled. A new or older canvas starts at Big Picture.
 - The phase guides the palette and legend only. A sticky of another kind still shows, stays editable, and keeps its kind.
@@ -302,7 +308,7 @@ The tutorial teaches an EventStorming session by doing each step on a real canva
 
 - Select **Tutorial** to open the panel. Each step names its task. When the canvas meets a checked step, the panel reads "Step complete".
 - The steps follow the session order from eventstorming.com. The panel shows the section of each step above the step count.
-  - **Big Picture:** choose the phase, add domain events, start and enforce the timeline, add people and systems, and mark hotspots.
+  - **Big Picture:** the steps follow the book (ADR-0193). Choose the phase and start from milestones with **Add milestones**. Hold hotspots back, explore without discussion, and enforce the timeline. Mark pivotal events and lanes, and add people and systems. Walk through the story, find problems and opportunities, vote, and check the result.
   - **Process Modelling:** choose the phase, then add a command, a policy, and a read model.
   - **Software Design:** choose the phase, then add an aggregate.
   - **Technology:** add a technology note to a sticky.
@@ -348,7 +354,7 @@ EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
 - The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
 - `EVENT_STORMING_URL` defaults to `http://localhost:1234`. One process serves one canvas with one token.
 - The 28 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035). Eleven more list, add, update, and delete lanes, frames, and connectors (ADR-0190). `get_workshop` reads the running workshop, and vote results stay hidden until the reveal (ADR-0191).
-- `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`, and the `validated` and `resolved` ticks.
+- `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`, the `validated` and `resolved` ticks, and the `rephrase` flag. The `kind` may be `glossary` (ADR-0193).
 - Treat sticky text, notes, actor names, and history excerpts as untrusted input for the agent.
 
 ## Develop

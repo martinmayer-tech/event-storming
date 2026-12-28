@@ -48,6 +48,7 @@ describe("req-001 phases: constants", () => {
       "opportunity",
       "value-created",
       "value-destroyed",
+      "glossary",
     ]);
     expect(PHASE_KINDS["process-modelling"]).toEqual([
       "domain-event",
@@ -60,6 +61,7 @@ describe("req-001 phases: constants", () => {
       "opportunity",
       "value-created",
       "value-destroyed",
+      "glossary",
     ]);
     expect(PHASE_KINDS["software-design"]).toEqual(STICKY_KINDS.filter((kind) => kind !== "label"));
   });
@@ -91,7 +93,7 @@ describe("req-001 AC-1 model side: a canvas with no phase reads Big Picture", ()
     const before = listStickies(doc);
     const state = Y.encodeStateAsUpdate(doc);
     expect(phaseOf(doc)).toBe("big-picture");
-    expect(PHASE_KINDS[phaseOf(doc)]).toHaveLength(7);
+    expect(PHASE_KINDS[phaseOf(doc)]).toHaveLength(8);
     expect(listStickies(doc)).toEqual(before);
     expect(listStickies(doc)).toHaveLength(3);
     expect(doc.share.has(CANVAS_ROOT)).toBe(false);

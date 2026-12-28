@@ -1,10 +1,11 @@
-import { MAX_CANVAS_NAME_LENGTH, normaliseCanvasName, PHASE_LABELS } from "@event-storming/board-model";
+import { BOARD_TEMPLATES, MAX_CANVAS_NAME_LENGTH, normaliseCanvasName, PHASE_LABELS } from "@event-storming/board-model";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppHeader } from "./AppHeader";
 import type { CanvasEntry, CanvasListApi } from "./canvasListApi";
 import { IconButton } from "./IconButton";
 import { KindSwatch } from "./KindSwatch";
 import { editableTitleProps, TitleEditor } from "./TitleEditor";
+import "./templates.css";
 
 /** The preview draws each kind at a fifth of its size on the board. */
 const PREVIEW_SCALE = 0.2;
@@ -27,6 +28,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The path that makes a new canvas and opens it. */
 export const NEW_CANVAS_PATH = "/new";
+
+/** The templates a new board can start from. New canvas already gives the blank board. */
+const OFFERED_TEMPLATES = BOARD_TEMPLATES.filter((template) => template.id !== "blank");
 
 /**
  * Says when a canvas last changed, as the Canvases artboard does: "Edited 2 minutes ago",
@@ -136,6 +140,20 @@ export function HomePage({ api, account, now = () => new Date() }: HomePageProps
             New canvas
           </a>
         </div>
+
+        <section className="home-templates" aria-labelledby="home-templates-heading">
+          <h2 id="home-templates-heading">Start from a template</h2>
+          <ul className="home-template-list" aria-label="Templates">
+            {OFFERED_TEMPLATES.map((template) => (
+              <li key={template.id}>
+                <a className="home-template" href={`${NEW_CANVAS_PATH}?template=${encodeURIComponent(template.id)}`}>
+                  <span className="home-template-name">{template.name}</span>{" "}
+                  <span className="home-template-description">{template.description}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <div className="home-tools">
           <div role="group" aria-label="Show" className="es-segmented">

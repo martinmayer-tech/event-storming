@@ -40,10 +40,10 @@ version: "0.30.0"
 | `src/canvas-web/test/rest-token.test.ts` | 6 |
 | `src/canvas-web/test/voice-manager.test.ts` | 18 |
 | `src/canvas-web/test/voice-panel.test.tsx` | 3 |
-| `src/canvas-web/test/tutorial.test.ts` | 25 |
+| `src/canvas-web/test/tutorial.test.ts` | 40 |
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
-| `src/canvas-web/test/tutorial-progress.test.ts` | 11 |
-| `src/canvas-web/test/tutorial-progress-sync.test.ts` | 17 |
+| `src/canvas-web/test/tutorial-progress.test.ts` | 16 |
+| `src/canvas-web/test/tutorial-progress-sync.test.ts` | 19 |
 | `src/canvas-web/test/usability-kit.test.ts` | 3 |
 | `src/canvas-web/test/page-image.test.ts` | 1 |
 | `src/canvas-web/test/security-headers.test.ts` | 11 |
@@ -72,7 +72,11 @@ version: "0.30.0"
 | `src/canvas-web/test/facilitator-controls.test.tsx` | 10 |
 | `src/canvas-web/test/walkthrough-progress.test.tsx` | 8 |
 | `src/canvas-web/test/authors-pins.test.tsx` | 8 |
-| Total | 690 |
+| `src/canvas-web/test/guided-hooks.test.tsx` | 4 |
+| `src/canvas-web/test/board-templates.test.tsx` | 11 |
+| `src/canvas-web/test/glossary-wrap-up.test.tsx` | 13 |
+| `src/canvas-web/test/book-tutorial.test.tsx` | 10 |
+| Total | 750 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -82,9 +86,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 686 |
+| Unit | 746 |
 | Integration | 4, in `sync-link.test.ts` |
-| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. |
+| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the phase, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. |
 
 ## Cases
 
@@ -242,6 +246,11 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-002 AC-1 to AC-6 (0000163) | unit | `test/team-page.test.tsx`: the app header, role badges, state marks, and reason text. Dialogs are modal, keep Tab inside, and give focus back. Add, remove, and ask-support run in dialogs, with radio cards for the inheritor and the request. `test/block-email-change-page.test.tsx`: the block page shows the app header (ADR-0179). |
 | REQ-001 AC-1 to AC-5 (0000162) | unit | `test/right-drag-pan.test.tsx`: a right or middle drag on the stage pans the view, for a viewer too. The canvas stops the browser menu and the middle-button autoscroll until the scene ends. `test/sticky-styles.test.ts`: the aggregate is a teal `octagon` with 28 px cuts at 45 degrees, and its labels clear the cuts (ADR-0177). |
 | REQ-001 AC-1 to AC-4 (0000161) | unit | `test/team-page.test.tsx`: an Owner edits another Owner's name and email, and the row shows when a new address applies. `test/block-email-change-page.test.tsx`: the link from the old address blocks the change, signed out (ADR-0176). |
+| U3 (0000176) | unit | `test/guided-hooks.test.tsx`: the glossary kind has a fill of its own and a kind guide. A flagged sticky changes its badge key. The Workshop panel holds a **Wrap-up check** section (ADR-0193). |
+| U4 (0000176) | unit | `test/book-tutorial.test.tsx`, `test/tutorial.test.ts`, `test/tutorial-progress.test.ts`, and `test/tutorial-progress-sync.test.ts`: the 27 steps start from milestones. **Add milestones** shows to an editor on the seed step only and completes it. The hotspot hold, pivotal events with a lane, the walk-through, problems and opportunities, the vote reveal, and the wrap-up tick each complete their step. A record for a removed step maps to its nearest new step, and an older start still parses (ADR-0193). |
+| U5 (0000176) | unit | `test/board-templates.test.tsx`: the home page links each template but Blank to `/new?template={id}`, and **New canvas** stays blank. `templateFromSearch` keeps a known id and drops Blank or an unknown id. The seed writes once to an empty board the person may edit, and never again after the board empties (ADR-0193). |
+| U6 (0000176) | unit | `test/glossary-wrap-up.test.tsx`: the rail and the kind picker offer the glossary kind in every phase. **Rephrase** sets and clears the flag on every kind but a label, and the board draws the flag. The wrap-up rows read met or not met as the board changes. Only the owner gets the what-is-missing checkbox (ADR-0193). |
+| E2E 0000176 | end-to-end | `src/e2e/tests/guided-content.spec.ts` opens a board from the remote template, adds a glossary sticky, flags it to rephrase, and ticks the wrap-up check, with axe-core. `src/e2e/tests/tutorial.spec.ts` starts the tutorial from the seeded milestones. |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |

@@ -1,0 +1,48 @@
+/* The Wrap-up check of the Workshop panel (ADR-0193). */
+.wrap-up-intro {
+  margin: 0 0 8px;
+  color: var(--es-text-muted);
+}
+
+.wrap-up-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wrap-up-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin: 4px 0;
+}
+
+.wrap-up-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 5.5em;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--es-warning);
+}
+
+.wrap-up-status.wrap-up-met {
+  color: var(--es-success);
+}
+
+.wrap-up-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.wrap-up-row input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--es-success);
+}
