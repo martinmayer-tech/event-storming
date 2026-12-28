@@ -5,8 +5,8 @@ import { KindPicker } from "./KindPicker";
 type SelectionBarProps = {
   /** The selected stickies, two or more. */
   stickies: readonly Sticky[];
-  /** The kinds of the current phase. The picker adds each selected sticky's own kind. */
-  phaseKinds: readonly StickyKind[];
+  /** The kinds of the current workshop format. The picker adds each selected sticky's own kind. */
+  formatKinds: readonly StickyKind[];
   onKind(kind: StickyKind): void;
   onDuplicate(): void;
   onDelete(): void;
@@ -28,10 +28,10 @@ function nameOf(sticky: Sticky): string {
  * The bar that acts on a selection of two or more stickies (ADR-0189). It shows the count, the kind
  * picker of ADR-0188, and icon buttons for Duplicate, Delete, and Clear selection.
  */
-export function SelectionBar({ stickies, phaseKinds, onKind, onDuplicate, onDelete, onClear, connection }: SelectionBarProps) {
+export function SelectionBar({ stickies, formatKinds, onKind, onDuplicate, onDelete, onClear, connection }: SelectionBarProps) {
   const count = stickies.length;
   const own = new Set(stickies.map((sticky) => sticky.kind));
-  const kinds = STICKY_KINDS.filter((kind) => phaseKinds.includes(kind) || own.has(kind));
+  const kinds = STICKY_KINDS.filter((kind) => formatKinds.includes(kind) || own.has(kind));
   const [first] = own;
   const shared = own.size === 1 && first !== undefined ? first : null;
   return (

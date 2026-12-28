@@ -636,6 +636,7 @@ describe("0000183 boards of a team token (ADR-0194)", () => {
         canvasId: expect.stringMatching(UUID),
         name: DEFAULT_CANVAS_NAME,
         role: "editor",
+        format: expect.any(String),
         phase: expect.any(String),
         changedAt: expect.any(String),
         preview: [],

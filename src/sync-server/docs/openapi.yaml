@@ -9,7 +9,7 @@ info:
     The sticky, export, and import routes write through a Hocuspocus direct connection (ADR-0021).
     The event stream WebSocket at `/api/v1/canvases/{canvasId}/events` sends sticky changes as JSON (ADR-0021).
     The presence and history routes show who is on a canvas and who changed what (ADR-0023).
-    The phase routes read and set the EventStorming phase of a canvas (ADR-0024).
+    The format routes read and set the workshop format of a canvas (ADR-0024, ADR-0198). The phase routes are deprecated aliases.
     The name routes read and set the name of a canvas, and `GET /api/v1/canvases` lists the caller's canvases (ADR-0181).
     The chat routes send and read proximity text chat, kept in memory only (ADR-0035).
     The ICE servers route gives browsers the STUN and TURN servers for proximity voice (ADR-0036).
@@ -76,7 +76,7 @@ paths:
       summary: List the canvases you can open
       description: |
         A person with an OIDC token reads every canvas they belong to, then every pending invite to their verified
-        email, at most 1,000 (ADR-0181). The list holds each canvas's name, the caller's role, the phase, a preview
+        email, at most 1,000 (ADR-0181). The list holds each canvas's name, the caller's role, the workshop format, a preview
         of up to six sticky kinds, and the time of the last stored change, newest first. A canvas with nothing
         stored yet reads `Untitled canvas`, `big-picture`, and no preview, with its claim time.
         The first visit to an invited canvas accepts the invite. A canvas agent token answers 403
@@ -1056,7 +1056,7 @@ paths:
       summary: Export the canvas in the version 2 canvas file format
       description: |
         Any member or agent token for the canvas. The format follows ADR-0012 and ADR-0024.
-        The file holds the canvas `phase` and each sticky's `note` when set.
+        The file holds the workshop format as `workshopFormat` and each sticky's `note` when set (ADR-0198).
       security:
         - bearerAuth: []
         - agentToken: []
@@ -1088,7 +1088,7 @@ paths:
       description: |
         Owner, editor, or editor agent token. The body is a canvas file of at most 5 MiB, version 1 or 2.
         The server merges it as ADR-0012 states. It skips a sticky whose id the canvas already holds.
-        When the file names a `phase`, the server sets the canvas phase to it (ADR-0024).
+        When the file names a `workshopFormat`, or the older `phase`, the server sets the workshop format to it (ADR-0198).
         A larger body returns 400 `body-too-large`.
       security:
         - bearerAuth: []
@@ -1127,19 +1127,87 @@ paths:
           $ref: "#/components/responses/CallLimited"
         "500":
           $ref: "#/components/responses/ServerError"
-  /api/v1/canvases/{canvasId}/phase:
+  /api/v1/canvases/{canvasId}/format:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
     get:
-      operationId: getPhase
-      summary: Read the EventStorming phase of a canvas
-      description: Any member or agent token for the canvas (ADR-0024). A canvas with no stored phase reads as `big-picture`.
+      operationId: getFormat
+      summary: Read the workshop format of a canvas
+      description: Any member or agent token for the canvas (ADR-0024, ADR-0198). A canvas with no stored format reads as `big-picture`.
       security:
         - bearerAuth: []
         - agentToken: []
       responses:
         "200":
-          description: The phase of the canvas.
+          description: The workshop format of the canvas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormatBody"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    put:
+      operationId: setFormat
+      summary: Set the workshop format of a canvas
+      description: |
+        Owner, editor, or editor agent token (ADR-0024, ADR-0198). The workshop format is Big Picture, Process
+        Modelling, or Software Design. The server writes it to the `canvas` root of the canvas document, and every
+        open browser sees the change through Yjs. The format guides the palette and legend only. No write path
+        refuses a sticky kind because of the format. The body holds at most 4096 bytes.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FormatBody"
+      responses:
+        "200":
+          description: The workshop format of the canvas after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormatBody"
+        "400":
+          $ref: "#/components/responses/InvalidBody"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/phase:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: getPhase
+      deprecated: true
+      summary: Read the workshop format of a canvas under its old name
+      description: |
+        Deprecated alias of `GET /format` (ADR-0198). It answers `{ phase }` with the workshop format, so agents from
+        before ADR-0198 keep working. Any member or agent token for the canvas.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: The workshop format of the canvas, as `phase`.
           content:
             application/json:
               schema:
@@ -1158,11 +1226,11 @@ paths:
           $ref: "#/components/responses/ServerError"
     put:
       operationId: setPhase
-      summary: Set the EventStorming phase of a canvas
+      deprecated: true
+      summary: Set the workshop format of a canvas under its old name
       description: |
-        Owner, editor, or editor agent token (ADR-0024). The server writes the phase to the `canvas` root of the
-        canvas document, and every open browser sees the change through Yjs. The phase guides the palette and
-        legend only. No write path refuses a sticky kind because of the phase. The body holds at most 4096 bytes.
+        Deprecated alias of `PUT /format` (ADR-0198). It takes and answers `{ phase }` with the workshop format, so
+        agents from before ADR-0198 keep working. Owner, editor, or editor agent token. The body holds at most 4096 bytes.
       security:
         - bearerAuth: []
         - agentToken: []
@@ -1174,7 +1242,7 @@ paths:
               $ref: "#/components/schemas/PhaseBody"
       responses:
         "200":
-          description: The phase of the canvas after the change.
+          description: The workshop format after the change, as `phase`.
           content:
             application/json:
               schema:
@@ -2834,17 +2902,27 @@ components:
         The server refuses a note with a lone surrogate (ADR-0107).
       type: string
       maxLength: 500
-    Phase:
-      description: The EventStorming phase of a canvas (ADR-0024). A canvas with no stored phase reads as `big-picture`.
+    Format:
+      description: |
+        The workshop format of a canvas (ADR-0024, ADR-0198): Big Picture, Process Modelling, or Software Design.
+        A canvas with no stored format reads as `big-picture`.
       type: string
       enum: [big-picture, process-modelling, software-design]
+    FormatBody:
+      type: object
+      required: [format]
+      additionalProperties: false
+      properties:
+        format:
+          $ref: "#/components/schemas/Format"
     PhaseBody:
+      description: The deprecated body of the phase routes (ADR-0198). It holds the workshop format as `phase`.
       type: object
       required: [phase]
       additionalProperties: false
       properties:
         phase:
-          $ref: "#/components/schemas/Phase"
+          $ref: "#/components/schemas/Format"
     CanvasName:
       description: |
         The name of a canvas (ADR-0181): 1 to 80 code points with no space at either end, and no control character,
@@ -2862,7 +2940,7 @@ components:
           $ref: "#/components/schemas/CanvasName"
     CanvasListEntry:
       type: object
-      required: [canvasId, name, role, phase, changedAt, preview, invited]
+      required: [canvasId, name, role, format, phase, changedAt, preview, invited]
       additionalProperties: false
       properties:
         canvasId:
@@ -2871,8 +2949,13 @@ components:
           $ref: "#/components/schemas/CanvasName"
         role:
           $ref: "#/components/schemas/Role"
+        format:
+          $ref: "#/components/schemas/Format"
         phase:
-          $ref: "#/components/schemas/Phase"
+          description: Deprecated copy of `format`, for clients from before ADR-0198.
+          deprecated: true
+          allOf:
+            - $ref: "#/components/schemas/Format"
         changedAt:
           description: The time of the last stored change, or of the claim when nothing is stored yet.
           type: string
@@ -3265,7 +3348,8 @@ components:
     CanvasFile:
       description: |
         The canvas file format (ADR-0012). Export writes version 2. Import accepts version 1 or 2.
-        Version 2 adds an optional top-level `phase` and an optional `note` per sticky (ADR-0024).
+        Version 2 adds an optional top-level `workshopFormat` and an optional `note` per sticky (ADR-0024, ADR-0198).
+        Files from before ADR-0198 name the format `phase`, and import still reads that key.
         Version 2 files may also hold a top-level `name` (ADR-0181).
         Import refuses a sticky whose x or y lies past 100,000,000 either way (ADR-0080).
         Export clamps each x and y into that range, so every export imports again (ADR-0082).
@@ -3279,9 +3363,14 @@ components:
         version:
           type: integer
           enum: [1, 2]
+        workshopFormat:
+          description: The workshop format. Absent from version 1 files. Import sets the format when present.
+          $ref: "#/components/schemas/Format"
         phase:
-          description: The canvas phase. Absent from version 1 files. Import sets the canvas phase when present.
-          $ref: "#/components/schemas/Phase"
+          description: The name of workshopFormat in files from before ADR-0198. Import reads it when workshopFormat is absent.
+          deprecated: true
+          allOf:
+            - $ref: "#/components/schemas/Format"
         name:
           description: |
             The canvas name, when the canvas holds one. Import trims it, and sets it only on a canvas that holds no

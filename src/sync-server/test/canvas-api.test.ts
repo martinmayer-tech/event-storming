@@ -709,7 +709,7 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       const file = (await exported.json()) as {
         format: string;
         version: number;
-        phase: string;
+        workshopFormat: string;
         canvasId: string;
         exportedAt: string;
         stickies: Sticky[];
@@ -717,7 +717,7 @@ describe("req-002-rest-canvas-actions: sticky and canvas routes (U5)", () => {
       expect(file).toEqual({
         format: "eventstorming-canvas",
         version: 2,
-        phase: "big-picture",
+        workshopFormat: "big-picture",
         canvasId: source,
         exportedAt: expect.any(String),
         // Export leaves the author out, so the file holds each sticky without it (ADR-0191).

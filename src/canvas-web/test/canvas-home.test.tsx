@@ -22,7 +22,7 @@ function entry(overrides: Partial<CanvasEntry>): CanvasEntry {
     canvasId: "c-1",
     name: "Checkout flow",
     role: "owner",
-    phase: "software-design",
+    format: "software-design",
     changedAt: "2026-12-27T11:58:00.000Z",
     preview: ["domain-event", "command"],
     invited: false,
@@ -32,9 +32,9 @@ function entry(overrides: Partial<CanvasEntry>): CanvasEntry {
 
 const ENTRIES: CanvasEntry[] = [
   entry({}),
-  entry({ canvasId: "c-2", name: "Warehouse returns", role: "editor", phase: "process-modelling", changedAt: "2026-12-26T09:00:00.000Z" }),
-  entry({ canvasId: "c-3", name: "Billing incidents", role: "viewer", phase: "big-picture", changedAt: "2026-12-18T09:00:00.000Z", preview: [], invited: true }),
-  entry({ canvasId: "c-4", name: "Loyalty points", role: "owner", phase: "process-modelling", changedAt: "2026-11-12T09:00:00.000Z" }),
+  entry({ canvasId: "c-2", name: "Warehouse returns", role: "editor", format: "process-modelling", changedAt: "2026-12-26T09:00:00.000Z" }),
+  entry({ canvasId: "c-3", name: "Billing incidents", role: "viewer", format: "big-picture", changedAt: "2026-12-18T09:00:00.000Z", preview: [], invited: true }),
+  entry({ canvasId: "c-4", name: "Loyalty points", role: "owner", format: "process-modelling", changedAt: "2026-11-12T09:00:00.000Z" }),
 ];
 
 function fakeApi(result: Promise<CanvasEntry[]>): CanvasListApi {
@@ -83,7 +83,7 @@ describe("0000165 REQ-003 the home page", () => {
     expect(document.title).toBe("Your canvases · Event Storming");
   });
 
-  it("AC-2: each card opens its canvas and shows the name, the role, the phase, and the change time", async () => {
+  it("AC-2: each card opens its canvas and shows the name, the role, the format, and the change time", async () => {
     render(<HomePage api={fakeApi(Promise.resolve(ENTRIES))} now={() => NOW} />);
     await waitFor(() => expect(cardNames()).toEqual(["Checkout flow", "Warehouse returns", "Billing incidents", "Loyalty points"]));
     const cards = within(screen.getByRole("list", { name: "Canvases" })).getAllByRole("link");
@@ -160,6 +160,26 @@ describe("0000165 REQ-003 the home page", () => {
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer token-a");
     const refused = createCanvasListApi("http://x", () => "t", (async () => new Response("{}", { status: 401 })) as typeof fetch);
     await expect(refused.list()).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("0000193: the client reads format, and falls back to phase from an older server (ADR-0198)", async () => {
+    const wire = [
+      { ...ENTRIES[0], format: "process-modelling", phase: "process-modelling" },
+      { canvasId: "c-old", name: "Old server", role: "owner", phase: "software-design", changedAt: "2026-12-27T11:58:00.000Z", preview: [], invited: false },
+      { canvasId: "c-bad", name: "No format", role: "owner", changedAt: "2026-12-27T11:58:00.000Z", preview: [], invited: false },
+    ];
+    const api = createCanvasListApi("http://x", () => "t", (async () => new Response(JSON.stringify({ canvases: wire }), { status: 200 })) as typeof fetch);
+    const listed = await api.list();
+    expect(listed.map((canvas) => canvas.format)).toEqual(["process-modelling", "software-design", "big-picture"]);
+    expect(listed.every((canvas) => !("phase" in canvas))).toBe(true);
+  });
+
+  it("0000193: a card shows the format label and never the word phase", async () => {
+    render(<HomePage api={fakeApi(Promise.resolve(ENTRIES))} now={() => NOW} />);
+    await waitFor(() => expect(cardNames()).toHaveLength(4));
+    const list = screen.getByRole("list", { name: "Canvases" });
+    expect(list.querySelector(".home-card-format")?.textContent).toBe("Software Design");
+    expect(list.textContent).not.toMatch(/phase/i);
   });
 });
 

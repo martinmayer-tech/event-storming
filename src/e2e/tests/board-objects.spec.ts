@@ -108,6 +108,19 @@ test.describe("0000173 board objects", () => {
       await page.getByRole("button", { name: "Pivotal events", exact: true }).click();
     });
 
+    await test.step("0000193 (ADR-0198): the Pivotal events lane shows a visible band clear of the tool rail", async () => {
+      const lane = page.getByRole("region", { name: "Pivotal events lane" });
+      await expect(lane).toBeVisible();
+      await expect(lane.locator(".pivotal-lane-title")).toBeVisible();
+      await expect(lane.locator(".pivotal-lane-item")).toHaveText(["Order placed"]);
+      const band = await lane.boundingBox();
+      const rail = await page.getByRole("navigation", { name: "Sticky tools" }).boundingBox();
+      if (!band || !rail) throw new Error("The lane or the rail has no bounding box");
+      expect(band.x).toBeGreaterThanOrEqual(rail.x + rail.width);
+      expect(band.height).toBeGreaterThanOrEqual(28);
+      for (const id of await blockingViolations(page)) found.push(`pivotal lane: ${id}`);
+    });
+
     await test.step("REQ-005 AC-1 and AC-5: the rail adds a lane, and the Structure panel renames it", async () => {
       await structure.getByRole("button", { name: "Add Lane" }).click();
       await page.getByRole("button", { name: "Structure", exact: true }).click();

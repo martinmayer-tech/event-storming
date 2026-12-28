@@ -120,7 +120,7 @@ describe("0000183 U5: summary tool, prompts, and resources (ADR-0194)", () => {
   it("every other prompt holds the summary and the tools its step needs", async () => {
     const needs: Record<string, string[]> = {
       enforce_timeline: ["update_sticky"],
-      pivotal_events: ["add_pivotal_event", "set_pivotal_label"],
+      pivotal_events: ["add_pivotal_event", "update_sticky"],
       people_and_systems: ["add_stickies", "actor", "external-system"],
       problems_and_opportunities: ["add_stickies", "hotspot", "opportunity"],
       wrap_up_checks: ["get_workshop", "100 to 200"],
@@ -130,6 +130,31 @@ describe("0000183 U5: summary tool, prompts, and resources (ADR-0194)", () => {
       expect(text, name).toContain("Crossing booked");
       for (const word of words) expect(text, `${name} names ${word}`).toContain(word);
     }
+  });
+
+  it("ADR-0198: the pivotal prompt asks for 4 or 5 real events with a reason each, and names no phase", async () => {
+    const text = promptText(await mcp.client.getPrompt({ name: "pivotal_events", arguments: {} }));
+    expect(text).toMatch(/4 or 5/);
+    expect(text).toMatch(/already on the board/);
+    expect(text).toMatch(/one sentence/i);
+    expect(text).toMatch(/never invent/i);
+    expect(text).toMatch(/spans between pivotal events/);
+    expect(text).toMatch(/no name/);
+    expect(text).toMatch(/lanes, labels, or frames/);
+    expect(text).not.toContain("set_pivotal_label");
+    expect(text).not.toMatch(/phase label/i);
+    expect(text).not.toMatch(/three to six/i);
+  });
+
+  it("ADR-0198: the method guide treats phases as unnamed spans and formats as formats", () => {
+    expect(METHOD_GUIDE).toMatch(/4 or 5/);
+    expect(METHOD_GUIDE).toMatch(/never invent/i);
+    expect(METHOD_GUIDE).toMatch(/spans between pivotal events/);
+    expect(METHOD_GUIDE).toMatch(/lanes, labels, or frames/);
+    expect(METHOD_GUIDE).not.toMatch(/later phases/i);
+    expect(METHOD_GUIDE).toMatch(/Process Modelling and Software Design/);
+    expect(METHOD_GUIDE).not.toContain("set_pivotal_label");
+    expect(METHOD_GUIDE).not.toMatch(/Labels can name each stage/);
   });
 
   it("resources/list holds the method guide and the board summary", async () => {

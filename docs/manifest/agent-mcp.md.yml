@@ -15,6 +15,7 @@ sections:
   - "Team tokens"
   - "Token expiry"
   - "Agent batches"
+  - "Pivotal events and phases"
   - "Connect Claude Code"
   - "Connect Claude Desktop"
   - "MCP host config"
@@ -22,14 +23,14 @@ sections:
   - "Prompts and resources"
   - "Presence and history"
   - "Chat"
-  - "Phases"
+  - "Workshop formats"
   - "Canvas name"
   - "Errors"
   - "Change feed"
   - "Logs"
   - "Security"
 limits:
-  words: 4300
+  words: 4450
   list_items: 10
 owner: ravintio-implement
 update_when:

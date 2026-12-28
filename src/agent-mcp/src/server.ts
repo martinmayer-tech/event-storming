@@ -55,6 +55,7 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     registerCanvasFileTools(server, ctx),
     registerChangeTools(server, ctx),
     registerActivityTools(server, ctx),
+    // The format tools, with the deprecated phase tools beside them (ADR-0198).
     registerPhaseTools(server, ctx),
     registerNameTools(server, ctx),
     registerChatTools(server, ctx),

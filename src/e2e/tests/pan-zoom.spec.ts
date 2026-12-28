@@ -1,6 +1,6 @@
 // REGRESSION-CANDIDATE: covers wheel, drag, and frame timing on the canvas, tagged for human review
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { HOME_OFFSET, pickPhase, chooseKind } from "../auth/board";
+import { HOME_OFFSET, pickFormat, chooseKind } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 function randomCanvasId(): string {
@@ -19,7 +19,7 @@ async function openScene(page: Page, query = ""): Promise<Locator> {
   await signIn(page, "alice", `/c/${randomCanvasId()}${query}`);
   await expect(page.getByRole("status")).toHaveText("Connected");
   // Big Picture offers no Command, so the test moves to Software Design first.
-  await pickPhase(page, "Software Design");
+  await pickFormat(page, "Software Design");
   await chooseKind(page.getByLabel("Sticky kind"), "Command");
   await page.getByLabel("Sticky text").fill("Place order");
   await page.getByRole("button", { name: "Add sticky" }).click();

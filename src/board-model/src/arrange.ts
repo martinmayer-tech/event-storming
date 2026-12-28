@@ -52,7 +52,7 @@ const ABOVE_KINDS: ReadonlySet<StickyKind> = new Set<StickyKind>(["actor", "exte
 /** Kinds that join an event only when they sit near one. */
 const LOOSE_KINDS: ReadonlySet<StickyKind> = new Set<StickyKind>(["label", "glossary"]);
 
-type PlanSticky = Pick<Sticky, "id" | "kind" | "x" | "y" | "createdAt"> & Partial<Pick<Sticky, "pivotal" | "pivotalLabel">>;
+type PlanSticky = Pick<Sticky, "id" | "kind" | "x" | "y" | "createdAt"> & Partial<Pick<Sticky, "pivotal">>;
 
 export type ArrangeInput = {
   stickies: readonly PlanSticky[];
@@ -78,7 +78,7 @@ function byPlace(a: PlanSticky, b: PlanSticky): number {
 }
 
 function isPivotal(sticky: PlanSticky): boolean {
-  return sticky.pivotal === true || sticky.pivotalLabel !== undefined;
+  return sticky.pivotal === true;
 }
 
 type Band = { events: PlanSticky[]; loose: PlanSticky[]; rowsAbove: number; rowsBelow: number };

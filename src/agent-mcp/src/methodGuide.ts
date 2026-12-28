@@ -21,7 +21,7 @@ Each sticky has a kind. Use the kind ids below in tool calls.
 | \`policy\` | A rule that reacts to an event with a command. | "Whenever X, then Y". |
 | \`read-model\` | Information a person needs to decide. | What it shows, such as "Open orders". |
 | \`external-system\` | A system or outside force the flow depends on. | Its exact name, such as "Courier API". |
-| \`aggregate\` | The thing that takes commands and keeps rules true. Mostly for later phases. | A noun, such as "Basket". |
+| \`aggregate\` | The thing that takes commands and keeps rules true. Mostly for later formats. | A noun, such as "Basket". |
 | \`hotspot\` | A problem, question, risk, or disagreement. | Plain words, such as "Who approves refunds?". |
 | \`opportunity\` | An idea or a chance to make things better. | The idea, such as "Self-service returns". |
 | \`value-created\` | Someone gains money, time, or trust here. | The gain. |
@@ -30,11 +30,11 @@ Each sticky has a kind. Use the kind ids below in tool calls.
 | \`glossary\` | What a term means to this group. | "Term: meaning", placed below the flow. |
 
 A Big Picture session leans on domain events, actors, external systems, hotspots, and opportunities.
-Commands, policies, read models, and aggregates belong mostly to the later phases.
+Commands, policies, read models, and aggregates belong mostly to Process Modelling and Software Design.
 
 Marks on a sticky:
 
-- \`pivotal\` flags an event where the story changes stage, such as the moment money moves.
+- \`pivotal\` flags one of the 4 or 5 most significant events, where the business moves to its next phase.
 - \`validated\` ticks an event the group agreed on during the walk-through.
 - \`resolved\` closes a hotspot the group answered.
 - \`rephrase\` flags a sticky whose wording should change, without blaming its writer.
@@ -50,7 +50,7 @@ The facilitator moves the workshop through steps. Read the current step with \`g
 1. **Kick-off.** People meet, hear the goal, and agree the scope of the story.
 2. **Chaotic exploration.** Everyone writes domain events at once, in rough time order, with no debate. Volume matters more than order here. Duplicates are fine.
 3. **Enforce the timeline.** The group sorts events into one line from left to right. They merge true duplicates, keep near duplicates that hide a real difference, and add events that are missing between two others.
-4. **Pivotal events and lanes.** The group marks a few pivotal events that split the story into stages. Where flows run in parallel, they add lanes. Labels can name each stage.
+4. **Pivotal events and lanes.** The group marks 4 or 5 pivotal events, chosen from real events on the board. Each marks where the business moves to its next phase. Never invent an event only to mark a phase. The phases are the spans between pivotal events, and they get no name. For named groupings, use lanes, labels, or frames. Where flows run in parallel, the group adds lanes.
 5. **People and systems.** The group adds the actors who act and the external systems the flow depends on, next to the events they touch.
 6. **Walk-through.** A narrator tells the story along the line. The group ticks events as validated and adds what is missing. A reverse pass, from the end back to the start, finds more gaps.
 7. **Problems and opportunities.** Everyone adds hotspots for problems and opportunities for ideas, next to the events they concern.

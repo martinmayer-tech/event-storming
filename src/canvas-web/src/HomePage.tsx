@@ -1,4 +1,4 @@
-import { BOARD_TEMPLATES, MAX_CANVAS_NAME_LENGTH, normaliseCanvasName, PHASE_LABELS } from "@event-storming/board-model";
+import { BOARD_TEMPLATES, MAX_CANVAS_NAME_LENGTH, normaliseCanvasName, FORMAT_LABELS } from "@event-storming/board-model";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppHeader } from "./AppHeader";
 import type { CanvasEntry, CanvasListApi } from "./canvasListApi";
@@ -292,7 +292,7 @@ function HomeCard({ entry, clock, onRename }: HomeCardProps) {
           <span className="es-badge es-badge-outline">{ROLE_LABELS[entry.role]}</span>{" "}
           {entry.invited && <span className="es-badge es-badge-accent">Invited</span>}{" "}
           <span className="home-card-when">
-            {PHASE_LABELS[entry.phase]}{" "}
+            <span className="home-card-format">{FORMAT_LABELS[entry.format]}</span>{" "}
             <span aria-hidden="true">·</span>{" "}
             <time dateTime={entry.changedAt}>{editedLabel(entry.changedAt, clock)}</time>
           </span>

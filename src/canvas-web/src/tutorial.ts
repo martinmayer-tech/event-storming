@@ -1,9 +1,9 @@
 import {
   listLanes,
   listStickies,
-  phaseOf,
+  formatOf,
   readWorkshop,
-  type Phase,
+  type Format,
   type StickyKind,
   type VoteState,
   type WorkshopStep,
@@ -41,11 +41,12 @@ export const EMPTY_WORKSHOP: SnapshotWorkshop = Object.freeze({
 });
 
 /**
- * The phase and each sticky id, kind, and position at one moment.
+ * The workshop format and each sticky id, kind, and position at one moment.
+ * The field keeps the name `phase`, because stored tutorial progress holds it (ADR-0198).
  * A start stored before 0000176 holds no lanes or workshop, and the checks read those as empty.
  */
 export type CanvasSnapshot = {
-  phase: Phase;
+  phase: Format;
   stickies: SnapshotSticky[];
   lanes?: number;
   workshop?: SnapshotWorkshop;
@@ -103,7 +104,7 @@ export type TutorialStep = {
 export function snapshotCanvas(doc: Y.Doc): CanvasSnapshot {
   const workshop = readWorkshop(doc);
   return {
-    phase: phaseOf(doc),
+    phase: formatOf(doc),
     stickies: listStickies(doc).map(({ id, kind, x, y, note, pivotal, validated }) => ({
       id,
       kind,
@@ -213,9 +214,9 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
     id: "big-picture",
     section: "Big Picture",
-    title: "Choose the Big Picture phase",
+    title: "Choose the Big Picture format",
     body:
-      "Set the Phase control to Big Picture. The sticky palette then offers the Big Picture kinds. " +
+      "Set the Workshop format to Big Picture. The sticky palette then offers the Big Picture kinds. " +
       GROUP_NOTE,
     check: (current) => current.phase === "big-picture",
   },
@@ -337,7 +338,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     section: "Process Modelling",
     title: "Move to Process Modelling",
     body:
-      "Process Modelling explains how each event happens. Set the Phase control to Process Modelling. " +
+      "Process Modelling explains how each event happens. Set the Workshop format to Process Modelling. " +
       "The palette then offers commands, policies, and read models. " +
       GROUP_NOTE,
     check: (current) => current.phase === "process-modelling",
@@ -377,7 +378,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     section: "Software Design",
     title: "Move to Software Design",
     body:
-      "Software Design groups behaviour into aggregates. Set the Phase control to Software Design. " +
+      "Software Design groups behaviour into aggregates. Set the Workshop format to Software Design. " +
       "The palette then offers every sticky kind. " +
       GROUP_NOTE,
     check: (current) => current.phase === "software-design",

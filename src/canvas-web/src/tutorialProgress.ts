@@ -1,4 +1,4 @@
-import { STICKY_KINDS, isPhase, isWorkshopStep } from "@event-storming/board-model";
+import { STICKY_KINDS, isFormat, isWorkshopStep } from "@event-storming/board-model";
 import {
   TUTORIAL_STEPS,
   isTutorialEvent,
@@ -110,7 +110,7 @@ function storedWorkshop(value: unknown): SnapshotWorkshop | undefined {
 function isSnapshot(value: unknown): value is StoredSnapshot {
   return (
     isRecord(value) &&
-    isPhase(value.phase) &&
+    isFormat(value.phase) &&
     Array.isArray(value.stickies) &&
     value.stickies.every(isStoredSticky)
   );

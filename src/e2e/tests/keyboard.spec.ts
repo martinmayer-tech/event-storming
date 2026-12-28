@@ -11,7 +11,7 @@ import {
   type WebSocket,
 } from "@playwright/test";
 import * as Y from "yjs";
-import { phaseRadio, stickiesToggle } from "../auth/board";
+import { formatRadio, stickiesToggle } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 /** The keyboard nudges that REQ-002 AC-3 times. */
@@ -261,10 +261,10 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
     // Firefox gives focus to the newest window, so the owner window takes it back (ADR-0137).
     await owner.bringToFront();
 
-    await test.step("set phase: Software Design", async () => {
-      await tabTo(owner, phaseRadio(owner, "Big Picture"));
-      await arrowToRadio(owner, phaseRadio(owner, "Software Design"));
-      await expect(phaseRadio(viewer, "Software Design")).toBeChecked();
+    await test.step("set workshop format: Software Design", async () => {
+      await tabTo(owner, formatRadio(owner, "Big Picture"));
+      await arrowToRadio(owner, formatRadio(owner, "Software Design"));
+      await expect(formatRadio(viewer, "Software Design")).toBeChecked();
     });
 
     // The server merges an add and an edit within 5 s into one history row. The edit follows the

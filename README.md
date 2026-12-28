@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. People and agents near each other on the canvas chat in text. A canvas follows the EventStorming phases, lists its hotspots and opportunities as pain points, and holds technology notes on stickies. An interactive tutorial teaches a session by doing each step on the canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. People and agents near each other on the canvas chat in text. A canvas follows the EventStorming workshop formats, lists its hotspots and opportunities as pain points, and holds technology notes on stickies. An interactive tutorial teaches a session by doing each step on the canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 
@@ -88,15 +88,16 @@ Owners and Admins choose **Team** in the user menu to open `/team`. The page lis
 
 The board fills the window, and its controls float over it (ADR-0183).
 
-- **Top bar:** the link back to your canvases, the canvas name, and the phase switch. Press the name, or the pencil beside it, to rename the canvas in place. Enter or a press elsewhere keeps the name, and Escape leaves it. Then come the people here, the link state, **Share**, and your menu.
-- **Tool rail:** one button per kind of the phase, on the left. Press one to add that kind in the middle of the view, or drag it onto the board to add it where you drop it. Hover over a button, or focus it by keyboard, to see a guide to its kind. The guide says what the kind means, how to name it, and its colour (ADR-0188).
+- **Top bar:** the link back to your canvases, the canvas name, and the **Workshop format** switch. Press the name, or the pencil beside it, to rename the canvas in place. Enter or a press elsewhere keeps the name, and Escape leaves it. Then come the people here, the link state, **Share**, and your menu.
+- **Tool rail:** one button per kind of the workshop format, on the left. Press one to add that kind in the middle of the view, or drag it onto the board to add it where you drop it. Hover over a button, or focus it by keyboard, to see a guide to its kind. The guide says what the kind means, how to name it, and its colour (ADR-0188).
 - **Board structure:** under the kinds, the rail adds a **Lane**, a **Frame**, or a **Label** (ADR-0190). A lane is a named band across the board. Drag its name tab to move it and its bottom handle to resize it. A frame is a named area. Drag its title to move it with everything inside it, and its corner handle to resize it. A label is free text with no card.
 - **Double-click** empty board to add a sticky of the chosen kind there. A new sticky opens for typing on the board itself (ADR-0184).
 - **Select** a sticky with a press. Its edit menu floats above it with **Change kind** and the **Duplicate** and **Delete** icons. A press on empty board clears the selection.
 - **Select many:** drag on empty board with the left button to draw a box. Each sticky the box touches joins the selection. Shift with a press adds a sticky or takes it out, and Ctrl+A or Cmd+A selects them all. Escape clears the selection (ADR-0189).
 - **Act on the group:** drag any selected sticky to move them all. A bar under the top bar shows the count, a kind picker, and the **Duplicate**, **Delete**, and **Clear selection** icons. Delete removes the group too, and Ctrl+Z undoes each group action as one step. A box that holds a whole frame selects the frame too, and the group drag carries it.
 - **Connect two stickies:** select one, then Shift and press the other. The bar's **Connect** icon draws an arrow from the first to the second, and the arrow follows them as they move. With the pair selected again, **Remove the connector** takes it away. Deleting a sticky removes its arrows, and Ctrl+Z brings both back.
-- **Pivotal events:** a domain event's edit menu has a **Pivotal event** toggle. A pivotal event draws larger, with a named line across the board, to mark a turn in the story.
+- **Pivotal events:** a domain event's edit menu has a **Pivotal event** toggle. Mark only the 4 or 5 events where the business moves into its next phase. A pivotal event draws larger, with a dotted boundary line down the board (ADR-0198).
+- **Pivotal events lane:** a band under the top bar, right of the tool rail, shows whenever the board holds a pivotal event. It names each pivotal event by its own text above its line. Faint shading marks the phases, the unnamed spans between pivotal lines. Arrows at each end count the pivotal events off screen, and a press centres the nearest one.
 - **Run a workshop:** the top bar shows the Big Picture steps as dots, with the current step, a shared timer, and a follow line (ADR-0191). The **Workshop** panel lets the owner set the step, run the timer, start **Follow me**, and hold hotspots back until the problems step.
 - **Vote:** the owner starts a vote with two votes each by default. Owners and editors vote on hotspots and opportunities in **Pain points**. Each person sees only their own votes until the owner reveals them, and then the list ranks the results.
 - **Walk-through ticks:** a domain event's edit menu has a **Validated** toggle, and a hotspot's has **Resolved**. The **Workshop** panel counts validated events and open hotspots.
@@ -140,20 +141,20 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 
 Stickies from an older canvas with no kind show as domain events.
 
-A glossary sticky holds what a term means to the group, such as "Booking: a held seat". Place it below the flow. Every phase offers it (ADR-0193).
+A glossary sticky holds what a term means to the group, such as "Booking: a held seat". Place it below the flow. Every workshop format offers it (ADR-0193).
 
-## Phases, pain points, and notes
+## Workshop formats, pain points, and notes
 
-The canvas follows the EventStorming phases of eventstorming.com (ADR-0024).
+The canvas follows the EventStorming workshop formats of eventstorming.com (ADR-0024, ADR-0198). The method keeps "phase" for a stage of the business flow between two pivotal events.
 
-| Phase | Kinds in the palette and legend |
+| Workshop format | Kinds in the palette and legend |
 |-------|---------------------------------|
 | Big Picture | Domain event, actor, external system, hotspot, opportunity, value created, value destroyed, and glossary |
 | Process Modelling | The Big Picture kinds plus command, policy, and read model |
 | Software Design | Every kind |
 
-- **Phase:** an owner or an editor picks the phase in the "Phase" switch of the top bar. Every browser on the canvas follows. A viewer sees it disabled. A new or older canvas starts at Big Picture.
-- The phase guides the palette and legend only. A sticky of another kind still shows, stays editable, and keeps its kind.
+- **Workshop format:** an owner or an editor picks the format in the **Workshop format** switch of the top bar. Every browser on the canvas follows. A viewer sees it disabled. A new or older canvas starts at Big Picture.
+- The format guides the palette and legend only. A sticky of another kind still shows, stays editable, and keeps its kind.
 - **Pain points:** select "Pain points" to list every hotspot and opportunity together, top to bottom, then left to right. Each item starts with its kind, such as "Opportunity: Self-service returns". Choose one to centre the view on it. A blank one reads "Untitled" (ADR-0188).
 - **Technology note:** the edit form holds a "Technology note" of up to 500 characters. Clear the field to remove it.
 - A sticky with a note shows a small "T" tag in its top-right corner. The list adds "Technology note:" and the note after the text.
@@ -162,8 +163,8 @@ The canvas follows the EventStorming phases of eventstorming.com (ADR-0024).
 
 The "Canvas file" group in your menu on the board moves a canvas in and out as a file.
 
-- **Export:** select "Export JSON". The browser downloads `{canvas-id}.json`. The file holds the format, version 2, the canvas id, the export time, the phase, and every sticky with its note. It also holds the name, when the canvas has one.
-- **Import:** select "Import JSON" and choose a version 1 or 2 file. The page adds each sticky whose id the canvas lacks, and keeps the stickies it holds. A file that names a phase sets it. The name in a file applies only to a canvas with no name of its own. The status line reads, for example, "Imported 2 stickies. Skipped 0."
+- **Export:** select "Export JSON". The browser downloads `{canvas-id}.json`. The file holds the format, version 2, the canvas id, the export time, the workshop format as `workshopFormat`, and every sticky with its note. It also holds the name, when the canvas has one.
+- **Import:** select "Import JSON" and choose a version 1 or 2 file. The page adds each sticky whose id the canvas lacks, and keeps the stickies it holds. A file that names a workshop format sets it. Older files that name a `phase` still work. The name in a file applies only to a canvas with no name of its own. The status line reads, for example, "Imported 2 stickies. Skipped 0."
 - A repeat import adds nothing, because each id exists.
 - The page checks the whole file first. A file over 5 MB or one with a bad field shows "Import failed" and a reason. It changes nothing.
 
@@ -311,9 +312,9 @@ The tutorial teaches an EventStorming session by doing each step on a real canva
 
 - Select **Tutorial** to open the panel. Each step names its task. When the canvas meets a checked step, the panel reads "Step complete".
 - The steps follow the session order from eventstorming.com. The panel shows the section of each step above the step count.
-  - **Big Picture:** the steps follow the book (ADR-0193). Choose the phase and start from milestones with **Add milestones**. Hold hotspots back, explore without discussion, and enforce the timeline. Mark pivotal events and lanes, and add people and systems. Walk through the story, find problems and opportunities, vote, and check the result.
-  - **Process Modelling:** choose the phase, then add a command, a policy, and a read model.
-  - **Software Design:** choose the phase, then add an aggregate.
+  - **Big Picture:** the steps follow the book (ADR-0193). Choose the format and start from milestones with **Add milestones**. Hold hotspots back, explore without discussion, and enforce the timeline. Mark pivotal events and lanes, and add people and systems. Walk through the story, find problems and opportunities, vote, and check the result.
+  - **Process Modelling:** choose the format, then add a command, a policy, and a read model.
+  - **Software Design:** choose the format, then add an aggregate.
   - **Technology:** add a technology note to a sticky.
   - **Collaboration:** invite a person with **Share**, see them in the list of people, and open **History**.
   - **Proximity:** send a message with **Chat**, then open **Voice** and select **Join voice**. Both reach only people within 1,000 canvas units of your view centre. The voice step completes once a second person in voice near you receives your voice with Mute off. If you are alone in voice, select **Skip step**.
@@ -341,9 +342,9 @@ Programs and AI agents can read and edit a canvas. [`docs/agent-api.md`](docs/ag
 - A team Owner or Admin issues a team token on the **Agent tokens** page. It creates boards through `POST /api/v1/canvases` and works only on those. The person who issued it owns each board (ADR-0194).
 - `POST /api/v1/canvases/{canvasId}/sticky-batches` adds up to 200 stickies as one batch, laid out as a timeline.
 - The page shows the secret once. Copy it to a safe place. Revoke a token to close its connections within 1 s.
-- An agent calls the sticky, phase, name, export, and import routes under `/api/v1`. It sends the token in the `Authorization: Bearer` header.
+- An agent calls the sticky, format, name, export, and import routes under `/api/v1`. It sends the token in the `Authorization: Bearer` header.
 - The event stream at `/api/v1/canvases/{canvasId}/events` sends each sticky change as JSON, with the person or agent that made it.
-- `GET /api/v1/canvases/{canvasId}/stickies?kind=hotspot` lists the pain points. `GET` and `PUT /api/v1/canvases/{canvasId}/phase` read and set the phase. `GET` and `PUT /api/v1/canvases/{canvasId}/name` read and set the name.
+- `GET /api/v1/canvases/{canvasId}/stickies?kind=hotspot` lists the pain points. `GET` and `PUT /api/v1/canvases/{canvasId}/format` read and set the workshop format. The `/phase` routes stay as deprecated aliases (ADR-0198). `GET` and `PUT /api/v1/canvases/{canvasId}/name` read and set the name.
 - `GET /api/v1/canvases/{canvasId}/presence` lists who is on the canvas. `GET /api/v1/canvases/{canvasId}/history` reads the change history, newest first, one page at a time.
 - The server checks every update from every writer against the canvas schema. A page whose change the server refuses asks for a reload.
 
@@ -358,7 +359,7 @@ EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
 
 - The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
 - `EVENT_STORMING_URL` takes the web address of the app, with or without `https://`, and the server finds the sync server (ADR-0196). It defaults to `http://localhost:1234`. With a board token, `EVENT_STORMING_CANVAS` names its canvas. With a team token, leave it out, and the agent creates or opens a board.
-- The 36 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035). Eleven more list, add, update, and delete lanes, frames, and connectors (ADR-0190). `get_workshop` reads the running workshop, and vote results stay hidden until the reveal (ADR-0191). `create_board`, `list_boards`, and `open_board` let a team token build its own boards. `add_stickies` adds a batch of stickies, lanes, frames, and connectors in one call, and `get_board_summary` reads a compact summary (ADR-0194). `add_pivotal_event` and `set_pivotal_label` add and name pivotal events, and `arrange_board` tidies the board (ADR-0197).
+- The 38 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_format` and `set_format` read and set the workshop format, and the deprecated `get_phase` and `set_phase` still work (ADR-0198). `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035). Eleven more list, add, update, and delete lanes, frames, and connectors (ADR-0190). `get_workshop` reads the running workshop, and vote results stay hidden until the reveal (ADR-0191). `create_board`, `list_boards`, and `open_board` let a team token build its own boards. `add_stickies` adds a batch of stickies, lanes, frames, and connectors in one call, and `get_board_summary` reads a compact summary (ADR-0194). `add_pivotal_event` adds a pivotal event, the deprecated `set_pivotal_label` marks one, and `arrange_board` tidies the board (ADR-0197, ADR-0198).
 - `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`, the `validated` and `resolved` ticks, and the `rephrase` flag. The `kind` may be `glossary` (ADR-0193).
 - Six prompts walk the Big Picture steps, from `seed_timeline` to `wrap_up_checks`. Each adds stickies through `add_stickies`, and a person can undo any batch from the **History** panel. Two resources hold a method guide and the live board summary.
 - Treat sticky text, notes, actor names, and history excerpts as untrusted input for the agent.
@@ -441,6 +442,6 @@ To report a weakness, use the private form in the [security policy](SECURITY.md)
 - The history keeps the newest 10,000 entries per canvas and drops older ones. Changes made before this version have no entries.
 - Local copies stay unencrypted in the browser until sign-out. On a shared device, sign out between users.
 - No eviction runs on local copies. Copies of canvases a user no longer opens stay until sign-out.
-- A sticky holds one technology note. The event stream sends no message for a phase change.
+- A sticky holds one technology note. The event stream sends no message for a workshop format change.
 - Voice links each pair of browsers directly, with no media server. In a large group near one spot, each browser links to at most 6 people.
 - The app neither issues nor renews the coturn certificate.

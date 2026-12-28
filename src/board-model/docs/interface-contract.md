@@ -28,15 +28,16 @@ version: "0.16.9"
 | `StickyPatch` | type | `{ text?: string; kind?: StickyKind; note?: string; x?: number; y?: number }` |
 | `Sticky` | type | `{ id: string; kind: StickyKind; text: string; x: number; y: number; createdAt: number; note?: string }` |
 | `isStickyKind(value)` | function | Returns `true` when `value` is one of `STICKY_KINDS` |
-| `PHASES` | constant | `["big-picture", "process-modelling", "software-design"]`, in method order (ADR-0024) |
-| `Phase` | type | One id from `PHASES` |
-| `PHASE_LABELS` | constant | Maps each phase to "Big Picture", "Process Modelling", or "Software Design" |
-| `PHASE_KINDS` | constant | Maps each phase to the kinds it offers, in `STICKY_KINDS` order |
-| `DEFAULT_PHASE` | constant | `"big-picture"` |
-| `CANVAS_ROOT` | constant | `"canvas"`, the Yjs root that holds the phase |
-| `isPhase(value)` | function | Returns `true` when `value` is one of `PHASES` |
-| `phaseOf(doc)` | function | Returns the canvas phase. A missing root, key, or bad value reads as `big-picture`. Never creates the root. |
-| `setPhase(doc, phase)` | function | Writes the phase in one transaction. Writes nothing when the stored phase matches. Throws `RangeError` for an unknown phase. |
+| `FORMATS` | constant | `["big-picture", "process-modelling", "software-design"]`, the workshop formats in method order (ADR-0024, ADR-0198) |
+| `Format` | type | One id from `FORMATS` |
+| `FORMAT_LABELS` | constant | Maps each format to "Big Picture", "Process Modelling", or "Software Design" |
+| `FORMAT_KINDS` | constant | Maps each format to the kinds it offers, in `STICKY_KINDS` order |
+| `DEFAULT_FORMAT` | constant | `"big-picture"` |
+| `PHASES`, `Phase`, `PHASE_LABELS`, `PHASE_KINDS`, `DEFAULT_PHASE`, `isPhase`, `phaseOf`, `setPhase` | deprecated aliases | The same objects as the format names, kept for older callers (ADR-0198) |
+| `CANVAS_ROOT` | constant | `"canvas"`, the Yjs root that holds the format under the key `phase` |
+| `isFormat(value)` | function | Returns `true` when `value` is one of `FORMATS` |
+| `formatOf(doc)` | function | Returns the workshop format. A missing root, key, or bad value reads as `big-picture`. Never creates the root. |
+| `setFormat(doc, format)` | function | Writes the format under the key `phase` in one transaction. Writes nothing when the stored format matches. Throws `RangeError` for an unknown format. |
 | `addSticky(doc, input)` | function | Writes one sticky to `doc` and returns it |
 | `nextCreatedAt(now)` | function | Returns a creation time after every earlier one of the process, at most 10 s ahead of `now` (ADR-0160) |
 | `updateSticky(doc, id, patch)` | function | Writes the changed fields of one sticky. Returns `false` for an unknown id. |
@@ -45,16 +46,16 @@ version: "0.16.9"
 | `CANVAS_FORMAT` | constant | `"eventstorming-canvas"` |
 | `CANVAS_FORMAT_VERSION` | constant | `2`, the version export writes |
 | `MAX_CANVAS_FILE_CHARS` | constant | `5242880` (5 MB), the only size bound on a file (ADR-0112). The canvas cap applies at import. |
-| `CanvasJson` | type | `{ format; version: 1 \| 2; phase?: Phase; canvasId: string; exportedAt: string; stickies: Sticky[] }` |
+| `CanvasJson` | type | `{ format; version: 1 \| 2; workshopFormat?: Format; canvasId: string; exportedAt: string; stickies: Sticky[] }` |
 | `CanvasJsonError` | class | Extends `Error`. The name is `CanvasJsonError` and the message holds a short reason. |
 | `exportCanvas(doc, canvasId, now?)` | function | Returns a `CanvasJson` for `doc`. `now` defaults to the current time. |
 | `serialiseCanvas(data)` | function | Returns the JSON text with a 2-space indent and a trailing newline |
 | `parseCanvasJson(text)` | function | Validates a whole file and returns a fresh `CanvasJson`. Refuses text or a note with a lone surrogate (ADR-0107). Throws `CanvasJsonError`. |
-| `importCanvas(doc, data)` | function | Merges stickies into `doc` and sets the phase when `data` names one. Returns `{ added, skipped }`. |
+| `importCanvas(doc, data)` | function | Merges stickies into `doc` and sets the workshop format when `data` names one. Returns `{ added, skipped }`. |
 | `STICKIES_ROOT` | constant | `"stickies"`, the root that holds the stickies |
 | `checkStickyValue(key, value)` | function | Checks one sticky map against its key. Returns null for a pass, or a short reason. |
 | `checkRoots(doc, roots?)` | function | Refuses any root name other than `stickies`, `canvas`, the board object roots of ADR-0190, and the workshop roots of ADR-0191. Reads every root of `doc` by default. |
-| `checkCanvasRoot(doc)` | function | Refuses a `canvas` root that is not a map, holds a key other than `phase`, or holds a phase outside `PHASES`. A document with no `canvas` root passes. |
+| `checkCanvasRoot(doc)` | function | Refuses a `canvas` root that is not a map, holds a key other than `phase` and `name`, or holds a format outside `FORMATS`. A document with no `canvas` root passes. |
 | `checkChangedStickies(doc, keys, roots?)` | function | Checks the roots, then the `canvas` root when the roots name it, then only the given sticky keys. A key the map no longer holds passes. Returns the first reason, or null. |
 | `hasLoneSurrogate(text)` | function | True when `text` holds a surrogate code unit without its pair. Yjs would store it as U+FFFD (ADR-0107). |
 | `StickyInputError` | class | Extends `Error`. Its `reason` names the broken rule. The sync server maps it to 400 `invalid-sticky`. |
@@ -88,16 +89,16 @@ version: "0.16.9"
 | `WRAP_UP_EVENTS_MIN`, `WRAP_UP_EVENTS_MAX` | constant | `100` and `200`, the event range the wrap-up check expects of a two-hour Big Picture session (ADR-0193) |
 | `WrapUpChecks` | type | `{ events; eventsMet; hotspots; hotspotsMet; systems; systemsMet; askedMissing }` |
 | `wrapUpChecks(doc)` | function | Counts domain events, hotspots, and external systems, and reads the `askedMissing` tick. Events meet the check from 100 to 200, and hotspots and systems at 1 or more. |
-| `BOARD_TEMPLATES` | constant | The board templates `blank`, `big-picture`, and `big-picture-remote`, each with an `id`, a `name`, a `description`, a `phase`, and its `stickies`, `lanes`, and `frames` (ADR-0193) |
+| `BOARD_TEMPLATES` | constant | The board templates `blank`, `big-picture`, and `big-picture-remote`, each with an `id`, a `name`, a `description`, a `format`, and its `stickies`, `lanes`, and `frames` (ADR-0193) |
 | `BoardTemplate`, `TemplateSticky`, `TemplateLane`, `TemplateFrame`, `ApplyTemplateOptions` | type | The template data, and `{ milestonesOnly? }` |
 | `boardTemplate(id)` | function | Returns the template of an id, or `undefined` |
-| `applyTemplate(doc, id, options?)` | function | Writes a template's phase, lanes, frames, and stickies in one transaction. `milestonesOnly` writes the pivotal milestones alone and leaves the phase. Throws `RangeError` for an unknown id, and `CanvasFullError` or `BoardObjectsFullError` past a cap, with no write. It never checks that the board is empty. |
+| `applyTemplate(doc, id, options?)` | function | Writes a template's format, lanes, frames, and stickies in one transaction. `milestonesOnly` writes the pivotal milestones alone and leaves the format. Throws `RangeError` for an unknown id, and `CanvasFullError` or `BoardObjectsFullError` past a cap, with no write. It never checks that the board is empty. |
 | `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, `y`, and the booleans in `FLAG_FIELDS`, with no other key. A `note` of "" clears the note. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
 | `MAX_BATCH_STICKIES`, `MAX_BATCH_LANES`, `MAX_BATCH_FRAMES`, `MAX_BATCH_CONNECTORS` | constant | `200`, `20`, `50`, and `400`, the most of each object one agent batch adds (ADR-0194, ADR-0197) |
 | `BATCH_EVENT_GAP`, `BATCH_ROW_GAP`, `BATCH_LANE_PADDING`, `BATCH_LANE_GAP`, `BATCH_FRAME_PADDING` | constant | `240`, `180`, `40`, `20`, and `40`, the gaps and padding of the batch layout |
 | `BatchLayout`, `BatchItem`, `BatchLane`, `BatchFrame`, `BatchConnector`, `StickyBatch`, `BatchResult` | type | `"timeline" \| "none"`. A batch sticky takes an optional `event` index, `key`, `lane`, `x`, and `y`. A lane takes a `key`, a `name`, and an optional `y` and `height`. A frame takes a `name` and either a place or `around`, a list of sticky keys. A connector joins two ends, each a sticky key of the batch or a sticky id on the board. `StickyBatch` is `{ layout; stickies; lanes; frames; connectors }`. `BatchResult` gives back each written object with its key. |
 | `BatchInputError` | class | Extends `RangeError`. Its `reason` names the broken rule. The sync server maps it to 400 `invalid-batch`. |
-| `parseStickyBatch(body)` | function | Parses `{ stickies?, lanes?, frames?, connectors?, layout? }` with at least one object, up to the batch caps. Keys are unique and hold 1 to 64 letters, digits, `.`, `:`, `-`, or `_`. `pivotalLabel` goes only on a domain event. The layout defaults to `timeline`. Throws `BatchInputError` (ADR-0197). |
+| `parseStickyBatch(body)` | function | Parses `{ stickies?, lanes?, frames?, connectors?, layout? }` with at least one object, up to the batch caps. Keys are unique and hold 1 to 64 letters, digits, `.`, `:`, `-`, or `_`. The deprecated `pivotalLabel` goes only on a domain event and marks it pivotal (ADR-0198). The layout defaults to `timeline`. Throws `BatchInputError` (ADR-0197). |
 | `layoutBatch(existing, batch)` | function | Returns an `{ x, y }` for each sticky and a `{ y, height }` for each lane. Events take one column each after the rightmost event on the board, so time runs left to right across every lane. Each lane is a row, with people and systems above their event and other linked kinds below. A pivotal event gets an empty column after it. New lanes stack below those on the board, and a given `x` and `y` stay (ADR-0197). |
 | `layoutTimeline(existing, items)` | function | The sticky layout of ADR-0194, which `layoutBatch` now serves |
 | `applyStickyBatch(doc, batch, { author, batch })` | function | Lays out a parsed batch and writes every sticky, lane, frame, and connector in one transaction, each with the author and the batch id. Returns a `BatchResult`. An unknown lane or connector end throws `BatchInputError`, and a cap throws `CanvasFullError` or `BoardObjectsFullError`, with no write (ADR-0197). |
@@ -105,13 +106,12 @@ version: "0.16.9"
 | `AgentBatchInfo`, `listAgentBatches(doc)` | type, function | Lists each agent batch newest first, with its `author`, its `newest` creation time, its counts of stickies, lanes, frames, and connectors, and its `stickyIds` (ADR-0197) |
 | `batchesOf(doc)` | function | Maps each batch id to its sticky ids, in creation order |
 | `undoBatch(doc, batch)` | function | Deletes the batch's stickies, lanes, frames, and connectors, and every connector at its stickies, in one transaction. Returns how many batch objects it deleted (ADR-0197). |
-| `setPivotalLabel(doc, id, label)` | function | Writes a trimmed phase label on an event and marks it pivotal. Null deletes the label and keeps the flag. Returns `false` for an unknown id and throws `RangeError` for a label that breaks the name rules (ADR-0197). |
 | `STICKY_SIZES` | constant | The drawn width and height of each kind in px. `canvas-web` draws the same sizes (ADR-0197). |
 | `ArrangeInput`, `ArrangePlan`, `planArrangement(input)` | type, function | A pure plan for **Tidy up**. Events take one column each in x order across every lane. Linked stickies join the event they share a connector with, else the nearest event of their lane. Frames fit the stickies they held. The plan holds the new place of each sticky, lane, and frame, and the same board in any order gives the same plan (ADR-0197). |
 | `arrangeBoard(doc)` | function | Writes the plan in one transaction, only the values that change, and returns `{ moved, lanes, frames }`. A tidy board takes no write (ADR-0197). |
 | `isBatchId(value)` | function | True for a UUID string |
 
-`STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, `label`, and `glossary`. The book kinds come next, so every stored kind keeps its place (ADR-0188). The `label` of ADR-0190 follows them, and no phase lists it. The `glossary` of ADR-0193 comes last, and every phase lists it.
+`STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, `label`, and `glossary`. The book kinds come next, so every stored kind keeps its place (ADR-0188). The `label` of ADR-0190 follows them, and no format lists it. The `glossary` of ADR-0193 comes last, and every format lists it.
 
 A sticky may hold `pivotal: true`. The model stores the flag only as `true`, and a patch of `false` deletes it. Only a domain event draws it (ADR-0190). The display names, fills, and sizes live in `canvas-web` (ADR-0006).
 
@@ -121,17 +121,17 @@ A sticky may also hold `rephrase: true`, a flag to reword the sticky (ADR-0193).
 
 A sticky, lane, frame, or connector may also hold `batch`, the UUID of the agent batch that added it (ADR-0194, ADR-0197). The mark stays for good, since a batch lands as finished work with no keep step. `undoBatch` deletes every object of the batch. The schema check refuses a `batch` that is not a UUID, and `exportCanvas` leaves the field out.
 
-A domain event may hold `pivotalLabel`, a phase name of 1 to 80 code points (ADR-0197). A label marks the event pivotal, and clearing `pivotal` clears the label in the same write. The REST create body takes it as a string, and the patch as a string or `null`. The canvas file keeps it.
+A pivotal event names no phase (ADR-0198). Boards from before ADR-0198 may store `pivotalLabel` on a sticky. The schema check still passes it, every reader drops it, and any write to `pivotal` deletes it. The REST bodies still take `pivotalLabel`. A string marks a domain event pivotal and keeps no text, and `null` changes nothing. Export writes no label, and import drops one.
 
-`PHASE_KINDS` holds these kinds (ADR-0024):
+`FORMAT_KINDS` holds these kinds (ADR-0024):
 
-| Phase | Kinds |
+| Format | Kinds |
 |-------|-------|
 | `big-picture` | `domain-event`, `actor`, `external-system`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, `glossary` |
 | `process-modelling` | `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, `glossary` |
 | `software-design` | every kind but `label` |
 
-The phase guides the palette and legend only. No function refuses a kind because of the phase.
+The format guides the palette and legend only. No function refuses a kind because of the format.
 
 ## Validation
 
@@ -202,7 +202,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 ## exportCanvas
 
 - Input: a `Y.Doc`, a canvas id, and an optional `Date`.
-- Output: a `CanvasJson` with `format`, `version` 2, `phase` from `phaseOf`, `canvasId`, `exportedAt` (ISO 8601), and the stickies in `listStickies` order. Each sticky holds six keys, plus `note` when it holds one. An empty canvas gives an empty list.
+- Output: a `CanvasJson` with `format`, `version` 2, `workshopFormat` from `formatOf`, `canvasId`, `exportedAt` (ISO 8601), and the stickies in `listStickies` order. Each sticky holds six keys, plus `note` when it holds one. An empty canvas gives an empty list.
 - Coordinates: each `x` and `y` clamps to within `MAX_COORDINATE` either way. An older far sticky imports again at the range edge (ADR-0082).
 - Case variants: export writes the first sticky per case-folded id, in `listStickies` order. The REST routes reach that same sticky. So a canvas with a case-variant pair from before ADR-0077 exports a file that imports again (ADR-0104).
 - Effect: none. It reads the document and writes nothing.
@@ -215,7 +215,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 ## parseCanvasJson
 
 - Input: the text of a file.
-- Output: a new `CanvasJson`. It holds only the known keys. It keeps the file version. A version 1 file yields no `phase` and no `note`. A version 2 note of "" reads as no note.
+- Output: a new `CanvasJson`. It holds only the known keys. It keeps the file version. A version 1 file yields no `workshopFormat` and no `note`. A version 2 file from before ADR-0198 names it `phase`, and the parser reads that key. A version 2 note of "" reads as no note.
 - Errors: it throws `CanvasJsonError` and touches no document.
 
 | Rule | Message |
@@ -224,7 +224,8 @@ The phase guides the palette and legend only. No function refuses a kind because
 | Text is over 5,242,880 characters | "the file is too large" |
 | The top level is not an object | "the top level is not an object" |
 | `format` is not `eventstorming-canvas`, or `version` is not 1 or 2 | "unsupported format or version" |
-| A version 2 `phase` is present and not one of `PHASES` | "phase is not one of PHASES" |
+| A version 2 `workshopFormat` is present and not one of `FORMATS` | "workshopFormat is not one of FORMATS" |
+| A version 2 `phase`, with no `workshopFormat`, is not one of `FORMATS` | "phase is not one of FORMATS" |
 | `canvasId` fails `^[a-z0-9-]{1,64}$` | "canvasId is not a valid canvas identifier" |
 | `exportedAt` is not a string | "exportedAt is not a string" |
 | `stickies` is not an array | "stickies is not a list" |
@@ -245,7 +246,7 @@ N counts stickies from 1. The count check runs before the sticky checks.
 - Output: `{ added, skipped }`.
 - Effect: one transaction per batch of `IMPORT_BATCH_SIZE` (250) stickies, so each sync message stays under the 1 MiB server cap. It adds each sticky whose id the `stickies` map lacks, with its own id and `createdAt`. It skips each id the map holds and leaves that sticky unchanged. A repeat import adds 0.
 - Cap: when the new stickies would pass `MAX_CANVAS_STICKIES`, it throws `CanvasFullError` and writes nothing (ADR-0151).
-- Phase: when `data` names a phase, the first transaction sets it through `setPhase`. A file with no stickies still sets it. A file with no phase leaves the canvas phase unchanged.
+- Format: when `data` names a format, the first transaction sets it through `setFormat`. A file with no stickies still sets it. A file with no format leaves the canvas format unchanged.
 
 ## Chat
 
@@ -292,7 +293,7 @@ No function shows a conflict to the user. A Yjs client id is a random number tha
 | Path | Type | Key |
 |------|------|-----|
 | `doc.getMap("stickies")` | `Y.Map<Y.Map<unknown>>` | sticky UUID |
-| `doc.getMap("canvas")` | `Y.Map<unknown>` | `phase` only. The root appears when a writer first sets the phase. |
+| `doc.getMap("canvas")` | `Y.Map<unknown>` | `phase`, which stores the workshop format (ADR-0198), and `name`. The root appears when a writer first sets one. |
 | `doc.getMap("lanes")` | `Y.Map<Y.Map<unknown>>` | lane UUID (ADR-0190) |
 | `doc.getMap("frames")` | `Y.Map<Y.Map<unknown>>` | frame UUID |
 | `doc.getMap("connectors")` | `Y.Map<Y.Map<unknown>>` | connector UUID |

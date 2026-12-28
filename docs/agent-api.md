@@ -8,7 +8,7 @@ An agent talks to the sync server on one port. The local address is `http://loca
 
 | Way in | Address | Use it to |
 |--------|---------|-----------|
-| REST API | `/api/v1/canvases/{canvasId}/...` | List, read, add, edit, move, re-kind, and delete stickies. Read and set the phase and the name. Export and import a canvas. See who is present and read the edit history. Send and read proximity chat. |
+| REST API | `/api/v1/canvases/{canvasId}/...` | List, read, add, edit, move, re-kind, and delete stickies. Read and set the workshop format and the name. Export and import a canvas. See who is present and read the edit history. Send and read proximity chat. |
 | Event stream | `ws://localhost:1234/api/v1/canvases/{canvasId}/events` | Receive each sticky change as JSON while people edit |
 | Yjs sync | `ws://localhost:1234/` | Join the canvas as a Yjs client, as the browser does. For JavaScript agents. |
 
@@ -131,7 +131,7 @@ Each route accepts an agent token or a member's access token. The token role or 
 
 `listStickies` order sorts by `createdAt`, then by `id`. Stickies that one server process adds keep their order, also within one millisecond (ADR-0160).
 
-A sticky with `pivotal: true` is a pivotal event (ADR-0190). The board draws it larger, with a named line across the view. A patch of `pivotal: false` clears the mark. The `label` kind is free text with no card. No palette offers it, but every route accepts it.
+A sticky with `pivotal: true` is a pivotal event (ADR-0190). Mark only the 4 or 5 events where the business flow moves from one phase to the next. The board draws a pivotal event larger, with a dotted boundary line below it. The phases are the spans between those lines, and nothing names them (ADR-0198). A patch of `pivotal: false` clears the mark. The deprecated `pivotalLabel` field still marks an event pivotal, and the server drops its text. The `label` kind is free text with no card. No palette offers it, but every route accepts it.
 
 The `glossary` kind holds what a term means to the group, and every palette offers it (ADR-0193). A sticky with `rephrase: true` carries a flag to reword it. A patch of `rephrase: false` clears the flag.
 
@@ -220,7 +220,7 @@ curl -s -X DELETE http://localhost:1234/api/v1/canvases/team-board/stickies/STIC
 }
 ```
 
-Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds the canvas `phase` and each sticky's `note`. It may also hold `lanes`, `frames`, `connectors`, and each sticky's `pivotal` flag (ADR-0190). It may also hold the `validated`, `resolved`, and `rephrase` flags (ADR-0191, ADR-0193). Older readers skip those keys. Import reads versions 1 and 2. An import body holds at most 5 MiB, with any number of stickies (ADR-0112). Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `phase`, import sets the canvas phase. Export writes the canvas `name` when the canvas holds one. Import sets that name only on a canvas that holds no name (ADR-0181).
+Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds the workshop format as `workshopFormat` and each sticky's `note` (ADR-0198). Files from before ADR-0198 name the format `phase`. It may also hold `lanes`, `frames`, `connectors`, and each sticky's `pivotal` flag (ADR-0190). It may also hold the `validated`, `resolved`, and `rephrase` flags (ADR-0191, ADR-0193). Older readers skip those keys. Import reads versions 1 and 2. An import body holds at most 5 MiB, with any number of stickies (ADR-0112). Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `workshopFormat` or a `phase`, import sets the workshop format. Export writes the canvas `name` when the canvas holds one. Import sets that name only on a canvas that holds no name (ADR-0181).
 
 ```sh
 curl -s http://localhost:1234/api/v1/canvases/team-board/export \
@@ -266,29 +266,32 @@ The workshop route reads the facilitator state of a canvas (ADR-0191). Any membe
 
 While a vote is open, `vote` gives the state, the votes each person holds, and the number of voters. The ranked `results` appear only after the facilitator reveals the vote. The ballots travel in the shared canvas document. The app hides them, but a member who reads the raw document can see them. A sticky may hold `validated` and `resolved` ticks, which the sticky routes take. A REST create records the caller as the sticky's `author`.
 
-## Phase routes
+## Format routes
 
-The phase names the EventStorming step of a canvas: `big-picture`, `process-modelling`, or `software-design` (ADR-0024). It guides the palette and legend in the browser. No route refuses a sticky kind because of the phase. The routes give the same 401, 403, and 404 answers as `GET /stickies`.
+The workshop format names the kind of EventStorming session a canvas holds: `big-picture`, `process-modelling`, or `software-design` (ADR-0024, ADR-0198). It guides the palette and legend in the browser. No route refuses a sticky kind because of the format. The routes give the same 401, 403, and 404 answers as `GET /stickies`.
 
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/format` | none | 200, `{"format"}` | 400, 401, 403, 404, 500 |
+| `PUT /api/v1/canvases/{canvasId}/format` | `{"format"}` | 200, `{"format"}` after the change | 400, 401, 403, 404, 500 |
 | `GET /api/v1/canvases/{canvasId}/phase` | none | 200, `{"phase"}` | 400, 401, 403, 404, 500 |
 | `PUT /api/v1/canvases/{canvasId}/phase` | `{"phase"}` | 200, `{"phase"}` after the change | 400, 401, 403, 404, 500 |
 
-- Any role reads the phase. A canvas with no stored phase reads `big-picture`.
+- Any role reads the format. A canvas with no stored format reads `big-picture`.
 - An owner, an editor, or an editor token sets it. A viewer gets 403 `read-only`.
-- The body holds `phase` only, at most 4,096 bytes. An unknown phase, a missing `phase`, an extra field, or bad JSON gets 400 `invalid-body`.
+- The body holds `format` only, at most 4,096 bytes. An unknown format, a missing `format`, an extra field, or bad JSON gets 400 `invalid-body`.
 - Every open browser sees the change through Yjs.
+- ADR-0198 keeps the two phase routes as deprecated aliases. They read and set the same format under the key `phase`. Prefer the format routes.
 
 ```sh
-curl -s -X PUT http://localhost:1234/api/v1/canvases/team-board/phase \
+curl -s -X PUT http://localhost:1234/api/v1/canvases/team-board/format \
   -H "Authorization: Bearer $AGENT_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"phase": "process-modelling"}'
+  -d '{"format": "process-modelling"}'
 ```
 
 ```json
-{ "phase": "process-modelling" }
+{ "format": "process-modelling" }
 ```
 
 ## Name routes
@@ -327,7 +330,7 @@ The home page lists a person's canvases through `GET /api/v1/canvases` (ADR-0181
 | `POST /api/v1/canvases` | none, or `{}` | 201, `{"canvasId", "name", "role"}` | 400, 401, 403, 409, 429, 500 |
 
 - The list holds each canvas the person belongs to, then each pending invite to their verified email. It holds at most 1,000 entries, with the latest change first.
-- Each entry holds `canvasId`, `name`, `role`, `phase`, `changedAt`, `preview`, and `invited`. The preview lists up to six sticky kinds from left to right.
+- Each entry holds `canvasId`, `name`, `role`, `format`, `phase`, `changedAt`, `preview`, and `invited`. `phase` is a deprecated copy of `format`. The preview lists up to six sticky kinds from left to right.
 - `changedAt` is the time of the last stored change. A read leaves it as it was.
 
 ### Team agent tokens
@@ -448,7 +451,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 
 | Status | Code | Meaning |
 |--------|------|---------|
-| 400 | `invalid-body` | A malformed canvas id, sticky id, or token id. On the token routes, also a bad create body. A bad `PUT /phase` body. |
+| 400 | `invalid-body` | A malformed canvas id, sticky id, or token id. On the token routes, also a bad create body. A bad `PUT /format` or `PUT /phase` body. |
 | 400 | `invalid-sticky` | The sticky body is not JSON, lacks the JSON content type, or breaks a sticky rule |
 | 400 | `invalid-canvas-file` | The import body lacks the JSON content type, breaks the canvas file format, or adds a sticky that breaks a rule |
 | 400 | `body-too-large` | The body exceeds its route's cap. A sticky or chat write allows 8,192 bytes, tutorial progress 262,144, an import 5 MiB, and any other body 4,096. The server answers at once and then closes the connection, so stop the upload (ADR-0159). |
@@ -581,7 +584,7 @@ The server checks every write from every writer before the canvas changes (ADR-0
 The rules for each sticky that an update touches:
 
 - The document holds two roots at most: the `stickies` map and the `canvas` map.
-- The `canvas` map holds only `phase`, one of the three phases.
+- The `canvas` map holds only `phase` and `name`. The `phase` key stores the workshop format under its old name (ADR-0198).
 - Each sticky is a Yjs map. Its key is a UUID, and its `id` field equals the key.
 - `kind` is one of the thirteen kinds. A sticky with no `kind` passes and reads as `domain-event`.
 - `text` is a string of at most 500 UTF-16 code units.

@@ -19,6 +19,8 @@ const TOOLS = [
   "get_changes",
   "list_presence",
   "get_history",
+  "get_format",
+  "set_format",
   "get_phase",
   "set_phase",
   "get_canvas_name",
@@ -72,7 +74,7 @@ function openapiRoutes(): Set<string> {
 describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   const page = read("docs/agent-mcp.md");
 
-  it("names all 36 tools and all 3 env vars", () => {
+  it("names all 38 tools and all 3 env vars", () => {
     for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
     for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
   });
@@ -170,6 +172,30 @@ describe("0000191 REQ-005: the setup page covers the ADR-0197 batch body and too
   it("the interface contract lists the new tools", () => {
     const contract = read("src/agent-mcp/docs/interface-contract.md");
     for (const tool of ["add_pivotal_event", "set_pivotal_label", "arrange_board"]) expect(contract, tool).toContain(`\`${tool}\``);
+  });
+});
+
+describe("ADR-0198: the docs name workshop formats and unnamed phases", () => {
+  const page = read("docs/agent-mcp.md");
+  const contract = read("src/agent-mcp/docs/interface-contract.md");
+
+  it("the setup page lists the format tools, marks the old tools deprecated, and stores no phase label", () => {
+    for (const tool of ["get_format", "set_format"]) expect(page, tool).toContain(`\`${tool}\``);
+    expect(page).toContain("`/api/v1/canvases/{canvasId}/format`");
+    expect(page).toMatch(/ADR-0198/);
+    expect(page).toMatch(/Deprecated/);
+    expect(page).toMatch(/4 or 5/);
+    expect(page).toMatch(/Phases between pivotal events/);
+    expect(page).toMatch(/\(format: big-picture\)/);
+    expect(page).not.toMatch(/phase label/i);
+    expect(page).not.toMatch(/\(phase: /);
+    expect(page).not.toMatch(/0000193/);
+  });
+
+  it("the interface contract lists the format tools and cites ADR-0198", () => {
+    for (const tool of ["get_format", "set_format"]) expect(contract, tool).toContain(`\`${tool}\``);
+    expect(contract).toMatch(/ADR-0198/);
+    expect(contract).not.toMatch(/phase label/i);
   });
 });
 

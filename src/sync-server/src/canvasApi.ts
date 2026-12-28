@@ -37,7 +37,7 @@ import {
   exportCanvas,
   importCanvas,
   isChatPoint,
-  isPhase,
+  isFormat,
   isStickyKind,
   listStickies,
   nameOf,
@@ -50,14 +50,14 @@ import {
   voterCount,
   workshopProgress,
   parseStickyPatch,
-  phaseOf,
+  formatOf,
   serialiseCanvas,
   setCanvasName,
   setPersonName,
-  setPhase,
+  setFormat,
   updateSticky,
   type ChatPoint,
-  type Phase,
+  type Format,
   type Sticky,
   type StickyKind,
 } from "@event-storming/board-model";
@@ -93,7 +93,7 @@ import { refuseUpload } from "./uploadDrain";
  * writes the live canvas through a Hocuspocus direct connection. Each write runs the update
  * check (ADR-0020) on its change before the live document applies it.
  *
- * The phase routes read and write the `canvas` root (ADR-0024). `GET /stickies` takes an optional
+ * The format routes read and write the `canvas` root (ADR-0024, ADR-0198). The phase routes are deprecated aliases. `GET /stickies` takes an optional
  * `kind` filter, and the sticky bodies carry the optional technology note.
  *
  * The presence and history routes (REQ-004, ADR-0023) read the presence registry and the
@@ -117,6 +117,8 @@ const EXPORT = "/api/v1/canvases/{canvasId}/export";
 const IMPORT = "/api/v1/canvases/{canvasId}/import";
 const PRESENCE = "/api/v1/canvases/{canvasId}/presence";
 const HISTORY = "/api/v1/canvases/{canvasId}/history";
+const FORMAT = "/api/v1/canvases/{canvasId}/format";
+/** The deprecated alias of FORMAT (ADR-0198). Connected agents still call it. */
 const PHASE = "/api/v1/canvases/{canvasId}/phase";
 const NAME = "/api/v1/canvases/{canvasId}/name";
 const CHAT = "/api/v1/canvases/{canvasId}/chat";
@@ -194,6 +196,8 @@ export const CANVAS_API_ROUTES = [
   { method: "POST", path: IMPORT, operation: "importCanvas", write: true },
   { method: "GET", path: PRESENCE, operation: "listPresence", write: false },
   { method: "GET", path: HISTORY, operation: "listHistory", write: false },
+  { method: "GET", path: FORMAT, operation: "getFormat", write: false },
+  { method: "PUT", path: FORMAT, operation: "setFormat", write: true },
   { method: "GET", path: PHASE, operation: "getPhase", write: false },
   { method: "PUT", path: PHASE, operation: "setPhase", write: true },
   { method: "GET", path: NAME, operation: "getName", write: false },
@@ -311,6 +315,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "import" && rawStickyId === undefined) template = IMPORT;
   else if (collection === "presence" && rawStickyId === undefined) template = PRESENCE;
   else if (collection === "history" && rawStickyId === undefined) template = HISTORY;
+  else if (collection === "format" && rawStickyId === undefined) template = FORMAT;
   else if (collection === "phase" && rawStickyId === undefined) template = PHASE;
   else if (collection === "name" && rawStickyId === undefined) template = NAME;
   else if (collection === "chat" && rawStickyId === undefined) template = CHAT;
@@ -412,8 +417,11 @@ function parseKindQuery(url: string): StickyKind | undefined {
   return kind;
 }
 
-/** Reads a `PUT /phase` body: `{ phase }` and no other key. Any other body gets 400 `invalid-body`. */
-async function readPhaseBody(request: IncomingMessage): Promise<Phase> {
+/**
+ * Reads a `PUT /format` body, `{ format }`, or the deprecated `PUT /phase` body, `{ phase }`, with no
+ * other key. Any other body gets 400 `invalid-body`.
+ */
+async function readFormatBody(request: IncomingMessage, key: "format" | "phase"): Promise<Format> {
   let body: unknown;
   try {
     body = await readJsonBody(request);
@@ -427,9 +435,9 @@ async function readPhaseBody(request: IncomingMessage): Promise<Phase> {
     throw new ApiError(400, "invalid-body");
   }
   const keys = Object.keys(body);
-  const { phase } = body as { phase?: unknown };
-  if (keys.length !== 1 || !isPhase(phase)) throw new ApiError(400, "invalid-body");
-  return phase;
+  const value = (body as Record<string, unknown>)[key];
+  if (keys.length !== 1 || !isFormat(value)) throw new ApiError(400, "invalid-body");
+  return value;
 }
 
 /**
@@ -774,13 +782,17 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       }
       case "getWorkshop":
         return { status: 200, body: await read(canvasId, context, workshopView) };
+      case "getFormat":
+        return { status: 200, body: { format: await read(canvasId, context, formatOf) } };
       case "getPhase":
-        return { status: 200, body: { phase: await read(canvasId, context, phaseOf) } };
+        return { status: 200, body: { phase: await read(canvasId, context, formatOf) } };
+      case "setFormat":
       case "setPhase": {
-        const phase = await readPhaseBody(request);
-        // setPhase writes nothing when the phase matches, so the diff is then empty and passes.
-        await write(canvasId, context, recheck, "invalid-body", (doc) => setPhase(doc, phase));
-        return { status: 200, body: { phase } };
+        const key = operation === "setFormat" ? "format" : "phase";
+        const format = await readFormatBody(request, key);
+        // setFormat writes nothing when the format matches, so the diff is then empty and passes.
+        await write(canvasId, context, recheck, "invalid-body", (doc) => setFormat(doc, format));
+        return { status: 200, body: { [key]: format } };
       }
       case "getName":
         return { status: 200, body: { name: await read(canvasId, context, nameOf) } };

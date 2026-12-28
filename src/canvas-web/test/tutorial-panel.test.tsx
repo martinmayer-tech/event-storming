@@ -1,4 +1,4 @@
-import { addSticky, applyTemplate, setPhase, updateSticky } from "@event-storming/board-model";
+import { addSticky, applyTemplate, setFormat, updateSticky } from "@event-storming/board-model";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
@@ -100,7 +100,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
 
   it("AC-2: a step completes from a canvas change, not from earlier stickies", async () => {
     const session = createSession();
-    setPhase(session.doc, "software-design");
+    setFormat(session.doc, "software-design");
     addSticky(session.doc, { text: "Old event", kind: "domain-event", x: 0, y: 0 });
     const progress = memoryProgress();
     render(<CanvasPage canvasId="c1" session={session} tutorialProgress={progress} />);
@@ -112,10 +112,10 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
     const next = screen.getByRole<HTMLButtonElement>("button", { name: "Next" });
     expect(next.disabled).toBe(true);
 
-    await canvasChange(() => setPhase(session.doc, "big-picture"));
+    await canvasChange(() => setFormat(session.doc, "big-picture"));
     expect(panelText()).toContain("Step complete");
     expect(next.disabled).toBe(false);
-    expect(liveText()).toBe("Step complete: Choose the Big Picture phase");
+    expect(liveText()).toBe("Step complete: Choose the Big Picture format");
 
     fireEvent.click(next);
     expect(panelText()).toContain("Step 3 of 27");
@@ -134,7 +134,7 @@ describe("req-003-tutorial-panel: the Tutorial panel", () => {
 
   it("Back, Skip step, Restart, and Finish move between steps", async () => {
     const session = createSession();
-    setPhase(session.doc, "software-design");
+    setFormat(session.doc, "software-design");
     const progress = memoryProgress();
     render(<CanvasPage canvasId="c1" session={session} tutorialProgress={progress} />);
     openTutorial();

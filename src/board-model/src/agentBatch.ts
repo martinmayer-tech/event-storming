@@ -360,7 +360,7 @@ export function layoutBatch(
       const id = bandId(item.lane);
       bandOf(bands, id);
       plans.push({ band: id, column });
-      column += item.pivotal === true || item.pivotalLabel !== undefined ? 2 : 1;
+      column += item.pivotal === true ? 2 : 1;
       return;
     }
     if (item.event !== undefined) {
@@ -425,7 +425,7 @@ export function layoutBatch(
     if (plan.anchor !== undefined) {
       const anchorItem = batch.stickies[plan.anchor]!;
       const anchor = spots[plan.anchor]!;
-      const pivotal = anchorItem.pivotal === true || anchorItem.pivotalLabel !== undefined;
+      const pivotal = anchorItem.pivotal === true;
       const sign = plan.side === "above" ? -1 : 1;
       // A pivotal event's line runs down from its sticky, so its stickies below take the empty column.
       const x = plan.side === "below" && pivotal ? anchor.x + BATCH_EVENT_GAP : anchor.x;

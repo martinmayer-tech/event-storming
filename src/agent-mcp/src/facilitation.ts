@@ -51,11 +51,15 @@ const STEPS: { name: string; title: string; description: string; instructions: s
   {
     name: "pivotal_events",
     title: "Pivotal events and lanes",
-    description: "Find the few events that split the story into stages, and add lanes for parallel flows.",
+    description: "Find the 4 or 5 events where the business moves to its next phase, and add lanes for parallel flows.",
     instructions:
-      "Propose three to six pivotal events: moments where the story changes stage, such as when money moves or a promise is made. " +
-      "Explain each choice in one sentence. When the group agrees, add a new pivotal event with add_pivotal_event, " +
-      "or give an existing event a phase label with set_pivotal_label. Each label names a stage in the Pivotal events lane. " +
+      "Propose 4 or 5 pivotal events: the most significant domain events, where the business moves to its next phase. " +
+      "Choose each one from the events already on the board, and give one sentence of reason for each. " +
+      "Never invent an event only to mark a phase. If a moment is missing, propose it as a domain event first. " +
+      "When the group agrees, mark each one with update_sticky and pivotal true. " +
+      "Use add_pivotal_event only when the group names a new pivotal event the board lacks. " +
+      "The phases are the spans between pivotal events, and they get no name. " +
+      "If the group wants named groupings, use lanes, labels, or frames. " +
       "Where flows run side by side, propose lanes and send them with add_stickies, each sticky with its lane.",
   },
   {

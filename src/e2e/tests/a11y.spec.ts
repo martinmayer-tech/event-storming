@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { chooseRole, pickPhase, chooseKind } from "../auth/board";
+import { chooseRole, pickFormat, chooseKind } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 /** The WCAG rule sets that REQ-005 of 0000011 names. */
@@ -82,7 +82,7 @@ test.describe("0000011 REQ-005 axe-core checks", () => {
 
     await scan("empty canvas", owner);
 
-    await pickPhase(owner, "Software Design");
+    await pickFormat(owner, "Software Design");
     for (const kind of KIND_NAMES) {
       await addSticky(owner, kind, `${kind} sample`);
     }

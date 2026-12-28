@@ -3,7 +3,7 @@ import {
   MAX_COORDINATE,
   MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
-  PHASES,
+  FORMATS,
   STICKY_KINDS,
   normaliseCanvasName,
 } from "@event-storming/board-model";
@@ -41,7 +41,10 @@ export const coordinateSchema = z
 export const stickyNoteSchema = utf16Limited(MAX_STICKY_NOTE_LENGTH).describe(
   `The technology note, 0 to ${MAX_STICKY_NOTE_LENGTH} UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2. An empty note clears it.`,
 );
-export const phaseSchema = z.enum(PHASES).describe("The EventStorming phase of the canvas");
+/** The workshop format of the canvas (ADR-0198). The book keeps "phase" for stages of the business flow. */
+export const formatSchema = z.enum(FORMATS).describe("The workshop format of the canvas");
+/** The deprecated name of the format setting, for the old phase tools (ADR-0198). */
+export const phaseSchema = z.enum(FORMATS).describe("Deprecated: the workshop format of the canvas, under its old name");
 /** The sync server trims the name and checks it again, so the tool sends what the person gave (ADR-0181). */
 export const canvasNameSchema = z
   .string()
@@ -52,10 +55,19 @@ export const canvasNameSchema = z
     `The canvas name, 1 to ${MAX_CANVAS_NAME_LENGTH} code points after trimming. It holds no control character, line break, or bidirectional override.`,
   );
 
-/** The phase label of a pivotal event, 1 to 80 code points after trimming (ADR-0197). The sync server trims it. */
-export const pivotalLabelSchema = z
+/**
+ * The deprecated pivotalLabel field (ADR-0198). A pivotal event names no phase, so any string marks
+ * the event pivotal and the text goes nowhere. The tools never send the text on.
+ */
+export const oldPivotalLabelSchema = z
   .string()
-  .refine((value) => normaliseCanvasName(value) !== null, {
-    message: `1 to ${MAX_CANVAS_NAME_LENGTH} code points after trimming, with no control character, line break, or bidirectional override`,
-  })
-  .describe(`The phase label shown in the Pivotal events lane, 1 to ${MAX_CANVAS_NAME_LENGTH} code points after trimming`);
+  .describe("Deprecated. Any string marks a domain event pivotal. The text goes nowhere, and the board stores no label.");
+
+/** Turns the deprecated label into the pivotal mark it stands for, and drops the text (ADR-0198). */
+export function withoutOldLabel<T extends { pivotal?: boolean; pivotalLabel?: string | null }>(
+  input: T,
+): Omit<T, "pivotalLabel"> & { pivotal?: boolean } {
+  const { pivotalLabel, ...rest } = input;
+  if (typeof pivotalLabel === "string" && rest.pivotal === undefined) return { ...rest, pivotal: true };
+  return rest;
+}

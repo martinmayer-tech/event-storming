@@ -1,7 +1,7 @@
 // 0000191 REQ-005 AC-6: the bundle 7 path. A session starts the bin as Claude Code would, with a board
 // token and the board id, and names the web address with no scheme. One add_stickies call builds lanes,
-// people, a hotspot, connectors, a frame, and a pivotal event. Then the session adds and renames a
-// pivotal event, tidies the board, reads the summary back, and meets the team token error (ADR-0197).
+// people, a hotspot, connectors, a frame, and a pivotal event. Then the session adds and marks
+// pivotal events, tidies the board, reads the summary back, and meets the team token error (ADR-0197, ADR-0198).
 import { mkdtempSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -73,7 +73,7 @@ describe("0000191 REQ-005 AC-6: the bundle 7 path over stdio with a board token"
     return result.structuredContent as Record<string, unknown>;
   }
 
-  it("builds a flow in one batch, adds and renames pivotal events, tidies, and reads the links back", async () => {
+  it("builds a flow in one batch, adds and marks pivotal events, tidies, and reads the links back", async () => {
     const added = await call("add_stickies", {
       lanes: [
         { key: "editing", name: "Editing" },
@@ -103,10 +103,13 @@ describe("0000191 REQ-005 AC-6: the bundle 7 path over stdio with a board token"
     expect((added.connectors as unknown[]).length).toBe(4);
     const keyed = new Map((added.stickies as { key: string; id: string }[]).map((s) => [s.key, s.id]));
 
-    const pivotal = await call("add_pivotal_event", { text: "Vote revealed", label: "Phase 3: voting", after: keyed.get("voted") });
-    expect(pivotal).toMatchObject({ kind: "domain-event", pivotal: true, pivotalLabel: "Phase 3: voting" });
-    const renamed = await call("set_pivotal_label", { id: pivotal.id, label: "Phase 3: votes in" });
-    expect(renamed.pivotalLabel).toBe("Phase 3: votes in");
+    const pivotal = await call("add_pivotal_event", { text: "Vote revealed", after: keyed.get("voted") });
+    expect(pivotal).toMatchObject({ kind: "domain-event", pivotal: true });
+    expect(pivotal).not.toHaveProperty("pivotalLabel");
+    // The deprecated tool still works: it marks an event pivotal and stores no label (ADR-0198).
+    const marked = await call("set_pivotal_label", { id: keyed.get("synced"), label: "Phase 3: votes in" });
+    expect(marked).toMatchObject({ pivotal: true });
+    expect(marked).not.toHaveProperty("pivotalLabel");
 
     const arranged = await call("arrange_board");
     expect(arranged).toMatchObject({ moved: expect.any(Number), lanes: expect.any(Number), frames: expect.any(Number) });
@@ -117,9 +120,15 @@ describe("0000191 REQ-005 AC-6: the bundle 7 path over stdio with a board token"
     expect(summary).toMatch(/"Offline edits can clash\?".*event "Change synced" \(by connector\)/);
     const head = summary.indexOf("Pivotal events");
     expect(head).toBeGreaterThan(0);
-    const phases = summary.slice(head);
-    expect(phases.indexOf("Phase 2: boards")).toBeGreaterThan(0);
-    expect(phases.indexOf("Phase 2: boards")).toBeLessThan(phases.indexOf("Phase 3: votes in"));
+    const pivotalPart = summary.slice(head);
+    expect(pivotalPart).not.toContain("Phase 2: boards");
+    expect(pivotalPart).not.toContain("Phase 3: votes in");
+    expect(pivotalPart).toMatch(/^Pivotal events, left to right: 3$/m);
+    expect(pivotalPart.indexOf('"Board created"')).toBeLessThan(pivotalPart.indexOf('"Vote revealed"'));
+    expect(pivotalPart).toMatch(/^Phases between pivotal events: 4$/m);
+    expect(pivotalPart).toMatch(/^ {2}- before "Board created"$/m);
+    expect(pivotalPart).toMatch(/^ {2}- after "Vote revealed"$/m);
+    expect(summary).toMatch(/\(format: big-picture\)/);
     expect(summary).toMatch(/^Agent batches: 1$/m);
     expect(summary).not.toMatch(/Pending/);
 

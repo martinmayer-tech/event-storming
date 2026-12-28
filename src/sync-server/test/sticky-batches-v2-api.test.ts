@@ -122,7 +122,8 @@ describe("0000191 the batch route with lanes, frames, connectors, and pivotal la
     expect(body.frames).toEqual([expect.objectContaining({ key: "f", name: "Sign-in", batch: body.batch })]);
     const [a, b] = body.stickies;
     expect(a).toMatchObject({ key: "a", author: `agent:${agent.id}`, batch: body.batch });
-    expect(b).toMatchObject({ key: "b", pivotal: true, pivotalLabel: "Phase 2: boards" });
+    expect(b).toMatchObject({ key: "b", pivotal: true });
+    expect(b).not.toHaveProperty("pivotalLabel");
     expect(body.connectors.map((c) => [c.from, c.to])).toEqual([
       [a!.id, b!.id],
       [earlierId, a!.id],
@@ -168,7 +169,7 @@ describe("0000191 the batch route with lanes, frames, connectors, and pivotal la
     expect(await stickies(canvasId)).toEqual([]);
   });
 
-  it("REQ-002 AC-3: a sticky takes pivotalLabel on create, and a patch sets or clears it", async () => {
+  it("REQ-002 AC-3: the old pivotalLabel marks a sticky pivotal on create and patch, and keeps no text (ADR-0198)", async () => {
     const canvasId = fresh("label");
     await claim(canvasId);
     const agent = await issue(canvasId, "editor");
@@ -180,17 +181,18 @@ describe("0000191 the batch route with lanes, frames, connectors, and pivotal la
     });
     expect(created.status).toBe(201);
     const sticky = (await created.json()) as Sticky;
-    expect(sticky).toMatchObject({ pivotal: true, pivotalLabel: "Phase 2" });
+    // The old label marks the event pivotal and keeps no text (ADR-0198).
+    expect(sticky).toMatchObject({ pivotal: true });
+    expect(sticky).not.toHaveProperty("pivotalLabel");
     const renamed = await call(agent.token, "PATCH", `/api/v1/canvases/${canvasId}/stickies/${sticky.id}`, { pivotalLabel: "Phase 3" });
     expect(renamed.status).toBe(200);
-    expect(await renamed.json()).toMatchObject({ pivotal: true, pivotalLabel: "Phase 3" });
+    expect(await renamed.json()).not.toHaveProperty("pivotalLabel");
     const cleared = await call(agent.token, "PATCH", `/api/v1/canvases/${canvasId}/stickies/${sticky.id}`, { pivotal: false });
     expect(cleared.status).toBe(200);
     const after = (await cleared.json()) as Sticky;
     expect(after.pivotal).toBeUndefined();
-    expect(after.pivotalLabel).toBeUndefined();
     expect(
-      await errorOf(await call(agent.token, "PATCH", `/api/v1/canvases/${canvasId}/stickies/${sticky.id}`, { pivotalLabel: "" })),
+      await errorOf(await call(agent.token, "PATCH", `/api/v1/canvases/${canvasId}/stickies/${sticky.id}`, { pivotalLabel: 3 })),
     ).toEqual([400, "invalid-sticky"]);
   });
 });

@@ -9,9 +9,6 @@ import {
   addSticky,
   applyStickyBatch,
   checkObjectValue,
-  checkStickyValue,
-  exportCanvas,
-  importCanvas,
   layoutBatch,
   listAgentBatches,
   listConnectors,
@@ -19,14 +16,8 @@ import {
   listLanes,
   listStickies,
   lanesOf,
-  parseCanvasJson,
   parseStickyBatch,
-  parseStickyInput,
-  parseStickyPatch,
-  setPivotalLabel,
-  stickiesOf,
   undoBatch,
-  updateSticky,
   type Sticky,
 } from "../src/index";
 
@@ -60,7 +51,8 @@ describe("REQ-001 AC-1: the batch body", () => {
       connectors: [{ from: "signed-in", to: "board" }],
     });
     expect(parsed.lanes).toEqual([{ key: "id", name: "Identity" }]);
-    expect(parsed.stickies[1]).toMatchObject({ key: "board", lane: "id", pivotal: true, pivotalLabel: "Phase 2: boards" });
+    expect(parsed.stickies[1]).toMatchObject({ key: "board", lane: "id", pivotal: true });
+    expect(parsed.stickies[1]).not.toHaveProperty("pivotalLabel");
     expect(parsed.frames).toEqual([{ name: "Sign-in", around: ["signed-in", "board"] }]);
     expect(parsed.connectors).toEqual([{ from: "signed-in", to: "board" }]);
   });
@@ -94,10 +86,10 @@ describe("REQ-001 AC-1: the batch body", () => {
     expect(() => parseStickyBatch({ stickies: [{ text: "x" }], frames: [{ name: "F" }] })).toThrow(/frame/);
   });
 
-  it("takes pivotalLabel only on a domain event, and refuses a bad label", () => {
+  it("takes the old pivotalLabel only on a domain event, and refuses one that is not a string (ADR-0198)", () => {
     expect(() => parseStickyBatch({ stickies: [{ text: "x", kind: "actor", pivotalLabel: "P" }] })).toThrow(/pivotal/);
-    expect(() => parseStickyBatch({ stickies: [{ text: "x", pivotalLabel: "" }] })).toThrow(BatchInputError);
-    expect(() => parseStickyBatch({ stickies: [{ text: "x", pivotalLabel: "a".repeat(81) }] })).toThrow(BatchInputError);
+    expect(() => parseStickyBatch({ stickies: [{ text: "x", pivotalLabel: 3 }] })).toThrow(BatchInputError);
+    expect(parseStickyBatch({ stickies: [{ text: "x", pivotalLabel: "a".repeat(81) }] }).stickies[0]).toMatchObject({ pivotal: true });
   });
 
   it("caps lanes, frames, and connectors", () => {
@@ -179,10 +171,11 @@ describe("REQ-001 AC-2 and AC-6: applyStickyBatch", () => {
     expect(listStickies(d)).toEqual([]);
   });
 
-  it("marks a sticky with pivotalLabel as pivotal and stores the label", () => {
+  it("marks a sticky with the old pivotalLabel as pivotal and stores no label (ADR-0198)", () => {
     const d = new Y.Doc();
     const result = applyStickyBatch(d, parseStickyBatch({ stickies: [{ text: "Board created", pivotalLabel: "Phase 2" }] }), MARK);
-    expect(result.stickies[0]).toMatchObject({ pivotal: true, pivotalLabel: "Phase 2" });
+    expect(result.stickies[0]).toMatchObject({ pivotal: true });
+    expect(result.stickies[0]).not.toHaveProperty("pivotalLabel");
   });
 });
 
@@ -338,55 +331,3 @@ describe("REQ-001 AC-6: undo and the batch list", () => {
   });
 });
 
-describe("REQ-001 AC-7: the pivotal label", () => {
-  it("passes the document check with a valid label and fails with a bad one", () => {
-    const d = new Y.Doc();
-    const sticky = addSticky(d, { text: "Board created", x: 0, y: 0, pivotal: true });
-    const map = stickiesOf(d).get(sticky.id)!;
-    map.set("pivotalLabel", "Phase 2");
-    expect(checkStickyValue(sticky.id, map)).toBeNull();
-    map.set("pivotalLabel", "");
-    expect(checkStickyValue(sticky.id, map)).toMatch(/pivotalLabel/);
-  });
-
-  it("setPivotalLabel writes and clears the label, and marks the event pivotal", () => {
-    const d = new Y.Doc();
-    const sticky = addSticky(d, { text: "Board created", x: 0, y: 0 });
-    expect(setPivotalLabel(d, sticky.id, "  Phase 2  ")).toBe(true);
-    expect(listStickies(d)[0]).toMatchObject({ pivotal: true, pivotalLabel: "Phase 2" });
-    expect(setPivotalLabel(d, sticky.id, null)).toBe(true);
-    expect(listStickies(d)[0]).not.toHaveProperty("pivotalLabel");
-    expect(listStickies(d)[0]!.pivotal).toBe(true);
-    expect(setPivotalLabel(d, OTHER, "x")).toBe(false);
-    expect(() => setPivotalLabel(d, sticky.id, "")).toThrow(RangeError);
-  });
-
-  it("clearing the pivotal flag clears the label in the same write", () => {
-    const d = new Y.Doc();
-    const sticky = addSticky(d, { text: "Board created", x: 0, y: 0, pivotal: true, pivotalLabel: "Phase 2" });
-    let transactions = 0;
-    d.on("afterTransaction", () => {
-      transactions += 1;
-    });
-    updateSticky(d, sticky.id, { pivotal: false });
-    expect(transactions).toBe(1);
-    expect(listStickies(d)[0]).not.toHaveProperty("pivotalLabel");
-  });
-
-  it("the REST bodies take the label: the input as a string, the patch as a string or null", () => {
-    expect(parseStickyInput({ text: "a", x: 0, y: 0, pivotalLabel: "Phase 2" })).toMatchObject({ pivotal: true, pivotalLabel: "Phase 2" });
-    expect(() => parseStickyInput({ text: "a", kind: "actor", x: 0, y: 0, pivotalLabel: "P" })).toThrow();
-    expect(parseStickyPatch({ pivotalLabel: "Phase 3" })).toEqual({ pivotalLabel: "Phase 3" });
-    expect(parseStickyPatch({ pivotalLabel: null })).toEqual({ pivotalLabel: null });
-    expect(() => parseStickyPatch({ pivotalLabel: 3 })).toThrow();
-  });
-
-  it("travels in the canvas export and import", () => {
-    const d = new Y.Doc();
-    addSticky(d, { text: "Board created", x: 0, y: 0, pivotal: true, pivotalLabel: "Phase 2" });
-    const json = JSON.stringify(exportCanvas(d, "c"));
-    const back = new Y.Doc();
-    importCanvas(back, parseCanvasJson(json));
-    expect(listStickies(back)[0]).toMatchObject({ pivotal: true, pivotalLabel: "Phase 2" });
-  });
-});

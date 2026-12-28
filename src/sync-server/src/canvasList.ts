@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { DEFAULT_CANVAS_NAME, DEFAULT_PHASE } from "@event-storming/board-model";
+import { DEFAULT_CANVAS_NAME, DEFAULT_FORMAT } from "@event-storming/board-model";
 import { CanvasLimitError, type AccessStore, type OpenableCanvas } from "./access";
 import {
   AGENT_TOKEN_PATTERN,
@@ -35,6 +35,9 @@ export interface CanvasListEntry {
   canvasId: string;
   name: string;
   role: "owner" | "editor" | "viewer";
+  /** The workshop format (ADR-0198). */
+  format: string;
+  /** The deprecated copy of format, for clients from before ADR-0198. */
   phase: string;
   /** ISO 8601: the last change of the stored canvas, or the claim when nothing is stored yet. */
   changedAt: string;
@@ -78,7 +81,8 @@ export function createCanvasListHandler(options: CanvasListHandlerOptions): Requ
         canvasId: canvas.canvasId,
         name: summary?.name ?? DEFAULT_CANVAS_NAME,
         role: role ?? canvas.role,
-        phase: summary?.phase ?? DEFAULT_PHASE,
+        format: summary?.phase ?? DEFAULT_FORMAT,
+        phase: summary?.phase ?? DEFAULT_FORMAT,
         changedAt: (summary?.changedAt ?? canvas.createdAt).toISOString(),
         preview: summary?.preview ?? [],
         invited: role === undefined ? canvas.invited : false,

@@ -8,7 +8,7 @@ import {
   framesOf,
   lanesOf,
 } from "./boardObjects";
-import { CanvasFullError, addSticky, exceedsCanvasCap, setPhase, type Phase, type StickyKind } from "./index";
+import { CanvasFullError, addSticky, exceedsCanvasCap, setFormat, type Format, type StickyKind } from "./index";
 
 /**
  * Board templates (ADR-0193). A template is plain data: the stickies, lanes, and frames a new board
@@ -25,7 +25,7 @@ export type BoardTemplate = {
   id: string;
   name: string;
   description: string;
-  phase: Phase;
+  format: Format;
   stickies: readonly TemplateSticky[];
   lanes: readonly TemplateLane[];
   frames: readonly TemplateFrame[];
@@ -54,7 +54,7 @@ export const BOARD_TEMPLATES: readonly BoardTemplate[] = [
     id: "blank",
     name: "Blank board",
     description: "An empty board. Start anywhere.",
-    phase: "big-picture",
+    format: "big-picture",
     stickies: [],
     lanes: [],
     frames: [],
@@ -63,7 +63,7 @@ export const BOARD_TEMPLATES: readonly BoardTemplate[] = [
     id: "big-picture",
     name: "Big Picture",
     description: "Four milestone events on one timeline, two lanes, and a frame for definitions below the flow.",
-    phase: "big-picture",
+    format: "big-picture",
     stickies: [
       { text: "Earliest events on the left, latest on the right. Rename the milestones to fit your story.", kind: "label", x: 0, y: -300 },
       ...MILESTONES,
@@ -79,7 +79,7 @@ export const BOARD_TEMPLATES: readonly BoardTemplate[] = [
     name: "Big Picture remote",
     description:
       "The remote recipe: a braindump frame, milestone events with one frame per section, a lane for people and systems, and definitions.",
-    phase: "big-picture",
+    format: "big-picture",
     stickies: [
       {
         text: "Remote recipe: 1. Braindump events in the left frame. 2. Sort them into the sections. 3. Rename the milestones. 4. Add people and systems. 5. Walk through the story.",
@@ -130,7 +130,7 @@ export function applyTemplate(doc: Y.Doc, id: string, options: ApplyTemplateOpti
   if (lanesOf(doc).size + lanes.length > MAX_CANVAS_LANES) throw new BoardObjectsFullError("lanes", MAX_CANVAS_LANES);
   if (framesOf(doc).size + frames.length > MAX_CANVAS_FRAMES) throw new BoardObjectsFullError("frames", MAX_CANVAS_FRAMES);
   doc.transact(() => {
-    if (!options.milestonesOnly) setPhase(doc, template.phase);
+    if (!options.milestonesOnly) setFormat(doc, template.format);
     for (const lane of lanes) addLane(doc, lane);
     for (const frame of frames) addFrame(doc, frame);
     for (const sticky of stickies) addSticky(doc, sticky);

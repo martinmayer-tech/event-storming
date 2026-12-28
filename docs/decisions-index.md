@@ -203,6 +203,7 @@
 | [ADR-0195](adr/0195-agent-batch-polish.md) | Agent batch polish |
 | [ADR-0196](adr/0196-mcp-web-address.md) | The MCP server takes the web address |
 | [ADR-0197](adr/0197-mcp-feedback-fixes.md) | Agent batches land as finished work on a tidy board |
+| [ADR-0198](adr/0198-pivotal-events-and-formats.md) | Workshop formats, and pivotal events that name no phase |
 
 ## Status key
 

@@ -21,7 +21,7 @@ import {
   MAX_CANVAS_STICKIES,
   MAX_COORDINATE,
   MAX_STICKY_TEXT_LENGTH,
-  PHASE_KINDS,
+  FORMAT_KINDS,
   hotspotsHeld,
   addSticky,
   deleteSticky,
@@ -29,7 +29,7 @@ import {
   getSticky,
   undoBatch,
   type AgentBatchInfo,
-  setPhase,
+  setFormat,
   updateSticky,
   type Sticky,
   type StickyKind,
@@ -73,7 +73,7 @@ import { KindLegend } from "./KindLegend";
 import { KindPicker } from "./KindPicker";
 import { PainPointsPanel } from "./PainPointsPanel";
 import { PivotalPanel } from "./PivotalPanel";
-import { PhaseSelect, usePhase } from "./PhaseSelect";
+import { FormatSelect, useFormat } from "./FormatSelect";
 import { PresenceList } from "./PresenceList";
 import { NO_SELECTION, rangeBetween, toggled, withAll } from "./selection";
 import { SelectionBar } from "./SelectionBar";
@@ -284,9 +284,9 @@ export function CanvasPage({
   controlsRef.current = controls;
   // The zoom readout subscribes to the scale itself, so a wheel zoom renders the readout and not the page.
   const scale = useMemo(() => createScaleStore(), []);
-  // The view for the Pivotal events lane, outside React state, so a pan renders the lane alone (ADR-0197).
+  // The view for the Pivotal events lane, outside React state, so a pan renders the lane alone (ADR-0197, ADR-0198).
   const viewStore = useMemo(() => createViewStore({ x: 0, y: 0, scale: 1 }), []);
-  const phase = usePhase(session.doc);
+  const format = useFormat(session.doc);
   // The workshop state, and who this page is, as the server's self message tells it (ADR-0191).
   const self = useSelf(session);
   const workshop = useWorkshop(session.doc);
@@ -302,9 +302,9 @@ export function CanvasPage({
   }, [presence, workshop.people]);
   // While the facilitator holds hotspots back, only the owner's palette offers them.
   const held = hotspotsHeld(workshop.state) && self?.role !== "owner";
-  const phaseKinds = useMemo(
-    () => (held ? PHASE_KINDS[phase].filter((option) => option !== "hotspot") : PHASE_KINDS[phase]),
-    [phase, held],
+  const formatKinds = useMemo(
+    () => (held ? FORMAT_KINDS[format].filter((option) => option !== "hotspot") : FORMAT_KINDS[format]),
+    [format, held],
   );
   // A sticky this person adds records them as its author.
   const authorField = self ? { author: self.id } : {};
@@ -314,8 +314,8 @@ export function CanvasPage({
     // The decorations read the vote, the ballots, the pins, and the people, never the step or timer.
     [workshop.state.vote, workshop.ballots, workshop.pins, workshop.people, self],
   );
-  // The phase can drop the chosen kind. The palette then offers its first kind.
-  const paletteKind = phaseKinds.includes(kind) ? kind : (phaseKinds[0] ?? DEFAULT_STICKY_KIND);
+  // The workshop format can drop the chosen kind. The palette then offers its first kind.
+  const paletteKind = formatKinds.includes(kind) ? kind : (formatKinds[0] ?? DEFAULT_STICKY_KIND);
   const textInput = useRef<HTMLInputElement>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
   const deletes = useDeleteUndo(session.doc);
@@ -1160,11 +1160,11 @@ export function CanvasPage({
         <header className="board-top-bar board-float">
           <BoardHome />
           <CanvasName doc={session.doc} readOnly={readOnly} />
-          <PhaseSelect
-            id="canvas-phase"
-            value={phase}
+          <FormatSelect
+            id="canvas-format"
+            value={format}
             disabled={readOnly}
-            onChange={(next) => setPhase(session.doc, next)}
+            onChange={(next) => setFormat(session.doc, next)}
           />
           <WorkshopStrip doc={session.doc} data={workshop} self={self} follow={follow} announce={setLiveMessage} />
           <div className="board-spacer" />
@@ -1189,22 +1189,15 @@ export function CanvasPage({
             teamApi={teamApi}
           />
         </header>
-        <PivotalLane
-          doc={session.doc}
-          stickies={stickies}
-          view={viewStore}
-          readOnly={readOnly}
-          cover={sideHost}
-          announce={setLiveMessage}
-        />
+        <PivotalLane stickies={stickies} view={viewStore} onCentre={centreOnHotspot} cover={sideHost} />
         {readOnly ? (
           // A viewer gets the kinds as a legend, with no tool to add one.
           <div className="tool-rail tool-rail-legend board-float">
-            <KindLegend kinds={phaseKinds} />
+            <KindLegend kinds={formatKinds} />
           </div>
         ) : (
           <ToolRail
-            kinds={phaseKinds}
+            kinds={formatKinds}
             disabled={full}
             highlight={empty ? "domain-event" : undefined}
             onAdd={createAtCentre}
@@ -1244,7 +1237,7 @@ export function CanvasPage({
             selected && (
               <StickyOverlay
                 sticky={selected}
-                phaseKinds={phaseKinds}
+                formatKinds={formatKinds}
                 draft={inPlace?.id === selected.id ? inPlace.draft : null}
                 onDraft={(draft) => {
                   const open = { id: selected.id, draft };
@@ -1277,7 +1270,7 @@ export function CanvasPage({
         {group.length > 1 && (
           <SelectionBar
             stickies={group}
-            phaseKinds={phaseKinds}
+            formatKinds={formatKinds}
             onKind={changeGroupKind}
             onDuplicate={duplicateGroup}
             onDelete={deleteGroup}
@@ -1325,7 +1318,7 @@ export function CanvasPage({
                   {!readOnly && (
                     <form className="add-sticky" onSubmit={handleSubmit}>
                       <label htmlFor="sticky-kind">Sticky kind</label>
-                      <KindPicker id="sticky-kind" label="Sticky kind" value={paletteKind} kinds={phaseKinds} onChange={setKind} />
+                      <KindPicker id="sticky-kind" label="Sticky kind" value={paletteKind} kinds={formatKinds} onChange={setKind} />
                       <label htmlFor="sticky-text">Sticky text</label>
                       <input
                         id="sticky-text"
@@ -1444,7 +1437,7 @@ export function CanvasPage({
             checked={selectedIds.has(sticky.id)}
             editing={editing?.id === sticky.id}
             moving={movingId === sticky.id}
-            phaseKinds={phaseKinds}
+            formatKinds={formatKinds}
             actions={rowActions}
           />
         ))}
@@ -1474,7 +1467,7 @@ type StickyRowProps = {
   checked: boolean;
   editing: boolean;
   moving: boolean;
-  phaseKinds: readonly StickyKind[];
+  formatKinds: readonly StickyKind[];
   actions: RowActions;
 };
 
@@ -1482,7 +1475,7 @@ type StickyRowProps = {
  * One row of the Stickies list. It renders again only when its sticky or its own state changes, so a
  * remote edit of one sticky renders one row and not the whole list (ADR-0186).
  */
-const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, phaseKinds, actions }: StickyRowProps) {
+const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, formatKinds, actions }: StickyRowProps) {
   const style = styleForKind(sticky.kind);
   const label = `${style.name}: ${sticky.text}`;
   const { id } = sticky;
@@ -1532,7 +1525,7 @@ const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, 
       {editing && !readOnly && (
         <StickyEditForm
           sticky={sticky}
-          phaseKinds={phaseKinds}
+          formatKinds={formatKinds}
           onSave={(patch) => actions.save(id, patch)}
           onCancel={() => actions.cancel(id)}
         />

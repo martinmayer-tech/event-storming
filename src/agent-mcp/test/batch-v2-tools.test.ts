@@ -95,9 +95,12 @@ describe("0000191 REQ-005 AC-1: add_stickies builds lanes, frames, and connector
       expect(sticky.y).toBeLessThan(frame.y + frame.height);
     }
 
-    // Everything carries the batch, and the pivotal event holds its label.
+    // Everything carries the batch. The old label marks the event pivotal, and its text goes nowhere (ADR-0198).
     const stickies = ((await mcp.call("list_stickies")).structuredContent as { stickies: Sticky[] }).stickies;
-    expect(stickies.find((s) => s.id === created.id)).toMatchObject({ pivotal: true, pivotalLabel: "Phase 2: boards", batch: out.batch });
+    const stored = stickies.find((s) => s.id === created.id);
+    expect(stored).toMatchObject({ pivotal: true, batch: out.batch });
+    expect(stored).not.toHaveProperty("pivotalLabel");
+    expect(JSON.stringify(stickies)).not.toContain("Phase 2: boards");
     const lanes = ((await mcp.call("list_lanes")).structuredContent as { lanes: Lane[] }).lanes;
     expect(lanes.every((lane) => lane.batch === out.batch)).toBe(true);
     const frames = ((await mcp.call("list_frames")).structuredContent as { frames: Frame[] }).frames;
@@ -149,8 +152,7 @@ describe("0000191 REQ-005 AC-1: add_stickies builds lanes, frames, and connector
     await refused({ stickies: [{ key: "a", text: "A" }], frames: [{ name: "F", around: ["b"] }] }, "a frame around an unknown key");
     await refused({ stickies: [{ key: "a", text: "A" }], frames: [{ name: "F", x: 1 }] }, "a frame with x only");
     await refused({ stickies: [{ text: "Why?", kind: "hotspot", pivotalLabel: "Phase 2" }] }, "a label on a hotspot");
-    await refused({ stickies: [{ text: "Paid", pivotalLabel: "   " }] }, "a blank label");
-    await refused({ stickies: [{ text: "Paid", pivotalLabel: "x".repeat(81) }] }, "a label past 80");
+    await refused({ stickies: [{ text: "Paid", pivotalLabel: 3 }] }, "a label that is not a string");
     await refused({ lanes: [{ name: "" }] }, "a lane with no name");
     await refused({ lanes: Array.from({ length: 21 }, (_, i) => ({ name: `L${i}` })) }, "21 lanes");
     expect(h.requestCount()).toBe(before);

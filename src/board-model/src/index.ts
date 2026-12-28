@@ -47,39 +47,42 @@ export type StickyKind = (typeof STICKY_KINDS)[number];
 /** The kind a sticky reads as when it holds no kind field (ADR-0007). */
 export const DEFAULT_STICKY_KIND: StickyKind = "domain-event";
 
-/** The EventStorming phases, in method order (ADR-0024). */
-export const PHASES = [
+/**
+ * The EventStorming workshop formats, in method order (ADR-0024, ADR-0198). The book calls these
+ * formats. It keeps "phase" for the stages of the business flow between pivotal events.
+ */
+export const FORMATS = [
   "big-picture",
   "process-modelling",
   "software-design",
 ] as const;
 
-export type Phase = (typeof PHASES)[number];
+export type Format = (typeof FORMATS)[number];
 
-export const PHASE_LABELS: Readonly<Record<Phase, string>> = {
+export const FORMAT_LABELS: Readonly<Record<Format, string>> = {
   "big-picture": "Big Picture",
   "process-modelling": "Process Modelling",
   "software-design": "Software Design",
 };
 
-/** The phase a canvas reads as when it holds no phase. */
-export const DEFAULT_PHASE: Phase = "big-picture";
+/** The format a canvas reads as when it holds no format. */
+export const DEFAULT_FORMAT: Format = "big-picture";
 
-/** The Yjs root that holds the canvas settings: the phase and the name. */
+/** The Yjs root that holds the canvas settings: the format and the name. */
 export const CANVAS_ROOT = "canvas";
 
-/** The key of the canvas root that holds the phase. */
-const PHASE_KEY = "phase";
+/** The key of the canvas root that holds the format. It keeps its old name, so saved boards need no migration (ADR-0198). */
+const FORMAT_KEY = "phase";
 
 function kindsOf(kinds: readonly StickyKind[]): readonly StickyKind[] {
   return STICKY_KINDS.filter((kind) => kinds.includes(kind));
 }
 
 /**
- * The kinds each phase offers in the palette and legend, in STICKY_KINDS order.
- * The phase guides the palette only. No write path refuses a kind because of it.
+ * The kinds each format offers in the palette and legend, in STICKY_KINDS order.
+ * The format guides the palette only. No write path refuses a kind because of it.
  */
-export const PHASE_KINDS: Readonly<Record<Phase, readonly StickyKind[]>> = {
+export const FORMAT_KINDS: Readonly<Record<Format, readonly StickyKind[]>> = {
   "big-picture": kindsOf([
     "domain-event",
     "actor",
@@ -107,35 +110,52 @@ export const PHASE_KINDS: Readonly<Record<Phase, readonly StickyKind[]>> = {
   "software-design": STICKY_KINDS.filter((kind) => kind !== "label"),
 };
 
-export function isPhase(value: unknown): value is Phase {
-  return (PHASES as readonly unknown[]).includes(value);
+export function isFormat(value: unknown): value is Format {
+  return (FORMATS as readonly unknown[]).includes(value);
 }
 
-/** Reads the canvas phase. A missing root or key reads as big-picture. Never creates the root. */
-export function phaseOf(doc: Y.Doc): Phase {
+/** Reads the canvas format. A missing root or key reads as big-picture. Never creates the root. */
+export function formatOf(doc: Y.Doc): Format {
   if (!doc.share.has(CANVAS_ROOT)) {
-    return DEFAULT_PHASE;
+    return DEFAULT_FORMAT;
   }
-  const phase: unknown = doc.getMap(CANVAS_ROOT).get(PHASE_KEY);
-  return isPhase(phase) ? phase : DEFAULT_PHASE;
+  const format: unknown = doc.getMap(CANVAS_ROOT).get(FORMAT_KEY);
+  return isFormat(format) ? format : DEFAULT_FORMAT;
 }
 
 /**
- * Writes the phase in one transaction. Writes nothing when the stored phase matches.
- * Throws a RangeError for an unknown phase and changes nothing.
+ * Writes the format in one transaction. Writes nothing when the stored format matches.
+ * Throws a RangeError for an unknown format and changes nothing.
  */
-export function setPhase(doc: Y.Doc, phase: Phase): void {
-  if (!isPhase(phase)) {
-    throw new RangeError("Phase is not one of PHASES");
+export function setFormat(doc: Y.Doc, format: Format): void {
+  if (!isFormat(format)) {
+    throw new RangeError("Format is not one of FORMATS");
   }
   const canvas = doc.getMap<unknown>(CANVAS_ROOT);
-  if (canvas.get(PHASE_KEY) === phase) {
+  if (canvas.get(FORMAT_KEY) === format) {
     return;
   }
   doc.transact(() => {
-    canvas.set(PHASE_KEY, phase);
+    canvas.set(FORMAT_KEY, format);
   });
 }
+
+/** @deprecated Use FORMATS. The old name of the workshop formats (ADR-0198). */
+export const PHASES = FORMATS;
+/** @deprecated Use Format. */
+export type Phase = Format;
+/** @deprecated Use FORMAT_LABELS. */
+export const PHASE_LABELS = FORMAT_LABELS;
+/** @deprecated Use DEFAULT_FORMAT. */
+export const DEFAULT_PHASE = DEFAULT_FORMAT;
+/** @deprecated Use FORMAT_KINDS. */
+export const PHASE_KINDS = FORMAT_KINDS;
+/** @deprecated Use isFormat. */
+export const isPhase = isFormat;
+/** @deprecated Use formatOf. */
+export const phaseOf = formatOf;
+/** @deprecated Use setFormat. */
+export const setPhase = setFormat;
 
 /** The longest canvas name, in code points (ADR-0181). */
 export const MAX_CANVAS_NAME_LENGTH = 80;
@@ -212,8 +232,6 @@ export type StickyInput = {
   note?: string;
   /** Marks a pivotal event (ADR-0190). False stores no key. */
   pivotal?: boolean;
-  /** The phase label of a pivotal event, shown in the Pivotal events lane (ADR-0197). It marks the event pivotal. */
-  pivotalLabel?: string;
   /** The subject of the person or agent who wrote the sticky (ADR-0191). */
   author?: string;
   /** Marks an event the walk-through checked (ADR-0191). False stores no key. */
@@ -237,8 +255,6 @@ export type Sticky = {
   note?: string;
   /** Present only on a pivotal event (ADR-0190). */
   pivotal?: true;
-  /** The phase label of a pivotal event, when it has one (ADR-0197). */
-  pivotalLabel?: string;
   /** The subject of the writer, when the sticky records one (ADR-0191). */
   author?: string;
   /** Present only on a validated event (ADR-0191). */
@@ -256,10 +272,8 @@ export type StickyPatch = {
   kind?: StickyKind;
   /** An empty note deletes the key. */
   note?: string;
-  /** True marks a pivotal event, and false deletes the key and its label (ADR-0190, ADR-0197). */
+  /** True marks a pivotal event, and false deletes the key. Either value deletes an old phase label (ADR-0190, ADR-0198). */
   pivotal?: boolean;
-  /** A label marks the event pivotal and names its phase. Null deletes the label (ADR-0197). */
-  pivotalLabel?: string | null;
   /** True ticks the sticky as validated, and false deletes the key (ADR-0191). */
   validated?: boolean;
   /** True marks the sticky resolved, and false deletes the key (ADR-0191). */
@@ -274,6 +288,9 @@ const PATCH_FIELDS = ["text", "kind", "x", "y"] as const;
 
 /** The true-or-absent flags of a sticky: pivotal (ADR-0190), validated, resolved (ADR-0191), and rephrase (ADR-0193). */
 export const FLAG_FIELDS = ["pivotal", "validated", "resolved", "rephrase"] as const;
+
+/** The sticky key where versions before ADR-0198 stored a phase label. The schema still allows it, and readers drop it. */
+export const OLD_PIVOTAL_LABEL = "pivotalLabel";
 
 /** Internal accessor shared with canvasJson. */
 export function stickiesOf(doc: Y.Doc): Y.Map<Y.Map<unknown>> {
@@ -298,9 +315,6 @@ function assertValidFields(patch: StickyPatch): void {
     throw new RangeError(
       `Sticky note exceeds ${MAX_STICKY_NOTE_LENGTH} characters`,
     );
-  }
-  if (patch.pivotalLabel !== undefined && patch.pivotalLabel !== null && !isCanvasName(patch.pivotalLabel)) {
-    throw new RangeError("Pivotal label is not a valid name");
   }
   for (const coordinate of [patch.x, patch.y]) {
     if (coordinate !== undefined && !Number.isFinite(coordinate)) {
@@ -347,10 +361,9 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
   if (input.note !== undefined && input.note !== "") {
     sticky.note = input.note;
   }
-  if (input.pivotal === true || input.pivotalLabel !== undefined) {
+  if (input.pivotal === true) {
     sticky.pivotal = true;
   }
-  if (input.pivotalLabel !== undefined) sticky.pivotalLabel = input.pivotalLabel;
   if (input.author !== undefined) sticky.author = input.author;
   if (input.validated === true) sticky.validated = true;
   if (input.resolved === true) sticky.resolved = true;
@@ -384,16 +397,11 @@ export function updateSticky(
   const noteChanged =
     note !== undefined &&
     (note === "" ? sticky.has("note") : sticky.get("note") !== note);
-  // A label marks the event pivotal. Clearing the flag clears the label too (ADR-0197).
-  const label = patch.pivotalLabel;
-  const wantsPivotal = typeof label === "string" ? true : patch.pivotal;
-  const flags = FLAG_FIELDS.filter((field) => {
-    const wanted = field === "pivotal" ? wantsPivotal : patch[field];
-    return wanted !== undefined && (sticky.get(field) === true) !== wanted;
-  });
-  const nextLabel = wantsPivotal === false ? null : label;
-  const labelChanged =
-    nextLabel !== undefined && (nextLabel === null ? sticky.has("pivotalLabel") : sticky.get("pivotalLabel") !== nextLabel);
+  const flags = FLAG_FIELDS.filter(
+    (field) => patch[field] !== undefined && (sticky.get(field) === true) !== patch[field],
+  );
+  // A pivotal event names no phase (ADR-0198). Any write to the flag deletes a label an older version stored.
+  const labelChanged = patch.pivotal !== undefined && sticky.has(OLD_PIVOTAL_LABEL);
   if (changed.length > 0 || noteChanged || flags.length > 0 || labelChanged) {
     doc.transact(() => {
       for (const field of changed) {
@@ -407,29 +415,14 @@ export function updateSticky(
         }
       }
       for (const field of flags) {
-        if (field === "pivotal" ? wantsPivotal : patch[field]) sticky.set(field, true);
+        if (patch[field]) sticky.set(field, true);
         else sticky.delete(field);
       }
-      if (labelChanged) {
-        if (nextLabel === null) sticky.delete("pivotalLabel");
-        else sticky.set("pivotalLabel", nextLabel);
-      }
+      if (labelChanged) sticky.delete(OLD_PIVOTAL_LABEL);
     });
   }
 
   return true;
-}
-
-/**
- * Writes or clears the phase label of a pivotal event (ADR-0197). A label is trimmed and marks the
- * event pivotal. Null deletes the label and keeps the flag. Returns false for an unknown id, and
- * throws a RangeError for a label that breaks the name rules.
- */
-export function setPivotalLabel(doc: Y.Doc, id: string, label: string | null): boolean {
-  if (label === null) return updateSticky(doc, id, { pivotalLabel: null });
-  const trimmed = normaliseCanvasName(label);
-  if (trimmed === null) throw new RangeError("Pivotal label is not a valid name");
-  return updateSticky(doc, id, { pivotalLabel: trimmed });
 }
 
 /**
@@ -484,7 +477,8 @@ function readSticky(entry: Y.Map<unknown>): Sticky {
   }
   if ("author" in sticky && !isSubject(sticky.author)) delete sticky.author;
   if ("batch" in sticky && !isBatchId(sticky.batch)) delete sticky.batch;
-  if ("pivotalLabel" in sticky && (sticky.pivotal !== true || !isCanvasName(sticky.pivotalLabel))) delete sticky.pivotalLabel;
+  // An older version stored a phase label on a pivotal event. No reader shows it (ADR-0198).
+  delete (sticky as { [OLD_PIVOTAL_LABEL]?: unknown })[OLD_PIVOTAL_LABEL];
   return isStickyKind(sticky.kind)
     ? sticky
     : { ...sticky, kind: DEFAULT_STICKY_KIND };
