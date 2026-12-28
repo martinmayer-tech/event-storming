@@ -195,6 +195,7 @@
 | [ADR-0187](adr/0187-nineteenth-goal-book-split.md) | Nineteenth goal book split |
 | [ADR-0188](adr/0188-book-notation.md) | Book notation |
 | [ADR-0189](adr/0189-multi-select.md) | Multi-select |
+| [ADR-0190](adr/0190-board-objects.md) | Pivotal events, lanes, labels, frames, and connectors |
 
 ## Status key
 

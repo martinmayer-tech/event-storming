@@ -75,7 +75,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/smooth-board.spec.ts` | 2 | 0000170 REQ-004: Delete on the Canvas view deletes the selected sticky and Ctrl+Z brings it back. A sticky that Tab adds past the right edge pans into the clear area at the same zoom. axe-core finds no serious or critical violation (ADR-0186). |
 | `src/e2e/tests/book-notation.spec.ts` | 1 | 0000171 REQ-001 to REQ-005: Big Picture offers the opportunity and value kinds. The kind picker shows icons, and type-ahead, Enter, and Escape work. Pain points lists hotspots and opportunities, and each rail button shows its kind guide on hover and on focus. axe-core finds no serious or critical violation (ADR-0188). |
 | `src/e2e/tests/multi-select.spec.ts` | 1 | 0000172 REQ-001 to REQ-003: a left drag on empty board selects the stickies it touches, and the bar counts them. A drag of one moves both, and Ctrl+Z moves them back. The bar changes both kinds, duplicates them, and Delete removes the copies. Ctrl+A selects all and Escape clears. Shift with a press adds a sticky. The panel's checkboxes, Shift with a click, and **Select all** work. axe-core finds no serious or critical violation (ADR-0189). |
-| Total | 63 | |
+| `src/e2e/tests/board-objects.spec.ts` | 1 | 0000173 REQ-004 to REQ-006: the edit menu marks a domain event pivotal and the **Pivotal events** panel lists it. The rail adds a lane, and the **Structure** panel renames it. A drag of a frame's title moves the sticky inside it. The rail adds a label typed on the board. With two stickies selected, the bar connects them and then offers to remove the connector. axe-core finds no serious or critical violation (ADR-0190). |
+| Total | 64 | |
 
 ## Restart check (CI Compose job)
 

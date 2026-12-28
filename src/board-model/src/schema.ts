@@ -12,6 +12,18 @@ import {
   type StickyInput,
   type StickyPatch,
 } from "./index";
+import {
+  MAX_OBJECT_SIZE,
+  MIN_OBJECT_SIZE,
+  isObjectName,
+  isObjectSize,
+  normaliseObjectName,
+  type ConnectorInput,
+  type FrameInput,
+  type FramePatch,
+  type LaneInput,
+  type LanePatch,
+} from "./boardObjects";
 
 /**
  * The shared schema check for changed stickies (ADR-0003, ADR-0020).
@@ -26,7 +38,7 @@ export const STICKIES_ROOT = "stickies";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const INPUT_FIELDS = ["text", "kind", "note", "x", "y"] as const;
+const INPUT_FIELDS = ["text", "kind", "note", "pivotal", "x", "y"] as const;
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -91,6 +103,7 @@ const STICKY_FIELDS: ReadonlySet<string> = new Set([
   "y",
   "createdAt",
   "note",
+  "pivotal",
 ]);
 
 /**
@@ -151,6 +164,9 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   if (value.has("kind") && !isStickyKind(value.get("kind"))) {
     return "kind is not one of STICKY_KINDS";
   }
+  if (value.has("pivotal") && value.get("pivotal") !== true) {
+    return "pivotal is not true";
+  }
   const reason =
     textReason(value.get("text")) ??
     (value.has("note") ? noteReason(value.get("note")) : null) ??
@@ -166,14 +182,17 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   return null;
 }
 
-/** Refuses any root name other than stickies and canvas. Reads every root of the document by default. */
+/** The roots of ADR-0190. A function reads them, since index.ts loads this module first. */
+const OBJECT_ROOTS: ReadonlySet<string> = new Set(["lanes", "frames", "connectors"]);
+
+/** Refuses any root name other than stickies, canvas, lanes, frames, and connectors. Reads every root of the document by default. */
 export function checkRoots(
   doc: Y.Doc,
   roots: Iterable<string> = doc.share.keys(),
 ): string | null {
   for (const root of roots) {
     // Compares at call time: index.ts loads this module before it defines CANVAS_ROOT.
-    if (root !== STICKIES_ROOT && root !== CANVAS_ROOT) {
+    if (root !== STICKIES_ROOT && root !== CANVAS_ROOT && !OBJECT_ROOTS.has(root)) {
       return `root ${root.slice(0, 64)} is not allowed`;
     }
   }
@@ -305,10 +324,18 @@ export function parseStickyInput(body: unknown): StickyInput {
     fail(noteReason(fields.note));
     input.note = fields.note as string;
   }
+  if ("pivotal" in fields) {
+    fail(pivotalReason(fields.pivotal));
+    input.pivotal = fields.pivotal as boolean;
+  }
   return input;
 }
 
-/** Parses a patch body: any non-empty subset of text, kind, note, x, and y, with no other keys. An empty note clears it. */
+function pivotalReason(value: unknown): string | null {
+  return typeof value === "boolean" ? null : "pivotal is not a boolean";
+}
+
+/** Parses a patch body: any non-empty subset of text, kind, note, pivotal, x, and y, with no other keys. An empty note clears it. */
 export function parseStickyPatch(body: unknown): StickyPatch {
   const fields = readBody(body);
   if (Object.keys(fields).length === 0) {
@@ -327,6 +354,10 @@ export function parseStickyPatch(body: unknown): StickyPatch {
     fail(noteReason(fields.note));
     patch.note = fields.note as string;
   }
+  if ("pivotal" in fields) {
+    fail(pivotalReason(fields.pivotal));
+    patch.pivotal = fields.pivotal as boolean;
+  }
   for (const name of ["x", "y"] as const) {
     if (name in fields) {
       fail(inputCoordinateReason(name, fields[name]));
@@ -334,4 +365,129 @@ export function parseStickyPatch(body: unknown): StickyPatch {
     }
   }
   return patch;
+}
+
+/** The fields each board object map may hold, and how each is checked (ADR-0190). */
+type FieldRule = (value: unknown) => string | null;
+
+const nameRule: FieldRule = (value) => (isObjectName(value) ? null : "name is not a valid name");
+const coordinateRule = (name: string): FieldRule => (value) =>
+  isFiniteNumber(value) ? null : `${name} is not a finite number`;
+const sizeRule = (name: string): FieldRule => (value) =>
+  isObjectSize(value) ? null : `${name} is outside ${MIN_OBJECT_SIZE} to ${MAX_OBJECT_SIZE}`;
+const idRule = (name: string): FieldRule => (value) =>
+  typeof value === "string" && UUID_PATTERN.test(value) ? null : `${name} is not a sticky id`;
+const createdRule: FieldRule = (value) =>
+  isFiniteNumber(value) && value >= 0 ? null : "createdAt is not a finite number of 0 or more";
+
+const OBJECT_RULES: Readonly<Record<string, Readonly<Record<string, FieldRule>>>> = {
+  lanes: { name: nameRule, y: coordinateRule("y"), height: sizeRule("height"), createdAt: createdRule },
+  frames: {
+    name: nameRule,
+    x: coordinateRule("x"),
+    y: coordinateRule("y"),
+    width: sizeRule("width"),
+    height: sizeRule("height"),
+    createdAt: createdRule,
+  },
+  connectors: { from: idRule("from"), to: idRule("to"), createdAt: createdRule },
+};
+
+/** Checks one lane, frame, or connector map against its key. Every field is required. */
+export function checkObjectValue(root: string, key: string, value: unknown): string | null {
+  const rules = OBJECT_RULES[root];
+  if (rules === undefined) return `root ${root.slice(0, 64)} holds no board objects`;
+  if (!(value instanceof Y.Map)) return "entry is not a map";
+  if (!UUID_PATTERN.test(key)) return "entry key is not a UUID";
+  if (value.get("id") !== key) return "entry id differs from its key";
+  for (const field of value.keys()) {
+    if (field !== "id" && !(field in rules)) return `field ${field.slice(0, 64)} is not part of the entry`;
+  }
+  if (holdsListContent(value)) return "entry holds list content";
+  const multiField = multiValueKey(value);
+  if (multiField !== null) return `field ${multiField} holds more than one value`;
+  for (const [field, rule] of Object.entries(rules)) {
+    const reason = rule(value.get(field));
+    if (reason !== null) return reason;
+  }
+  if (root === "connectors" && value.get("from") === value.get("to")) return "connector joins a sticky to itself";
+  return null;
+}
+
+/** Checks only the given keys of one board object root. A key the root no longer holds passes. */
+export function checkChangedObjects(doc: Y.Doc, root: string, changedKeys: Iterable<string>): string | null {
+  if (!doc.share.has(root)) return null;
+  let map: Y.Map<unknown>;
+  try {
+    map = doc.getMap<unknown>(root);
+  } catch {
+    return `${root} root is not a map`;
+  }
+  for (const key of changedKeys) {
+    if (!map.has(key)) continue;
+    if (multiValueKey(map, [key]) !== null) return "entry holds more than one value";
+    const reason = checkObjectValue(root, key, map.get(key));
+    if (reason !== null) return reason;
+  }
+  return null;
+}
+
+function readObjectBody(body: unknown, fields: readonly string[], partial: boolean): Record<string, unknown> {
+  if (!isPlainObject(body)) throw new StickyInputError("body is not an object");
+  for (const key of Object.keys(body)) {
+    if (!fields.includes(key)) throw new StickyInputError(`unknown field ${key}`);
+  }
+  if (partial && Object.keys(body).length === 0) throw new StickyInputError("patch is empty");
+  return body;
+}
+
+/** Reads the named fields of a lane or frame body. Names are trimmed, and sizes and coordinates bounded. */
+function readObjectFields(fields: Record<string, unknown>, required: readonly string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(fields)) {
+    if (field === "name") {
+      const name = normaliseObjectName(value);
+      if (name === null) throw new StickyInputError("name is not a valid name");
+      out.name = name;
+    } else if (field === "x" || field === "y") {
+      fail(inputCoordinateReason(field, value));
+      out[field] = value;
+    } else {
+      if (!isObjectSize(value)) throw new StickyInputError(`${field} is outside ${MIN_OBJECT_SIZE} to ${MAX_OBJECT_SIZE}`);
+      out[field] = value;
+    }
+  }
+  for (const field of required) {
+    if (!(field in out)) throw new StickyInputError(`${field} is missing`);
+  }
+  return out;
+}
+
+const LANE_FIELDS = ["name", "y", "height"] as const;
+const FRAME_FIELDS = ["name", "x", "y", "width", "height"] as const;
+
+export function parseLaneInput(body: unknown): LaneInput {
+  return readObjectFields(readObjectBody(body, LANE_FIELDS, false), ["name", "y"]) as LaneInput;
+}
+
+export function parseLanePatch(body: unknown): LanePatch {
+  return readObjectFields(readObjectBody(body, LANE_FIELDS, true), []) as LanePatch;
+}
+
+export function parseFrameInput(body: unknown): FrameInput {
+  return readObjectFields(readObjectBody(body, FRAME_FIELDS, false), ["name", "x", "y"]) as FrameInput;
+}
+
+export function parseFramePatch(body: unknown): FramePatch {
+  return readObjectFields(readObjectBody(body, FRAME_FIELDS, true), []) as FramePatch;
+}
+
+/** Parses a connector body: two sticky ids, in lower case. */
+export function parseConnectorInput(body: unknown): ConnectorInput {
+  const fields = readObjectBody(body, ["from", "to"], false);
+  for (const name of ["from", "to"] as const) {
+    const value = fields[name];
+    if (typeof value !== "string" || !UUID_PATTERN.test(value)) throw new StickyInputError(`${name} is not a sticky id`);
+  }
+  return { from: (fields.from as string).toLowerCase(), to: (fields.to as string).toLowerCase() };
 }

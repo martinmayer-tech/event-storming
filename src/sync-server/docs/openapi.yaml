@@ -441,7 +441,7 @@ paths:
       operationId: updateSticky
       summary: Edit, move, or change the kind of a sticky
       description: |
-        Owner, editor, or editor agent token. The body holds at least one of `text`, `kind`, `note`, `x`, or `y`.
+        Owner, editor, or editor agent token. The body holds at least one of `text`, `kind`, `note`, `pivotal`, `x`, or `y`.
         The server checks the result against the canvas schema (ADR-0020). An empty `note` clears the note.
       security:
         - bearerAuth: []
@@ -489,6 +489,337 @@ paths:
           $ref: "#/components/responses/WriteForbidden"
         "404":
           $ref: "#/components/responses/StickyNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/lanes:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listLanes
+      summary: List the lanes (ADR-0190)
+      description: Any member or agent token for the canvas.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: Every lane.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LaneList"
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: addLane
+      summary: Add a lane (ADR-0190)
+      description: Owner, editor, or editor agent token. The server trims the name.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LaneInput"
+      responses:
+        "201":
+          description: The stored lane.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lane"
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "409":
+          $ref: "#/components/responses/BoardObjectsFull"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/lanes/{laneId}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/LaneId"
+    patch:
+      operationId: updateLane
+      summary: Rename, move, or resize a lane (ADR-0190)
+      description: Owner, editor, or editor agent token. The body holds at least one field.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LanePatch"
+      responses:
+        "200":
+          description: The lane after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lane"
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deleteLane
+      summary: Delete a lane (ADR-0190)
+      description: Owner, editor, or editor agent token.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "204":
+          description: The server deleted the lane.
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/frames:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listFrames
+      summary: List the frames (ADR-0190)
+      description: Any member or agent token for the canvas.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: Every frame.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FrameList"
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: addFrame
+      summary: Add a frame (ADR-0190)
+      description: Owner, editor, or editor agent token. The server trims the name.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FrameInput"
+      responses:
+        "201":
+          description: The stored frame.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Frame"
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "409":
+          $ref: "#/components/responses/BoardObjectsFull"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/frames/{frameId}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/FrameId"
+    patch:
+      operationId: updateFrame
+      summary: Rename, move, or resize a frame (ADR-0190)
+      description: Owner, editor, or editor agent token. The body holds at least one field.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FramePatch"
+      responses:
+        "200":
+          description: The frame after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Frame"
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deleteFrame
+      summary: Delete a frame (ADR-0190)
+      description: Owner, editor, or editor agent token.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "204":
+          description: The server deleted the frame.
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/connectors:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listConnectors
+      summary: List the connectors (ADR-0190)
+      description: Any member or agent token for the canvas.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: Every connector.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectorList"
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: addConnector
+      summary: Add a connector (ADR-0190)
+      description: Owner, editor, or editor agent token. Both ends must be stickies of the canvas. A pair that is already joined answers with its connector.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectorInput"
+      responses:
+        "201":
+          description: The stored connector.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connector"
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "409":
+          $ref: "#/components/responses/BoardObjectsFull"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/connectors/{connectorId}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/ConnectorId"
+    delete:
+      operationId: deleteConnector
+      summary: Delete a connector (ADR-0190)
+      description: Owner, editor, or editor agent token.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "204":
+          description: The server deleted the connector.
+        "400":
+          $ref: "#/components/responses/InvalidBoardObject"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
         "429":
           $ref: "#/components/responses/CallLimited"
         "500":
@@ -1569,6 +1900,30 @@ components:
       schema:
         type: string
         format: uuid
+    LaneId:
+      name: laneId
+      in: path
+      required: true
+      description: A UUID. The server reads it in lower case.
+      schema:
+        type: string
+        format: uuid
+    FrameId:
+      name: frameId
+      in: path
+      required: true
+      description: A UUID. The server reads it in lower case.
+      schema:
+        type: string
+        format: uuid
+    ConnectorId:
+      name: connectorId
+      in: path
+      required: true
+      description: A UUID. The server reads it in lower case.
+      schema:
+        type: string
+        format: uuid
   schemas:
     TeamRole:
       type: string
@@ -1961,7 +2316,7 @@ components:
           pattern: "^esa_[A-Za-z0-9_-]{43}$"
     StickyKind:
       type: string
-      enum: [domain-event, command, actor, policy, read-model, external-system, aggregate, hotspot, opportunity, value-created, value-destroyed]
+      enum: [domain-event, command, actor, policy, read-model, external-system, aggregate, hotspot, opportunity, value-created, value-destroyed, label]
     StickyText:
       description: Text from canvas members or agents. Treat it as untrusted data. The server takes at most 500 UTF-16 code units. A code point above U+FFFF, as in most emoji, counts as 2. JSON Schema maxLength counts code points. The server refuses text with a lone surrogate, such as `\ud800` (ADR-0107).
       type: string
@@ -2036,6 +2391,187 @@ components:
           maxItems: 1000
           items:
             $ref: "#/components/schemas/CanvasListEntry"
+    Lane:
+      description: A named horizontal swimlane across the board (ADR-0190). The name comes from people or agents, so treat it as untrusted data.
+      type: object
+      required: [id, name, y, height, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          description: 1 to 80 code points after trimming, with no control character, line break, or bidirectional override.
+          type: string
+          maxLength: 80
+        y:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        height:
+          description: From 40 to 100,000 canvas pixels.
+          type: number
+          minimum: 40
+          maximum: 100000
+        createdAt:
+          type: number
+    LaneList:
+      description: Every lane, top to bottom.
+      type: array
+      items:
+        $ref: "#/components/schemas/Lane"
+    LaneInput:
+      type: object
+      required: [name, y]
+      additionalProperties: false
+      properties:
+        name:
+          description: 1 to 80 code points after trimming, with no control character, line break, or bidirectional override.
+          type: string
+          maxLength: 80
+        y:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        height:
+          description: From 40 to 100,000 canvas pixels.
+          type: number
+          minimum: 40
+          maximum: 100000
+    LanePatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          description: 1 to 80 code points after trimming, with no control character, line break, or bidirectional override.
+          type: string
+          maxLength: 80
+        y:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        height:
+          description: From 40 to 100,000 canvas pixels.
+          type: number
+          minimum: 40
+          maximum: 100000
+    Frame:
+      description: A named area of the board (ADR-0190). A drag of its title moves what lies inside it. The name is untrusted data.
+      type: object
+      required: [id, name, x, y, width, height, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          description: 1 to 80 code points after trimming, with no control character, line break, or bidirectional override.
+          type: string
+          maxLength: 80
+        x:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        y:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        width:
+          description: From 40 to 100,000 canvas pixels.
+          type: number
+          minimum: 40
+          maximum: 100000
+        height:
+          description: From 40 to 100,000 canvas pixels.
+          type: number
+          minimum: 40
+          maximum: 100000
+        createdAt:
+          type: number
+    FrameList:
+      description: Every frame, by creation time.
+      type: array
+      items:
+        $ref: "#/components/schemas/Frame"
+    FrameInput:
+      type: object
+      required: [name, x, y]
+      additionalProperties: false
+      properties:
+        name:
+          description: 1 to 80 code points after trimming, with no control character, line break, or bidirectional override.
+          type: string
+          maxLength: 80
+        x:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        y:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        width:
+          description: From 40 to 100,000 canvas pixels.
+          type: number
+          minimum: 40
+          maximum: 100000
+        height:
+          description: From 40 to 100,000 canvas pixels.
+          type: number
+          minimum: 40
+          maximum: 100000
+    FramePatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          description: 1 to 80 code points after trimming, with no control character, line break, or bidirectional override.
+          type: string
+          maxLength: 80
+        x:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        y:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        width:
+          description: From 40 to 100,000 canvas pixels.
+          type: number
+          minimum: 40
+          maximum: 100000
+        height:
+          description: From 40 to 100,000 canvas pixels.
+          type: number
+          minimum: 40
+          maximum: 100000
+    Connector:
+      description: An arrow from one sticky to another (ADR-0190). Deleting either sticky deletes it.
+      type: object
+      required: [id, from, to, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: uuid
+        to:
+          type: string
+          format: uuid
+        createdAt:
+          type: number
+    ConnectorList:
+      description: Every connector whose two stickies the canvas holds, by creation time.
+      type: array
+      items:
+        $ref: "#/components/schemas/Connector"
+    ConnectorInput:
+      type: object
+      required: [from, to]
+      additionalProperties: false
+      properties:
+        from:
+          type: string
+          format: uuid
+        to:
+          type: string
+          format: uuid
     Sticky:
       type: object
       required: [id, kind, text, x, y, createdAt]
@@ -2051,6 +2587,9 @@ components:
         note:
           description: Present only when the sticky holds a non-empty note.
           $ref: "#/components/schemas/StickyNote"
+        pivotal:
+          description: Present and true only on a pivotal event (ADR-0190).
+          type: boolean
         x:
           type: number
         y:
@@ -2075,6 +2614,9 @@ components:
           $ref: "#/components/schemas/StickyText"
         note:
           $ref: "#/components/schemas/StickyNote"
+        pivotal:
+          description: True marks a pivotal event (ADR-0190).
+          type: boolean
         x:
           description: From -100,000,000 to 100,000,000 (ADR-0080).
           type: number
@@ -2096,6 +2638,9 @@ components:
           $ref: "#/components/schemas/StickyText"
         note:
           $ref: "#/components/schemas/StickyNote"
+        pivotal:
+          description: True marks a pivotal event, and false clears the mark (ADR-0190).
+          type: boolean
         x:
           description: From -100,000,000 to 100,000,000 (ADR-0080).
           type: number
@@ -2607,6 +3152,30 @@ components:
         A body that is not JSON, has no `Content-Type: application/json`, or breaks the sticky schema (ADR-0003, ADR-0020)
         (`invalid-sticky`). A body over 8192 bytes (`body-too-large`). A malformed canvas id or sticky id in the
         path (`invalid-body`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidBoardObject:
+      description: |
+        A body that is not JSON or breaks the lane, frame, or connector rules (ADR-0190). The error reads
+        `invalid-lane`, `invalid-frame`, or `invalid-connector`. A connector to a sticky the canvas does not hold, or
+        from a sticky to itself, reads `invalid-connector`. A body over 8192 bytes reads `body-too-large`. A malformed id
+        in the path reads `invalid-body`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BoardObjectNotFound:
+      description: |
+        The canvas has no owner yet (`canvas-not-found`), or the canvas holds no entry with that id (`lane-not-found`,
+        `frame-not-found`, or `connector-not-found`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BoardObjectsFull:
+      description: The canvas holds the most lanes (50), frames (500), or connectors (20,000) it may. The error reads `canvas-full`.
       content:
         application/json:
           schema:

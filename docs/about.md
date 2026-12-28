@@ -1,6 +1,6 @@
 ---
-version: "0.38.0"
-feature: "0000172-multi-select"
+version: "0.39.0"
+feature: "0000173-pivotal-events"
 updated: "28 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "28 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.38.0` |
-| Last feature | `0000172-multi-select` |
+| Version | `0.39.0` |
+| Last feature | `0000173-pivotal-events` |
 | Updated | `28 DEC 2026` |

@@ -11,13 +11,24 @@ type SelectionBarProps = {
   onDuplicate(): void;
   onDelete(): void;
   onClear(): void;
+  /**
+   * With exactly two stickies, the connector between them (ADR-0190): "none" offers Connect from the
+   * first selected to the second, and "joined" offers to remove the connector. Absent, the bar offers neither.
+   */
+  connection?: { state: "none" | "joined"; from: Sticky; to: Sticky; onConnect(): void; onDisconnect(): void };
 };
+
+/** A sticky's text for a button name, or its kind when the text is empty. */
+function nameOf(sticky: Sticky): string {
+  const text = sticky.text.trim().split("\n")[0] ?? "";
+  return text === "" ? "the empty sticky" : text;
+}
 
 /**
  * The bar that acts on a selection of two or more stickies (ADR-0189). It shows the count, the kind
  * picker of ADR-0188, and icon buttons for Duplicate, Delete, and Clear selection.
  */
-export function SelectionBar({ stickies, phaseKinds, onKind, onDuplicate, onDelete, onClear }: SelectionBarProps) {
+export function SelectionBar({ stickies, phaseKinds, onKind, onDuplicate, onDelete, onClear, connection }: SelectionBarProps) {
   const count = stickies.length;
   const own = new Set(stickies.map((sticky) => sticky.kind));
   const kinds = STICKY_KINDS.filter((kind) => phaseKinds.includes(kind) || own.has(kind));
@@ -37,6 +48,16 @@ export function SelectionBar({ stickies, phaseKinds, onKind, onDuplicate, onDele
         kinds={kinds}
         onChange={onKind}
       />
+      {connection?.state === "none" && (
+        <IconButton
+          icon="connect"
+          label={`Connect ${nameOf(connection.from)} to ${nameOf(connection.to)}`}
+          onClick={connection.onConnect}
+        />
+      )}
+      {connection?.state === "joined" && (
+        <IconButton icon="disconnect" label="Remove the connector" onClick={connection.onDisconnect} />
+      )}
       <IconButton icon="copy" label={`Duplicate ${count} stickies`} onClick={onDuplicate} />
       <IconButton icon="bin" tone="danger" label={`Delete ${count} stickies`} onClick={onDelete} />
       <IconButton icon="close" label="Clear selection" onClick={onClear} />

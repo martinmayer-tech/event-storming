@@ -20,6 +20,9 @@ export function createPixiFake() {
     cursor = "";
     hitArea: unknown = null;
     interactiveChildren = true;
+    zIndex = 0;
+    sortableChildren = false;
+    label = "";
     handlers = new Map<string, Array<(event: unknown) => void>>();
     constructor(options: Partial<{ x: number; y: number }> = {}) {
       this.position.set(options.x ?? 0, options.y ?? 0);
@@ -68,8 +71,25 @@ export function createPixiFake() {
   /** A shared path, as PixiJS's GraphicsContext. It keeps its stroke styles, so a test can read the edge. */
   class FakeGraphicsContext {
     strokes: unknown[] = [];
+    /** How many times the path was cleared and drawn again, so a test can count redraws. */
+    clears = 0;
+    /** The points of each moveTo and lineTo since the last clear. */
+    points: Array<{ x: number; y: number }> = [];
     clear(): this {
       this.strokes = [];
+      this.points = [];
+      this.clears += 1;
+      return this;
+    }
+    moveTo(x: number, y: number): this {
+      this.points.push({ x, y });
+      return this;
+    }
+    lineTo(x: number, y: number): this {
+      this.points.push({ x, y });
+      return this;
+    }
+    circle(): this {
       return this;
     }
     rect(): this {
@@ -98,6 +118,24 @@ export function createPixiFake() {
     }
     clear(): this {
       this.context.clear();
+      return this;
+    }
+    /** How many times the shape was cleared and drawn again. */
+    get clears(): number {
+      return this.context.clears;
+    }
+    get points(): Array<{ x: number; y: number }> {
+      return this.context.points;
+    }
+    moveTo(x: number, y: number): this {
+      this.context.moveTo(x, y);
+      return this;
+    }
+    lineTo(x: number, y: number): this {
+      this.context.lineTo(x, y);
+      return this;
+    }
+    circle(): this {
       return this;
     }
     rect(): this {

@@ -66,7 +66,7 @@ describe("REQ-001 the tool rail", () => {
   it("AC-1: the rail offers the kinds of the phase and follows a phase change", async () => {
     const session = createSession();
     await renderBoard(session);
-    const rail = screen.getByRole("navigation", { name: "Sticky tools" });
+    const rail = screen.getByRole("list", { name: "Sticky kinds" });
     const names = () => within(rail).getAllByRole("button").map((button) => button.textContent);
     expect(names()).toEqual([
       "Add Domain event",
@@ -85,7 +85,7 @@ describe("REQ-001 the tool rail", () => {
 
   it("AC-1: each swatch draws the board's outline at 35% alpha, beside the kind name", async () => {
     await renderBoard();
-    const rail = screen.getByRole("navigation", { name: "Sticky tools" });
+    const rail = screen.getByRole("list", { name: "Sticky kinds" });
     for (const button of within(rail).getAllByRole("button")) {
       const polygon = button.querySelector("svg polygon");
       expect(polygon?.getAttribute("stroke-opacity")).toBe("0.35");
@@ -210,6 +210,8 @@ describe("REQ-001 the panel dock and side panels", () => {
     expect(within(dock).getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Stickies",
       "Pain points",
+      "Pivotal events",
+      "Structure",
       "Tutorial",
     ]);
   });
@@ -254,7 +256,7 @@ describe("REQ-001 the empty board", () => {
     const session = createSession();
     await renderBoard(session);
     expect(screen.getByRole("heading", { level: 2, name: "Start with what happened" })).toBeTruthy();
-    const rail = screen.getByRole("navigation", { name: "Sticky tools" });
+    const rail = screen.getByRole("list", { name: "Sticky kinds" });
     expect(within(rail).getByRole("button", { name: "Add Domain event" }).className).toContain("tool-rail-highlight");
 
     fireEvent.click(screen.getByRole("button", { name: "Take the tutorial" }));

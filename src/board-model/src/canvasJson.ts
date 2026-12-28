@@ -20,6 +20,23 @@ import {
   type Phase,
   type Sticky,
 } from "./index";
+import {
+  BoardObjectsFullError,
+  MAX_CANVAS_CONNECTORS,
+  MAX_CANVAS_FRAMES,
+  MAX_CANVAS_LANES,
+  connectorsOf,
+  framesOf,
+  isObjectName,
+  isObjectSize,
+  lanesOf,
+  listConnectors,
+  listFrames,
+  listLanes,
+  type Connector,
+  type Frame,
+  type Lane,
+} from "./boardObjects";
 
 export const CANVAS_FORMAT = "eventstorming-canvas";
 /** The version export writes (ADR-0024). */
@@ -46,6 +63,12 @@ export type CanvasJson = {
   canvasId: string;
   exportedAt: string;
   stickies: Sticky[];
+  /** The swimlanes (ADR-0190). Absent when the canvas holds none. */
+  lanes?: Lane[];
+  /** The frames (ADR-0190). Absent when the canvas holds none. */
+  frames?: Frame[];
+  /** The connectors whose two stickies the file holds (ADR-0190). Absent when there are none. */
+  connectors?: Connector[];
 };
 
 /** Signals that a canvas file breaks the format. The message holds a short reason. */
@@ -82,6 +105,27 @@ export function exportCanvas(
   canvasId: string,
   now: Date = new Date(),
 ): CanvasJson {
+  const stickies = firstPerFoldedId(listStickies(doc));
+  const held = new Set(stickies.map((sticky) => sticky.id));
+  const lanes = listLanes(doc).map(({ id, name, y, height, createdAt }) => ({
+    id,
+    name,
+    y: clampCoordinate(y),
+    height,
+    createdAt,
+  }));
+  const frames = listFrames(doc).map(({ id, name, x, y, width, height, createdAt }) => ({
+    id,
+    name,
+    x: clampCoordinate(x),
+    y: clampCoordinate(y),
+    width,
+    height,
+    createdAt,
+  }));
+  const connectors = listConnectors(doc)
+    .filter((connector) => held.has(connector.from) && held.has(connector.to))
+    .map(({ id, from, to, createdAt }) => ({ id, from, to, createdAt }));
   return {
     format: CANVAS_FORMAT,
     version: CANVAS_FORMAT_VERSION,
@@ -89,8 +133,8 @@ export function exportCanvas(
     ...(hasCanvasName(doc) ? { name: nameOf(doc) } : {}),
     canvasId,
     exportedAt: now.toISOString(),
-    stickies: firstPerFoldedId(listStickies(doc)).map(
-      ({ id, kind, text, x, y, createdAt, note }): Sticky => ({
+    stickies: stickies.map(
+      ({ id, kind, text, x, y, createdAt, note, pivotal }): Sticky => ({
         id,
         kind,
         text,
@@ -98,8 +142,12 @@ export function exportCanvas(
         y: clampCoordinate(y),
         createdAt,
         ...(note === undefined ? {} : { note }),
+        ...(pivotal === true ? { pivotal } : {}),
       }),
     ),
+    ...(lanes.length > 0 ? { lanes } : {}),
+    ...(frames.length > 0 ? { frames } : {}),
+    ...(connectors.length > 0 ? { connectors } : {}),
   };
 }
 
@@ -158,7 +206,62 @@ function parseSticky(
       sticky.note = note;
     }
   }
+  if (readsNote && "pivotal" in entry) {
+    if (typeof entry.pivotal !== "boolean") {
+      throw new CanvasJsonError(`${label} has an invalid pivotal flag`);
+    }
+    if (entry.pivotal) sticky.pivotal = true;
+  }
   return sticky;
+}
+
+/** Reads the shared parts of a board object entry: the id and createdAt. */
+function objectBase(entry: unknown, label: string, seen: Set<string>): Record<string, unknown> & { id: string; createdAt: number } {
+  if (!isPlainObject(entry)) throw new CanvasJsonError(`${label} is not an object`);
+  const { id: rawId, createdAt } = entry;
+  if (typeof rawId !== "string" || !UUID_PATTERN.test(rawId)) throw new CanvasJsonError(`${label} has an invalid id`);
+  const id = rawId.toLowerCase();
+  if (seen.has(id)) throw new CanvasJsonError(`duplicate ${label.split(" ")[0]} id`);
+  seen.add(id);
+  if (!isFiniteNumber(createdAt) || createdAt < 0) throw new CanvasJsonError(`${label} has an invalid createdAt`);
+  return { ...entry, id, createdAt };
+}
+
+function parseLane(entry: unknown, position: number, seen: Set<string>): Lane {
+  const label = `lane ${position}`;
+  const { id, createdAt, name, y, height } = objectBase(entry, label, seen);
+  if (!isObjectName(name)) throw new CanvasJsonError(`${label} has an invalid name`);
+  if (!isStickyCoordinate(y) || !isObjectSize(height)) throw new CanvasJsonError(`${label} has an invalid place or size`);
+  return { id, name, y, height, createdAt };
+}
+
+function parseFrame(entry: unknown, position: number, seen: Set<string>): Frame {
+  const label = `frame ${position}`;
+  const { id, createdAt, name, x, y, width, height } = objectBase(entry, label, seen);
+  if (!isObjectName(name)) throw new CanvasJsonError(`${label} has an invalid name`);
+  if (!isStickyCoordinate(x) || !isStickyCoordinate(y) || !isObjectSize(width) || !isObjectSize(height)) {
+    throw new CanvasJsonError(`${label} has an invalid place or size`);
+  }
+  return { id, name, x, y, width, height, createdAt };
+}
+
+function parseConnector(entry: unknown, position: number, seen: Set<string>): Connector {
+  const label = `connector ${position}`;
+  const { id, createdAt, from, to } = objectBase(entry, label, seen);
+  if (typeof from !== "string" || typeof to !== "string" || !UUID_PATTERN.test(from) || !UUID_PATTERN.test(to)) {
+    throw new CanvasJsonError(`${label} has an invalid end`);
+  }
+  if (from.toLowerCase() === to.toLowerCase()) throw new CanvasJsonError(`${label} joins a sticky to itself`);
+  return { id, from: from.toLowerCase(), to: to.toLowerCase(), createdAt };
+}
+
+/** Reads one optional list of board objects from a version 2 file. */
+function parseList<T>(raw: Record<string, unknown>, key: string, parse: (entry: unknown, position: number, seen: Set<string>) => T): T[] | undefined {
+  if (!(key in raw)) return undefined;
+  const list = raw[key];
+  if (!Array.isArray(list)) throw new CanvasJsonError(`${key} is not a list`);
+  const seen = new Set<string>();
+  return list.map((entry, index) => parse(entry, index + 1, seen));
 }
 
 function parseJson(text: unknown): unknown {
@@ -212,6 +315,9 @@ export function parseCanvasJson(text: string): CanvasJson {
   }
   const seen = new Set<string>();
   const phase = isVersion2 && isPhase(raw.phase) ? { phase: raw.phase } : {};
+  const lanes = isVersion2 ? parseList(raw, "lanes", parseLane) : undefined;
+  const frames = isVersion2 ? parseList(raw, "frames", parseFrame) : undefined;
+  const connectors = isVersion2 ? parseList(raw, "connectors", parseConnector) : undefined;
   return {
     format: CANVAS_FORMAT,
     version,
@@ -222,7 +328,57 @@ export function parseCanvasJson(text: string): CanvasJson {
     stickies: stickies.map((entry, index) =>
       parseSticky(entry, index + 1, seen, isVersion2),
     ),
+    ...(lanes === undefined ? {} : { lanes }),
+    ...(frames === undefined ? {} : { frames }),
+    ...(connectors === undefined ? {} : { connectors }),
   };
+}
+
+/** The entries of a list whose ids the root does not hold yet. */
+function absentFrom<T extends { id: string }, V>(root: Y.Map<V>, list: readonly T[] | undefined): T[] {
+  return (list ?? []).filter((entry) => !root.has(entry.id));
+}
+
+/** Holds when `adding` more entries would take the root past `cap`. */
+function overCap<V>(root: Y.Map<V>, cap: number, adding: number): boolean {
+  return adding > 0 && root.size + adding > cap;
+}
+
+/**
+ * Adds each absent lane, frame, and connector in one transaction after the stickies (ADR-0190). A
+ * connector to a sticky the canvas does not hold stays out. Throws a BoardObjectsFullError, and
+ * writes nothing, when a list would pass its cap.
+ */
+function importObjects(doc: Y.Doc, data: CanvasJson): void {
+  const lanes = absentFrom(lanesOf(doc), data.lanes);
+  const frames = absentFrom(framesOf(doc), data.frames);
+  const stickies = stickiesOf(doc);
+  const connectors = absentFrom(connectorsOf(doc), data.connectors).filter(
+    (connector) => stickies.has(connector.from) && stickies.has(connector.to),
+  );
+  if (lanes.length + frames.length + connectors.length === 0) return;
+  doc.transact(() => {
+    for (const [root, list] of [
+      [lanesOf(doc), lanes],
+      [framesOf(doc), frames],
+      [connectorsOf(doc), connectors],
+    ] as const) {
+      for (const entry of list) root.set(entry.id, new Y.Map<unknown>(Object.entries(entry)));
+    }
+  });
+}
+
+/** Throws before any write when the file's board objects would pass a cap. */
+function checkObjectCaps(doc: Y.Doc, data: CanvasJson): void {
+  if (overCap(lanesOf(doc), MAX_CANVAS_LANES, absentFrom(lanesOf(doc), data.lanes).length)) {
+    throw new BoardObjectsFullError("lanes", MAX_CANVAS_LANES);
+  }
+  if (overCap(framesOf(doc), MAX_CANVAS_FRAMES, absentFrom(framesOf(doc), data.frames).length)) {
+    throw new BoardObjectsFullError("frames", MAX_CANVAS_FRAMES);
+  }
+  if (overCap(connectorsOf(doc), MAX_CANVAS_CONNECTORS, absentFrom(connectorsOf(doc), data.connectors).length)) {
+    throw new BoardObjectsFullError("connectors", MAX_CANVAS_CONNECTORS);
+  }
 }
 
 /**
@@ -237,6 +393,7 @@ export const IMPORT_BATCH_SIZE = 250;
  * Sets the canvas phase in the first transaction when the file names one. Sets the name there too,
  * when the file names one and the canvas holds no name of its own (ADR-0181).
  * Throws a CanvasFullError, and writes nothing, when the result would pass the canvas cap.
+ * Adds the lanes, frames, and connectors last, in one more transaction (ADR-0190).
  */
 export function importCanvas(
   doc: Y.Doc,
@@ -249,6 +406,7 @@ export function importCanvas(
   const held = new Set([...stickies.keys()].map((key) => key.toLowerCase()));
   const absent = new Set(data.stickies.map((sticky) => sticky.id.toLowerCase()).filter((key) => !held.has(key)));
   if (absent.size > 0 && exceedsCanvasCap(doc, absent.size)) throw new CanvasFullError();
+  checkObjectCaps(doc, data);
   const batches = Math.max(1, Math.ceil(data.stickies.length / IMPORT_BATCH_SIZE));
   for (let index = 0; index < batches; index += 1) {
     const start = index * IMPORT_BATCH_SIZE;
@@ -272,5 +430,6 @@ export function importCanvas(
       }
     });
   }
+  importObjects(doc, data);
   return { added, skipped };
 }

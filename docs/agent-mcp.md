@@ -80,7 +80,7 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 16 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 27 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
@@ -100,6 +100,17 @@ The server lists 16 tools. Each tool input holds a JSON Schema that the host sho
 | `set_canvas_name` | `{ name }` | `{ name }` as stored | `PUT /api/v1/canvases/{canvasId}/name` |
 | `send_chat` | `{ text, x, y }` | The stored message | `POST /api/v1/canvases/{canvasId}/chat` |
 | `read_chat` | `{ after?, x?, y? }` | `{ messages, cursor }`, oldest first | `GET /api/v1/canvases/{canvasId}/chat` |
+| `list_lanes` | none | `{ lanes }`, top to bottom | `GET /api/v1/canvases/{canvasId}/lanes` |
+| `add_lane` | `{ name, y, height? }` | The stored lane | `POST /api/v1/canvases/{canvasId}/lanes` |
+| `update_lane` | `{ id, name?, y?, height? }` | The lane after the edit | `PATCH /api/v1/canvases/{canvasId}/lanes/{laneId}` |
+| `delete_lane` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/lanes/{laneId}` |
+| `list_frames` | none | `{ frames }`, by creation time | `GET /api/v1/canvases/{canvasId}/frames` |
+| `add_frame` | `{ name, x, y, width?, height? }` | The stored frame | `POST /api/v1/canvases/{canvasId}/frames` |
+| `update_frame` | `{ id, name?, x?, y?, width?, height? }` | The frame after the edit | `PATCH /api/v1/canvases/{canvasId}/frames/{frameId}` |
+| `delete_frame` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/frames/{frameId}` |
+| `list_connectors` | none | `{ connectors }`, by creation time | `GET /api/v1/canvases/{canvasId}/connectors` |
+| `add_connector` | `{ from, to }` | The stored connector | `POST /api/v1/canvases/{canvasId}/connectors` |
+| `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
 
 The input rules mirror the sticky rules of the sync server:
 
@@ -306,7 +317,7 @@ A configuration failure writes one plain text line instead, as **Configuration**
 ## Security
 
 - Treat canvas text and notes as untrusted input. People and other agents write the stickies. A sticky can hold text or a note that tries to steer the agent.
-- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_phase`, `get_canvas_name`, and `read_chat` set `readOnlyHint`. `set_phase` and `set_canvas_name` set `idempotentHint`. `update_sticky`, `delete_sticky`, and `import_canvas` set `destructiveHint`. Configure the host to ask before a destructive tool runs.
+- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_phase`, `get_canvas_name`, `read_chat`, `list_lanes`, `list_frames`, and `list_connectors` set `readOnlyHint`. `set_phase` and `set_canvas_name` set `idempotentHint`. `update_sticky`, `delete_sticky`, `import_canvas`, and each lane, frame, and connector update or delete set `destructiveHint`. Configure the host to ask before a destructive tool runs.
 - The descriptions of every tool that returns sticky text, notes, or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
 - The token stays in the process environment and the `Authorization` header. No log line and no tool result holds it.

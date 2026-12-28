@@ -106,9 +106,11 @@ describe("req-002-palette-legend", () => {
 
     const legend = screen.getByRole("list", { name: "Legend" });
     const items = within(legend).getAllByRole("listitem");
-    expect(items).toHaveLength(STICKY_KINDS.length);
+    // The legend explains the sticky colours, so the bare label of ADR-0190 stays out of it.
+    const legendKinds = STICKY_KINDS.filter((kind) => kind !== "label");
+    expect(items).toHaveLength(legendKinds.length);
     items.forEach((item, index) => {
-      const kind = STICKY_KINDS[index]!;
+      const kind = legendKinds[index]!;
       const style = STICKY_STYLES[kind];
       const swatches = item.querySelectorAll("svg");
       expect(swatches, kind).toHaveLength(1);

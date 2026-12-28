@@ -5,6 +5,7 @@ import type { ApiClient } from "./apiClient";
 import type { Config } from "./config";
 import type { Logger } from "./log";
 import { registerActivityTools } from "./tools/activity";
+import { registerBoardObjectTools } from "./tools/boardObjects";
 import { registerCanvasFileTools } from "./tools/canvasFile";
 import { registerChatTools } from "./tools/chat";
 import { registerChangeTools } from "./tools/changes";
@@ -46,6 +47,7 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     registerPhaseTools(server, ctx),
     registerNameTools(server, ctx),
     registerChatTools(server, ctx),
+    registerBoardObjectTools(server, ctx),
   ];
   return {
     server,

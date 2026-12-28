@@ -105,7 +105,7 @@ function legendNames(): Array<string | null> {
       .getAllByRole("listitem")
       .map((item) => item.textContent);
   }
-  const rail = screen.getByRole("navigation", { name: "Sticky tools" });
+  const rail = screen.getByRole("list", { name: "Sticky kinds" });
   return within(rail)
     .getAllByRole("button")
     .map((button) => button.textContent?.replace(/^Add /, "") ?? null);

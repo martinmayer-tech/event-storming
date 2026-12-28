@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { deleteConnectorsOf } from "./boardObjects";
 
 export const MAX_STICKY_TEXT_LENGTH = 500;
 
@@ -20,8 +21,8 @@ export function isStickyCoordinate(value: unknown): value is number {
 }
 
 /**
- * The eleven sticky kind ids, in legend order (ADR-0006). The book kinds of ADR-0188 come last,
- * so every stored kind keeps its place.
+ * The twelve sticky kind ids, in legend order (ADR-0006). The book kinds of ADR-0188 come next, and
+ * the label of ADR-0190 comes last, so every stored kind keeps its place.
  */
 export const STICKY_KINDS = [
   "domain-event",
@@ -35,6 +36,7 @@ export const STICKY_KINDS = [
   "opportunity",
   "value-created",
   "value-destroyed",
+  "label",
 ] as const;
 
 export type StickyKind = (typeof STICKY_KINDS)[number];
@@ -96,7 +98,8 @@ export const PHASE_KINDS: Readonly<Record<Phase, readonly StickyKind[]>> = {
     "value-created",
     "value-destroyed",
   ]),
-  "software-design": STICKY_KINDS,
+  // A label is board structure, not a kind of the method, so no palette lists it (ADR-0190).
+  "software-design": STICKY_KINDS.filter((kind) => kind !== "label"),
 };
 
 export function isPhase(value: unknown): value is Phase {
@@ -202,6 +205,8 @@ export type StickyInput = {
   kind?: StickyKind;
   /** An empty note stores no key. */
   note?: string;
+  /** Marks a pivotal event (ADR-0190). False stores no key. */
+  pivotal?: boolean;
   x: number;
   y: number;
 };
@@ -215,6 +220,8 @@ export type Sticky = {
   createdAt: number;
   /** Present only when the sticky holds a non-empty note. */
   note?: string;
+  /** Present only on a pivotal event (ADR-0190). */
+  pivotal?: true;
 };
 
 export type StickyPatch = {
@@ -222,6 +229,8 @@ export type StickyPatch = {
   kind?: StickyKind;
   /** An empty note deletes the key. */
   note?: string;
+  /** True marks a pivotal event, and false deletes the key (ADR-0190). */
+  pivotal?: boolean;
   x?: number;
   y?: number;
 };
@@ -294,6 +303,9 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
   if (input.note !== undefined && input.note !== "") {
     sticky.note = input.note;
   }
+  if (input.pivotal === true) {
+    sticky.pivotal = true;
+  }
 
   stickiesOf(doc).set(sticky.id, new Y.Map<unknown>(Object.entries(sticky)));
 
@@ -323,7 +335,9 @@ export function updateSticky(
   const noteChanged =
     note !== undefined &&
     (note === "" ? sticky.has("note") : sticky.get("note") !== note);
-  if (changed.length > 0 || noteChanged) {
+  const pivotal = patch.pivotal;
+  const pivotalChanged = pivotal !== undefined && (sticky.get("pivotal") === true) !== pivotal;
+  if (changed.length > 0 || noteChanged || pivotalChanged) {
     doc.transact(() => {
       for (const field of changed) {
         sticky.set(field, patch[field]);
@@ -335,19 +349,29 @@ export function updateSticky(
           sticky.set("note", note);
         }
       }
+      if (pivotalChanged) {
+        if (pivotal) sticky.set("pivotal", true);
+        else sticky.delete("pivotal");
+      }
     });
   }
 
   return true;
 }
 
-/** Removes the sticky. Returns false for an unknown id. */
+/**
+ * Removes the sticky and every connector that touches it, in one transaction, so one undo brings
+ * both back (ADR-0190). Returns false for an unknown id.
+ */
 export function deleteSticky(doc: Y.Doc, id: string): boolean {
   const stickies = stickiesOf(doc);
   if (!stickies.has(id)) {
     return false;
   }
-  stickies.delete(id);
+  doc.transact(() => {
+    stickies.delete(id);
+    deleteConnectorsOf(doc, id);
+  });
   return true;
 }
 
@@ -382,6 +406,9 @@ function readSticky(entry: Y.Map<unknown>): Sticky {
   if ("note" in sticky && (typeof sticky.note !== "string" || sticky.note === "")) {
     delete sticky.note;
   }
+  if ("pivotal" in sticky && sticky.pivotal !== true) {
+    delete sticky.pivotal;
+  }
   return isStickyKind(sticky.kind)
     ? sticky
     : { ...sticky, kind: DEFAULT_STICKY_KIND };
@@ -399,6 +426,7 @@ export function listStickies(doc: Y.Doc): Sticky[] {
   );
 }
 
+export * from "./boardObjects";
 export * from "./canvasJson";
 export * from "./schema";
 export * from "./chat";
