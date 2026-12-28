@@ -152,9 +152,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-28T07:30:45Z` |
-| End | `2026-12-28T07:30:45Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `0` |
+| End | `2026-12-28T07:40:14Z` |
+| Wall clock | `9` |
+| Wall clock (s) | `569` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star,ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -164,6 +164,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P4 note: P2 spawned four helpers, three for U4 to U6 and one for the records. The P2 block closed with its default agent count of 0. (2026-12-28T07:30:45Z)
 - Complete: P4 (2026-12-28T07:30:45Z)
 
+- P4 closed: 2026-12-28T07:40:14Z
 ---
 
 ## Summary
@@ -171,8 +172,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `38` |
-| Total wall clock (s) | `2308` |
+| Total wall clock | `47` |
+| Total wall clock (s) | `2877` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -180,3 +181,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `2` |
 | Phases skipped | `none` |
+- CI duration: 24s (run 52248491690, 2026-12-28T07:40:40Z)
+- Merged: PR #209 (2026-12-28T07:40:14Z)
