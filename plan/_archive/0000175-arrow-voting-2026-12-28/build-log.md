@@ -154,9 +154,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-28T05:38:26Z` |
-| End | `2026-12-28T05:38:30Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `4` |
+| End | `2026-12-28T06:07:00Z` |
+| Wall clock | `28` |
+| Wall clock (s) | `1714` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star,ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -166,6 +166,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Complete: P4 (2026-12-28T05:38:30Z)
 - P4: CI failed phases-notes.spec.ts in three browsers. It read the whole pain point item, which now holds the resolve status. It now reads each item's own button. (2026-12-28T05:54:48Z)
 
+- P4 closed: 2026-12-28T06:07:00Z
 ---
 
 ## Summary
@@ -173,8 +174,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `48` |
-| Total wall clock (s) | `2883` |
+| Total wall clock | `76` |
+| Total wall clock (s) | `4593` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -182,3 +183,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `4` |
 | Phases skipped | `none` |
+- CI duration: 28s (run 52235224425, 2026-12-28T06:21:18Z)
+- Merged: PR #206 (2026-12-28T06:07:00Z)
