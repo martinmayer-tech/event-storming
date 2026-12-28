@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { chooseRole, pickPhase } from "../auth/board";
+import { chooseRole, pickPhase, chooseKind } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 /** The WCAG rule sets that REQ-005 of 0000011 names. */
@@ -35,7 +35,7 @@ async function blockingViolations(page: Page): Promise<string[]> {
 }
 
 async function addSticky(page: Page, kind: string, text: string): Promise<void> {
-  await page.getByLabel("Sticky kind").selectOption({ label: kind });
+  await chooseKind(page.getByLabel("Sticky kind"), kind);
   await page.getByLabel("Sticky text").fill(text);
   await page.getByRole("button", { name: "Add sticky" }).click();
 }

@@ -1,6 +1,6 @@
 # Event Storming Canvas
 
-A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. People and agents near each other on the canvas chat in text. A canvas follows the EventStorming phases, lists its hotspots as pain points, and holds technology notes on stickies. An interactive tutorial teaches a session by doing each step on the canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
+A real-time EventStorming canvas. The goal is a canvas where humans and agents map how a system works, its technology, and its pain points. This version lets people in several browsers add, edit, move, and delete EventStorming stickies on one shared canvas. PostgreSQL keeps each canvas across restarts, and a canvas moves in and out as a JSON file. Editing continues through a lost link, and the browser keeps a local copy of each canvas. Each canvas shows who is on it and keeps a history of sticky changes, with agents marked as agents. People and agents near each other on the canvas chat in text. A canvas follows the EventStorming phases, lists its hotspots and opportunities as pain points, and holds technology notes on stickies. An interactive tutorial teaches a session by doing each step on the canvas. The method follows [eventstorming.com](https://www.eventstorming.com/).
 
 ## Run locally
 
@@ -87,7 +87,7 @@ Owners and Admins choose **Team** in the user menu to open `/team`. The page lis
 The board fills the window, and its controls float over it (ADR-0183).
 
 - **Top bar:** the link back to your canvases, the canvas name, and the phase switch. Press the name, or the pencil beside it, to rename the canvas in place. Enter or a press elsewhere keeps the name, and Escape leaves it. Then come the people here, the link state, **Share**, and your menu.
-- **Tool rail:** one button per kind of the phase, on the left. Press one to add that kind in the middle of the view, or drag it onto the board to add it where you drop it.
+- **Tool rail:** one button per kind of the phase, on the left. Press one to add that kind in the middle of the view, or drag it onto the board to add it where you drop it. Hover over a button, or focus it by keyboard, to see a guide to its kind. The guide says what the kind means, how to name it, and its colour (ADR-0188).
 - **Double-click** empty board to add a sticky of the chosen kind there. A new sticky opens for typing on the board itself (ADR-0184).
 - **Select** a sticky with a press. Its edit menu floats above it with **Change kind** and the **Duplicate** and **Delete** icons. A press on empty board clears the selection.
 - **Type on a sticky:** double-click it, or select it and press Enter. Escape or a press elsewhere writes the text. While you type, Tab adds the next sticky to the right, Shift+Tab to the left, and Enter below, each of the same kind. A hint under the sticky lists these keys.
@@ -101,7 +101,7 @@ The board fills the window, and its controls float over it (ADR-0183).
 
 ## Sticky kinds
 
-The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name above its text. Each kind also has an outline at every zoom. No two kinds share both outline and size, so colour is never the only cue (ADR-0025). The legend shows the same outline beside each name.
+The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name above its text. Each kind also has an outline at every zoom. The first eight kinds each have their own outline and size, so colour is never the only cue (ADR-0025). The book kinds come in pairs that share a shape: hotspot and opportunity, and value created and destroyed. Each pair differs in lightness as well as colour (ADR-0188). The legend shows the same outline beside each name.
 
 | Kind | Colour | Size (px) | Outline |
 |------|--------|-----------|---------|
@@ -112,9 +112,12 @@ The kinds follow the DDD Crew legend (ADR-0006). Each sticky shows its kind name
 | Read model | green `#8fd694` | 160 by 100 | both top corners cut |
 | External system | pink `#f7a1c4` | 220 by 100 | hexagon, both sides pointed |
 | Aggregate | teal `#2ec4b6` | 220 by 160 | octagon, with its four corners cut |
-| Hotspot | neon pink `#ff3d9a` | 120 by 120 | square turned 45 degrees, a diamond |
+| Hotspot | purple `#d65cff` | 120 by 120 | square turned 45 degrees, a diamond |
+| Opportunity | green `#4cd17a` | 120 by 120 | square turned 45 degrees, a diamond |
+| Value created | light green `#b5e550` | 140 by 80 | rounded corners |
+| Value destroyed | red `#ff6b6b` | 140 by 80 | rounded corners |
 
-- **Add:** use the tool rail or a double-click, then type the text on the sticky. Or open **Stickies**, pick a kind in the palette, type the text, and select "Add sticky". If a new sticky lands off screen, the view pans to show it (ADR-0186).
+- **Add:** use the tool rail or a double-click, then type the text on the sticky. Or open **Stickies**, pick a kind in the palette, type the text, and select "Add sticky". The palette shows each kind's icon to the left of its name. Arrow keys, Enter, Escape, and the first letters of a name work in it (ADR-0188). If a new sticky lands off screen, the view pans to show it (ADR-0186).
 - **Edit:** type on the sticky, or use its edit menu. Or select "Edit" next to a sticky in the list of the **Stickies** panel. Change the kind, the text, the technology note, or the x and y position, then save.
 - **Move:** drag the sticky on the canvas, or set x and y in the edit form. By keyboard, select "Move" in the list and press the arrow keys.
 - **Delete:** select "Delete" in the sticky's edit menu, or next to the sticky in the list. Or select the sticky and press Delete, or Backspace on a Mac. Ctrl+Z brings it back (ADR-0186).
@@ -127,13 +130,13 @@ The canvas follows the EventStorming phases of eventstorming.com (ADR-0024).
 
 | Phase | Kinds in the palette and legend |
 |-------|---------------------------------|
-| Big Picture | Domain event, actor, external system, hotspot |
+| Big Picture | Domain event, actor, external system, hotspot, opportunity, value created, and value destroyed |
 | Process Modelling | The Big Picture kinds plus command, policy, and read model |
-| Software Design | All eight kinds |
+| Software Design | All eleven kinds |
 
 - **Phase:** an owner or an editor picks the phase in the "Phase" switch of the top bar. Every browser on the canvas follows. A viewer sees it disabled. A new or older canvas starts at Big Picture.
 - The phase guides the palette and legend only. A sticky of another kind still shows, stays editable, and keeps its kind.
-- **Pain points:** select "Pain points" to list every hotspot, top to bottom, then left to right. Choose one to centre the view on it. A blank hotspot reads "Untitled hotspot".
+- **Pain points:** select "Pain points" to list every hotspot and opportunity together, top to bottom, then left to right. Each item starts with its kind, such as "Opportunity: Self-service returns". Choose one to centre the view on it. A blank one reads "Untitled" (ADR-0188).
 - **Technology note:** the edit form holds a "Technology note" of up to 500 characters. Clear the field to remove it.
 - A sticky with a note shows a small "T" tag in its top-right corner. The list adds "Technology note:" and the note after the text.
 

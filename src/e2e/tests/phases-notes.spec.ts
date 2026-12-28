@@ -6,7 +6,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
-import { phaseRadio, pickPhase } from "../auth/board";
+import { phaseRadio, pickPhase, chooseKind, kindNames } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 /** The time a change in one browser may take to show in the other. */
@@ -43,12 +43,9 @@ function stickies(page: Page): Locator {
     .locator(".sticky-label");
 }
 
-/** The palette options that read exactly "Command". */
-function commandOption(page: Page): Locator {
-  return page
-    .getByLabel("Sticky kind")
-    .locator("option")
-    .filter({ hasText: /^Command$/ });
+/** The kind names that the palette's kind picker offers (ADR-0188). */
+function paletteKinds(page: Page): Promise<string[]> {
+  return kindNames(page.getByLabel("Sticky kind"));
 }
 
 async function addSticky(
@@ -56,7 +53,7 @@ async function addSticky(
   kind: string,
   text: string,
 ): Promise<void> {
-  await page.getByLabel("Sticky kind").selectOption({ label: kind });
+  await chooseKind(page.getByLabel("Sticky kind"), kind);
   await page.getByLabel("Sticky text").fill(text);
   await page.getByRole("button", { name: "Add sticky" }).click();
 }
@@ -145,14 +142,14 @@ test.describe("REQ-002 phases, pain points, and technology notes across two brow
 
     await test.step("REQ-001: browser A sets the phase and browser B sees the palette change", async () => {
       await expect(phaseRadio(browserB, "Big Picture")).toBeChecked();
-      await expect(commandOption(browserB)).toHaveCount(0);
+      expect(await paletteKinds(browserB)).not.toContain("Command");
 
       await pickPhase(browserA, "Process Modelling");
 
       await expect(phaseRadio(browserB, "Process Modelling")).toBeChecked({
         timeout: SYNC_TIMEOUT,
       });
-      await expect(commandOption(browserB)).toHaveCount(1);
+      await expect.poll(() => paletteKinds(browserB)).toContain("Command");
     });
 
     await test.step("browser A adds two hotspots and a domain event with a note", async () => {
@@ -206,13 +203,13 @@ test.describe("REQ-002 phases, pain points, and technology notes across two brow
         browserB
           .getByRole("list", { name: "Pain points" })
           .getByRole("listitem"),
-      ).toHaveText(["Lost orders", "Slow refunds"]);
+      ).toHaveText(["Hotspot: Lost orders", "Hotspot: Slow refunds"]);
     });
 
     await test.step("REQ-002: choosing the far hotspot centres browser B's view on it", async () => {
       await browserB
         .getByRole("list", { name: "Pain points" })
-        .getByRole("button", { name: "Slow refunds" })
+        .getByRole("button", { name: "Hotspot: Slow refunds" })
         .click();
       // A drag from the canvas centre moves the hotspot only if the view centred on it.
       // A drag on empty canvas would pan instead and leave the hotspot where it was.

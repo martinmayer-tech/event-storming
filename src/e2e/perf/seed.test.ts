@@ -3,7 +3,7 @@ import { listStickies, STICKY_KINDS } from "@event-storming/board-model";
 import { createSyncServer } from "@event-storming/sync-server";
 import { createTestKeys, TEST_ORIGIN, type TestKeys } from "@event-storming/sync-server/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { seedCanvas } from "./seed";
+import { SEED_KINDS, seedCanvas } from "./seed";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 
@@ -51,7 +51,9 @@ describe("REQ-004 seed script", () => {
       await vi.waitFor(() => expect(listStickies(reader.document)).toHaveLength(2000), 10000);
       const stickies = listStickies(reader.document);
       expect(stickies).toHaveLength(2000);
-      for (const kind of STICKY_KINDS) {
+      // The seed keeps the first eight kinds, so the paired perf numbers stay comparable (ADR-0188).
+      expect(SEED_KINDS).toEqual(STICKY_KINDS.slice(0, 8));
+      for (const kind of SEED_KINDS) {
         expect(stickies.filter((s) => s.kind === kind)).toHaveLength(250);
       }
       const xs = new Set(stickies.map((s) => s.x));

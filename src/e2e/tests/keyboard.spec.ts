@@ -60,13 +60,19 @@ async function tabTo(page: Page, target: Locator): Promise<void> {
   await expect(target).toBeFocused();
 }
 
-/** Presses ArrowDown on the focused select until it reads the wanted value. */
-async function arrowToOption(page: Page, select: Locator, value: string): Promise<void> {
-  await expect(select).toBeFocused();
-  for (let presses = 0; presses < 10 && (await select.inputValue()) !== value; presses += 1) {
+/** Opens the focused kind picker, arrows to the wanted kind, and chooses it with Enter. */
+async function arrowToOption(page: Page, picker: Locator, value: string): Promise<void> {
+  // The kind picker is a select-only combobox (ADR-0188). ArrowDown opens it, and Enter chooses.
+  await expect(picker).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(picker).toHaveAttribute("aria-expanded", "true");
+  const active = async () => (await picker.getAttribute("aria-activedescendant")) ?? "";
+  for (let presses = 0; presses < 12 && !(await active()).endsWith(`-${value}`); presses += 1) {
     await page.keyboard.press("ArrowDown");
   }
-  await expect(select).toHaveValue(value);
+  await page.keyboard.press("Enter");
+  await expect(picker).toHaveAttribute("aria-expanded", "false");
+  await expect(picker).toHaveAttribute("value", value);
 }
 
 /** Presses ArrowRight in the focused radio group until the target radio is checked. */
@@ -259,7 +265,7 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
     // The server merges an add and an edit within 5 s into one history row. The edit follows the
     // add at once, and the Hotspot comes after the edit, so a slow runner keeps that window.
     await test.step("choose kind and add: a Command", async () => {
-      const kind = owner.getByLabel("Sticky kind");
+      const kind = owner.getByRole("combobox", { name: "Sticky kind" });
       await tabTo(owner, kind);
       await arrowToOption(owner, kind, "command");
       await keys.press("Tab");
@@ -289,7 +295,7 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
     });
 
     await test.step("choose kind and add: a Hotspot", async () => {
-      const kind = owner.getByLabel("Sticky kind");
+      const kind = owner.getByRole("combobox", { name: "Sticky kind" });
       await tabTo(owner, kind);
       await arrowToOption(owner, kind, "hotspot");
       await keys.press("Tab");
@@ -355,7 +361,7 @@ test.describe("0000011 REQ-005 and REQ-002 keyboard access", () => {
       await keys.press("Enter");
       await expect(owner.getByRole("heading", { name: "Pain points" })).toBeFocused();
       await keys.press("Tab");
-      await expect(owner.getByRole("button", { name: "Slow payment", exact: true })).toBeFocused();
+      await expect(owner.getByRole("button", { name: "Hotspot: Slow payment", exact: true })).toBeFocused();
       await keys.press("Enter");
       await expect.poll(() => canvasPixels(owner)).not.toBe(before);
       await keys.press("Escape");

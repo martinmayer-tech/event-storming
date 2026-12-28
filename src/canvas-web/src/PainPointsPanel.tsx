@@ -1,18 +1,26 @@
-import type { Sticky } from "@event-storming/board-model";
+import type { Sticky, StickyKind } from "@event-storming/board-model";
 import { memo, useId, useState } from "react";
+import { KindSwatch } from "./KindSwatch";
 import { SidePanel } from "./SidePanel";
+import { STICKY_STYLES } from "./stickyStyles";
 import { usePanelFocus } from "./usePanelFocus";
 
-/** The label of a hotspot whose text holds only white space. */
-const UNTITLED_HOTSPOT = "Untitled hotspot";
+/** The label of a pain point whose text holds only white space. */
+const UNTITLED = "Untitled";
+
+/** The kinds the panel lists: problems and opportunities, as the book pairs them (ADR-0188). */
+const PAIN_POINT_KINDS: readonly StickyKind[] = ["hotspot", "opportunity"];
+
+/** Pain point swatches draw at one tenth of the sticky size, as the legend does. */
+const SWATCH_SCALE = 0.1;
 
 /**
- * Picks the hotspots and sorts them in reading order: by y, then x, then id.
+ * Picks the hotspots and opportunities and sorts them in reading order: by y, then x, then id.
  * The id breaks ties, so the order stays stable.
  */
 export function sortHotspots(stickies: readonly Sticky[]): Sticky[] {
   return stickies
-    .filter((sticky) => sticky.kind === "hotspot")
+    .filter((sticky) => PAIN_POINT_KINDS.includes(sticky.kind))
     .sort(
       (a, b) =>
         a.y - b.y || a.x - b.x || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
@@ -20,13 +28,13 @@ export function sortHotspots(stickies: readonly Sticky[]): Sticky[] {
 }
 
 type PainPointsPanelProps = {
-  /** Every sticky on the canvas. The panel keeps the hotspots. */
+  /** Every sticky on the canvas. The panel keeps the hotspots and opportunities. */
   stickies: readonly Sticky[];
   /** Centres the view on the chosen hotspot. */
   onSelect(id: string): void;
 };
 
-/** A toolbar button that opens a list of every hotspot on the canvas. It renders again only when its props change. */
+/** A toolbar button that opens a list of every hotspot and opportunity on the canvas. It renders again only when its props change. */
 export const PainPointsPanel = memo(function PainPointsPanel({ stickies, onSelect }: PainPointsPanelProps) {
   const panelId = useId();
   const headingId = useId();
@@ -56,12 +64,16 @@ export const PainPointsPanel = memo(function PainPointsPanel({ stickies, onSelec
           <h2 id={headingId} ref={focus.heading} tabIndex={-1}>
             Pain points
           </h2>
-          {hotspots.length === 0 && <p>No hotspots yet</p>}
+          {hotspots.length === 0 && <p>No hotspots or opportunities yet</p>}
           <ul aria-label="Pain points">
             {hotspots.map((hotspot) => (
               <li key={hotspot.id}>
-                <button type="button" onClick={() => onSelect(hotspot.id)}>
-                  {hotspot.text.trim() === "" ? UNTITLED_HOTSPOT : hotspot.text}
+                <button type="button" className="pain-point" onClick={() => onSelect(hotspot.id)}>
+                  <span aria-hidden="true" className="legend-cell">
+                    <KindSwatch kind={hotspot.kind} scale={SWATCH_SCALE} className="legend-swatch" />
+                  </span>
+                  <span className="pain-point-kind">{STICKY_STYLES[hotspot.kind].name}:</span>{" "}
+                  {hotspot.text.trim() === "" ? UNTITLED : hotspot.text}
                 </button>
               </li>
             ))}

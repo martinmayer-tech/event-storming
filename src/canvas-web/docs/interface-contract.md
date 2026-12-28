@@ -76,7 +76,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Sharing | `section`, label "Sharing" | A "Share" button with `aria-expanded`. It shows once the server grants access. See "Share panel". |
 | Phase | `select`, label "Phase" | "Big Picture", "Process Modelling", and "Software Design". It shows the canvas phase and follows remote changes. An editor changes it through `setPhase`. A viewer sees it disabled. See "Phases and notes". |
 | Pain points | button "Pain points" with `aria-expanded` | Opens the pain points panel. See "Phases and notes". |
-| Palette | `select`, label "Sticky kind" | The kind names of the current phase, in legend order. It starts on "Domain event". When the phase drops the chosen kind, it offers the first kind of the phase. |
+| Palette | kind picker, a `combobox` button with label "Sticky kind" | The kind icons and names of the current phase, in legend order. It starts on "Domain event". When the phase drops the chosen kind, it offers the first kind of the phase. |
 | Text box | label "Sticky text" | Up to 500 characters (`maxLength`) |
 | Button | "Add sticky" | Adds a sticky of the selected kind with the text box value, then clears the box |
 | Full canvas message | role `status` | Shows to an editor while the canvas holds 20,000 stickies. "Add sticky" and "Undo delete" then do nothing (ADR-0151). |
@@ -217,8 +217,8 @@ The phase, the pain points panel, and the technology note follow ADR-0024.
 
 - `usePhase(doc)` reads `phaseOf` and follows each document update. It never creates the `canvas` root.
 - `PHASE_KINDS` of the phase sets the palette, the legend, and the edit form kinds. The phase blocks no kind. A sticky of another kind still renders, lists, and stays editable, and keeps its kind on save.
-- The "Pain points" button opens a section labelled by its heading "Pain points". The heading takes focus on open. Its list "Pain points" holds a button per hotspot, sorted by `y`, then `x`, then `id`.
-- A hotspot with blank text reads "Untitled hotspot". With no hotspot, the panel reads "No hotspots yet".
+- The "Pain points" button opens a section labelled by its heading "Pain points". The heading takes focus on open. Its list "Pain points" holds a button per hotspot and opportunity, sorted by `y`, then `x`, then `id`. Each button shows the kind swatch, then the kind name and the text, as in "Hotspot: Slow refunds" (ADR-0188).
+- Blank text reads "Untitled", after the kind name. With none of either kind, the panel reads "No hotspots or opportunities yet".
 - A hotspot button calls `SceneNavigation.centreOnSticky(id)`. The view centres on the sticky at the current zoom.
 - A sticky with a note shows a 16 px "T" tag in the top-right corner of its label area. The tag hides with the labels below 50% zoom.
 - The scene never draws the note. The list and the form render it as text, never as HTML.
@@ -314,15 +314,15 @@ Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 
 `src/stickyStyles.ts` holds the style table of ADR-0006. The legend, the list, and the scene all read it.
 
 - Each kind maps to a display name, a fill, a width, a height, a rotation, and an outline.
-- All text uses `#1a1a1a`. Its lowest contrast ratio is 5.29:1, on the hotspot fill.
-- A kind outside the eight ids takes the domain-event style and name (R-003).
-- Domain event, actor, and hotspot take `rectangle`. Command takes `arrow`, read model `cut-top`, policy `rounded`, external system `hexagon`, and aggregate `octagon` (ADR-0177).
-- No two kinds share an outline and a size.
+- All text uses `#1a1a1a`. Its lowest contrast ratio is 5.66:1, on the hotspot fill.
+- A kind outside the eleven ids takes the domain-event style and name (R-003).
+- Domain event, actor, hotspot, and opportunity take `rectangle`. Command takes `arrow`, read model `cut-top`, external system `hexagon`, and aggregate `octagon` (ADR-0177). Policy, value created, and value destroyed take `rounded`.
+- The first eight kinds each have their own outline and size. Hotspot and opportunity share a shape, and so do value created and value destroyed. Each pair keeps a lightness ratio of at least 1.5:1 (ADR-0188).
 - The scene draws each outline as one `Graphics.poly` path at every zoom, with a thin stroke. The kind name sits in bold above the text.
 - The "T" tag moves left by the 20 px corner cut on the `arrow`, `cut-top`, and `hexagon` outlines.
 - The `octagon` outline cuts each corner by 28 px at 45 degrees. Its labels and "T" tag move in by 14 px, so they clear the cuts.
 - The sticky layer is a Pixi render group (`isRenderGroup: true`), so the GPU applies the pan and zoom transform.
-- The hotspot draws as a 120 px square turned 45 degrees. Its labels stay upright inside it.
+- The hotspot and the opportunity draw as a 120 px square turned 45 degrees. Their labels stay upright inside it.
 - Below 50% zoom the scene draws the shape only. The shape keeps its colour, size, and outline.
 
 ## Chat
@@ -395,7 +395,7 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `viewport` functions | `src/viewport.ts` | `screenToWorld`, `worldToScreen`, `panBy`, `zoomAt`, `visibleRect`, and `centreOn(view, point, width, height)`, which keeps the scale. `viewCentre(view, width, height)` clamps each coordinate to the chat limit, 1e10 (ADR-0101). Constants `MIN_SCALE` (0.1), `MAX_SCALE` (4), and `DEFAULT_VIEWPORT`. No PixiJS or DOM dependency. |
 | `isVisible`, `labelsVisible`, `CULL_MARGIN`, `LABEL_MIN_SCALE` | `src/sceneCulling.ts` | `isVisible(rect, bounds, scale)` tests overlap with a margin of 100 screen pixels. `labelsVisible(scale)` is true at or above 0.5. No PixiJS dependency. |
 | `StickyEditForm` | `src/StickyEditForm.tsx` | Props `sticky`, `phaseKinds`, `onSave(patch)`, and `onCancel()`. Renders the "Edit sticky" form. `patch` is a `StickyPatch` that holds only the changed fields. |
-| `KindSelect` | `src/KindSelect.tsx` | Props `id`, `value`, `kinds`, and `onChange(kind)`. A `select` of the given kind names in legend order. The palette and the edit form use it. |
+| `KindSelect` | `src/KindSelect.tsx` | Props `id`, `value`, `kinds`, and `onChange(kind)`. A `select` of the given kind names in legend order. The edit menu on the board uses it as **Change kind**. |
 | `createDragHandler(commit)` | `src/dragHandler.ts` | Returns a `DragHandler` with no PixiJS dependency: `start(id, origin, pointer)`, `move(pointer)` returns `{ id, x, y }` or `null`, `end(pointer)` calls `commit(id, { x, y })` once, and `activeId()` |
 | `KindLegend` | `src/KindLegend.tsx` | Prop `kinds`. Renders the "Legend" list of those kinds from the style table, with an SVG swatch from `outlinePoints` at one tenth of the sticky size. |
 | `TutorialPanel` | `src/TutorialPanel.tsx` | Props `doc`, `readOnly`, optional `progress`, `announce(message)`, and optional `people`, `events`, and `heard`. A check reads the saved step events plus the page events since the step began. It reads `heard` from the prop or the saved progress. The panel saves when a new event name or the heard state arrives (ADR-0044). Renders the "Tutorial" button and panel with the section, the step count, title, body, a text state, and **Back**, **Start**/**Next**/**Finish**, **Skip step**, and **Restart**. `announce` writes to the page's polite live region. |
@@ -403,7 +403,9 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `createTutorialProgress(subject, canvasId, storage?)`, `clearAllTutorialProgress(storage?)`, `TUTORIAL_KEY_PREFIX` | `src/tutorialProgress.ts` | The progress store with `load()`, `save(progress)`, and `clear()`. A `TutorialProgress` holds `stepId`, `start`, `events`, and `heard`, saved as version 3 (ADR-0044). `distinctEvents(value)` keeps each known event name once. Every call does nothing without a working storage. `parseProgressRecord(value)` checks a parsed record, such as a server record. `pullTutorialProgress(local, api, timeoutMs?)` writes the server record to the browser copy within 2 s, or uploads the browser record when the server holds none. It never rejects. `createSyncedTutorialProgress(local, api)` saves to both, one server call at a time with the latest record last (ADR-0045). |
 | `usePanelFocus(open, close)` | `src/usePanelFocus.ts` | Returns `PanelFocus`: the `heading` and `toggle` refs and `handleKeyDown`. Focuses the heading on open. Escape calls `close` and focuses the toggle. |
 | `PhaseSelect`, `usePhase(doc)` | `src/PhaseSelect.tsx` | Props `id`, `value`, `disabled`, and `onChange(phase)`. A `select` of the phases in `PHASES` order. `usePhase` returns the canvas phase and follows each update. |
-| `PainPointsPanel`, `sortHotspots(stickies)` | `src/PainPointsPanel.tsx` | Props `stickies` and `onSelect(id)`. Renders the "Pain points" button and panel. `sortHotspots` keeps the hotspots, sorted by `y`, then `x`, then `id`. |
+| `PainPointsPanel`, `sortHotspots(stickies)` | `src/PainPointsPanel.tsx` | Props `stickies` and `onSelect(id)`. Renders the "Pain points" button and panel. `sortHotspots` keeps the hotspots and opportunities, sorted by `y`, then `x`, then `id`. |
+| `KindPicker` | `src/KindPicker.tsx` | Props `id`, `label`, `value`, `kinds`, and `onChange(kind)`. A button with role `combobox` and a `listbox` popup named by `label`. The button and each option show the tool rail swatch to the left of the kind name. Focus stays on the button, and `aria-activedescendant` marks the active option. Arrow keys, Home, End, Enter, Space, Tab, and type-ahead choose. Escape closes the list and stops there. The **Stickies** palette and the edit form use it (ADR-0188). |
+| `KIND_GUIDES` | `src/kindGuide.ts` | `Record<StickyKind, string>`. Two or three lines per kind: its meaning, how to name it, and its colour and shape. The tool rail shows each guide as a tooltip to the right of the rail and as the button's description (ADR-0188). |
 | `STICKY_STYLES` | `src/stickyStyles.ts` | `Record<StickyKind, StickyStyle>` in legend order. `StickyStyle` holds `name`, `fill`, `width`, `height`, `rotation` in degrees, and `outline`, a `StickyOutline`. |
 | `outlinePoints(style)`, `OUTLINE_INSET`, `OUTLINE_RADIUS` | `src/stickyStyles.ts` | The outline polygon as a flat `[x0, y0, x1, y1, ...]` list in sticky pixels, before the turn. PixiJS and SVG both read it. The inset is 20 px and the corner radius 16 px. |
 | `STICKY_TEXT_COLOUR` | `src/stickyStyles.ts` | `"#1a1a1a"` |

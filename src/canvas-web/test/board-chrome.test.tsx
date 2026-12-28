@@ -68,10 +68,18 @@ describe("REQ-001 the tool rail", () => {
     await renderBoard(session);
     const rail = screen.getByRole("navigation", { name: "Sticky tools" });
     const names = () => within(rail).getAllByRole("button").map((button) => button.textContent);
-    expect(names()).toEqual(["Add Domain event", "Add Actor", "Add External system", "Add Hotspot"]);
+    expect(names()).toEqual([
+      "Add Domain event",
+      "Add Actor",
+      "Add External system",
+      "Add Hotspot",
+      "Add Opportunity",
+      "Add Value created",
+      "Add Value destroyed",
+    ]);
 
     fireEvent.click(screen.getByRole("radio", { name: "Software Design" }));
-    expect(names()).toHaveLength(8);
+    expect(names()).toHaveLength(11);
     expect(names()).toContain("Add Aggregate");
   });
 

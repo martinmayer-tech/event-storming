@@ -84,17 +84,43 @@ export const STICKY_STYLES: Record<StickyKind, StickyStyle> = {
     rotation: 0,
     outline: "octagon",
   },
+  // The book notation of ADR-0188: a purple-magenta hotspot, apart from the system pink.
   hotspot: {
     name: "Hotspot",
-    fill: "#ff3d9a",
+    fill: "#d65cff",
     width: 120,
     height: 120,
     rotation: 45,
     outline: "rectangle",
   },
+  // A green diamond, the hotspot's opposite number in the problems and opportunities step.
+  opportunity: {
+    name: "Opportunity",
+    fill: "#4cd17a",
+    width: 120,
+    height: 120,
+    rotation: 45,
+    outline: "rectangle",
+  },
+  "value-created": {
+    name: "Value created",
+    fill: "#b5e550",
+    width: 140,
+    height: 80,
+    rotation: 0,
+    outline: "rounded",
+  },
+  "value-destroyed": {
+    name: "Value destroyed",
+    fill: "#ff6b6b",
+    width: 140,
+    height: 80,
+    rotation: 0,
+    outline: "rounded",
+  },
 };
 
-/** The text colour on every fill. Its lowest contrast is 5.29:1. */
+/** The text colour on every fill. Its lowest contrast is 5.66:1, on the hotspot. */
 export const STICKY_TEXT_COLOUR = "#1a1a1a";
 
 /** The depth in px of each point and corner cut. */

@@ -90,7 +90,15 @@ test.describe("0000167 the board chrome", () => {
     await test.step("AC-8: the empty board points at the domain event", async () => {
       await expect(owner.getByRole("heading", { level: 2, name: "Start with what happened" })).toBeVisible();
       const rail = owner.getByRole("navigation", { name: "Sticky tools" });
-      await expect(rail.getByRole("button")).toHaveText(["Add Domain event", "Add Actor", "Add External system", "Add Hotspot"]);
+      await expect(rail.getByRole("button")).toHaveText([
+        "Add Domain event",
+        "Add Actor",
+        "Add External system",
+        "Add Hotspot",
+        "Add Opportunity",
+        "Add Value created",
+        "Add Value destroyed",
+      ]);
       await scan("empty board");
       await owner.getByRole("button", { name: "Take the tutorial" }).click();
       const tutorial = owner.getByRole("region", { name: "Tutorial" });

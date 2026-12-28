@@ -19,7 +19,10 @@ export function isStickyCoordinate(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_COORDINATE;
 }
 
-/** The eight sticky kind ids, in legend order (ADR-0006). */
+/**
+ * The eleven sticky kind ids, in legend order (ADR-0006). The book kinds of ADR-0188 come last,
+ * so every stored kind keeps its place.
+ */
 export const STICKY_KINDS = [
   "domain-event",
   "command",
@@ -29,6 +32,9 @@ export const STICKY_KINDS = [
   "external-system",
   "aggregate",
   "hotspot",
+  "opportunity",
+  "value-created",
+  "value-destroyed",
 ] as const;
 
 export type StickyKind = (typeof STICKY_KINDS)[number];
@@ -69,7 +75,15 @@ function kindsOf(kinds: readonly StickyKind[]): readonly StickyKind[] {
  * The phase guides the palette only. No write path refuses a kind because of it.
  */
 export const PHASE_KINDS: Readonly<Record<Phase, readonly StickyKind[]>> = {
-  "big-picture": kindsOf(["domain-event", "actor", "external-system", "hotspot"]),
+  "big-picture": kindsOf([
+    "domain-event",
+    "actor",
+    "external-system",
+    "hotspot",
+    "opportunity",
+    "value-created",
+    "value-destroyed",
+  ]),
   "process-modelling": kindsOf([
     "domain-event",
     "command",
@@ -78,6 +92,9 @@ export const PHASE_KINDS: Readonly<Record<Phase, readonly StickyKind[]>> = {
     "read-model",
     "external-system",
     "hotspot",
+    "opportunity",
+    "value-created",
+    "value-destroyed",
   ]),
   "software-design": STICKY_KINDS,
 };

@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000170-smooth-board"
-version: "0.36.0"
+feature: "0000171-book-notation"
+version: "0.37.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -58,6 +58,7 @@ responsibilities:
   - "Fill the window with the board, and float a top bar, a tool rail, a panel dock, side panels, a zoom control, a user menu, a share dialog, and an empty board over it (ADR-0183)"
   - "Select a sticky on the board, edit its text on the sticky, float its edit menu and key hint beside it, add the next sticky with Tab or Enter, and draw each sticky's edge and drop shadow (ADR-0184)"
   - "Show routine actions as icon buttons with a shared tooltip, and rename a canvas by pressing its name on the board or on its home page card (ADR-0185)"
+  - "Draw the book notation: a purple hotspot, a green opportunity, and small value stickies. List hotspots and opportunities in Pain points. Pick a kind in the Stickies panel from a list with icons, and explain each rail kind in a tooltip (ADR-0188)"
   - "Keep the board smooth: patch the sticky list by id, render only the rows and the zoom readout that change, and make each sticky's shape and labels on its first show. Cull once the view leaves a 400 px reach, move the dot grid by a transform, and load each page as its own chunk. Delete deletes the selected sticky, and a new sticky off screen pans into view (ADR-0186)"
   - "Show Your account at /account, where a person changes their name and email and starts a password change at the sign-in service, and confirm a new email at /account/confirm-email (ADR-0182)"
 

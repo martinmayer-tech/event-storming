@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000170-smooth-board"
-version: "0.30.0"
+feature: "0000171-book-notation"
+version: "0.31.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -51,6 +51,7 @@ responsibilities:
   - "Run the board chrome spec: the empty board, a rail press, a dropped swatch, a double-click, Fit, the side panels, the user menu, the share dialog, and a viewer with no tools, with axe-core (ADR-0183)"
   - "Run the edit in place spec: text typed on new stickies, Tab and Enter, the edit menu, a double-click, the shadow, and a viewer who can't edit, with axe-core (ADR-0184)"
   - "Run the icon buttons spec: icon buttons and their tooltips on the board, the share dialog, and the Stickies panel, a canvas name renamed by a press on the board and on its home card, and a viewer with no rename, with axe-core (ADR-0185)"
+  - "Run the book notation spec: the book kinds in Big Picture, the kind picker by press and keyboard, Pain points with opportunities, and the rail kind guides, with axe-core. Choose kinds through chooseKind in auth/board.ts, and seed the perf canvas with the first eight kinds (ADR-0188)"
   - "Measure the main thread in the Performance gate: input latency, blocking time, and the Stickies panel open time, in a remote-edit phase and a panel phase, against the base on the same runner. Run the smooth board spec for the Delete key and the pan to a new sticky, with axe-core (ADR-0186)"
   - "Share the board steps in auth/board.ts: open the Stickies panel and the user menu, pick a phase or an invite role, and close the share dialog (ADR-0183)"
 

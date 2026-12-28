@@ -7,7 +7,7 @@ import {
   type Page,
   type WebSocketRoute,
 } from "@playwright/test";
-import { HOME_OFFSET, pickPhase } from "../auth/board";
+import { HOME_OFFSET, pickPhase, chooseKind } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 /** The time a change in one client may take to show in the other (AC-1 to AC-3). */
@@ -90,7 +90,7 @@ function stickies(page: Page) {
 }
 
 async function addSticky(page: Page, kind: string, text: string): Promise<void> {
-  await page.getByLabel("Sticky kind").selectOption({ label: kind });
+  await chooseKind(page.getByLabel("Sticky kind"), kind);
   await page.getByLabel("Sticky text").fill(text);
   await page.getByRole("button", { name: "Add sticky" }).click();
 }
@@ -114,7 +114,7 @@ async function editSticky(page: Page, label: string, edit: StickyEdit): Promise<
     await form.getByLabel("Text", { exact: true }).fill(edit.text);
   }
   if (edit.kind !== undefined) {
-    await form.getByLabel("Kind", { exact: true }).selectOption({ label: edit.kind });
+    await chooseKind(form.getByLabel("Kind", { exact: true }), edit.kind);
   }
   if (edit.x !== undefined) {
     await form.getByLabel("X", { exact: true }).fill(String(edit.x));

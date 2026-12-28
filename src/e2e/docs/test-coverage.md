@@ -14,7 +14,7 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 
 | File | Tests | Covers |
 |------|-------|--------|
-| `src/e2e/perf/seed.test.ts` | 2 | Seeds 2,000 stickies with 250 of each kind, and rejects invalid options with a `RangeError` |
+| `src/e2e/perf/seed.test.ts` | 2 | Seeds 2,000 stickies with 250 of each of the first eight kinds (ADR-0188), and rejects invalid options with a `RangeError` |
 | `src/e2e/perf/gate.test.ts` | 3 | Passes at 1.10x, fails at 1.11x, passes at 0.8x, and rejects a bad baseline. The 1 ms sync floor absorbs a small rise. A floor of 0 gates on the ratio alone. |
 | `src/e2e/perf/syncLatency.test.ts` | 3 | Returns one finite latency per sample between two Node clients, and rejects a bad sample count or canvas id with a `RangeError` |
 | `src/e2e/perf/report.test.ts` | 8 | Median, trimmed mean, p95, mean fps, a software renderer that fails the report, and an escaped table cell. REQ-002 of the paired CI report: the head and base medians with the paired ratio, or the reason no paired run took place. |
@@ -73,7 +73,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/edit-in-place.spec.ts` | 1 | 0000168 REQ-001 to REQ-003: a rail press opens the new sticky's text on the board with the key hint. Tab adds the next sticky to the right and Enter the next one below, a grid step apart. Escape writes the text and keeps the edit menu. The sticky casts a shadow. The menu changes the kind, duplicates, and deletes. A double-click opens a sticky's text, and a press on empty board writes it. A viewer can't select or edit. axe-core finds no serious or critical violation (ADR-0184). |
 | `src/e2e/tests/icon-buttons.spec.ts` | 2 | 0000169 REQ-001 and REQ-002: the pencil beside the canvas name is an icon button of 32 px or more, and hover or keyboard focus shows its name as a tooltip that Escape hides. A press on the name opens a field with no buttons. Enter keeps a new name, Escape leaves it, and a press elsewhere keeps it. **Fit**, the **Stickies** panel's Move, Edit, and Delete, **Close panel**, and the share dialog's **Cancel invite** and **Close** are icon buttons, and **Invite** keeps its word. A viewer sees the name as plain text with no pencil. On the home page, a press on a card's name renames the canvas in place without opening it, the name holds after a reload, and a press on the card's details opens it. axe-core finds no serious or critical violation in each state (ADR-0185). |
 | `src/e2e/tests/smooth-board.spec.ts` | 2 | 0000170 REQ-004: Delete on the Canvas view deletes the selected sticky and Ctrl+Z brings it back. A sticky that Tab adds past the right edge pans into the clear area at the same zoom. axe-core finds no serious or critical violation (ADR-0186). |
-| Total | 61 | |
+| `src/e2e/tests/book-notation.spec.ts` | 1 | 0000171 REQ-001 to REQ-005: Big Picture offers the opportunity and value kinds. The kind picker shows icons, and type-ahead, Enter, and Escape work. Pain points lists hotspots and opportunities, and each rail button shows its kind guide on hover and on focus. axe-core finds no serious or critical violation (ADR-0188). |
+| Total | 62 | |
 
 ## Restart check (CI Compose job)
 

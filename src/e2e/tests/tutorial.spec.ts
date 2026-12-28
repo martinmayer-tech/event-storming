@@ -1,7 +1,7 @@
 // REQ-003 AC-3 of 0000026: two browsers on one canvas, one following the tutorial.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { chooseRole, closeShare, pickPhase } from "../auth/board";
+import { chooseRole, closeShare, pickPhase, chooseKind } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 /** NFR-002: a canvas change shows "Step complete" within this time. */
@@ -33,7 +33,7 @@ async function openCanvas(
 }
 
 async function addDomainEvent(page: Page, text: string): Promise<void> {
-  await page.getByLabel("Sticky kind").selectOption({ label: "Domain event" });
+  await chooseKind(page.getByLabel("Sticky kind"), "Domain event");
   await page.getByLabel("Sticky text").fill(text);
   await page.getByRole("button", { name: "Add sticky" }).click();
 }
@@ -133,7 +133,7 @@ test.describe("0000026 tutorial in the browser", () => {
     await expect(panel).toContainText("Mark hotspots");
     await expect(panel).toContainText("Not done yet");
 
-    await peer.page.getByLabel("Sticky kind").selectOption({ label: "Hotspot" });
+    await chooseKind(peer.page.getByLabel("Sticky kind"), "Hotspot");
     await peer.page.getByLabel("Sticky text").fill("Who approves refunds?");
     await peer.page.getByRole("button", { name: "Add sticky" }).click();
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
@@ -145,7 +145,7 @@ test.describe("0000026 tutorial in the browser", () => {
     await panel.getByRole("button", { name: "Next" }).click();
 
     await expect(panel).toContainText("Add a command");
-    await page.getByLabel("Sticky kind").selectOption({ label: "Command" });
+    await chooseKind(page.getByLabel("Sticky kind"), "Command");
     await page.getByLabel("Sticky text").fill("Place order");
     await page.getByRole("button", { name: "Add sticky" }).click();
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });

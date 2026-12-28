@@ -61,15 +61,15 @@ version: "0.16.9"
 | `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, an optional `kind`, and an optional `note`, with no other key. Refuses an `x` or `y` past `MAX_COORDINATE`. Refuses text or a note with a lone surrogate (ADR-0107). Throws `StickyInputError`. |
 | `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, and `y`, with no other key. A `note` of "" clears the note. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
 
-`STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, and `hotspot`. The display names, fills, and sizes live in `canvas-web` (ADR-0006).
+`STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, and `value-destroyed`. The book kinds come last, so every stored kind keeps its place (ADR-0188). The display names, fills, and sizes live in `canvas-web` (ADR-0006).
 
 `PHASE_KINDS` holds these kinds (ADR-0024):
 
 | Phase | Kinds |
 |-------|-------|
-| `big-picture` | `domain-event`, `actor`, `external-system`, `hotspot` |
-| `process-modelling` | `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `hotspot` |
-| `software-design` | all eight kinds |
+| `big-picture` | `domain-event`, `actor`, `external-system`, `hotspot`, `opportunity`, `value-created`, `value-destroyed` |
+| `process-modelling` | `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `hotspot`, `opportunity`, `value-created`, `value-destroyed` |
+| `software-design` | all eleven kinds |
 
 The phase guides the palette and legend only. No function refuses a kind because of the phase.
 

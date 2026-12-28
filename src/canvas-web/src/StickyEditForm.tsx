@@ -9,7 +9,7 @@ import {
   type StickyPatch,
 } from "@event-storming/board-model";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
-import { KindSelect } from "./KindSelect";
+import { KindPicker } from "./KindPicker";
 
 type StickyEditFormProps = {
   sticky: Sticky;
@@ -94,7 +94,7 @@ export function StickyEditForm({ sticky, phaseKinds, onSave, onCancel }: StickyE
         onChange={(event) => setText(event.target.value)}
       />
       <label htmlFor={`${id}-kind`}>Kind</label>
-      <KindSelect id={`${id}-kind`} value={kind} kinds={kinds} onChange={setKind} />
+      <KindPicker id={`${id}-kind`} label="Kind" value={kind} kinds={kinds} onChange={setKind} />
       <label htmlFor={`${id}-note`}>Technology note</label>
       <textarea
         id={`${id}-note`}

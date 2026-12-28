@@ -18,7 +18,13 @@ const SPACING_X = 240;
 const SPACING_Y = 200;
 const SYNC_TIMEOUT_MS = 30000;
 
-const TEXTS: Record<StickyKind, readonly string[]> = {
+/**
+ * The kinds the seed writes: the first eight, so the paired perf numbers stay comparable with runs
+ * before the book kinds of ADR-0188.
+ */
+export const SEED_KINDS = STICKY_KINDS.slice(0, 8) as readonly StickyKind[];
+
+const TEXTS: Partial<Record<StickyKind, readonly string[]>> = {
   "domain-event": ["Order placed", "Payment received", "Parcel shipped", "Invoice issued"],
   command: ["Place order", "Capture payment", "Ship parcel", "Issue invoice"],
   actor: ["Customer", "Warehouse clerk", "Accountant", "Support agent"],
@@ -65,11 +71,11 @@ export async function seedCanvas(options: SeedOptions): Promise<void> {
     await waitUntil(() => provider.isSynced, SYNC_TIMEOUT_MS, "the initial sync");
     provider.document.transact(() => {
       for (let i = 0; i < count; i++) {
-        const kind = STICKY_KINDS[i % STICKY_KINDS.length] as StickyKind;
-        const texts = TEXTS[kind];
+        const kind = SEED_KINDS[i % SEED_KINDS.length] as StickyKind;
+        const texts = TEXTS[kind] ?? [];
         addSticky(provider.document, {
           kind,
-          text: `${texts[Math.floor(i / STICKY_KINDS.length) % texts.length]} ${i + 1}`,
+          text: `${texts[Math.floor(i / SEED_KINDS.length) % texts.length]} ${i + 1}`,
           x: ORIGIN + (i % columns) * SPACING_X,
           y: ORIGIN + Math.floor(i / columns) * SPACING_Y,
         });

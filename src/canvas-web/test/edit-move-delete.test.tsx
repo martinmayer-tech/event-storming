@@ -16,6 +16,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { chooseKind, pickerValue } from "./kindPicker";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
@@ -98,7 +99,7 @@ describe("req-003-edit-move-delete", () => {
     );
 
     expect(field("Text").value).toBe("Order placed");
-    expect(field("Kind").value).toBe("domain-event");
+    expect(pickerValue(field("Kind"))).toBe("domain-event");
     expect(field("X").value).toBe("40");
     expect(field("Y").value).toBe("40");
   });
@@ -115,7 +116,7 @@ describe("req-003-edit-move-delete", () => {
 
     fireEvent.click(editButton);
     fireEvent.change(field("Text"), { target: { value: "Order shipped" } });
-    fireEvent.change(field("Kind"), { target: { value: "policy" } });
+    chooseKind(field("Kind"), "policy");
     fireEvent.change(field("X"), { target: { value: "300" } });
     fireEvent.change(field("Y"), { target: { value: "200" } });
     fireEvent.click(within(editForm()).getByRole("button", { name: "Save" }));
