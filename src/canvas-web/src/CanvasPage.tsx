@@ -5,6 +5,7 @@ import {
   MAX_STICKY_TEXT_LENGTH,
   PHASE_KINDS,
   addSticky,
+  deleteSticky,
   exceedsCanvasCap,
   getSticky,
   setPhase,
@@ -31,11 +32,11 @@ import type {
   DenialReason,
   PresenceActor,
 } from "./session";
-import type { Point } from "./dragHandler";
+import type { DragPosition, Point } from "./dragHandler";
 import type { AuthSession } from "./auth";
 import { BoardMenu } from "./BoardMenu";
 import { CanvasName, useCanvasName } from "./CanvasName";
-import { isTextField, isUndoKey, useDeleteUndo } from "./deleteUndo";
+import { isTextField, isUndoKey, useDeleteUndo, type UndoStepName } from "./deleteUndo";
 import { HistoryPanel } from "./HistoryPanel";
 import { IconButton } from "./IconButton";
 import type { HistoryApi } from "./historyApi";
@@ -50,6 +51,8 @@ import { KindPicker } from "./KindPicker";
 import { PainPointsPanel } from "./PainPointsPanel";
 import { PhaseSelect, usePhase } from "./PhaseSelect";
 import { PresenceList } from "./PresenceList";
+import { NO_SELECTION, rangeBetween, toggled, withAll } from "./selection";
+import { SelectionBar } from "./SelectionBar";
 import { SharePanel } from "./SharePanel";
 import type { ShareApi } from "./shareApi";
 import { SidePanel, SidePanelHost } from "./SidePanel";
@@ -148,6 +151,21 @@ function positionMessage(sticky: Sticky, position: Point): string {
   return `${name} ${sticky.text} at x ${Math.round(position.x)}, y ${Math.round(position.y)}`;
 }
 
+/** "1 sticky" or "3 stickies". */
+function countLabel(count: number): string {
+  return count === 1 ? "1 sticky" : `${count} stickies`;
+}
+
+/** The live region text after a change of selection. */
+function selectedMessage(count: number): string {
+  return count === 0 ? "Selection cleared" : `${countLabel(count)} selected`;
+}
+
+/** The Undo button's words, which name the step it reverts (ADR-0189). */
+function undoLabel(step: UndoStepName): string {
+  return `Undo ${step}`;
+}
+
 /** The offset in canvas pixels of a duplicate from its original, one grid step down and to the right. */
 const NEXT_STICKY_OFFSET = 24;
 
@@ -229,8 +247,13 @@ export function CanvasPage({
   const focusEditText = useRef(false);
   // The sticky whose Edit button takes focus once an undo has rendered it (ADR-0056).
   const focusAfterUndo = useRef<string | null>(null);
-  // The selected sticky on the board, and the one whose text is open on it with the text so far (ADR-0184).
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The selected stickies, and the one whose text is open on the board with the text so far (ADR-0184, ADR-0189).
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(NO_SELECTION);
+  // The ref moves at once, so two selection changes in one event both count.
+  const selectedRef = useRef(selectedIds);
+  selectedRef.current = selectedIds;
+  // The last checkbox row a click changed, where Shift with a click starts its range (ADR-0189).
+  const rangeAnchor = useRef<string | null>(null);
   const [inPlace, setInPlace] = useState<{ id: string; draft: string } | null>(null);
   // The ref moves at once, so a blur or a key in the same event sees the latest edit.
   const inPlaceRef = useRef(inPlace);
@@ -283,7 +306,14 @@ export function CanvasPage({
     const open = { id, draft };
     inPlaceRef.current = open;
     setInPlace(open);
-    setSelectedId(id);
+    setSelection(new Set([id]));
+  }
+
+  /** Sets the selection. An empty one is always the same object, so the scene sees no change. */
+  function setSelection(next: ReadonlySet<string>): void {
+    const value = next.size === 0 ? NO_SELECTION : next;
+    selectedRef.current = value;
+    setSelectedIds(value);
   }
 
   /** Pans the least that brings a new sticky into the clear area, so a sticky added off screen shows (ADR-0186). */
@@ -306,7 +336,114 @@ export function CanvasPage({
   /** Selects a sticky on the board, or clears the selection. A different sticky writes the open text first. */
   function selectSticky(id: string | null): void {
     if (inPlaceRef.current && inPlaceRef.current.id !== id) commitInPlace();
-    setSelectedId(id);
+    setSelection(id === null ? NO_SELECTION : new Set([id]));
+  }
+
+  /** Shift with a press: adds a sticky to the selection or takes it out (ADR-0189). */
+  function toggleSelect(id: string): void {
+    commitInPlace();
+    setSelection(toggled(selectedRef.current, id));
+  }
+
+  /** A marquee or a range: adds the stickies to the selection and names the count (ADR-0189). */
+  function addToSelection(ids: Iterable<string>): void {
+    commitInPlace();
+    const next = withAll(selectedRef.current, ids);
+    setSelection(next);
+    setLiveMessage(selectedMessage(next.size));
+  }
+
+  /** Ctrl+A or Cmd+A, and Select all: selects every sticky. */
+  function selectAll(): void {
+    commitInPlace();
+    const next = new Set(stickies.map((sticky) => sticky.id));
+    setSelection(next);
+    setLiveMessage(selectedMessage(next.size));
+  }
+
+  /** Clears the selection, and writes any open text first. */
+  function clearSelection(): void {
+    commitInPlace();
+    setSelection(NO_SELECTION);
+  }
+
+  /** The selected stickies that still exist, in list order. */
+  function selectedStickies(): Sticky[] {
+    const chosen = selectedRef.current;
+    if (chosen.size === 0) return [];
+    return stickies.filter((sticky) => chosen.has(sticky.id));
+  }
+
+  /** Moves every sticky of a group drag by its own end position, as one undo step (ADR-0189). */
+  function moveGroup(moves: DragPosition[]): void {
+    if (readOnly) return;
+    const changes = moves.flatMap(({ id, x, y }) => {
+      const current = getSticky(session.doc, id);
+      if (!current) return [];
+      const target = { x: moveTarget(current.x, x), y: moveTarget(current.y, y) };
+      return target.x === current.x && target.y === current.y ? [] : [{ id, target, current }];
+    });
+    if (changes.length === 0) return;
+    deletes.step("move", changes.map(({ id }) => id), () => {
+      for (const { id, target, current } of changes) {
+        updateSticky(session.doc, id, {
+          ...(target.x === current.x ? {} : { x: target.x }),
+          ...(target.y === current.y ? {} : { y: target.y }),
+        });
+      }
+    });
+    setLiveMessage(`Moved ${countLabel(changes.length)}`);
+  }
+
+  /** Deletes every selected sticky as one undo step (ADR-0189). One sticky keeps its own path and message. */
+  function deleteGroup(): void {
+    commitInPlace();
+    const group = selectedStickies();
+    if (readOnly || group.length === 0) return;
+    const [only] = group;
+    if (group.length === 1 && only) {
+      deleteSelected(only.id);
+      return;
+    }
+    deletes.step("delete", group.map(({ id }) => id), () => {
+      for (const { id } of group) deleteSticky(session.doc, id);
+    });
+    setSelection(NO_SELECTION);
+    setLiveMessage(`Deleted ${countLabel(group.length)}`);
+    regionRef.current?.focus();
+  }
+
+  /** Copies every selected sticky a grid step down and to the right, as one step. The copies take the selection. */
+  function duplicateGroup(): void {
+    commitInPlace();
+    const group = selectedStickies();
+    if (readOnly || group.length === 0 || exceedsCanvasCap(session.doc, group.length)) return;
+    const copies: string[] = [];
+    deletes.step("duplicate", group.map(({ id }) => id), () => {
+      for (const sticky of group) {
+        const copy = addSticky(session.doc, {
+          text: sticky.text,
+          kind: sticky.kind,
+          ...(sticky.note === undefined ? {} : { note: sticky.note }),
+          x: clampCoordinate(sticky.x + NEXT_STICKY_OFFSET),
+          y: clampCoordinate(sticky.y + NEXT_STICKY_OFFSET),
+        });
+        copies.push(copy.id);
+      }
+    });
+    setSelection(new Set(copies));
+    setLiveMessage(`Duplicated ${countLabel(group.length)}`);
+  }
+
+  /** Gives every selected sticky one kind, as one undo step (ADR-0189). */
+  function changeGroupKind(next: StickyKind): void {
+    commitInPlace();
+    const group = selectedStickies().filter((sticky) => sticky.kind !== next);
+    if (readOnly || group.length === 0) return;
+    deletes.step("kind change", group.map(({ id }) => id), () => {
+      for (const { id } of group) updateSticky(session.doc, id, { kind: next });
+    });
+    setLiveMessage(`Changed ${countLabel(group.length)} to ${styleForKind(next).name}`);
   }
 
   /** Opens a sticky's text on the board: a double-click on it, or Enter with it selected. */
@@ -357,7 +494,7 @@ export function CanvasPage({
       x: clampCoordinate(sticky.x + NEXT_STICKY_OFFSET),
       y: clampCoordinate(sticky.y + NEXT_STICKY_OFFSET),
     });
-    setSelectedId(copy.id);
+    setSelection(new Set([copy.id]));
     revealSticky(copy);
     setLiveMessage(`Duplicated ${stickyLabel(sticky)}`);
   }
@@ -367,7 +504,7 @@ export function CanvasPage({
     commitInPlace();
     const sticky = getSticky(session.doc, id);
     if (deletes.remove(id) && sticky) setLiveMessage(`Deleted ${stickyLabel(sticky)}`);
-    setSelectedId(null);
+    setSelection(NO_SELECTION);
     regionRef.current?.focus();
   }
 
@@ -438,14 +575,25 @@ export function CanvasPage({
     (nextButton ?? textInput.current)?.focus();
   }
 
-  /** Restores the latest delete of this page, names it, and focuses it (ADR-0056). */
+  /**
+   * Reverts the latest step of this page and names it (ADR-0056, ADR-0189). A restored single sticky takes
+   * focus. A group step selects the stickies it brought back or changed.
+   */
   function handleUndo(): void {
     if (full) return;
-    const id = deletes.undo();
-    const sticky = id === null ? undefined : getSticky(session.doc, id);
-    if (!sticky) return;
-    setLiveMessage(`Restored ${stickyLabel(sticky)}`);
-    focusAfterUndo.current = sticky.id;
+    const step = deletes.undo();
+    if (!step) return;
+    const [first] = step.ids;
+    if (step.name === "delete" && step.ids.length === 1 && first !== undefined) {
+      const sticky = getSticky(session.doc, first);
+      if (!sticky) return;
+      setLiveMessage(`Restored ${stickyLabel(sticky)}`);
+      focusAfterUndo.current = sticky.id;
+      return;
+    }
+    const present = step.ids.filter((id) => getSticky(session.doc, id) !== undefined);
+    if (step.name !== "duplicate") setSelection(new Set(present));
+    setLiveMessage(`Undid ${step.name} of ${countLabel(step.ids.length)}`);
   }
   const undoRef = useRef(handleUndo);
   undoRef.current = handleUndo;
@@ -486,6 +634,7 @@ export function CanvasPage({
       if (button) editButtons.current.set(id, button);
       else editButtons.current.delete(id);
     },
+    check: (id, range) => handleCheck(id, range),
   };
   const rowActions = useMemo<RowActions>(
     () => ({
@@ -497,9 +646,30 @@ export function CanvasPage({
       save: (id, patch) => rowActionsRef.current?.save(id, patch),
       cancel: (id) => rowActionsRef.current?.cancel(id),
       editButton: (id, button) => rowActionsRef.current?.editButton(id, button),
+      check: (id, range) => rowActionsRef.current?.check(id, range),
     }),
     [],
   );
+  /** A row checkbox: a click adds its sticky or takes it out, and Shift with a click adds the range (ADR-0189). */
+  function handleCheck(id: string, range: boolean): void {
+    commitInPlace();
+    if (range) {
+      const order = stickies.map((sticky) => sticky.id);
+      addToSelection(rangeBetween(order, rangeAnchor.current, id));
+    } else {
+      setSelection(toggled(selectedRef.current, id));
+    }
+    rangeAnchor.current = id;
+  }
+
+  /** Ctrl+A or Cmd+A on the sticky list selects every sticky, as on the Canvas view. */
+  function handleListKeyDown(event: ReactKeyboardEvent<HTMLElement>): void {
+    if (isTextField(event.target) || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+    if (event.key.toLowerCase() !== "a") return;
+    event.preventDefault();
+    selectAll();
+  }
+
   const centreOnHotspot = useCallback((id: string) => controlsRef.current?.centreOnSticky(id), []);
 
   /** Nudges the sticky in move mode, or ends move mode on Enter or Escape. */
@@ -567,18 +737,19 @@ export function CanvasPage({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [readOnly]);
 
-  // A selected sticky that leaves, here or in another client, takes the selection and any open text with it.
-  // A viewer has no selection at all.
+  // A selected sticky that leaves, here or in another client, takes its place in the selection and any
+  // open text with it. A viewer has no selection at all. The check reads each selected sticky alone.
   useEffect(() => {
-    if (selectedId !== null && (readOnly || !stickies.some((sticky) => sticky.id === selectedId))) {
-      setSelectedId(null);
+    if (selectedIds.size > 0) {
+      const kept = readOnly ? [] : [...selectedIds].filter((id) => getSticky(session.doc, id) !== undefined);
+      if (kept.length !== selectedIds.size) setSelection(new Set(kept));
     }
     const open = inPlaceRef.current;
     if (open && (readOnly || !stickies.some((sticky) => sticky.id === open.id))) {
       inPlaceRef.current = null;
       setInPlace(null);
     }
-  }, [stickies, selectedId, readOnly]);
+  }, [stickies, selectedIds, readOnly, session.doc]);
 
   // A new sticky's edit form takes focus after the panel heading would, since this effect runs later.
   useEffect(() => {
@@ -615,7 +786,9 @@ export function CanvasPage({
 
   const granted = access.state === "granted";
   const empty = stickies.length === 0;
-  const selected = readOnly ? undefined : stickies.find((sticky) => sticky.id === selectedId);
+  const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
+  const selected = readOnly || selectedId === null ? undefined : stickies.find((sticky) => sticky.id === selectedId);
+  const group = readOnly || selectedIds.size < 2 ? [] : stickies.filter((sticky) => selectedIds.has(sticky.id));
 
   return (
     <SidePanelHost.Provider value={sideHost}>
@@ -667,14 +840,18 @@ export function CanvasPage({
         <StickyScene
           stickies={stickies}
           onMove={readOnly ? undefined : handleMove}
+          onMoveGroup={readOnly ? undefined : moveGroup}
           onViewReady={setControls}
           onScaleChange={scale.set}
           onCreateAt={readOnly || full ? undefined : (point, chosen) => createAt(point, chosen)}
-          selectedId={selected?.id ?? null}
+          selectedIds={readOnly ? NO_SELECTION : selectedIds}
           editingId={inPlace?.id ?? null}
           onSelect={readOnly ? undefined : selectSticky}
+          onToggleSelect={readOnly ? undefined : toggleSelect}
+          onSelectArea={readOnly ? undefined : addToSelection}
+          onSelectAll={readOnly ? undefined : selectAll}
           onEdit={readOnly ? undefined : editInPlace}
-          onDelete={readOnly ? undefined : deleteSelected}
+          onDelete={readOnly ? undefined : deleteGroup}
           regionRef={regionRef}
           overlay={
             selected && (
@@ -699,6 +876,19 @@ export function CanvasPage({
             )
           }
         />
+        {group.length > 1 && (
+          <SelectionBar
+            stickies={group}
+            phaseKinds={phaseKinds}
+            onKind={changeGroupKind}
+            onDuplicate={duplicateGroup}
+            onDelete={deleteGroup}
+            onClear={() => {
+              clearSelection();
+              regionRef.current?.focus();
+            }}
+          />
+        )}
         {empty && granted && (
           <EmptyBoard
             canEdit={!readOnly}
@@ -748,10 +938,23 @@ export function CanvasPage({
                       <button type="submit">Add sticky</button>
                     </form>
                   )}
-                  {!readOnly && deletes.canUndo && (
+                  {!readOnly && deletes.next !== null && (
                     <button type="button" className="undo-delete" onClick={handleUndo}>
-                      Undo delete
+                      {undoLabel(deletes.next)}
                     </button>
+                  )}
+                  {!readOnly && stickies.length > 0 && (
+                    <label className="select-all">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.size > 0 && selectedIds.size >= stickies.length}
+                        ref={(box) => {
+                          if (box) box.indeterminate = selectedIds.size > 0 && selectedIds.size < stickies.length;
+                        }}
+                        onChange={() => (selectedIds.size >= stickies.length ? clearSelection() : selectAll())}
+                      />
+                      Select all
+                    </label>
                   )}
                   {stickies.length === 0 && <p className="stickies-empty">No stickies yet</p>}
                   {renderStickyList()}
@@ -798,12 +1001,13 @@ export function CanvasPage({
 
   function renderStickyList() {
     return (
-      <ul aria-label="Stickies" className="sticky-list">
+      <ul aria-label="Stickies" className="sticky-list" onKeyDown={handleListKeyDown}>
         {stickies.map((sticky) => (
           <StickyRow
             key={sticky.id}
             sticky={sticky}
             readOnly={readOnly}
+            checked={selectedIds.has(sticky.id)}
             editing={editing?.id === sticky.id}
             moving={movingId === sticky.id}
             phaseKinds={phaseKinds}
@@ -825,11 +1029,15 @@ type RowActions = {
   save(id: string, patch: StickyPatch): void;
   cancel(id: string): void;
   editButton(id: string, button: HTMLButtonElement | null): void;
+  /** Adds the sticky to the selection or takes it out. With `range`, adds every row from the last one. */
+  check(id: string, range: boolean): void;
 };
 
 type StickyRowProps = {
   sticky: Sticky;
   readOnly: boolean;
+  /** Whether the sticky is in the selection, which its checkbox shows (ADR-0189). */
+  checked: boolean;
   editing: boolean;
   moving: boolean;
   phaseKinds: readonly StickyKind[];
@@ -840,12 +1048,22 @@ type StickyRowProps = {
  * One row of the Stickies list. It renders again only when its sticky or its own state changes, so a
  * remote edit of one sticky renders one row and not the whole list (ADR-0186).
  */
-const StickyRow = memo(function StickyRow({ sticky, readOnly, editing, moving, phaseKinds, actions }: StickyRowProps) {
+const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, phaseKinds, actions }: StickyRowProps) {
   const style = styleForKind(sticky.kind);
   const label = `${style.name}: ${sticky.text}`;
   const { id } = sticky;
   return (
     <li style={{ borderLeftColor: style.fill }}>
+      {!readOnly && (
+        <input
+          type="checkbox"
+          className="sticky-check"
+          aria-label={`Select ${label}`}
+          checked={checked}
+          // A checkbox changes on a click, so the click event carries Shift (ADR-0189).
+          onChange={(event) => actions.check(id, (event.nativeEvent as MouseEvent).shiftKey === true)}
+        />
+      )}
       <span className="sticky-label">
         <span className="sticky-kind">{style.name}:</span> {sticky.text}
       </span>

@@ -91,7 +91,10 @@ The end-to-end suite and assistive technology rely on these elements.
 | Move live region | `aria-live="polite"`, no role, class `visually-hidden` | After each nudge: "{kind name} {text} at x {x}, y {y}", with the position the nudge wrote (ADR-0083). After a delete: "Deleted {kind name}: {text}". After an undo: "Restored {kind name}: {text}". After another client deletes the sticky under edit: "Another person deleted {kind name}: {text}" (ADR-0059). It never reads the note. |
 | Edit button | button, accessible name "Edit {kind name}: {text}" | Opens the edit form in its item. One form opens at a time. Carries `aria-expanded`. |
 | Delete button | button, accessible name "Delete {kind name}: {text}" | Calls `deleteSticky` in a transaction with the page's delete origin. Focus moves to the "Edit" button of the next item, or to the "Sticky text" box when no item follows. |
-| Undo delete | button "Undo delete", before the list | Shows to an editor while the page holds a delete to undo. Restores the latest sticky this page deleted, with its id, kind, text, note, and position. Focus moves to that sticky's "Edit" button (ADR-0056). |
+| Undo delete | button "Undo delete", before the list | Shows to an editor while the page holds a delete to undo. Restores the latest sticky this page deleted, with its id, kind, text, note, and position. Focus moves to that sticky's "Edit" button (ADR-0056). After a group step it reads "Undo move", "Undo duplicate", "Undo kind change", or "Undo delete" for that step (ADR-0189). |
+| Select all | checkbox "Select all", before the list | Shows to an editor with at least one sticky. Checked when every sticky is selected, mixed for part of the list. A click selects every sticky, or clears them all (ADR-0189). |
+| Row checkbox | checkbox "Select {kind name}: {text}" in each row | Shows to an editor. A click adds the sticky to the selection or takes it out. Shift with a click adds every row from the last row a click changed (ADR-0189). |
+| Selection bar | role `toolbar`, label "Selection" | Shows to an editor while two or more stickies are selected. Holds "{n} selected", a kind picker labelled "Change kind" that reads "Mixed kinds" for mixed kinds, and icon buttons "Duplicate {n} stickies", "Delete {n} stickies", and "Clear selection" (ADR-0189). |
 | Edit form | role `form`, label "Edit sticky" | Fields "Text" (up to 500 characters), "Kind" (the kinds of the current phase plus the kind of the sticky), "Technology note" (a textarea of up to 500 characters), "X", and "Y" (number inputs that take fractions, ADR-0091), then "Save" and "Cancel". The fields start with the values of the sticky, and "Text" takes focus. |
 | Save | button in the edit form | Disabled while "X" or "Y" holds no finite number, or a value past 100,000,000 either way. An unchanged far value from an older canvas still saves (ADR-0080). Calls `updateSticky` with the fields changed since the form opened. Save sends an emptied note as "", which clears it. Save then closes the form, and returns focus to the "Edit" button. |
 | Cancel | button in the edit form | Closes the form, writes nothing, and returns focus to the "Edit" button. Escape anywhere in the form does the same. |
@@ -264,6 +267,9 @@ Canvas view keys act only while the "Canvas view" region holds focus. The region
 | `+` or `=` | `zoomBy(1.25)` about the centre, as "Zoom in" |
 | `-` | `zoomBy(1 / 1.25)` about the centre, as "Zoom out" |
 | `0` | `reset()`, as "Reset view" |
+| Ctrl+A or Cmd+A | Selects every sticky (ADR-0189). It works on the sticky list too. |
+| Escape | Clears the selection |
+| Delete or Backspace | Deletes the selection: one sticky alone, or the group as one undo step (ADR-0186, ADR-0189) |
 
 Move mode:
 
@@ -306,6 +312,9 @@ Each sticky node has `eventMode = "static"` and `cursor = "grab"`, and starts a 
 - The drag converts each pointer position through the layer transform. A drag at any zoom lands the sticky under the pointer.
 - Pointer up writes the end position once through `updateSticky` (NFR-004). A drag whose sticky no longer exists writes nothing.
 - The node keeps the offset at which the pointer grabbed it.
+- A press on one sticky of a selection of two or more drags the whole selection by one offset. Pointer up writes every position in one undo step. A press with no move selects that sticky alone (ADR-0189).
+- Shift with a press adds the sticky to the selection or takes it out, and starts no drag.
+- For an editor, a left press on empty board starts a marquee. A pointer move redraws its one rectangle. Release adds every sticky whose box it touches, unless the drag stayed under 4 screen pixels. A viewer's left press pans.
 
 Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 200 px tall. A cell fits the largest kind.
 

@@ -1,6 +1,6 @@
 ---
-version: "0.37.0"
-feature: "0000171-book-notation"
+version: "0.38.0"
+feature: "0000172-multi-select"
 updated: "28 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "28 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.37.0` |
-| Last feature | `0000171-book-notation` |
+| Version | `0.38.0` |
+| Last feature | `0000172-multi-select` |
 | Updated | `28 DEC 2026` |
