@@ -27,9 +27,31 @@ describe("0000123 req-001 three browser engines", () => {
     }
   });
 
-  it("AC-1: CI installs all three browsers for each Playwright job", () => {
-    const installs = read(".github/workflows/ci.yml").match(/playwright install --with-deps[^\n]*/g) ?? [];
+  it("AC-1: the end-to-end job runs one CI job per browser, and other jobs install all three (ADR-0192)", () => {
+    const ci = read(".github/workflows/ci.yml");
+    const e2e = ci.slice(ci.indexOf("\n  e2e:\n"), ci.indexOf("\n  e2e-summary:\n"));
+    expect(e2e).toContain("browser: [chromium, firefox, webkit]");
+    expect(e2e).toContain("playwright install --with-deps ${{ matrix.browser }}");
+    expect(e2e).toContain("playwright test --project=${{ matrix.browser }}");
+    const rest = ci.replace(e2e, "");
+    const installs = rest.match(/playwright install --with-deps[^\n]*/g) ?? [];
     expect(installs.length).toBeGreaterThan(0);
     for (const line of installs) expect(line).toBe("playwright install --with-deps chromium firefox webkit");
+  });
+
+  it("AC-1: a summary check keeps the End-to-end tests name and fails when a browser fails (ADR-0192)", () => {
+    const ci = read(".github/workflows/ci.yml");
+    const summary = ci.slice(ci.indexOf("\n  e2e-summary:\n"), ci.indexOf("\n  perf:\n"));
+    expect(summary).toContain("name: End-to-end tests\n");
+    expect(summary).toContain("if: always()");
+    expect(summary).toMatch(/RESULT" != "success" \]; then exit 1/);
+  });
+
+  it("a records-only pull request skips the app jobs, and a push to main runs them (ADR-0192)", () => {
+    const ci = read(".github/workflows/ci.yml");
+    expect(ci).toContain('if [ "$EVENT" != "pull_request" ]; then echo "app=true"');
+    expect(ci).toContain("grep -qvE '^(plan/|docs/)|\\.md$'");
+    const gated = ci.match(/needs: changes\n {4}if: needs\.changes\.outputs\.app == 'true'/g) ?? [];
+    expect(gated.length).toBe(6);
   });
 });

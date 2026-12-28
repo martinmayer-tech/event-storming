@@ -197,6 +197,7 @@
 | [ADR-0189](adr/0189-multi-select.md) | Multi-select |
 | [ADR-0190](adr/0190-board-objects.md) | Pivotal events, lanes, labels, frames, and connectors |
 | [ADR-0191](adr/0191-workshop-running.md) | Workshop running |
+| [ADR-0192](adr/0192-faster-ci.md) | Faster CI: browsers in parallel, records PRs skip app jobs |
 
 ## Status key
 
