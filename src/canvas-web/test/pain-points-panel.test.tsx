@@ -87,7 +87,7 @@ afterEach(() => {
 });
 
 describe("0000010 req-002-pain-points-panel", () => {
-  it("AC-1: a canvas with no hotspot reads No hotspots yet", () => {
+  it("AC-1: a canvas with no hotspot reads No hotspots or opportunities yet (ADR-0188)", () => {
     const session = createSession();
     addSticky(session.doc, { text: "Order placed", kind: "domain-event", x: 0, y: 0 });
     addSticky(session.doc, { text: "Order paid", kind: "domain-event", x: 240, y: 0 });
@@ -98,12 +98,12 @@ describe("0000010 req-002-pain-points-panel", () => {
     fireEvent.click(panelButton());
 
     expect(panelButton().getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("No hotspots yet")).toBeTruthy();
+    expect(screen.getByText("No hotspots or opportunities yet")).toBeTruthy();
     expect(painPoints()).toEqual([]);
 
     fireEvent.click(panelButton());
     expect(panelButton().getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("No hotspots yet")).toBeNull();
+    expect(screen.queryByText("No hotspots or opportunities yet")).toBeNull();
   });
 
   it("AC-2: lists hotspots in reading order and follows live changes", () => {
@@ -115,35 +115,35 @@ describe("0000010 req-002-pain-points-panel", () => {
     render(<CanvasPage canvasId="painful-canvas" session={session} />);
     fireEvent.click(panelButton());
 
-    expect(painPoints()).toEqual(["Untitled hotspot", "Slow refunds", "Lost orders"]);
-    expect(screen.queryByText("No hotspots yet")).toBeNull();
+    expect(painPoints()).toEqual(["Hotspot: Untitled", "Hotspot: Slow refunds", "Hotspot: Lost orders"]);
+    expect(screen.queryByText("No hotspots or opportunities yet")).toBeNull();
 
     let added: Sticky | undefined;
     act(() => {
       added = addSticky(session.doc, { text: "Stock gaps", kind: "hotspot", x: 0, y: 0 });
     });
     expect(painPoints()).toEqual([
-      "Stock gaps",
-      "Untitled hotspot",
-      "Slow refunds",
-      "Lost orders",
+      "Hotspot: Stock gaps",
+      "Hotspot: Untitled",
+      "Hotspot: Slow refunds",
+      "Hotspot: Lost orders",
     ]);
 
     act(() => {
       updateSticky(session.doc, added!.id, { kind: "domain-event" });
     });
-    expect(painPoints()).toEqual(["Untitled hotspot", "Slow refunds", "Lost orders"]);
+    expect(painPoints()).toEqual(["Hotspot: Untitled", "Hotspot: Slow refunds", "Hotspot: Lost orders"]);
 
     const [untitled] = sortHotspots(listStickies(session.doc));
     act(() => {
       updateSticky(session.doc, untitled!.id, { text: "Late invoices", y: 500 });
     });
-    expect(painPoints()).toEqual(["Slow refunds", "Lost orders", "Late invoices"]);
+    expect(painPoints()).toEqual(["Hotspot: Slow refunds", "Hotspot: Lost orders", "Hotspot: Late invoices"]);
 
     act(() => {
       deleteSticky(session.doc, untitled!.id);
     });
-    expect(painPoints()).toEqual(["Slow refunds", "Lost orders"]);
+    expect(painPoints()).toEqual(["Hotspot: Slow refunds", "Hotspot: Lost orders"]);
   });
 
   it("AC-2: the sort breaks ties on y, then x, then id", () => {
@@ -164,7 +164,7 @@ describe("0000010 req-002-pain-points-panel", () => {
     fireEvent.click(panelButton());
 
     const list = screen.getByRole("list", { name: "Pain points" });
-    const item = within(list).getByRole("button", { name: "Slow refunds" });
+    const item = within(list).getByRole("button", { name: "Hotspot: Slow refunds" });
     item.focus();
     expect(document.activeElement).toBe(item);
     fireEvent.click(item);
@@ -178,7 +178,7 @@ describe("0000010 req-002-pain-points-panel", () => {
     render(<CanvasPage canvasId="viewer-canvas" session={session} />);
     fireEvent.click(panelButton());
 
-    expect(painPoints()).toEqual(["<b>x</b>"]);
+    expect(painPoints()).toEqual(["Hotspot: <b>x</b>"]);
     const list = screen.getByRole("list", { name: "Pain points" });
     expect(list.querySelector("b")).toBeNull();
   });

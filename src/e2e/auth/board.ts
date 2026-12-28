@@ -70,3 +70,42 @@ export async function closeShare(page: Page): Promise<void> {
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toHaveCount(0);
 }
+
+/**
+ * The listbox of an open kind picker (ADR-0188). The picker is a combobox button, and its list
+ * exists only while it is open.
+ */
+async function pickerList(picker: Locator): Promise<Locator> {
+  await expect(picker).toHaveAttribute("aria-expanded", "true");
+  const id = await picker.getAttribute("aria-controls");
+  return picker.page().locator(`[id="${id ?? ""}"]`);
+}
+
+/**
+ * The combobox button of a kind picker. The open list carries the same label, so a label lookup
+ * alone finds two elements while the list shows.
+ */
+function pickerButton(picker: Locator): Locator {
+  return picker.and(picker.page().getByRole("combobox"));
+}
+
+/** Chooses a kind by its name, such as "Hotspot", in a kind picker of the Stickies panel. */
+export async function chooseKind(field: Locator, name: string): Promise<void> {
+  const picker = pickerButton(field);
+  if ((await picker.getAttribute("aria-expanded")) !== "true") await picker.click();
+  const list = await pickerList(picker);
+  await list.getByRole("option", { name, exact: true }).click();
+  await expect(picker).toHaveAttribute("aria-expanded", "false");
+  await expect(picker).toHaveText(name);
+}
+
+/** Reads the kind names a picker offers, then closes it with Escape. */
+export async function kindNames(field: Locator): Promise<string[]> {
+  const picker = pickerButton(field);
+  await picker.click();
+  const list = await pickerList(picker);
+  const names = await list.getByRole("option").allTextContents();
+  await picker.press("Escape");
+  await expect(picker).toHaveAttribute("aria-expanded", "false");
+  return names;
+}

@@ -46,7 +46,7 @@ import type { VoiceApi } from "./voiceApi";
 import { VoicePanel } from "./VoicePanel";
 import { EmptyBoard } from "./EmptyBoard";
 import { KindLegend } from "./KindLegend";
-import { KindSelect } from "./KindSelect";
+import { KindPicker } from "./KindPicker";
 import { PainPointsPanel } from "./PainPointsPanel";
 import { PhaseSelect, usePhase } from "./PhaseSelect";
 import { PresenceList } from "./PresenceList";
@@ -735,7 +735,7 @@ export function CanvasPage({
                   {!readOnly && (
                     <form className="add-sticky" onSubmit={handleSubmit}>
                       <label htmlFor="sticky-kind">Sticky kind</label>
-                      <KindSelect id="sticky-kind" value={paletteKind} kinds={phaseKinds} onChange={setKind} />
+                      <KindPicker id="sticky-kind" label="Sticky kind" value={paletteKind} kinds={phaseKinds} onChange={setKind} />
                       <label htmlFor="sticky-text">Sticky text</label>
                       <input
                         id="sticky-text"

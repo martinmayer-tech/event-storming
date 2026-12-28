@@ -4,6 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { STICKY_KINDS } from "@event-storming/board-model";
 import { createApiClient } from "../src/apiClient";
 import type { LogEvent } from "../src/log";
 import { createMcpServer } from "../src/server";
@@ -233,7 +234,9 @@ describe("req-005-phase-notes-mcp: phase and note tools against a stub server", 
     expect(setInput.required).toEqual(["phase"]);
 
     const list = byName.get("list_stickies")?.inputSchema as { properties: Record<string, { enum?: string[] }> };
-    expect(list.properties.kind?.enum).toHaveLength(8);
+    // The book kinds reach agents too (ADR-0188).
+    expect(list.properties.kind?.enum).toEqual([...STICKY_KINDS]);
+    expect(list.properties.kind?.enum).toContain("opportunity");
     for (const name of ["add_sticky", "update_sticky"]) {
       const schema = byName.get(name)?.inputSchema as { properties: Record<string, { maxLength?: number }> };
       expect(schema.properties.note?.maxLength, name).toBe(500);

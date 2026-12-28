@@ -21,7 +21,11 @@ const ADR_0006_LEGEND = [
   ["read-model", "Read model", "#8fd694", 160, 100, 0, "cut-top"],
   ["external-system", "External system", "#f7a1c4", 220, 100, 0, "hexagon"],
   ["aggregate", "Aggregate", "#2ec4b6", 220, 160, 0, "octagon"],
-  ["hotspot", "Hotspot", "#ff3d9a", 120, 120, 45, "rectangle"],
+  // The book notation of ADR-0188: a purple hotspot, and the opportunity and value kinds.
+  ["hotspot", "Hotspot", "#d65cff", 120, 120, 45, "rectangle"],
+  ["opportunity", "Opportunity", "#4cd17a", 120, 120, 45, "rectangle"],
+  ["value-created", "Value created", "#b5e550", 140, 80, 0, "rounded"],
+  ["value-destroyed", "Value destroyed", "#ff6b6b", 140, 80, 0, "rounded"],
 ] as const;
 
 /** Builds a style of the given outline and size for the polygon checks. */
@@ -92,7 +96,7 @@ describe("req-002-palette-legend: style table", () => {
     }
   });
 
-  it("a kind outside the eight ids takes the domain-event style", () => {
+  it("a kind outside the eleven ids takes the domain-event style", () => {
     expect(styleForKind("banana")).toBe(STICKY_STYLES["domain-event"]);
     expect(styleForKind(undefined)).toBe(STICKY_STYLES["domain-event"]);
     expect(styleForKind("hotspot")).toBe(STICKY_STYLES.hotspot);
@@ -105,7 +109,16 @@ describe("req-004-kind-shapes: outlines", () => {
       const { outline, width, height } = STICKY_STYLES[kind];
       return `${outline} ${width}x${height}`;
     });
-    expect(new Set(triples).size).toBe(8);
+    // The book pairs share a shape: hotspot and opportunity, and value created and destroyed (ADR-0188).
+    expect(new Set(triples).size).toBe(9);
+    expect(new Set(triples.slice(0, 8)).size).toBe(8);
+    for (const [first, second] of [
+      ["hotspot", "opportunity"],
+      ["value-created", "value-destroyed"],
+    ] as const) {
+      // Each pair also differs in lightness, so it reads apart without colour vision.
+      expect(contrastRatio(STICKY_STYLES[first].fill, STICKY_STYLES[second].fill), first).toBeGreaterThanOrEqual(1.5);
+    }
     expect(new Set(STICKY_KINDS.map((kind) => STICKY_STYLES[kind].outline)).size).toBe(6);
     expect(STICKY_STYLES["domain-event"].outline).toBe("rectangle");
     expect(STICKY_STYLES.command.outline).toBe("arrow");

@@ -3,6 +3,8 @@
  * after a short hover, or at once when the element takes keyboard focus. Escape, a press, a scroll,
  * or leaving the element hides it. The tooltip repeats the accessible name, so screen readers skip it.
  * The listeners live on the document, so a button adds no React state and no handler of its own.
+ * A `data-tooltip-side="right"` element gets a wider tooltip to its right, which keeps line breaks.
+ * The tool rail uses it for its kind guides, and gives the same text as the button's description (ADR-0188).
  */
 
 /** The hover delay, so a pointer that passes over a row of buttons shows no flicker. */
@@ -61,14 +63,25 @@ function show(element: HTMLElement): void {
   const view = doc.defaultView;
   const box = tipFor(doc);
   current = element;
+  const right = element.dataset.tooltipSide === "right";
   box.textContent = text;
+  box.classList.toggle("es-tooltip-wide", right);
   box.hidden = false;
-  // Below the element, or above it when the window ends first, and never past a side edge.
   const anchor = element.getBoundingClientRect();
   const width = box.offsetWidth;
   const height = box.offsetHeight;
   const viewWidth = view?.innerWidth ?? 0;
   const viewHeight = view?.innerHeight ?? 0;
+  if (right && anchor.right + GAP + width <= viewWidth - MARGIN) {
+    // Beside the element, centred on it, so it covers none of its neighbours in a column.
+    // A narrow window, where the rail runs along the bottom, falls back to above or below.
+    const middle = anchor.top + anchor.height / 2 - height / 2;
+    const besideTop = Math.max(MARGIN, Math.min(middle, viewHeight - height - MARGIN));
+    box.style.top = `${Math.round(besideTop)}px`;
+    box.style.left = `${Math.round(anchor.right + GAP)}px`;
+    return;
+  }
+  // Below the element, or above it when the window ends first, and never past a side edge.
   let top = anchor.bottom + GAP;
   if (top + height > viewHeight - MARGIN) top = Math.max(MARGIN, anchor.top - GAP - height);
   const centred = anchor.left + anchor.width / 2 - width / 2;

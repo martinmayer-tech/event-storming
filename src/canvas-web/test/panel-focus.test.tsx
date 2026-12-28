@@ -107,7 +107,7 @@ describe("0000011 req-003-panel-focus", () => {
     const button = toggle("Pain points");
     await pressEnterOn(button);
     const list = screen.getByRole("list", { name: "Pain points" });
-    const item = within(list).getByRole("button", { name: "Slow refunds" });
+    const item = within(list).getByRole("button", { name: "Hotspot: Slow refunds" });
     item.focus();
 
     fireEvent.keyDown(item, { key: "Escape" });

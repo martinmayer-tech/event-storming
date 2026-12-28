@@ -12,6 +12,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { chooseKind, pickerNames, pickerValue } from "./kindPicker";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasSession } from "../src/session";
@@ -33,11 +34,14 @@ const LEGEND_NAMES = [
   "External system",
   "Aggregate",
   "Hotspot",
+  "Opportunity",
+  "Value created",
+  "Value destroyed",
 ];
 
 function createSession(readOnly = false): CanvasSession {
   const doc = new Y.Doc();
-  // Software Design offers all eight kinds (0000010 ADR-0024).
+  // Software Design offers all eleven kinds (0000010 ADR-0024).
   setPhase(doc, "software-design");
   return {
     doc,
@@ -58,7 +62,7 @@ function stickyItems(): string[] {
     .map((item) => item.querySelector(".sticky-label")?.textContent ?? "");
 }
 
-function kindPicker(): HTMLSelectElement {
+function kindPicker(): HTMLButtonElement {
   return screen.getByRole("combobox", { name: "Sticky kind" });
 }
 
@@ -72,7 +76,7 @@ describe("req-002-palette-legend", () => {
     render(<CanvasPage canvasId="palette-canvas" session={session} />);
     openStickies();
 
-    fireEvent.change(kindPicker(), { target: { value: "command" } });
+    chooseKind(kindPicker(), "command");
     fireEvent.change(screen.getByRole("textbox", { name: "Sticky text" }), {
       target: { value: "Place order" },
     });
@@ -133,13 +137,12 @@ describe("req-002-palette-legend", () => {
     openStickies();
 
     const picker = kindPicker();
-    expect(Array.from(picker.options, (option) => option.textContent)).toEqual(
-      LEGEND_NAMES,
-    );
-    expect(picker.selectedOptions[0]?.textContent).toBe("Domain event");
+    expect(pickerNames(picker)).toEqual(LEGEND_NAMES);
+    expect(pickerValue(picker)).toBe("domain-event");
+    expect(picker.textContent).toBe("Domain event");
   });
 
-  it("a stored kind outside the eight ids shows as a domain event", () => {
+  it("a stored kind outside the eleven ids shows as a domain event", () => {
     const session = createSession();
     render(<CanvasPage canvasId="unknown-canvas" session={session} />);
     openStickies();

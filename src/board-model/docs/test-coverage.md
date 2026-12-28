@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 288 |
+| Unit | 292 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -30,13 +30,14 @@ version: "0.16.11"
 | `src/board-model/test/voice.test.ts` | 4 |
 | `src/board-model/test/canvas-cap.test.ts` | 4 |
 | `src/board-model/test/canvas-name.test.ts` | 10 |
-| Total | 288 |
+| `src/board-model/test/book-notation.test.ts` | 4 |
+| Total | 292 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
 | Case | Covers |
 |------|--------|
-| Constants | `PHASES`, `PHASE_LABELS`, `DEFAULT_PHASE`, and `CANVAS_ROOT` hold their values. `PHASE_KINDS` lists 4, 7, and 8 kinds in `STICKY_KINDS` order. `isPhase` accepts only the three ids. |
+| Constants | `PHASES`, `PHASE_LABELS`, `DEFAULT_PHASE`, and `CANVAS_ROOT` hold their values. `PHASE_KINDS` lists 7, 10, and 11 kinds in `STICKY_KINDS` order. `isPhase` accepts only the three ids. |
 | AC-1 | A new canvas and a 0.9.0 canvas with 3 stickies read `big-picture`. Neither gains a `canvas` root, and the 0.9.0 state stays byte for byte. |
 | `setPhase` | It writes in one update, writes nothing for the stored phase, throws `RangeError` for "storming" with no write, and syncs to a second document |
 | AC-3 | `checkRoots` allows `stickies` and `canvas` and refuses `notes`. The check refuses "storming", a `colour` key, a forged phase through `applyUpdate`, and a `canvas` root of another type. It skips `canvas` when the roots omit it. |

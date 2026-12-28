@@ -14,6 +14,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { chooseKind, pickerNames, pickerValue } from "./kindPicker";
 import * as Y from "yjs";
 import { CanvasPage } from "../src/CanvasPage";
 import type { CanvasAccess, CanvasSession } from "../src/session";
@@ -25,7 +26,15 @@ vi.mock("../src/StickyScene", () => ({
   default: () => null,
 }));
 
-const BIG_PICTURE_NAMES = ["Domain event", "Actor", "External system", "Hotspot"];
+const BIG_PICTURE_NAMES = [
+  "Domain event",
+  "Actor",
+  "External system",
+  "Hotspot",
+  "Opportunity",
+  "Value created",
+  "Value destroyed",
+];
 const PROCESS_MODELLING_NAMES = [
   "Domain event",
   "Command",
@@ -34,6 +43,9 @@ const PROCESS_MODELLING_NAMES = [
   "Read model",
   "External system",
   "Hotspot",
+  "Opportunity",
+  "Value created",
+  "Value destroyed",
 ];
 const SOFTWARE_DESIGN_NAMES = [
   "Domain event",
@@ -44,6 +56,9 @@ const SOFTWARE_DESIGN_NAMES = [
   "External system",
   "Aggregate",
   "Hotspot",
+  "Opportunity",
+  "Value created",
+  "Value destroyed",
 ];
 
 function createSession(
@@ -79,8 +94,7 @@ function pickPhase(name: string): void {
 }
 
 function paletteNames(): Array<string | null> {
-  const picker = screen.getByRole<HTMLSelectElement>("combobox", { name: "Sticky kind" });
-  return Array.from(picker.options, (option) => option.textContent);
+  return pickerNames(screen.getByRole("combobox", { name: "Sticky kind" }));
 }
 
 /** The kind names of the tool rail, or of the legend that a viewer gets in its place. */
@@ -175,11 +189,9 @@ describe("0000010 req-001-canvas-phases", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Aggregate: Order" }));
     const form = screen.getByRole("form", { name: "Edit sticky" });
-    const kind = within(form).getByLabelText<HTMLSelectElement>("Kind");
-    expect(kind.value).toBe("aggregate");
-    expect(Array.from(kind.options, (option) => option.textContent)).toEqual(
-      SOFTWARE_DESIGN_NAMES,
-    );
+    const kind = within(form).getByLabelText("Kind");
+    expect(pickerValue(kind)).toBe("aggregate");
+    expect(pickerNames(kind)).toEqual(SOFTWARE_DESIGN_NAMES);
     fireEvent.change(within(form).getByLabelText("Text"), { target: { value: "Basket" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
     expect(listStickies(session.doc).find((s) => s.id === aggregate.id)).toMatchObject({
@@ -199,13 +211,16 @@ describe("0000010 req-001-canvas-phases", () => {
     openStickies();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Command: Place order" }));
-    const kind = within(screen.getByRole("form", { name: "Edit sticky" })).getByLabelText<HTMLSelectElement>("Kind");
-    expect(Array.from(kind.options, (option) => option.textContent)).toEqual([
+    const kind = within(screen.getByRole("form", { name: "Edit sticky" })).getByLabelText("Kind");
+    expect(pickerNames(kind)).toEqual([
       "Domain event",
       "Command",
       "Actor",
       "External system",
       "Hotspot",
+      "Opportunity",
+      "Value created",
+      "Value destroyed",
     ]);
   });
 
@@ -230,13 +245,9 @@ describe("0000010 req-001-canvas-phases", () => {
     render(<CanvasPage canvasId="fallback-canvas" session={session} />);
     openStickies();
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Sticky kind" }), {
-      target: { value: "aggregate" },
-    });
+    chooseKind(screen.getByRole("combobox", { name: "Sticky kind" }), "aggregate");
     pickPhase("Big Picture");
-    expect(
-      screen.getByRole<HTMLSelectElement>("combobox", { name: "Sticky kind" }).value,
-    ).toBe("domain-event");
+    expect(pickerValue(screen.getByRole("combobox", { name: "Sticky kind" }))).toBe("domain-event");
     fireEvent.change(screen.getByRole("textbox", { name: "Sticky text" }), {
       target: { value: "Order placed" },
     });
