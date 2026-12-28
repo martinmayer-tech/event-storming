@@ -16,7 +16,7 @@ afterEach(cleanup);
 function agentName(agents: HTMLElement): HTMLElement {
   const open = within(agents).queryByRole("button", { name: "Add an AI agent" });
   if (open) fireEvent.click(open);
-  return within(agents).getByLabelText("Agent name");
+  return within(agents).getByLabelText("Agent token name");
 }
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -257,6 +257,19 @@ describe("req-001 Agents section of the Share panel", () => {
     expect(row?.textContent).toContain("token ends on 2027-03-09");
   });
 
+  it("0000183 ADR-0194: the form names the token and says how the agent appears on the board", async () => {
+    const agents = await openAgents(fakeApi(OWNER_VIEW));
+    const name = agentName(agents);
+    expect(within(agents).queryByLabelText("Agent name")).toBeNull();
+    expect(within(agents).getByLabelText("Token permission").tagName).toBe("SELECT");
+    expect(within(agents).queryByLabelText("Agent permission")).toBeNull();
+    const hintId = name.getAttribute("aria-describedby");
+    expect(hintId).toBeTruthy();
+    const hint = document.getElementById(hintId ?? "");
+    expect(hint?.textContent).toBe("The agent appears under this name on the board.");
+    expect(hint?.classList.contains("es-help")).toBe(true);
+  });
+
   it("AC-2: a canvas with no tokens shows the empty text", async () => {
     const agents = await openAgents(fakeApi(OWNER_VIEW));
     expect(await within(agents).findByText("No agent has a token for this canvas.")).toBeTruthy();
@@ -270,7 +283,7 @@ describe("req-001 Agents section of the Share panel", () => {
     await within(agents).findByText("No agent has a token for this canvas.");
 
     fireEvent.change(agentName(agents), { target: { value: "Summariser" } });
-    fireEvent.change(within(agents).getByLabelText("Agent permission"), { target: { value: "viewer" } });
+    fireEvent.change(within(agents).getByLabelText("Token permission"), { target: { value: "viewer" } });
     fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
     await waitFor(() => expect(api.calls).toContain("issue Summariser viewer"));
 
@@ -589,7 +602,7 @@ describe("0000063 REQ-002 agent name in code points (ADR-0079)", () => {
     fireEvent.click(within(agents).getByRole("button", { name: "Add agent" }));
     expect(await within(agents).findByRole("alert")).toHaveProperty(
       "textContent",
-      "Use at most 64 characters for the agent name.",
+      "Use at most 64 characters for the agent token name.",
     );
     expect(api.calls.length).toBe(before);
   });

@@ -1,6 +1,6 @@
 doc: docs/agent-mcp.md
 type: reference
-scope: "Explains to agent developers how to install, start, and configure the MCP server, wire it into an MCP host, and call each of its tools."
+scope: "Explains to agent developers how to install, start, and configure the MCP server, wire it into an MCP host such as Claude Code or Claude Desktop, use team tokens and agent batches, and call each of its tools and prompts."
 out_of_scope:
   - "Agent API routes, error codes, and the event stream protocol belong in docs/agent-api.md."
   - "Full request and response schemas belong in src/sync-server/docs/openapi.yaml."
@@ -11,8 +11,13 @@ sections:
   - "Overview"
   - "Install and start"
   - "Configuration"
+  - "Team tokens"
+  - "Agent batches"
+  - "Connect Claude Code"
+  - "Connect Claude Desktop"
   - "MCP host config"
   - "Tools"
+  - "Prompts and resources"
   - "Presence and history"
   - "Chat"
   - "Phases"
@@ -22,7 +27,7 @@ sections:
   - "Logs"
   - "Security"
 limits:
-  words: 2700
+  words: 3500
   list_items: 10
 owner: ravintio-implement
 update_when:

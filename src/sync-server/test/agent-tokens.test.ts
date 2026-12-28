@@ -71,6 +71,9 @@ function agentTokenContract(harness: Harness): void {
         id: expect.stringMatching(/^[0-9a-f-]{36}$/),
         name: "Summariser",
         role: "editor",
+        scope: "canvas",
+        canvasId: "tokens",
+        canvases: ["tokens"],
         createdBy: OWNER,
         createdAt: T0,
         expiresAt: new Date(T0.getTime() + 90 * DAY_MS),
@@ -101,7 +104,7 @@ function agentTokenContract(harness: Harness): void {
       const list = await store.list("listed");
       expect(list).toEqual([kept.token]);
       expect(Object.keys(list[0] ?? {}).sort()).toEqual(
-        ["createdAt", "createdBy", "expiresAt", "id", "name", "role"],
+        ["canvasId", "canvases", "createdAt", "createdBy", "expiresAt", "id", "name", "role", "scope"],
       );
       const text = JSON.stringify(list);
       expect(text).not.toContain(kept.secret);
@@ -122,9 +125,12 @@ function agentTokenContract(harness: Harness): void {
       crypto.timingSafeEqualCalls = 0;
       expect(await store.verify(issued.secret)).toEqual({
         tokenId: issued.token.id,
+        scope: "canvas",
         canvasId: "live",
+        canvases: ["live"],
         role: "viewer",
         name: "Reader",
+        createdBy: OWNER,
         expiresAt: new Date(T0.getTime() + 7 * DAY_MS),
       });
       expect(crypto.timingSafeEqualCalls).toBe(1);

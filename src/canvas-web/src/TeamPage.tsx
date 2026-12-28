@@ -675,6 +675,12 @@ export function TeamPage({ api, account }: TeamPageProps) {
                   <a href="/new">Open a new canvas</a>
                 </p>
               )}
+              {/* Owners and Admins manage the agent tokens of the team (ADR-0194). */}
+              {manager && (
+                <p className="app-intro">
+                  <a href="/team/agent-tokens">Agent tokens</a>
+                </p>
+              )}
             </div>
             {manager && people && (
               <button type="button" className="es-button es-button-primary" onClick={() => setOpen({ kind: "add" })}>

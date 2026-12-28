@@ -36,8 +36,12 @@ import "./styles.css";
  */
 const loadCanvasPage = () => import("./CanvasPage");
 const loadTeamPage = () => import("./TeamPage");
+const loadAgentTokensPage = () => import("./AgentTokensPage");
 const loadAccountPage = () => import("./AccountPage");
 const loadHomePage = () => import("./HomePage");
+
+/** The Agent tokens page of the admin centre (ADR-0194). */
+const AGENT_TOKENS_PATH = /^\/team\/agent-tokens\/?$/;
 
 const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 
@@ -101,13 +105,15 @@ async function boot(): Promise<void> {
   const startPath = window.location.pathname;
   const pagePromise = /^\/team\/?$/.test(startPath)
     ? loadTeamPage()
-    : /^\/account\/?$/.test(startPath)
-      ? loadAccountPage()
-      : /^\/new\/?$/.test(startPath) || canvasIdFromPath(startPath) !== null
-        ? loadCanvasPage()
-        : startPath === CALLBACK_PATH
-          ? null
-          : loadHomePage();
+    : AGENT_TOKENS_PATH.test(startPath)
+      ? loadAgentTokensPage()
+      : /^\/account\/?$/.test(startPath)
+        ? loadAccountPage()
+        : /^\/new\/?$/.test(startPath) || canvasIdFromPath(startPath) !== null
+          ? loadCanvasPage()
+          : startPath === CALLBACK_PATH
+            ? null
+            : loadHomePage();
   // An early import that fails is retried where the page needs it, so it never stops the sign-in.
   pagePromise?.catch(() => undefined);
   const auth = await startAuth(oidcClient, window.location, (path) =>
@@ -120,11 +126,12 @@ async function boot(): Promise<void> {
   const teamApi = createTeamApi(apiBase, () => auth.getAccessToken());
   const pathname = window.location.pathname;
   const isTeam = /^\/team\/?$/.test(pathname);
+  const isAgentTokens = AGENT_TOKENS_PATH.test(pathname);
   const isAccount = /^\/account\/?$/.test(pathname);
   const isNew = /^\/new\/?$/.test(pathname);
   const pathCanvasId = canvasIdFromPath(pathname);
   // The team page and the home page open no canvas (ADR-0171, ADR-0181).
-  if (isTeam || isAccount || (!isNew && pathCanvasId === null)) {
+  if (isTeam || isAgentTokens || isAccount || (!isNew && pathCanvasId === null)) {
     const pageAccount: AuthSession = {
       username: auth.username,
       getAccessToken: (options) => auth.getAccessToken(options),
@@ -163,6 +170,15 @@ async function boot(): Promise<void> {
       root.render(
         <StrictMode>
           <TeamPage api={teamApi} account={account} />
+        </StrictMode>,
+      );
+      return;
+    }
+    if (isAgentTokens) {
+      const { AgentTokensPage } = await loadAgentTokensPage();
+      root.render(
+        <StrictMode>
+          <AgentTokensPage api={teamApi} account={account} />
         </StrictMode>,
       );
       return;

@@ -11,7 +11,7 @@ version: "0.16.18"
 
 | File | Tests | Needs |
 |------|-------|-------|
-| `src/agent-mcp/test/config.test.ts` | 23 | 19 need nothing. 4 spawn `src/main.ts` through `tsx` and 1 of them starts a sync server. |
+| `src/agent-mcp/test/config.test.ts` | 22 | 18 need nothing. 4 spawn `src/main.ts` through `tsx` and 1 of them starts a sync server. |
 | `src/agent-mcp/test/api-client.test.ts` | 11 | Nothing. A local HTTP server answers, stalls, or stops part way. |
 | `src/agent-mcp/test/sticky-tools.test.ts` | 10 | A sync server and a Yjs client |
 | `src/agent-mcp/test/canvas-file-tools.test.ts` | 5 | A sync server |
@@ -21,16 +21,20 @@ version: "0.16.18"
 | `src/agent-mcp/test/phase-tools.test.ts` | 5 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/chat-tools.test.ts` | 19 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
-| `src/agent-mcp/test/docs.test.ts` | 9 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
+| `src/agent-mcp/test/docs.test.ts` | 11 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 20 | Nothing. A fake `fetch` answers the token endpoint. The 2 redirect cases start small HTTP servers. |
 | `src/agent-mcp/test/board-object-tools.test.ts` | 2 | A sync server and a Yjs client (ADR-0190) |
 | `src/agent-mcp/test/workshop-tools.test.ts` | 6 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes (ADR-0191, ADR-0193). |
-| Total | 153 | 125 unit, 28 integration |
+| `src/agent-mcp/test/board-tools.test.ts` | 20 | 5 need nothing. 14 start a sync server, and 1 starts the bin over stdio against it (ADR-0194). |
+| `src/agent-mcp/test/summary.test.ts` | 17 | Nothing. A fake client answers the seven routes (ADR-0194). |
+| `src/agent-mcp/test/facilitation.test.ts` | 9 | 7 start a sync server. 2 read the method guide and need nothing (ADR-0194). |
+| `src/agent-mcp/test/bundle5-path.test.ts` | 1 | A sync server. The SDK `StdioClientTransport` starts the bin from another folder (ADR-0194). |
+| Total | 201 | 150 unit, 51 integration |
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
-`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 28 tools.
+`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 33 tools.
 
 `sticky-tools.test.ts` covers 0000064. `add_sticky` and `update_sticky` show the coordinate range in their schemas and refuse a far coordinate before any call to the sync server (ADR-0080).
 
@@ -79,3 +83,11 @@ The same file covers 0000074 (ADR-0090). `read_chat` takes its returned cursor a
 `workshop-tools.test.ts` covers U3 of 0000175 (ADR-0191). `get_workshop` reads the workshop route, and an open vote carries no results. Results appear after the reveal. The tool is read-only, and its description explains hidden votes and untrusted text. `add_sticky` and `update_sticky` pass `validated` and `resolved` to the request body. A non-boolean mark sends no request, and a revoked token reads `401 invalid-token`.
 
 The same file covers U2 of 0000176 (ADR-0193). `add_sticky` takes the `glossary` kind, and both sticky tools pass `rephrase` to the request body. A non-boolean `rephrase` sends no request. Both schemas list `rephrase` as a boolean, and both descriptions name it. `sticky-tools.test.ts` checks that the kind enum holds 13 kinds.
+
+`board-tools.test.ts` covers U4 of 0000183 (ADR-0194). A config with no canvas parses, and a bad canvas still fails. With no open board, the client answers `400 no-board` and sends nothing. `create_board` with a team token creates, names, and opens a board, and `add_sticky` lands there. `list_boards` lists the token's boards, and `open_board` moves the open board and the change feed. A board the token cannot reach keeps the open board. A canvas token gets `403 team-token-only` and `403 human-only`, and a viewer team token gets `403 read-only`. `add_stickies` lays out a timeline as one batch and keeps a given `x` and `y`. It refuses 201 stickies or a bad event link with no request. The bin starts with no canvas and logs `canvas` as `none`.
+
+`summary.test.ts` and `facilitation.test.ts` cover U5 of 0000183 (ADR-0194). The summary starts with the untrusted-data line, counts kinds, and orders events by lane and x. It marks pivotal and validated events, lists hotspots, opportunities, the vote, and pending batches, and gives wrap-up hints. It cuts text to 80 characters and stays under its size limit. `get_board_summary` is read-only. The six prompts and two resources list and read, each prompt names `add_stickies`, and the method guide names every kind and step. With no open board, the prompts and the summary resource say so.
+
+`bundle5-path.test.ts` covers REQ-010 of 0000183 (ADR-0194). The bin starts from another folder with a team token and no canvas. It creates a board, seeds a timeline through a prompt and `add_stickies`, structures it, and reads a summary.
+
+`docs.test.ts` covers REQ-009 of 0000183. `docs/agent-mcp.md` names every prompt and resource, explains team tokens and batches, and shows the Claude Code and Claude Desktop setup with a team token.

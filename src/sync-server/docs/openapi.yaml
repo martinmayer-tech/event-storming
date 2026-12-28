@@ -79,8 +79,9 @@ paths:
         email, at most 1,000 (ADR-0181). The list holds each canvas's name, the caller's role, the phase, a preview
         of up to six sticky kinds, and the time of the last stored change, newest first. A canvas with nothing
         stored yet reads `Untitled canvas`, `big-picture`, and no preview, with its claim time.
-        The first visit to an invited canvas accepts the invite. An agent token answers 403 `human-only`,
-        because it belongs to one canvas.
+        The first visit to an invited canvas accepts the invite. A canvas agent token answers 403 `human-only`,
+        because it belongs to one canvas. A team agent token lists the boards it created, each with the token's
+        role and `invited` false (ADR-0194).
       security:
         - bearerAuth: []
       responses:
@@ -93,13 +94,65 @@ paths:
         "401":
           $ref: "#/components/responses/InvalidToken"
         "403":
-          description: The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), or carried an agent token (`human-only`).
+          description: The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), or carried a canvas agent token (`human-only`).
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "404":
-          description: Any method other than GET (`not-found`).
+          description: Any method other than GET or POST (`not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: createCanvas
+      summary: Create a board with a team agent token
+      description: |
+        Team agent token only (ADR-0194). The server creates a board with a fresh lower-case UUID id. The person
+        who issued the token owns it, and the token works on it with its own role. The token reaches only the
+        boards it created. It never holds owner rights, so the agent token, invite, and member routes refuse it.
+        The body is empty or `{}`. The call takes one write from the call limit.
+      security:
+        - agentToken: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        "201":
+          description: The new board.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedCanvas"
+        "400":
+          description: The body is not empty and not `{}` (`invalid-body`), or is too large (`body-too-large`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          description: |
+            The request came from an origin outside `ALLOWED_ORIGINS` (`origin`), carried a person's token or a
+            canvas agent token (`team-token-only`), or a viewer team token (`read-only`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: |
+            The issuer owns the most boards allowed (`canvas-limit`), or the token created the most boards a team
+            token may create, 100 (`board-limit`).
           content:
             application/json:
               schema:
@@ -395,6 +448,54 @@ paths:
                 $ref: "#/components/schemas/Sticky"
         "400":
           $ref: "#/components/responses/InvalidSticky"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "409":
+          $ref: "#/components/responses/CanvasFull"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/sticky-batches:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    post:
+      operationId: addStickyBatch
+      summary: Add a batch of stickies
+      description: |
+        Owner, editor, or editor agent token (ADR-0194). Adds 1 to 200 stickies in one transaction, so every
+        client gets them in one update. Each sticky carries the caller as `author` and the new batch id as
+        `batch`, so a person can keep or undo the whole batch as one step. With `layout` `timeline`, the default,
+        events run left to right after the rightmost domain event on the board. A sticky with `event` stacks on
+        that event's column, and a given `x` and `y` stay as they are. With `layout` `none`, every sticky needs
+        `x` and `y`. The body holds at most 256 KiB. A batch of n stickies takes ceil(n / 20) writes from the
+        call limit. If the caller lacks them, the call answers 429 and writes nothing.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StickyBatchRequest"
+      responses:
+        "201":
+          description: The batch id and the new stickies, in the order of the request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StickyBatch"
+        "400":
+          description: The body breaks the batch rules (`invalid-batch`), or is over 256 KiB (`body-too-large`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/InvalidToken"
         "403":
@@ -1889,6 +1990,110 @@ paths:
           $ref: "#/components/responses/DirectoryError"
         "503":
           $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/agent-tokens:
+    get:
+      operationId: listTeamAgentTokens
+      summary: List every agent token of the server
+      description: |
+        Owners and Admins only (`not-allowed`), with a person's access token. An agent token answers 403
+        `human-only`. The list holds every active token, canvas and team, oldest first (ADR-0194). Each holds
+        the boards it works on with their names, and its issuer's full name, else username, or `Removed person`.
+        It never holds a token secret or hash.
+      responses:
+        "200":
+          description: Every active agent token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamAgentTokenList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+    post:
+      operationId: issueTeamAgentToken
+      summary: Issue a team agent token
+      description: |
+        Owners and Admins only (ADR-0194). A team token creates boards through `POST /api/v1/canvases` and works
+        on those alone. The response holds the secret `token` once, and the server stores only its SHA-256 hash.
+        The team holds at most 20 active team tokens. The body follows the canvas token route.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentTokenRequest"
+      responses:
+        "201":
+          description: The new team token, with its secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuedTeamAgentToken"
+        "400":
+          description: The body breaks the rules (`invalid-body`), or is too large (`body-too-large`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "409":
+          description: The team already holds 20 active team tokens (`token-limit`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/agent-tokens/{tokenId}:
+    parameters:
+      - name: tokenId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: revokeTeamAgentToken
+      summary: Revoke any agent token
+      description: |
+        Owners and Admins only (ADR-0194). Revokes a canvas token or a team token, and closes every open sync and
+        event stream connection of the token on each of its boards at once. The next request with the token gets
+        401 `invalid-token`. A malformed id answers 400 `invalid-token-id`.
+      responses:
+        "204":
+          description: The server revoked the token.
+        "400":
+          $ref: "#/components/responses/TeamBadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "404":
+          description: No active token holds that id (`token-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
 components:
   securitySchemes:
     bearerAuth:
@@ -1902,7 +2107,8 @@ components:
       bearerFormat: esa_
       description: |
         Agent token from `POST /api/v1/canvases/{canvasId}/agent-tokens`: `esa_` plus 43 base64url
-        characters. It binds to one canvas and one role, `editor` or `viewer` (ADR-0019).
+        characters. It binds to one canvas and one role, `editor` or `viewer` (ADR-0019). A team token
+        from `POST /api/v1/team/agent-tokens` works on the boards it created (ADR-0194).
   parameters:
     PersonId:
       name: personId
@@ -1958,6 +2164,142 @@ components:
         type: string
         format: uuid
   schemas:
+    CreatedCanvas:
+      description: A board that a team agent token created (ADR-0194).
+      type: object
+      required: [canvasId, name, role]
+      additionalProperties: false
+      properties:
+        canvasId:
+          type: string
+          format: uuid
+        name:
+          description: The default canvas name, `Untitled canvas`.
+          type: string
+        role:
+          $ref: "#/components/schemas/SharedRole"
+    TeamAgentToken:
+      description: An active agent token as the team page shows it (ADR-0194). It never holds the secret or hash.
+      type: object
+      required: [id, name, role, scope, canvasId, boards, issuer, createdAt, expiresAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          $ref: "#/components/schemas/AgentTokenName"
+        role:
+          $ref: "#/components/schemas/SharedRole"
+        scope:
+          type: string
+          enum: [canvas, team]
+        canvasId:
+          description: The board of a canvas token. Null for a team token.
+          type: string
+          nullable: true
+        boards:
+          description: The boards the token works on, with their names.
+          type: array
+          items:
+            type: object
+            required: [canvasId, name]
+            additionalProperties: false
+            properties:
+              canvasId:
+                type: string
+              name:
+                type: string
+        issuer:
+          type: object
+          required: [id, name]
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+            name:
+              description: The full name, else the username, or `Removed person`.
+              type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+    TeamAgentTokenList:
+      type: object
+      required: [tokens]
+      additionalProperties: false
+      properties:
+        tokens:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamAgentToken"
+    IssuedTeamAgentToken:
+      description: A new team token with its secret, which the server returns once.
+      allOf:
+        - $ref: "#/components/schemas/TeamAgentToken"
+        - type: object
+          required: [token]
+          properties:
+            token:
+              type: string
+              pattern: "^esa_[A-Za-z0-9_-]{43}$"
+    StickyBatchItem:
+      description: |
+        One sticky of a batch. The sticky fields follow `StickyInput`, with `x` and `y` optional but always
+        together. `event` links the sticky to an earlier domain event of the same batch, by index.
+      type: object
+      required: [text]
+      properties:
+        text:
+          $ref: "#/components/schemas/StickyText"
+        kind:
+          $ref: "#/components/schemas/StickyKind"
+        note:
+          $ref: "#/components/schemas/StickyNote"
+        pivotal:
+          type: boolean
+        validated:
+          type: boolean
+        resolved:
+          type: boolean
+        rephrase:
+          type: boolean
+        event:
+          type: integer
+          minimum: 0
+        x:
+          type: number
+        y:
+          type: number
+    StickyBatchRequest:
+      type: object
+      required: [stickies]
+      additionalProperties: false
+      properties:
+        stickies:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/StickyBatchItem"
+        layout:
+          type: string
+          enum: [timeline, none]
+          default: timeline
+    StickyBatch:
+      type: object
+      required: [batch, stickies]
+      additionalProperties: false
+      properties:
+        batch:
+          type: string
+          format: uuid
+        stickies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sticky"
     TeamRole:
       type: string
       enum: [owner, admin, member]
@@ -2626,6 +2968,10 @@ components:
         author:
           description: The subject of the person, or `agent:{tokenId}`, who wrote the sticky (ADR-0191).
           type: string
+        batch:
+          description: The agent batch that added the sticky, until a person keeps or undoes it (ADR-0194).
+          type: string
+          format: uuid
         validated:
           description: Present and true only on an event the walk-through checked (ADR-0191).
           type: boolean

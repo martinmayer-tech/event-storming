@@ -1,0 +1,65 @@
+/* The Agent tokens page of the admin centre (ADR-0194). It reuses the team page table and messages. */
+.agent-tokens-table {
+  min-width: 960px;
+}
+
+.agent-tokens-boards {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-tokens-muted {
+  color: var(--es-text-muted);
+}
+
+.agent-tokens-actions {
+  text-align: right;
+}
+
+.agent-tokens-secret {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-surface);
+}
+
+.agent-tokens-form {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  margin-top: 32px;
+  padding: 20px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-surface);
+}
+
+.agent-tokens-form h2 {
+  margin: 0;
+  font: 600 20px/1.25 var(--es-font-heading);
+}
+
+.agent-tokens-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.agent-tokens-row > .es-field {
+  flex: 1 1 200px;
+}
+
+.agent-tokens-days {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--es-text-muted);
+}
+
+.agent-tokens-days .es-input {
+  width: 96px;
+}

@@ -74,6 +74,7 @@ import { PhaseSelect, usePhase } from "./PhaseSelect";
 import { PresenceList } from "./PresenceList";
 import { NO_SELECTION, rangeBetween, toggled, withAll } from "./selection";
 import { SelectionBar } from "./SelectionBar";
+import { AgentBatchBar } from "./AgentBatchBar";
 import { SharePanel } from "./SharePanel";
 import type { ShareApi } from "./shareApi";
 import { SidePanel, SidePanelHost } from "./SidePanel";
@@ -877,6 +878,32 @@ export function CanvasPage({
 
   const centreOnHotspot = useCallback((id: string) => controlsRef.current?.centreOnSticky(id), []);
 
+  /** The name of an author subject: the people list first, then an agent's presence by its token id (ADR-0194). */
+  function authorName(author: string | undefined): string | null {
+    if (author === undefined) return null;
+    const named = workshop.people.get(author);
+    if (named !== undefined) return named;
+    const tokenId = author.startsWith("agent:") ? author.slice("agent:".length) : null;
+    return presence.find((actor) => actor.kind === "agent" && actor.id === tokenId)?.name ?? null;
+  }
+
+  /** Centres the view on the middle of a batch's stickies (ADR-0194). */
+  function showBatch(batch: readonly Sticky[]): void {
+    let left = Infinity;
+    let top = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+    for (const sticky of batch) {
+      const box = boundingBox(styleForKind(sticky.kind));
+      left = Math.min(left, sticky.x);
+      top = Math.min(top, sticky.y);
+      right = Math.max(right, sticky.x + box.width);
+      bottom = Math.max(bottom, sticky.y + box.height);
+    }
+    if (batch.length === 0) return;
+    controlsRef.current?.centreOnPoint({ x: (left + right) / 2, y: (top + bottom) / 2 });
+  }
+
   /** Nudges the sticky in move mode, or ends move mode on Enter or Escape. */
   function handleMoveKey(sticky: Sticky, event: ReactKeyboardEvent<HTMLButtonElement>): void {
     if (movingId !== sticky.id) {
@@ -1186,6 +1213,15 @@ export function CanvasPage({
             }}
           />
         )}
+        <AgentBatchBar
+          doc={session.doc}
+          stickies={stickies}
+          nameOf={authorName}
+          canEdit={!readOnly}
+          runUndo={(ids, write) => deletes.step("delete", ids, write)}
+          onShow={showBatch}
+          announce={setLiveMessage}
+        />
         {empty && granted && (
           <EmptyBoard
             canEdit={!readOnly}

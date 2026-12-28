@@ -115,6 +115,7 @@ describeWithDatabase("storage", () => {
           "007_pending_email_changes",
           "008_canvas_summaries",
           "009_email_change_confirm",
+          "010_team_agent_tokens",
         ],
         [],
       ]);
@@ -129,6 +130,7 @@ describeWithDatabase("storage", () => {
         { version: "007_pending_email_changes" },
         { version: "008_canvas_summaries" },
         { version: "009_email_change_confirm" },
+        { version: "010_team_agent_tokens" },
       ]);
     });
 
@@ -149,6 +151,7 @@ describeWithDatabase("storage", () => {
         "007_pending_email_changes",
         "008_canvas_summaries",
         "009_email_change_confirm",
+          "010_team_agent_tokens",
       ]);
     });
   });

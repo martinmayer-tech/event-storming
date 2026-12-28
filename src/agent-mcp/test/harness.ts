@@ -5,7 +5,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { CallToolResult, JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
-import { createSyncServer, type SyncServer } from "@event-storming/sync-server";
+import { createSyncServer, type Person, type SyncServer, type TeamDirectory } from "@event-storming/sync-server";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "@event-storming/sync-server/testing";
 import { createApiClient } from "../src/apiClient";
 import type { Config } from "../src/config";
@@ -16,6 +16,37 @@ export const PACKAGE_DIR = fileURLToPath(new URL("..", import.meta.url));
 export const MAIN_PATH = fileURLToPath(new URL("../src/main.ts", import.meta.url));
 
 const owner: TestUser = { sub: "owner-sub", email: "owner@example.com", emailVerified: true };
+
+/** The owner as the team directory knows them: a team Owner, so they may issue team tokens (ADR-0194). */
+const ownerPerson: Person = {
+  id: owner.sub,
+  username: "owner",
+  email: owner.email ?? null,
+  emailVerified: true,
+  firstName: "Olive",
+  lastName: "Owner",
+  enabled: true,
+  role: "owner",
+};
+
+/** A team directory that knows the owner only. The team token routes read nothing else. */
+function ownerOnlyDirectory(): TeamDirectory {
+  const refuse = async (): Promise<never> => {
+    throw new Error("the test directory is read-only");
+  };
+  return {
+    list: async () => [{ ...ownerPerson }],
+    get: async (id) => (id === ownerPerson.id ? { ...ownerPerson } : null),
+    create: refuse,
+    update: refuse,
+    setRole: refuse,
+    setEnabled: refuse,
+    endSessions: refuse,
+    sendSetupEmail: refuse,
+    sendVerifyEmail: refuse,
+    delete: refuse,
+  };
+}
 
 export function waitForSynced(provider: HocuspocusProvider, timeoutMs = 3000): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -63,8 +94,13 @@ export interface Harness {
   claim: (canvasId: string) => Promise<HocuspocusProvider>;
   /** The owner issues an agent token and returns its secret. */
   issue: (canvasId: string, role: "editor" | "viewer") => Promise<string>;
-  /** Links an SDK client to a fresh MCP server through an in-memory transport. */
-  link: (config: Pick<Config, "canvas" | "token"> & Partial<Config>) => Promise<McpLink>;
+  /** The owner, a team Owner, issues a team agent token and returns its secret (ADR-0194). */
+  issueTeam: (role: "editor" | "viewer") => Promise<string>;
+  /**
+   * Links an SDK client to a fresh MCP server through an in-memory transport.
+   * With no canvas, the server starts with no open board (ADR-0194).
+   */
+  link: (config: Pick<Config, "token"> & Partial<Config>) => Promise<McpLink>;
   stop: () => Promise<void>;
 }
 
@@ -76,6 +112,8 @@ export async function startHarness(): Promise<Harness> {
     auth: { verifier: keys.verifier },
     allowedOrigins: [TEST_ORIGIN],
     logger: () => {},
+    teamDirectory: ownerOnlyDirectory(),
+    emailChangeCheckMs: 0,
   });
   const baseUrl = `http://127.0.0.1:${server.port}`;
   const providers: HocuspocusProvider[] = [];
@@ -112,14 +150,30 @@ export async function startHarness(): Promise<Harness> {
     return ((await response.json()) as { token: string }).token;
   }
 
-  async function link(partial: Pick<Config, "canvas" | "token"> & Partial<Config>): Promise<McpLink> {
+  async function issueTeam(role: "editor" | "viewer"): Promise<string> {
+    const response = await fetch(`${baseUrl}/api/v1/team/agent-tokens`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${await keys.sign(owner)}`,
+        "Content-Type": "application/json",
+        Origin: TEST_ORIGIN,
+      },
+      body: JSON.stringify({ name: `team ${role} agent`, role }),
+    });
+    if (response.status !== 201) throw new Error(`team issue failed with ${response.status}`);
+    return ((await response.json()) as { token: string }).token;
+  }
+
+  async function link(partial: Pick<Config, "token"> & Partial<Config>): Promise<McpLink> {
     const config: Config = { url: baseUrl, ...partial };
     const logs: LogEvent[] = [];
     const log = (event: LogEvent) => {
       logs.push(event);
     };
-    const client = createApiClient({ ...config, fetch: countingFetch });
-    const mcp = createMcpServer({ config, client, log });
+    // The client and the tools share one board reference, so open_board moves both (ADR-0194).
+    const board = { current: config.canvas ?? null };
+    const client = createApiClient({ ...config, board, fetch: countingFetch });
+    const mcp = createMcpServer({ config, client, log, board });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await mcp.server.connect(serverTransport);
     const sdkClient = new Client({ name: "agent-mcp-test", version: "0.0.0" });
@@ -148,6 +202,7 @@ export async function startHarness(): Promise<Harness> {
     },
     claim,
     issue,
+    issueTeam,
     link,
     async stop() {
       for (const entry of links.splice(0)) await entry.close();

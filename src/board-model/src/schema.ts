@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { isBatchId } from "./agentBatch";
 import {
   CANVAS_ROOT,
   FLAG_FIELDS,
@@ -122,6 +123,7 @@ const STICKY_FIELDS: ReadonlySet<string> = new Set([
   "validated",
   "resolved",
   "rephrase",
+  "batch",
 ]);
 
 /**
@@ -187,6 +189,9 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   }
   if (value.has("author") && !isSubject(value.get("author"))) {
     return "author is not a subject";
+  }
+  if (value.has("batch") && !isBatchId(value.get("batch"))) {
+    return "batch is not a UUID";
   }
   const reason =
     textReason(value.get("text")) ??

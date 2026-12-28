@@ -101,11 +101,12 @@ The three summary columns copy the Yjs state at each store, so the canvas list r
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | token_id | `uuid` | no | none | Primary key. The server makes it with `crypto.randomUUID`. |
-| canvas_id | `text` | no | none | References `canvases (canvas_id)` with `on delete cascade` |
+| canvas_id | `text` | yes, for a team token | none | References `canvases (canvas_id)` with `on delete cascade`. Null for a team token (ADR-0194). |
+| scope | `text` | no | `canvas` | Check `scope in ('canvas', 'team')`. The check `agent_tokens_scope_canvas` holds that only a canvas token has a canvas. |
 | name | `text` | no | none | Check `char_length(name) between 1 and 64`. The server also refuses control characters. |
 | role | `text` | no | none | Check `role in ('editor', 'viewer')` |
 | token_hash | `bytea` | no | none | Unique. Check `octet_length(token_hash) = 32`. The SHA-256 hash of the whole secret. |
-| created_by | `text` | no | none | The `sub` claim of the owner who issued the token |
+| created_by | `text` | no | none | The `sub` claim of the owner, or of the team Owner or Admin, who issued the token |
 | created_at | `timestamptz` | no | `now()` | Time of issue |
 | expires_at | `timestamptz` | no | none | 1 to 365 days after `created_at`, 90 by default |
 | revoked_at | `timestamptz` | yes | none | Null while the token is active |
@@ -114,16 +115,38 @@ The three summary columns copy the Yjs state at each store, so the canvas list r
 - The primary key on `token_id`.
 - The unique constraint on `token_hash`. The token check finds a token by its hash.
 - `agent_tokens_canvas_id_idx` on `canvas_id`. The list and the active count use it.
+- `agent_tokens_created_by_idx` on `created_by`. Removing a person revokes their tokens through it.
 
 **Relationships:**
 - Many rows per canvas. A canvas holds at most 20 active rows. An active row has no `revoked_at` and an `expires_at` in the future.
+- The team holds at most 20 active team tokens, the rows with `scope` `team` (ADR-0194).
 
 **Ownership and retention:**
 - `sync-server` owns the table. Only `createPostgresAgentTokenStore` reads or writes it.
 - The table never holds a token secret. The server shows the secret once, in the issue response.
 - No list, log line, or error holds the secret or the hash.
-- Revocation sets `revoked_at` and keeps the row. Expired and revoked rows stay until their canvas goes, and the cascade deletes them.
+- Revocation sets `revoked_at` and keeps the row. Expired and revoked rows stay until their canvas goes, and the cascade deletes them. A team token row has no canvas, so it stays.
 - Data classification: internal. The hashes count as secret.
+
+### agent_token_canvases
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| token_id | `uuid` | no | none | References `agent_tokens (token_id)` with `on delete cascade` |
+| canvas_id | `text` | no | none | References `canvases (canvas_id)` with `on delete cascade` |
+| created_at | `timestamptz` | no | `now()` | The time the team token created the board |
+
+**Indexes:**
+- The primary key on `(token_id, canvas_id)`.
+- `agent_token_canvases_canvas_id_idx` on `canvas_id`. The cascade from a deleted canvas uses it.
+
+**Relationships:**
+- Many rows per team token, at most 100. Each row names a board the token created, and the token reaches only these boards (ADR-0194).
+
+**Ownership and retention:**
+- `sync-server` owns the table. Only `createPostgresAgentTokenStore` reads or writes it.
+- A row goes with its token or its canvas, through the cascades.
+- Data classification: internal.
 
 ### canvas_history
 
@@ -229,6 +252,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | validated | boolean | yes | none, absent until set | Only `true`, on a domain event the walk-through checked. A write of `false` deletes the key (ADR-0191). |
 | resolved | boolean | yes | none, absent until set | Only `true`, on a hotspot the group resolved. A write of `false` deletes the key (ADR-0191). |
 | rephrase | boolean | yes | none, absent until set | Only `true`, on a sticky flagged to reword. A write of `false` deletes the key (ADR-0193). |
+| batch | string | yes | none, absent unless an agent batch added the sticky | A UUID, the agent batch of ADR-0194. Keep deletes the key, and undo deletes the sticky. The canvas file leaves it out. |
 
 ### Lane, frame, and connector
 
@@ -269,12 +293,12 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 - `board-model` rejects an unknown kind with a `RangeError` and writes nothing.
 - A delete wins over a concurrent field update of the same sticky.
 - A canvas id matches `^[a-z0-9-]{1,64}$`. The table check repeats the rule.
-- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, `canvas_invites`, `agent_tokens`, `canvas_history`, and `tutorial_progress`. No other component reads or writes them.
+- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, `canvas_invites`, `agent_tokens`, `agent_token_canvases`, `canvas_history`, and `tutorial_progress`. No other component reads or writes them.
 - A display name comes from verified token data only, never from client awareness state or an email.
 - The history recorder records every writer, with or without an open event stream. It skips a transaction with no known actor.
 - The server checks every Yjs update and every REST write against the sticky rules before the live document changes (ADR-0020). It checks only the stickies that an update touches, so old stored data still loads.
 - A sticky map holds all its fields from its first update. A sticky written one field per transaction fails the check (Q-20).
-- An agent token binds to one canvas and one role, `editor` or `viewer`. It never holds `owner`.
+- An agent token binds to one canvas and one role, `editor` or `viewer`. It never holds `owner`. A team token binds to no canvas and reaches only the boards in `agent_token_canvases` (ADR-0194).
 - The first signed-in opener of an unclaimed canvas id becomes its owner. `insert ... on conflict do nothing` on `canvases` decides a race, and the owner row follows in the same transaction.
 - An invite turns into membership only for a token with `email_verified: true` and a matching lower-case email. The same transaction deletes the invite.
 - An owner row never changes role and never leaves `canvas_members`. The sharing API refuses both with 409.
@@ -301,6 +325,8 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | M-011 | 0.14.0 | Add the sticky pivotal flag and the lanes, frames, and connectors roots | proposed | no |
 | M-012 | 0.15.0 | Add the sticky author and walk-through ticks and the workshop, votes, pins, and people roots | proposed | no |
 | M-013 | 0.16.0 | Add the glossary kind, the sticky rephrase flag, and the workshop askedMissing key | proposed | no |
+| M-014 | 0.17.0 | Add the agent token scope and `agent_token_canvases` | proposed | no |
+| M-015 | 0.18.0 | Add the sticky batch field | proposed | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -327,3 +353,7 @@ M-011 is additive (ADR-0190). It changes no table. The `board-model` code adds t
 M-012 is additive (ADR-0191). It changes no table. The `board-model` code adds the optional sticky `author`, `validated`, and `resolved` fields and four new document roots. A canvas without them reads as one with no workshop state, no votes, no pins, and no recorded names. No step rewrites stored data. The proposal is `migrations/proposed-workshop.md`.
 
 M-013 is additive (ADR-0193). It changes no table. The `board-model` code adds the `glossary` kind, the optional sticky `rephrase` flag, and the `askedMissing` key in the `workshop` root. A canvas without them reads as one with no flagged sticky and no wrap-up tick. No step rewrites stored data. The proposal is `migrations/proposed-guided-content.md`.
+
+M-014 is additive (ADR-0194). The file `src/sync-server/migrations/010_team_agent_tokens.sql` makes `agent_tokens.canvas_id` nullable and adds `scope` with the default `canvas`. It adds a check, an index on `created_by`, and the `agent_token_canvases` table. Each older row reads as a canvas token. The proposal is `migrations/proposed-team-agent-tokens.md`.
+
+M-015 is additive (ADR-0194). It changes no table. The `board-model` code adds the optional sticky `batch` field, a UUID. A sticky without it reads as kept. The canvas file leaves the field out. No step rewrites stored data. The proposal is `migrations/proposed-agent-batches.md`.

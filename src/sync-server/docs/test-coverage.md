@@ -61,7 +61,10 @@ version: "0.24.0"
 | `src/sync-server/test/account.test.ts` | 15 | Nothing. `GET` and `PATCH /api/v1/team/me` and the confirm route run on a memory directory, a fake clock, and a fake mailer (ADR-0182). |
 | `src/sync-server/test/board-objects-api.test.ts` | 6 | Nothing. The lane, frame, and connector routes run on the memory store (ADR-0190). |
 | `src/sync-server/test/workshop-api.test.ts` | 8 | Nothing. The writer rules, the self message, the follow relay, and the workshop route run on the memory store (ADR-0191). The sticky routes take the `glossary` kind and the `rephrase` flag and refuse a bad flag (ADR-0193). |
-| Total | 576 | 93 need PostgreSQL, and 7 need Keycloak |
+| `src/sync-server/test/team-agent-tokens-store.test.ts` | 21 | 10 run on the memory store. 11 run on PostgreSQL (ADR-0194). |
+| `src/sync-server/test/team-agent-tokens-api.test.ts` | 21 | 20 run on the memory store. 1 runs on PostgreSQL (ADR-0194). |
+| `src/sync-server/test/sticky-batches-api.test.ts` | 10 | Nothing. The batch route runs on the memory store (ADR-0194). |
+| Total | 628 | 105 need PostgreSQL, and 7 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -73,11 +76,11 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 127 |
-| Integration | 449 |
+| Unit | 137 |
+| Integration | 491 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. Every other case counts as integration (ADR-0075).
+The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -216,6 +219,9 @@ The unit cases are the 14 token verifier cases, the 23 memory store cases, the c
 | REQ-001 AC-2 (0000142) | integration | `test/oversized-body.test.ts`: the drain stops at its byte limit, at its time limit, and when the client leaves (ADR-0159). |
 | REQ-001 AC-1 and AC-2 (0000154) | unit, integration | `test/access.test.ts`: on both stores, a new-only invite creates an invite for a new email, and answers `already-shared` for a member or a pending invite. `test/api.test.ts`: an editor invites a new email, and gets 409 `already-shared` for anyone on the board (ADR-0170). |
 | REQ-001 AC-3 (0000154) | integration | `test/api.test.ts`: a viewer's invite gets 403 `not-editor`, and an editor's withdraw or remove gets 403 `not-owner` (ADR-0170). |
+| U2 (0000183) | unit and integration | `test/team-agent-tokens-store.test.ts`: on both stores, `issueTeam` returns the secret once with no canvas, refuses bad input, and stops at 20 active team tokens. `verify` grants only the boards the token created. `addCanvas` refuses a canvas token, a revoked token, and a full token. `listAll`, `revokeAny`, and `revokeCreatedBy` cover both scopes. No log line holds a secret, and the row holds the 32-byte hash (ADR-0194). |
+| U3 (0000183) | integration | `test/team-agent-tokens-api.test.ts`: Owners and Admins list, issue, and revoke tokens, and Members and agent tokens get 403. A revoke closes the token's connections and streams on each board within 1 s. A team token creates a board its issuer owns, reaches no other board, and never holds owner rights. The board and owner caps answer 409. Removing the issuer revokes their team tokens (ADR-0194). |
+| U3 (0000183) | integration | `test/sticky-batches-api.test.ts`: a batch answers 201 with the caller as author and one batch id, and lays out right of the board's events. A viewer, a bad batch, an oversized body, and a full canvas write nothing. A batch of 200 counts as 10 writes, and a Yjs client gets it in one update (ADR-0194). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 
 ## Gaps

@@ -266,7 +266,9 @@ describe("0000165 canvas names and the canvas list (ADR-0181)", () => {
       await expectError(await call("GET", "/api/v1/canvases", { token: await keys.signForged(owner) }), 401, "invalid-token");
       await expectError(await call("GET", "/api/v1/canvases", { token: await keys.sign(owner, { expiresIn: -5 }) }), 401, "invalid-token");
       await expectError(await call("GET", "/api/v1/canvases", { origin: "https://evil.example" }), 403, "origin");
-      await expectError(await call("POST", "/api/v1/canvases", { body: {} }), 404, "not-found");
+      // A person may not create a board through the API. Only a team agent token may (ADR-0194).
+      await expectError(await call("POST", "/api/v1/canvases", { body: {} }), 403, "team-token-only");
+      await expectError(await call("PUT", "/api/v1/canvases", { body: {} }), 404, "not-found");
       const allowed = await call("GET", "/api/v1/canvases", { origin: TEST_ORIGIN });
       expect(allowed.status).toBe(200);
       expect(allowed.headers.get("access-control-allow-origin")).toBe(TEST_ORIGIN);

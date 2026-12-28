@@ -14,6 +14,8 @@ import {
 } from "./emailChanges";
 import type { Mailer } from "./mailer";
 import type { CallLimiter } from "./rateLimit";
+import type { CanvasSummaryReader } from "./storage";
+import { issueTeamAgentToken, listTeamAgentTokens, revokeTeamAgentToken } from "./teamAgentTokens";
 import { REASONS_MAX, REASONS_MIN, type SupportRequest, type SupportRequestKind, type SupportRequestStore } from "./supportRequests";
 
 /** The team role of a person (ADR-0169). Every enabled person without a team realm role is a Member. */
@@ -160,7 +162,9 @@ export async function carryOutRemoval(
     if (inheritor) close(canvasId, inheritor.id, "role-changed");
   }
   for (const canvasId of handed.left) close(canvasId, target.id);
-  for (const token of revoked) close(token.canvasId, agentSubject(token.tokenId));
+  for (const token of revoked) {
+    for (const canvasId of token.canvasIds) close(canvasId, agentSubject(token.tokenId));
+  }
   log({
     event: "person-removed",
     actor: actorId,
@@ -509,7 +513,9 @@ type Route =
   | { kind: "people" }
   | { kind: "person"; id: string }
   | { kind: "action"; id: string; action: "remove" | "setup-email" | "support-request" }
-  | { kind: "withdraw"; id: string };
+  | { kind: "withdraw"; id: string }
+  | { kind: "agent-tokens" }
+  | { kind: "agent-token"; id: string };
 
 // Nobody restores a removed person (0000159). They come back through a new invitation.
 const ACTIONS: readonly string[] = ["remove", "setup-email", "support-request"];
@@ -532,6 +538,14 @@ function matchRoute(method: string, path: string): Route | null {
     if (rawId === undefined || action !== undefined || method !== "DELETE") return null;
     if (!UUID_PATTERN.test(rawId)) throw new ApiError(400, "invalid-request-id");
     return { kind: "withdraw", id: rawId.toLowerCase() };
+  }
+  if (collection === "agent-tokens") {
+    // Every agent token of the server, for Owners and Admins (ADR-0194).
+    if (action !== undefined) return null;
+    if (rawId === undefined) return method === "GET" || method === "POST" ? { kind: "agent-tokens" } : null;
+    if (method !== "DELETE") return null;
+    if (!UUID_PATTERN.test(rawId)) throw new ApiError(400, "invalid-token-id");
+    return { kind: "agent-token", id: rawId.toLowerCase() };
   }
   if (collection !== "people") return null;
   if (rawId === undefined) return method === "GET" || method === "POST" ? { kind: "people" } : null;
@@ -556,6 +570,8 @@ export interface TeamHandlerOptions {
   closeConnections: (canvasId: string, subject: string, cause?: CloseCause) => number;
   /** Refuses the person's tokens until they expire, or lets them in again. */
   blockSubject: (subject: string, blocked: boolean) => void;
+  /** Reads the board names for the agent token list (ADR-0194). Without it boards show the default name. */
+  summaries?: CanvasSummaryReader;
   /** Requests to support about another Owner (0000160). */
   supportRequests: SupportRequestStore;
   /** Sends the mail to support. Without it no mail goes out and `mailSent` is false. */
@@ -805,6 +821,22 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
           }),
         },
       };
+    }
+
+    if (route.kind === "agent-tokens" || route.kind === "agent-token") {
+      const deps = {
+        directory: team,
+        agentTokens,
+        closeConnections,
+        log,
+        ...(options.summaries ? { summaries: options.summaries } : {}),
+      };
+      if (route.kind === "agent-token") {
+        await revokeTeamAgentToken(deps, route.id, actor);
+        return { status: 204 };
+      }
+      if (request.method === "GET") return { status: 200, body: await listTeamAgentTokens(deps) };
+      return { status: 201, body: await issueTeamAgentToken(deps, request, actor) };
     }
 
     if (route.kind === "withdraw") {

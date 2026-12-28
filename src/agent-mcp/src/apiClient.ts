@@ -17,17 +17,65 @@ export class ApiError extends Error {
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+/**
+ * The open board, shared by the API client and the tools (ADR-0194). Null means no open board.
+ * Change it through `openBoard` so the change feed hears of it.
+ */
+export interface BoardRef {
+  current: string | null;
+}
+
+/** What a canvas route answers while no board is open (ADR-0194). */
+export const NO_BOARD = "no-board";
+/** The log field `canvas` while no board is open. */
+export const NO_BOARD_LOG = "none";
+
+const boardListeners = new WeakMap<BoardRef, Set<(canvas: string) => void>>();
+
+/** Makes `canvas` the open board and tells every listener of this reference (ADR-0194). */
+export function openBoard(board: BoardRef, canvas: string): void {
+  const changed = board.current !== canvas;
+  board.current = canvas;
+  if (!changed) return;
+  for (const listener of [...(boardListeners.get(board) ?? [])]) listener(canvas);
+}
+
+/** Calls `listener` each time `openBoard` moves this reference to another board. Returns the unsubscribe. */
+export function onBoardChange(board: BoardRef, listener: (canvas: string) => void): () => void {
+  let listeners = boardListeners.get(board);
+  if (!listeners) {
+    listeners = new Set();
+    boardListeners.set(board, listeners);
+  }
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** The open board, or `none` for the log (ADR-0194). */
+export function boardLabel(board: BoardRef | undefined, fallback?: string): string {
+  return board ? (board.current ?? NO_BOARD_LOG) : (fallback ?? NO_BOARD_LOG);
+}
+
 export interface ApiClient {
   /**
    * Calls a route under `/api/v1/canvases/{canvas}`, such as `/stickies`.
    * Resolves to the parsed JSON, or to undefined for a 204 answer. Rejects with an ApiError.
    */
   request: (method: HttpMethod, path: string, body?: unknown) => Promise<unknown>;
+  /**
+   * Calls the root route `/api/v1/canvases`, which lists and creates the boards of a team token (ADR-0194).
+   * Needs no open board. `createApiClient` always sets it. A fake client in a test may leave it out.
+   */
+  requestRoot?: (method: HttpMethod, body?: unknown) => Promise<unknown>;
+  /** Calls a route under `/api/v1/canvases/{canvasId}` of the given board, open or not (ADR-0194). Set as above. */
+  requestOn?: (canvasId: string, method: HttpMethod, path: string, body?: unknown) => Promise<unknown>;
 }
 
 export interface ApiClientOptions extends Config {
   /** Replaces the global fetch, such as in a test that counts requests. */
   fetch?: typeof fetch;
+  /** The open board, read at each request. Defaults to a fixed reference to `canvas` (ADR-0194). */
+  board?: BoardRef;
   /** Hands out the token for each request. Defaults to the static config token (ADR-0034). */
   tokens?: TokenSource;
   /** The time limit of each call, from the request to the end of the body. Defaults to API_REQUEST_TIMEOUT_MS. */
@@ -54,10 +102,11 @@ export function errorCode(text: string): string {
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const send = options.fetch ?? fetch;
   const tokens = options.tokens ?? staticTokenSource(options.token);
-  const base = `${options.url}/api/v1/canvases/${encodeURIComponent(options.canvas)}`;
+  const root = `${options.url}/api/v1/canvases`;
+  const board: BoardRef = options.board ?? { current: options.canvas ?? null };
   const timeoutMs = options.timeoutMs ?? API_REQUEST_TIMEOUT_MS;
 
-  async function once(method: HttpMethod, path: string, body: unknown): Promise<unknown> {
+  async function once(method: HttpMethod, url: string, body: unknown): Promise<unknown> {
     const headers: Record<string, string> = { Authorization: `Bearer ${await tokens.current()}` };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     let response: Response;
@@ -65,7 +114,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     // One signal covers the request and the body read, so a stalled answer ends too.
     const signal = AbortSignal.timeout(timeoutMs);
     try {
-      response = await send(`${base}${path}`, {
+      response = await send(url, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -85,16 +134,27 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
   }
 
+  async function call(method: HttpMethod, url: string, body: unknown): Promise<unknown> {
+    try {
+      return await once(method, url, body);
+    } catch (error) {
+      // An expired OIDC token renews once, then the call runs once more (ADR-0034).
+      const expired = error instanceof ApiError && error.status === 401 && error.code === "invalid-token";
+      if (!expired || !tokens.renewable || !(await tokens.renew())) throw error;
+      return once(method, url, body);
+    }
+  }
+
+  const canvasUrl = (canvasId: string, path: string) => `${root}/${encodeURIComponent(canvasId)}${path}`;
+
   return {
     async request(method, path, body) {
-      try {
-        return await once(method, path, body);
-      } catch (error) {
-        // An expired OIDC token renews once, then the call runs once more (ADR-0034).
-        const expired = error instanceof ApiError && error.status === 401 && error.code === "invalid-token";
-        if (!expired || !tokens.renewable || !(await tokens.renew())) throw error;
-        return once(method, path, body);
-      }
+      // The board is read per request, so open_board moves every later call (ADR-0194).
+      const canvas = board.current;
+      if (canvas === null) throw new ApiError(400, NO_BOARD);
+      return call(method, canvasUrl(canvas, path), body);
     },
+    requestRoot: (method, body) => call(method, root, body),
+    requestOn: (canvasId, method, path, body) => call(method, canvasUrl(canvasId, path), body),
   };
 }

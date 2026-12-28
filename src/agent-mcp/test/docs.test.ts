@@ -37,7 +37,22 @@ const TOOLS = [
   "add_connector",
   "delete_connector",
   "get_workshop",
+  // The board-building tools of ADR-0194.
+  "create_board",
+  "list_boards",
+  "open_board",
+  "add_stickies",
+  "get_board_summary",
 ];
+const PROMPTS = [
+  "seed_timeline",
+  "enforce_timeline",
+  "pivotal_events",
+  "people_and_systems",
+  "problems_and_opportunities",
+  "wrap_up_checks",
+];
+const RESOURCES = ["event-storming://guide/method", "event-storming://board/summary"];
 const ENV_VARS = ["EVENT_STORMING_URL", "EVENT_STORMING_CANVAS", "EVENT_STORMING_TOKEN"];
 /** A Markdown link to the setup page, from the repository root or from `docs/`. */
 const SETUP_LINK = /\]\((?:docs\/)?agent-mcp\.md(?:#[^)]*)?\)/;
@@ -53,9 +68,32 @@ function openapiRoutes(): Set<string> {
 describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   const page = read("docs/agent-mcp.md");
 
-  it("names all 28 tools and all 3 env vars", () => {
+  it("names all 33 tools and all 3 env vars", () => {
     for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
     for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
+  });
+
+  it("0000183 REQ-009: names every prompt and resource, and explains team tokens and batches", () => {
+    for (const prompt of PROMPTS) expect(page, prompt).toContain(`\`${prompt}\``);
+    for (const resource of RESOURCES) expect(page, resource).toContain(`\`${resource}\``);
+    expect(page).toContain("## Team tokens");
+    expect(page).toContain("**Agent tokens**");
+    expect(page).toContain("**Keep**");
+    expect(page).toContain("**Undo**");
+  });
+
+  it("0000183 REQ-009: shows how to connect Claude Code and Claude Desktop to a deployed server with a team token", () => {
+    expect(page).toContain("## Connect Claude Code");
+    expect(page).toContain("## Connect Claude Desktop");
+    expect(page).toMatch(/claude mcp add event-storming[^`]*EVENT_STORMING_URL=https:\/\/sync\./);
+    expect(page).toContain("claude_desktop_config.json");
+    // A team token needs no canvas, so the deployed example leaves EVENT_STORMING_CANVAS out.
+    const desktop = page.slice(page.indexOf("## Connect Claude Desktop"));
+    const json = /```json\n([\s\S]*?)```/.exec(desktop)?.[1] ?? "";
+    const config = JSON.parse(json) as { mcpServers: Record<string, { env: Record<string, string> }> };
+    const env = config.mcpServers["event-storming"]?.env ?? {};
+    expect(env.EVENT_STORMING_URL).toMatch(/^https:\/\/sync\./);
+    expect(env).not.toHaveProperty("EVENT_STORMING_CANVAS");
   });
 
   it("holds exactly one MCP host config block with the bin, the env vars, and a placeholder token", () => {
@@ -72,7 +110,8 @@ describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
     if (server === undefined) throw new Error("the config block names no server");
     expect(server.command).toBe("node");
     expect(server.args.join(" ")).toContain("src/agent-mcp/bin/event-storming-mcp.mjs");
-    expect(Object.keys(server.env).sort()).toEqual([...ENV_VARS].sort());
+    // A team token needs no canvas (ADR-0194), so the one block names the URL and the token, and nothing else.
+    expect(Object.keys(server.env).sort()).toEqual(["EVENT_STORMING_TOKEN", "EVENT_STORMING_URL"]);
     expect(server.env.EVENT_STORMING_TOKEN).toBe("esa_...");
   });
 

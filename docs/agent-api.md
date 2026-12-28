@@ -24,7 +24,7 @@ Only the canvas owner can issue an agent token. The owner must sign in through O
 
 The owner has two ways to issue a token:
 
-- **Share dialog.** Open the canvas, then open **Share**. The **AI agents** section lists each active token. Press **Add an AI agent**, type a name, pick **Editor** or **Viewer**, and press **Add agent**. The page shows the secret once, with a **Copy** icon. Press **Done** to remove the secret from the page. Press the **Revoke** icon, an x next to a token, to revoke it.
+- **Share dialog.** Open the canvas, then open **Share**. The **AI agents** section lists each active token. Press **Add an AI agent**, type the **Agent token name**, pick the **Token permission**, and press **Add agent**. The agent appears under that name on the board. The page shows the secret once, with a **Copy** icon. Press **Done** to remove the secret from the page. Press the **Revoke** icon, an x next to a token, to revoke it.
 - **API.** Call the token routes below with the owner's access token.
 
 A token binds to one canvas and one role:
@@ -33,6 +33,8 @@ A token binds to one canvas and one role:
 - `viewer` reads only. A write gets 403 `read-only`.
 
 A token never holds the `owner` role. It cannot manage members or invites.
+
+A team Owner or Admin also issues team tokens, which create their own boards. See [Team agent tokens](#team-agent-tokens).
 
 ## Token routes
 
@@ -126,6 +128,21 @@ Each route accepts an agent token or a member's access token. The token role or 
 A sticky with `pivotal: true` is a pivotal event (ADR-0190). The board draws it larger, with a named line across the view. A patch of `pivotal: false` clears the mark. The `label` kind is free text with no card. No palette offers it, but every route accepts it.
 
 The `glossary` kind holds what a term means to the group, and every palette offers it (ADR-0193). A sticky with `rephrase: true` carries a flag to reword it. A patch of `rephrase: false` clears the flag.
+
+### Sticky batches
+
+`POST /api/v1/canvases/{canvasId}/sticky-batches` adds up to 200 stickies in one call, and every client gets them in one update (ADR-0194). A viewer gets 403 `read-only`.
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `POST /api/v1/canvases/{canvasId}/sticky-batches` | `{"stickies": [...], "layout"?}` | 201, `{"batch", "stickies"}` | 400, 401, 403, 404, 409, 429, 500 |
+
+- Each item holds the sticky fields of `POST /stickies`, with optional `x` and `y` that come together.
+- An item's `event` is the index of an earlier domain event in the batch. The item stacks on that event's column.
+- With `layout` `timeline`, the default, the batch's events run left to right after the rightmost event on the board. With `none`, every item needs `x` and `y`.
+- Each sticky carries the caller as `author` and the batch id as `batch`. A person keeps or undoes the batch as one step.
+- A bad body gets 400 `invalid-batch`. The body holds at most 256 KiB.
+- Each 20 stickies take one write from the call limit. A batch past the limit or the canvas cap writes nothing.
 
 `{stickyId}` matches in any case. An import before ADR-0077 may have stored an upper-case id. The answer carries the id as stored. An import now stores ids in lower case.
 
@@ -280,15 +297,26 @@ curl -s -X PUT http://localhost:1234/api/v1/canvases/team-board/name \
 
 ## Canvas list
 
-The home page lists a person's canvases through one route (ADR-0181). It takes a person's access token only. An agent token belongs to one canvas, so the route answers 403 `human-only`.
+The home page lists a person's canvases through `GET /api/v1/canvases` (ADR-0181). A canvas token gets 403 `human-only`.
 
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|
 | `GET /api/v1/canvases` | none | 200, `{"canvases": [...]}` | 401, 403, 429, 500 |
+| `POST /api/v1/canvases` | none, or `{}` | 201, `{"canvasId", "name", "role"}` | 400, 401, 403, 409, 429, 500 |
 
 - The list holds each canvas the person belongs to, then each pending invite to their verified email. It holds at most 1,000 entries, with the latest change first.
 - Each entry holds `canvasId`, `name`, `role`, `phase`, `changedAt`, `preview`, and `invited`. The preview lists up to six sticky kinds from left to right.
 - `changedAt` is the time of the last stored change. A read leaves it as it was.
+
+### Team agent tokens
+
+An Owner or Admin issues a team token on the **Agent tokens** page (ADR-0194). It creates boards with `POST /api/v1/canvases` and works on those alone, with its own role.
+
+- The issuer owns each board it creates. The token never holds owner rights.
+- Any other board answers it with 401 `invalid-token`, through REST, Yjs, and the event stream.
+- `GET /api/v1/canvases` lists the boards it created.
+- A person or a canvas token gets 403 `team-token-only` on `POST`, and a viewer team token gets 403 `read-only`.
+- The issuer's owner cap answers 409 `canvas-limit`. A token with 100 boards gets 409 `board-limit`.
 
 ## Presence and history routes
 
@@ -384,6 +412,9 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `POST /api/v1/team/people/{personId}/setup-email` | Sends the set-password email again |
 | `POST /api/v1/team/people/{personId}/support-request` | Asks support to remove another Owner or change their role (ADR-0175) |
 | `DELETE /api/v1/team/support-requests/{requestId}` | Withdraws a request to support (ADR-0175) |
+| `GET /api/v1/team/agent-tokens` | Lists every active agent token, canvas and team, with its boards and issuer. Owners and Admins only, and never a secret (ADR-0194) |
+| `POST /api/v1/team/agent-tokens` | Issues a team agent token and returns its secret once. Owners and Admins only (ADR-0194) |
+| `DELETE /api/v1/team/agent-tokens/{tokenId}` | Revokes a canvas or team token and closes its connections on each of its boards at once (ADR-0194) |
 | `PUT /api/v1/canvases/{canvasId}/tutorial-progress` | Stores the caller's own tutorial progress, at most 20 times in 10 s. Each `start.stickies` item must be an object (ADR-0108). The step id and event name limits count code points (ADR-0109). |
 
 An agent token on the ICE servers route gets 403 `forbidden`, because agents do not join voice (ADR-0036). The tutorial progress routes answer an agent the same way (ADR-0045). The team routes answer an agent token with 403 `human-only`.
@@ -399,6 +430,8 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 400 | `invalid-canvas-file` | The import body lacks the JSON content type, breaks the canvas file format, or adds a sticky that breaks a rule |
 | 400 | `body-too-large` | The body exceeds its route's cap. A sticky or chat write allows 8,192 bytes, tutorial progress 262,144, an import 5 MiB, and any other body 4,096. The server answers at once and then closes the connection, so stop the upload (ADR-0159). |
 | 400 | `invalid-query` | A bad or repeated history `before` or `limit`, sticky `kind`, or chat `after`, `x`, or `y` |
+| 400 | `invalid-batch` | A sticky batch body is not JSON or breaks a batch rule (ADR-0194) |
+| 400 | `invalid-token-id` | A malformed token id on `DELETE /api/v1/team/agent-tokens/{tokenId}` |
 | 400 | `invalid-path` | A token route path segment holds bad percent-encoding |
 | 401 | `invalid-token` | A missing, unknown, expired, or revoked token, or a token for another canvas |
 | 403 | `origin` | The browser origin is not in `ALLOWED_ORIGINS` |
@@ -406,12 +439,15 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 403 | `read-only` | A viewer token or a viewer tried to write |
 | 403 | `human-only` | An agent token called a token route |
 | 403 | `not-member` | An agent token called a sharing route, or a non-member called a token route |
+| 403 | `team-token-only` | A person or a canvas token called `POST /api/v1/canvases` (ADR-0194) |
 | 403 | `not-owner` | A member who is not the owner called a token route |
 | 404 | `canvas-not-found` | The canvas has no owner yet |
 | 404 | `sticky-not-found` | The canvas holds no sticky with that id |
 | 404 | `token-not-found` | The canvas holds no active token with that id |
 | 404 | `not-found` | The server has no route for this method and path |
 | 409 | `token-limit` | The canvas holds 20 active tokens |
+| 409 | `canvas-limit` | The issuer of a team token owns the most boards allowed |
+| 409 | `board-limit` | A team token already created 100 boards (ADR-0194) |
 | 409 | `canvas-full` | The canvas would hold more than 20,000 stickies |
 | 429 | `rate-limited` | The caller passed a call, write, chat, or tutorial progress limit. Wait 10 s. |
 | 500 | `server-error` | A store failed and logged its error code. Try again later. |
@@ -526,8 +562,8 @@ The rules for each sticky that an update touches:
 - `kind` is one of the thirteen kinds. A sticky with no `kind` passes and reads as `domain-event`.
 - `text` is a string of at most 500 UTF-16 code units.
 - `note`, when present, is a string of at most 500 UTF-16 code units.
-- `x` and `y` are finite numbers.
-- `createdAt` is a finite number of 0 or more.
+- `x` and `y` are finite numbers. `createdAt` is a finite number of 0 or more.
+- `batch`, when present, is a UUID (ADR-0194).
 - The map holds no other field.
 - A deleted sticky passes.
 
@@ -542,6 +578,8 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Limit | Value |
 |-------|-------|
 | Active agent tokens per canvas | 20. Expired and revoked tokens do not count. |
+| Team tokens | 20 active per team, each with at most 100 boards (ADR-0194) |
+| Stickies per batch | 200 |
 | Token expiry | 90 days by default, 365 days at most |
 | Token name | 1 to 64 characters |
 | Sticky and chat request body | 8,192 bytes |
@@ -558,7 +596,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Technology note | 500 characters |
 | Concurrent collaborators per canvas | No cap. The tests cover 20, people and agents together. |
 
-Chat allows 10 messages per 10 s per token on each canvas (ADR-0117). To add many stickies, send one import. It counts as one write.
+Chat allows 10 messages per 10 s per token on each canvas (ADR-0117). To add many stickies, send one import, which counts as one write, or a sticky batch.
 
 ## Versioning
 

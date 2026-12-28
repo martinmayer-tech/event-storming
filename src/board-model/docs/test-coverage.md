@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 352 |
+| Unit | 366 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -34,7 +34,8 @@ version: "0.16.11"
 | `src/board-model/test/board-objects.test.ts` | 19 |
 | `src/board-model/test/workshop.test.ts` | 25 |
 | `src/board-model/test/guided-content.test.ts` | 16 |
-| Total | 352 |
+| `src/board-model/test/agent-batch.test.ts` | 14 |
+| Total | 366 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -145,6 +146,15 @@ A canvas with no name reads `Untitled canvas` and writes no root. A name holds 1
 | AC-2 | `addSticky` and `updateSticky` add, read, and clear the `rephrase` flag. The schema check accepts only `true`. The REST bodies take a boolean only. Export and import keep the flag. |
 | AC-3 | `BOARD_TEMPLATES` lists Blank, Big Picture, and Big Picture remote. Blank writes nothing. Big Picture writes pivotal milestones, lanes, and a definitions frame in one transaction. Big Picture remote adds a braindump frame, one frame per section, and the recipe label. Every template passes the update check. An unknown id throws a `RangeError` and writes nothing. `milestonesOnly` writes the milestones alone (ADR-0193). |
 | AC-4 | `wrapUpChecks` counts events against 100 to 200, hotspots, and external systems. `setAskedMissing` writes the `askedMissing` key in the workshop root (ADR-0193). |
+
+## Cases: agent-batch.test.ts (0000183 REQ-001)
+
+| Case | Covers |
+|------|--------|
+| AC-1 | The schema check passes a `batch` UUID and refuses anything else. The REST sticky body refuses the field, and `exportCanvas` leaves it out (ADR-0194). |
+| AC-2 | `parseStickyBatch` reads stickies with an optional `event` link and a layout. It defaults to `timeline` and needs `x` and `y` with layout `none`. It refuses an empty list, 201 stickies, an unknown key, and a bad event link. |
+| AC-3 | `layoutTimeline` places events left to right in the given order, after the rightmost event on the board. Hotspots and opportunities sit above their event and other kinds below. Unlinked stickies run in a row below the timeline, and a given `x` and `y` stay. |
+| AC-4 | `addStickyBatch` writes every sticky in one transaction with the author and the batch. A batch past the canvas cap writes nothing. `keepBatch` clears the marks, and `undoBatch` deletes the batch and its connectors, each in one transaction. |
 
 ## Gaps
 

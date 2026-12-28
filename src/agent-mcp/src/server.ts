@@ -1,7 +1,7 @@
 import type { TokenSource } from "./tokenSource";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import packageJson from "../package.json" with { type: "json" };
-import type { ApiClient } from "./apiClient";
+import type { ApiClient, BoardRef } from "./apiClient";
 import type { Config } from "./config";
 import type { Logger } from "./log";
 import { registerActivityTools } from "./tools/activity";
@@ -13,6 +13,10 @@ import { registerNameTools } from "./tools/name";
 import { registerPhaseTools } from "./tools/phase";
 import { registerStickyTools } from "./tools/stickies";
 import { registerWorkshopTools } from "./tools/workshop";
+import { registerBatchTools } from "./tools/batch";
+import { registerBoardTools } from "./tools/boards";
+import { registerSummaryTools } from "./tools/summary";
+import { registerFacilitation } from "./facilitation";
 
 export const SERVER_NAME = "event-storming";
 export const SERVER_VERSION: string = packageJson.version;
@@ -24,6 +28,11 @@ export interface ToolContext {
   log: Logger;
   /** Hands out the token. Absent means the static config token (ADR-0034). */
   tokens?: TokenSource;
+  /**
+   * The open board, shared with the API client (ADR-0194). The board tools change it through
+   * `openBoard`. Absent means the board stays the configured canvas, as in a test with a fake client.
+   */
+  board?: BoardRef;
 }
 
 /** Releases what a register function holds, such as a socket or a timer. */
@@ -50,6 +59,11 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     registerChatTools(server, ctx),
     registerBoardObjectTools(server, ctx),
     registerWorkshopTools(server, ctx),
+    // The board-building tools, prompts, and resources of ADR-0194.
+    registerBoardTools(server, ctx),
+    registerBatchTools(server, ctx),
+    registerSummaryTools(server, ctx),
+    registerFacilitation(server, ctx),
   ];
   return {
     server,

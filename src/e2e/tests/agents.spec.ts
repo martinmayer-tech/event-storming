@@ -57,8 +57,8 @@ async function share(owner: Page, email: string, role: "editor" | "viewer"): Pro
 async function addAgent(owner: Page, name: string, role: "editor" | "viewer"): Promise<string> {
   const agents = sharePanel(owner).getByRole("region", { name: "Agents" });
   await openAgentForm(agents);
-  await agents.getByLabel("Agent name").fill(name);
-  await agents.getByLabel("Agent permission").selectOption(role);
+  await agents.getByLabel("Agent token name").fill(name);
+  await agents.getByLabel("Token permission").selectOption(role);
   await agents.getByRole("button", { name: "Add agent" }).click();
   const field = agents.getByLabel("New agent token");
   await expect(field).toHaveValue(AGENT_SECRET);
@@ -226,7 +226,7 @@ test.describe("0000007 agent API in the browser", () => {
     await openShare(bob);
     await expect(sharePanel(bob).getByRole("list", { name: "Members" })).toContainText("bob@example.test");
     await expect(sharePanel(bob).getByRole("region", { name: "Agents" })).toHaveCount(0);
-    await expect(bob.getByLabel("Agent name")).toHaveCount(0);
+    await expect(bob.getByLabel("Agent token name")).toHaveCount(0);
   });
 
   test("REQ-004 AC-2: the page shows a reload prompt when the server refuses its forged update", async ({

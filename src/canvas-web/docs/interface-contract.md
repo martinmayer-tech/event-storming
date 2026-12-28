@@ -15,6 +15,7 @@ version: "0.24.32"
 |------|-----------|
 | `/c/{canvasId}` | Opens that canvas when the id matches `^[a-z0-9-]{1,64}$` |
 | `/new`, with an optional `?template={id}` | Makes a new canvas and opens it at `/c/{canvasId}`, with no query. A known template other than `blank` seeds the empty board once, for a person who may edit it (ADR-0193). |
+| `/team/agent-tokens` | Opens the **Agent tokens** page of the admin centre (ADR-0194). See "Agent tokens page". |
 | `/auth/callback` | Completes the sign-in, then replaces the URL with the path the visitor asked for |
 | `/` or any other path | Replaces the URL with `/c/{random UUID}` through `history.replaceState` and opens that canvas |
 
@@ -220,13 +221,40 @@ The owner also sees an **Agents** section (ADR-0019). A member who is not the ow
 
 - The section loads `GET /api/v1/canvases/{canvasId}/agent-tokens` each time the panel opens.
 - The "Agent tokens" list shows each token's name, "{role}, expires {date}", and a "Revoke {name}" button. With no token it shows "No agent has a token for this canvas."
-- A form with "Agent name" (64 code points at most, ADR-0079), "Agent permission" ("Editor" or "Viewer"), and "Add agent" issues a token with `POST`.
-- A trimmed name above 64 code points shows "Use at most 64 characters for the agent name." and sends no request.
+- A form with "Agent token name" (64 code points at most, ADR-0079), "Token permission" ("Editor" or "Viewer"), and "Add agent" issues a token with `POST`. The name field has the hint "The agent appears under this name on the board." (ADR-0194).
+- A trimmed name above 64 code points shows "Use at most 64 characters for the agent token name." and sends no request.
 - After an issue, the "New agent token" box shows the secret once, with "Copy it now. The token will not show again." and the "Copy" and "Done" buttons. "Done" drops the secret, and closing the panel unmounts it.
 - "Revoke {name}" calls `DELETE .../agent-tokens/{tokenId}` and shows "Revoked {name}."
 - One add or revoke runs at a time. A submit or click during a running request sends nothing, so a double click issues one token. The section sets `aria-busy` while a request runs (ADR-0071).
 - After a refused add or revoke, the section reloads the token list. The refusal shows once the reload ends (ADR-0089).
-- The section shows the codes `token-limit`, `invalid-body`, and `token-not-found` as plain text, and any other refusal with the generic text.
+- The section shows the codes `token-limit`, `invalid-body`, and `token-not-found` as plain text, and any other refusal with the generic text. An `invalid-body` reads "The server refused the agent token name or permission."
+- The section lists board tokens only. Team tokens show on the **Agent tokens** page.
+
+## Agent tokens page
+
+`AgentTokensPage` serves `/team/agent-tokens` (ADR-0194). It calls the team routes through `createTeamApi` with the person's access token. The **Team** page links to it for Owners and Admins.
+
+- A Member sees "Only Owners and Admins manage agent tokens." and no list. A `not-allowed` refusal shows the same text.
+- The "Agent tokens" table lists every active token. Its columns are:
+  - "Agent token name"
+  - "Kind", which reads "Board token" or "Team token"
+  - "Board", where each board name links to its board, and a team token with none reads "No boards yet"
+  - "Token permission", "Issued by", and "Ends on"
+- "Revoke {name}" opens a modal dialog "Revoke {name}?" that says the agent loses access to every board of the token at once. Focus stays inside it and returns after it closes. A revoke shows "Revoked {name}."
+- The form "Create a team token" takes "Agent token name" (64 code points at most), "Token permission", and "Ends after". "Ends after" takes 1 to 365 days, 90 by default. "Create team token" issues it.
+- After an issue, the "New team token" box shows the secret once, with "Copy it now. The token will not show again."
+- The page shows the codes `token-limit`, `rate-limited`, `invalid-body`, and `token-not-found` as plain text, and any other refusal with the generic text.
+- One issue or revoke runs at a time, and the page sets `aria-busy` while a request runs.
+
+## Agent changes bar
+
+`AgentBatchBar` shows the sticky batches an agent added and nobody reviewed yet (ADR-0194). With no pending batch it renders nothing.
+
+- The section "Agent changes" lists one row per pending batch, newest first. Each row reads "{name} added {n} stickies", with the agent's name from the people list or the presence list, else "An agent".
+- "Show {n} stickies from {name}" centres the view on the batch.
+- An owner or an editor also gets "Keep {n} stickies from {name}" and "Undo {n} stickies from {name}". A viewer sees the rows without them.
+- **Keep** clears the batch mark in one transaction. **Undo** deletes the batch in one transaction, as one step of the board's delete undo, so Ctrl+Z brings it back.
+- The live region announces "Kept {n} stickies from {name}" or "Removed {n} stickies from {name}".
 
 ## Phases and notes
 
@@ -424,6 +452,9 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `isHistoryEntry(value)`, `isActorKind(value)` | `src/historyApi.ts` | Check an entry against the `HistoryEntry` schema, and an actor kind against `human` and `agent` |
 | `HistoryEntry`, `HistoryPage`, `HistoryActor`, `HistoryAction`, `HistoryQuery`, `ActorKind` | `src/historyApi.ts` | The history shapes of the OpenAPI file |
 | `UserMenu` | `src/UserMenu.tsx` | Prop `session` (`AuthSession`). Renders the "Account" menu. |
+| `AgentBatchBar`, `pendingBatches(stickies)`, `PendingBatch` | `src/AgentBatchBar.tsx` | Props `doc`, `stickies`, `nameOf(author)`, `canEdit`, `runUndo(ids, write)`, `onShow(stickies)`, and `announce(message)`. Renders the "Agent changes" bar. `pendingBatches` groups the stickies by batch, newest first (ADR-0194). |
+| `AgentTokensPage` | `src/AgentTokensPage.tsx` | Props `api` (the `me` call and `TeamAgentTokenApi`) and optional `account`. Renders the **Agent tokens** page (ADR-0194). |
+| `TeamAgentTokenApi`, `TeamAgentToken`, `AgentTokenBoard`, `TeamTokenRequest`, `IssuedTeamToken` | `src/teamApi.ts` | `createTeamApi` also returns `listAgentTokens`, `issueTeamToken`, and `revokeAgentToken` on `/api/v1/team/agent-tokens`. Only `IssuedTeamToken` holds the secret `token`. |
 | `SharePanel` | `src/SharePanel.tsx` | Prop `api` (`ShareApi`) and optional `onInvite()`, called with no email after an accepted invite (ADR-0040). Renders the "Sharing" section. |
 | `startAuth(client, location, replacePath, now?, isOnline?)` | `src/auth.ts` | Resolves an `AuthSession` (`username`, `getAccessToken(options?)`, `currentAccessToken()`, `signOut()`), or null when the page leaves for the identity provider. Throws `SignInError` when the callback fails. |
 | `RenewalError`, `endsSession(error)`, `TokenOptions`, `RENEWAL_MARGIN_MS` | `src/auth.ts` | A failed renewal with its `offline` and `ended` flags, the session-ending code check, the `forceRenewal` option, and the 30,000 ms margin |

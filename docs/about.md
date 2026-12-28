@@ -1,6 +1,6 @@
 ---
-version: "0.41.0"
-feature: "0000176-book-tutorial"
+version: "0.42.0"
+feature: "0000183-mcp-board-building"
 updated: "28 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "28 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.41.0` |
-| Last feature | `0000176-book-tutorial` |
+| Version | `0.42.0` |
+| Last feature | `0000183-mcp-board-building` |
 | Updated | `28 DEC 2026` |

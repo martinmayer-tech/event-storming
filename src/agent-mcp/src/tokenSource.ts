@@ -37,7 +37,8 @@ export interface RefreshingTokenSourceOptions {
   issuer: string;
   clientId: string;
   refreshToken: string;
-  canvas: string;
+  /** The canvas the log names. A function reads the open board at each log line (ADR-0194). */
+  canvas: string | (() => string);
   log: Logger;
   fetch?: typeof fetch;
   now?: () => number;
@@ -62,7 +63,8 @@ function jwtExpiry(token: string): number | undefined {
 export function createRefreshingTokenSource(options: RefreshingTokenSourceOptions): TokenSource {
   const send = options.fetch ?? fetch;
   const now = options.now ?? Date.now;
-  const { canvas, log } = options;
+  const { log } = options;
+  const canvasOf = typeof options.canvas === "function" ? options.canvas : () => options.canvas as string;
   let token = options.token;
   let refreshToken = options.refreshToken;
   let expiresAt = jwtExpiry(token);
@@ -107,14 +109,14 @@ export function createRefreshingTokenSource(options: RefreshingTokenSourceOption
       const receivedAt = now();
       expiresAt = typeof body.expires_in === "number" ? receivedAt + body.expires_in * 1000 : jwtExpiry(token);
       lifetimeMs = expiresAt === undefined ? undefined : expiresAt - receivedAt;
-      log({ event: "token-renewed", canvas });
+      log({ event: "token-renewed", canvas: canvasOf() });
       return "renewed";
     } catch (error) {
       // A 400 or 401 answers the grant itself. Any other failure leaves the refresh token untested.
       const refused = status === 400 || status === 401;
       // The log names the status only. A provider body can echo the refresh token.
       const problem = error instanceof InsecureEndpointError ? { problem: "insecure-endpoint" } : {};
-      log({ event: "token-renewal-failed", canvas, status, refused, ...problem });
+      log({ event: "token-renewal-failed", canvas: canvasOf(), status, refused, ...problem });
       return refused ? "refused" : "unreachable";
     }
   }

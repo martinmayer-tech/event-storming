@@ -91,7 +91,7 @@ describe("req-001-mcp-sticky-tools: config", () => {
       { EVENT_STORMING_CANVAS: "team-board", EVENT_STORMING_TOKEN: "x".repeat(8193) },
       "EVENT_STORMING_TOKEN is invalid",
     ],
-    [{ EVENT_STORMING_TOKEN: TOKEN }, "EVENT_STORMING_CANVAS is missing"],
+    // ADR-0194: the canvas is optional, so a config with no canvas parses (see board-tools.test.ts).
     [{ EVENT_STORMING_CANVAS: "Bad_Id", EVENT_STORMING_TOKEN: TOKEN }, "EVENT_STORMING_CANVAS is invalid"],
     [{ EVENT_STORMING_CANVAS: "a".repeat(65), EVENT_STORMING_TOKEN: TOKEN }, "EVENT_STORMING_CANVAS is invalid"],
     [
