@@ -142,9 +142,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-28T03:45:56Z` |
-| End | `2026-12-28T03:45:56Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `0` |
+| End | `2026-12-28T04:33:06Z` |
+| Wall clock | `47` |
+| Wall clock (s) | `2830` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star,ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -155,6 +155,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P4: CI failed 16 tutorial tests. The wider dock put Tutorial under the open side column, which then took the click. (2026-12-28T04:21:12Z)
 - P4 fix: the side column now stops above the dock at every width. The tutorial specs and the board specs pass in Chromium here. (2026-12-28T04:21:12Z)
 
+- P4 closed: 2026-12-28T04:33:06Z
 ---
 
 ## Summary
@@ -162,8 +163,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `48` |
-| Total wall clock (s) | `2924` |
+| Total wall clock | `95` |
+| Total wall clock (s) | `5754` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -171,3 +172,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `3` |
 | Phases skipped | `none` |
+- CI duration: 20s (run 52223580755, 2026-12-28T04:33:34Z)
+- Merged: PR #204 (2026-12-28T04:33:06Z)
