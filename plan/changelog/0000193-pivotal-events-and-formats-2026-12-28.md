@@ -2,7 +2,7 @@
 
 **Feature:** Pivotal events and formats
 **Version:** 0.46.0
-**PR:** pending
+**PR:** [#220](https://github.com/martinmayer-tech/event-storming/pull/220)
 
 ## What changed
 
