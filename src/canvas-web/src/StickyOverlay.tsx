@@ -43,8 +43,8 @@ function oneLine(text: string): string {
 
 type StickyOverlayProps = {
   sticky: Sticky;
-  /** The kinds of the current phase. The menu adds the sticky's own kind. */
-  phaseKinds: readonly StickyKind[];
+  /** The kinds of the current workshop format. The menu adds the sticky's own kind. */
+  formatKinds: readonly StickyKind[];
   /** The text being written, or null when the sticky's text is closed. */
   draft: string | null;
   onDraft(text: string): void;
@@ -69,7 +69,7 @@ type StickyOverlayProps = {
  */
 export function StickyOverlay({
   sticky,
-  phaseKinds,
+  formatKinds,
   draft,
   onDraft,
   onDone,
@@ -86,8 +86,8 @@ export function StickyOverlay({
   const box = boundingBox(style);
   const area = labelArea(style);
   const label = `${style.name}: ${sticky.text}`;
-  // A sticky of a kind outside the phase keeps its kind on offer, as in the edit form.
-  const kinds = STICKY_KINDS.filter((option) => phaseKinds.includes(option) || option === sticky.kind);
+  // A sticky of a kind outside the format keeps its kind on offer, as in the edit form.
+  const kinds = STICKY_KINDS.filter((option) => formatKinds.includes(option) || option === sticky.kind);
   const textTop = area.y + KIND_LABEL_HEIGHT;
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {

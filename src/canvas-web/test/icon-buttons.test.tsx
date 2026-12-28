@@ -27,7 +27,7 @@ function entry(overrides: Partial<CanvasEntry>): CanvasEntry {
     canvasId: "c-1",
     name: "Checkout flow",
     role: "owner",
-    phase: "big-picture",
+    format: "big-picture",
     changedAt: "2026-12-27T11:58:00.000Z",
     preview: ["domain-event"],
     invited: false,

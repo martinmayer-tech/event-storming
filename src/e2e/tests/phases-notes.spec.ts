@@ -6,7 +6,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
-import { phaseRadio, pickPhase, chooseKind, kindNames } from "../auth/board";
+import { formatRadio, pickFormat, chooseKind, kindNames } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 /** The time a change in one browser may take to show in the other. */
@@ -118,7 +118,7 @@ async function dragFromCentre(
   await page.mouse.up();
 }
 
-test.describe("REQ-002 phases, pain points, and technology notes across two browsers", () => {
+test.describe("REQ-002 workshop formats, pain points, and technology notes across two browsers", () => {
   let opened: BrowserContext[];
 
   test.beforeEach(() => {
@@ -129,7 +129,7 @@ test.describe("REQ-002 phases, pain points, and technology notes across two brow
     for (const context of opened) await context.close();
   });
 
-  test("REQ-002 AC-3, REQ-001 AC-2, REQ-003 AC-1: phase, pain points, and a note reach browser B", async ({
+  test("REQ-002 AC-3, REQ-001 AC-2, REQ-003 AC-1: format, pain points, and a note reach browser B", async ({
     browser,
   }) => {
     const canvasId = randomCanvasId();
@@ -140,13 +140,13 @@ test.describe("REQ-002 phases, pain points, and technology notes across two brow
     const browserA = a.page;
     const browserB = b.page;
 
-    await test.step("REQ-001: browser A sets the phase and browser B sees the palette change", async () => {
-      await expect(phaseRadio(browserB, "Big Picture")).toBeChecked();
+    await test.step("REQ-001: browser A sets the workshop format and browser B sees the palette change", async () => {
+      await expect(formatRadio(browserB, "Big Picture")).toBeChecked();
       expect(await paletteKinds(browserB)).not.toContain("Command");
 
-      await pickPhase(browserA, "Process Modelling");
+      await pickFormat(browserA, "Process Modelling");
 
-      await expect(phaseRadio(browserB, "Process Modelling")).toBeChecked({
+      await expect(formatRadio(browserB, "Process Modelling")).toBeChecked({
         timeout: SYNC_TIMEOUT,
       });
       await expect.poll(() => paletteKinds(browserB)).toContain("Command");

@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * Steps on the board page that many specs share (ADR-0183). The board keeps its text view in the
- * Stickies side panel, its canvas file and Sign out in the user menu, and its phase as radios.
+ * Stickies side panel, its canvas file and Sign out in the user menu, and its workshop format as radios (ADR-0198).
  */
 
 /** Where the board puts the canvas origin on the screen when it opens, clear of the rail and the top bar. */
@@ -42,14 +42,14 @@ export async function openMenu(page: Page): Promise<Locator> {
   return menu;
 }
 
-/** One phase radio of the top bar's phase switch. */
-export function phaseRadio(page: Page, label: string): Locator {
-  return page.getByRole("group", { name: "Phase" }).getByRole("radio", { name: label, exact: true });
+/** One radio of the top bar's Workshop format switch (ADR-0198). */
+export function formatRadio(page: Page, label: string): Locator {
+  return page.getByRole("group", { name: "Workshop format" }).getByRole("radio", { name: label, exact: true });
 }
 
-/** Switches the board to a phase by its label, such as "Software Design". */
-export async function pickPhase(page: Page, label: string): Promise<void> {
-  await phaseRadio(page, label).check();
+/** Switches the board to a workshop format by its label, such as "Software Design". */
+export async function pickFormat(page: Page, label: string): Promise<void> {
+  await formatRadio(page, label).check();
 }
 
 /** Picks the role of an invite in the share dialog. */

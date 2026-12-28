@@ -6,7 +6,7 @@ import {
   revealVote,
   setAskedMissing,
   setHoldHotspots,
-  setPhase,
+  setFormat,
   setStep,
   startVote,
   updateSticky,
@@ -57,7 +57,7 @@ describe("req-001-tutorial-engine: canvas snapshots and checks", () => {
     const doc = new Y.Doc();
     const event = addSticky(doc, { text: "Order placed secret", kind: "domain-event", x: 10, y: 20 });
     const actor = addSticky(doc, { text: "Customer", kind: "actor", x: 30, y: 40 });
-    setPhase(doc, "process-modelling");
+    setFormat(doc, "process-modelling");
 
     const snapshot = snapshotCanvas(doc);
 
@@ -149,10 +149,10 @@ describe("req-002-chaotic-exploration-steps: the first section", () => {
 
   it("AC-2: each check passes only on its canvas work", () => {
     const doc = new Y.Doc();
-    setPhase(doc, "software-design");
+    setFormat(doc, "software-design");
     let start = snapshotCanvas(doc);
     expect(isStepComplete(stepById("big-picture"), snapshotCanvas(doc), start)).toBe(false);
-    setPhase(doc, "big-picture");
+    setFormat(doc, "big-picture");
     expect(isStepComplete(stepById("big-picture"), snapshotCanvas(doc), start)).toBe(true);
 
     start = snapshotCanvas(doc);
@@ -277,15 +277,29 @@ describe("0000027 req-002-process-design-steps: later phases with sections", () 
     }
   });
 
-  it("AC-3: phase steps read the canvas phase", () => {
+  it("AC-3: format steps read the canvas format", () => {
     const doc = new Y.Doc();
     const start = snapshotCanvas(doc);
     expect(isStepComplete(stepById("process-modelling"), snapshotCanvas(doc), start)).toBe(false);
-    setPhase(doc, "process-modelling");
+    setFormat(doc, "process-modelling");
     expect(isStepComplete(stepById("process-modelling"), snapshotCanvas(doc), start)).toBe(true);
     expect(isStepComplete(stepById("software-design"), snapshotCanvas(doc), start)).toBe(false);
-    setPhase(doc, "software-design");
+    setFormat(doc, "software-design");
     expect(isStepComplete(stepById("software-design"), snapshotCanvas(doc), start)).toBe(true);
+  });
+});
+
+describe("0000193 the workshop format steps", () => {
+  it("tells the learner to set the Workshop format, and never calls it a phase (ADR-0198)", () => {
+    for (const id of ["big-picture", "process-modelling", "software-design"] as const) {
+      const step = stepById(id);
+      expect(step.body).toContain("Set the Workshop format to");
+      expect(`${step.title} ${step.body}`).not.toMatch(/phase/i);
+    }
+    expect(stepById("big-picture").title).toBe("Choose the Big Picture format");
+    for (const step of TUTORIAL_STEPS) {
+      expect(`${step.title} ${step.body}`).not.toMatch(/phase control|(Big Picture|Process Modelling|Software Design) phase/i);
+    }
   });
 });
 

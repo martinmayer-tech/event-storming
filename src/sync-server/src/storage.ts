@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { Database } from "@hocuspocus/extension-database";
 import pg from "pg";
-import { isPhase, isStickyKind, type StickyKind } from "@event-storming/board-model";
+import { isFormat, isStickyKind, type StickyKind } from "@event-storming/board-model";
 import { summariseCanvas, summariseState, type CanvasSummary } from "./canvasSummary";
 import type { Logger } from "./index";
 import { applyMigrations } from "./migrate";
@@ -107,7 +107,7 @@ export function createPostgresStorage(options: PostgresStorageOptions): Postgres
       );
       for (const row of result.rows) {
         let summary: CanvasSummary;
-        if (row.name === null || !isPhase(row.phase)) {
+        if (row.name === null || !isFormat(row.phase)) {
           // A row stored before the summary columns: read the state once and keep the result.
           summary = summariseState(row.state ?? new Uint8Array());
           await query(

@@ -13,7 +13,7 @@ const SWATCH_SCALE = 0.16;
 const OUTLINE_OPACITY = 0.35;
 
 type ToolRailProps = {
-  /** The kinds of the current phase, in STICKY_KINDS order. */
+  /** The kinds of the current workshop format, in STICKY_KINDS order. */
   kinds: readonly StickyKind[];
   /** Adds a sticky of this kind at the centre of the view, for a click or a key press. */
   onAdd(kind: StickyKind): void;
@@ -60,7 +60,7 @@ const STRUCTURE_ITEMS = [
 ] as const;
 
 /**
- * The tool rail of the board (ADR-0183). It offers the kinds of the current phase. A press adds a sticky
+ * The tool rail of the board (ADR-0183). It offers the kinds of the current workshop format. A press adds a sticky
  * at the centre of the view, and a drag onto the board adds one where it drops. Each swatch has the
  * thin outline of the sticky it adds, and its name, so colour is never the only cue. Hover or keyboard
  * focus shows a guide to the kind to the right of the rail, and the button carries the same guide as

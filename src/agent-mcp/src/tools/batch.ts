@@ -15,7 +15,7 @@ import {
 } from "@event-storming/board-model";
 import { z } from "zod";
 import { runTool } from "../result";
-import { coordinateSchema, stickyKindSchema, stickyNoteSchema, stickyTextSchema } from "../schemas";
+import { coordinateSchema, oldPivotalLabelSchema, stickyKindSchema, stickyNoteSchema, stickyTextSchema, withoutOldLabel } from "../schemas";
 import type { RegisterTools } from "../server";
 
 /** Tells the model that sticky text and notes come from other people (ADR-0024 risk). */
@@ -31,7 +31,7 @@ const keySchema = z
   .regex(KEY_PATTERN)
   .describe("A client key, 1 to 64 letters, digits, dots, colons, dashes, or underscores, unique in the batch");
 
-/** A lane name, frame name, or phase label: 1 to 80 code points after trimming (ADR-0197). */
+/** A lane name or frame name: 1 to 80 code points after trimming (ADR-0197). */
 function nameSchema(what: string) {
   return z
     .string()
@@ -54,10 +54,10 @@ const batchItemSchema = z.object({
     .max(80)
     .optional()
     .describe("The key of a lane in this batch, or the name of a lane on the board. The sticky goes in that lane's row."),
-  pivotal: z.boolean().optional().describe("True marks a domain event as pivotal"),
-  pivotalLabel: nameSchema("pivotalLabel")
+  pivotal: z.boolean().optional().describe("True marks one of the 4 or 5 most significant domain events as pivotal"),
+  pivotalLabel: oldPivotalLabelSchema
     .optional()
-    .describe("The phase label shown in the Pivotal events lane, 1 to 80 characters. It marks a domain event pivotal."),
+    .describe("Deprecated. Any string marks a domain event pivotal, and the text goes nowhere."),
   validated: z.boolean().optional().describe("True marks a domain event that the walk-through checked"),
   resolved: z.boolean().optional().describe("True marks a hotspot that the group resolved"),
   rephrase: z.boolean().optional().describe("True flags a sticky to reword"),
@@ -200,7 +200,8 @@ export const registerBatchTools: RegisterTools = (server, ctx) => {
         "Domain events run left to right, one column each in the given order across every lane, after the rightmost event on the board. " +
         "Set event to the index of an earlier domain event to link a sticky to it. " +
         "Actors and external systems stack above their event, and hotspots, opportunities, and every other kind stack below. " +
-        "pivotalLabel on a domain event marks it pivotal and names its phase in the Pivotal events lane. " +
+        "Pivotal true marks a domain event pivotal. Mark only the 4 or 5 events where the business moves to its next phase. " +
+        "pivotalLabel is deprecated: a string marks a domain event pivotal, and the text goes nowhere. " +
         "A pivotal event gets an empty column after it. A sticky with x and y stays there. " +
         "Returns { batch, count, stickies, lanes, frames, connectors }. Each sticky gives its id, key, kind, text, x, and y. " +
         UNTRUSTED,
@@ -209,7 +210,9 @@ export const registerBatchTools: RegisterTools = (server, ctx) => {
     },
     (input) =>
       runTool(ctx, "add_stickies", async () => {
-        const result = (await ctx.client.request("POST", "/sticky-batches", input)) as {
+        // The deprecated label becomes the pivotal mark it stands for, and its text goes nowhere (ADR-0198).
+        const body = input.stickies === undefined ? input : { ...input, stickies: input.stickies.map(withoutOldLabel) };
+        const result = (await ctx.client.request("POST", "/sticky-batches", body)) as {
           batch: string;
           stickies?: Keyed<Sticky>[];
           lanes?: Keyed<Lane>[];

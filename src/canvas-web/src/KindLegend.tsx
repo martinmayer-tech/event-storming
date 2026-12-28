@@ -6,7 +6,7 @@ import { STICKY_STYLES } from "./stickyStyles";
 const SWATCH_SCALE = 0.1;
 
 type KindLegendProps = {
-  /** The kinds of the current phase, in STICKY_KINDS order. */
+  /** The kinds of the current workshop format, in STICKY_KINDS order. */
   kinds: readonly StickyKind[];
 };
 

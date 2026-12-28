@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 408 |
+| Unit | 416 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -35,9 +35,10 @@ version: "0.16.11"
 | `src/board-model/test/workshop.test.ts` | 25 |
 | `src/board-model/test/guided-content.test.ts` | 16 |
 | `src/board-model/test/agent-batch.test.ts` | 13 |
-| `src/board-model/test/agent-batch-v2.test.ts` | 26 |
+| `src/board-model/test/agent-batch-v2.test.ts` | 21 |
 | `src/board-model/test/arrange.test.ts` | 17 |
-| Total | 408 |
+| `src/board-model/test/formats-pivotal.test.ts` | 13 |
+| Total | 416 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 
@@ -162,11 +163,21 @@ A canvas with no name reads `Untitled canvas` and writes no root. A name holds 1
 
 | Case | Covers |
 |------|--------|
-| AC-1 | The batch body reads stickies with a key and a lane, plus lanes, frames, and connectors. It takes connectors alone. It refuses an empty batch, a repeated or bad key, an unknown field, an unknown connector end, and a frame around an unknown key. It takes `pivotalLabel` only on a domain event, and caps lanes, frames, and connectors. |
+| AC-1 | The batch body reads stickies with a key and a lane, plus lanes, frames, and connectors. It takes connectors alone. It refuses an empty batch, a repeated or bad key, an unknown field, an unknown connector end, and a frame around an unknown key. It takes the deprecated `pivotalLabel` only on a domain event, marks the event pivotal, and keeps no text (ADR-0198). It caps lanes, frames, and connectors. |
 | AC-2 | `applyStickyBatch` writes every object in one transaction with the batch id and gives back the keys. It places a sticky in a lane already on the board by name. An unknown lane name or sticky id writes nothing. |
 | AC-3 to AC-5 | `layoutBatch` gives each lane its own row and keeps one time order across lanes. People and systems sit above their event, and problems and chances below. A pivotal event gets an empty column after it. No two stickies overlap, and new lanes start below the lanes already on the board. |
 | AC-6 | `undoBatch` deletes the stickies, lanes, frames, and connectors of the batch in one transaction. `listAgentBatches` lists each batch newest first with its author and counts. The model has no keep step, and the batch and author marks pass the lane, frame, and connector checks. |
-| AC-7 | The document check passes a valid `pivotalLabel` and fails a bad one. `setPivotalLabel` writes and clears the label and marks the event pivotal. Clearing the pivotal flag clears the label in the same write. The REST bodies take the label, and it travels through canvas export and import. |
+
+## Cases: formats-pivotal.test.ts (0000193 REQ-001 and REQ-002)
+
+| Case | Covers |
+|------|--------|
+| REQ-001 AC-1 | The model names the three workshop formats with labels and kinds. The old phase names are the same objects (ADR-0198). |
+| REQ-001 AC-2 | `setFormat` stores the format under the old `phase` key, and `formatOf` reads a board stored before ADR-0198. |
+| REQ-001 AC-3 | Export writes `workshopFormat` and no `phase`. Import reads either key and refuses an unknown format. |
+| REQ-002 AC-1 | No sticky read or export holds `pivotalLabel`, even when the board stores an old one. |
+| REQ-002 AC-2 | A REST body or batch sticky with `pivotalLabel` lands pivotal and stores no label. |
+| REQ-002 AC-3 | An old label passes the schema check. Any write to the pivotal flag deletes it in one transaction. `setPivotalLabel` no longer exists. |
 
 ## Cases: arrange.test.ts (0000191 REQ-007)
 

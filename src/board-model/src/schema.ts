@@ -360,19 +360,22 @@ export function parseStickyInput(body: unknown): StickyInput {
       input[flag] = fields[flag] as boolean;
     }
   }
-  if ("pivotalLabel" in fields) {
+  if ("pivotalLabel" in fields && readOldPivotalLabel(fields.pivotalLabel)) {
     if ((input.kind ?? "domain-event") !== "domain-event") fail("pivotalLabel needs a domain event");
-    input.pivotalLabel = readPivotalLabel(fields.pivotalLabel);
     input.pivotal = true;
   }
   return input;
 }
 
-/** Trims a phase label and checks it against the name rules (ADR-0197). */
-export function readPivotalLabel(value: unknown): string {
-  const label = typeof value === "string" ? value.trim() : value;
-  if (!isObjectName(label)) throw new StickyInputError("pivotalLabel is not a valid name");
-  return label;
+/**
+ * Reads the deprecated pivotalLabel field (ADR-0198). A pivotal event names no phase, so the text
+ * goes nowhere. A string still marks the event pivotal, as it did before, and null changes nothing.
+ * Returns true when the field asks for the pivotal mark.
+ */
+export function readOldPivotalLabel(value: unknown): boolean {
+  if (value === null) return false;
+  if (typeof value !== "string") throw new StickyInputError("pivotalLabel is not a string");
+  return true;
 }
 
 function flagReason(name: string, value: unknown): string | null {
@@ -410,8 +413,8 @@ export function parseStickyPatch(body: unknown): StickyPatch {
       patch[name] = fields[name] as number;
     }
   }
-  if ("pivotalLabel" in fields) {
-    patch.pivotalLabel = fields.pivotalLabel === null ? null : readPivotalLabel(fields.pivotalLabel);
+  if ("pivotalLabel" in fields && readOldPivotalLabel(fields.pivotalLabel) && patch.pivotal === undefined) {
+    patch.pivotal = true;
   }
   return patch;
 }

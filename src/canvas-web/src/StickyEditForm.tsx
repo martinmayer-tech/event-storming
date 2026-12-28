@@ -13,8 +13,8 @@ import { KindPicker } from "./KindPicker";
 
 type StickyEditFormProps = {
   sticky: Sticky;
-  /** The kinds of the current phase. The form adds the sticky's own kind. */
-  phaseKinds: readonly StickyKind[];
+  /** The kinds of the current workshop format. The form adds the sticky's own kind. */
+  formatKinds: readonly StickyKind[];
   onSave(patch: StickyPatch): void;
   onCancel(): void;
 };
@@ -36,7 +36,7 @@ function parseCoordinate(value: string, opened: number): number | null {
  * Save hands over only the fields the collaborator changed since the form opened.
  * An emptied note goes over as "", which clears it.
  */
-export function StickyEditForm({ sticky, phaseKinds, onSave, onCancel }: StickyEditFormProps) {
+export function StickyEditForm({ sticky, formatKinds, onSave, onCancel }: StickyEditFormProps) {
   const id = useId();
   const [opened] = useState(sticky);
   const [text, setText] = useState(sticky.text);
@@ -45,9 +45,9 @@ export function StickyEditForm({ sticky, phaseKinds, onSave, onCancel }: StickyE
   const [x, setX] = useState(String(sticky.x));
   const [y, setY] = useState(String(sticky.y));
 
-  // A sticky of a kind outside the phase keeps its kind on offer, so it stays editable.
+  // A sticky of a kind outside the format keeps its kind on offer, so it stays editable.
   const kinds = STICKY_KINDS.filter(
-    (option) => phaseKinds.includes(option) || option === opened.kind,
+    (option) => formatKinds.includes(option) || option === opened.kind,
   );
   const parsedX = parseCoordinate(x, opened.x);
   const parsedY = parseCoordinate(y, opened.y);

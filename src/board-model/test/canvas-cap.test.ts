@@ -42,7 +42,7 @@ describe("req-001-signed-in-user-limits (0000135): the sticky cap", () => {
   it("AC-1: a full canvas refuses an add and an import, and changes nothing", () => {
     const before = Y.encodeStateVector(full);
     expect(() => addSticky(full, ONE)).toThrow(CanvasFullError);
-    expect(() => importCanvas(full, { ...fileOf(1), phase: "software-design" })).toThrow(CanvasFullError);
+    expect(() => importCanvas(full, { ...fileOf(1), workshopFormat: "software-design" })).toThrow(CanvasFullError);
     expect(Y.encodeStateVector(full)).toEqual(before);
   });
 

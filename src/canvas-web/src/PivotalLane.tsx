@@ -1,12 +1,13 @@
 /**
- * The Pivotal events lane (ADR-0197): a fixed band under the top bar that names each phase above its
- * pivotal line. It renders only when the view or a pivotal event changes, and only the labels on screen.
+ * The Pivotal events lane (ADR-0198): a visible band under the top bar. It names each pivotal event by its
+ * own text above its line. A phase is the span between two pivotal events and has no name, so the band
+ * shades each span and names none. The band starts clear of the tool rail and stays while the board holds
+ * a pivotal event. Edge marks count the events off screen. The lane renders only when the view or a
+ * pivotal event changes.
  */
-import { normaliseObjectName, setPivotalLabel, type Sticky } from "@event-storming/board-model";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type * as Y from "yjs";
+import type { Sticky } from "@event-storming/board-model";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { styleForSticky } from "./stickyStyles";
-import { TitleEditor } from "./TitleEditor";
 import type { Viewport } from "./viewport";
 
 /** Holds the view outside React state, so a pan renders the lane alone. */
@@ -35,33 +36,43 @@ export function createViewStore(initial: Viewport): ViewStore {
   };
 }
 
-/** Labels this far past either screen edge still render, so a label slides in rather than pops. */
-const EDGE_SLACK = 240;
-const LABEL_HELP = "Use 1 to 80 characters, or leave it empty to clear the label.";
+/** The band's left edge when the rail has no size: the rail's 12 px inset, its 88 px width, and a 12 px gap. */
+export const LANE_FALLBACK_LEFT = 112;
+/** The gap between the band and the right edge of the window. */
+export const LANE_RIGHT_GAP = 12;
+/** The gap between the rail's right edge and the band. */
+const RAIL_GAP = 12;
+/** The label of a pivotal event whose text holds only white space, as in the Pivotal events panel. */
+const UNTITLED = "Untitled";
 
 type PivotalLaneProps = {
-  doc: Y.Doc;
   stickies: readonly Sticky[];
   view: ViewStore;
-  readOnly: boolean;
-  /** The side panel column. A panel that opens over a label hides it, so the lane checks again. */
+  /** Centres the view on a pivotal event. An edge mark calls it with the nearest event off screen. */
+  onCentre(id: string): void;
+  /** The side panel column. A panel that opens over an item hides it, so the lane checks again. */
   cover?: HTMLElement | null;
-  /** Tells a screen reader the result through the page's polite live region. */
-  announce(message: string): void;
 };
 
-export function PivotalLane({ doc, stickies, view: viewStore, readOnly, cover = null, announce }: PivotalLaneProps) {
+function countLabel(count: number, side: "left" | "right"): string {
+  return `${count} pivotal ${count === 1 ? "event" : "events"} off screen to the ${side}`;
+}
+
+export const PivotalLane = memo(function PivotalLane({ stickies, view: viewStore, onCentre, cover = null }: PivotalLaneProps) {
   const pivotal = useMemo(
-    () => stickies.filter((sticky) => sticky.kind === "domain-event" && sticky.pivotal === true).sort((a, b) => a.x - b.x),
+    () =>
+      stickies
+        .filter((sticky) => sticky.kind === "domain-event" && sticky.pivotal === true)
+        .sort((a, b) => a.x - b.x || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
     [stickies],
   );
   const view = useSyncExternalStore(viewStore.subscribe, viewStore.get);
-  const [editing, setEditing] = useState<string | null>(null);
   const [width, setWidth] = useState(() => (typeof window === "undefined" ? 1280 : window.innerWidth));
+  const [left, setLeft] = useState(LANE_FALLBACK_LEFT);
   const lane = useRef<HTMLElement>(null);
   const hasPivotal = pivotal.length > 0;
 
-  // A panel or a menu that opens over a label hides it, so the lane checks again on each change around it.
+  // A panel or a menu that opens over an item hides it, so the lane checks again on each change around it.
   useEffect(() => {
     const host = lane.current?.parentElement;
     if (!host || typeof MutationObserver === "undefined") return;
@@ -90,65 +101,107 @@ export function PivotalLane({ doc, stickies, view: viewStore, readOnly, cover = 
     return () => observer.disconnect();
   }, [hasPivotal]);
 
-  // A label under a side panel, a menu, or the rail is hidden, so no one aims at a covered target (WCAG 2.5.8).
+  // The band starts clear of the tool rail, so the rail never covers the title (ADR-0198).
+  useLayoutEffect(() => {
+    const rail = lane.current?.parentElement?.querySelector<HTMLElement>(".tool-rail");
+    if (!rail) return;
+    const measure = () => {
+      const right = rail.offsetLeft + rail.offsetWidth;
+      setLeft(rail.offsetWidth > 0 ? right + RAIL_GAP : LANE_FALLBACK_LEFT);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [hasPivotal, width]);
+
+  // An item under a side panel, a menu, or the rail is hidden, so no one aims at a covered target (WCAG 2.5.8).
   useLayoutEffect(() => hideCovered(lane.current));
 
   if (!hasPivotal) return null;
-  const shown = pivotal
-    .map((sticky) => ({ sticky, left: view.x + (sticky.x + styleForSticky(sticky).width / 2) * view.scale }))
-    .filter(({ left }) => left > -EDGE_SLACK && left < width + EDGE_SLACK);
+  const bandWidth = Math.max(0, width - LANE_RIGHT_GAP - left);
+  // Each boundary in band coordinates: the line's screen x less the band's left edge.
+  const bounds = pivotal.map((sticky) => ({
+    sticky,
+    at: view.x + (sticky.x + styleForSticky(sticky).width / 2) * view.scale - left,
+  }));
+  const before = bounds.filter(({ at }) => at < 0);
+  const after = bounds.filter(({ at }) => at > bandWidth);
+  const shown = bounds.filter(({ at }) => at >= 0 && at <= bandWidth);
+  // A phase is the span between two boundaries, and before the first or after the last. It has no name.
+  const edges = [-Infinity, ...bounds.map(({ at }) => at), Infinity];
+  const phases = edges.slice(1).flatMap((end, index) => {
+    const start = Math.max(0, edges[index]!);
+    const stop = Math.min(bandWidth, end);
+    return stop > start ? [{ index, start, stop }] : [];
+  });
+  const nearestBefore = before.at(-1);
+  const nearestAfter = after[0];
 
   return (
-    <section ref={lane} className="pivotal-lane" aria-label="Pivotal events lane">
-      <span className="pivotal-lane-title" aria-hidden="true">
-        Pivotal events
-      </span>
+    <section
+      ref={lane}
+      className="pivotal-lane"
+      aria-label="Pivotal events lane"
+      style={{ left: `${left}px`, right: `${LANE_RIGHT_GAP}px` }}
+    >
+      <div className="pivotal-lane-phases" aria-hidden="true">
+        {phases.map(({ index, start, stop }) => (
+          <div
+            key={index}
+            className="pivotal-lane-phase"
+            data-shade={index % 2 === 0 ? "even" : "odd"}
+            style={{ left: `${start}px`, width: `${stop - start}px` }}
+          />
+        ))}
+      </div>
       <ul className="pivotal-lane-list">
-        {shown.map(({ sticky, left }) => {
-          const label = sticky.pivotalLabel ?? sticky.text;
-          const named = sticky.pivotalLabel !== undefined;
-          return (
-            <li key={sticky.id} data-pivot-id={sticky.id} className="pivotal-lane-item" style={{ left: `${left}px` }}>
-              {editing === sticky.id ? (
-                <TitleEditor
-                  initial={sticky.pivotalLabel ?? ""}
-                  formLabel="Rename phase"
-                  fieldLabel="Phase label"
-                  help={LABEL_HELP}
-                  maxLength={160}
-                  normalise={(value) => (value.trim() === "" ? "" : normaliseObjectName(value))}
-                  onSave={(next) => {
-                    setPivotalLabel(doc, sticky.id, next === "" ? null : next);
-                    announce(next === "" ? `Cleared the phase label of ${sticky.text}` : `Phase label set to ${next}`);
-                  }}
-                  onClose={() => setEditing(null)}
-                  className="pivotal-lane-form"
-                />
-              ) : readOnly ? (
-                <span className={named ? "pivotal-lane-label" : "pivotal-lane-label pivotal-lane-unnamed"}>{label}</span>
-              ) : (
-                <button
-                  type="button"
-                  className={named ? "pivotal-lane-label" : "pivotal-lane-label pivotal-lane-unnamed"}
-                  aria-description={`Edit the phase label of ${sticky.text}`}
-                  title="Edit the phase label"
-                  onClick={() => setEditing(sticky.id)}
-                >
-                  {label}
-                </button>
-              )}
-            </li>
-          );
-        })}
+        {shown.map(({ sticky, at }) => (
+          <li key={sticky.id} data-pivot-id={sticky.id} className="pivotal-lane-item" style={{ left: `${at}px` }}>
+            <span className="pivotal-lane-label">{sticky.text.trim() === "" ? UNTITLED : sticky.text}</span>
+          </li>
+        ))}
       </ul>
+      <div className="pivotal-lane-start">
+        <span className="pivotal-lane-title" aria-hidden="true">
+          Pivotal events
+        </span>
+        {nearestBefore && (
+          <button
+            type="button"
+            className="pivotal-lane-edge"
+            aria-label={countLabel(before.length, "left")}
+            title={countLabel(before.length, "left")}
+            onClick={() => onCentre(nearestBefore.sticky.id)}
+          >
+            <span aria-hidden="true">‹ {before.length}</span>
+          </button>
+        )}
+      </div>
+      {nearestAfter && (
+        <button
+          type="button"
+          className="pivotal-lane-edge pivotal-lane-edge-right"
+          aria-label={countLabel(after.length, "right")}
+          title={countLabel(after.length, "right")}
+          onClick={() => onCentre(nearestAfter.sticky.id)}
+        >
+          <span aria-hidden="true">{after.length} ›</span>
+        </button>
+      )}
     </section>
   );
-}
+});
 
-/** Hides each label that another element covers or the screen edge clips. Axe counts a covered target as too small. */
+/**
+ * Hides each item or edge mark that another element covers or the band edge clips.
+ * Axe counts a covered target as too small.
+ */
 function hideCovered(element: HTMLElement | null): void {
   if (!element || typeof document.elementFromPoint !== "function") return;
-  for (const item of element.querySelectorAll<HTMLElement>(".pivotal-lane-item")) {
+  const band = element.getBoundingClientRect();
+  for (const item of element.querySelectorAll<HTMLElement>(".pivotal-lane-item, .pivotal-lane-edge")) {
     item.style.visibility = "";
     const box = item.getBoundingClientRect();
     if (box.width === 0) continue;
@@ -159,7 +212,7 @@ function hideCovered(element: HTMLElement | null): void {
       [box.left + inset, box.bottom - inset],
       [box.right - inset, box.bottom - inset],
     ];
-    const clipped = box.left < 0 || box.right > window.innerWidth;
+    const clipped = box.left < Math.max(0, band.left) || box.right > Math.min(window.innerWidth, band.right);
     const covered =
       clipped ||
       points.some(([x, y]) => {

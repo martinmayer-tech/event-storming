@@ -35,7 +35,8 @@ export interface SummaryWorkshop {
 /** Everything the summary reads from one board (ADR-0194). */
 export interface BoardSnapshot {
   name: string;
-  phase: string;
+  /** The workshop format, such as big-picture (ADR-0198). */
+  format: string;
   stickies: Sticky[];
   lanes: Lane[];
   frames: Frame[];
@@ -53,9 +54,9 @@ export interface SummaryOptions {
 /** Reads the open board through the API client. Rejects with the client's ApiError, such as `400 no-board`. */
 export async function readBoard(client: ApiClient): Promise<BoardSnapshot> {
   const get = (path: string) => client.request("GET", path);
-  const [name, phase, stickies, lanes, frames, connectors, workshop] = await Promise.all([
+  const [name, format, stickies, lanes, frames, connectors, workshop] = await Promise.all([
     get("/name"),
-    get("/phase"),
+    get("/format"),
     get("/stickies"),
     get("/lanes"),
     get("/frames"),
@@ -64,7 +65,7 @@ export async function readBoard(client: ApiClient): Promise<BoardSnapshot> {
   ]);
   return {
     name: (name as { name?: string } | undefined)?.name ?? "",
-    phase: (phase as { phase?: string } | undefined)?.phase ?? "",
+    format: (format as { format?: string } | undefined)?.format ?? "",
     stickies: (stickies as Sticky[] | undefined) ?? [],
     lanes: (lanes as Lane[] | undefined) ?? [],
     frames: (frames as Frame[] | undefined) ?? [],
@@ -96,7 +97,7 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
   const lines: string[] = [SUMMARY_UNTRUSTED];
 
   const name = clean(board.name);
-  lines.push(`Board: ${name === "" ? "(unnamed)" : `"${name}"`} (phase: ${board.phase || "unknown"})`);
+  lines.push(`Board: ${name === "" ? "(unnamed)" : `"${name}"`} (format: ${board.format || "unknown"})`);
 
   const counts = new Map<StickyKind, number>();
   for (const sticky of board.stickies) counts.set(sticky.kind, (counts.get(sticky.kind) ?? 0) + 1);
@@ -158,11 +159,19 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
     for (const sticky of elsewhere.sort(byPosition)) lines.push(`  - ${sticky.kind} ${quote(sticky)}`);
   }
 
-  // Pivotal events mark the phase boundaries, each with its label in the Pivotal events lane (ADR-0197).
+  // Pivotal events mark where the business moves to its next phase. A phase is the unnamed span
+  // between two of them, so the summary names each span by the events at its ends (ADR-0198).
   const pivotal = events.filter((event) => event.pivotal).sort(byPosition);
   lines.push(`Pivotal events, left to right: ${pivotal.length}`);
-  for (const event of pivotal) {
-    lines.push(`  - ${quote(event)}: ${event.pivotalLabel === undefined ? "(no label)" : `label "${clean(event.pivotalLabel)}"`}`);
+  for (const event of pivotal) lines.push(`  - ${quote(event)}`);
+  if (pivotal.length === 0) {
+    lines.push("No pivotal events mark phases yet.");
+  } else {
+    const named = pivotal.map((event) => `"${clean(event.text)}"`);
+    lines.push(`Phases between pivotal events: ${pivotal.length + 1}`);
+    lines.push(`  - before ${named[0]}`);
+    for (let index = 1; index < named.length; index += 1) lines.push(`  - ${named[index - 1]} to ${named[index]}`);
+    lines.push(`  - after ${named.at(-1)}`);
   }
 
   // A hotspot belongs to the event a connector joins it to, else the nearest event by x in its lane band.

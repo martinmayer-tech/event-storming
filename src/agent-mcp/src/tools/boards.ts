@@ -59,7 +59,7 @@ export const registerBoardTools: RegisterTools = (server, ctx) => {
     "list_boards",
     {
       description:
-        `List the boards that this team agent token created, with each board's canvasId, name, role, and phase. A board token gets 403 team-token-required. Returns { boards }. ${UNTRUSTED}`,
+        `List the boards that this team agent token created, with each board's canvasId, name, role, and workshop format. A board token gets 403 team-token-required. Returns { boards }. ${UNTRUSTED}`,
       annotations: { readOnlyHint: true, openWorldHint: false },
       inputSchema: {},
     },

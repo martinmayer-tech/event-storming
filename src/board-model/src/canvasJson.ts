@@ -7,17 +7,17 @@ import {
   exceedsCanvasCap,
   hasLoneSurrogate,
   hasCanvasName,
-  isPhase,
+  isFormat,
   isStickyCoordinate,
   isStickyKind,
   listStickies,
   nameOf,
   normaliseCanvasName,
-  phaseOf,
+  formatOf,
   setCanvasName,
-  setPhase,
+  setFormat,
   stickiesOf,
-  type Phase,
+  type Format,
   type Sticky,
 } from "./index";
 import {
@@ -41,7 +41,7 @@ import {
 export const CANVAS_FORMAT = "eventstorming-canvas";
 /** The version export writes (ADR-0024). */
 export const CANVAS_FORMAT_VERSION = 2;
-/** The versions the parser reads. Version 1 holds no phase and no notes. */
+/** The versions the parser reads. Version 1 holds no format and no notes. */
 const SUPPORTED_VERSIONS: readonly unknown[] = [1, 2];
 /** The only size bound on a canvas file (ADR-0112). The canvas cap applies at import (ADR-0151). */
 export const MAX_CANVAS_FILE_CHARS = 5 * 1024 * 1024;
@@ -53,8 +53,11 @@ const UUID_PATTERN =
 export type CanvasJson = {
   format: typeof CANVAS_FORMAT;
   version: 1 | 2;
-  /** The canvas phase. Absent from version 1 files. Import sets it when present. */
-  phase?: Phase;
+  /**
+   * The workshop format (ADR-0198). Absent from version 1 files. Import sets it when present. Files
+   * from before ADR-0198 name it phase, and the parser reads that key too. The key format names the file type.
+   */
+  workshopFormat?: Format;
   /**
    * The canvas name. Version 2 files from before ADR-0181, and canvases with no name of their own,
    * hold none. Import sets it only on a canvas that holds no name.
@@ -129,12 +132,12 @@ export function exportCanvas(
   return {
     format: CANVAS_FORMAT,
     version: CANVAS_FORMAT_VERSION,
-    phase: phaseOf(doc),
+    workshopFormat: formatOf(doc),
     ...(hasCanvasName(doc) ? { name: nameOf(doc) } : {}),
     canvasId,
     exportedAt: now.toISOString(),
     stickies: stickies.map(
-      ({ id, kind, text, x, y, createdAt, note, pivotal, pivotalLabel, validated, resolved, rephrase }): Sticky => ({
+      ({ id, kind, text, x, y, createdAt, note, pivotal, validated, resolved, rephrase }): Sticky => ({
         id,
         kind,
         text,
@@ -143,7 +146,6 @@ export function exportCanvas(
         createdAt,
         ...(note === undefined ? {} : { note }),
         ...(pivotal === true ? { pivotal } : {}),
-        ...(pivotal === true && pivotalLabel !== undefined ? { pivotalLabel } : {}),
         // The author stays out: a subject means nothing on another canvas (ADR-0191).
         ...(validated === true ? { validated } : {}),
         ...(resolved === true ? { resolved } : {}),
@@ -217,10 +219,7 @@ function parseSticky(
     }
     if (entry.pivotal) sticky.pivotal = true;
   }
-  if (readsNote && "pivotalLabel" in entry) {
-    if (!isObjectName(entry.pivotalLabel)) throw new CanvasJsonError(`${label} has an invalid pivotal label`);
-    if (sticky.pivotal) sticky.pivotalLabel = entry.pivotalLabel;
-  }
+  // A file from before ADR-0198 may hold a phase label on a pivotal event. A pivotal event names no phase, so the parser drops it.
   for (const flag of ["validated", "resolved", "rephrase"] as const) {
     if (!readsNote || !(flag in entry)) continue;
     if (typeof entry[flag] !== "boolean") throw new CanvasJsonError(`${label} has an invalid ${flag} flag`);
@@ -294,7 +293,7 @@ function parseJson(text: unknown): unknown {
 
 /**
  * Validates the whole file and returns a fresh object. Never touches a document.
- * Reads versions 1 and 2. A version 1 file yields no phase and no notes.
+ * Reads versions 1 and 2. A version 1 file yields no format and no notes.
  */
 export function parseCanvasJson(text: string): CanvasJson {
   const raw = parseJson(text);
@@ -306,8 +305,11 @@ export function parseCanvasJson(text: string): CanvasJson {
   }
   const version = raw.version as CanvasJson["version"];
   const isVersion2 = version === 2;
-  if (isVersion2 && "phase" in raw && !isPhase(raw.phase)) {
-    throw new CanvasJsonError("phase is not one of PHASES");
+  if (isVersion2 && "workshopFormat" in raw && !isFormat(raw.workshopFormat)) {
+    throw new CanvasJsonError("workshopFormat is not one of FORMATS");
+  }
+  if (isVersion2 && !("workshopFormat" in raw) && "phase" in raw && !isFormat(raw.phase)) {
+    throw new CanvasJsonError("phase is not one of FORMATS");
   }
   let name: string | null = null;
   if (isVersion2 && "name" in raw) {
@@ -328,14 +330,15 @@ export function parseCanvasJson(text: string): CanvasJson {
     throw new CanvasJsonError("stickies is not a list");
   }
   const seen = new Set<string>();
-  const phase = isVersion2 && isPhase(raw.phase) ? { phase: raw.phase } : {};
+  const stored = "workshopFormat" in raw ? raw.workshopFormat : raw.phase;
+  const workshopFormat = isVersion2 && isFormat(stored) ? { workshopFormat: stored } : {};
   const lanes = isVersion2 ? parseList(raw, "lanes", parseLane) : undefined;
   const frames = isVersion2 ? parseList(raw, "frames", parseFrame) : undefined;
   const connectors = isVersion2 ? parseList(raw, "connectors", parseConnector) : undefined;
   return {
     format: CANVAS_FORMAT,
     version,
-    ...phase,
+    ...workshopFormat,
     ...(name === null ? {} : { name }),
     canvasId,
     exportedAt,
@@ -404,7 +407,7 @@ export const IMPORT_BATCH_SIZE = 250;
 
 /**
  * Adds each absent sticky in batches and leaves present ids untouched.
- * Sets the canvas phase in the first transaction when the file names one. Sets the name there too,
+ * Sets the workshop format in the first transaction when the file names one. Sets the name there too,
  * when the file names one and the canvas holds no name of its own (ADR-0181).
  * Throws a CanvasFullError, and writes nothing, when the result would pass the canvas cap.
  * Adds the lanes, frames, and connectors last, in one more transaction (ADR-0190).
@@ -426,8 +429,8 @@ export function importCanvas(
     const start = index * IMPORT_BATCH_SIZE;
     const batch = data.stickies.slice(start, start + IMPORT_BATCH_SIZE);
     doc.transact(() => {
-      if (index === 0 && data.phase !== undefined) {
-        setPhase(doc, data.phase);
+      if (index === 0 && data.workshopFormat !== undefined) {
+        setFormat(doc, data.workshopFormat);
       }
       if (index === 0 && data.name !== undefined && !hasCanvasName(doc)) {
         setCanvasName(doc, data.name);

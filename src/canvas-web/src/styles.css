@@ -1590,12 +1590,12 @@ button {
   outline-offset: 2px;
 }
 
-.phase-switch {
+.format-switch {
   margin: 0;
   border: 0;
 }
 
-.phase-switch:disabled .segment {
+.format-switch:disabled .segment {
   color: var(--es-text-muted);
   cursor: default;
 }
@@ -2557,7 +2557,7 @@ button {
     bottom: max(152px, calc(var(--dock-clearance, 0px) + 12px));
   }
 
-  .phase-switch {
+  .format-switch {
     max-width: 100%;
     overflow-x: auto;
   }
@@ -2746,29 +2746,43 @@ button {
   accent-color: var(--es-accent);
 }
 
-/* The Pivotal events lane (ADR-0197): a fixed band under the top bar that names each phase above its line. */
+/*
+ * The Pivotal events lane (ADR-0198): a floating band under the top bar, clear of the tool rail.
+ * It names each pivotal event by its text and shades the unnamed phases between them.
+ * The script sets its left edge from the rail. The style follows the floating bars of the UI handoff.
+ */
 .pivotal-lane {
   position: absolute;
   top: var(--pivotal-lane-top, 68px);
-  right: 0;
-  left: 0;
+  right: 12px;
+  left: 112px;
   /* Below the sticky menu and every panel, so the lane never covers a control. */
   z-index: 4;
-  height: 34px;
+  box-sizing: border-box;
+  height: 40px;
   overflow: hidden;
+  border: 1px solid var(--es-border);
+  border-bottom-color: var(--es-border-strong);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-surface);
+  box-shadow: var(--es-elevation-1);
+  /* A drag across the band still reaches the board. The items take the pointer back. */
   pointer-events: none;
 }
 
-.pivotal-lane-title {
+.pivotal-lane-phases {
   position: absolute;
-  top: 6px;
-  left: 12px;
-  padding: 2px 8px;
-  border-radius: var(--es-radius-sm);
-  background: color-mix(in srgb, var(--es-surface) 85%, transparent);
-  color: var(--es-text-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
+  inset: 0;
+}
+
+.pivotal-lane-phase {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.pivotal-lane-phase[data-shade="odd"] {
+  background: var(--es-surface-sunken);
 }
 
 .pivotal-lane-list {
@@ -2779,7 +2793,7 @@ button {
 
 .pivotal-lane-item {
   position: absolute;
-  top: 2px;
+  top: 5px;
   max-width: 220px;
   transform: translateX(-50%);
   pointer-events: auto;
@@ -2789,8 +2803,6 @@ button {
   display: block;
   overflow: hidden;
   box-sizing: border-box;
-  /* 28 px keeps the label above the 24 px target size of WCAG 2.5.8. */
-  min-width: 28px;
   max-width: 220px;
   min-height: 28px;
   padding: 5px 10px;
@@ -2799,27 +2811,62 @@ button {
   border-radius: var(--es-radius-sm);
   background: var(--es-surface);
   color: var(--es-text);
-  font: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-button.pivotal-lane-label {
-  cursor: text;
+.pivotal-lane-start {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 12px;
+  border-right: 1px solid var(--es-divider);
+  background: var(--es-surface);
+  pointer-events: auto;
 }
 
-button.pivotal-lane-label:focus-visible {
-  outline: 2px solid var(--es-accent);
-  outline-offset: 2px;
-}
-
-.pivotal-lane-unnamed {
+.pivotal-lane-title {
   color: var(--es-text-muted);
-  font-weight: 500;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.pivotal-lane-form input {
-  width: 200px;
+/* 28 px keeps each edge mark above the 24 px target size of WCAG 2.5.8. */
+.board .pivotal-lane-edge {
+  box-sizing: border-box;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+  background: var(--es-surface);
+  color: var(--es-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.board .pivotal-lane-edge:hover {
+  background: var(--es-accent-tint);
+}
+
+.board .pivotal-lane-edge:focus-visible {
+  outline: 2px solid var(--es-accent);
+  outline-offset: -2px;
+}
+
+.board .pivotal-lane-edge-right {
+  position: absolute;
+  top: 5px;
+  right: 6px;
 }

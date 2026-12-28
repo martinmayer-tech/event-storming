@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Sync Server"
-summary: "The network, sharing API, agent API, phase routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
+summary: "The network, sharing API, agent API, format routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
 version: "0.18.28"
 ---
@@ -18,7 +18,7 @@ version: "0.18.28"
 | WebSocket upgrade | Hocuspocus protocol on `/`. The document name is the canvas id. The provider sends an access token or an agent token as its `token`. |
 | Event stream | JSON WebSocket at `/api/v1/canvases/{canvasId}/events`, served by `ws`. See "Event stream" below. |
 | Sharing API | REST under `/api/v1` on the same port. See "Sharing API" below and `openapi.yaml`. |
-| Agent API | Agent token, sticky, phase, export, and import routes under `/api/v1`. See "Agent tokens" and "Canvas routes" below, `openapi.yaml`, and `docs/agent-api.md`. |
+| Agent API | Agent token, sticky, format, export, and import routes under `/api/v1`. See "Agent tokens" and "Canvas routes" below, `openapi.yaml`, and `docs/agent-api.md`. |
 | Presence and history | `GET /presence` and `GET /history` under each canvas, and stateless pushes over the Yjs WebSocket. See "Presence and history" below. |
 | Chat | `POST /chat` and `GET /chat` under each canvas, and a stateless push over the Yjs WebSocket. See "Chat" below. |
 | Voice | `GET /voice/ice-servers` under each canvas, and stateless voice messages over the Yjs WebSocket. See "Voice" below. |
@@ -211,8 +211,10 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 204 |
 | `GET /api/v1/canvases/{canvasId}/export` | Any member or token | 200 with the version 2 canvas file |
 | `POST /api/v1/canvases/{canvasId}/import` | Owner, editor, editor token | 200 with `{"imported", "skipped"}` |
-| `GET /api/v1/canvases/{canvasId}/phase` | Any member or token | 200 with `{"phase"}` |
-| `PUT /api/v1/canvases/{canvasId}/phase` | Owner, editor, editor token | 200 with `{"phase"}` after the change |
+| `GET /api/v1/canvases/{canvasId}/format` | Any member or token | 200 with `{"format"}` |
+| `PUT /api/v1/canvases/{canvasId}/format` | Owner, editor, editor token | 200 with `{"format"}` after the change |
+| `GET /api/v1/canvases/{canvasId}/phase` | Any member or token | Deprecated alias (ADR-0198): 200 with `{"phase"}` |
+| `PUT /api/v1/canvases/{canvasId}/phase` | Owner, editor, editor token | Deprecated alias (ADR-0198): 200 with `{"phase"}` after the change |
 | `GET /api/v1/canvases/{canvasId}/name` | Any member or token | 200 with `{"name"}`. A canvas with no name reads `Untitled canvas`. |
 | `PUT /api/v1/canvases/{canvasId}/name` | Owner, editor, editor token | 200 with `{"name"}` after the trim. A bad name gets 400 `invalid-name` (ADR-0181). |
 | `GET /api/v1/canvases/{canvasId}/lanes` and `/frames` and `/connectors` | Any member or token | 200 with `{"lanes"}`, `{"frames"}`, or `{"connectors"}` (ADR-0190) |
@@ -236,16 +238,16 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 - The transaction origin carries a `RestContext` with the actor, so the event stream names the writer.
 - REST writes share one Yjs client id per server.
 - A sticky body holds at most 8,192 bytes (`MAX_STICKY_BODY_BYTES`, ADR-0029). An import body holds at most 5 MiB.
-- A sticky batch body is `{"stickies"?, "lanes"?, "frames"?, "connectors"?, "layout"?}` of at most 256 KiB (`MAX_BATCH_BODY_BYTES`), parsed by `parseStickyBatch` (ADR-0197). It needs at least one object and takes up to 200 stickies, 20 lanes, 50 frames, and 400 connectors. A sticky may carry a `key`, a `lane`, and a `pivotalLabel`. A connector end names a sticky key of the batch or a sticky id on the board.
+- A sticky batch body is `{"stickies"?, "lanes"?, "frames"?, "connectors"?, "layout"?}` of at most 256 KiB (`MAX_BATCH_BODY_BYTES`), parsed by `parseStickyBatch` (ADR-0197). It needs at least one object and takes up to 200 stickies, 20 lanes, 50 frames, and 400 connectors. A sticky may carry a `key`, a `lane`, and the deprecated `pivotalLabel`. A connector end names a sticky key of the batch or a sticky id on the board.
 - The batch writes every object in one transaction, each with the caller as `author` and one new `batch` id. It lands as finished work with no keep step. An unknown lane or connector end gets 400 `invalid-batch` and writes nothing.
 - Every 20 objects of a batch take one write from the rate limit (`BATCH_STICKIES_PER_WRITE`). The layout reads the live board, and a Yjs client gets the batch in one update.
 - `POST /arrange` takes `{}` or no body, and anything else gets 400 `invalid-body`. It runs `arrangeBoard` on the live board in one write, so a Yjs client gets the tidy in one update. A viewer gets 403 `read-only` (ADR-0197).
-- A sticky body also takes `pivotalLabel`, a phase name of 1 to 80 code points, on a domain event. A patch of `null` clears it (ADR-0197).
+- A sticky body also takes the deprecated `pivotalLabel` on a domain event. A string marks the event pivotal and keeps no text, and `null` changes nothing (ADR-0198).
 - A sticky body may hold `note`, at most 500 characters. A patch `note` of "" clears it. A sticky answer holds `note` only when the sticky has one.
 - `kind` takes one of `STICKY_KINDS`. A bad or repeated `kind` gets 400 `invalid-query`.
-- `PUT /phase` takes `{"phase"}` with no other key, at most 4,096 bytes. An unknown phase, an extra key, or bad JSON gets 400 `invalid-body`.
-- The phase routes write the `canvas` root through `setPhase` (ADR-0024). A matching phase writes nothing. No route refuses a sticky kind because of the phase.
-- An import of a file that names a `phase` sets the canvas phase.
+- `PUT /format` takes `{"format"}`, and the deprecated `PUT /phase` takes `{"phase"}`, with no other key, at most 4,096 bytes. An unknown format, an extra key, or bad JSON gets 400 `invalid-body`.
+- Both routes write the `canvas` root through `setFormat` (ADR-0024, ADR-0198). A matching format writes nothing. No route refuses a sticky kind because of the format.
+- An import of a file that names a `workshopFormat`, or the older `phase`, sets the workshop format.
 - The name routes write the `canvas` root through `setCanvasName`. An import sets the name only on a canvas with no name (ADR-0181).
 
 | Status | Codes |
@@ -260,7 +262,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 
 A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-file` for an import. The canvas stays unchanged.
 
-`src/canvasList.ts` serves `GET /api/v1/canvases` for a person with an OIDC token (ADR-0181). It answers 200 with `{"canvases"}`, newest change first, at most 1,000 entries. Each entry holds `canvasId`, `name`, `role`, `phase`, `changedAt`, `preview`, and `invited`. A canvas token gets 403 `team-token-required`, which names the team token it lacks (ADR-0197). A missing or bad token gets 401. A team token lists the boards it created, each with the token's role and `invited: false` (ADR-0194).
+`src/canvasList.ts` serves `GET /api/v1/canvases` for a person with an OIDC token (ADR-0181). It answers 200 with `{"canvases"}`, newest change first, at most 1,000 entries. Each entry holds `canvasId`, `name`, `role`, `format`, a deprecated copy `phase`, `changedAt`, `preview`, and `invited`. A canvas token gets 403 `team-token-required`, which names the team token it lacks (ADR-0197). A missing or bad token gets 401. A team token lists the boards it created, each with the token's role and `invited: false` (ADR-0194).
 
 `POST /api/v1/canvases` creates a board for a team token (ADR-0194). It takes no body or `{}`, and answers 201 with `{"canvasId", "name", "role"}`. The new id is a random UUID. The token's issuer owns the board, and the token works there with its own role.
 
@@ -279,7 +281,7 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 - The server checks the origin, the canvas id, the token, the canvas, and then the role. A refusal answers a plain HTTP status with `{"error": code}`: 400 `invalid-body`, 401 `invalid-token`, 403 `origin` or `forbidden`, 404 `canvas-not-found`, or 500 `server-error`.
 - The first message is `{"type": "snapshot", "stickies": [...]}`. Later messages are `sticky.added`, `sticky.updated` with the edited fields under `changes`, and `sticky.deleted`. Each carries `stickyId` and `actor: {kind, id}`.
 - The snapshot and `sticky.added` carry a sticky `note` only when it is not empty, as `GET /stickies` does (ADR-0102). `changes` names `text`, `kind`, `note`, `x`, and `y`. A cleared note reads as `""`.
-- A phase change sends no message. A reader calls `GET /phase` instead.
+- A format change sends no message. A reader calls `GET /format` instead.
 - One direct connection per canvas keeps the canvas loaded for its streams. An `observeDeep` listener on the sticky map feeds every stream.
 - The stream answers `{"type": "ping"}` with `{"type": "pong"}` and ignores every other client message. `ws` answers protocol pings.
 

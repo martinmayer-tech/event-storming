@@ -18,32 +18,32 @@ version: "0.16.18"
 | `src/agent-mcp/test/change-feed.test.ts` | 19 | 17 use a fake stream and fake timers. 2 open a real socket to a sync server. |
 | `src/agent-mcp/test/changes-tool.test.ts` | 3 | A sync server and a Yjs client |
 | `src/agent-mcp/test/activity-tools.test.ts` | 10 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes. |
-| `src/agent-mcp/test/phase-tools.test.ts` | 5 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
+| `src/agent-mcp/test/phase-tools.test.ts` | 7 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/chat-tools.test.ts` | 19 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
-| `src/agent-mcp/test/docs.test.ts` | 14 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
+| `src/agent-mcp/test/docs.test.ts` | 16 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 20 | Nothing. A fake `fetch` answers the token endpoint. The 2 redirect cases start small HTTP servers. |
 | `src/agent-mcp/test/board-object-tools.test.ts` | 2 | A sync server and a Yjs client (ADR-0190) |
 | `src/agent-mcp/test/workshop-tools.test.ts` | 6 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes (ADR-0191, ADR-0193). |
 | `src/agent-mcp/test/board-tools.test.ts` | 20 | 5 need nothing. 14 start a sync server, and 1 starts the bin over stdio against it (ADR-0194). |
 | `src/agent-mcp/test/summary.test.ts` | 17 | Nothing. A fake client answers the seven routes (ADR-0194). |
-| `src/agent-mcp/test/facilitation.test.ts` | 9 | 7 start a sync server. 2 read the method guide and need nothing (ADR-0194). |
+| `src/agent-mcp/test/facilitation.test.ts` | 11 | 8 start a sync server. 3 read the method guide and need nothing (ADR-0194, ADR-0198). |
 | `src/agent-mcp/test/bundle5-path.test.ts` | 1 | A sync server and a small web server with the discovery file. The SDK `StdioClientTransport` starts the bin from another folder with the bare web address (ADR-0194, ADR-0196). |
 | `src/agent-mcp/test/address.test.ts` | 18 | Nothing. It parses each address form (ADR-0196). |
 | `src/agent-mcp/test/resolve.test.ts` | 18 | Nothing. A fake `fetch` answers from a table and records each request (ADR-0196). |
 | `src/agent-mcp/test/batch-v2-tools.test.ts` | 6 | A sync server and a Yjs client (ADR-0197) |
-| `src/agent-mcp/test/pivotal-tools.test.ts` | 8 | A sync server and a Yjs client (ADR-0197) |
-| `src/agent-mcp/test/summary-links.test.ts` | 9 | Nothing. A fake client answers the routes (ADR-0197). |
+| `src/agent-mcp/test/pivotal-tools.test.ts` | 10 | A sync server and a Yjs client (ADR-0197, ADR-0198) |
+| `src/agent-mcp/test/summary-links.test.ts` | 11 | Nothing. A fake client answers the routes (ADR-0197, ADR-0198). |
 | `src/agent-mcp/test/team-token-error.test.ts` | 3 | A sync server (ADR-0197) |
 | `src/agent-mcp/test/bundle7-path.test.ts` | 1 | A sync server and a small web server with the discovery file. The SDK `StdioClientTransport` starts the bin with a board token (ADR-0197). |
-| Total | 267 | 198 unit, 69 integration |
+| Total | 277 | 205 unit, 72 integration |
 
 `address.test.ts` and `resolve.test.ts` cover 0000186 (ADR-0196). The four forms of a domain address resolve to its sync server, and the four local forms resolve too. The resolver refuses a discovery file that names another domain, a lookalike suffix, plain http, or another API version. No health or discovery request carries an Authorization header or a cookie. `config.test.ts` now expects a closed port to stop the start and name the address.
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
-`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 36 tools.
+`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 38 tools.
 
 `sticky-tools.test.ts` covers 0000064. `add_sticky` and `update_sticky` show the coordinate range in their schemas and refuse a far coordinate before any call to the sync server (ADR-0080).
 
@@ -56,6 +56,10 @@ The same file covers 0000090 (ADR-0106). The advertised `id` pattern of `get_sti
 `docs.test.ts` covers 0000109 (ADR-0125). The `import_canvas` example in `docs/agent-mcp.md` must pass `parseCanvasJson`.
 
 `phase-tools.test.ts` covers REQ-005 of 0000010. An agent reads and sets the phase, and a viewer gets `403 read-only`. The tool list carries the phase hints, and the `set_phase` description says the phase refuses no kind. `list_stickies` with `kind: hotspot` sends the kind filter, and notes travel through `add_sticky` and `update_sticky`. Bad input stays local, and a revoked token reads `401 invalid-token` with no token in any output.
+
+The same file covers the workshop format tools of ADR-0198. `get_format` and `set_format` call the `/format` route, and a viewer gets `403 read-only`. The descriptions of `get_phase` and `set_phase` start with "Deprecated", and both tools still work over `/phase`.
+
+`pivotal-tools.test.ts`, `batch-v2-tools.test.ts`, and `bundle7-path.test.ts` cover the deprecated label fields of ADR-0198. An old label marks the event pivotal, and no sticky stores the text. `set_pivotal_label` with a null label changes nothing. The tool descriptions ask for only the 4 or 5 most significant events. `summary-links.test.ts` checks the phases as unnamed spans between pivotal events. `facilitation.test.ts` checks that the prompt and the method guide ask for 4 or 5 real events.
 
 `src/e2e/tests/agent-mcp.spec.ts` adds 1 Playwright test. A signed-in browser and an MCP agent over stdio edit one canvas.
 

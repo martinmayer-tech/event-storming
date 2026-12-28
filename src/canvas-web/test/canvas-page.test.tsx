@@ -257,7 +257,7 @@ describe("req-001 link state on the canvas page", () => {
     expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
     openMenu();
     expect(screen.queryByRole("button", { name: "Import JSON" })).toBeNull();
-    expect(screen.getByRole("group", { name: "Phase" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("group", { name: "Workshop format" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Export JSON" })).toBeTruthy();
     expect(screen.getByText("Order placed")).toBeTruthy();
     expect(screen.queryByText("View only")).toBeNull();

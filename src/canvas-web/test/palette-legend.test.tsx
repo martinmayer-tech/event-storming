@@ -1,7 +1,7 @@
 import {
   STICKY_KINDS,
   listStickies,
-  setPhase,
+  setFormat,
 } from "@event-storming/board-model";
 import {
   act,
@@ -43,7 +43,7 @@ const LEGEND_NAMES = [
 function createSession(readOnly = false): CanvasSession {
   const doc = new Y.Doc();
   // Software Design offers all eleven kinds (0000010 ADR-0024).
-  setPhase(doc, "software-design");
+  setFormat(doc, "software-design");
   return {
     doc,
     status: "connected",

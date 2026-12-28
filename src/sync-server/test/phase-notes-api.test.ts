@@ -292,7 +292,7 @@ describe("0000010 req-004-phase-notes-api: phase routes, kind filter, and notes 
       expect(JSON.stringify(logs)).not.toContain("nnnnnnnnnn");
     });
 
-    it("REQ-003 AC-3: export writes version 2 with the phase and notes, and import restores both", async () => {
+    it("REQ-003 AC-3: export writes version 2 with the workshop format and notes, and import restores both", async () => {
       const source = fresh("file-source");
       await open(source);
       const sourceToken = await issue(source, "editor");
@@ -305,11 +305,12 @@ describe("0000010 req-004-phase-notes-api: phase routes, kind filter, and notes 
 
       const file = (await (await call("GET", `/api/v1/canvases/${source}/export`, { token: sourceToken })).json()) as {
         version: number;
-        phase?: string;
+        workshopFormat?: string;
         stickies: Sticky[];
       };
       expect(file.version).toBe(2);
-      expect(file.phase).toBe("process-modelling");
+      // The file names the workshop format (ADR-0198).
+      expect(file.workshopFormat).toBe("process-modelling");
       expect(file.stickies.map((s) => s.note)).toEqual([KAFKA, undefined]);
 
       const target = fresh("file-target");

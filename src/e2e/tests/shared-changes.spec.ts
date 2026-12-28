@@ -7,7 +7,7 @@ import {
   type Page,
   type WebSocketRoute,
 } from "@playwright/test";
-import { HOME_OFFSET, pickPhase, chooseKind } from "../auth/board";
+import { HOME_OFFSET, pickFormat, chooseKind } from "../auth/board";
 import { signIn } from "../auth/signIn";
 
 /** The time a change in one client may take to show in the other (AC-1 to AC-3). */
@@ -77,7 +77,7 @@ async function openCanvas(
   await signIn(page, "alice", `/c/${canvasId}`);
   await expect(page.getByRole("status")).toHaveText("Connected");
   // Big Picture offers no Command or Policy, so each client moves to Software Design.
-  await pickPhase(page, "Software Design");
+  await pickFormat(page, "Software Design");
   return { context, page };
 }
 

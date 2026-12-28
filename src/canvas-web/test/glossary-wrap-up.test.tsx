@@ -1,6 +1,6 @@
 // 0000176 bundle 3 (ADR-0193): the glossary kind on the board, the rephrase flag of any sticky, and the
 // wrap-up check of the Workshop panel.
-import { PHASES, PHASE_LABELS, addSticky, getSticky, listStickies, readWorkshop, setAskedMissing, updateSticky } from "@event-storming/board-model";
+import { FORMATS, FORMAT_LABELS, addSticky, getSticky, listStickies, readWorkshop, setAskedMissing, updateSticky } from "@event-storming/board-model";
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawRephraseBadge } from "../src/rephraseBadge";
@@ -72,12 +72,12 @@ function wrapUpRows(): string[] {
 }
 
 describe("the glossary kind on the board", () => {
-  it("appears in the rail and the kind picker of every phase", async () => {
+  it("appears in the rail and the kind picker of every format", async () => {
     const session = owner();
     await renderBoard(session);
     openStickies();
-    for (const phase of PHASES) {
-      fireEvent.click(screen.getByRole("radio", { name: PHASE_LABELS[phase] }));
+    for (const format of FORMATS) {
+      fireEvent.click(screen.getByRole("radio", { name: FORMAT_LABELS[format] }));
       const rail = screen.getByRole("list", { name: "Sticky kinds" });
       expect(within(rail).getByRole("button", { name: "Add Glossary" })).toBeTruthy();
       expect(pickerKinds(screen.getByRole("combobox", { name: "Sticky kind" }))).toContain("glossary");

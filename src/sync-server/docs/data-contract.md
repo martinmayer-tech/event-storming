@@ -1,6 +1,6 @@
 ---
 title: "Data Contract: Sync Server"
-summary: "Defines the PostgreSQL tables the sync server owns, among them the access, agent token, history, and tutorial progress tables. Also covers the in-memory chat store, the voice roster, and the canvas document schema with its phase and notes."
+summary: "Defines the PostgreSQL tables the sync server owns, among them the access, agent token, history, and tutorial progress tables. Also covers the in-memory chat store, the voice roster, and the canvas document schema with its workshop format and notes."
 status: "active"
 version: "0.9.0"
 ---
@@ -23,7 +23,7 @@ The sync server stores each canvas as one row in PostgreSQL 16 (ADR-0011). It al
 | state | `bytea` | no | none | The full Yjs state of the canvas |
 | updated_at | `timestamptz` | no | `now()` | Set again on a store that changes `state`. A store of the same bytes keeps it (ADR-0181). |
 | name | `text` | yes | none | Check `char_length(name) between 1 and 80`. The canvas name, or `Untitled canvas` for a canvas with none. |
-| phase | `text` | yes | none | The phase of the canvas root, or `big-picture` |
+| phase | `text` | yes | none | The workshop format of the canvas root, or `big-picture`. The column keeps its old name (ADR-0198). |
 | preview | `text[]` | yes | none | Check `cardinality(preview) <= 6`. Up to six sticky kinds, picked evenly from left to right. |
 
 The three summary columns copy the Yjs state at each store, so the canvas list reads no document. A row from before them holds nulls. The first list read that meets one fills it in from `state` (ADR-0181).
@@ -233,7 +233,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
-| phase | string | yes | `big-picture` on read | One of `big-picture`, `process-modelling`, and `software-design` in `PHASES` |
+| phase | string | yes | `big-picture` on read | The workshop format, one of `big-picture`, `process-modelling`, and `software-design` in `FORMATS`. The key keeps its old name (ADR-0198). |
 | name | string | yes | `Untitled canvas` on read | 1 to 80 code points with no space at either end. No control, line separator, bidi control, or lone surrogate character (ADR-0181). The map holds no other key. |
 
 ### Sticky
@@ -252,7 +252,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | validated | boolean | yes | none, absent until set | Only `true`, on a domain event the walk-through checked. A write of `false` deletes the key (ADR-0191). |
 | resolved | boolean | yes | none, absent until set | Only `true`, on a hotspot the group resolved. A write of `false` deletes the key (ADR-0191). |
 | rephrase | boolean | yes | none, absent until set | Only `true`, on a sticky flagged to reword. A write of `false` deletes the key (ADR-0193). |
-| pivotalLabel | string | yes | none, absent until set | 1 to 80 code points, the phase label of a pivotal domain event. A label marks the event pivotal, and clearing `pivotal` deletes it. The canvas file keeps it (ADR-0197). |
+| pivotalLabel | string | yes | none | Deprecated. Boards from before ADR-0198 may hold 1 to 80 code points here. Readers drop it, any write to `pivotal` deletes it, and no path writes it now. |
 | batch | string | yes | none, absent unless an agent batch added the sticky | A UUID, the agent batch of ADR-0194. The key stays for good, and undo deletes the sticky (ADR-0197). The canvas file leaves it out. |
 
 ### Lane, frame, and connector
@@ -290,7 +290,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 - `board-model` functions write the `workshop`, `votes`, `pins`, and `people` roots too (ADR-0191). The update check lets only an owner change `workshop`. A person changes only their own ballot and pins, and an owner may clear any ballot.
 - Only the server writes the `people` root, from verified token data. No client and no REST write may change a workshop root.
 - Ballots travel in the shared document, so any member who reads the raw document can see them. The app hides them until the reveal, and the workshop route gives results only after it.
-- The phase guides the palette and legend only. No write path refuses a kind because of the phase.
+- The workshop format guides the palette and legend only. No write path refuses a kind because of the format.
 - Only `board-model` functions read the raw sticky maps, so every reader gets the `kind` default.
 - `board-model` rejects an unknown kind with a `RangeError` and writes nothing.
 - A delete wins over a concurrent field update of the same sticky.

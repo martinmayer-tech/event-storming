@@ -197,7 +197,7 @@ describe("req-003 AC-3: notes and the phase survive a canvas file", () => {
 
     const data = exportCanvas(source, "workshop-1", NOW);
     expect(data.version).toBe(2);
-    expect(data.phase).toBe("process-modelling");
+    expect(data.workshopFormat).toBe("process-modelling");
     const text = serialiseCanvas(data);
 
     const target = new Y.Doc();
@@ -212,7 +212,7 @@ describe("req-003 AC-3: notes and the phase survive a canvas file", () => {
     addSticky(doc, { text: "a", x: 0, y: 0 });
     const data = exportCanvas(doc, "c", NOW);
     expect("note" in (data.stickies[0] as object)).toBe(false);
-    expect(data.phase).toBe("big-picture");
+    expect(data.workshopFormat).toBe("big-picture");
   });
 
   it("imports a version 1 file from 0.9.0 with no note and leaves the phase Big Picture", () => {

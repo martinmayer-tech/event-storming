@@ -2,8 +2,8 @@ import {
   CANVAS_ROOT,
   addSticky,
   listStickies,
-  phaseOf,
-  setPhase,
+  formatOf,
+  setFormat,
 } from "@event-storming/board-model";
 import {
   act,
@@ -80,20 +80,20 @@ function createSession(
   };
 }
 
-/** The phase switch of the top bar, a group of radio buttons (ADR-0183). */
-function phaseSwitch(): HTMLFieldSetElement {
-  return screen.getByRole("group", { name: "Phase" });
+/** The workshop format switch of the top bar, a group of radio buttons (ADR-0183, ADR-0198). */
+function formatSwitch(): HTMLFieldSetElement {
+  return screen.getByRole("group", { name: "Workshop format" });
 }
 
-function selectedPhase(): string | undefined {
-  return within(phaseSwitch())
+function selectedFormat(): string | undefined {
+  return within(formatSwitch())
     .getAllByRole<HTMLInputElement>("radio")
     .find((radio) => radio.checked)
     ?.closest("label")?.textContent ?? undefined;
 }
 
-function pickPhase(name: string): void {
-  fireEvent.click(within(phaseSwitch()).getByRole("radio", { name }));
+function pickFormat(name: string): void {
+  fireEvent.click(within(formatSwitch()).getByRole("radio", { name }));
 }
 
 function paletteNames(): Array<string | null> {
@@ -130,8 +130,8 @@ describe("0000010 req-001-canvas-phases", () => {
     render(<CanvasPage canvasId="new-canvas" session={createSession()} />);
     openStickies();
 
-    expect(selectedPhase()).toBe("Big Picture");
-    expect(within(phaseSwitch()).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent)).toEqual([
+    expect(selectedFormat()).toBe("Big Picture");
+    expect(within(formatSwitch()).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent)).toEqual([
       "Big Picture",
       "Process Modelling",
       "Software Design",
@@ -152,7 +152,7 @@ describe("0000010 req-001-canvas-phases", () => {
     render(<CanvasPage canvasId="old-canvas" session={session} />);
     openStickies();
 
-    expect(selectedPhase()).toBe("Big Picture");
+    expect(selectedFormat()).toBe("Big Picture");
     expect(paletteNames()).toEqual(BIG_PICTURE_NAMES);
     expect(listStickies(session.doc)).toEqual(before);
     expect(updates).toEqual([]);
@@ -161,21 +161,21 @@ describe("0000010 req-001-canvas-phases", () => {
     expect(copy.share.has(CANVAS_ROOT)).toBe(false);
   });
 
-  it("AC-2: an editor sets the phase and the palette and legend follow", () => {
+  it("AC-2: an editor sets the format and the palette and legend follow", () => {
     const session = createSession();
     render(<CanvasPage canvasId="editor-canvas" session={session} />);
     openStickies();
 
-    expect(phaseSwitch().disabled).toBe(false);
-    pickPhase("Process Modelling");
+    expect(formatSwitch().disabled).toBe(false);
+    pickFormat("Process Modelling");
 
-    expect(phaseOf(session.doc)).toBe("process-modelling");
-    expect(selectedPhase()).toBe("Process Modelling");
+    expect(formatOf(session.doc)).toBe("process-modelling");
+    expect(selectedFormat()).toBe("Process Modelling");
     expect(paletteNames()).toEqual(PROCESS_MODELLING_NAMES);
     expect(legendNames()).toEqual(PROCESS_MODELLING_NAMES);
   });
 
-  it("AC-2: a remote phase change reaches the select, palette, and an aggregate sticky's form", () => {
+  it("AC-2: a remote format change reaches the select, palette, and an aggregate sticky's form", () => {
     const remote = new Y.Doc();
     const session = createSession();
     const aggregate = addSticky(remote, { text: "Order", kind: "aggregate", x: 0, y: 0 });
@@ -183,10 +183,10 @@ describe("0000010 req-001-canvas-phases", () => {
     render(<CanvasPage canvasId="shared-canvas" session={session} />);
     openStickies();
 
-    setPhase(remote, "process-modelling");
+    setFormat(remote, "process-modelling");
     sync(remote, session.doc);
 
-    expect(selectedPhase()).toBe("Process Modelling");
+    expect(selectedFormat()).toBe("Process Modelling");
     expect(paletteNames()).toEqual(PROCESS_MODELLING_NAMES);
     expect(screen.getByText("Order")).toBeTruthy();
 
@@ -202,12 +202,12 @@ describe("0000010 req-001-canvas-phases", () => {
       text: "Basket",
     });
 
-    setPhase(remote, "software-design");
+    setFormat(remote, "software-design");
     sync(remote, session.doc);
     expect(paletteNames()).toEqual(SOFTWARE_DESIGN_NAMES);
   });
 
-  it("AC-2: the edit form offers the phase kinds plus the sticky's own kind", () => {
+  it("AC-2: the edit form offers the format kinds plus the sticky's own kind", () => {
     const session = createSession();
     addSticky(session.doc, { text: "Place order", kind: "command", x: 0, y: 0 });
     render(<CanvasPage canvasId="form-canvas" session={session} />);
@@ -234,28 +234,41 @@ describe("0000010 req-001-canvas-phases", () => {
     render(<CanvasPage canvasId="viewer-canvas" session={session} />);
     openStickies();
 
-    expect(phaseSwitch().disabled).toBe(true);
-    setPhase(remote, "software-design");
+    expect(formatSwitch().disabled).toBe(true);
+    setFormat(remote, "software-design");
     sync(remote, session.doc);
 
-    expect(selectedPhase()).toBe("Software Design");
-    expect(phaseSwitch().disabled).toBe(true);
+    expect(selectedFormat()).toBe("Software Design");
+    expect(formatSwitch().disabled).toBe(true);
     expect(legendNames()).toEqual(SOFTWARE_DESIGN_NAMES);
   });
 
-  it("the palette falls back to the first phase kind when the phase drops the chosen kind", () => {
+  it("the palette falls back to the first format kind when the format drops the chosen kind", () => {
     const session = createSession();
-    setPhase(session.doc, "software-design");
+    setFormat(session.doc, "software-design");
     render(<CanvasPage canvasId="fallback-canvas" session={session} />);
     openStickies();
 
     chooseKind(screen.getByRole("combobox", { name: "Sticky kind" }), "aggregate");
-    pickPhase("Big Picture");
+    pickFormat("Big Picture");
     expect(pickerValue(screen.getByRole("combobox", { name: "Sticky kind" }))).toBe("domain-event");
     fireEvent.change(screen.getByRole("textbox", { name: "Sticky text" }), {
       target: { value: "Order placed" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add sticky" }));
     expect(listStickies(session.doc).map((sticky) => sticky.kind)).toEqual(["domain-event"]);
+  });
+});
+
+describe("0000193 the workshop format names", () => {
+  it("names the switch Workshop format and never calls the setting a phase", () => {
+    render(<CanvasPage canvasId="format-name-canvas" session={createSession()} />);
+
+    const group = formatSwitch();
+    expect(group.querySelector("legend")?.textContent).toBe("Workshop format");
+    expect(group.className).toContain("format-switch");
+    expect(group.textContent).not.toMatch(/phase/i);
+    expect(screen.queryByRole("group", { name: /phase/i })).toBeNull();
+    expect(document.querySelector(".board-top-bar")?.textContent ?? "").not.toMatch(/phase/i);
   });
 });

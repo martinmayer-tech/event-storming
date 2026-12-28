@@ -180,7 +180,7 @@ describe("REQ-001 a double-click on the board", () => {
     expect(listStickies(session.doc)).toHaveLength(0);
     expect(screen.queryByRole("navigation", { name: "Sticky tools" })).toBeNull();
     expect(screen.getByRole("list", { name: "Legend" })).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Phase" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("group", { name: "Workshop format" }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("button", { name: "Add a domain event" })).toBeNull();
   });
 });
@@ -327,7 +327,7 @@ describe("REQ-001 the board user menu", () => {
 });
 
 describe("REQ-001 the top bar", () => {
-  it("AC-10: the bar holds the home link, the name, the phase switch, the status, Share, and the menu", async () => {
+  it("AC-10: the bar holds the home link, the name, the format switch, the status, Share, and the menu", async () => {
     await renderBoard();
     const bar = document.querySelector(".board-top-bar") as HTMLElement;
     expect(within(bar).getByRole("link", { name: "All canvases" }).getAttribute("href")).toBe("/");

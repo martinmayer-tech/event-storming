@@ -1,5 +1,6 @@
 // 0000191 REQ-005 AC-2 and AC-3: add_pivotal_event, set_pivotal_label, update_sticky with pivotalLabel,
-// and arrange_board over the arrange route (ADR-0197).
+// and arrange_board over the arrange route (ADR-0197). A pivotal event names no phase, so every old
+// label field marks the event pivotal and the text goes nowhere (ADR-0198).
 import type { Sticky } from "@event-storming/board-model";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -31,65 +32,108 @@ describe("0000191 REQ-005 AC-2: pivotal event tools on a real sync server", () =
     return result.structuredContent as unknown as Sticky;
   };
 
-  it("adds a pivotal event with its label after a given event, on the same row", async () => {
+  it("adds a pivotal event after a given event, on the same row, and stores no label", async () => {
     const mcp = await editor("pivotal-after");
     const first = stickyOf(await mcp.call("add_sticky", { text: "Person signed in", x: 100, y: 40 }));
-    const pivotal = stickyOf(await mcp.call("add_pivotal_event", { text: "Board created", label: "Phase 2: boards", after: first.id }));
-    expect(pivotal).toMatchObject({ kind: "domain-event", text: "Board created", pivotal: true, pivotalLabel: "Phase 2: boards", y: first.y });
+    const pivotal = stickyOf(await mcp.call("add_pivotal_event", { text: "Board created", after: first.id }));
+    expect(pivotal).toMatchObject({ kind: "domain-event", text: "Board created", pivotal: true, y: first.y });
+    expect(pivotal).not.toHaveProperty("pivotalLabel");
     expect(pivotal.x).toBeGreaterThan(first.x);
     const stored = stickyOf(await mcp.call("get_sticky", { id: pivotal.id }));
-    expect(stored).toMatchObject({ pivotal: true, pivotalLabel: "Phase 2: boards" });
+    expect(stored).toMatchObject({ pivotal: true });
+    expect(stored).not.toHaveProperty("pivotalLabel");
   });
 
   it("adds a pivotal event at a given x and y, and with no place after the rightmost event", async () => {
     const mcp = await editor("pivotal-place");
-    const placed = stickyOf(await mcp.call("add_pivotal_event", { text: "Order paid", label: "Paid", x: 700, y: 30 }));
-    expect(placed).toMatchObject({ x: 700, y: 30, pivotal: true, pivotalLabel: "Paid" });
+    const placed = stickyOf(await mcp.call("add_pivotal_event", { text: "Order paid", x: 700, y: 30 }));
+    expect(placed).toMatchObject({ x: 700, y: 30, pivotal: true });
     await mcp.call("add_sticky", { text: "Order shipped", x: 1200, y: 30 });
-    const last = stickyOf(await mcp.call("add_pivotal_event", { text: "Order delivered", label: "Delivered" }));
+    const last = stickyOf(await mcp.call("add_pivotal_event", { text: "Order delivered" }));
     expect(last.x).toBeGreaterThan(1200);
-    expect(last.pivotalLabel).toBe("Delivered");
+    expect(last.pivotal).toBe(true);
   });
 
-  it("refuses an after that names no domain event, and a bad label before any request", async () => {
+  it("ADR-0198: an old label on add_pivotal_event goes nowhere, and the event still turns pivotal", async () => {
+    const mcp = await editor("pivotal-old-label");
+    const event = stickyOf(await mcp.call("add_pivotal_event", { text: "Order paid", label: "Phase 2: paid", x: 0, y: 0 }));
+    expect(event).toMatchObject({ pivotal: true, text: "Order paid" });
+    expect(event).not.toHaveProperty("pivotalLabel");
+    expect(JSON.stringify(event)).not.toContain("Phase 2");
+    // Any old label string passes, even one the old schema refused.
+    const blank = stickyOf(await mcp.call("add_pivotal_event", { text: "Order shipped", label: "", x: 300, y: 0 }));
+    expect(blank.pivotal).toBe(true);
+  });
+
+  it("refuses an after that names no domain event, and a bad place before any request", async () => {
     const mcp = await editor("pivotal-bad");
     const hotspot = stickyOf(await mcp.call("add_sticky", { text: "Why?", kind: "hotspot", x: 0, y: 0 }));
-    const notEvent = await mcp.call("add_pivotal_event", { text: "Paid", label: "Paid", after: hotspot.id });
+    const notEvent = await mcp.call("add_pivotal_event", { text: "Paid", after: hotspot.id });
     expect(notEvent.isError).toBe(true);
-    const missing = await mcp.call("add_pivotal_event", { text: "Paid", label: "Paid", after: "00000000-0000-4000-8000-000000000000" });
+    const missing = await mcp.call("add_pivotal_event", { text: "Paid", after: "00000000-0000-4000-8000-000000000000" });
     expect(missing.isError).toBe(true);
     const before = h.requestCount();
-    expect((await mcp.call("add_pivotal_event", { text: "Paid", label: "" })).isError).toBe(true);
-    expect((await mcp.call("add_pivotal_event", { text: "Paid", label: "x".repeat(81) })).isError).toBe(true);
-    expect((await mcp.call("add_pivotal_event", { text: "Paid", label: "Paid", after: hotspot.id, x: 5 })).isError).toBe(true);
-    expect((await mcp.call("add_pivotal_event", { text: "Paid", label: "Paid", y: 5 })).isError).toBe(true);
+    expect((await mcp.call("add_pivotal_event", { text: "Paid", after: hotspot.id, x: 5 })).isError).toBe(true);
+    expect((await mcp.call("add_pivotal_event", { text: "Paid", y: 5 })).isError).toBe(true);
+    expect((await mcp.call("add_pivotal_event", { text: "Paid", label: 7 })).isError).toBe(true);
     expect(h.requestCount()).toBe(before);
   });
 
-  it("set_pivotal_label renames the label, update_sticky takes pivotalLabel, and pivotal false clears both", async () => {
+  it("ADR-0198: the deprecated set_pivotal_label marks the event pivotal, stores no label, and null changes nothing", async () => {
     const mcp = await editor("pivotal-label");
-    const event = stickyOf(await mcp.call("add_pivotal_event", { text: "Order paid", label: "Paid", x: 0, y: 0 }));
-    const renamed = stickyOf(await mcp.call("set_pivotal_label", { id: event.id, label: "Phase 3: paid" }));
-    expect(renamed.pivotalLabel).toBe("Phase 3: paid");
-    const viaUpdate = stickyOf(await mcp.call("update_sticky", { id: event.id, pivotalLabel: "Phase 3: money in" }));
-    expect(viaUpdate.pivotalLabel).toBe("Phase 3: money in");
-    const cleared = stickyOf(await mcp.call("update_sticky", { id: event.id, pivotal: false }));
-    expect(cleared.pivotal).toBeUndefined();
-    expect(cleared.pivotalLabel).toBeUndefined();
+    const event = stickyOf(await mcp.call("add_sticky", { text: "Order paid", x: 0, y: 0 }));
+    const marked = stickyOf(await mcp.call("set_pivotal_label", { id: event.id, label: "Phase 3: paid" }));
+    expect(marked.pivotal).toBe(true);
+    expect(marked).not.toHaveProperty("pivotalLabel");
+    expect(JSON.stringify(marked)).not.toContain("Phase 3");
+
+    const plain = stickyOf(await mcp.call("add_sticky", { text: "Order shipped", x: 300, y: 0 }));
+    const same = stickyOf(await mcp.call("set_pivotal_label", { id: plain.id, label: null }));
+    expect(same).toMatchObject({ id: plain.id, text: "Order shipped" });
+    expect(same.pivotal).toBeUndefined();
   });
 
-  it("lists the tools with labels and places described, and update_sticky says pivotal false removes the label", async () => {
+  it("ADR-0198: update_sticky takes an old pivotalLabel as a pivotal mark, null alone changes nothing, and pivotal false clears", async () => {
+    const mcp = await editor("pivotal-update");
+    const event = stickyOf(await mcp.call("add_sticky", { text: "Order paid", x: 0, y: 0 }));
+    const viaUpdate = stickyOf(await mcp.call("update_sticky", { id: event.id, pivotalLabel: "Phase 3: money in" }));
+    expect(viaUpdate.pivotal).toBe(true);
+    expect(viaUpdate).not.toHaveProperty("pivotalLabel");
+    const unchanged = stickyOf(await mcp.call("update_sticky", { id: event.id, pivotalLabel: null }));
+    expect(unchanged.pivotal).toBe(true);
+    const cleared = stickyOf(await mcp.call("update_sticky", { id: event.id, pivotal: false }));
+    expect(cleared.pivotal).toBeUndefined();
+  });
+
+  it("lists the tools with the book's rules, and marks every label field deprecated", async () => {
     const mcp = await editor("pivotal-list");
     const { tools } = await mcp.client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     const add = byName.get("add_pivotal_event");
     expect(add?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
-    expect(Object.keys((add?.inputSchema as { properties: object }).properties).sort()).toEqual(["after", "label", "text", "x", "y"]);
-    expect(add?.description).toMatch(/Pivotal events lane/);
+    const addSchema = add?.inputSchema as { properties: Record<string, { description?: string }>; required?: string[] };
+    expect(Object.keys(addSchema.properties).sort()).toEqual(["after", "label", "text", "x", "y"]);
+    expect(addSchema.required).toEqual(["text"]);
+    expect(addSchema.properties.label?.description).toMatch(/Deprecated/);
+    const text = add?.description ?? "";
+    expect(text).toMatch(/4 or 5/);
+    expect(text).toMatch(/next phase/);
+    expect(text).toMatch(/never invent/i);
+    expect(text).toMatch(/Pivotal events lane/);
+    expect(text).toMatch(/own text/);
+    expect(text).toMatch(/ignores/);
+    expect(text).not.toMatch(/phase label/i);
     const set = byName.get("set_pivotal_label");
+    expect(set?.description).toMatch(/^Deprecated:/);
+    expect(set?.description).not.toMatch(/phase label/i);
     expect(Object.keys((set?.inputSchema as { properties: object }).properties).sort()).toEqual(["id", "label"]);
+    for (const name of ["update_sticky", "add_stickies"]) {
+      const description = byName.get(name)?.description ?? "";
+      expect(description, name).toMatch(/pivotalLabel/);
+      expect(description, name).toMatch(/deprecated/i);
+      expect(description, name).not.toMatch(/phase label|names its phase|event's phase/i);
+    }
     expect(byName.get("update_sticky")?.description).toMatch(/pivotal false/i);
-    expect(byName.get("update_sticky")?.description).toMatch(/label/);
   });
 });
 

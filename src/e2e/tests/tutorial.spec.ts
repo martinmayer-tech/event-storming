@@ -1,7 +1,7 @@
 // REQ-003 AC-3 of 0000026: two browsers on one canvas, one following the tutorial.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { chooseRole, closeShare, pickPhase, chooseKind } from "../auth/board";
+import { chooseRole, closeShare, pickFormat, chooseKind } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
 /** NFR-002: a canvas change shows "Step complete" within this time. */
@@ -66,7 +66,7 @@ test.describe("0000026 tutorial in the browser", () => {
 
     await panel.getByRole("button", { name: "Start" }).click();
     await expect(panel).toContainText("Step 2 of 27");
-    // A new canvas opens at Big Picture, so the phase step is complete at once.
+    // A new canvas opens at Big Picture, so the format step is complete at once.
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
     await panel.getByRole("button", { name: "Next" }).click();
 
@@ -168,7 +168,7 @@ test.describe("0000026 tutorial in the browser", () => {
     }
 
     await expect(page.getByTestId("tutorial-section")).toHaveText("Process Modelling");
-    await pickPhase(page, "Process Modelling");
+    await pickFormat(page, "Process Modelling");
     await expect(panel).toContainText("Step complete", { timeout: STEP_TIMEOUT });
     await panel.getByRole("button", { name: "Next" }).click();
 

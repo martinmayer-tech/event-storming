@@ -5,9 +5,9 @@ import {
   DEFAULT_STICKY_KIND,
   isStickyKind,
   nameOf,
-  phaseOf,
+  formatOf,
   stickiesOf,
-  type Phase,
+  type Format,
   type StickyKind,
 } from "@event-storming/board-model";
 
@@ -17,13 +17,14 @@ export const MAX_PREVIEW_KINDS = 6;
 /** What the home page shows of a canvas, read from its Yjs state (ADR-0181). */
 export interface CanvasSummary {
   name: string;
-  phase: Phase;
+  /** The workshop format. The field keeps the name of its database column (ADR-0198). */
+  phase: Format;
   /** At most MAX_PREVIEW_KINDS kinds, picked evenly from left to right. Empty for an empty canvas. */
   preview: StickyKind[];
 }
 
 /**
- * Reads the name, the phase, and a preview of the kinds. The preview sorts the stickies by x,
+ * Reads the name, the workshop format, and a preview of the kinds. The preview sorts the stickies by x,
  * then y, and picks MAX_PREVIEW_KINDS of them at even steps, so it follows the flow of the board.
  */
 export function summariseCanvas(doc: Y.Doc): CanvasSummary {
@@ -48,7 +49,7 @@ export function summariseCanvas(doc: Y.Doc): CanvasSummary {
     const pick = placed[Math.floor((index * placed.length) / count)];
     if (pick) preview.push(pick.kind);
   }
-  return { name: nameOf(doc), phase: phaseOf(doc), preview };
+  return { name: nameOf(doc), phase: formatOf(doc), preview };
 }
 
 /** Reads the summary from a stored state, for rows stored before the summary columns existed. */

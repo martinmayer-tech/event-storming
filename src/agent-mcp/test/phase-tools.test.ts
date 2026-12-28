@@ -66,6 +66,13 @@ function startStub(): Promise<{ server: Server; baseUrl: string; requests: Recor
     if (write && token === VIEWER) return send(res, 403, { error: "read-only" });
 
     if (path.startsWith("/events")) return send(res, 200, { events: [], next: 0 });
+    if (path === "/format" && req.method === "GET") return send(res, 200, { format: phase });
+    if (path === "/format" && req.method === "PUT") {
+      const next = (body as { format?: unknown } | undefined)?.format;
+      if (typeof next !== "string" || !PHASES.includes(next)) return send(res, 400, { error: "invalid-body" });
+      phase = next;
+      return send(res, 200, { format: phase });
+    }
     if (path === "/phase" && req.method === "GET") return send(res, 200, { phase });
     if (path === "/phase" && req.method === "PUT") {
       const next = (body as { phase?: unknown } | undefined)?.phase;
@@ -212,11 +219,53 @@ describe("req-005-phase-notes-mcp: phase and note tools against a stub server", 
     expect(viewer.logs).toContainEqual(expect.objectContaining({ canvas: CANVAS, tool: "set_phase", code: "read-only" }));
   });
 
+  it("ADR-0198: an agent reads and sets the workshop format, and a viewer gets 403 read-only", async () => {
+    stub.reset();
+    const editor = await link(EDITOR);
+    const viewer = await link(VIEWER);
+
+    const read = await editor.call("get_format");
+    expect(read.isError, resultText(read)).toBeFalsy();
+    expect(read.structuredContent).toEqual({ format: "big-picture" });
+
+    const set = await editor.call("set_format", { format: "process-modelling" });
+    expect(set.isError, resultText(set)).toBeFalsy();
+    expect(set.structuredContent).toEqual({ format: "process-modelling" });
+    expect(stub.requests.slice(0, 2)).toEqual([
+      { method: "GET", url: `${BASE}/format`, auth: `Bearer ${EDITOR}`, body: undefined },
+      { method: "PUT", url: `${BASE}/format`, auth: `Bearer ${EDITOR}`, body: { format: "process-modelling" } },
+    ]);
+    // The deprecated phase tools read the same setting over the old route.
+    expect((await editor.call("get_phase")).structuredContent).toEqual({ phase: "process-modelling" });
+
+    const before = stub.requests.length;
+    expect((await editor.call("set_format", { format: "storming" })).isError).toBe(true);
+    expect(stub.requests).toHaveLength(before);
+
+    const refused = await viewer.call("set_format", { format: "big-picture" });
+    expect(resultText(refused)).toBe("403 read-only");
+  });
+
+  it("ADR-0198: the format tools carry hints, and the phase tools say they are deprecated", async () => {
+    const mcp = await link(EDITOR);
+    const { tools } = await mcp.client.listTools();
+    const byName = new Map(tools.map((tool) => [tool.name, tool]));
+    expect(byName.get("get_format")?.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
+    expect(byName.get("set_format")?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: true });
+    const setInput = byName.get("set_format")?.inputSchema as { properties: Record<string, { enum?: string[] }>; required: string[] };
+    expect(setInput.properties.format?.enum).toEqual(PHASES);
+    expect(setInput.required).toEqual(["format"]);
+    expect(byName.get("get_format")?.description).toMatch(/workshop format/i);
+    expect(byName.get("set_format")?.description).toMatch(/refuses no/);
+    expect(byName.get("get_phase")?.description).toMatch(/^Deprecated: use get_format\./);
+    expect(byName.get("set_phase")?.description).toMatch(/^Deprecated: use set_format\./);
+  });
+
   it("AC-1: the tool list carries the phase hints and a set_phase description that refuses no kind", async () => {
     const mcp = await link(EDITOR);
     const { tools } = await mcp.client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
-    expect(byName.size).toBe(36);
+    expect(byName.size).toBe(38);
     expect(byName.get("get_phase")?.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
     expect(byName.get("set_phase")?.annotations).toMatchObject({
       readOnlyHint: false,
