@@ -180,8 +180,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 166 | 0000170-smooth-board | Smooth and responsive board | The board stays smooth while people pan, zoom, and edit together. Effects and per-sticky drawing exist only for stickies on screen, and the perf gate measures main-thread cost. | shipped | [#198](https://github.com/martinmayer-tech/event-storming/pull/198) |
 | 167 | 0000171-book-notation | Book notation | Hotspots turn purple. Opportunity and value stickies join Big Picture, and the pain points panel lists problems and opportunities together. | shipped | [#200](https://github.com/martinmayer-tech/event-storming/pull/200) |
 | 168 | 0000172-multi-select | Select many stickies | A person selects many stickies with a box or Shift and moves, deletes, duplicates, or changes their kind as a group, with undo. | shipped | [#202](https://github.com/martinmayer-tech/event-storming/pull/202) |
-| 169 | 0000173-pivotal-events | Pivotal events | A person marks a domain event as pivotal. It grows, a named line crosses the board, and a panel lists the pivotal events. | active | - |
-| 170 | 0000174-lanes-labels-frames | Swimlanes, labels, and frames | Named swimlanes, free labels, and frames give the timeline structure. A frame moves its contents, and all three sync, export, and reach agents. | planned | - |
+| 169 | 0000173-pivotal-events | Pivotal events | A person marks a domain event as pivotal. It grows, a named line crosses the board, and a panel lists the pivotal events. | shipped | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) |
+| 170 | 0000174-lanes-labels-frames | Swimlanes, labels, and frames | Named swimlanes, free labels, and frames give the timeline structure. A frame moves its contents, and all three sync, export, and reach agents. | shipped | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) |
 | 171 | 0000175-arrow-voting | Arrow voting | A facilitator runs a vote on hotspots and opportunities. Votes stay hidden until the reveal, then the board ranks the results. | planned | - |
 | 172 | 0000176-book-tutorial | Tutorial follows the book | The tutorial starts from seeded milestones and runs through pivotal events, the walk-through, problems and opportunities, the vote, and the wrap-up checks. | planned | - |
 | 173 | 0000177-facilitator-controls | Facilitator controls | A facilitator runs a shared timer, a strip of the workshop steps, and a follow-me view, and can hold hotspots back until the problems step. | planned | - |
@@ -189,7 +189,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 175 | 0000179-walkthrough-progress | Walk-through progress | The walk-through ticks off each event the group checks. Hotspots show as open or resolved, with a count of the open ones. | planned | - |
 | 176 | 0000180-authors-and-pins | Author colours and interest pins | Each person has a colour on the stickies they write, and people pin their avatar to the items they care about. | planned | - |
 | 177 | 0000181-glossary-and-wrap-up | Glossary, rephrase flag, and wrap-up | Glossary stickies hold definitions, a rephrase flag marks a sticky to reword, and a wrap-up checklist closes the workshop. | planned | - |
-| 178 | 0000182-connectors | Connectors | People draw arrows between stickies. The arrows follow the stickies, sync, export, and reach agents. | planned | - |
+| 178 | 0000182-connectors | Connectors | People draw arrows between stickies. The arrows follow the stickies, sync, export, and reach agents. | shipped | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) |
 | 179 | 0000183-mcp-board-building | MCP board-building tools | An LLM adds many stickies at once in timeline order and builds lanes, frames, pivotal events, and opportunities through the MCP server. | planned | - |
 | 180 | 0000184-mcp-facilitation-prompts | MCP facilitation prompts | The MCP server offers prompts and resources for each workshop step, so an LLM session helps fill a board and a person reviews what it adds. | planned | - |
 
@@ -629,3 +629,6 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-28T01:45:34Z: 0000172-multi-select set to active (first planned row).
 - 2026-12-28T02:32:44Z: 0000172-multi-select set to shipped (PR 202 squashed into main).
 - 2026-12-28T02:57:12Z: 0000173-pivotal-events set to active (first planned row).
+- 2026-12-28T04:33:34Z: 0000173-pivotal-events set to shipped (PR 204 squashed into main).
+- 2026-12-28T04:33:34Z: 0000174-lanes-labels-frames set to shipped (bundled into PR 204 with 0000173).
+- 2026-12-28T04:33:34Z: 0000182-connectors set to shipped (bundled into PR 204 with 0000173).
