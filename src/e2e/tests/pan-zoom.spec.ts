@@ -139,10 +139,18 @@ test.describe("REQ-002 pan and zoom input", () => {
     });
   });
 
-  test("AC-3: a drag on empty canvas pans and a drag on a sticky does not", async ({ page }) => {
+  test("AC-3: a right drag on empty canvas pans, a left one draws a marquee, and a drag on a sticky does not pan", async ({ page }) => {
     const canvas = await openScene(page);
 
+    // A left drag on empty board draws a marquee and leaves the view where it was (ADR-0189).
     await drag(page, canvas, { x: 500, y: 400 }, { x: 60, y: 30 });
+    expectNear(await readPosition(page), { x: 40, y: 40 });
+    await drag(page, canvas, { x: 60, y: 60 }, { x: 10, y: 0 });
+    expectNear(await readPosition(page), { x: 50, y: 40 });
+    await drag(page, canvas, { x: 70, y: 60 }, { x: -10, y: 0 });
+    expectNear(await readPosition(page), { x: 40, y: 40 });
+
+    await drag(page, canvas, { x: 500, y: 400 }, { x: 60, y: 30 }, "right");
     expectNear(await readPosition(page), { x: 40, y: 40 });
 
     // The view moved by (60, 30), so the sticky shows at (100..260, 70..170).

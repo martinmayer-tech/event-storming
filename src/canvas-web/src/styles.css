@@ -613,6 +613,13 @@ button {
   accent-color: var(--es-accent);
 }
 
+/* The label takes the room the checkbox and the three buttons leave, so the buttons keep one line. */
+.sticky-list li .sticky-label {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .es-choices {
   display: flex;
   flex-direction: column;
@@ -2565,4 +2572,59 @@ button {
   border: 0;
   content-visibility: visible;
   contain-intrinsic-size: none;
+}
+
+/* The bar that acts on a selection of two or more stickies (ADR-0189). It sits under the top bar. */
+.selection-bar {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 10px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.selection-count {
+  margin: 0 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.board .selection-bar .es-icon-button {
+  width: 36px;
+  height: 36px;
+}
+
+/* The picker in the bar is as tall as the buttons beside it, and its list is wide enough for each name. */
+.selection-bar .kind-picker-button {
+  min-height: 36px;
+  min-width: 11rem;
+}
+
+.selection-bar .kind-picker-list {
+  right: auto;
+  min-width: 14rem;
+}
+
+/* Select all above the sticky list, and each row's checkbox (ADR-0189). */
+.select-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.select-all input,
+.sticky-check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--es-accent);
 }

@@ -194,6 +194,7 @@
 | [ADR-0186](adr/0186-smooth-board.md) | Smooth board |
 | [ADR-0187](adr/0187-nineteenth-goal-book-split.md) | Nineteenth goal book split |
 | [ADR-0188](adr/0188-book-notation.md) | Book notation |
+| [ADR-0189](adr/0189-multi-select.md) | Multi-select |
 
 ## Status key
 

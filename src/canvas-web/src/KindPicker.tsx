@@ -17,8 +17,13 @@ type KindPickerProps = {
   value: StickyKind;
   /** The kinds on offer, in STICKY_KINDS order. */
   kinds: readonly StickyKind[];
+  /** True when the value stands for stickies of different kinds. The button then reads "Mixed kinds" (ADR-0189). */
+  mixed?: boolean;
   onChange(kind: StickyKind): void;
 };
+
+/** The words of a picker whose stickies hold more than one kind. */
+export const MIXED_KINDS_LABEL = "Mixed kinds";
 
 function KindIcon({ kind }: { kind: StickyKind }) {
   return (
@@ -37,7 +42,7 @@ function isTypeAheadKey(event: KeyboardEvent): boolean {
  * select-only combobox pattern: focus stays on the button, and the active option is its active
  * descendant. Arrow keys, Home, End, Enter, Space, Escape, Tab, and type-ahead work as in a select.
  */
-export function KindPicker({ id, label, value, kinds, onChange }: KindPickerProps) {
+export function KindPicker({ id, label, value, kinds, mixed = false, onChange }: KindPickerProps) {
   const listId = `${id}-list`;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<StickyKind>(value);
@@ -51,7 +56,7 @@ export function KindPicker({ id, label, value, kinds, onChange }: KindPickerProp
 
   function choose(kind: StickyKind): void {
     setOpen(false);
-    if (kind !== value) onChange(kind);
+    if (kind !== value || mixed) onChange(kind);
   }
 
   /** Finds the next kind whose name starts with the letters typed so far. */
@@ -145,8 +150,14 @@ export function KindPicker({ id, label, value, kinds, onChange }: KindPickerProp
         onKeyDown={handleKeyDown}
         onBlur={() => setOpen(false)}
       >
-        <KindIcon kind={shown} />
-        <span className="kind-picker-name">{STICKY_STYLES[shown].name}</span>
+        {mixed ? (
+          <span className="kind-picker-name">{MIXED_KINDS_LABEL}</span>
+        ) : (
+          <>
+            <KindIcon kind={shown} />
+            <span className="kind-picker-name">{STICKY_STYLES[shown].name}</span>
+          </>
+        )}
       </button>
       {open && (
         <ul id={listId} role="listbox" aria-label={label} className="kind-picker-list">
@@ -156,7 +167,7 @@ export function KindPicker({ id, label, value, kinds, onChange }: KindPickerProp
               id={`${id}-${kind}`}
               role="option"
               data-kind={kind}
-              aria-selected={kind === shown}
+              aria-selected={!mixed && kind === shown}
               className={kind === active ? "kind-picker-option kind-picker-active" : "kind-picker-option"}
               // The button keeps focus, so a press on an option never closes the list first.
               onMouseDown={(event) => event.preventDefault()}

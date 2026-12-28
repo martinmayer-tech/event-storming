@@ -27,8 +27,9 @@ import {
   type Ref,
 } from "react";
 import { KIND_DRAG_TYPE } from "./boardDrag";
-import { createDragHandler, type DragHandler, type Point } from "./dragHandler";
+import { createDragHandler, type DragHandler, type DragPosition, type Point } from "./dragHandler";
 import { cullArea, labelsVisible, needsCull, overlaps } from "./sceneCulling";
+import { NO_SELECTION, idsInRect, rectBetween, selectionDiff } from "./selection";
 import {
   buildShadowAtlas,
   createShadowCanvas,
@@ -91,6 +92,12 @@ export const SELECTED_EDGE_COLOUR = "#2F5BD3";
 /** The selected sticky's edge: 3 px inside its own outline, so the sticky keeps its size. */
 const SELECTED_EDGE = { width: 3, color: SELECTED_EDGE_COLOUR, alpha: 1, alignment: 1 };
 
+/** A drag shorter than this, in screen pixels, is a press: it draws no marquee and selects nothing (ADR-0189). */
+export const MARQUEE_MIN_DRAG = 4;
+
+/** The marquee fill's opacity over the board. Its edge is the selected accent at full strength. */
+const MARQUEE_FILL_ALPHA = 0.08;
+
 const KIND_LABEL_STYLE = {
   fontFamily: "system-ui, sans-serif",
   fontSize: 12,
@@ -124,6 +131,8 @@ type StickySceneProps = {
   stickies: readonly Sticky[];
   /** Writes the end position of a drag. */
   onMove?: (id: string, position: Point) => void;
+  /** Writes the end positions of a drag of many selected stickies, as one step (ADR-0189). */
+  onMoveGroup?: (moves: DragPosition[]) => void;
   /** Gives the page the view controls once the scene runs, and null when it stops. */
   onViewReady?: (controls: SceneNavigation | null) => void;
   /** Reports the scale at the start and after each change. */
@@ -133,8 +142,11 @@ type StickySceneProps = {
    * Without it, as for a viewer, the board ignores both.
    */
   onCreateAt?: (point: ViewPoint, kind?: StickyKind) => void;
-  /** The selected sticky, which shows the accent edge and carries the overlay. */
-  selectedId?: string | null;
+  /**
+   * The selected stickies, which show the accent edge (ADR-0189). One selected sticky alone carries the
+   * overlay.
+   */
+  selectedIds?: ReadonlySet<string>;
   /** The sticky whose text is open on the board. The scene hides its drawn text meanwhile. */
   editingId?: string | null;
   /**
@@ -142,10 +154,16 @@ type StickySceneProps = {
    * Without it, as for a viewer, nothing selects.
    */
   onSelect?: (id: string | null) => void;
+  /** Adds a sticky to the selection or takes it out: Shift with a press (ADR-0189). */
+  onToggleSelect?: (id: string) => void;
+  /** Adds the stickies a marquee touched to the selection (ADR-0189). */
+  onSelectArea?: (ids: string[]) => void;
+  /** Selects every sticky: Ctrl+A or Cmd+A on the Canvas view (ADR-0189). */
+  onSelectAll?: () => void;
   /** Opens a sticky's text on the board: a double-click on it, or Enter with it selected. */
   onEdit?: (id: string) => void;
-  /** Deletes the selected sticky: the Delete or Backspace key on the Canvas view (ADR-0186). */
-  onDelete?: (id: string) => void;
+  /** Deletes the selection: the Delete or Backspace key on the Canvas view (ADR-0186, ADR-0189). */
+  onDelete?: () => void;
   /** The edit menu, the text field, and the key hint, laid over the selected sticky. */
   overlay?: ReactNode;
   /** Takes the Canvas view region, so the page can give it focus back. */
@@ -274,6 +292,9 @@ type StickyNode = {
   lifted: boolean;
 };
 
+/** A marquee drag on empty board: where it started on screen and on the canvas (ADR-0189). */
+type Marquee = { screen: Point; from: Point; to: Point };
+
 /** A started PixiJS app with the layer, the nodes drawn on it, and the drag. */
 type Scene = {
   app: Application;
@@ -310,11 +331,27 @@ type Scene = {
   canMove: () => boolean;
   /** Selects a sticky, or clears the selection with null. It does nothing for a viewer. */
   select: (id: string | null) => void;
+  /** Adds a sticky to the selection or takes it out. */
+  toggle: (id: string) => void;
+  /** Adds the stickies a marquee touched to the selection. */
+  selectArea: (ids: string[]) => void;
+  /** False for a viewer, whose left drag on empty board pans and never draws a marquee. */
+  canSelect: () => boolean;
+  /** The rectangle of a marquee drag, drawn above the stickies and hidden at rest. */
+  marqueeShape: Graphics;
+  /** The running marquee, or null. */
+  marquee: Marquee | null;
+  /** The grabbed sticky of a group drag, which a press with no move selects alone. */
+  groupPress: string | null;
+  /** True once the running drag moved. */
+  dragMoved: boolean;
   /** Every shadow on show, drawn from one atlas. Null where the browser has no 2D canvas. */
   shadows: SceneShadows | null;
   /** True once a sticky moved, culled, or changed kind or drag state since the shadows were written. */
   shadowsDirty: boolean;
-  /** The selected sticky and the one whose text is open, as the page last gave them. */
+  /** The selected stickies and the one whose text is open, as the page last gave them. */
+  selectedIds: ReadonlySet<string>;
+  /** The one selected sticky that carries the overlay, or null for none or many. */
   selectedId: string | null;
   editingId: string | null;
   /** True when the overlay must follow a move at the next frame. */
@@ -623,7 +660,7 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
     noteMarker: null,
     style: styleForKind(sticky.kind),
     box: { width: 0, height: 0 },
-    selected: sticky.id === scene.selectedId,
+    selected: scene.selectedIds.has(sticky.id),
     lifted: false,
   };
   applyStyle(scene, entry, entry.style);
@@ -637,28 +674,64 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
     }
     // The stage pans on pointer down, so a sticky keeps the event.
     event.stopPropagation();
-    scene.select(entry.id);
-    drag.start(entry.id, { x: node.x, y: node.y }, layer.toLocal(event.global));
+    // Shift with a press adds the sticky to the selection or takes it out, and starts no drag (ADR-0189).
+    if (event.shiftKey) {
+      scene.toggle(entry.id);
+      return;
+    }
+    // A press on one sticky of a group drags the whole group. Any other press selects the sticky alone.
+    const group = scene.selectedIds.size > 1 && scene.selectedIds.has(entry.id);
+    if (!group) scene.select(entry.id);
+    const others = group ? groupMembers(scene, entry.id) : [];
+    drag.start(entry.id, { x: node.x, y: node.y }, layer.toLocal(event.global), others);
+    scene.groupPress = group ? entry.id : null;
+    scene.dragMoved = false;
     node.cursor = "grabbing";
-    entry.lifted = true;
-    placeShadow(scene);
+    liftDragged(scene, true);
     requestRender(scene);
   });
   return entry;
 }
 
+/** The other selected stickies of a group drag, at their drawn positions. */
+function groupMembers(scene: Scene, grabbed: string): Array<{ id: string; origin: Point }> {
+  const members: Array<{ id: string; origin: Point }> = [];
+  for (const id of scene.selectedIds) {
+    const entry = id === grabbed ? undefined : scene.nodes.get(id);
+    if (entry) members.push({ id, origin: { x: entry.node.x, y: entry.node.y } });
+  }
+  return members;
+}
+
+/** Gives every sticky of the running drag the deeper shadow, or the resting one. */
+function liftDragged(scene: Scene, lifted: boolean): void {
+  const active = scene.drag.activeId();
+  if (active === null) return;
+  const ids = scene.groupPress === null ? [active] : [active, ...scene.selectedIds];
+  for (const id of ids) {
+    const entry = scene.nodes.get(id);
+    if (entry && scene.drag.isDragged(id)) entry.lifted = lifted;
+  }
+  placeShadow(scene);
+}
+
 /**
  * Moves the selected edge and the hidden text from the stickies that had them to the ones that have them now.
- * Only those stickies change, so a selection costs the same on any canvas size.
+ * Only the stickies that joined or left the selection change, so a selection costs the same on any canvas
+ * size, and the scene never redraws every sticky for it (ADR-0189).
  */
-function markStickies(scene: Scene, selectedId: string | null, editingId: string | null): void {
-  const touched = new Set([scene.selectedId, scene.editingId, selectedId, editingId]);
-  scene.selectedId = selectedId;
+function markStickies(scene: Scene, selectedIds: ReadonlySet<string>, editingId: string | null): void {
+  if (selectedIds === scene.selectedIds && editingId === scene.editingId) return;
+  const touched: Set<string | null> = selectionDiff(scene.selectedIds, selectedIds);
+  touched.add(scene.editingId);
+  touched.add(editingId);
+  scene.selectedIds = selectedIds;
+  scene.selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
   scene.editingId = editingId;
   for (const id of touched) {
     const entry = id === null ? undefined : scene.nodes.get(id);
     if (!entry) continue;
-    const selected = entry.id === selectedId;
+    const selected = selectedIds.has(entry.id);
     if (entry.selected !== selected) {
       entry.selected = selected;
       drawShape(entry);
@@ -699,7 +772,7 @@ function syncScene(scene: Scene, stickies: readonly Sticky[]): void {
       cullEntry(scene, entry);
       changed = true;
     } else if (entry.sticky !== sticky) {
-      updateSticky(scene, entry, sticky, drag.activeId() === sticky.id);
+      updateSticky(scene, entry, sticky, drag.isDragged(sticky.id));
       changed = true;
     }
     // Keep draw order equal to list order. A move in PixiJS walks the children, so an unmoved node stays.
@@ -885,13 +958,54 @@ export function isPanButton(button: number): boolean {
   return button === 0 || button === 1 || button === 2;
 }
 
-/** Pans on a pointer drag. A sticky stops a left press of its own. */
+/** Draws the marquee rectangle on the canvas, with an edge of one screen pixel at any zoom. */
+function drawMarquee(scene: Scene, marquee: Marquee): void {
+  const rect = rectBetween(marquee.from, marquee.to);
+  scene.marqueeShape
+    .clear()
+    .rect(rect.x, rect.y, rect.width, rect.height)
+    .fill({ color: SELECTED_EDGE_COLOUR, alpha: MARQUEE_FILL_ALPHA })
+    .stroke({ width: 1 / scene.view.scale, color: SELECTED_EDGE_COLOUR, alpha: 1 });
+  scene.marqueeShape.visible = true;
+  requestRender(scene);
+}
+
+/** Ends a marquee: a drag past the press size adds every sticky its rectangle touches (ADR-0189). */
+function endMarquee(scene: Scene, event: FederatedPointerEvent): void {
+  const marquee = scene.marquee;
+  if (!marquee) return;
+  scene.marquee = null;
+  scene.marqueeShape.visible = false;
+  scene.marqueeShape.clear();
+  requestRender(scene);
+  const { x, y } = event.global;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  if (Math.hypot(x - marquee.screen.x, y - marquee.screen.y) < MARQUEE_MIN_DRAG) return;
+  const to = screenToWorld(scene.view, { x, y });
+  const boxes = Array.from(scene.nodes.values(), ({ id, node, box }) => ({ id, x: node.x, y: node.y, ...box }));
+  const ids = idsInRect(boxes, rectBetween(marquee.from, to));
+  if (ids.length > 0) scene.selectArea(ids);
+}
+
+/**
+ * Pans on a pointer drag, and draws a marquee on a left drag of empty board for a person who edits
+ * (ADR-0189). A sticky stops a left press of its own.
+ */
 function listenForPan(scene: Scene): () => void {
   const { app } = scene;
   let last: Point | null = null;
   const start = (event: FederatedPointerEvent) => {
-    // A left press on empty board clears the selection. A sticky stops its own press first.
-    if (event.button === 0) scene.select(null);
+    if (event.button === 0 && scene.canSelect()) {
+      // A left press on empty board clears the selection, unless Shift keeps it for the marquee to add to.
+      if (!event.shiftKey) scene.select(null);
+      const { x, y } = event.global;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      const from = screenToWorld(scene.view, { x, y });
+      scene.marquee = { screen: { x, y }, from, to: from };
+      // No sticky takes a hover or a press during the marquee, so PixiJS tests no sticky on each move.
+      scene.stickyLayer.interactiveChildren = false;
+      return;
+    }
     if (isPanButton(event.button)) {
       last = { x: event.global.x, y: event.global.y };
       // No sticky takes a hover or a press during a pan, so PixiJS tests no sticky on each move.
@@ -899,6 +1013,14 @@ function listenForPan(scene: Scene): () => void {
     }
   };
   const move = (event: FederatedPointerEvent) => {
+    const marquee = scene.marquee;
+    if (marquee) {
+      const { x, y } = event.global;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      marquee.to = screenToWorld(scene.view, { x, y });
+      drawMarquee(scene, marquee);
+      return;
+    }
     if (!last) {
       return;
     }
@@ -908,7 +1030,8 @@ function listenForPan(scene: Scene): () => void {
       last = { x, y };
     }
   };
-  const end = () => {
+  const end = (event: FederatedPointerEvent) => {
+    endMarquee(scene, event);
     last = null;
     scene.stickyLayer.interactiveChildren = true;
   };
@@ -1001,13 +1124,16 @@ function listenForDrag(scene: Scene): void {
   app.stage.eventMode = "static";
   app.stage.hitArea = app.screen;
   app.stage.on("pointermove", (event: FederatedPointerEvent) => {
-    const position = drag.move(layer.toLocal(event.global));
-    const entry = position ? nodes.get(position.id) : undefined;
-    if (position && entry) {
+    // A group drag moves only the selected stickies, so its cost follows the selection, not the board.
+    const positions = drag.positions(layer.toLocal(event.global));
+    for (const position of positions) {
+      const entry = nodes.get(position.id);
+      if (!entry) continue;
+      if (entry.node.x !== position.x || entry.node.y !== position.y) scene.dragMoved = true;
       entry.node.position.set(position.x, position.y);
-      placeShadow(scene);
     }
-    if (position) {
+    if (positions.length > 0) {
+      placeShadow(scene);
       requestRender(scene);
       scene.onFrame();
     }
@@ -1018,11 +1144,16 @@ function listenForDrag(scene: Scene): void {
       return;
     }
     const entry = nodes.get(id);
-    if (entry) {
-      entry.node.cursor = "grab";
-      entry.lifted = false;
-      placeShadow(scene);
-      requestRender(scene);
+    if (entry) entry.node.cursor = "grab";
+    liftDragged(scene, false);
+    requestRender(scene);
+    const pressed = scene.groupPress;
+    scene.groupPress = null;
+    // A press with no move on one sticky of a group selects that sticky alone (ADR-0189).
+    if (pressed !== null && !scene.dragMoved) {
+      drag.cancel();
+      scene.select(pressed);
+      return;
     }
     drag.end(layer.toLocal(event.global));
   };
@@ -1034,17 +1165,23 @@ function listenForDrag(scene: Scene): void {
 export function StickyScene({
   stickies,
   onMove,
+  onMoveGroup,
   onViewReady,
   onScaleChange,
   onCreateAt,
-  selectedId = null,
+  selectedIds = NO_SELECTION,
   editingId = null,
   onSelect,
+  onToggleSelect,
+  onSelectArea,
+  onSelectAll,
   onEdit,
   onDelete,
   overlay,
   regionRef,
 }: StickySceneProps) {
+  // One selected sticky carries the overlay and takes Enter. A group carries the selection bar instead.
+  const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
@@ -1052,6 +1189,9 @@ export function StickyScene({
   // Counts the view and drag steps, so the overlay renders again and follows its sticky.
   const [, setFrame] = useState(0);
   const onMoveRef = useRef(onMove);
+  const onMoveGroupRef = useRef(onMoveGroup);
+  const onToggleSelectRef = useRef(onToggleSelect);
+  const onSelectAreaRef = useRef(onSelectArea);
   const onViewReadyRef = useRef(onViewReady);
   const onScaleChangeRef = useRef(onScaleChange);
   const onCreateAtRef = useRef(onCreateAt);
@@ -1060,12 +1200,15 @@ export function StickyScene({
 
   useEffect(() => {
     onMoveRef.current = onMove;
+    onMoveGroupRef.current = onMoveGroup;
+    onToggleSelectRef.current = onToggleSelect;
+    onSelectAreaRef.current = onSelectArea;
     onViewReadyRef.current = onViewReady;
     onScaleChangeRef.current = onScaleChange;
     onCreateAtRef.current = onCreateAt;
     onSelectRef.current = onSelect;
     onEditRef.current = onEdit;
-  }, [onMove, onViewReady, onScaleChange, onCreateAt, onSelect, onEdit]);
+  }, [onMove, onMoveGroup, onToggleSelect, onSelectArea, onViewReady, onScaleChange, onCreateAt, onSelect, onEdit]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1095,10 +1238,14 @@ export function StickyScene({
         const layer = new Container({ isRenderGroup: true });
         const shadowLayer = new Container();
         const stickyLayer = new Container();
-        layer.addChild(shadowLayer, stickyLayer);
+        // The marquee draws above every sticky and hides at rest (ADR-0189).
+        const marqueeShape = new Graphics();
+        marqueeShape.visible = false;
+        layer.addChild(shadowLayer, stickyLayer, marqueeShape);
         pixi.stage.addChild(layer);
-        const drag = createDragHandler((id, position) =>
-          onMoveRef.current?.(id, position),
+        const drag = createDragHandler(
+          (id, position) => onMoveRef.current?.(id, position),
+          (moves) => onMoveGroupRef.current?.(moves),
         );
         const started: Scene = {
           app: pixi,
@@ -1119,8 +1266,16 @@ export function StickyScene({
           onScaleChange: (scale) => onScaleChangeRef.current?.(scale),
           canMove: () => onMoveRef.current !== undefined,
           select: (id) => onSelectRef.current?.(id),
+          toggle: (id) => onToggleSelectRef.current?.(id),
+          selectArea: (ids) => onSelectAreaRef.current?.(ids),
+          canSelect: () => onSelectRef.current !== undefined && onSelectAreaRef.current !== undefined,
+          marqueeShape,
+          marquee: null,
+          groupPress: null,
+          dragMoved: false,
           shadows: startShadows(shadowLayer, pixi.renderer),
           shadowsDirty: true,
+          selectedIds: NO_SELECTION,
           selectedId: null,
           editingId: null,
           frameDue: false,
@@ -1199,27 +1354,33 @@ export function StickyScene({
 
   useEffect(() => {
     if (!scene) return;
-    markStickies(scene, selectedId, editingId);
-  }, [scene, stickies, selectedId, editingId]);
+    markStickies(scene, selectedIds, editingId);
+  }, [scene, stickies, selectedIds, editingId]);
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>): void {
     // Keys from the overlay's own controls bubble through the region, so only the region's own keys count.
     if (event.target !== event.currentTarget) return;
+    // Ctrl+A or Cmd+A selects every sticky (ADR-0189).
+    if (onSelectAll && (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      onSelectAll();
+      return;
+    }
     // Enter opens the selected sticky's text, and Escape clears the selection (ADR-0184).
     if (selectedId !== null && onEdit && event.key === "Enter") {
       event.preventDefault();
       onEdit(selectedId);
       return;
     }
-    if (selectedId !== null && onSelect && event.key === "Escape") {
+    if (selectedIds.size > 0 && onSelect && event.key === "Escape") {
       event.preventDefault();
       onSelect(null);
       return;
     }
-    // Delete, or Backspace on a Mac keyboard, deletes the selected sticky, which Ctrl+Z brings back (ADR-0186).
-    if (selectedId !== null && onDelete && (event.key === "Delete" || event.key === "Backspace")) {
+    // Delete, or Backspace on a Mac keyboard, deletes the selection, which Ctrl+Z brings back (ADR-0186, ADR-0189).
+    if (selectedIds.size > 0 && onDelete && (event.key === "Delete" || event.key === "Backspace")) {
       event.preventDefault();
-      onDelete(selectedId);
+      onDelete();
       return;
     }
     if (controls && applyViewKey(controls, event)) {
@@ -1281,7 +1442,7 @@ function overlayFrame(scene: Scene, stickies: readonly Sticky[], selectedId: str
   const sticky = stickies.find((known) => known.id === selectedId);
   if (!sticky) return null;
   const entry = scene.nodes.get(selectedId);
-  const dragged = scene.drag.activeId() === selectedId && entry;
+  const dragged = scene.drag.isDragged(selectedId) && entry;
   const position = dragged ? { x: entry.node.x, y: entry.node.y } : { x: sticky.x, y: sticky.y };
   const style = styleForKind(sticky.kind);
   const box = boundingBox(style);

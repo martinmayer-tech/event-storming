@@ -212,7 +212,7 @@ test.describe("REQ-002 phases, pain points, and technology notes across two brow
         .getByRole("button", { name: "Hotspot: Slow refunds" })
         .click();
       // A drag from the canvas centre moves the hotspot only if the view centred on it.
-      // A drag on empty canvas would pan instead and leave the hotspot where it was.
+      // A drag on empty canvas would draw a marquee instead and leave the hotspot where it was.
       await dragFromCentre(browserB, canvas, 50, 30);
       await expect(async () => {
         expect(await readPosition(browserB, "Hotspot: Slow refunds")).toEqual({

@@ -90,6 +90,8 @@ The board fills the window, and its controls float over it (ADR-0183).
 - **Tool rail:** one button per kind of the phase, on the left. Press one to add that kind in the middle of the view, or drag it onto the board to add it where you drop it. Hover over a button, or focus it by keyboard, to see a guide to its kind. The guide says what the kind means, how to name it, and its colour (ADR-0188).
 - **Double-click** empty board to add a sticky of the chosen kind there. A new sticky opens for typing on the board itself (ADR-0184).
 - **Select** a sticky with a press. Its edit menu floats above it with **Change kind** and the **Duplicate** and **Delete** icons. A press on empty board clears the selection.
+- **Select many:** drag on empty board with the left button to draw a box. Each sticky the box touches joins the selection. Shift with a press adds a sticky or takes it out, and Ctrl+A or Cmd+A selects them all. Escape clears the selection (ADR-0189).
+- **Act on the group:** drag any selected sticky to move them all. A bar under the top bar shows the count, a kind picker, and the **Duplicate**, **Delete**, and **Clear selection** icons. Delete removes the group too, and Ctrl+Z undoes each group action as one step.
 - **Type on a sticky:** double-click it, or select it and press Enter. Escape or a press elsewhere writes the text. While you type, Tab adds the next sticky to the right, Shift+Tab to the left, and Enter below, each of the same kind. A hint under the sticky lists these keys.
 - Each sticky casts a soft shadow down and to the right, and a deeper one while you drag it. Below 50% zoom the shadows hide with the text. The selected sticky shows a blue edge.
 - **Panel dock:** **Stickies**, **Pain points**, **History**, **Chat**, **Voice**, and **Tutorial**, at the bottom. Each panel slides in at the right, and several can stay open together.
@@ -151,7 +153,7 @@ The "Canvas file" group in your menu on the board moves a canvas in and out as a
 
 ## Pan and zoom
 
-- **Pan:** drag empty canvas with the primary button, or scroll with a mouse or trackpad. A drag with the right or middle button pans from anywhere, over a sticky too. The browser menu stays closed on the canvas.
+- **Pan:** scroll with a mouse or trackpad, or drag with the right or middle button from anywhere, over a sticky too. The browser menu stays closed on the canvas. A left drag on empty canvas draws a selection box for a person who edits, and pans for a viewer (ADR-0189).
 - **Zoom:** hold Ctrl (or Cmd on macOS) and scroll, or pinch on a trackpad. The zoom follows the pointer.
 - **Zoom buttons:** "Zoom out" and "Zoom in" zoom about the centre of the canvas. The zoom level between them shows the scale and resets the view. **Fit** shows every sticky in the area that the controls leave clear, at 100% at most.
 - The zoom runs from 10% to 400%. Below 50%, the text labels hide. Each shape keeps its colour, size, and outline.
@@ -174,6 +176,8 @@ Every canvas action works without a mouse (ADR-0025).
 | Sticky edit form | Escape | Cancel the edit, as "Cancel" does |
 | "Canvas view" region, a sticky selected | Enter | Open its text on the sticky |
 | "Canvas view" region, a sticky selected | Escape | Clear the selection |
+| "Canvas view" region or the Stickies list | Ctrl+A or Cmd+A | Select every sticky (ADR-0189) |
+| "Canvas view" region, stickies selected | Delete or Backspace | Delete the selection. Ctrl+Z brings the group back in one step. |
 | Text on a sticky | Tab, Shift+Tab, or Enter | Write the text and add the next sticky to the right, to the left, or below |
 | Text on a sticky | Escape | Write the text and give focus back to the "Canvas view" region |
 
