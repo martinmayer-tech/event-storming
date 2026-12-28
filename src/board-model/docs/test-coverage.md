@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 292 |
+| Unit | 311 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -31,7 +31,8 @@ version: "0.16.11"
 | `src/board-model/test/canvas-cap.test.ts` | 4 |
 | `src/board-model/test/canvas-name.test.ts` | 10 |
 | `src/board-model/test/book-notation.test.ts` | 4 |
-| Total | 292 |
+| `src/board-model/test/board-objects.test.ts` | 19 |
+| Total | 311 |
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 

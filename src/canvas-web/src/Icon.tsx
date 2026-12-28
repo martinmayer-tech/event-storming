@@ -12,6 +12,9 @@ const PATHS = {
   fit: ["M4 9V4h5", "M15 4h5v5", "M20 15v5h-5", "M9 20H4v-5"],
   move: ["M12 3v18", "M3 12h18", "M9 6l3-3 3 3", "M9 18l3 3 3-3", "M6 9l-3 3 3 3", "M18 9l3 3-3 3"],
   mail: ["M3 6h18v12H3z", "M3 7l9 6 9-6"],
+  pivot: ["M12 3v18", "M7 8h10v6H7z"],
+  connect: ["M3 6h6v6H3z", "M15 12h6v6h-6z", "M9 9h4v6h2", "M13 13l2 2-2 2"],
+  disconnect: ["M3 6h6v6H3z", "M15 12h6v6h-6z", "M9 9h3", "M15 15h-3", "M10 17l4-10"],
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -55,6 +55,8 @@ type StickyOverlayProps = {
   /** Writes the text and adds the next sticky. */
   onNext(direction: NextDirection): void;
   onKind(kind: StickyKind): void;
+  /** Marks a domain event as pivotal or clears the mark (ADR-0190). Without it, the menu offers no toggle. */
+  onPivotal?(pivotal: boolean): void;
   onDuplicate(): void;
   onDelete(): void;
 };
@@ -72,6 +74,7 @@ export function StickyOverlay({
   onLeave,
   onNext,
   onKind,
+  onPivotal,
   onDuplicate,
   onDelete,
 }: StickyOverlayProps) {
@@ -111,6 +114,14 @@ export function StickyOverlay({
           </label>
           <KindSelect id={`${id}-kind`} value={sticky.kind} kinds={kinds} onChange={onKind} />
         </span>
+        {onPivotal && sticky.kind === "domain-event" && (
+          <IconButton
+            icon="pivot"
+            label="Pivotal event"
+            aria-pressed={sticky.pivotal === true}
+            onClick={() => onPivotal(sticky.pivotal !== true)}
+          />
+        )}
         <IconButton icon="copy" label="Duplicate" onClick={onDuplicate} />
         <IconButton icon="bin" tone="danger" label="Delete" className="sticky-menu-delete" onClick={onDelete} />
       </div>

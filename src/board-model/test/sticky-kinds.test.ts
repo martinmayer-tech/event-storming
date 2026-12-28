@@ -35,7 +35,7 @@ function syncBothWays(docA: Y.Doc, docB: Y.Doc): void {
 }
 
 describe("req-001-sticky-kinds", () => {
-  it("STICKY_KINDS lists the eleven kind ids in legend order", () => {
+  it("STICKY_KINDS lists the twelve kind ids in legend order, with label last", () => {
     expect(STICKY_KINDS).toEqual([
       "domain-event",
       "command",
@@ -48,6 +48,7 @@ describe("req-001-sticky-kinds", () => {
       "opportunity",
       "value-created",
       "value-destroyed",
+      "label",
     ]);
   });
 

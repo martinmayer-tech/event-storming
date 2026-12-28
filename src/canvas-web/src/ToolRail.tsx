@@ -21,7 +21,43 @@ type ToolRailProps = {
   highlight?: StickyKind;
   /** True when the canvas holds its most stickies, so the rail adds none (ADR-0151). */
   disabled?: boolean;
+  /** Adds a lane, a frame, or a label at the centre of the view (ADR-0190). Without it the rail offers none. */
+  structure?: StructureTools;
 };
+
+/** The board structure the rail adds below the kinds (ADR-0190). */
+export type StructureTools = { onLane(): void; onFrame(): void; onLabel(): void };
+
+/** The structure tools, each with a guide that says what it is for and how to name it. */
+const STRUCTURE_ITEMS = [
+  {
+    key: "lane",
+    name: "Lane",
+    guide: [
+      "Lane: a named band across the whole board.",
+      'Give one to each actor or system, such as "Customer" or "Warehouse".',
+      "Drag its name tab to move it, and its bottom handle to resize it.",
+    ].join("\n"),
+  },
+  {
+    key: "frame",
+    name: "Frame",
+    guide: [
+      "Frame: a named area that groups part of the timeline.",
+      'Name the chapter of the story, such as "Checkout".',
+      "Drag its title to move it with everything inside it.",
+    ].join("\n"),
+  },
+  {
+    key: "label",
+    name: "Label",
+    guide: [
+      "Label: free text that names a part of the board.",
+      'Write a short heading, such as "After payment".',
+      "No card. It moves and edits like a sticky.",
+    ].join("\n"),
+  },
+] as const;
 
 /**
  * The tool rail of the board (ADR-0183). It offers the kinds of the current phase. A press adds a sticky
@@ -30,7 +66,7 @@ type ToolRailProps = {
  * focus shows a guide to the kind to the right of the rail, and the button carries the same guide as
  * its description (ADR-0188).
  */
-export function ToolRail({ kinds, onAdd, highlight, disabled = false }: ToolRailProps) {
+export function ToolRail({ kinds, onAdd, highlight, disabled = false, structure }: ToolRailProps) {
   useEffect(() => installTooltips(), []);
   const guideId = useId();
   function handleDragStart(event: DragEvent<HTMLButtonElement>, kind: StickyKind): void {
@@ -40,7 +76,7 @@ export function ToolRail({ kinds, onAdd, highlight, disabled = false }: ToolRail
 
   return (
     <nav aria-label="Sticky tools" className="tool-rail board-float">
-      <ul>
+      <ul aria-label="Sticky kinds">
         {kinds.map((kind) => (
           <li key={kind}>
             <button
@@ -64,6 +100,32 @@ export function ToolRail({ kinds, onAdd, highlight, disabled = false }: ToolRail
           </li>
         ))}
       </ul>
+      {structure && (
+        <ul aria-label="Board structure" className="tool-rail-structure">
+          {STRUCTURE_ITEMS.map((item) => (
+            <li key={item.key}>
+              <button
+                type="button"
+                className="tool-rail-item"
+                disabled={item.key === "label" && disabled}
+                data-tooltip={item.guide}
+                data-tooltip-side="right"
+                aria-describedby={`${guideId}-structure-${item.key}`}
+                onClick={() => {
+                  if (item.key === "lane") structure.onLane();
+                  else if (item.key === "frame") structure.onFrame();
+                  else structure.onLabel();
+                }}
+              >
+                <span className={`tool-rail-cell tool-rail-structure-${item.key}`} aria-hidden="true" />
+                <span>
+                  <span className="visually-hidden">Add</span> {item.name}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {/* The guides sit outside the list, so a search for a list item by its text never finds one. */}
       <div className="visually-hidden">
         {kinds.map((kind) => (
@@ -71,6 +133,12 @@ export function ToolRail({ kinds, onAdd, highlight, disabled = false }: ToolRail
             {KIND_GUIDES[kind]}
           </span>
         ))}
+        {structure &&
+          STRUCTURE_ITEMS.map((item) => (
+            <span key={item.key} id={`${guideId}-structure-${item.key}`}>
+              {item.guide}
+            </span>
+          ))}
       </div>
     </nav>
   );

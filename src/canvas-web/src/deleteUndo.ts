@@ -4,12 +4,12 @@
  * its stack.
  */
 
-import { deleteSticky, STICKIES_ROOT } from "@event-storming/board-model";
+import { CONNECTORS_ROOT, FRAMES_ROOT, LANES_ROOT, deleteSticky, STICKIES_ROOT } from "@event-storming/board-model";
 import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 
 /** The name of an undo step, which the Undo button reads: "Undo delete", "Undo move", and so on. */
-export type UndoStepName = "delete" | "move" | "duplicate" | "kind change";
+export type UndoStepName = "delete" | "move" | "duplicate" | "kind change" | "connect";
 
 /** The step that an undo reverted, and the stickies it named. */
 export type UndoneStep = { name: UndoStepName; ids: readonly string[] };
@@ -68,7 +68,10 @@ export function useDeleteUndo(doc: Y.Doc): DeleteUndo {
   useEffect(() => {
     // The origin object is unique to this page and document.
     const origin = { source: "sticky-delete" };
-    const manager = new Y.UndoManager(doc.getMap(STICKIES_ROOT), {
+    // The lanes, frames, and connectors join the scope, so a sticky delete takes its connectors back with it
+    // and a frame drag reverts with its contents (ADR-0190).
+    const scope = [STICKIES_ROOT, LANES_ROOT, FRAMES_ROOT, CONNECTORS_ROOT].map((root) => doc.getMap(root));
+    const manager = new Y.UndoManager(scope, {
       trackedOrigins: new Set([origin]),
       // Each step is its own, however fast the next one follows.
       captureTimeout: 0,

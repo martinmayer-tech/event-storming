@@ -198,6 +198,9 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 |--------|------|----------|---------|------------|
 | stickies | `Y.Map<Y.Map>` | no | empty map | Key is the sticky UUID |
 | canvas | `Y.Map` | yes, absent until a writer first sets the phase or the name | none | Holds the keys `phase` (ADR-0024) and `name` (ADR-0181) |
+| lanes | `Y.Map<Y.Map>` | yes, absent until a writer adds the first lane | none | Key is the lane UUID. At most 50 (ADR-0190). |
+| frames | `Y.Map<Y.Map>` | yes, absent until a writer adds the first frame | none | Key is the frame UUID. At most 500. |
+| connectors | `Y.Map<Y.Map>` | yes, absent until a writer adds the first connector | none | Key is the connector UUID. At most 20,000. |
 
 ### Canvas root
 
@@ -211,12 +214,21 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | id | string | no | random UUID | Equals the map key |
-| kind | string | yes, on stickies from 0.1.0 | `domain-event`, on write and on read | One of the eight ids in `STICKY_KINDS` (ADR-0006, ADR-0007) |
+| kind | string | yes, on stickies from 0.1.0 | `domain-event`, on write and on read | One of the twelve ids in `STICKY_KINDS` (ADR-0006, ADR-0007, ADR-0188, ADR-0190) |
 | text | string | no | none | 0 to 500 characters |
 | x | number | no | none | Finite |
 | y | number | no | none | Finite |
 | createdAt | number | no | `Date.now()` | Milliseconds since the epoch |
 | note | string | yes | none, absent until set | 1 to 500 characters, the technology note (ADR-0024). An empty string in a write clears it. |
+| pivotal | boolean | yes | none, absent until set | Only `true`. A write of `false` deletes the key (ADR-0190). |
+
+### Lane, frame, and connector
+
+| Map | Column | Type | Constraints |
+|-----|--------|------|------------|
+| lane | id, name, y, height, createdAt | string, string, number, number, number | `id` equals the key. `name` holds 1 to 80 code points with no line break. `y` is a coordinate, and `height` runs from 40 to 100,000. |
+| frame | id, name, x, y, width, height, createdAt | string, string, number, number, number, number, number | As a lane, with `x` a coordinate and `width` from 40 to 100,000 |
+| connector | id, from, to, createdAt | string, string, string, number | `from` and `to` are sticky UUIDs that differ. A reader skips a connector whose end the canvas no longer holds. |
 
 **Indexes:**
 - None
@@ -226,7 +238,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 
 ## Invariants
 
-- Only `board-model` functions write the `stickies` map and the `canvas` root.
+- Only `board-model` functions write the `stickies` map, the `canvas` root, and the `lanes`, `frames`, and `connectors` roots.
 - The phase guides the palette and legend only. No write path refuses a kind because of the phase.
 - Only `board-model` functions read the raw sticky maps, so every reader gets the `kind` default.
 - `board-model` rejects an unknown kind with a `RangeError` and writes nothing.
@@ -261,6 +273,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | M-008 | 0.11.0 | Create `tutorial_progress` | applied | no |
 | M-009 | 0.12.0 | Add the canvas summary columns and the list indexes | proposed | no |
 | M-010 | 0.13.0 | Add the confirm token columns to `pending_email_changes` | proposed | no |
+| M-011 | 0.14.0 | Add the sticky pivotal flag and the lanes, frames, and connectors roots | proposed | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -281,3 +294,5 @@ M-009 is additive (ADR-0181). The file `src/sync-server/migrations/008_canvas_su
 M-010 is additive (ADR-0182). The file `src/sync-server/migrations/009_email_change_confirm.sql` adds two nullable columns to `pending_email_changes`: `confirm_token_hash`, unique, and `confirmed_at`. A row from before them needs no confirmation. The proposal is `migrations/proposed-email-change-confirm.md`.
 
 With `SYNC_STORAGE=memory`, `createMemoryAccessStore`, `createMemoryAgentTokenStore`, `createMemoryHistoryStore`, and `createMemoryTutorialProgressStore` keep the same data in memory under the same rules. A restart loses it.
+
+M-011 is additive (ADR-0190). It changes no table. The `board-model` code adds the optional sticky `pivotal` flag and three new document roots. A canvas without them reads as one with no lanes, frames, or connectors. No step rewrites stored data. The proposal is `migrations/proposed-board-objects.md`.

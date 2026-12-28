@@ -1,6 +1,6 @@
 // Replaces the code that PixiJS builds from strings, which the page policy blocks (ADR-0155).
 import "pixi.js/unsafe-eval";
-import { isStickyKind, type Sticky, type StickyKind } from "@event-storming/board-model";
+import { isStickyKind, type Connector, type Frame, type Lane, type Sticky, type StickyKind } from "@event-storming/board-model";
 import {
   Application,
   CanvasSource,
@@ -27,6 +27,29 @@ import {
   type Ref,
 } from "react";
 import { KIND_DRAG_TYPE } from "./boardDrag";
+import {
+  FRAME_TITLE_HEIGHT,
+  createBoardLayers,
+  createConnector,
+  createFrame,
+  createLane,
+  createPivot,
+  cullFrame,
+  drawConnector,
+  drawFrame,
+  drawLane,
+  drawPivot,
+  insideFrame,
+  placeLaneTab,
+  placePivotName,
+  removeConnector,
+  removeFrame,
+  removeLane,
+  removePivot,
+  type BoardLayers,
+  type FrameNode,
+  type StructurePresses,
+} from "./boardLayers";
 import { createDragHandler, type DragHandler, type DragPosition, type Point } from "./dragHandler";
 import { cullArea, labelsVisible, needsCull, overlaps } from "./sceneCulling";
 import { NO_SELECTION, idsInRect, rectBetween, selectionDiff } from "./selection";
@@ -39,14 +62,15 @@ import {
   type ShadowAtlas,
 } from "./stickyShadow";
 import {
+  SHADOW_STYLES,
   KIND_LABEL_HEIGHT,
   OUTLINE_INSET,
-  STICKY_STYLES,
   STICKY_TEXT_COLOUR,
   boundingBox,
+  isPivotal,
   labelArea,
   outlinePoints,
-  styleForKind,
+  styleForSticky,
   type StickyStyle,
 } from "./stickyStyles";
 import {
@@ -127,6 +151,13 @@ const STICKY_TEXT_STYLE = {
   wordWrap: true,
 } as const;
 
+/** The text size of a bare label, which reads as a heading on the board (ADR-0190). */
+const LABEL_FONT_SIZE = 22;
+const STICKY_FONT_SIZE = STICKY_TEXT_STYLE.fontSize;
+
+/** The smallest lane height and frame side a resize leaves, as board-model requires. */
+const MIN_STRUCTURE_SIZE = 40;
+
 type StickySceneProps = {
   stickies: readonly Sticky[];
   /** Writes the end position of a drag. */
@@ -168,6 +199,18 @@ type StickySceneProps = {
   overlay?: ReactNode;
   /** Takes the Canvas view region, so the page can give it focus back. */
   regionRef?: Ref<HTMLDivElement>;
+  /** The swimlanes, top to bottom (ADR-0190). */
+  lanes?: readonly Lane[];
+  /** The frames, by creation time (ADR-0190). */
+  frames?: readonly Frame[];
+  /** The arrows between stickies (ADR-0190). */
+  connectors?: readonly Connector[];
+  /** Writes the new top of a lane after a drag of its tab. */
+  onMoveLane?: (id: string, y: number) => void;
+  /** Writes the new height of a lane after a drag of its handle. */
+  onResizeLane?: (id: string, height: number) => void;
+  /** Writes the new size of a frame after a drag of its handle. */
+  onResizeFrame?: (id: string, size: { width: number; height: number }) => void;
 };
 
 /** The view controls that the scene gives to the page. */
@@ -184,6 +227,8 @@ export type SceneControls = {
 export type SceneNavigation = SceneControls & {
   /** Centres the view on the centre of a drawn sticky at the current zoom. */
   centreOnSticky: (id: string) => void;
+  /** Centres the view on a canvas point at the current zoom, as for a lane or a frame (ADR-0190). */
+  centreOnPoint: (point: ViewPoint) => void;
   /** The canvas point at the centre of the canvas area, where chat sends from (ADR-0035). */
   viewCentre: () => { x: number; y: number };
   /** Shows every sticky in the area the chrome leaves clear, at 100% at most. With no sticky, it resets the view. */
@@ -292,6 +337,9 @@ type StickyNode = {
   lifted: boolean;
 };
 
+/** A drag of a lane or a frame handle: where the pointer started and what it changes (ADR-0190). */
+type StructureDrag = { kind: "lane-move" | "lane-resize" | "frame-resize"; id: string; pointer: Point; moved: boolean };
+
 /** A marquee drag on empty board: where it started on screen and on the canvas (ADR-0189). */
 type Marquee = { screen: Point; from: Point; to: Point };
 
@@ -306,6 +354,8 @@ type Scene = {
   shadowLayer: Container;
   /** The sticky nodes, in list order, above the shadows. */
   stickyLayer: Container;
+  /** The pivotal lines, lanes, frames, and connectors around the stickies (ADR-0190). */
+  board: BoardLayers;
   /** The layer behind the canvas whose CSS background draws the dot grid. A transform moves it (ADR-0186). */
   grid: HTMLElement;
   /** The element that holds the canvas. Overlay positions measure from it. */
@@ -343,6 +393,16 @@ type Scene = {
   marquee: Marquee | null;
   /** The grabbed sticky of a group drag, which a press with no move selects alone. */
   groupPress: string | null;
+  /** A running drag of a lane tab, a lane handle, or a frame handle (ADR-0190), or null. */
+  structureDrag: StructureDrag | null;
+  /** The presses that start a structure drag or a frame drag. */
+  presses: StructurePresses;
+  /** Writes the end of a structure drag. */
+  structure: {
+    moveLane: (id: string, y: number) => void;
+    resizeLane: (id: string, height: number) => void;
+    resizeFrame: (id: string, size: { width: number; height: number }) => void;
+  };
   /** True once the running drag moved. */
   dragMoved: boolean;
   /** Every shadow on show, drawn from one atlas. Null where the browser has no 2D canvas. */
@@ -404,10 +464,13 @@ function shapeContext(style: StickyStyle, selected: boolean): GraphicsContext {
   const key = `${style.name}|${selected ? "selected" : "plain"}`;
   let context = shapeContexts.get(key);
   if (!context) {
+    // A bare label draws no card: its box shows only as the selected edge (ADR-0190).
+    const fill = style.bare ? { color: style.fill, alpha: 0 } : style.fill;
+    const plain = style.bare ? { ...STICKY_OUTLINE, alpha: 0 } : STICKY_OUTLINE;
     context = new GraphicsContext()
       .poly(outlinePoints(style))
-      .fill(style.fill)
-      .stroke(selected ? SELECTED_EDGE : STICKY_OUTLINE);
+      .fill(fill)
+      .stroke(selected ? SELECTED_EDGE : plain);
     shapeContexts.set(key, context);
   }
   return context;
@@ -456,7 +519,7 @@ type SceneShadows =
  * Every sticky shares the atlas texture, and the board draws no filter and no blur (ADR-0184).
  */
 function startShadows(layer: Container, renderer: { type: number }): SceneShadows | null {
-  const atlas = buildShadowAtlas(Object.values(STICKY_STYLES), createShadowCanvas);
+  const atlas = buildShadowAtlas(SHADOW_STYLES, createShadowCanvas);
   if (!atlas) return null;
   const source = new CanvasSource({ resource: atlas.canvas as unknown as HTMLCanvasElement });
   const texture = new Texture({ source });
@@ -488,6 +551,7 @@ function writeSceneShadows(scene: Scene): void {
   const placed: Array<PlacedShadow & { id: string }> = [];
   if (scene.labelsOn) {
     for (const entry of scene.shown) {
+      if (entry.style.bare) continue;
       placed.push({ id: entry.id, key: shadowKey(entry.style, entry.lifted), x: entry.node.x, y: entry.node.y });
     }
   }
@@ -575,7 +639,10 @@ function placeParts(entry: StickyNode): void {
   if (labels) {
     labels.kindLabel.text = style.name;
     labels.kindLabel.position.set(area.x, area.y);
-    labels.label.position.set(area.x, area.y + KIND_LABEL_HEIGHT);
+    // A bare label has no kind line, so its text starts at the top in a larger size.
+    labels.label.position.set(area.x, style.bare ? area.y : area.y + KIND_LABEL_HEIGHT);
+    labels.label.style.fontSize = style.bare ? LABEL_FONT_SIZE : STICKY_FONT_SIZE;
+    labels.label.style.fontWeight = style.bare ? "700" : "400";
     labels.label.style.wordWrapWidth = area.width;
   }
   if (noteMarker) {
@@ -626,7 +693,7 @@ function ensureParts(scene: Scene, entry: StickyNode): void {
 function showLabels(scene: Scene, entry: StickyNode): void {
   const on = scene.labelsOn;
   if (entry.labels) {
-    entry.labels.kindLabel.visible = on;
+    entry.labels.kindLabel.visible = on && !entry.style.bare;
     entry.labels.label.visible = on && entry.id !== scene.editingId;
   }
   if (entry.noteMarker) entry.noteMarker.visible = on && entry.sticky.note !== undefined;
@@ -658,7 +725,7 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
     shape: null,
     labels: null,
     noteMarker: null,
-    style: styleForKind(sticky.kind),
+    style: styleForSticky(sticky),
     box: { width: 0, height: 0 },
     selected: scene.selectedIds.has(sticky.id),
     lifted: false,
@@ -693,14 +760,45 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
   return entry;
 }
 
-/** The other selected stickies of a group drag, at their drawn positions. */
-function groupMembers(scene: Scene, grabbed: string): Array<{ id: string; origin: Point }> {
-  const members: Array<{ id: string; origin: Point }> = [];
-  for (const id of scene.selectedIds) {
-    const entry = id === grabbed ? undefined : scene.nodes.get(id);
-    if (entry) members.push({ id, origin: { x: entry.node.x, y: entry.node.y } });
+const NO_LANES: readonly Lane[] = [];
+const NO_CONNECTORS: readonly Connector[] = [];
+const NO_FRAMES: readonly Frame[] = [];
+
+/**
+ * The other members of a drag, at their drawn positions: the selected stickies and frames, and every
+ * sticky and frame inside a dragged frame (ADR-0189, ADR-0190). Each frame reads its contents now, so
+ * no stored list can go stale.
+ */
+function groupMembers(scene: Scene, grabbed: string, ids: Iterable<string> = scene.selectedIds): Array<{ id: string; origin: Point }> {
+  const members = new Map<string, Point>();
+  const frames: FrameNode[] = [];
+  const add = (id: string) => {
+    if (members.has(id)) return;
+    const sticky = scene.nodes.get(id);
+    if (sticky) {
+      members.set(id, { x: sticky.node.x, y: sticky.node.y });
+      return;
+    }
+    const frame = scene.board.frameNodes.get(id);
+    if (frame) {
+      members.set(id, { x: frame.node.x, y: frame.node.y });
+      frames.push(frame);
+    }
+  };
+  for (const id of ids) add(id);
+  add(grabbed);
+  for (let index = 0; index < frames.length; index += 1) {
+    const frame = frames[index]!;
+    const area = { x: frame.node.x, y: frame.node.y, ...frame.size };
+    for (const entry of scene.nodes.values()) {
+      if (insideFrame(area, { x: entry.node.x, y: entry.node.y, ...entry.box })) add(entry.id);
+    }
+    for (const other of scene.board.frameNodes.values()) {
+      if (other !== frame && insideFrame(area, { x: other.node.x, y: other.node.y, ...other.size })) add(other.id);
+    }
   }
-  return members;
+  members.delete(grabbed);
+  return Array.from(members, ([id, origin]) => ({ id, origin }));
 }
 
 /** Gives every sticky of the running drag the deeper shadow, or the resting one. */
@@ -729,6 +827,12 @@ function markStickies(scene: Scene, selectedIds: ReadonlySet<string>, editingId:
   scene.selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
   scene.editingId = editingId;
   for (const id of touched) {
+    const frame = id === null ? undefined : scene.board.frameNodes.get(id);
+    if (frame) {
+      frame.selected = selectedIds.has(frame.id);
+      drawFrame(frame, SELECTED_EDGE_COLOUR);
+      continue;
+    }
     const entry = id === null ? undefined : scene.nodes.get(id);
     if (!entry) continue;
     const selected = selectedIds.has(entry.id);
@@ -748,7 +852,7 @@ function updateSticky(scene: Scene, entry: StickyNode, sticky: Sticky, dragged: 
   if (!dragged && (before.x !== sticky.x || before.y !== sticky.y)) {
     entry.node.position.set(sticky.x, sticky.y);
   }
-  const style = styleForKind(sticky.kind);
+  const style = styleForSticky(sticky);
   if (entry.style !== style) applyStyle(scene, entry, style);
   if (entry.labels && entry.labels.label.text !== sticky.text) entry.labels.label.text = sticky.text;
   if (entry.node.visible) ensureParts(scene, entry);
@@ -764,15 +868,21 @@ function syncScene(scene: Scene, stickies: readonly Sticky[]): void {
   const { stickyLayer: layer, nodes, drag } = scene;
   if (!scene.culled) cullScene(scene, true);
   let changed = false;
+  let pivotal = 0;
   stickies.forEach((sticky, index) => {
     let entry = nodes.get(sticky.id);
+    if (isPivotal(sticky)) pivotal += 1;
     if (!entry) {
       entry = drawSticky(sticky, scene);
       nodes.set(sticky.id, entry);
       cullEntry(scene, entry);
+      syncPivot(scene, entry);
+      redrawConnectorsAt(scene, sticky.id);
       changed = true;
     } else if (entry.sticky !== sticky) {
       updateSticky(scene, entry, sticky, drag.isDragged(sticky.id));
+      syncPivot(scene, entry);
+      redrawConnectorsAt(scene, sticky.id);
       changed = true;
     }
     // Keep draw order equal to list order. A move in PixiJS walks the children, so an unmoved node stays.
@@ -784,14 +894,236 @@ function syncScene(scene: Scene, stickies: readonly Sticky[]): void {
       if (seen.has(id)) continue;
       nodes.delete(id);
       scene.shown.delete(entry);
+      removePivot(scene.board, id);
       entry.node.destroy({ children: true });
+      redrawConnectorsAt(scene, id);
       placeShadow(scene);
       changed = true;
+    }
+  }
+  // A pivotal event that left the list, or stopped being pivotal elsewhere, takes its line with it.
+  if (scene.board.pivotNodes.size > pivotal) {
+    for (const id of [...scene.board.pivotNodes.keys()]) {
+      const entry = nodes.get(id);
+      if (!entry || !isPivotal(entry.sticky)) removePivot(scene.board, id);
     }
   }
   if (!changed) return;
   requestRender(scene);
   scene.onFrame();
+}
+
+/** The drawn box of a sticky, or undefined when the scene holds no such sticky. */
+function boxOf(scene: Scene, id: string): { x: number; y: number; width: number; height: number } | undefined {
+  const entry = scene.nodes.get(id);
+  return entry ? { x: entry.node.x, y: entry.node.y, ...entry.box } : undefined;
+}
+
+/** Draws the arrows at one sticky again after it moved or changed size. */
+function redrawConnectorsAt(scene: Scene, stickyId: string): void {
+  const ids = scene.board.connectorsAt.get(stickyId);
+  if (!ids) return;
+  for (const id of ids) {
+    const entry = scene.board.connectorNodes.get(id);
+    if (entry) drawConnector(entry, boxOf(scene, entry.connector.from), boxOf(scene, entry.connector.to), scene.culled);
+  }
+}
+
+/** Adds and removes connector nodes so the connectors layer matches the connectors (ADR-0190). */
+function syncConnectors(scene: Scene, connectors: readonly Connector[]): void {
+  const { board } = scene;
+  if (!scene.culled) cullScene(scene, true);
+  for (const connector of connectors) {
+    if (board.connectorNodes.has(connector.id)) continue;
+    const entry = createConnector(board, connector);
+    drawConnector(entry, boxOf(scene, connector.from), boxOf(scene, connector.to), scene.culled);
+  }
+  if (board.connectorNodes.size > connectors.length) {
+    const seen = new Set(connectors.map((connector) => connector.id));
+    for (const id of [...board.connectorNodes.keys()]) if (!seen.has(id)) removeConnector(board, id);
+  }
+  requestRender(scene);
+}
+
+/** Pins every lane tab to the left of the view after the view moved. */
+function placeLaneTabs(scene: Scene): void {
+  if (scene.board.laneNodes.size === 0) return;
+  const visible = visibleRect(scene.view, scene.app.screen.width, scene.app.screen.height);
+  for (const lane of scene.board.laneNodes.values()) placeLaneTab(lane, visible, scene.view.scale);
+}
+
+/** Adds, updates, and removes lane nodes so the lanes layer matches the lanes (ADR-0190). */
+function syncLanes(scene: Scene, lanes: readonly Lane[]): void {
+  const { board } = scene;
+  if (!scene.culled) cullScene(scene, true);
+  const visible = visibleRect(scene.view, scene.app.screen.width, scene.app.screen.height);
+  lanes.forEach((lane, index) => {
+    let entry = board.laneNodes.get(lane.id);
+    let changed = true;
+    if (!entry) {
+      entry = createLane(board, lane, scene.presses);
+    } else if (entry.lane !== lane) {
+      entry.lane = lane;
+      if (entry.name.text !== lane.name) entry.name.text = lane.name;
+      if (scene.structureDrag?.id !== lane.id) {
+        entry.node.position.set(0, lane.y);
+        entry.height = lane.height;
+      }
+    } else {
+      changed = false;
+    }
+    if (board.lanes.children[index] !== entry.node) board.lanes.addChildAt(entry.node, index);
+    if (!changed) return;
+    drawLane(entry, scene.culled, scene.view.scale);
+    placeLaneTab(entry, visible, scene.view.scale);
+  });
+  if (board.laneNodes.size > lanes.length) {
+    const seen = new Set(lanes.map((lane) => lane.id));
+    for (const id of [...board.laneNodes.keys()]) if (!seen.has(id)) removeLane(board, id);
+  }
+  requestRender(scene);
+}
+
+/** Adds, updates, and removes frame nodes so the frames layer matches the frames (ADR-0190). */
+function syncFrames(scene: Scene, frames: readonly Frame[]): void {
+  const { board, drag } = scene;
+  if (!scene.culled) cullScene(scene, true);
+  frames.forEach((frame, index) => {
+    let entry = board.frameNodes.get(frame.id);
+    if (!entry) {
+      entry = createFrame(board, frame, scene.presses, scene.selectedIds.has(frame.id));
+      drawFrame(entry, SELECTED_EDGE_COLOUR);
+    } else if (entry.frame !== frame) {
+      entry.frame = frame;
+      if (entry.name.text !== frame.name) entry.name.text = frame.name;
+      if (!drag.isDragged(frame.id)) entry.node.position.set(frame.x, frame.y);
+      if (scene.structureDrag?.id !== frame.id) entry.size = { width: frame.width, height: frame.height };
+      drawFrame(entry, SELECTED_EDGE_COLOUR);
+    }
+    if (board.frames.children[index] !== entry.node) board.frames.addChildAt(entry.node, index);
+    cullFrame(entry, scene.culled);
+  });
+  if (board.frameNodes.size > frames.length) {
+    const seen = new Set(frames.map((frame) => frame.id));
+    for (const id of [...board.frameNodes.keys()]) if (!seen.has(id)) removeFrame(board, id);
+  }
+  requestRender(scene);
+}
+
+/** The presses of the lane tabs and handles and the frame titles and handles (ADR-0190). */
+function structurePresses(scene: () => Scene | null): StructurePresses {
+  const begin = (kind: StructureDrag["kind"], id: string, event: FederatedPointerEvent) => {
+    const current = scene();
+    if (!current || !current.canMove()) return;
+    event.stopPropagation();
+    current.structureDrag = { kind, id, pointer: current.layer.toLocal(event.global), moved: false };
+  };
+  return {
+    laneTab: (id, event) => begin("lane-move", id, event),
+    laneHandle: (id, event) => begin("lane-resize", id, event),
+    frameHandle: (id, event) => begin("frame-resize", id, event),
+    frameTitle(id, event) {
+      const current = scene();
+      const entry = current?.board.frameNodes.get(id);
+      if (!current || !entry || !current.canMove()) return;
+      event.stopPropagation();
+      if (event.shiftKey) {
+        current.toggle(id);
+        return;
+      }
+      // A press on a frame of a group drags the group. Any other press selects the frame alone and drags
+      // it with what lies inside it.
+      const group = current.selectedIds.size > 1 && current.selectedIds.has(id);
+      if (!group) current.select(id);
+      const others = groupMembers(current, id, group ? current.selectedIds : [id]);
+      current.drag.start(id, { x: entry.node.x, y: entry.node.y }, current.layer.toLocal(event.global), others);
+      current.groupPress = group ? id : null;
+      current.dragMoved = false;
+      liftDragged(current, true);
+      requestRender(current);
+    },
+  };
+}
+
+/** Follows the pointer in a structure drag. Returns false when none runs. */
+function moveStructure(scene: Scene, pointer: Point): boolean {
+  const running = scene.structureDrag;
+  if (!running) return false;
+  const dx = pointer.x - running.pointer.x;
+  const dy = pointer.y - running.pointer.y;
+  running.moved = running.moved || dx !== 0 || dy !== 0;
+  if (running.kind === "frame-resize") {
+    const entry = scene.board.frameNodes.get(running.id);
+    if (entry) {
+      entry.size = {
+        width: Math.max(MIN_STRUCTURE_SIZE, entry.frame.width + dx),
+        height: Math.max(MIN_STRUCTURE_SIZE, entry.frame.height + dy),
+      };
+      drawFrame(entry, SELECTED_EDGE_COLOUR);
+    }
+  } else {
+    const entry = scene.board.laneNodes.get(running.id);
+    if (entry && running.kind === "lane-move") entry.node.position.set(0, entry.lane.y + dy);
+    if (entry && running.kind === "lane-resize") entry.height = Math.max(MIN_STRUCTURE_SIZE, entry.lane.height + dy);
+    if (entry) {
+      drawLane(entry, scene.culled, scene.view.scale);
+      placeLaneTabs(scene);
+    }
+  }
+  requestRender(scene);
+  return true;
+}
+
+/** Ends a structure drag and writes its result once. Returns false when none runs. */
+function endStructure(scene: Scene): boolean {
+  const running = scene.structureDrag;
+  if (!running) return false;
+  scene.structureDrag = null;
+  if (!running.moved) return true;
+  if (running.kind === "frame-resize") {
+    const entry = scene.board.frameNodes.get(running.id);
+    if (entry) scene.structure.resizeFrame(running.id, { ...entry.size });
+    return true;
+  }
+  const entry = scene.board.laneNodes.get(running.id);
+  if (!entry) return true;
+  if (running.kind === "lane-move") scene.structure.moveLane(running.id, entry.node.y);
+  else scene.structure.resizeLane(running.id, entry.height);
+  return true;
+}
+
+/** The canvas x of the centre of a drawn sticky, where its pivotal line runs. */
+function centreX(entry: StickyNode): number {
+  return entry.node.x + entry.box.width / 2;
+}
+
+/** Adds, updates, or removes the line of one sticky after it changed (ADR-0190). */
+function syncPivot(scene: Scene, entry: StickyNode): void {
+  const { board } = scene;
+  if (!isPivotal(entry.sticky)) {
+    removePivot(board, entry.id);
+    return;
+  }
+  let pivot = board.pivotNodes.get(entry.id);
+  if (!pivot) pivot = createPivot(board, entry.id, entry.sticky.text);
+  else if (pivot.name.text !== entry.sticky.text) pivot.name.text = entry.sticky.text;
+  drawPivot(pivot, centreX(entry), scene.culled, scene.view.scale);
+  placePivotName(pivot, visibleRect(scene.view, scene.app.screen.width, scene.app.screen.height), scene.view.scale);
+}
+
+/** Draws every pivotal line again across a new culled area. There are few, so the walk stays short. */
+function redrawPivots(scene: Scene): void {
+  for (const pivot of scene.board.pivotNodes.values()) {
+    const entry = scene.nodes.get(pivot.id);
+    if (entry) drawPivot(pivot, centreX(entry), scene.culled, scene.view.scale);
+  }
+}
+
+/** Pins each pivotal name to the top of the view after the view moved. */
+function placePivotNames(scene: Scene): void {
+  if (scene.board.pivotNodes.size === 0) return;
+  const visible = visibleRect(scene.view, scene.app.screen.width, scene.app.screen.height);
+  for (const pivot of scene.board.pivotNodes.values()) placePivotName(pivot, visible, scene.view.scale);
 }
 
 /**
@@ -804,6 +1136,12 @@ function cullScene(scene: Scene, force = false): void {
   if (!force && !needsCull(scene.culled, bounds, view.scale)) return;
   scene.culled = cullArea(bounds, view.scale);
   for (const entry of nodes.values()) cullEntry(scene, entry);
+  redrawPivots(scene);
+  for (const lane of scene.board.laneNodes.values()) drawLane(lane, scene.culled, view.scale);
+  for (const frame of scene.board.frameNodes.values()) cullFrame(frame, scene.culled);
+  for (const entry of scene.board.connectorNodes.values()) {
+    drawConnector(entry, boxOf(scene, entry.connector.from), boxOf(scene, entry.connector.to), scene.culled);
+  }
   placeShadow(scene);
 }
 
@@ -894,6 +1232,8 @@ function finishView(scene: Scene): void {
   placeGrid(scene);
   updateLabels(scene);
   cullScene(scene);
+  placePivotNames(scene);
+  placeLaneTabs(scene);
   scene.onFrame();
   if (scene.view.scale !== scene.shownScale) {
     scene.shownScale = scene.view.scale;
@@ -925,6 +1265,10 @@ function createControls(scene: Scene): SceneNavigation {
       };
       const { width, height } = scene.app.screen;
       setView(scene, centreOn(scene.view, centre, width, height));
+    },
+    centreOnPoint(point) {
+      const { width, height } = scene.app.screen;
+      setView(scene, centreOn(scene.view, point, width, height));
     },
     viewCentre() {
       const { width, height } = scene.app.screen;
@@ -983,7 +1327,13 @@ function endMarquee(scene: Scene, event: FederatedPointerEvent): void {
   if (Math.hypot(x - marquee.screen.x, y - marquee.screen.y) < MARQUEE_MIN_DRAG) return;
   const to = screenToWorld(scene.view, { x, y });
   const boxes = Array.from(scene.nodes.values(), ({ id, node, box }) => ({ id, x: node.x, y: node.y, ...box }));
-  const ids = idsInRect(boxes, rectBetween(marquee.from, to));
+  const area = rectBetween(marquee.from, to);
+  const ids = idsInRect(boxes, area);
+  // A frame joins only when the marquee holds it whole, title bar included (ADR-0190).
+  for (const frame of scene.board.frameNodes.values()) {
+    const box = { x: frame.node.x, y: frame.node.y - FRAME_TITLE_HEIGHT, width: frame.size.width, height: frame.size.height + FRAME_TITLE_HEIGHT };
+    if (insideFrame(area, box)) ids.push(frame.id);
+  }
   if (ids.length > 0) scene.selectArea(ids);
 }
 
@@ -1124,13 +1474,27 @@ function listenForDrag(scene: Scene): void {
   app.stage.eventMode = "static";
   app.stage.hitArea = app.screen;
   app.stage.on("pointermove", (event: FederatedPointerEvent) => {
+    if (moveStructure(scene, layer.toLocal(event.global))) return;
     // A group drag moves only the selected stickies, so its cost follows the selection, not the board.
     const positions = drag.positions(layer.toLocal(event.global));
     for (const position of positions) {
+      const frame = scene.board.frameNodes.get(position.id);
+      if (frame) {
+        if (frame.node.x !== position.x || frame.node.y !== position.y) scene.dragMoved = true;
+        frame.node.position.set(position.x, position.y);
+        cullFrame(frame, scene.culled);
+        continue;
+      }
       const entry = nodes.get(position.id);
       if (!entry) continue;
       if (entry.node.x !== position.x || entry.node.y !== position.y) scene.dragMoved = true;
       entry.node.position.set(position.x, position.y);
+      const pivot = scene.board.pivotNodes.get(position.id);
+      if (pivot) {
+        drawPivot(pivot, centreX(entry), scene.culled, scene.view.scale);
+        placePivotNames(scene);
+      }
+      redrawConnectorsAt(scene, position.id);
     }
     if (positions.length > 0) {
       placeShadow(scene);
@@ -1139,6 +1503,10 @@ function listenForDrag(scene: Scene): void {
     }
   });
   const endDrag = (event: FederatedPointerEvent) => {
+    if (endStructure(scene)) {
+      requestRender(scene);
+      return;
+    }
     const id = drag.activeId();
     if (id === null) {
       return;
@@ -1179,6 +1547,12 @@ export function StickyScene({
   onDelete,
   overlay,
   regionRef,
+  lanes = NO_LANES,
+  frames = NO_FRAMES,
+  connectors = NO_CONNECTORS,
+  onMoveLane,
+  onResizeLane,
+  onResizeFrame,
 }: StickySceneProps) {
   // One selected sticky carries the overlay and takes Enter. A group carries the selection bar instead.
   const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
@@ -1197,6 +1571,8 @@ export function StickyScene({
   const onCreateAtRef = useRef(onCreateAt);
   const onSelectRef = useRef(onSelect);
   const onEditRef = useRef(onEdit);
+  const structureRef = useRef({ onMoveLane, onResizeLane, onResizeFrame });
+  structureRef.current = { onMoveLane, onResizeLane, onResizeFrame };
 
   useEffect(() => {
     onMoveRef.current = onMove;
@@ -1241,17 +1617,25 @@ export function StickyScene({
         // The marquee draws above every sticky and hides at rest (ADR-0189).
         const marqueeShape = new Graphics();
         marqueeShape.visible = false;
-        layer.addChild(shadowLayer, stickyLayer, marqueeShape);
+        // The board structure sits under the shadows, and the arrows between the shadows and the stickies.
+        // The layer sorts by zIndex, so the list order stays as before for every other reader (ADR-0190).
+        const board = createBoardLayers();
+        board.back.zIndex = -2;
+        board.connectors.zIndex = -1;
+        layer.sortableChildren = true;
+        layer.addChild(shadowLayer, stickyLayer, marqueeShape, board.back, board.connectors);
         pixi.stage.addChild(layer);
         const drag = createDragHandler(
           (id, position) => onMoveRef.current?.(id, position),
           (moves) => onMoveGroupRef.current?.(moves),
         );
+        let current: Scene | null = null;
         const started: Scene = {
           app: pixi,
           layer,
           shadowLayer,
           stickyLayer,
+          board,
           grid,
           surface: container,
           dirty: true,
@@ -1272,6 +1656,13 @@ export function StickyScene({
           marqueeShape,
           marquee: null,
           groupPress: null,
+          structureDrag: null,
+          structure: {
+            moveLane: (id, y) => structureRef.current.onMoveLane?.(id, y),
+            resizeLane: (id, height) => structureRef.current.onResizeLane?.(id, height),
+            resizeFrame: (id, size) => structureRef.current.onResizeFrame?.(id, size),
+          },
+          presses: structurePresses(() => current),
           dragMoved: false,
           shadows: startShadows(shadowLayer, pixi.renderer),
           shadowsDirty: true,
@@ -1285,6 +1676,7 @@ export function StickyScene({
             if (started.selectedId !== null) started.frameDue = true;
           },
         };
+        current = started;
         listenForDrag(started);
         stopPan = listenForPan(started);
         // The app draws on every tick by default. The scene draws only after a change instead.
@@ -1351,6 +1743,18 @@ export function StickyScene({
       syncScene(scene, stickies);
     }
   }, [scene, stickies]);
+
+  useEffect(() => {
+    if (scene) syncLanes(scene, lanes);
+  }, [scene, lanes]);
+
+  useEffect(() => {
+    if (scene) syncFrames(scene, frames);
+  }, [scene, frames]);
+
+  useEffect(() => {
+    if (scene) syncConnectors(scene, connectors);
+  }, [scene, connectors]);
 
   useEffect(() => {
     if (!scene) return;
@@ -1444,7 +1848,7 @@ function overlayFrame(scene: Scene, stickies: readonly Sticky[], selectedId: str
   const entry = scene.nodes.get(selectedId);
   const dragged = scene.drag.isDragged(selectedId) && entry;
   const position = dragged ? { x: entry.node.x, y: entry.node.y } : { x: sticky.x, y: sticky.y };
-  const style = styleForKind(sticky.kind);
+  const style = styleForSticky(sticky);
   const box = boundingBox(style);
   const { view } = scene;
   const bounds = scene.app.canvas.getBoundingClientRect();

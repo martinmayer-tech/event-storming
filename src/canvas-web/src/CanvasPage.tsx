@@ -1,4 +1,21 @@
 import {
+  BoardObjectsFullError,
+  DEFAULT_FRAME_HEIGHT,
+  DEFAULT_FRAME_WIDTH,
+  DEFAULT_LANE_HEIGHT,
+  MAX_OBJECT_SIZE,
+  addConnector,
+  addFrame,
+  addLane,
+  connectorBetween,
+  deleteConnector,
+  deleteFrame,
+  deleteLane,
+  framesOf,
+  updateFrame,
+  updateLane,
+  type Frame,
+  type Lane,
   DEFAULT_STICKY_KIND,
   MAX_CANVAS_STICKIES,
   MAX_COORDINATE,
@@ -35,6 +52,8 @@ import type {
 import type { DragPosition, Point } from "./dragHandler";
 import type { AuthSession } from "./auth";
 import { BoardMenu } from "./BoardMenu";
+import { useBoardObjects } from "./boardObjectStore";
+import { StructurePanel } from "./StructurePanel";
 import { CanvasName, useCanvasName } from "./CanvasName";
 import { isTextField, isUndoKey, useDeleteUndo, type UndoStepName } from "./deleteUndo";
 import { HistoryPanel } from "./HistoryPanel";
@@ -49,6 +68,7 @@ import { EmptyBoard } from "./EmptyBoard";
 import { KindLegend } from "./KindLegend";
 import { KindPicker } from "./KindPicker";
 import { PainPointsPanel } from "./PainPointsPanel";
+import { PivotalPanel } from "./PivotalPanel";
 import { PhaseSelect, usePhase } from "./PhaseSelect";
 import { PresenceList } from "./PresenceList";
 import { NO_SELECTION, rangeBetween, toggled, withAll } from "./selection";
@@ -156,6 +176,11 @@ function countLabel(count: number): string {
   return count === 1 ? "1 sticky" : `${count} stickies`;
 }
 
+/** "1 frame" or "3 frames". */
+function frameCount(count: number): string {
+  return count === 1 ? "1 frame" : `${count} frames`;
+}
+
 /** The live region text after a change of selection. */
 function selectedMessage(count: number): string {
   return count === 0 ? "Selection cleared" : `${countLabel(count)} selected`;
@@ -205,6 +230,9 @@ export function CanvasPage({
 }: CanvasPageProps) {
   // The list patches by id, so an edit to one sticky keeps every other object (ADR-0186).
   const stickies = useStickies(session.doc);
+  // Lanes, frames, and connectors each keep their list until their own root changes (ADR-0190).
+  const boardObjects = useBoardObjects(session.doc);
+  const { lanes, frames, connectors } = boardObjects;
   const [status, setStatus] = useState<ConnectionStatus>(session.status);
   const [unsynced, setUnsynced] = useState(session.unsyncedChanges);
   const [access, setAccess] = useState<CanvasAccess>(session.access);
@@ -374,43 +402,166 @@ export function CanvasPage({
     return stickies.filter((sticky) => chosen.has(sticky.id));
   }
 
-  /** Moves every sticky of a group drag by its own end position, as one undo step (ADR-0189). */
+  /** True when the id names a frame of the canvas, not a sticky (ADR-0190). */
+  function isFrame(id: string): boolean {
+    return framesOf(session.doc).has(id);
+  }
+
+  /** The frame moves of a drag: each frame that moved, with its new top-left corner. */
+  function frameMoves(moves: readonly DragPosition[]): Array<{ id: string; x: number; y: number }> {
+    return moves.flatMap(({ id, x, y }) => {
+      const frame = framesOf(session.doc).get(id);
+      if (!frame) return [];
+      const current = { x: frame.get("x") as number, y: frame.get("y") as number };
+      const target = { x: moveTarget(current.x, x), y: moveTarget(current.y, y) };
+      return target.x === current.x && target.y === current.y ? [] : [{ id, ...target }];
+    });
+  }
+
+  /** Moves every sticky and frame of a group drag by its own end position, as one undo step (ADR-0189, ADR-0190). */
   function moveGroup(moves: DragPosition[]): void {
     if (readOnly) return;
+    const frameChanges = frameMoves(moves);
     const changes = moves.flatMap(({ id, x, y }) => {
       const current = getSticky(session.doc, id);
       if (!current) return [];
       const target = { x: moveTarget(current.x, x), y: moveTarget(current.y, y) };
       return target.x === current.x && target.y === current.y ? [] : [{ id, target, current }];
     });
-    if (changes.length === 0) return;
-    deletes.step("move", changes.map(({ id }) => id), () => {
+    if (changes.length === 0 && frameChanges.length === 0) return;
+    deletes.step("move", [...changes.map(({ id }) => id), ...frameChanges.map(({ id }) => id)], () => {
       for (const { id, target, current } of changes) {
         updateSticky(session.doc, id, {
           ...(target.x === current.x ? {} : { x: target.x }),
           ...(target.y === current.y ? {} : { y: target.y }),
         });
       }
+      for (const { id, x, y } of frameChanges) updateFrame(session.doc, id, { x, y });
     });
-    setLiveMessage(`Moved ${countLabel(changes.length)}`);
+    setLiveMessage(frameChanges.length > 0 ? `Moved ${countLabel(changes.length)} and ${frameCount(frameChanges.length)}` : `Moved ${countLabel(changes.length)}`);
   }
 
-  /** Deletes every selected sticky as one undo step (ADR-0189). One sticky keeps its own path and message. */
+  /** Deletes every selected sticky and frame as one undo step (ADR-0189, ADR-0190). One sticky keeps its own path. */
   function deleteGroup(): void {
     commitInPlace();
     const group = selectedStickies();
-    if (readOnly || group.length === 0) return;
+    const chosenFrames = [...selectedRef.current].filter(isFrame);
+    if (readOnly || group.length + chosenFrames.length === 0) return;
     const [only] = group;
-    if (group.length === 1 && only) {
+    if (group.length === 1 && only && chosenFrames.length === 0) {
       deleteSelected(only.id);
       return;
     }
-    deletes.step("delete", group.map(({ id }) => id), () => {
+    deletes.step("delete", [...group.map(({ id }) => id), ...chosenFrames], () => {
       for (const { id } of group) deleteSticky(session.doc, id);
+      for (const id of chosenFrames) deleteFrame(session.doc, id);
     });
     setSelection(NO_SELECTION);
-    setLiveMessage(`Deleted ${countLabel(group.length)}`);
+    setLiveMessage(chosenFrames.length > 0 ? `Deleted ${countLabel(group.length)} and ${frameCount(chosenFrames.length)}` : `Deleted ${countLabel(group.length)}`);
     regionRef.current?.focus();
+  }
+
+  /** The two selected stickies in the order the person picked them, or null for any other selection. */
+  function selectedPair(): [Sticky, Sticky] | null {
+    const ids = [...selectedRef.current];
+    if (ids.length !== 2) return null;
+    const first = getSticky(session.doc, ids[0]!);
+    const second = getSticky(session.doc, ids[1]!);
+    return first && second ? [first, second] : null;
+  }
+
+  /** Connects the first selected sticky to the second as one undo step (ADR-0190). */
+  function connectPair(): void {
+    const pair = selectedPair();
+    if (readOnly || !pair) return;
+    const [from, to] = pair;
+    try {
+      deletes.step("connect", [from.id, to.id], () => addConnector(session.doc, { from: from.id, to: to.id }));
+      setLiveMessage(`Connected ${stickyLabel(from)} to ${stickyLabel(to)}`);
+    } catch (error) {
+      if (error instanceof BoardObjectsFullError) setLiveMessage(error.message);
+      else throw error;
+    }
+  }
+
+  /** Removes the connector between the two selected stickies, in either direction, as one undo step. */
+  function disconnectPair(): void {
+    const pair = selectedPair();
+    if (readOnly || !pair) return;
+    const [first, second] = pair;
+    const joined = connectorBetween(session.doc, first.id, second.id);
+    if (!joined) return;
+    deletes.step("connect", [first.id, second.id], () => deleteConnector(session.doc, joined.id));
+    setLiveMessage("Removed the connector. Ctrl+Z brings it back.");
+  }
+
+  /** The middle of the view, or a point near the origin before the scene starts. */
+  function centrePoint(): Point {
+    return controls?.viewCentre() ?? { x: 400, y: 300 };
+  }
+
+  /** The rail's Lane: a lane across the middle of the view, named by its place in the list (ADR-0190). */
+  function addLaneAtCentre(): void {
+    if (readOnly) return;
+    const centre = centrePoint();
+    try {
+      const lane = addLane(session.doc, {
+        name: `Lane ${lanes.length + 1}`,
+        y: clampCoordinate(Math.round(centre.y - DEFAULT_LANE_HEIGHT / 2)),
+      });
+      setLiveMessage(`Added ${lane.name}. Rename it in the Structure panel.`);
+    } catch (error) {
+      if (error instanceof BoardObjectsFullError) setLiveMessage(error.message);
+      else throw error;
+    }
+  }
+
+  /** The rail's Frame: a frame centred on the view, named by its place in the list (ADR-0190). */
+  function addFrameAtCentre(): void {
+    if (readOnly) return;
+    const centre = centrePoint();
+    try {
+      const frame = addFrame(session.doc, {
+        name: `Frame ${frames.length + 1}`,
+        x: clampCoordinate(Math.round(centre.x - DEFAULT_FRAME_WIDTH / 2)),
+        y: clampCoordinate(Math.round(centre.y - DEFAULT_FRAME_HEIGHT / 2)),
+      });
+      setLiveMessage(`Added ${frame.name}. Drag its title to move it with its contents.`);
+    } catch (error) {
+      if (error instanceof BoardObjectsFullError) setLiveMessage(error.message);
+      else throw error;
+    }
+  }
+
+  /** Writes a lane's new top after a drag of its tab. */
+  function moveLane(id: string, y: number): void {
+    if (readOnly) return;
+    updateLane(session.doc, id, { y: clampCoordinate(Math.round(y)) });
+  }
+
+  /** Writes a lane's new height after a drag of its handle. */
+  function resizeLane(id: string, height: number): void {
+    if (readOnly) return;
+    updateLane(session.doc, id, { height: Math.min(MAX_OBJECT_SIZE, Math.round(height)) });
+  }
+
+  /** Writes a frame's new size after a drag of its handle. */
+  function resizeFrame(id: string, size: { width: number; height: number }): void {
+    if (readOnly) return;
+    updateFrame(session.doc, id, {
+      width: Math.min(MAX_OBJECT_SIZE, Math.round(size.width)),
+      height: Math.min(MAX_OBJECT_SIZE, Math.round(size.height)),
+    });
+  }
+
+  /** The Structure panel's Delete: one undo step for the lane or the frame. */
+  function deleteStructure(kind: "lane" | "frame", id: string): void {
+    if (readOnly) return;
+    deletes.step("delete", [id], () => {
+      if (kind === "lane") deleteLane(session.doc, id);
+      else deleteFrame(session.doc, id);
+    });
+    setLiveMessage(`Deleted the ${kind}. Ctrl+Z brings it back.`);
   }
 
   /** Copies every selected sticky a grid step down and to the right, as one step. The copies take the selection. */
@@ -607,8 +758,13 @@ export function CanvasPage({
     button.focus();
   }, [stickies]);
 
-  /** Writes the axes a move changes and returns the position the sticky ends up at. */
+  /** Writes the axes a move changes and returns the position the sticky ends up at. A frame moves as one undo step. */
   function handleMove(id: string, position: Point): Point {
+    if (isFrame(id)) {
+      const [move] = frameMoves([{ id, ...position }]);
+      if (move) deletes.step("move", [id], () => updateFrame(session.doc, id, { x: move.x, y: move.y }));
+      return move ?? position;
+    }
     const current = getSticky(session.doc, id);
     if (!current) return position;
     // A drag or nudge stops at the edge of the range the view can centre (ADR-0080, ADR-0083).
@@ -741,7 +897,7 @@ export function CanvasPage({
   // open text with it. A viewer has no selection at all. The check reads each selected sticky alone.
   useEffect(() => {
     if (selectedIds.size > 0) {
-      const kept = readOnly ? [] : [...selectedIds].filter((id) => getSticky(session.doc, id) !== undefined);
+      const kept = readOnly ? [] : [...selectedIds].filter((id) => getSticky(session.doc, id) !== undefined || isFrame(id));
       if (kept.length !== selectedIds.size) setSelection(new Set(kept));
     }
     const open = inPlaceRef.current;
@@ -749,7 +905,7 @@ export function CanvasPage({
       inPlaceRef.current = null;
       setInPlace(null);
     }
-  }, [stickies, selectedIds, readOnly, session.doc]);
+  }, [stickies, frames, selectedIds, readOnly, session.doc]);
 
   // A new sticky's edit form takes focus after the panel heading would, since this effect runs later.
   useEffect(() => {
@@ -789,6 +945,19 @@ export function CanvasPage({
   const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
   const selected = readOnly || selectedId === null ? undefined : stickies.find((sticky) => sticky.id === selectedId);
   const group = readOnly || selectedIds.size < 2 ? [] : stickies.filter((sticky) => selectedIds.has(sticky.id));
+
+  /** The connector choice of the selection bar: only for two stickies, in the order the person picked them. */
+  function connectionOf(chosen: readonly Sticky[]) {
+    const ids = [...selectedIds];
+    if (chosen.length !== 2 || ids.length !== 2) return undefined;
+    const from = chosen.find((sticky) => sticky.id === ids[0]);
+    const to = chosen.find((sticky) => sticky.id === ids[1]);
+    if (!from || !to) return undefined;
+    const joined = connectors.some(
+      (connector) => (connector.from === from.id && connector.to === to.id) || (connector.from === to.id && connector.to === from.id),
+    );
+    return { state: joined ? ("joined" as const) : ("none" as const), from, to, onConnect: connectPair, onDisconnect: disconnectPair };
+  }
 
   return (
     <SidePanelHost.Provider value={sideHost}>
@@ -835,6 +1004,7 @@ export function CanvasPage({
             disabled={full}
             highlight={empty ? "domain-event" : undefined}
             onAdd={createAtCentre}
+            structure={{ onLane: addLaneAtCentre, onFrame: addFrameAtCentre, onLabel: () => createAtCentre("label") }}
           />
         )}
         <StickyScene
@@ -853,6 +1023,12 @@ export function CanvasPage({
           onEdit={readOnly ? undefined : editInPlace}
           onDelete={readOnly ? undefined : deleteGroup}
           regionRef={regionRef}
+          lanes={lanes}
+          frames={frames}
+          connectors={connectors}
+          onMoveLane={readOnly ? undefined : moveLane}
+          onResizeLane={readOnly ? undefined : resizeLane}
+          onResizeFrame={readOnly ? undefined : resizeFrame}
           overlay={
             selected && (
               <StickyOverlay
@@ -870,6 +1046,10 @@ export function CanvasPage({
                 }}
                 onNext={nextInPlace}
                 onKind={(next) => updateSticky(session.doc, selected.id, { kind: next })}
+                onPivotal={(next) => {
+                  updateSticky(session.doc, selected.id, { pivotal: next });
+                  setLiveMessage(next ? `Marked ${stickyLabel(selected)} as pivotal` : `Cleared the pivotal mark of ${stickyLabel(selected)}`);
+                }}
                 onDuplicate={() => duplicateSticky(selected.id)}
                 onDelete={() => deleteSelected(selected.id)}
               />
@@ -883,6 +1063,7 @@ export function CanvasPage({
             onKind={changeGroupKind}
             onDuplicate={duplicateGroup}
             onDelete={deleteGroup}
+            connection={connectionOf(group)}
             onClear={() => {
               clearSelection();
               regionRef.current?.focus();
@@ -963,6 +1144,18 @@ export function CanvasPage({
             )}
           </div>
           <PainPointsPanel stickies={stickies} onSelect={centreOnHotspot} />
+          <PivotalPanel stickies={stickies} onSelect={centreOnHotspot} />
+          <StructurePanel
+            lanes={lanes}
+            frames={frames}
+            readOnly={readOnly}
+            onRenameLane={(id, name) => updateLane(session.doc, id, { name })}
+            onRenameFrame={(id, name) => updateFrame(session.doc, id, { name })}
+            onGoToLane={(lane: Lane) => controls?.centreOnPoint({ x: controls.viewCentre().x, y: lane.y + lane.height / 2 })}
+            onGoToFrame={(frame: Frame) => controls?.centreOnPoint({ x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 })}
+            onDeleteLane={(id) => deleteStructure("lane", id)}
+            onDeleteFrame={(id) => deleteStructure("frame", id)}
+          />
           {historyApi && granted && (
             <HistoryPanel api={historyApi} onHistory={session.onHistory} onStatus={session.onStatus} onOpen={recordHistoryOpen} />
           )}

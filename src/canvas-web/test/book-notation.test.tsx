@@ -13,6 +13,7 @@ const controls = vi.hoisted(() => ({
   zoomBy: vi.fn(),
   reset: vi.fn(),
   centreOnSticky: vi.fn(),
+    centreOnPoint: vi.fn(),
   panBy: vi.fn(),
   fit: vi.fn(),
   reveal: vi.fn(),

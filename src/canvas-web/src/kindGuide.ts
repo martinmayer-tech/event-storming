@@ -61,4 +61,9 @@ export const KIND_GUIDES: Readonly<Record<StickyKind, string>> = {
     'Name the loss, such as "Customer waits a week".',
     "Small red, with round corners.",
   ].join("\n"),
+  label: [
+    "Label: free text that names a part of the board.",
+    'Write a short heading, such as "Checkout" or "After payment".',
+    "Black text with no card, moved and edited like a sticky.",
+  ].join("\n"),
 };

@@ -12,6 +12,7 @@ sections:
   - "Token routes"
   - "Use the token"
   - "Sticky routes"
+  - "Lane, frame, and connector routes"
   - "Phase routes"
   - "Name routes"
   - "Canvas list"
@@ -25,7 +26,7 @@ sections:
   - "Limits"
   - "Versioning"
 limits:
-  words: 3800
+  words: 4100
   list_items: 10
 owner: ravintio-implement
 update_when:

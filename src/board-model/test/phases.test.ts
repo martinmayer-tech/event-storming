@@ -61,7 +61,7 @@ describe("req-001 phases: constants", () => {
       "value-created",
       "value-destroyed",
     ]);
-    expect(PHASE_KINDS["software-design"]).toEqual([...STICKY_KINDS]);
+    expect(PHASE_KINDS["software-design"]).toEqual(STICKY_KINDS.filter((kind) => kind !== "label"));
   });
 
   it("isPhase accepts only the three phase ids", () => {

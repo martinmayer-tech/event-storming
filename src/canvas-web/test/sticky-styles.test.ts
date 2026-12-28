@@ -110,7 +110,8 @@ describe("req-004-kind-shapes: outlines", () => {
       return `${outline} ${width}x${height}`;
     });
     // The book pairs share a shape: hotspot and opportunity, and value created and destroyed (ADR-0188).
-    expect(new Set(triples).size).toBe(9);
+    // The label of ADR-0190 is a wide, low box of its own.
+    expect(new Set(triples).size).toBe(10);
     expect(new Set(triples.slice(0, 8)).size).toBe(8);
     for (const [first, second] of [
       ["hotspot", "opportunity"],

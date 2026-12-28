@@ -1,7 +1,27 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as Y from "yjs";
 import {
+  BoardObjectsFullError,
   CANVAS_ROOT,
+  CONNECTORS_ROOT,
+  FRAMES_ROOT,
+  LANES_ROOT,
+  addConnector,
+  addFrame,
+  addLane,
+  deleteConnector,
+  deleteFrame,
+  deleteLane,
+  listConnectors,
+  listFrames,
+  listLanes,
+  parseConnectorInput,
+  parseFrameInput,
+  parseFramePatch,
+  parseLaneInput,
+  parseLanePatch,
+  updateFrame,
+  updateLane,
   CanvasFullError,
   CanvasJsonError,
   STICKIES_ROOT,
@@ -87,6 +107,18 @@ const NAME = "/api/v1/canvases/{canvasId}/name";
 const CHAT = "/api/v1/canvases/{canvasId}/chat";
 const ICE_SERVERS = "/api/v1/canvases/{canvasId}/voice/ice-servers";
 const TUTORIAL_PROGRESS = "/api/v1/canvases/{canvasId}/tutorial-progress";
+const LANES = "/api/v1/canvases/{canvasId}/lanes";
+const LANE = "/api/v1/canvases/{canvasId}/lanes/{laneId}";
+const FRAMES = "/api/v1/canvases/{canvasId}/frames";
+const FRAME = "/api/v1/canvases/{canvasId}/frames/{frameId}";
+const CONNECTORS = "/api/v1/canvases/{canvasId}/connectors";
+const CONNECTOR = "/api/v1/canvases/{canvasId}/connectors/{connectorId}";
+/** The board object collections of ADR-0190, with the template of each list and each entry. */
+const OBJECT_COLLECTIONS: Readonly<Record<string, { list: string; item: string }>> = {
+  lanes: { list: LANES, item: LANE },
+  frames: { list: FRAMES, item: FRAME },
+  connectors: { list: CONNECTORS, item: CONNECTOR },
+};
 
 /** A history page holds this many entries when the query names no limit. */
 export const DEFAULT_HISTORY_LIMIT = 50;
@@ -125,6 +157,18 @@ export const CANVAS_API_ROUTES = [
   // Progress never changes the canvas, so viewers may keep their own (ADR-0045).
   { method: "GET", path: TUTORIAL_PROGRESS, operation: "getTutorialProgress", write: false },
   { method: "PUT", path: TUTORIAL_PROGRESS, operation: "putTutorialProgress", write: false },
+  // The board objects of ADR-0190.
+  { method: "GET", path: LANES, operation: "listLanes", write: false },
+  { method: "POST", path: LANES, operation: "addLane", write: true },
+  { method: "PATCH", path: LANE, operation: "updateLane", write: true },
+  { method: "DELETE", path: LANE, operation: "deleteLane", write: true },
+  { method: "GET", path: FRAMES, operation: "listFrames", write: false },
+  { method: "POST", path: FRAMES, operation: "addFrame", write: true },
+  { method: "PATCH", path: FRAME, operation: "updateFrame", write: true },
+  { method: "DELETE", path: FRAME, operation: "deleteFrame", write: true },
+  { method: "GET", path: CONNECTORS, operation: "listConnectors", write: false },
+  { method: "POST", path: CONNECTORS, operation: "addConnector", write: true },
+  { method: "DELETE", path: CONNECTOR, operation: "deleteConnector", write: true },
 ] as const;
 
 type CanvasRoute = (typeof CANVAS_API_ROUTES)[number];
@@ -220,10 +264,14 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "chat" && rawStickyId === undefined) template = CHAT;
   else if (collection === "voice" && rawStickyId === "ice-servers") template = ICE_SERVERS;
   else if (collection === "tutorial-progress" && rawStickyId === undefined) template = TUTORIAL_PROGRESS;
-  else return null;
+  else if (collection !== undefined && collection in OBJECT_COLLECTIONS) {
+    const templates = OBJECT_COLLECTIONS[collection]!;
+    template = rawStickyId === undefined ? templates.list : templates.item;
+  } else return null;
   const route = CANVAS_API_ROUTES.find((r) => r.method === method && r.path === template);
   if (!route) return null;
-  const stickyPart = template === STICKY ? rawStickyId : undefined;
+  const isItem = template === STICKY || template === LANE || template === FRAME || template === CONNECTOR;
+  const stickyPart = isItem ? rawStickyId : undefined;
   return { route, rawCanvasId: rawCanvasId ?? "", ...(stickyPart !== undefined ? { rawStickyId: stickyPart } : {}) };
 }
 
@@ -417,6 +465,33 @@ async function readStickyBody(request: IncomingMessage): Promise<unknown> {
   }
 }
 
+/** Reads a board object body, as a sticky body, and maps a bad one to the collection's own code. */
+async function readObjectBody<T>(request: IncomingMessage, code: string, parse: (body: unknown) => T): Promise<T> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request, MAX_STICKY_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") throw new ApiError(400, code);
+    throw error;
+  }
+  try {
+    return parse(body);
+  } catch (error) {
+    if (error instanceof StickyInputError) throw new ApiError(400, code);
+    throw error;
+  }
+}
+
+/** Runs a board-model write and maps a RangeError to 400 with the collection's own code. */
+function objectWrite<T>(code: string, change: () => T): T {
+  try {
+    return change();
+  } catch (error) {
+    if (error instanceof RangeError) throw new ApiError(400, code);
+    throw error;
+  }
+}
+
 function parseSticky<T>(parse: (body: unknown) => T, body: unknown): T {
   try {
     return parse(body);
@@ -518,6 +593,9 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       // Define the root types before any update applies (quirk Q1).
       replica.getMap(STICKIES_ROOT);
       replica.getMap(CANVAS_ROOT);
+      replica.getMap(LANES_ROOT);
+      replica.getMap(FRAMES_ROOT);
+      replica.getMap(CONNECTORS_ROOT);
       Y.applyUpdate(replica, Y.encodeStateAsUpdate(live));
       // Set the id after the load. A remote update that holds the doc's own id makes Yjs pick a new one.
       replica.clientID = restClientId;
@@ -530,7 +608,9 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       await connection.transact((doc) => Y.applyUpdate(doc, diff));
       return result;
     } catch (error) {
-      if (error instanceof CanvasFullError) throw new ApiError(409, "canvas-full");
+      if (error instanceof CanvasFullError || error instanceof BoardObjectsFullError) {
+        throw new ApiError(409, "canvas-full");
+      }
       throw error;
     } finally {
       replica.destroy();
@@ -640,6 +720,67 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         await write(canvasId, context, recheck, "invalid-sticky", (doc) => {
           const key = findSticky(doc, id)?.id;
           if (key === undefined || !deleteSticky(doc, key)) throw new ApiError(404, "sticky-not-found");
+        });
+        return { status: 204 };
+      case "listLanes":
+        return { status: 200, body: await read(canvasId, context, listLanes) };
+      case "addLane": {
+        const input = await readObjectBody(request, "invalid-lane", parseLaneInput);
+        const lane = await write(canvasId, context, recheck, "invalid-lane", (doc) =>
+          objectWrite("invalid-lane", () => addLane(doc, input)),
+        );
+        return { status: 201, body: lane };
+      }
+      case "updateLane": {
+        const patch = await readObjectBody(request, "invalid-lane", parseLanePatch);
+        const lane = await write(canvasId, context, recheck, "invalid-lane", (doc) => {
+          if (!objectWrite("invalid-lane", () => updateLane(doc, id, patch))) throw new ApiError(404, "lane-not-found");
+          return listLanes(doc).find((entry) => entry.id === id);
+        });
+        return { status: 200, body: lane };
+      }
+      case "deleteLane":
+        await write(canvasId, context, recheck, "invalid-lane", (doc) => {
+          if (!deleteLane(doc, id)) throw new ApiError(404, "lane-not-found");
+        });
+        return { status: 204 };
+      case "listFrames":
+        return { status: 200, body: await read(canvasId, context, listFrames) };
+      case "addFrame": {
+        const input = await readObjectBody(request, "invalid-frame", parseFrameInput);
+        const frame = await write(canvasId, context, recheck, "invalid-frame", (doc) =>
+          objectWrite("invalid-frame", () => addFrame(doc, input)),
+        );
+        return { status: 201, body: frame };
+      }
+      case "updateFrame": {
+        const patch = await readObjectBody(request, "invalid-frame", parseFramePatch);
+        const frame = await write(canvasId, context, recheck, "invalid-frame", (doc) => {
+          if (!objectWrite("invalid-frame", () => updateFrame(doc, id, patch))) throw new ApiError(404, "frame-not-found");
+          return listFrames(doc).find((entry) => entry.id === id);
+        });
+        return { status: 200, body: frame };
+      }
+      case "deleteFrame":
+        await write(canvasId, context, recheck, "invalid-frame", (doc) => {
+          if (!deleteFrame(doc, id)) throw new ApiError(404, "frame-not-found");
+        });
+        return { status: 204 };
+      case "listConnectors":
+        return { status: 200, body: await read(canvasId, context, listConnectors) };
+      case "addConnector": {
+        const input = await readObjectBody(request, "invalid-connector", parseConnectorInput);
+        const connector = await write(canvasId, context, recheck, "invalid-connector", (doc) => {
+          // A path id is lower case. An import before ADR-0077 may hold an upper-case key.
+          const from = findSticky(doc, input.from)?.id ?? input.from;
+          const to = findSticky(doc, input.to)?.id ?? input.to;
+          return objectWrite("invalid-connector", () => addConnector(doc, { from, to }));
+        });
+        return { status: 201, body: connector };
+      }
+      case "deleteConnector":
+        await write(canvasId, context, recheck, "invalid-connector", (doc) => {
+          if (!deleteConnector(doc, id)) throw new ApiError(404, "connector-not-found");
         });
         return { status: 204 };
       case "exportCanvas":

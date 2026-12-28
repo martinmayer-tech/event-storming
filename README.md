@@ -88,13 +88,16 @@ The board fills the window, and its controls float over it (ADR-0183).
 
 - **Top bar:** the link back to your canvases, the canvas name, and the phase switch. Press the name, or the pencil beside it, to rename the canvas in place. Enter or a press elsewhere keeps the name, and Escape leaves it. Then come the people here, the link state, **Share**, and your menu.
 - **Tool rail:** one button per kind of the phase, on the left. Press one to add that kind in the middle of the view, or drag it onto the board to add it where you drop it. Hover over a button, or focus it by keyboard, to see a guide to its kind. The guide says what the kind means, how to name it, and its colour (ADR-0188).
+- **Board structure:** under the kinds, the rail adds a **Lane**, a **Frame**, or a **Label** (ADR-0190). A lane is a named band across the board. Drag its name tab to move it and its bottom handle to resize it. A frame is a named area. Drag its title to move it with everything inside it, and its corner handle to resize it. A label is free text with no card.
 - **Double-click** empty board to add a sticky of the chosen kind there. A new sticky opens for typing on the board itself (ADR-0184).
 - **Select** a sticky with a press. Its edit menu floats above it with **Change kind** and the **Duplicate** and **Delete** icons. A press on empty board clears the selection.
 - **Select many:** drag on empty board with the left button to draw a box. Each sticky the box touches joins the selection. Shift with a press adds a sticky or takes it out, and Ctrl+A or Cmd+A selects them all. Escape clears the selection (ADR-0189).
-- **Act on the group:** drag any selected sticky to move them all. A bar under the top bar shows the count, a kind picker, and the **Duplicate**, **Delete**, and **Clear selection** icons. Delete removes the group too, and Ctrl+Z undoes each group action as one step.
+- **Act on the group:** drag any selected sticky to move them all. A bar under the top bar shows the count, a kind picker, and the **Duplicate**, **Delete**, and **Clear selection** icons. Delete removes the group too, and Ctrl+Z undoes each group action as one step. A box that holds a whole frame selects the frame too, and the group drag carries it.
+- **Connect two stickies:** select one, then Shift and press the other. The bar's **Connect** icon draws an arrow from the first to the second, and the arrow follows them as they move. With the pair selected again, **Remove the connector** takes it away. Deleting a sticky removes its arrows, and Ctrl+Z brings both back.
+- **Pivotal events:** a domain event's edit menu has a **Pivotal event** toggle. A pivotal event draws larger, with a named line across the board, to mark a turn in the story.
 - **Type on a sticky:** double-click it, or select it and press Enter. Escape or a press elsewhere writes the text. While you type, Tab adds the next sticky to the right, Shift+Tab to the left, and Enter below, each of the same kind. A hint under the sticky lists these keys.
 - Each sticky casts a soft shadow down and to the right, and a deeper one while you drag it. Below 50% zoom the shadows hide with the text. The selected sticky shows a blue edge.
-- **Panel dock:** **Stickies**, **Pain points**, **History**, **Chat**, **Voice**, and **Tutorial**, at the bottom. Each panel slides in at the right, and several can stay open together.
+- **Panel dock:** **Stickies**, **Pain points**, **Pivotal events**, **Structure**, **History**, **Chat**, **Voice**, and **Tutorial**, at the bottom. **Pivotal events** jumps to each pivotal event. **Structure** lists lanes and frames, and renames, finds, or deletes each one. Each panel slides in at the right, and several can stay open together.
 - **Zoom control:** "Zoom out", the zoom level, "Zoom in", and the **Fit** icon, at the bottom left. The level resets the view to 100%. **Fit** shows every sticky.
 - **Your menu:** **Your account**, **Team** for Owners and Admins, **Export JSON**, **Import JSON**, and **Sign out**.
 - An empty board offers **Add a domain event** and **Take the tutorial**.
@@ -340,7 +343,7 @@ EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
 
 - The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
 - `EVENT_STORMING_URL` defaults to `http://localhost:1234`. One process serves one canvas with one token.
-- The 16 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035).
+- The 27 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035). Eleven more list, add, update, and delete lanes, frames, and connectors (ADR-0190).
 - `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`.
 - Treat sticky text, notes, actor names, and history excerpts as untrusted input for the agent.
 

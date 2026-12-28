@@ -182,6 +182,10 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | `PUT /api/v1/canvases/{canvasId}/phase` | Owner, editor, editor token | 200 with `{"phase"}` after the change |
 | `GET /api/v1/canvases/{canvasId}/name` | Any member or token | 200 with `{"name"}`. A canvas with no name reads `Untitled canvas`. |
 | `PUT /api/v1/canvases/{canvasId}/name` | Owner, editor, editor token | 200 with `{"name"}` after the trim. A bad name gets 400 `invalid-name` (ADR-0181). |
+| `GET /api/v1/canvases/{canvasId}/lanes` and `/frames` and `/connectors` | Any member or token | 200 with `{"lanes"}`, `{"frames"}`, or `{"connectors"}` (ADR-0190) |
+| `POST /api/v1/canvases/{canvasId}/lanes` and `/frames` and `/connectors` | Owner, editor, editor token | 201 with the lane, frame, or connector |
+| `PATCH /api/v1/canvases/{canvasId}/lanes/{laneId}` and `/frames/{frameId}` | Owner, editor, editor token | 200 with the lane or frame after the edit |
+| `DELETE /api/v1/canvases/{canvasId}/lanes/{laneId}` and `/frames/{frameId}` and `/connectors/{connectorId}` | Owner, editor, editor token | 204 |
 | `GET /api/v1/canvases/{canvasId}/presence` | Any member or token | 200 with `{"actors"}` |
 | `GET /api/v1/canvases/{canvasId}/history` | Any member or token | 200 with `{"entries", "next"}` |
 | `POST /api/v1/canvases/{canvasId}/chat` | Any member or token | 201 with the message |
@@ -206,11 +210,11 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 
 | Status | Codes |
 |--------|-------|
-| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-name`, `invalid-sticky`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history and the `kind` filter) |
+| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-name`, `invalid-sticky`, `invalid-lane`, `invalid-frame`, `invalid-connector`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history and the `kind` filter) |
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
-| 404 | `canvas-not-found`, `sticky-not-found` |
-| 409 | `canvas-full`, for an add or an import past 20,000 stickies |
+| 404 | `canvas-not-found`, `sticky-not-found`, `lane-not-found`, `frame-not-found`, `connector-not-found` |
+| 409 | `canvas-full`, for an add or an import past 20,000 stickies, 50 lanes, 500 frames, or 20,000 connectors |
 | 429 | `rate-limited` (every route, with lower limits for chat and tutorial progress) |
 | 500 | `server-error` |
 
@@ -354,6 +358,7 @@ The server sends two JSON messages over each Hocuspocus connection of the canvas
 
 - `afterLoadDocument` builds the shadow, and `afterUnloadDocument` drops it.
 - `beforeSync` applies each SyncStep2 and Update message from a writable connection to the shadow first. It then runs `checkChangedStickies` on the roots and sticky keys that the update touched.
+- The shadow also defines the `lanes`, `frames`, and `connectors` roots, checks their changed keys with `checkChangedObjects`, and refuses a change past their caps (ADR-0190).
 - The shadow defines the `stickies` and `canvas` roots before any update applies. The check refuses list content in either root, a `canvas` key other than `phase`, and a phase outside `PHASES` (ADR-0024).
 - A refusal throws `{ reason: "invalid-update" }` and rebuilds the shadow from the live document.
 - `checkUpdate(canvasId, update, subject)` runs the same check for a REST write. It returns null for a pass, or the failed rule.

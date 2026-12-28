@@ -59,7 +59,8 @@ version: "0.24.0"
 | `src/sync-server/test/canvas-home.test.ts` | 9 | Nothing. The name and list routes run on the memory store, and 1 case checks the card preview. |
 | `src/sync-server/test/canvas-summaries.test.ts` | 2 | PostgreSQL. It checks the summary columns and a row stored before them (ADR-0181). |
 | `src/sync-server/test/account.test.ts` | 15 | Nothing. `GET` and `PATCH /api/v1/team/me` and the confirm route run on a memory directory, a fake clock, and a fake mailer (ADR-0182). |
-| Total | 562 | 93 need PostgreSQL, and 7 need Keycloak |
+| `src/sync-server/test/board-objects-api.test.ts` | 6 | Nothing. The lane, frame, and connector routes run on the memory store (ADR-0190). |
+| Total | 568 | 93 need PostgreSQL, and 7 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -72,7 +73,7 @@ version: "0.24.0"
 | Kind | Cases |
 |------|-------|
 | Unit | 127 |
-| Integration | 435 |
+| Integration | 441 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers phases, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
 The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. Every other case counts as integration (ADR-0075).

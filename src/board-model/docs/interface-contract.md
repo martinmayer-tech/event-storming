@@ -59,9 +59,22 @@ version: "0.16.9"
 | `hasLoneSurrogate(text)` | function | True when `text` holds a surrogate code unit without its pair. Yjs would store it as U+FFFD (ADR-0107). |
 | `StickyInputError` | class | Extends `Error`. Its `reason` names the broken rule. The sync server maps it to 400 `invalid-sticky`. |
 | `parseStickyInput(body)` | function | Parses a REST create body: `text`, `x`, `y`, an optional `kind`, and an optional `note`, with no other key. Refuses an `x` or `y` past `MAX_COORDINATE`. Refuses text or a note with a lone surrogate (ADR-0107). Throws `StickyInputError`. |
+| `LANES_ROOT`, `FRAMES_ROOT`, `CONNECTORS_ROOT` | constant | `"lanes"`, `"frames"`, and `"connectors"`, the roots of ADR-0190 |
+| `MAX_CANVAS_LANES`, `MAX_CANVAS_FRAMES`, `MAX_CANVAS_CONNECTORS` | constant | `50`, `500`, and `20000` |
+| `MIN_OBJECT_SIZE`, `MAX_OBJECT_SIZE` | constant | `40` and `100000`, the size range of a lane height and a frame side |
+| `DEFAULT_LANE_HEIGHT`, `DEFAULT_FRAME_WIDTH`, `DEFAULT_FRAME_HEIGHT` | constant | `240`, `640`, and `400` |
+| `Lane`, `Frame`, `Connector` | type | `{ id; name; y; height; createdAt }`, `{ id; name; x; y; width; height; createdAt }`, and `{ id; from; to; createdAt }` |
+| `addLane`, `updateLane`, `deleteLane`, `listLanes` | function | Write, change, remove, and list lanes. The list runs top to bottom. |
+| `addFrame`, `updateFrame`, `deleteFrame`, `listFrames` | function | Write, change, remove, and list frames. The list runs by creation time. |
+| `addConnector`, `deleteConnector`, `deleteConnectorsOf`, `listConnectors`, `connectorBetween` | function | Join two stickies, remove one connector or every connector at a sticky, list connectors with both ends held, and find the connector of a pair either way round. `addConnector` throws `RangeError` for a sticky joined to itself or one the canvas does not hold. |
+| `BoardObjectsFullError` | class | Extends `Error`. An add or an import past a cap throws it before any write. |
+| `checkObjectValue(root, key, value)`, `checkChangedObjects(doc, root, keys)` | function | Check one lane, frame, or connector map, or the changed keys of one root. Return null for a pass, or a short reason. |
+| `parseLaneInput`, `parseLanePatch`, `parseFrameInput`, `parseFramePatch`, `parseConnectorInput` | function | Parse REST bodies for the lane, frame, and connector routes. Throw `StickyInputError`. |
 | `parseStickyPatch(body)` | function | Parses a REST patch body: a non-empty subset of `text`, `kind`, `note`, `x`, and `y`, with no other key. A `note` of "" clears the note. Refuses an `x` or `y` past `MAX_COORDINATE`. Throws `StickyInputError`. |
 
-`STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, and `value-destroyed`. The book kinds come last, so every stored kind keeps its place (ADR-0188). The display names, fills, and sizes live in `canvas-web` (ADR-0006).
+`STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, and `label`. The book kinds come next to last, so every stored kind keeps its place (ADR-0188). The `label` of ADR-0190 comes last, and no phase lists it.
+
+A sticky may hold `pivotal: true`. The model stores the flag only as `true`, and a patch of `false` deletes it. Only a domain event draws it (ADR-0190). The display names, fills, and sizes live in `canvas-web` (ADR-0006).
 
 `PHASE_KINDS` holds these kinds (ADR-0024):
 
@@ -69,7 +82,7 @@ version: "0.16.9"
 |-------|-------|
 | `big-picture` | `domain-event`, `actor`, `external-system`, `hotspot`, `opportunity`, `value-created`, `value-destroyed` |
 | `process-modelling` | `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `hotspot`, `opportunity`, `value-created`, `value-destroyed` |
-| `software-design` | all eleven kinds |
+| `software-design` | every kind but `label` |
 
 The phase guides the palette and legend only. No function refuses a kind because of the phase.
 
@@ -129,7 +142,7 @@ The phase guides the palette and legend only. No function refuses a kind because
 
 - Input: a `Y.Doc` and a sticky id.
 - Output: `true` when the sticky existed. `false` for an unknown id.
-- Effect: removes the key from the `stickies` map. A delete wins over a concurrent field update, by `Y.Map` semantics (ADR-0007).
+- Effect: removes the key from the `stickies` map, and every connector at the sticky, in one transaction (ADR-0190). A delete wins over a concurrent field update, by `Y.Map` semantics (ADR-0007).
 
 ## listStickies
 
@@ -233,5 +246,8 @@ No function shows a conflict to the user. A Yjs client id is a random number tha
 |------|------|-----|
 | `doc.getMap("stickies")` | `Y.Map<Y.Map<unknown>>` | sticky UUID |
 | `doc.getMap("canvas")` | `Y.Map<unknown>` | `phase` only. The root appears when a writer first sets the phase. |
+| `doc.getMap("lanes")` | `Y.Map<Y.Map<unknown>>` | lane UUID (ADR-0190) |
+| `doc.getMap("frames")` | `Y.Map<Y.Map<unknown>>` | frame UUID |
+| `doc.getMap("connectors")` | `Y.Map<Y.Map<unknown>>` | connector UUID |
 
 The full field table lives in `src/sync-server/docs/data-contract.md`.

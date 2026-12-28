@@ -24,6 +24,8 @@ export type StickyStyle = {
   height: number;
   rotation: number;
   outline: StickyOutline;
+  /** A bare style draws its text alone, with no card, no kind line, and no shadow (ADR-0190). */
+  bare?: true;
 };
 
 /** The style table of ADR-0006, in legend order. */
@@ -117,6 +119,16 @@ export const STICKY_STYLES: Record<StickyKind, StickyStyle> = {
     height: 80,
     rotation: 0,
     outline: "rounded",
+  },
+  // Free text that names a part of the board. It draws no card, so the fill only backs a selected edge.
+  label: {
+    name: "Label",
+    fill: "#ffffff",
+    width: 240,
+    height: 56,
+    rotation: 0,
+    outline: "rectangle",
+    bare: true,
   },
 };
 
@@ -260,6 +272,33 @@ export function labelArea(style: StickyStyle): { x: number; y: number; width: nu
     y: inset + side + top + STICKY_PADDING,
     width: box.width - inset * 2 - side * 2 - STICKY_PADDING * 2,
   };
+}
+
+/** How much larger a pivotal event draws than a plain domain event (ADR-0190). */
+export const PIVOTAL_SCALE = 1.3;
+
+/** The style of a pivotal event: the domain-event card, larger, with its own name on the card. */
+export const PIVOTAL_STYLE: StickyStyle = {
+  ...STICKY_STYLES["domain-event"],
+  name: "Pivotal event",
+  width: Math.round(STICKY_STYLES["domain-event"].width * PIVOTAL_SCALE),
+  height: Math.round(STICKY_STYLES["domain-event"].height * PIVOTAL_SCALE),
+};
+
+/** Every style the board can draw, for the shadow atlas. */
+export const ALL_STYLES: readonly StickyStyle[] = [...Object.values(STICKY_STYLES), PIVOTAL_STYLE];
+
+/** Every style that casts a shadow. A bare label casts none. */
+export const SHADOW_STYLES: readonly StickyStyle[] = ALL_STYLES.filter((style) => !style.bare);
+
+/** True for a domain event that holds the pivotal mark. Any other kind ignores the mark. */
+export function isPivotal(sticky: { kind: unknown; pivotal?: boolean }): boolean {
+  return sticky.kind === "domain-event" && sticky.pivotal === true;
+}
+
+/** Reads the style a sticky draws with: the pivotal style for a pivotal event, or its kind's style. */
+export function styleForSticky(sticky: { kind: unknown; pivotal?: boolean }): StickyStyle {
+  return isPivotal(sticky) ? PIVOTAL_STYLE : styleForKind(sticky.kind);
 }
 
 /** Reads the style of a kind. Any other value takes the domain-event style. */

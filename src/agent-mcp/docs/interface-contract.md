@@ -54,8 +54,19 @@ A failure message reads `{variable} is missing` or `{variable} is invalid`. It n
 | `set_canvas_name` | `{ name }` | `{ name }` as stored | `PUT /api/v1/canvases/{canvasId}/name` |
 | `send_chat` | `{ text, x, y }` | the stored message | `POST /api/v1/canvases/{canvasId}/chat` |
 | `read_chat` | `{ after?, x?, y? }`, with x and y together | `{ messages, cursor }`, oldest first | `GET /api/v1/canvases/{canvasId}/chat` |
+| `list_lanes` | none | `{ lanes }`, top to bottom | `GET /api/v1/canvases/{canvasId}/lanes` |
+| `add_lane` | `{ name, y, height? }` | the stored lane | `POST /api/v1/canvases/{canvasId}/lanes` |
+| `update_lane` | `{ id, name?, y?, height? }` | the lane after the edit | `PATCH /api/v1/canvases/{canvasId}/lanes/{laneId}` |
+| `delete_lane` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/lanes/{laneId}` |
+| `list_frames` | none | `{ frames }`, by creation time | `GET /api/v1/canvases/{canvasId}/frames` |
+| `add_frame` | `{ name, x, y, width?, height? }` | the stored frame | `POST /api/v1/canvases/{canvasId}/frames` |
+| `update_frame` | `{ id, name?, x?, y?, width?, height? }` | the frame after the edit | `PATCH /api/v1/canvases/{canvasId}/frames/{frameId}` |
+| `delete_frame` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/frames/{frameId}` |
+| `list_connectors` | none | `{ connectors }`, by creation time | `GET /api/v1/canvases/{canvasId}/connectors` |
+| `add_connector` | `{ from, to }` | the stored connector | `POST /api/v1/canvases/{canvasId}/connectors` |
+| `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
 
-The server registers 16 tools.
+The server registers 27 tools.
 
 Input schemas in `src/schemas.ts`:
 

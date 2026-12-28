@@ -55,7 +55,7 @@ describe("req-004 schema check: checkStickyValue (U1)", () => {
     expect(checkStickyValue(ID_A, stickyMap())).toBeNull();
   });
 
-  it("accepts each of the eleven kinds", () => {
+  it("accepts each of the twelve kinds", () => {
     for (const kind of STICKY_KINDS) {
       expect(checkStickyValue(ID_A, stickyMap({ kind }))).toBeNull();
     }

@@ -1862,6 +1862,67 @@ button {
   overflow: visible;
 }
 
+/* The board structure tools sit under the kinds, apart from them by a rule (ADR-0190). */
+.tool-rail .tool-rail-structure {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--es-border);
+}
+
+.board .tool-rail-structure .tool-rail-item {
+  cursor: pointer;
+}
+
+.tool-rail-structure .tool-rail-cell::before {
+  content: "";
+  box-sizing: border-box;
+  border: 1.5px solid #5b6b8c;
+}
+
+.tool-rail-structure .tool-rail-structure-lane::before {
+  width: 34px;
+  height: 14px;
+  background: rgb(91 107 140 / 12%);
+  border-right: 0;
+  border-left: 0;
+}
+
+.tool-rail-structure .tool-rail-structure-frame::before {
+  width: 30px;
+  height: 22px;
+  border-top-width: 5px;
+}
+
+.tool-rail-structure .tool-rail-structure-label::before {
+  content: "Aa";
+  border: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* The Structure panel lists lanes and frames, each with its own actions. */
+.structure-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.structure-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.structure-list .structure-name,
+.structure-list .title-editor {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tool-rail-legend .kind-legend {
   flex-direction: column;
   gap: 6px;
@@ -1905,11 +1966,12 @@ button {
   color: var(--es-accent-hover);
 }
 
+/* The side column stops above the dock, so an open panel never covers a dock button. */
 .side-panels {
   position: absolute;
   top: 76px;
   right: 12px;
-  bottom: 12px;
+  bottom: 76px;
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -2399,13 +2461,6 @@ button {
   border-top: 1px solid var(--es-divider);
   color: var(--es-text-muted);
   font-size: 13px;
-}
-
-/* Narrow windows: the side column clears the dock, and the rail sits lower. */
-@media (max-width: 1100px) {
-  .side-panels {
-    bottom: 76px;
-  }
 }
 
 @media (max-width: 640px) {

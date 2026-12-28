@@ -1,13 +1,34 @@
 import * as Y from "yjs";
-import { CANVAS_ROOT, STICKIES_ROOT, checkChangedStickies, exceedsCanvasCap, stickiesOf } from "@event-storming/board-model";
+import {
+  CANVAS_ROOT,
+  CONNECTORS_ROOT,
+  FRAMES_ROOT,
+  LANES_ROOT,
+  MAX_CANVAS_CONNECTORS,
+  MAX_CANVAS_FRAMES,
+  MAX_CANVAS_LANES,
+  STICKIES_ROOT,
+  checkChangedObjects,
+  checkChangedStickies,
+  exceedsCanvasCap,
+  stickiesOf,
+} from "@event-storming/board-model";
 import type { Logger } from "./index";
 
 /**
  * The update check (ADR-0020, REQ-004). Each loaded canvas keeps a shadow document that mirrors
  * the live one. A candidate update applies to the shadow first, and the check reads only the
  * stickies and roots that it changed. A refusal leaves the live document untouched.
- * The check also reads the `canvas` root, which holds the phase (ADR-0024).
+ * The check also reads the `canvas` root, which holds the phase (ADR-0024), and the lanes, frames,
+ * and connectors roots of ADR-0190, entry by entry.
  */
+
+/** The board object roots of ADR-0190, each with its cap and the words of its refusal. */
+const OBJECT_ROOTS: ReadonlyArray<{ name: string; cap: number; what: string }> = [
+  { name: LANES_ROOT, cap: MAX_CANVAS_LANES, what: "lanes" },
+  { name: FRAMES_ROOT, cap: MAX_CANVAS_FRAMES, what: "frames" },
+  { name: CONNECTORS_ROOT, cap: MAX_CANVAS_CONNECTORS, what: "connectors" },
+];
 
 /** The document close reason a refused connection gets. */
 export const INVALID_UPDATE_REASON = "invalid-update";
@@ -53,6 +74,10 @@ type SharedType = Y.Transaction["changed"] extends Map<infer K, unknown> ? K : n
 interface ChangeSet {
   roots: Set<string>;
   keys: Set<string>;
+  /** The changed entry keys of each board object root (ADR-0190). */
+  objectKeys: Map<string, Set<string>>;
+  /** A forged update can put list content in a board object root, which holds no key. */
+  objectListContent: boolean;
   /** A forged update can put list content in the stickies map, which holds no key. */
   listContent: boolean;
   /** A forged update can put list content in the canvas map, which holds no key. */
@@ -74,36 +99,51 @@ function collectChanges(
   doc: Y.Doc,
   stickies: SharedType,
   canvas: SharedType,
+  objects: ReadonlyMap<SharedType, string>,
   tr: Y.Transaction,
 ): ChangeSet {
   const changes: ChangeSet = {
     roots: new Set(),
     keys: new Set(),
+    objectKeys: new Map(),
+    objectListContent: false,
     listContent: false,
     canvasListContent: false,
   };
+  /** Records one changed key of a keyed root: the stickies or a board object root. */
+  const note = (root: SharedType, key: string | null) => {
+    if (root === stickies) {
+      changes.roots.add(STICKIES_ROOT);
+      if (key === null) changes.listContent = true;
+      else changes.keys.add(key);
+      return;
+    }
+    const name = objects.get(root) ?? "unnamed root";
+    changes.roots.add(name);
+    if (key === null) {
+      changes.objectListContent = true;
+      return;
+    }
+    let keys = changes.objectKeys.get(name);
+    if (!keys) changes.objectKeys.set(name, (keys = new Set()));
+    keys.add(key);
+  };
+  const keyed = (type: SharedType | null) => type === stickies || (type !== null && objects.has(type));
   for (const [type, keys] of tr.changed) {
     if (type === canvas && keys.has(null)) changes.canvasListContent = true;
-    if (type === stickies) {
-      changes.roots.add(STICKIES_ROOT);
-      for (const key of keys) {
-        if (key === null) changes.listContent = true;
-        else changes.keys.add(key);
-      }
+    if (keyed(type)) {
+      for (const key of keys) note(type, key);
       continue;
     }
     let child = type;
-    while (child._item !== null && child._item.parent !== stickies) {
+    while (child._item !== null && !keyed(child._item.parent as SharedType)) {
       child = child._item.parent as SharedType;
     }
     if (child._item === null) {
       changes.roots.add(rootName(doc, child));
       continue;
     }
-    changes.roots.add(STICKIES_ROOT);
-    const key = child._item.parentSub;
-    if (key === null) changes.listContent = true;
-    else changes.keys.add(key);
+    note(child._item.parent as SharedType, child._item.parentSub);
   }
   return changes;
 }
@@ -113,6 +153,8 @@ class Shadow {
   private doc!: Y.Doc;
   private stickies!: SharedType;
   private canvas!: SharedType;
+  /** The board object roots of the shadow, by type (ADR-0190). */
+  private objects = new Map<SharedType, string>();
   private readonly mirror = (update: Uint8Array) => {
     Y.applyUpdate(this.doc, update);
   };
@@ -129,6 +171,9 @@ class Shadow {
     // Define the root types before any update applies (quirk Q1).
     this.stickies = this.doc.getMap(STICKIES_ROOT) as unknown as SharedType;
     this.canvas = this.doc.getMap(CANVAS_ROOT) as unknown as SharedType;
+    this.objects = new Map(
+      OBJECT_ROOTS.map(({ name }) => [this.doc.getMap(name) as unknown as SharedType, name] as const),
+    );
     Y.applyUpdate(this.doc, Y.encodeStateAsUpdate(this.live));
   }
 
@@ -145,18 +190,34 @@ class Shadow {
           rule = "update waits on missing changes";
           return;
         }
-        const changes = collectChanges(this.doc, this.stickies, this.canvas, tr);
+        const changes = collectChanges(this.doc, this.stickies, this.canvas, this.objects, tr);
         if (changes.listContent) rule = "stickies holds list content";
         else if (changes.canvasListContent) rule = "canvas holds list content";
+        else if (changes.objectListContent) rule = "board object root holds list content";
         else rule = checkChangedStickies(this.doc, changes.keys, changes.roots);
+        for (const [root, keys] of changes.objectKeys) {
+          if (rule === null) rule = checkChangedObjects(this.doc, root, keys);
+        }
         // A change inside one sticky leaves the count alone, so only a change of the map counts.
         if (rule === null && tr.changed.has(this.stickies) && this.growsPastCap()) rule = "canvas is full";
+        if (rule === null) rule = this.objectCapRule(tr);
       });
     } catch {
       rule = "malformed update";
     }
     if (rule !== null) this.rebuild();
     return rule;
+  }
+
+  /** Names the first board object root that this change took past its cap and past the live size. */
+  private objectCapRule(tr: Y.Transaction): string | null {
+    for (const [type, name] of this.objects) {
+      if (!tr.changed.has(type)) continue;
+      const root = OBJECT_ROOTS.find((entry) => entry.name === name);
+      const size = this.doc.getMap(name).size;
+      if (root && size > root.cap && size > (this.live.share.has(name) ? this.live.getMap(name).size : 0)) return `canvas holds too many ${root.what}`;
+    }
+    return null;
   }
 
   /** Holds when the shadow is over the cap and larger than the live document (ADR-0151). */
