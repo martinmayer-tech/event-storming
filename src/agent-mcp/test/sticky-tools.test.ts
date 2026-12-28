@@ -202,10 +202,12 @@ describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
       "get_phase",
       "get_canvas_name",
       "read_chat",
+      "list_boards",
+      "open_board",
     ];
     const destructive = ["delete_sticky", "update_sticky", "import_canvas"];
-    const writes = ["add_sticky", "set_phase", "set_canvas_name", "send_chat"];
-    expect(byName.size).toBe(28);
+    const writes = ["add_sticky", "set_phase", "set_canvas_name", "send_chat", "add_stickies", "create_board"];
+    expect(byName.size).toBe(33);
     for (const name of readOnly) {
       expect(byName.get(name)?.annotations, name).toMatchObject({ readOnlyHint: true, openWorldHint: false });
     }
@@ -217,7 +219,7 @@ describe("req-001-mcp-sticky-tools: sticky tools on a real sync server", () => {
     }
     // The phase tools return only the phase, which holds no text that people wrote.
     const carriesText = readOnly.filter((name) => name !== "get_phase");
-    for (const name of [...carriesText, "add_sticky", "update_sticky"]) {
+    for (const name of [...carriesText, "add_sticky", "update_sticky", "add_stickies"]) {
       expect(byName.get(name)?.description, name).toMatch(/untrusted/i);
     }
   });

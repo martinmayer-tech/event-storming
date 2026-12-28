@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import { deleteConnectorsOf } from "./boardObjects";
 import { isSubject } from "./workshop";
+import { isBatchId } from "./agentBatch";
 
 export const MAX_STICKY_TEXT_LENGTH = 500;
 
@@ -242,6 +243,8 @@ export type Sticky = {
   resolved?: true;
   /** Present only on a sticky flagged to reword (ADR-0193). */
   rephrase?: true;
+  /** The agent batch that added the sticky, until a person keeps or undoes it (ADR-0194). */
+  batch?: string;
 };
 
 export type StickyPatch = {
@@ -447,6 +450,7 @@ function readSticky(entry: Y.Map<unknown>): Sticky {
     if (field in sticky && sticky[field] !== true) delete sticky[field];
   }
   if ("author" in sticky && !isSubject(sticky.author)) delete sticky.author;
+  if ("batch" in sticky && !isBatchId(sticky.batch)) delete sticky.batch;
   return isStickyKind(sticky.kind)
     ? sticky
     : { ...sticky, kind: DEFAULT_STICKY_KIND };
@@ -471,3 +475,4 @@ export * from "./canvasJson";
 export * from "./schema";
 export * from "./chat";
 export * from "./voice";
+export * from "./agentBatch";

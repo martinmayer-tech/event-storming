@@ -4,8 +4,11 @@ import { z } from "zod";
 export interface Config {
   /** The sync server base URL, with no trailing slash. */
   url: string;
-  /** The one canvas this process serves. */
-  canvas: string;
+  /**
+   * The board this process opens at start. Absent means no open board until a tool opens one,
+   * which suits a team token that creates its own boards (ADR-0194).
+   */
+  canvas?: string;
   /** The agent or OIDC token. Never log it or return it. */
   token: string;
   /** Present when the three renewal variables are set (ADR-0034). */
@@ -95,8 +98,14 @@ function parseRenewal(env: Env): Renewal | undefined {
 /** Parses the EVENT_STORMING_ variables. Throws a ConfigError on the first bad one. */
 export function parseConfig(env: Env): Config {
   const url = read(env, "EVENT_STORMING_URL", urlSchema, false) ?? DEFAULT_URL;
-  const canvas = read(env, "EVENT_STORMING_CANVAS", canvasSchema, true) as string;
+  // The canvas is optional, but a bad one still stops the start (ADR-0194).
+  const canvas = read(env, "EVENT_STORMING_CANVAS", canvasSchema, false);
   const token = read(env, "EVENT_STORMING_TOKEN", tokenSchema, true) as string;
   const renewal = parseRenewal(env);
-  return { url: url.replace(/\/+$/, ""), canvas, token, ...(renewal ? { renewal } : {}) };
+  return {
+    url: url.replace(/\/+$/, ""),
+    ...(canvas !== undefined ? { canvas } : {}),
+    token,
+    ...(renewal ? { renewal } : {}),
+  };
 }

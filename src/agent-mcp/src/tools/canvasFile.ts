@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { errorResult, runTool } from "../result";
+import { errorResult, logCanvas, runTool } from "../result";
 import type { RegisterTools } from "../server";
 
 /** The import route refuses a body over 5 MiB, so the tool checks the same cap first. */
@@ -43,7 +43,7 @@ export const registerCanvasFileTools: RegisterTools = (server, ctx) => {
     },
     async ({ file }) => {
       if (jsonBytes(file) > MAX_CANVAS_FILE_BYTES) {
-        ctx.log({ event: "tool-error", canvas: ctx.config.canvas, tool: "import_canvas", code: "file-too-large" });
+        ctx.log({ event: "tool-error", canvas: logCanvas(ctx), tool: "import_canvas", code: "file-too-large" });
         return errorResult("0 file-too-large");
       }
       return runTool(

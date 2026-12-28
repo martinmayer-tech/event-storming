@@ -60,6 +60,8 @@ Owners and Admins choose **Team** in the user menu to open `/team`. The page lis
 - An Admin does the same for Members only, and gives no team role.
 - Removal asks who inherits the person's boards. Restore turns the account back on, and the boards stay with the inheritor.
 - A new person gets an email to set a password. Locally it lands in Mailpit. On a server, it needs the SMTP settings in `deploy/server/README.md`.
+- **Agent tokens** on the Team page opens `/team/agent-tokens` (ADR-0194). It lists every agent token with its kind, board, permission, issuer, and end date.
+- Revoke any token there, and its agent loses every board at once. **Create a team token** issues a token that creates its own boards. The page shows the secret once.
 
 ## Settings
 
@@ -98,6 +100,7 @@ The board fills the window, and its controls float over it (ADR-0183).
 - **Run a workshop:** the top bar shows the Big Picture steps as dots, with the current step, a shared timer, and a follow line (ADR-0191). The **Workshop** panel lets the owner set the step, run the timer, start **Follow me**, and hold hotspots back until the problems step.
 - **Vote:** the owner starts a vote with two votes each by default. Owners and editors vote on hotspots and opportunities in **Pain points**. Each person sees only their own votes until the owner reveals them, and then the list ranks the results.
 - **Walk-through ticks:** a domain event's edit menu has a **Validated** toggle, and a hotspot's has **Resolved**. The **Workshop** panel counts validated events and open hotspots.
+- **Agent changes:** when an agent adds stickies in one batch, a bar lists the batch with the agent's name and count (ADR-0194). **Show** centres the view on it. Owners and editors select **Keep** to accept it, or **Undo** to remove it, and Ctrl+Z brings an undone batch back. Viewers see the bar without the buttons.
 - **Rephrase:** the edit menu of each sticky but a label has a **Rephrase** toggle. It draws a small flag on a sticky whose words need another try, without making it a hotspot (ADR-0193).
 - **Wrap-up check:** the **Workshop** panel checks the board before the session ends. It counts 100 to 200 events, at least one hotspot, and at least one external system. The owner ticks that someone asked the room what is missing. Each row reads **Met** or **Not met**.
 - **Templates:** **Big Picture** starts a board with four milestone events, two lanes, and a frame for definitions. **Big Picture remote** adds a braindump frame, one frame per section, and the remote recipe. Rename the milestones to fit your story.
@@ -334,7 +337,9 @@ The tutorial teaches an EventStorming session by doing each step on a real canva
 
 Programs and AI agents can read and edit a canvas. [`docs/agent-api.md`](docs/agent-api.md) explains every route, with `curl` examples.
 
-- The canvas owner issues an agent token in the **AI agents** section of the **Share** dialog. Each token works on one canvas with the editor or viewer role.
+- The canvas owner issues an agent token in the **AI agents** section of the **Share** dialog. Each token works on one canvas with the editor or viewer role. The form asks for the **Agent token name**, the name the agent shows on the board, and the **Token permission**.
+- A team Owner or Admin issues a team token on the **Agent tokens** page. It creates boards through `POST /api/v1/canvases` and works only on those. The person who issued it owns each board (ADR-0194).
+- `POST /api/v1/canvases/{canvasId}/sticky-batches` adds up to 200 stickies as one batch, laid out as a timeline.
 - The page shows the secret once. Copy it to a safe place. Revoke a token to close its connections within 1 s.
 - An agent calls the sticky, phase, name, export, and import routes under `/api/v1`. It sends the token in the `Authorization: Bearer` header.
 - The event stream at `/api/v1/canvases/{canvasId}/events` sends each sticky change as JSON, with the person or agent that made it.
@@ -352,9 +357,10 @@ EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
 ```
 
 - The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
-- `EVENT_STORMING_URL` defaults to `http://localhost:1234`. One process serves one canvas with one token.
-- The 28 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035). Eleven more list, add, update, and delete lanes, frames, and connectors (ADR-0190). `get_workshop` reads the running workshop, and vote results stay hidden until the reveal (ADR-0191).
+- `EVENT_STORMING_URL` defaults to `http://localhost:1234`. With a board token, `EVENT_STORMING_CANVAS` names its canvas. With a team token, leave it out, and the agent creates or opens a board.
+- The 33 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_phase` and `set_phase` read and set the phase. `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035). Eleven more list, add, update, and delete lanes, frames, and connectors (ADR-0190). `get_workshop` reads the running workshop, and vote results stay hidden until the reveal (ADR-0191). `create_board`, `list_boards`, and `open_board` let a team token build its own boards. `add_stickies` adds a reviewable batch in timeline order, and `get_board_summary` reads a compact summary (ADR-0194).
 - `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`, the `validated` and `resolved` ticks, and the `rephrase` flag. The `kind` may be `glossary` (ADR-0193).
+- Six prompts walk the Big Picture steps, from `seed_timeline` to `wrap_up_checks`. Each proposes stickies through `add_stickies`, so a person keeps or undoes every batch. Two resources hold a method guide and the live board summary.
 - Treat sticky text, notes, actor names, and history excerpts as untrusted input for the agent.
 
 ## Develop
@@ -430,7 +436,7 @@ To report a weakness, use the private form in the [security policy](SECURITY.md)
 - The test realm is the only identity provider set-up. A shared deployment needs its own realm, clients, and secrets.
 - Owners share by email inside the app. The app sends no invitation email.
 - A canvas has exactly one owner. Ownership never moves to another user.
-- Agent tokens work on one canvas each. Each caller may make 300 REST calls in 10 s, and 100 of them may write. Chat allows 10 messages per 10 s per token.
+- A board token works on one canvas. A team token works on at most 100 boards it created, and the team holds at most 20 active team tokens. Each caller may make 300 REST calls in 10 s, and 100 of them may write. Chat allows 10 messages per 10 s per token.
 - A canvas holds at most 20,000 stickies. One person owns at most 500 canvases, and no route deletes a canvas.
 - The history keeps the newest 10,000 entries per canvas and drops older ones. Changes made before this version have no entries.
 - Local copies stay unencrypted in the browser until sign-out. On a shared device, sign out between users.

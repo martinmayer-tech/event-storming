@@ -12,11 +12,13 @@ sections:
   - "Token routes"
   - "Use the token"
   - "Sticky routes"
+  - "Sticky batches"
   - "Lane, frame, and connector routes"
   - "Workshop route"
   - "Phase routes"
   - "Name routes"
   - "Canvas list"
+  - "Team agent tokens"
   - "Presence and history routes"
   - "Chat routes"
   - "Routes for people only"
@@ -27,7 +29,7 @@ sections:
   - "Limits"
   - "Versioning"
 limits:
-  words: 4300
+  words: 4650
   list_items: 10
 owner: ravintio-implement
 update_when:

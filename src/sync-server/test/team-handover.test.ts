@@ -71,7 +71,7 @@ function handOverContract(stores: Stores): void {
     const mine = await tokens.issue({ canvasId: "tok-1", name: "Mine", role: "editor", createdBy: leaver.subject });
     const theirs = await tokens.issue({ canvasId: "tok-2", name: "Theirs", role: "viewer", createdBy: other.subject });
     const revoked = await tokens.revokeCreatedBy(leaver.subject);
-    expect(revoked).toEqual([{ canvasId: "tok-1", tokenId: mine.token.id }]);
+    expect(revoked).toEqual([{ tokenId: mine.token.id, canvasIds: ["tok-1"] }]);
     expect(await tokens.verify(mine.secret)).toBeNull();
     expect(await tokens.verify(theirs.secret)).not.toBeNull();
     expect(await tokens.revokeCreatedBy(leaver.subject)).toEqual([]);

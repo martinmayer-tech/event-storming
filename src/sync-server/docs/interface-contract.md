@@ -166,6 +166,34 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 | 429 | `rate-limited` |
 | 500 | `server-error` |
 
+The owner routes list and revoke canvas tokens only. Team tokens live under the team routes below.
+
+## Team agent tokens
+
+`src/teamAgentTokens.ts` serves the team routes of ADR-0194. Only a team Owner or Admin calls them, with an OIDC access token.
+
+| Method and path | Success |
+|-----------------|---------|
+| `GET /api/v1/team/agent-tokens` | 200 with `{"tokens"}`, every active token of the server, oldest first. Each holds `id`, `name`, `role`, `scope`, `canvasId`, `boards` (`canvasId`, `name`), `issuer` (`id`, `name`), `createdAt`, and `expiresAt`. |
+| `POST /api/v1/team/agent-tokens` | 201 with a team token record and the secret `token`, once |
+| `DELETE /api/v1/team/agent-tokens/{tokenId}` | 204. Revokes a token of either scope and closes its Yjs connections and event streams on each of its boards at once. |
+
+- The issue body follows the canvas token body: `{"name", "role", "expiresInDays"?}` with no other key.
+- A team token has `scope: "team"` and `canvasId: null`. `boards` lists the boards it created. An issuer the team no longer knows reads `Removed person`.
+- The team holds at most 20 active team tokens (`MAX_ACTIVE_TEAM_TOKENS`). Each team token creates at most 100 boards (`MAX_TEAM_TOKEN_BOARDS`).
+- Removing a person revokes every token they issued, team tokens included, and closes the connections on each board.
+- A Member gets 403 `not-allowed`, and an agent token gets 403 `human-only`.
+
+| Status | Codes |
+|--------|-------|
+| 400 | `invalid-body`, `body-too-large`, `invalid-token-id` |
+| 401 | `invalid-token` |
+| 403 | `origin`, `human-only`, `not-allowed` |
+| 404 | `token-not-found` |
+| 409 | `token-limit` |
+| 429 | `rate-limited` |
+| 503 | `team-unavailable`, without `TEAM_CLIENT_SECRET` |
+
 ## Canvas routes
 
 `src/canvasApi.ts` serves the routes in `CANVAS_API_ROUTES` (ADR-0021). Each route accepts an OIDC access token or an agent token of the canvas.
@@ -174,6 +202,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 |-----------------|-----|---------|
 | `GET /api/v1/canvases/{canvasId}/stickies` | Any member or token | 200 with every sticky in `listStickies` order. An optional `kind` keeps the stickies of that kind only. |
 | `POST /api/v1/canvases/{canvasId}/stickies` | Owner, editor, editor token | 201 with the sticky |
+| `POST /api/v1/canvases/{canvasId}/sticky-batches` | Owner, editor, editor token | 201 with `{"batch", "stickies"}`, the new stickies in request order (ADR-0194) |
 | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Any member or token | 200 with the sticky |
 | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 200 with the sticky after the edit |
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 204 |
@@ -204,6 +233,7 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 - The transaction origin carries a `RestContext` with the actor, so the event stream names the writer.
 - REST writes share one Yjs client id per server.
 - A sticky body holds at most 8,192 bytes (`MAX_STICKY_BODY_BYTES`, ADR-0029). An import body holds at most 5 MiB.
+- A sticky batch body is `{"stickies", "layout"?}` of at most 256 KiB (`MAX_BATCH_BODY_BYTES`), parsed by `parseStickyBatch`. It adds 1 to 200 stickies in one transaction, each with the caller as `author` and one new `batch` id. Every 20 stickies take one write from the rate limit (`BATCH_STICKIES_PER_WRITE`). The timeline layout reads the live board, and a Yjs client gets the batch in one update.
 - A sticky body may hold `note`, at most 500 characters. A patch `note` of "" clears it. A sticky answer holds `note` only when the sticky has one.
 - `kind` takes one of `STICKY_KINDS`. A bad or repeated `kind` gets 400 `invalid-query`.
 - `PUT /phase` takes `{"phase"}` with no other key, at most 4,096 bytes. An unknown phase, an extra key, or bad JSON gets 400 `invalid-body`.
@@ -213,17 +243,24 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 
 | Status | Codes |
 |--------|-------|
-| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-name`, `invalid-sticky`, `invalid-lane`, `invalid-frame`, `invalid-connector`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history and the `kind` filter) |
+| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-batch`, `invalid-name`, `invalid-sticky`, `invalid-lane`, `invalid-frame`, `invalid-connector`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history and the `kind` filter) |
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
 | 404 | `canvas-not-found`, `sticky-not-found`, `lane-not-found`, `frame-not-found`, `connector-not-found` |
-| 409 | `canvas-full`, for an add or an import past 20,000 stickies, 50 lanes, 500 frames, or 20,000 connectors |
+| 409 | `canvas-full`, for an add, a batch, or an import past 20,000 stickies, 50 lanes, 500 frames, or 20,000 connectors |
 | 429 | `rate-limited` (every route, with lower limits for chat and tutorial progress) |
 | 500 | `server-error` |
 
 A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-file` for an import. The canvas stays unchanged.
 
-`src/canvasList.ts` serves `GET /api/v1/canvases` for a person with an OIDC token (ADR-0181). It answers 200 with `{"canvases"}`, newest change first, at most 1,000 entries. Each entry holds `canvasId`, `name`, `role`, `phase`, `changedAt`, `preview`, and `invited`. An agent token gets 403 `human-only`, and a missing or bad token gets 401.
+`src/canvasList.ts` serves `GET /api/v1/canvases` for a person with an OIDC token (ADR-0181). It answers 200 with `{"canvases"}`, newest change first, at most 1,000 entries. Each entry holds `canvasId`, `name`, `role`, `phase`, `changedAt`, `preview`, and `invited`. A canvas token gets 403 `human-only`, and a missing or bad token gets 401. A team token lists the boards it created, each with the token's role and `invited: false` (ADR-0194).
+
+`POST /api/v1/canvases` creates a board for a team token (ADR-0194). It takes no body or `{}`, and answers 201 with `{"canvasId", "name", "role"}`. The new id is a random UUID. The token's issuer owns the board, and the token works there with its own role.
+
+- A person or a canvas token gets 403 `team-token-only`. A viewer team token gets 403 `read-only`.
+- Any other body gets 400 `invalid-body`.
+- A token with 100 boards gets 409 `board-limit`. An issuer at the owner cap of ADR-0151 gets 409 `canvas-limit`.
+- A team token reaches only the boards it created. Any other board answers 401 `invalid-token` over REST, Yjs, and the event stream.
 
 ## Event stream
 
@@ -407,8 +444,10 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `rejected` | `canvasId`, `reason: "forbidden"`, `subject`, `socketId` | The server refuses a signed-in non-member |
 | `rejected` | `reason` (`origin` or `invalid-token`) | The sharing API refuses a call |
 | `rejected` | `route` (an operation id or `openEventStream`), `canvasId` when valid, `reason` (the error code) | A canvas route or the event stream refuses a call |
-| `agent-token-issued` | `canvasId`, `tokenId`, `role` | The owner issues a token |
-| `agent-token-revoked` | `canvasId`, `tokenId` | The owner revokes a token |
+| `agent-token-issued` | `canvasId`, `tokenId`, `role` | The owner issues a token. A team token logs `canvasId: "team"`. |
+| `agent-token-revoked` | `canvasId`, `tokenId` | A token ends. A team token logs `canvasId: "team"`. |
+| `team-agent-token-revoked` | `actor`, `tokenId`, `boards` | An Owner or Admin revokes a token through the team route (ADR-0194) |
+| `canvas-created` | `canvasId`, `tokenId`, `subject` | A team token creates a board. `subject` names the issuer. |
 | `update-refused` | `canvasId`, `subject` when known, `reason` (`invalid-update` or `invalid-sticky`), `rule` | The update check refuses an update |
 | `events-opened` | `canvasId`, `actorKind` | A stream opens |
 | `events-closed` | `canvasId`, `actorKind`, `code` | A stream closes |
@@ -448,7 +487,7 @@ On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":.
 | `closeConnections(canvasId, subject)` | On the server object. Closes each open connection of that subject on that canvas, and returns the count. Listeners from `onConnectionsClosed` then close the subject's event streams. |
 | `onConnectionsClosed(listener)` | On the server object. Calls the listener on each `closeConnections` call. Returns a function that removes it. |
 | `resolveCaller(token, canvasId)` | On the server object. Resolves a `HumanCaller` or an `AgentCaller`, or rejects with `InvalidTokenError` |
-| `createMemoryAgentTokenStore`, `createPostgresAgentTokenStore` | The two `AgentTokenStore` implementations: `issue`, `list`, `revoke`, and `verify` |
+| `createMemoryAgentTokenStore`, `createPostgresAgentTokenStore` | The two `AgentTokenStore` implementations: `issue`, `issueTeam`, `list`, `listAll`, `revoke`, `revokeAny`, `revokeCreatedBy`, `addCanvas`, and `verify` (ADR-0194). `verify` returns the token's `scope` and the `canvases` it reaches. |
 | `AGENT_TOKEN_PATTERN`, `AgentTokenError` | `^esa_[A-Za-z0-9_-]{43}$`, and the store refusal with `reason` `token-limit`, `invalid-input`, or `canvas-not-found` |
 | `agentSubject(tokenId)` | Returns `agent:{tokenId}` |
 | `CANVAS_API_ROUTES` | The route table of the canvas routes: method, path, operation id, and whether the route writes |

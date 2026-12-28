@@ -59,7 +59,7 @@ export async function chooseRole(scope: Locator, role: "editor" | "viewer"): Pro
 
 /** Opens the agent form in the AI agents part of the share dialog, unless it is open. */
 export async function openAgentForm(agents: Locator): Promise<void> {
-  if ((await agents.getByLabel("Agent name").count()) === 0) {
+  if ((await agents.getByLabel("Agent token name").count()) === 0) {
     await agents.getByRole("button", { name: "Add an AI agent" }).click();
   }
 }

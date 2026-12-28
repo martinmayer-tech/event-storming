@@ -48,8 +48,8 @@ async function issueAgentToken(owner: Page, name: string): Promise<string> {
   await panel.getByRole("button", { name: "Share" }).click();
   const agents = panel.getByRole("region", { name: "Agents" });
   await openAgentForm(agents);
-  await agents.getByLabel("Agent name").fill(name);
-  await agents.getByLabel("Agent permission").selectOption("editor");
+  await agents.getByLabel("Agent token name").fill(name);
+  await agents.getByLabel("Token permission").selectOption("editor");
   await agents.getByRole("button", { name: "Add agent" }).click();
   const field = agents.getByLabel("New agent token");
   await expect(field).toHaveValue(AGENT_SECRET);

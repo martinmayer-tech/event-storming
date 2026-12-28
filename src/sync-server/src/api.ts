@@ -5,6 +5,7 @@ import {
   AgentTokenError,
   type AgentToken,
   type AgentTokenRole,
+  type AgentTokenScope,
   type AgentTokenStore,
 } from "./agentTokens";
 import { InvalidTokenError, type TokenVerifier, type VerifiedToken } from "./auth";
@@ -51,6 +52,8 @@ export interface AgentCaller {
   /** The token name that its owner chose, the agent's display name (ADR-0023). */
   name: string;
   role: AgentTokenRole;
+  /** A canvas token or a team token (ADR-0194). */
+  scope?: AgentTokenScope;
   /** Milliseconds since the epoch. */
   expiresAt: number;
 }
@@ -95,13 +98,15 @@ export function createCallerResolver(options: CallerResolverOptions): CallerReso
       // A store failure rejects with its own error. The store has logged its code.
       const grant = await agentTokens.verify(token);
       if (!grant) throw new InvalidTokenError("unknown agent token");
-      if (grant.canvasId !== canvasId) throw new InvalidTokenError("agent token of another canvas");
+      // A canvas token reaches its own board. A team token reaches only the boards it created (ADR-0194).
+      if (!grant.canvases.includes(canvasId)) throw new InvalidTokenError("agent token of another canvas");
       return {
         kind: "agent",
         subject: agentSubject(grant.tokenId),
         tokenId: grant.tokenId,
         name: agentName(grant.tokenId, grant.name),
         role: grant.role,
+        scope: grant.scope,
         expiresAt: grant.expiresAt.getTime(),
       };
     }

@@ -32,7 +32,7 @@ function errorText(error: unknown): string {
 /** Plain text for the agent token refusals the spec names. Other refusals keep the generic text. */
 const AGENT_ERRORS: Record<string, string> = {
   "token-limit": "This canvas already holds 20 agent tokens. Revoke one before you add another.",
-  "invalid-body": "The server refused the agent name or permission.",
+  "invalid-body": "The server refused the agent token name or permission.",
   "token-not-found": "That agent token no longer exists.",
 };
 
@@ -108,7 +108,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
     const agentName = name.trim();
     // HTML maxLength counts UTF-16 units, so the page counts code points as the server does.
     if (codePointLength(agentName) > MAX_AGENT_NAME_LENGTH) {
-      setError(`Use at most ${MAX_AGENT_NAME_LENGTH} characters for the agent name.`);
+      setError(`Use at most ${MAX_AGENT_NAME_LENGTH} characters for the agent token name.`);
       return;
     }
     void change(async () => {
@@ -191,18 +191,22 @@ function AgentsSection({ api }: { api: ShareApi }) {
       {adding ? (
         <form className="share-agent-form" onSubmit={handleAdd}>
           <div className="es-field">
-            <label htmlFor="share-agent-name">Agent name</label>
+            <label htmlFor="share-agent-name">Agent token name</label>
             <input
               id="share-agent-name"
               className="es-input"
               type="text"
               required
+              aria-describedby="share-agent-name-help"
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
+            <p id="share-agent-name-help" className="es-help">
+              The agent appears under this name on the board.
+            </p>
           </div>
           <div className="es-field">
-            <label htmlFor="share-agent-role">Agent permission</label>
+            <label htmlFor="share-agent-role">Token permission</label>
             <select
               id="share-agent-role"
               className="es-select"

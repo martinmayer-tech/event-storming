@@ -10,7 +10,7 @@ try {
 }
 
 // The server modules load only after the config check passes, so a config error exits fast (ADR-0048).
-const [{ StdioServerTransport }, { createApiClient }, { createStderrLogger }, { createMcpServer }, tokenSources] =
+const [{ StdioServerTransport }, { boardLabel, createApiClient }, { createStderrLogger }, { createMcpServer }, tokenSources] =
   await Promise.all([
     import("@modelcontextprotocol/sdk/server/stdio.js"),
     import("./apiClient"),
@@ -20,18 +20,21 @@ const [{ StdioServerTransport }, { createApiClient }, { createStderrLogger }, { 
   ]);
 
 const log = createStderrLogger();
+// With no canvas the process starts with no open board, and a board tool opens one (ADR-0194).
+const board = { current: config.canvas ?? null };
+const canvas = () => boardLabel(board);
 // A refresh token in the config renews an OIDC access token before it expires (ADR-0034).
 const tokens = config.renewal
-  ? tokenSources.createRefreshingTokenSource({ token: config.token, ...config.renewal, canvas: config.canvas, log })
+  ? tokenSources.createRefreshingTokenSource({ token: config.token, ...config.renewal, canvas, log })
   : tokenSources.staticTokenSource(config.token);
-const mcp = createMcpServer({ config, client: createApiClient({ ...config, tokens }), log, tokens });
+const mcp = createMcpServer({ config, client: createApiClient({ ...config, board, tokens }), log, tokens, board });
 const transport = new StdioServerTransport();
 
 let stopping = false;
 async function stop(): Promise<void> {
   if (stopping) return;
   stopping = true;
-  log({ event: "stopped", canvas: config.canvas });
+  log({ event: "stopped", canvas: canvas() });
   await mcp.close();
   process.exit(0);
 }
@@ -41,4 +44,4 @@ process.on("SIGINT", () => void stop());
 process.on("SIGTERM", () => void stop());
 
 await mcp.server.connect(transport);
-log({ event: "started", canvas: config.canvas });
+log({ event: "started", canvas: canvas() });

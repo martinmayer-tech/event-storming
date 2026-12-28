@@ -1,13 +1,13 @@
 # MCP Server
 
-This page explains how an agent in an MCP host reads, writes, and follows one canvas through the Event Storming MCP server.
+This page explains how an agent in an MCP host builds, reads, and follows boards through the Event Storming MCP server.
 
 ## Overview
 
 The package `@event-storming/agent-mcp` serves the Model Context Protocol (MCP) over stdio. An MCP host, such as a desktop assistant or an agent framework, starts it as a child process.
 
 - The server reports the name `event-storming` to the host.
-- One process serves one canvas with one token.
+- One process works on one board at a time with one token. A team token can create boards and switch between them (ADR-0194).
 - Each tool calls the agent REST API of the sync server. [`agent-api.md`](agent-api.md) explains those routes.
 - The process holds the canvas event stream open and keeps the latest sticky changes for `get_changes`.
 - Every write passes through the sync server update check, as a write from any other client does.
@@ -42,7 +42,7 @@ The process reads its environment variables once at start.
 | Variable | Default | Rule |
 |----------|---------|------|
 | `EVENT_STORMING_URL` | `http://localhost:1234` | Sync server base URL: `https`, or `http` to `localhost`, `127.0.0.1`, or `[::1]`. No `?`, `#`, or user info (ADR-0131). The process drops trailing slashes. |
-| `EVENT_STORMING_CANVAS` | none, required | The canvas id. It must match `^[a-z0-9-]{1,64}$`. |
+| `EVENT_STORMING_CANVAS` | none | The canvas id to open at start. It must match `^[a-z0-9-]{1,64}$`. Leave it out with a team token, which opens or creates a board through the tools (ADR-0194). |
 | `EVENT_STORMING_TOKEN` | none, required | An agent token, or an OpenID Connect access token of a member. It holds 1 to 8,192 visible ASCII characters, with no space. |
 | `EVENT_STORMING_OIDC_ISSUER` | none | The issuer URL of the OpenID Connect provider. It follows the `EVENT_STORMING_URL` rule. Give the final address, because the process follows no redirect (ADR-0156). |
 | `EVENT_STORMING_OIDC_CLIENT_ID` | none | The public client that issued the refresh token, such as the web app client. |
@@ -54,11 +54,52 @@ Token renewal needs all three renewal variables. Set all three or none. With the
 
 The token role applies to every tool. A viewer token reads, and each write gets `403 read-only`. The owner issues agent tokens in the **Agents** section of the **Share** panel. [Get a token](agent-api.md#get-a-token) explains the steps.
 
-To work on a second canvas, start a second process with its own canvas id and token.
+To work on a second canvas with a board token, start a second process with its own canvas id and token. A team token switches boards with `open_board`.
 
-## MCP host config
+With no open board, every board tool answers `400 no-board`. Call `create_board`, `list_boards`, or `open_board` first.
 
-Most MCP hosts read a JSON file with an `mcpServers` object. Put the absolute path of your clone in `args`. Put the real token in `env`, or let the host read it from a secret store.
+## Team tokens
+
+A team token belongs to the team, not to one board (ADR-0194). Team Owners and Admins issue it on the **Agent tokens** page of the admin centre, at `/team/agent-tokens`:
+
+1. Open **Team** from your menu, then **Agent tokens**.
+2. Under **Create a team token**, fill in **Agent token name**. The agent appears under this name on the board.
+3. Choose the **Token permission**. Pick **Editor**, as a viewer token cannot create boards.
+4. Set **Ends after**, from 1 to 365 days. The default is 90.
+5. Select **Create team token**, then copy the token. It shows once.
+
+A team token creates boards with `create_board`. The person who issued it owns each board, and the token works there with its own permission. It reaches no other board, and it never holds owner rights, so it cannot share a board or issue tokens.
+
+The **Agent tokens** page lists every agent token of the team, board tokens and team tokens, with the board, permission, issuer, and end date. Owners and Admins revoke any of them there. A revoked token loses every open connection within a second. Removing a person from the team revokes the tokens they issued.
+
+## Agent batches
+
+`add_stickies` adds up to 200 stickies in one call. They land as one batch, and each carries the agent as its author. The board shows an **Agent changes** bar with one row per batch. A person with edit rights selects **Keep** to accept the batch or **Undo** to remove it, each as one step. After **Undo**, one press of Ctrl+Z or Cmd+Z brings the batch back.
+
+With the default `timeline` layout, events run left to right in the order given, after the rightmost event on the board. A sticky with `event` set to the index of an earlier event of the same call sits in that event's column. Hotspots and opportunities go above it, and other kinds go below. Other stickies run in a row below the timeline. Give `layout: "none"` and an `x` and `y` for each sticky to place them yourself.
+
+Each 20 stickies of a batch count as one write against the rate limit, and the board's sticky cap holds.
+
+## Connect Claude Code
+
+Get a team token first, as [Team tokens](#team-tokens) explains. Clone this repository on your computer and run `pnpm install` in it. Then add the server to Claude Code with your own domain and token:
+
+```sh
+claude mcp add event-storming --scope local \
+  -e EVENT_STORMING_URL=https://sync.example.com \
+  -e EVENT_STORMING_TOKEN=esa_... \
+  -- node /path/to/event-storming/src/agent-mcp/bin/event-storming-mcp.mjs
+```
+
+- `EVENT_STORMING_URL` is the sync server of the deployed app: `https://sync.` followed by the app's domain.
+- `--scope local` keeps the token in your own Claude Code settings. Never use `--scope project` with a real token, as that writes it to a file in the repository.
+- Leave `EVENT_STORMING_CANVAS` out. The session creates or opens a board through the tools.
+
+Start Claude Code and run `/mcp` to check that `event-storming` shows as connected. Then ask for a board, for example "Create a board called Checkout and seed a Big Picture timeline". The session calls `create_board`, then the `seed_timeline` prompt guides `add_stickies`. Open the board in the app to keep or undo each batch.
+
+## Connect Claude Desktop
+
+Open **Settings**, then **Developer**, then **Edit Config** in Claude Desktop. Add the server to `claude_desktop_config.json` with your own domain and token, then restart Claude Desktop:
 
 ```json
 {
@@ -67,8 +108,7 @@ Most MCP hosts read a JSON file with an `mcpServers` object. Put the absolute pa
       "command": "node",
       "args": ["/path/to/event-storming/src/agent-mcp/bin/event-storming-mcp.mjs"],
       "env": {
-        "EVENT_STORMING_URL": "http://localhost:1234",
-        "EVENT_STORMING_CANVAS": "team-board",
+        "EVENT_STORMING_URL": "https://sync.example.com",
         "EVENT_STORMING_TOKEN": "esa_..."
       }
     }
@@ -76,11 +116,17 @@ Most MCP hosts read a JSON file with an `mcpServers` object. Put the absolute pa
 }
 ```
 
+Claude Desktop needs Node.js 22.12 or later on its path. The prompts show in the attachment menu, and the resources show beside them.
+
+## MCP host config
+
+Most MCP hosts read a JSON file with an `mcpServers` object, as [Connect Claude Desktop](#connect-claude-desktop) shows. Put the absolute path of your clone in `args`. Put the real token in `env`, or let the host read it from a secret store. With a board token, add `EVENT_STORMING_CANVAS` with the board id to `env`. For a local sync server, set `EVENT_STORMING_URL` to `http://localhost:1234`.
+
 Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 28 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 33 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
@@ -112,6 +158,11 @@ The server lists 28 tools. Each tool input holds a JSON Schema that the host sho
 | `add_connector` | `{ from, to }` | The stored connector | `POST /api/v1/canvases/{canvasId}/connectors` |
 | `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
 | `get_workshop` | none | `{ step, holdHotspots, timer, narrator, vote, progress }`. Vote results appear only after the facilitator reveals the vote. | `GET /api/v1/canvases/{canvasId}/workshop` |
+| `create_board` | `{ name? }` | `{ canvasId, name, role }`, and the board it made opens. Team tokens only. | `POST /api/v1/canvases` |
+| `list_boards` | none | `{ boards }`, the boards the team token created | `GET /api/v1/canvases` |
+| `open_board` | `{ canvasId }` | `{ canvasId, name }`, and the board opens | `GET /api/v1/canvases/{canvasId}/name` |
+| `add_stickies` | `{ stickies, layout? }`, 1 to 200 stickies, each with the `add_sticky` fields, an optional `event` index, and an optional `x` and `y` | `{ batch, count, stickies }` | `POST /api/v1/canvases/{canvasId}/sticky-batches` |
+| `get_board_summary` | `{ ids? }` | `{ summary }`, compact text for the model's context | Several read routes of the open board |
 
 The input rules mirror the sticky rules of the sync server:
 
@@ -164,6 +215,24 @@ An example call and its result:
   }
 }
 ```
+
+## Prompts and resources
+
+The server offers one prompt per Big Picture step (ADR-0194). Each prompt holds the step's instructions and the live board summary. The agent proposes stickies through `add_stickies`, and a person keeps or undoes each batch.
+
+| Prompt | Step |
+|--------|------|
+| `seed_timeline` | Seed domain events from a `description` of the domain |
+| `enforce_timeline` | Order the events, remove duplicates, and fill gaps |
+| `pivotal_events` | Mark pivotal events and add lanes |
+| `people_and_systems` | Add actors and external systems near their events |
+| `problems_and_opportunities` | Add hotspots and opportunities |
+| `wrap_up_checks` | Check the board against the wrap-up list |
+
+| Resource | Content |
+|----------|---------|
+| `event-storming://guide/method` | A method guide in Markdown, written for this app |
+| `event-storming://board/summary` | The live summary of the open board, as `get_board_summary` returns it |
 
 ## Presence and history
 
@@ -321,7 +390,8 @@ A configuration failure writes one plain text line instead, as **Configuration**
 - Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_phase`, `get_canvas_name`, `read_chat`, `list_lanes`, `list_frames`, `list_connectors`, and `get_workshop` set `readOnlyHint`. `set_phase` and `set_canvas_name` set `idempotentHint`. `update_sticky`, `delete_sticky`, `import_canvas`, and each lane, frame, and connector update or delete set `destructiveHint`. Configure the host to ask before a destructive tool runs.
 - The descriptions of every tool that returns sticky text, notes, or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
+- A team token works only on the boards it created, and never as their owner (ADR-0194).
 - The token stays in the process environment and the `Authorization` header. No log line and no tool result holds it.
 - A refresh token lives longer than an access token. Keep it in the host's secret store, and revoke the session in the provider when the agent stops.
 - Some MCP hosts log tool results. Those logs can hold sticky text.
-- The owner can revoke the token at any time in the **Share** panel. The feed then reports `401 access-lost`.
+- The owner can revoke the token at any time in the **Share** panel. Team Owners and Admins can revoke any agent token on the **Agent tokens** page. The feed then reports `401 access-lost`.

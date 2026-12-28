@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Agent MCP Server"
-summary: "The process, environment, MCP tool, phase tool, error, change feed, and log interfaces of the agent MCP server."
+summary: "The process, environment, MCP tool, prompt, resource, error, change feed, and log interfaces of the agent MCP server."
 status: "active"
 version: "0.14.0"
 ---
@@ -26,7 +26,7 @@ version: "0.14.0"
 | Variable | Default | Rule |
 |----------|---------|------|
 | `EVENT_STORMING_URL` | `http://localhost:1234` | An `https` URL, or an `http` URL to `localhost`, `127.0.0.1`, or `[::1]`, with no `?`, `#`, or user info (ADR-0131). `parseConfig` drops trailing slashes. |
-| `EVENT_STORMING_CANVAS` | none, required | Matches `^[a-z0-9-]{1,64}$`. An empty value counts as missing. |
+| `EVENT_STORMING_CANVAS` | none | Matches `^[a-z0-9-]{1,64}$`. It names the board that opens at start. With no value, no board opens until `create_board` or `open_board` runs (ADR-0194). |
 | `EVENT_STORMING_TOKEN` | none, required | 1 to 8,192 visible ASCII characters, with no space. An empty value counts as missing. |
 | `EVENT_STORMING_OIDC_ISSUER` | none | Same rule as `EVENT_STORMING_URL`. Set all three renewal variables or none (ADR-0034). Discovery and renewal follow no redirect (ADR-0156). |
 | `EVENT_STORMING_OIDC_CLIENT_ID` | none | Matches `^[\w.-]{1,128}$`. |
@@ -66,8 +66,13 @@ A failure message reads `{variable} is missing` or `{variable} is invalid`. It n
 | `add_connector` | `{ from, to }` | the stored connector | `POST /api/v1/canvases/{canvasId}/connectors` |
 | `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
 | `get_workshop` | none | `{ step, holdHotspots, timer, narrator, vote, progress }` | `GET /api/v1/canvases/{canvasId}/workshop` |
+| `add_stickies` | `{ stickies, layout? }`, 1 to 200 stickies, each with the `add_sticky` fields, an optional `event` index, and optional `x` and `y` | `{ batch, count, stickies }`, each sticky with `id`, `kind`, `text`, `x`, and `y` | `POST /api/v1/canvases/{canvasId}/sticky-batches` |
+| `get_board_summary` | `{ ids? }` | `{ summary }`, plain text | The name, phase, stickies, lanes, frames, connectors, and workshop routes |
+| `create_board` | `{ name? }` | `{ canvasId, name, role }` | `POST /api/v1/canvases`, then `PUT /api/v1/canvases/{canvasId}/name` when `name` is given |
+| `list_boards` | none | `{ boards }`, each with `canvasId`, `name`, `role`, and `phase` | `GET /api/v1/canvases` |
+| `open_board` | `{ canvasId }` | `{ canvasId, name }` | `GET /api/v1/canvases/{canvasId}/name` |
 
-The server registers 28 tools.
+The server registers 33 tools.
 
 Input schemas in `src/schemas.ts`:
 
@@ -110,7 +115,41 @@ Workshop tool in `src/tools/workshop.ts` (ADR-0191):
 - `add_sticky` and `update_sticky` take optional booleans `validated` and `resolved` and pass them to the request body. `validated` marks a domain event that the walk-through checked. `resolved` marks a hotspot that the group resolved.
 - `add_sticky` and `update_sticky` also take an optional boolean `rephrase` and pass it to the request body. It flags a sticky to reword without making it a hotspot (ADR-0193).
 
+Board tools in `src/tools/boards.ts`, `src/tools/batch.ts`, and `src/tools/summary.ts` (ADR-0194):
+
+- Every tool with `{canvasId}` in its route calls the open board. With no open board, it answers `400 no-board` and sends no request.
+- `create_board` needs a team token. A canvas token gets `403 team-token-only`, and a viewer team token gets `403 read-only`. The new board becomes the open board.
+- `list_boards` lists the boards the team token created. A canvas token gets `403 human-only`.
+- `open_board` reads the board's name first. A board the token cannot reach fails, and the open board stays as it was.
+- `get_changes` follows the open board. The change feed starts on the first open board and starts again on each newly opened board.
+- `add_stickies` checks the batch rules before any request. `x` and `y` come together, and layout `none` needs both on every sticky. Each `event` names an earlier domain event. The stickies land as one batch that a person keeps or undoes.
+- `get_board_summary`, `list_boards`, and `open_board` carry `readOnlyHint: true`. The summary shows ids as their first 8 characters unless `ids` is true.
+- The summary starts with `SUMMARY_UNTRUSTED`, cuts sticky text to 80 characters, and folds line breaks. It stays under `DEFAULT_SUMMARY_CHARS`, 12,000 characters.
+- The descriptions of `add_stickies`, `get_board_summary`, `list_boards`, and `open_board` mark sticky text and board names as untrusted data.
+
 A success result holds `structuredContent` with the JSON object and one text item with the same JSON.
+
+## Prompts
+
+`src/facilitation.ts` registers six prompts, one per Big Picture step (ADR-0194). Each returns one user message with the step instructions, the review rule, and the live board summary. The review rule tells the model to propose through `add_stickies`, so a person keeps or undoes each batch.
+
+| Prompt | Argument | Step |
+|--------|----------|------|
+| `seed_timeline` | `description`, 1 to 4,000 characters | Propose a first batch of domain events for the domain |
+| `enforce_timeline` | none | Sort the events into one line and fill the gaps |
+| `pivotal_events` | none | Mark the events that split the story, and add lanes |
+| `people_and_systems` | none | Add actors and external systems |
+| `problems_and_opportunities` | none | Add hotspots and opportunities |
+| `wrap_up_checks` | none | Check the board against the wrap-up hints |
+
+With no open board, each prompt says so and names `list_boards`, `open_board`, and `create_board`.
+
+## Resources
+
+| URI | Type | Content |
+|-----|------|---------|
+| `event-storming://guide/method` | `text/markdown` | `METHOD_GUIDE`, the Big Picture method in our own words. It names every sticky kind and step and quotes no book. |
+| `event-storming://board/summary` | `text/plain` | The live summary of the open board, as `get_board_summary` gives it. With no open board, a note names the board tools. |
 
 ## Errors
 
@@ -125,6 +164,7 @@ A success result holds `structuredContent` with the JSON object and one text ite
 | `0 timeout` | The request and body read together ran past `API_REQUEST_TIMEOUT_MS`, 30 s (ADR-0051) |
 | `0 file-too-large` | `import_canvas` with a file over 5 MiB as JSON text. No request goes out. |
 | `0 internal-error` | Any other exception in a tool |
+| `400 no-board` | A board tool, `get_changes`, or the summary with no open board (ADR-0194). No request goes out. |
 | `401 access-lost` | `get_changes` after a 4401 close, a 401 `invalid-token` refusal, or a 403 `forbidden` refusal |
 
 The MCP SDK checks each input against its schema before the tool runs. A bad input gets `isError: true` with the SDK text `MCP error -32602: Input validation error: ...`, and no request goes out.
@@ -146,7 +186,7 @@ The MCP SDK checks each input against its schema before the tool runs. A bad inp
 
 ## Logs
 
-Each stderr line holds `time`, `event`, and `canvas`.
+Each stderr line holds `time`, `event`, and `canvas`. With no open board, `canvas` reads `none` (ADR-0194).
 
 | Event | Extra fields |
 |-------|--------------|
@@ -175,4 +215,10 @@ Each stderr line holds `time`, `event`, and `canvas`.
 | `registerPhaseTools` | `src/tools/phase.ts` | Registers `get_phase` and `set_phase` |
 | `registerWorkshopTools` | `src/tools/workshop.ts` | Registers `get_workshop` |
 | `stickyNoteSchema`, `phaseSchema` | `src/schemas.ts` | The note and phase input schemas |
+| `BoardRef`, `openBoard`, `onBoardChange`, `boardLabel`, `NO_BOARD`, `NO_BOARD_LOG` | `src/apiClient.ts` | The open board reference, its change listeners, its log label, and the `no-board` code (ADR-0194). The client reads the reference at each request and also offers `requestRoot` and `requestOn`. |
+| `registerBoardTools`, `registerBatchTools`, `registerSummaryTools` | `src/tools/boards.ts`, `src/tools/batch.ts`, `src/tools/summary.ts` | Register the board tools, `add_stickies`, and `get_board_summary` |
+| `readBoard`, `summariseBoard`, `SUMMARY_UNTRUSTED`, `DEFAULT_SUMMARY_CHARS`, `SUMMARY_TEXT_CHARS`, `NEAR_RADIUS` | `src/summary.ts` | Read the open board and write its plain-text summary |
+| `registerFacilitation`, `GUIDE_URI`, `SUMMARY_URI` | `src/facilitation.ts` | Registers the six prompts and the two resources |
+| `METHOD_GUIDE` | `src/methodGuide.ts` | The method guide text |
+| `logCanvas` | `src/result.ts` | The log field `canvas`: the open board, or `none` |
 | `createMcpServer` | `src/server.ts` | Builds the server with every tool. `close()` runs each disposer, then closes the server. |

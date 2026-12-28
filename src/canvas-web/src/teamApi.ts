@@ -138,6 +138,51 @@ export interface TeamApi {
   withdrawRequest(requestId: string): Promise<void>;
 }
 
+/** A board an agent token works on, with its name (ADR-0194). */
+export interface AgentTokenBoard {
+  canvasId: string;
+  name: string;
+}
+
+/**
+ * An active agent token of the server, as the team list shows it (ADR-0194). A board token works on
+ * one board. A team token works only on the boards it creates. The list never holds the secret.
+ */
+export interface TeamAgentToken {
+  id: string;
+  name: string;
+  role: "editor" | "viewer";
+  scope: "canvas" | "team";
+  /** The board of a board token, or null for a team token. */
+  canvasId: string | null;
+  boards: AgentTokenBoard[];
+  /** The person who issued the token. The name reads "Removed person" when the directory no longer knows them. */
+  issuer: { id: string; name: string };
+  createdAt: string;
+  expiresAt: string;
+}
+
+/** The body of a team token issue. The server defaults `expiresInDays` to 90 (ADR-0194). */
+export interface TeamTokenRequest {
+  name: string;
+  role: "editor" | "viewer";
+  expiresInDays?: number;
+}
+
+/** A new team token. Only this response holds the secret `token`. */
+export interface IssuedTeamToken extends TeamAgentToken {
+  token: string;
+}
+
+/** The agent tokens of the team, which only Owners and Admins manage (ADR-0194). */
+export interface TeamAgentTokenApi {
+  /** Every active agent token, board and team, oldest first. */
+  listAgentTokens(): Promise<TeamAgentToken[]>;
+  issueTeamToken(request: TeamTokenRequest): Promise<IssuedTeamToken>;
+  /** Revokes a board token or a team token, and closes its open connections. */
+  revokeAgentToken(tokenId: string): Promise<void>;
+}
+
 export class TeamApiError extends Error {
   /**
    * @param status The HTTP status of the refusal.
@@ -202,7 +247,7 @@ export function createTeamApi(
   baseUrl: string,
   getToken: BearerSource,
   doFetch: typeof fetch = (input, init) => fetch(input, init),
-): TeamApi {
+): TeamApi & TeamAgentTokenApi {
   const teamPath = `${baseUrl}/api/v1/team`;
 
   async function send(method: string, path: string, body?: unknown): Promise<Response> {
@@ -258,6 +303,17 @@ export function createTeamApi(
     async withdrawRequest(requestId) {
       // The answer is a 204 with no body, so nothing is parsed.
       await send("DELETE", `/support-requests/${encodeURIComponent(requestId)}`);
+    },
+    async listAgentTokens() {
+      return (await call<{ tokens: TeamAgentToken[] }>("GET", "/agent-tokens")).tokens;
+    },
+    issueTeamToken({ name, role, expiresInDays }) {
+      const body: TeamTokenRequest = expiresInDays === undefined ? { name, role } : { name, role, expiresInDays };
+      return call<IssuedTeamToken>("POST", "/agent-tokens", body);
+    },
+    async revokeAgentToken(tokenId) {
+      // The answer is a 204 with no body, so nothing is parsed.
+      await send("DELETE", `/agent-tokens/${encodeURIComponent(tokenId)}`);
     },
   };
 }
