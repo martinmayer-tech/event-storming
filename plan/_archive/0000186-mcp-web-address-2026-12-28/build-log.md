@@ -128,9 +128,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-28T13:40:03Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-28T13:49:34Z` |
+| Wall clock | `9` |
+| Wall clock (s) | `571` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star,ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -138,3 +138,27 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Note: build-log-check found an early P1 Complete. The requirement files landed in the P2 commit, after P1 closed, since P1 only logged the plan. The squash removes that branch history, so the check then skips. (2026-12-28T13:40:19Z)
+- Opened PR 215 with one commit over origin/main at f73d9e2. (2026-12-28T13:40:53Z)
+- CI passed every check on PR 215, including the three browsers, the Performance gate, and the production rehearsal. (2026-12-28T13:49:30Z)
+- Merged PR 215 as b670d6e. The close run on main follows. (2026-12-28T13:49:42Z)
+- Complete: P4 (2026-12-28T13:57:47Z)
+
+- P4 closed: 2026-12-28T13:49:34Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `22` |
+| Total wall clock (s) | `1329` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
+- CI duration: 21s (run 52307299897, 2026-12-28T13:57:48Z)
+- Merged: PR #215 (2026-12-28T13:49:34Z)
