@@ -192,7 +192,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 178 | 0000182-connectors | Connectors | People draw arrows between stickies. The arrows follow the stickies, sync, export, and reach agents. | shipped | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) |
 | 179 | 0000183-mcp-board-building | MCP board-building tools | An LLM adds many stickies at once in timeline order and builds lanes, frames, pivotal events, and opportunities through the MCP server. | shipped | [#211](https://github.com/martinmayer-tech/event-storming/pull/211) |
 | 180 | 0000184-mcp-facilitation-prompts | MCP facilitation prompts | The MCP server offers prompts and resources for each workshop step, so an LLM session helps fill a board and a person reviews what it adds. | shipped | [#211](https://github.com/martinmayer-tech/event-storming/pull/211) |
-| 181 | 0000185-agent-batch-polish | Agent batch polish | Agent stickies carry a badge, pending batches show a dashed outline, Show fits the whole batch, the Share panel lists team tokens, and a revoked token cannot leave an empty board. | active | |
+| 181 | 0000185-agent-batch-polish | Agent batch polish | Agent stickies carry a badge, pending batches show a dashed outline, Show fits the whole batch, the Share panel lists team tokens, and a revoked token cannot leave an empty board. | shipped | [#213](https://github.com/martinmayer-tech/event-storming/pull/213) |
 
 ## Change log
 
@@ -647,3 +647,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-28T08:53:13Z: 0000184-mcp-facilitation-prompts set to shipped (bundled into PR 211 with 0000183).
 - 2026-12-28T09:04:15Z: the human asked to close four gaps that bundle 4 left open. Added row 0000185 as planned at order 181.
 - 2026-12-28T09:04:23Z: 0000185-agent-batch-polish set to active (first planned row).
+- 2026-12-28T09:34:06Z: 0000185-agent-batch-polish set to shipped (PR 213 squashed into main).
