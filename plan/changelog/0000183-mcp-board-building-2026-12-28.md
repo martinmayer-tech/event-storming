@@ -2,7 +2,7 @@
 
 **Feature:** MCP board building, facilitation prompts, team tokens, and the Agent tokens page
 **Version:** 0.42.0
-**PR:** pending
+**PR:** [#211](https://github.com/martinmayer-tech/event-storming/pull/211)
 
 ## What changed
 
