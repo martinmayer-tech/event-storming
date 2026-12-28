@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-28T15:34:34Z
+**Achieved:** 2026-12-28T19:31:23Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.45.0. The nineteenth goal lets a facilitator run a full Big Picture workshop on the board, as the book "Introducing EventStorming" sets out. Hotspots turn purple, and opportunity and value stickies join Big Picture. A person selects many stickies and acts on them as a group. Pivotal events, swimlanes, labels, frames, and connectors give the timeline structure. A facilitator runs an arrow vote, a shared timer, a strip of the workshop steps, and a follow-me view. The tutorial and board templates follow the book, and a wrap-up checklist closes the workshop. An LLM session builds a tidy board through the MCP server in one batch, and a person undoes any batch from **History**. The bundle 7 live test passed on the deployed app on 2026-12-28. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents, at version 0.46.0. The nineteenth goal lets a facilitator run a full Big Picture workshop on the board, as the book "Introducing EventStorming" sets out. Hotspots turn purple, and opportunity and value stickies join Big Picture. A person selects many stickies and acts on them as a group. Pivotal events, swimlanes, labels, frames, and connectors give the timeline structure. A facilitator runs an arrow vote, a shared timer, a strip of the workshop steps, and a follow-me view. The tutorial and board templates follow the book, and a wrap-up checklist closes the workshop. An LLM session builds a tidy board through the MCP server in one batch, and a person undoes any batch from **History**. The bundle 7 live test passed on the deployed app on 2026-12-28. After it, the human said that phases and pivotal events differ. Big Picture, Process Modelling, and Software Design now read as workshop formats. A pivotal event shows its own text in a visible lane, and phases are the unnamed spans between pivotal events. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -195,6 +195,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 181 | 0000185-agent-batch-polish | Agent batch polish | [#213](https://github.com/martinmayer-tech/event-storming/pull/213) | 0.43.0 |
 | 182 | 0000186-mcp-web-address | MCP web address | [#215](https://github.com/martinmayer-tech/event-storming/pull/215) | 0.44.0 |
 | 183 | 0000191-mcp-feedback-fixes | MCP feedback fixes | [#217](https://github.com/martinmayer-tech/event-storming/pull/217) | 0.45.0 |
+| 184 | 0000193-pivotal-events-and-formats | Pivotal events and formats | [#220](https://github.com/martinmayer-tech/event-storming/pull/220) | 0.46.0 |
 
 ## Decisions
 
@@ -397,6 +398,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0195](../docs/adr/0195-agent-batch-polish.md) | Agent batch polish | the agent, from four gaps the human named |
 | [ADR-0196](../docs/adr/0196-mcp-web-address.md) | The MCP server takes the web address | the agent, from the human's request |
 | [ADR-0197](../docs/adr/0197-mcp-feedback-fixes.md) | Agent batches land as finished work on a tidy board | the agent, from the main choices the human set |
+| [ADR-0198](../docs/adr/0198-pivotal-events-and-formats.md) | Workshop formats, and pivotal events that name no phase | the agent, from the human's request to follow the book |
 
 ## Stops
 
@@ -429,3 +431,6 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - Ballots travel in the shared document. The app hides votes until the reveal, but a member who reads the raw document can see them.
 - The server does not enforce the hotspot hold or the vote window. They guide the page only.
 - Connectors get no routing. Aligned columns keep the arrows clear.
+- The phase routes, `get_phase`, `set_phase`, `pivotalLabel`, and `set_pivotal_label` stay as deprecated aliases until a later decision removes them (ADR-0198).
+- The Pivotal events lane draws no arrows from a pivotal event to downstream frames. People draw those with connectors.
+- No one has looked at the new Pivotal events lane on the live board yet. CI checks its band and its place beside the tool rail.

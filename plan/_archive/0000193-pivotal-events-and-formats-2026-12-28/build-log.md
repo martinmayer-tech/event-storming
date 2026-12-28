@@ -77,9 +77,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Wall clock (s) | `1771` |
 | Model tier | primary |
 | Skills loaded | ravintio-build |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - RED: U1 (code, 2026-12-28T18:50:05Z)
 - RED: U2 (code, 2026-12-28T18:50:05Z)
@@ -140,12 +140,33 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-28T19:18:47Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-28T19:27:41Z` |
+| Wall clock | `8` |
+| Wall clock (s) | `534` |
 | Model tier | primary |
 | Skills loaded | ravintio-orchestrator,ravintio-north-star |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Complete: P4 (2026-12-28T19:31:12Z)
+
+- P4 closed: 2026-12-28T19:27:41Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `39` |
+| Total wall clock (s) | `2362` |
+| Total agents spawned | `3` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `1` |
+| Primary tier agent calls | `3` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
+- CI duration: 27s (run 52367193448, 2026-12-28T19:31:23Z)
+- Merged: PR #220 (2026-12-28T19:27:41Z)

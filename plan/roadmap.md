@@ -195,7 +195,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 181 | 0000185-agent-batch-polish | Agent batch polish | Agent stickies carry a badge, pending batches show a dashed outline, Show fits the whole batch, the Share panel lists team tokens, and a revoked token cannot leave an empty board. | shipped | [#213](https://github.com/martinmayer-tech/event-storming/pull/213) |
 | 182 | 0000186-mcp-web-address | MCP web address | A person points the MCP server at the web address of the app, with or without https, and the server finds the sync server itself. | shipped | [#215](https://github.com/martinmayer-tech/event-storming/pull/215) |
 | 183 | 0000191-mcp-feedback-fixes | MCP feedback fixes | An agent builds a tidy board with lanes, connectors, and pivotal phases in one batch, and its changes land without a review bar. People see author names, and tokens end after a chosen time. | shipped | [#217](https://github.com/martinmayer-tech/event-storming/pull/217) |
-| 184 | 0000193-pivotal-events-and-formats | Pivotal events and formats | Big Picture, Process Modelling, and Software Design read as workshop formats. A pivotal event shows its own text in a visible Pivotal events lane, and phases are the unnamed spans between pivotal events. | active | - |
+| 184 | 0000193-pivotal-events-and-formats | Pivotal events and formats | Big Picture, Process Modelling, and Software Design read as workshop formats. A pivotal event shows its own text in a visible Pivotal events lane, and phases are the unnamed spans between pivotal events. | shipped | [#220](https://github.com/martinmayer-tech/event-storming/pull/220) |
 
 ## Change log
 
@@ -659,3 +659,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-28T15:34:34Z: 0000191-mcp-feedback-fixes set to shipped (PR 217 squashed into main).
 - 2026-12-28T18:48:15Z: the human said that phases and pivotal events differ, and asked to follow the book. Added row 0000193 as planned at order 184.
 - 2026-12-28T18:48:19Z: 0000193-pivotal-events-and-formats set to active (first planned row).
+- 2026-12-28T19:31:23Z: 0000193-pivotal-events-and-formats set to shipped (PR 220 squashed into main).
