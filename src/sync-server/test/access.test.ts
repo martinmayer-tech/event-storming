@@ -24,6 +24,33 @@ interface Harness {
 
 /** The rules every AccessStore implementation must keep. */
 function accessContract(harness: Harness): void {
+  describe("0000185 releaseClaim (ADR-0195)", () => {
+    it("deletes a board that its owner alone holds, so the owner no longer lists it", async () => {
+      const store = harness.store();
+      expect(await store.resolveRole("empty-claim", alice)).toBe("owner");
+      expect(await store.releaseClaim("empty-claim", alice.subject)).toBe(true);
+      expect(await store.canvasExists("empty-claim")).toBe(false);
+      expect(await store.ownedBoards(alice.subject)).toBe(0);
+      expect((await store.canvasesOf(alice)).map((entry) => entry.canvasId)).toEqual([]);
+    });
+
+    it("keeps a board that another person owns, that has another member, or that holds an invite", async () => {
+      const store = harness.store();
+      await store.resolveRole("theirs", bob);
+      expect(await store.releaseClaim("theirs", alice.subject)).toBe(false);
+      expect(await store.canvasExists("theirs")).toBe(true);
+
+      await store.resolveRole("shared", alice);
+      await store.putInvite("shared", "bob@example.com", "editor", alice.subject);
+      expect(await store.releaseClaim("shared", alice.subject)).toBe(false);
+      expect(await store.resolveRole("shared", bob)).toBe("editor");
+      expect(await store.releaseClaim("shared", alice.subject)).toBe(false);
+      expect(await store.canvasExists("shared")).toBe(true);
+
+      expect(await store.releaseClaim("never-claimed", alice.subject)).toBe(false);
+    });
+  });
+
   describe("0000165 REQ-002 canvasesOf (ADR-0181)", () => {
     it("AC-1: lists the canvases a person belongs to with their role, and pending invites to their verified email", async () => {
       const store = harness.store();

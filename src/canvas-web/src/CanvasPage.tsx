@@ -210,6 +210,9 @@ function undoLabel(step: UndoStepName): string {
 /** The offset in canvas pixels of a duplicate from its original, one grid step down and to the right. */
 const NEXT_STICKY_OFFSET = 24;
 
+/** The canvas pixels of room that Show leaves around an agent batch (ADR-0195). */
+const BATCH_FIT_PADDING = 48;
+
 /** Spreads new stickies over a grid of 5 columns. A cell fits any kind. */
 function nextPosition(count: number): { x: number; y: number } {
   return {
@@ -887,7 +890,10 @@ export function CanvasPage({
     return presence.find((actor) => actor.kind === "agent" && actor.id === tokenId)?.name ?? null;
   }
 
-  /** Centres the view on the middle of a batch's stickies (ADR-0194). */
+  /**
+   * Fits the view to a batch's stickies with some padding (ADR-0195). The fit stops at 100%, so a small
+   * batch shows at its normal size. A scene without the fit centres on the batch instead (ADR-0194).
+   */
   function showBatch(batch: readonly Sticky[]): void {
     let left = Infinity;
     let top = Infinity;
@@ -901,7 +907,17 @@ export function CanvasPage({
       bottom = Math.max(bottom, sticky.y + box.height);
     }
     if (batch.length === 0) return;
-    controlsRef.current?.centreOnPoint({ x: (left + right) / 2, y: (top + bottom) / 2 });
+    const controls = controlsRef.current;
+    if (controls?.fitTo) {
+      controls.fitTo({
+        x: left - BATCH_FIT_PADDING,
+        y: top - BATCH_FIT_PADDING,
+        width: right - left + 2 * BATCH_FIT_PADDING,
+        height: bottom - top + 2 * BATCH_FIT_PADDING,
+      });
+      return;
+    }
+    controls?.centreOnPoint({ x: (left + right) / 2, y: (top + bottom) / 2 });
   }
 
   /** Nudges the sticky in move mode, or ends move mode on Enter or Escape. */
@@ -1117,7 +1133,7 @@ export function CanvasPage({
             {unsyncedLabel(unsynced)}
           </p>
           {granted && access.readOnly && <p className="view-only-badge">View only</p>}
-          {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} onInvite={recordInvite} />}
+          {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} onInvite={recordInvite} teamApi={teamApi} />}
           <BoardMenu
             doc={session.doc}
             canvasId={canvasId}

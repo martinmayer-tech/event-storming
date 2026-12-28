@@ -230,6 +230,12 @@ The owner also sees an **Agents** section (ADR-0019). A member who is not the ow
 - The section shows the codes `token-limit`, `invalid-body`, and `token-not-found` as plain text, and any other refusal with the generic text. An `invalid-body` reads "The server refused the agent token name or permission."
 - The section lists board tokens only. Team tokens show on the **Agent tokens** page.
 
+Every member also sees a **Team agent tokens** section when a team token works on the board (ADR-0195).
+
+- The section loads `GET /api/v1/canvases/{canvasId}/team-tokens` each time the panel opens. A board with no team token, or a refused load, shows no section.
+- The "Team agent tokens on this board" list shows each token's name and "{role} · token ends on {date}", with no buttons.
+- A team Owner or Admin also sees the link "Manage team tokens on the Agent tokens page" to `/team/agent-tokens`. The panel reads the role through the optional `teamApi.me`.
+
 ## Agent tokens page
 
 `AgentTokensPage` serves `/team/agent-tokens` (ADR-0194). It calls the team routes through `createTeamApi` with the person's access token. The **Team** page links to it for Owners and Admins.
@@ -251,10 +257,11 @@ The owner also sees an **Agents** section (ADR-0019). A member who is not the ow
 `AgentBatchBar` shows the sticky batches an agent added and nobody reviewed yet (ADR-0194). With no pending batch it renders nothing.
 
 - The section "Agent changes" lists one row per pending batch, newest first. Each row reads "{name} added {n} stickies", with the agent's name from the people list or the presence list, else "An agent".
-- "Show {n} stickies from {name}" centres the view on the batch.
+- "Show {n} stickies from {name}" fits the whole batch in view with 48 canvas pixels of padding, at 100% at most (ADR-0195).
 - An owner or an editor also gets "Keep {n} stickies from {name}" and "Undo {n} stickies from {name}". A viewer sees the rows without them.
 - **Keep** clears the batch mark in one transaction. **Undo** deletes the batch in one transaction, as one step of the board's delete undo, so Ctrl+Z brings it back.
 - The live region announces "Kept {n} stickies from {name}" or "Removed {n} stickies from {name}".
+- On the board, an agent sticky draws a spark in its bottom-left corner. A sticky of a pending batch draws a dashed blue outline until **Keep**. Both marks join the badge key of ADR-0191, so only stickies on screen draw them, and only on change (ADR-0195).
 
 ## Phases and notes
 

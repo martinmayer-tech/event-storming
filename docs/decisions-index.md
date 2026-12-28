@@ -200,6 +200,7 @@
 | [ADR-0192](adr/0192-faster-ci.md) | Faster CI: browsers in parallel, records PRs skip app jobs |
 | [ADR-0193](adr/0193-guided-content.md) | Guided content: book tutorial, board templates, glossary, rephrase flag, and wrap-up |
 | [ADR-0194](adr/0194-mcp-and-team-tokens.md) | MCP board building, facilitation prompts, and team tokens |
+| [ADR-0195](adr/0195-agent-batch-polish.md) | Agent batch polish |
 
 ## Status key
 

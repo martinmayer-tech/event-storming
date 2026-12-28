@@ -150,6 +150,7 @@ type Route =
   | { kind: "agent-tokens"; canvasId: string }
   | { kind: "agent-token"; canvasId: string; tokenId: string }
   | { kind: "list-members"; canvasId: string }
+  | { kind: "team-tokens"; canvasId: string }
   | { kind: "invite"; canvasId: string; email: string }
   | { kind: "member"; canvasId: string; subject: string };
 
@@ -190,6 +191,8 @@ function matchRoute(method: string, path: string): Route | null {
   let kind: Route["kind"];
   if (collection === "members" && rawTarget === undefined && method === "GET") {
     kind = "list-members";
+  } else if (collection === "team-tokens" && rawTarget === undefined && method === "GET") {
+    kind = "team-tokens";
   } else if (
     collection === "invites" &&
     rawTarget !== undefined &&
@@ -204,7 +207,7 @@ function matchRoute(method: string, path: string): Route | null {
 
   const canvasId = decode(rawCanvasId ?? "");
   if (!CANVAS_ID_PATTERN.test(canvasId)) throw new ApiError(400, "invalid-canvas-id");
-  if (kind === "list-members") return { kind, canvasId };
+  if (kind === "list-members" || kind === "team-tokens") return { kind, canvasId };
   const target = decode(rawTarget ?? "");
   if (kind === "invite") {
     // Lower case first: a few characters, such as U+0130, grow (ADR-0099).
@@ -412,10 +415,30 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
     if (route.kind === "agent-tokens" || route.kind === "agent-token") {
       return handleAgentTokens(request, route, caller);
     }
+    if (route.kind === "team-tokens" && caller.kind === "agent") throw new ApiError(403, "human-only");
     // An agent subject holds no member row, so the sharing routes refuse it as `not-member`.
     const actor = caller.subject;
     const role = await callerRole(route.canvasId, actor);
     const { canvasId } = route;
+
+    if (route.kind === "team-tokens") {
+      // Any member reads the team tokens that work on the board. Only the team page changes them (ADR-0195).
+      const tokens = (await agentTokens.listAll()).filter(
+        (token) => token.scope === "team" && token.canvases.includes(canvasId),
+      );
+      return {
+        status: 200,
+        body: {
+          tokens: tokens.map((token) => ({
+            id: token.id,
+            name: token.name,
+            role: token.role,
+            createdAt: token.createdAt.toISOString(),
+            expiresAt: token.expiresAt.toISOString(),
+          })),
+        },
+      };
+    }
 
     if (route.kind === "list-members") {
       const access = await accessStore.listAccess(canvasId);

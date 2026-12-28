@@ -168,8 +168,16 @@ export function createCanvasListHandler(options: CanvasListHandlerOptions): Requ
       if (error instanceof CanvasLimitError) throw new ApiError(409, "canvas-limit");
       throw error;
     }
-    // A revocation or a full token meanwhile leaves the issuer's board without the token.
-    if (!(await options.agentTokens.addCanvas(grant.tokenId, canvasId))) throw new ApiError(409, "board-limit");
+    // A revocation or a full token meanwhile would leave the issuer an empty board, so the server
+    // deletes the claim and reports which of the two happened (ADR-0195).
+    if (!(await options.agentTokens.addCanvas(grant.tokenId, canvasId))) {
+      await accessStore.releaseClaim(canvasId, grant.createdBy);
+      if (!(await options.agentTokens.verify(token))) {
+        log({ event: "rejected", route: "createCanvas", reason: "invalid-token" });
+        throw new ApiError(401, "invalid-token");
+      }
+      throw new ApiError(409, "board-limit");
+    }
     log({ event: "canvas-created", canvasId, tokenId: grant.tokenId, subject: grant.createdBy });
     return { canvasId, name: DEFAULT_CANVAS_NAME, role: grant.role };
   }

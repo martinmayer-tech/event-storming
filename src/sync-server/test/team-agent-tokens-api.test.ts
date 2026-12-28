@@ -8,7 +8,7 @@ import { DEFAULT_CANVAS_NAME, setCanvasName } from "@event-storming/board-model"
 import pg from "pg";
 import WebSocket from "ws";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createMemoryAccessStore } from "../src/access";
+import { createMemoryAccessStore, createPostgresAccessStore, type AccessStore } from "../src/access";
 import { MAX_ACTIVE_TEAM_TOKENS, MAX_TEAM_TOKEN_BOARDS } from "../src/agentTokens";
 import { createSyncServer, type SyncServerOptions } from "../src/index";
 import type { Person } from "../src/team";
@@ -729,6 +729,102 @@ describe("0000183 removing the issuer of a team token (ADR-0194)", () => {
   });
 });
 
+/**
+ * Wraps an access store so a team token's revocation lands between the board claim and the token's
+ * board record, the race of ADR-0195. The hook runs once, after the first claim.
+ */
+function revokeAfterClaim(store: AccessStore, revoke: () => Promise<unknown>): AccessStore {
+  let armed = true;
+  return {
+    ...store,
+    async resolveRole(canvasId, user) {
+      const role = await store.resolveRole(canvasId, user);
+      if (armed && role === "owner") {
+        armed = false;
+        await revoke();
+      }
+      return role;
+    },
+  };
+}
+
+describe("0000185 a team token revoked during board creation (ADR-0195)", () => {
+  const h = teamHarness();
+  const { people, call, errorOf } = h;
+
+  it("security: the server deletes the claimed board and answers 401 invalid-token, so the issuer holds no empty board", async () => {
+    let tokenId = "";
+    await h.start({
+      accessStore: revokeAfterClaim(createMemoryAccessStore({ log: () => {} }), () => h.server.agentTokens.revokeAny(tokenId)),
+    });
+    const issued = await h.issueTeam(people.admin);
+    tokenId = issued.id;
+    expect(await errorOf(await call(issued.token, "POST", CANVASES))).toEqual([401, "invalid-token"]);
+    expect(await h.server.accessStore.ownedBoards(people.admin.id)).toBe(0);
+    const listed = await call(people.admin, "GET", CANVASES);
+    expect(((await listed.json()) as { canvases: unknown[] }).canvases).toEqual([]);
+  });
+
+  it("a token that fills up during the claim gets 409 board-limit, and the server deletes that claim too", async () => {
+    let tokenId = "";
+    const fill = async (): Promise<void> => {
+      for (let i = 0; i < MAX_TEAM_TOKEN_BOARDS; i += 1) await h.server.agentTokens.addCanvas(tokenId, `filler-${i}`);
+    };
+    await h.start({ accessStore: revokeAfterClaim(createMemoryAccessStore({ log: () => {} }), fill) });
+    const issued = await h.issueTeam(people.admin);
+    tokenId = issued.id;
+    expect(await errorOf(await call(issued.token, "POST", CANVASES))).toEqual([409, "board-limit"]);
+    expect(await h.server.accessStore.ownedBoards(people.admin.id)).toBe(0);
+  });
+});
+
+describe("0000185 the team tokens of a board (ADR-0195)", () => {
+  const h = teamHarness();
+  const { people, call, errorOf } = h;
+  const teamTokensOf = (board: string): string => `/api/v1/canvases/${board}/team-tokens`;
+
+  it("lists the active team tokens that work on the board to every member, read-only and without secrets", async () => {
+    await h.start();
+    const builder = await h.issueTeam(people.admin, { name: "Builder", role: "editor" });
+    const other = await h.issueTeam(people.admin, { name: "Other", role: "editor" });
+    const board = await h.createBoard(builder.token);
+    await h.createBoard(other.token);
+    const canvasToken = await h.issueCanvasToken(board, people.admin, { name: "Canvas agent", role: "editor" });
+
+    expect((await call(people.admin, "PUT", `/api/v1/canvases/${board}/invites/${people.member.email}`, { role: "viewer" })).status).toBe(200);
+    await h.claim(board, people.member);
+
+    for (const person of [people.admin, people.member]) {
+      const response = await call(person, "GET", teamTokensOf(board));
+      expect(response.status).toBe(200);
+      const text = await response.text();
+      expect(text).not.toContain(builder.token);
+      expect(JSON.parse(text)).toEqual({
+        tokens: [{ id: builder.id, name: "Builder", role: "editor", createdAt: builder.createdAt, expiresAt: builder.expiresAt }],
+      });
+    }
+    expect(await text(await call(people.admin, "GET", teamTokensOf(board)))).not.toContain(canvasToken.id);
+
+    expect((await call(people.owner, "DELETE", `${TEAM_TOKENS}/${builder.id}`)).status).toBe(204);
+    const after = await call(people.admin, "GET", teamTokensOf(board));
+    expect(await after.json()).toEqual({ tokens: [] });
+  });
+
+  it("refuses a non-member with 403 not-member, an agent with 403 human-only, and an unknown board with 404", async () => {
+    await h.start();
+    const builder = await h.issueTeam(people.admin);
+    const board = await h.createBoard(builder.token);
+    expect(await errorOf(await call(people.owner, "GET", teamTokensOf(board)))).toEqual([403, "not-member"]);
+    expect(await errorOf(await call(builder.token, "GET", teamTokensOf(board)))).toEqual([403, "human-only"]);
+    expect(await errorOf(await call(people.admin, "GET", teamTokensOf("no-such-board")))).toEqual([404, "canvas-not-found"]);
+    expect(await errorOf(await call(people.admin, "POST", teamTokensOf(board), {}))).toEqual([404, "not-found"]);
+  });
+});
+
+function text(response: Response): Promise<string> {
+  return response.text();
+}
+
 describe("0000183 docs for the new routes (ADR-0194)", () => {
   it("openapi.yaml documents every new route and docs/agent-api.md has a row for each", () => {
     const spec = specRoutes();
@@ -740,6 +836,7 @@ describe("0000183 docs for the new routes (ADR-0194)", () => {
       "GET /api/v1/team/agent-tokens",
       "POST /api/v1/team/agent-tokens",
       "DELETE /api/v1/team/agent-tokens/{tokenId}",
+      "GET /api/v1/canvases/{canvasId}/team-tokens",
     ];
     for (const route of routes) {
       const [method = "", path = ""] = route.split(" ");
@@ -780,5 +877,38 @@ describeWithDatabase("0000183 team agent tokens with PostgreSQL (ADR-0194)", () 
     expect(listed.find((t) => t.id === issued.id)?.boards).toEqual([{ canvasId: board, name: DEFAULT_CANVAS_NAME }]);
     expect((await call(people.owner, "DELETE", `${TEAM_TOKENS}/${issued.id}`)).status).toBe(204);
     expect(await errorOf(await call(issued.token, "GET", `/api/v1/canvases/${board}/stickies`))).toEqual([401, "invalid-token"]);
+  });
+});
+
+describeWithDatabase("0000185 the board creation race with PostgreSQL (ADR-0195)", () => {
+  const url = testDatabaseUrl as string;
+  const h = teamHarness();
+  const { people, call, errorOf } = h;
+  let pool: pg.Pool | undefined;
+
+  beforeEach(async () => {
+    await resetDatabase(url);
+  });
+
+  afterEach(async () => {
+    await pool?.end();
+    pool = undefined;
+  });
+
+  it("security: a revocation between the claim and the record leaves no board row, member row, or token board row", async () => {
+    let tokenId = "";
+    // The server migrates the database before it starts, so the store's pool opens first and waits.
+    pool = new pg.Pool({ connectionString: url });
+    const store = createPostgresAccessStore({ pool, log: () => {} });
+    await h.start({ databaseUrl: url, accessStore: revokeAfterClaim(store, () => h.server.agentTokens.revokeAny(tokenId)) });
+    const issued = await h.issueTeam(people.admin);
+    tokenId = issued.id;
+    expect(await errorOf(await call(issued.token, "POST", CANVASES))).toEqual([401, "invalid-token"]);
+    const boards = await pool.query("select canvas_id from canvases where owner_subject = $1", [people.admin.id]);
+    expect(boards.rows).toEqual([]);
+    const members = await pool.query("select canvas_id from canvas_members where subject = $1", [people.admin.id]);
+    expect(members.rows).toEqual([]);
+    const records = await pool.query("select canvas_id from agent_token_canvases where token_id = $1", [issued.id]);
+    expect(records.rows).toEqual([]);
   });
 });

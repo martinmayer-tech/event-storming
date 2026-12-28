@@ -244,6 +244,8 @@ export type SceneNavigation = SceneControls & {
   fit: () => void;
   /** Pans the least that brings a canvas rectangle into the area the chrome leaves clear (ADR-0186). */
   reveal: (rect: ViewRect) => void;
+  /** Shows a whole canvas rectangle in the area the chrome leaves clear, at 100% at most (ADR-0195). */
+  fitTo?: (rect: ViewRect) => void;
   /** Centres the view on a canvas point at a scale, as follow-me does for the narrator's view (ADR-0191). */
   showView?: (centre: ViewPoint, scale: number) => void;
   /** The canvas point at the centre and the scale, which follow-me sends. */
@@ -1336,6 +1338,10 @@ function createControls(scene: Scene): SceneNavigation {
       const bounds = stickyBounds(scene.nodes);
       const { width, height } = scene.app.screen;
       setView(scene, bounds ? fitRect(scene.view, bounds, width, height, FIT_INSETS) : HOME_VIEWPORT);
+    },
+    fitTo(rect) {
+      const { width, height } = scene.app.screen;
+      setView(scene, fitRect(scene.view, rect, width, height, FIT_INSETS));
     },
     reveal(rect) {
       const { width, height } = scene.app.screen;

@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000183-mcp-board-building"
-version: "0.42.0"
+feature: "0000185-agent-batch-polish"
+version: "0.43.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -64,6 +64,7 @@ responsibilities:
   - "Run a workshop: a Workshop dock panel with facilitation, vote, progress, and people sections, and a top-bar step strip with a shared timer and a follow line. Vote on hotspots and opportunities in Pain points and rank them after the reveal. Tick validated events and resolved hotspots, and draw author strips, pin avatars, vote counts, and ticks only for stickies on screen (ADR-0191)"
   - "Offer board templates on the home page and seed a new board from one once. Run the book tutorial from seeded milestones to the wrap-up checks. Draw the glossary kind, flag a sticky to rephrase, show the Wrap-up check in the Workshop panel, and keep the side column above a wrapped dock (ADR-0193)"
   - "Show the Agent changes bar with one row per pending agent batch, and Keep or Undo for people who can edit, with Undo as one step of the board undo. Serve the Agent tokens page at /team/agent-tokens for team Owners and Admins, link it from the Team page, and word the Share panel form as Agent token name and Token permission (ADR-0194)"
+  - "Draw a spark on each agent sticky and a dashed outline on each sticky of a pending agent batch, only on screen and only on change. Show fits the whole batch at 100% at most. The Share panel lists the team tokens of the board, read-only, with a link to the Agent tokens page for team Owners and Admins (ADR-0195)"
   - "Keep the board smooth: patch the sticky list by id, render only the rows and the zoom readout that change, and make each sticky's shape and labels on its first show. Cull once the view leaves a 400 px reach, move the dot grid by a transform, and load each page as its own chunk. Delete deletes the selected sticky, and a new sticky off screen pans into view (ADR-0186)"
   - "Show Your account at /account, where a person changes their name and email and starts a password change at the sign-in service, and confirm a new email at /account/confirm-email (ADR-0182)"
 

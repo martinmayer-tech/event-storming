@@ -1,10 +1,12 @@
 /**
  * The marks the workshop adds to a sticky on the board (ADR-0191): the author strip, the walk-through
- * tick, the vote count, and the interest pins. The rephrase flag of ADR-0193 draws here too. The scene draws them only for stickies on screen, and
+ * tick, the vote count, and the interest pins. The rephrase flag of ADR-0193 draws here too, and so do
+ * the agent spark and the pending batch outline of ADR-0195. The scene draws them only for stickies on screen, and
  * draws them again only when the badge key changes.
  */
 import type { Sticky } from "@event-storming/board-model";
 import type { Container } from "pixi.js";
+import { drawAgentMarks, isAgentSticky } from "./agentBadge";
 import { drawAuthorStrip, drawPinAvatars } from "./authorBadges";
 import { drawRephraseBadge } from "./rephraseBadge";
 import { drawVoteBadge } from "./voteBadge";
@@ -34,7 +36,11 @@ export function badgeKey(sticky: Sticky, decoration: StickyDecoration | undefine
   const author = showAuthor && sticky.author !== undefined ? sticky.author : "";
   const votes = decoration?.votes ?? 0;
   const pins = decoration?.pins ?? [];
-  if (!author && !sticky.validated && !sticky.resolved && !sticky.rephrase && votes === 0 && pins.length === 0) return "";
+  const agent = isAgentSticky(sticky);
+  const pending = sticky.batch !== undefined;
+  if (!author && !agent && !pending && !sticky.validated && !sticky.resolved && !sticky.rephrase && votes === 0 && pins.length === 0) {
+    return "";
+  }
   return [
     sticky.kind,
     sticky.pivotal ? "p" : "",
@@ -45,6 +51,8 @@ export function badgeKey(sticky: Sticky, decoration: StickyDecoration | undefine
     votes,
     decoration?.revealed ? "all" : "own",
     pins.map((pin) => `${pin.subject}:${pin.colour}:${pin.initials}`).join(","),
+    agent ? "a" : "",
+    pending ? "b" : "",
   ].join("|");
 }
 
@@ -56,6 +64,7 @@ export function drawBadges(
   decoration: StickyDecoration | undefined,
   showAuthor: boolean,
 ): void {
+  drawAgentMarks(container, sticky, box);
   if (showAuthor && sticky.author !== undefined) drawAuthorStrip(container, sticky.author, box);
   drawWalkthroughBadge(container, sticky, box);
   drawRephraseBadge(container, sticky, box);

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import {
   ShareApiError,
   type AgentToken,
+  type BoardTeamToken,
   type CanvasAccessList,
   type InviteRole,
   type IssuedAgentToken,
@@ -10,6 +11,7 @@ import {
 import { IconButton } from "./IconButton";
 import { usePanelFocus } from "./usePanelFocus";
 import { codePointLength } from "./historyApi";
+import type { TeamApi } from "./teamApi";
 
 export interface SharePanelProps {
   api: ShareApi;
@@ -17,6 +19,8 @@ export interface SharePanelProps {
   canvasName?: string;
   /** Hears each invite the server accepts. It receives no email (ADR-0040). */
   onInvite?: () => void;
+  /** Tells whether the person is a team Owner or Admin, who get a link to the Agent tokens page (ADR-0195). */
+  teamApi?: Pick<TeamApi, "me">;
 }
 
 /** Plain text for the sharing refusals a person can act on (ADR-0170). */
@@ -230,6 +234,64 @@ function AgentsSection({ api }: { api: ShareApi }) {
   );
 }
 
+/**
+ * Lists the team tokens that work on the board, read-only (ADR-0195). Only the team page changes them,
+ * so team Owners and Admins get a link there. A board with no team token shows nothing.
+ */
+function TeamTokensSection({ api, teamApi }: { api: ShareApi; teamApi?: Pick<TeamApi, "me"> }) {
+  const [tokens, setTokens] = useState<BoardTeamToken[]>([]);
+  const [manager, setManager] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    // A refusal or an older server shows no list, as the board then has nothing to report.
+    api.listTeamTokens?.().then(
+      (list) => {
+        if (live) setTokens(list);
+      },
+      () => undefined,
+    );
+    teamApi?.me().then(
+      (me) => {
+        if (live) setManager(me.role === "owner" || me.role === "admin");
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, teamApi]);
+
+  if (tokens.length === 0) return null;
+  return (
+    <section className="share-agents" aria-labelledby="share-team-tokens-heading">
+      <h3 id="share-team-tokens-heading" className="share-heading">
+        Team agent tokens
+      </h3>
+      <ul aria-label="Team agent tokens on this board" className="share-list">
+        {tokens.map((token) => (
+          <li key={token.id} className="share-row">
+            <span className="share-avatar share-avatar-agent" aria-hidden="true">
+              <AgentIcon />
+            </span>
+            <span className="share-who">
+              <span className="share-name">{token.name}</span>
+              <span className="share-detail">
+                {ROLE_NAMES[token.role]} · token ends on {token.expiresAt.slice(0, 10)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {manager && (
+        <p className="es-help">
+          <a href="/team/agent-tokens">Manage team tokens on the Agent tokens page</a>
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** The robot mark of an AI agent, as the presence chip draws it. */
 function AgentIcon() {
   return (
@@ -262,7 +324,7 @@ const TABBABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="radio"]), input[type="radio"]:checked:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
 /** Lists who can open the canvas. The owner and editors invite. Only the owner withdraws and removes. */
-export function SharePanel({ api, canvasName, onInvite }: SharePanelProps) {
+export function SharePanel({ api, canvasName, onInvite, teamApi }: SharePanelProps) {
   const [open, setOpen] = useState(false);
   const focus = usePanelFocus(open, () => setOpen(false));
   const [access, setAccess] = useState<CanvasAccessList | null>(null);
@@ -475,6 +537,7 @@ export function SharePanel({ api, canvasName, onInvite }: SharePanelProps) {
               </>
             )}
             {isOwner && <AgentsSection api={api} />}
+            <TeamTokensSection api={api} teamApi={teamApi} />
             <p className="share-footnote">
               A team role gives no access to boards. Only the people on this list can open “{name}”.
             </p>

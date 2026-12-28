@@ -1,6 +1,6 @@
 ---
-version: "0.42.0"
-feature: "0000183-mcp-board-building"
+version: "0.43.0"
+feature: "0000185-agent-batch-polish"
 updated: "28 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "28 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.42.0` |
-| Last feature | `0000183-mcp-board-building` |
+| Version | `0.43.0` |
+| Last feature | `0000185-agent-batch-polish` |
 | Updated | `28 DEC 2026` |
