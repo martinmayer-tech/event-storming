@@ -111,6 +111,14 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
   expect(headers["content-security-policy"]).toContain(`connect-src 'self' ${SYNC_ORIGIN.replace("https", "wss")} ${SYNC_ORIGIN}`);
   expect(headers["strict-transport-security"]).toContain("max-age=");
 
+  // 0000186 AC-2: through Caddy, the web address names the sync server in its discovery file (ADR-0196).
+  const discovery = await alice.evaluate(async () => {
+    const response = await fetch("/.well-known/event-storming.json");
+    return { type: response.headers.get("content-type"), body: (await response.json()) as unknown };
+  });
+  expect(discovery.type).toMatch(/^application\/json/);
+  expect(discovery.body).toMatchObject({ apiVersion: "v1", apiUrl: SYNC_ORIGIN, syncUrl: SYNC_ORIGIN.replace("https", "wss") });
+
   // AC-1: an edit of one person reaches the other browser.
   await alice.getByLabel("Sticky text").fill("Deployed");
   await alice.getByRole("button", { name: "Add sticky" }).click();

@@ -63,6 +63,11 @@ const urlSchema = z
     return isProtectedUrl(value);
   });
 const canvasSchema = z.string().regex(CANVAS_PATTERN);
+
+/** True for a URL that the settings would accept. The discovery file must name one (ADR-0196). */
+export function isUsableUrl(value: string): boolean {
+  return urlSchema.safeParse(value).success;
+}
 const tokenSchema = z.string().min(1).max(MAX_TOKEN_LENGTH).regex(TOKEN_PATTERN);
 const clientIdSchema = z.string().regex(/^[\w.-]{1,128}$/);
 
@@ -95,9 +100,23 @@ function parseRenewal(env: Env): Renewal | undefined {
   return { issuer: issuer.replace(/\/+$/, ""), clientId, refreshToken };
 }
 
+/**
+ * Adds the scheme a person left out and drops spaces and trailing slashes (ADR-0196). A bare loopback
+ * host means http and any other bare host means https. An explicit scheme stays as written, so the
+ * URL check still refuses plain http for a public host.
+ */
+export function normaliseAddress(value: string): string {
+  const trimmed = value.trim().replace(/\/+$/, "");
+  if (trimmed === "" || /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed;
+  const probe = `http://${trimmed}`;
+  if (!URL.canParse(probe)) return trimmed;
+  return `${LOOPBACK_HOSTS.has(new URL(probe).hostname) ? "http" : "https"}://${trimmed}`;
+}
+
 /** Parses the EVENT_STORMING_ variables. Throws a ConfigError on the first bad one. */
 export function parseConfig(env: Env): Config {
-  const url = read(env, "EVENT_STORMING_URL", urlSchema, false) ?? DEFAULT_URL;
+  const address = env.EVENT_STORMING_URL === undefined ? undefined : normaliseAddress(env.EVENT_STORMING_URL);
+  const url = read({ EVENT_STORMING_URL: address }, "EVENT_STORMING_URL", urlSchema, false) ?? DEFAULT_URL;
   // The canvas is optional, but a bad one still stops the start (ADR-0194).
   const canvas = read(env, "EVENT_STORMING_CANVAS", canvasSchema, false);
   const token = read(env, "EVENT_STORMING_TOKEN", tokenSchema, true) as string;

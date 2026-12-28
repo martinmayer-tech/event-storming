@@ -11,7 +11,7 @@ const ORIGIN_PATTERN = /^(https?|wss?):\/\/[a-z0-9.-]+(:\d+)?$/;
 
 export type BuildSettings = Record<string, string | undefined>;
 
-function originOf(name: string, value: string): string {
+export function originOf(name: string, value: string): string {
   const origin = URL.canParse(value) ? new URL(value).origin : "";
   // The message names the setting and never its value.
   if (!ORIGIN_PATTERN.test(origin)) throw new Error(`${name} is not an absolute URL with a plain host name`);

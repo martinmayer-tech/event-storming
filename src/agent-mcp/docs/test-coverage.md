@@ -21,7 +21,7 @@ version: "0.16.18"
 | `src/agent-mcp/test/phase-tools.test.ts` | 5 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/chat-tools.test.ts` | 19 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
-| `src/agent-mcp/test/docs.test.ts` | 11 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
+| `src/agent-mcp/test/docs.test.ts` | 12 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
 | `src/agent-mcp/test/token-source.test.ts` | 20 | Nothing. A fake `fetch` answers the token endpoint. The 2 redirect cases start small HTTP servers. |
 | `src/agent-mcp/test/board-object-tools.test.ts` | 2 | A sync server and a Yjs client (ADR-0190) |
@@ -29,8 +29,12 @@ version: "0.16.18"
 | `src/agent-mcp/test/board-tools.test.ts` | 20 | 5 need nothing. 14 start a sync server, and 1 starts the bin over stdio against it (ADR-0194). |
 | `src/agent-mcp/test/summary.test.ts` | 17 | Nothing. A fake client answers the seven routes (ADR-0194). |
 | `src/agent-mcp/test/facilitation.test.ts` | 9 | 7 start a sync server. 2 read the method guide and need nothing (ADR-0194). |
-| `src/agent-mcp/test/bundle5-path.test.ts` | 1 | A sync server. The SDK `StdioClientTransport` starts the bin from another folder (ADR-0194). |
-| Total | 201 | 150 unit, 51 integration |
+| `src/agent-mcp/test/bundle5-path.test.ts` | 1 | A sync server and a small web server with the discovery file. The SDK `StdioClientTransport` starts the bin from another folder with the bare web address (ADR-0194, ADR-0196). |
+| `src/agent-mcp/test/address.test.ts` | 18 | Nothing. It parses each address form (ADR-0196). |
+| `src/agent-mcp/test/resolve.test.ts` | 18 | Nothing. A fake `fetch` answers from a table and records each request (ADR-0196). |
+| Total | 238 | 187 unit, 51 integration |
+
+`address.test.ts` and `resolve.test.ts` cover 0000186 (ADR-0196). The four forms of a domain address resolve to its sync server, and the four local forms resolve too. The resolver refuses a discovery file that names another domain, a lookalike suffix, plain http, or another API version. No health or discovery request carries an Authorization header or a cookie. `config.test.ts` now expects a closed port to stop the start and name the address.
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 

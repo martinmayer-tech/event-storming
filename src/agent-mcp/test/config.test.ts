@@ -225,13 +225,14 @@ describe("req-001-mcp-sticky-tools: AC-3 config errors stop the start and the to
       expect((await call("update_sticky", { id })).isError).toBe(true);
       expect((await call("add_sticky", { text: "x".repeat(501), x: 0, y: 0 })).isError).toBe(true);
     });
-    // A closed port gives the network failure.
-    await session("http://127.0.0.1:1", async (call) => {
-      expect(resultText(await call("list_stickies"))).toBe("0 unreachable");
-      expect(resultText(await call("add_sticky", { text: "a", x: 0, y: 0 }))).toBe("0 unreachable");
-    });
+    // 0000186: a closed port now stops the start, as the server finds no sync server (ADR-0196).
+    // The tools still answer 0 unreachable when the server goes away later (api-client.test.ts).
+    const closed = await runMain({ EVENT_STORMING_URL: "http://127.0.0.1:1", EVENT_STORMING_CANVAS: canvas, EVENT_STORMING_TOKEN: sentinel });
+    expect(closed.code).toBe(1);
+    expect(closed.stderr).toContain("http://127.0.0.1:1/health");
+    expect(occurrences(closed.stderr + closed.stdout, sentinel)).toBe(0);
 
-    expect(results).toHaveLength(11);
+    expect(results).toHaveLength(9);
     for (const transport of transports) {
       expect(transport.badLines).toEqual([]);
       expect(transport.stdout.length).toBeGreaterThan(0);
