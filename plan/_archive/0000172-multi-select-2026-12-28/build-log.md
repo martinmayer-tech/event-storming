@@ -111,9 +111,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-28T02:07:09Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-28T02:18:43Z` |
+| Wall clock | `11` |
+| Wall clock (s) | `694` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -121,3 +121,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Feature PR prepared: one commit over origin/main, rebased first. (2026-12-28T02:07:28Z)
+- ci-wait close timed out at 9 minutes while CI queued. A manual check found CI run 52208530435 on the merge commit passed in 786 s. (2026-12-28T02:32:21Z)
+- Complete: P4 (2026-12-28T02:32:37Z)
+
+- P4 closed: 2026-12-28T02:18:43Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `33` |
+| Total wall clock (s) | `1989` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
+- CI duration: 25s (run 52207227892, 2026-12-28T02:32:44Z)
+- Merged: PR #202 (2026-12-28T02:18:43Z)
