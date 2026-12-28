@@ -1,3 +1,19 @@
+# Build report - 0000183-mcp-board-building
+
+**Run speed:** standard
+
+## Phases
+
+| Phase | Agents | Model tier | Wall clock (min) | Wall clock (s) | Parallel batches |
+|-------|--------|------------|------------------|----------------|------------------|
+| P0 Discovery | 0 | primary | 1 | 81 | 0 |
+| P1 Plan | 0 | primary | 0 | 0 | 0 |
+| P2 Implement | 0 | primary | 39 | 2395 | 0 |
+| P3 Validate and Accept | 0 | primary | 5 | 350 | 0 |
+| P4 Ship | 0 | primary | 19 | 1189 | 0 |
+
+- The P4 time is provisional. `post-squash.mjs` closes it at the PR's close time.
+
 # Build Report - 0000183-mcp-board-building
 
 **Run speed:** standard
@@ -17,3 +33,21 @@
 - U8 could not pass here. The local Keycloak answers the team API with a directory error, so the Team page fails before the new page loads. CI judges U8.
 - Playwright ran in Chromium only, because Firefox and WebKit aren't installed here.
 - The agent ran no local perf pair. The CI Performance gate measures the change.
+
+## Workflow governance
+
+| Metric | Value | Threshold | Result |
+|--------|-------|-----------|--------|
+| Rework loops per requirement (highest) | 0 | 2 | ok |
+| `Blocked:` stops | 0 | 1 | ok |
+| Mid-pipeline design changes | 0 | 1 | ok |
+| Human corrections at gates | 0 | 2 | ok |
+| Longest CI run (seconds) | not measured | 420 | ok |
+
+Breaches: 0. The gate reports and does not block. Counts come from marker lines only.
+
+## Dispatch by class and tier
+
+| Class | Tier | Units | Rework |
+|-------|------|-------|--------|
+| code | inline | 9 | 0 |

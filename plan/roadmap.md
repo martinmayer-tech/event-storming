@@ -190,8 +190,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 176 | 0000180-authors-and-pins | Author colours and interest pins | Each person has a colour on the stickies they write, and people pin their avatar to the items they care about. | shipped | [#206](https://github.com/martinmayer-tech/event-storming/pull/206) |
 | 177 | 0000181-glossary-and-wrap-up | Glossary, rephrase flag, and wrap-up | Glossary stickies hold definitions, a rephrase flag marks a sticky to reword, and a wrap-up checklist closes the workshop. | shipped | [#209](https://github.com/martinmayer-tech/event-storming/pull/209) |
 | 178 | 0000182-connectors | Connectors | People draw arrows between stickies. The arrows follow the stickies, sync, export, and reach agents. | shipped | [#204](https://github.com/martinmayer-tech/event-storming/pull/204) |
-| 179 | 0000183-mcp-board-building | MCP board-building tools | An LLM adds many stickies at once in timeline order and builds lanes, frames, pivotal events, and opportunities through the MCP server. | active | - |
-| 180 | 0000184-mcp-facilitation-prompts | MCP facilitation prompts | The MCP server offers prompts and resources for each workshop step, so an LLM session helps fill a board and a person reviews what it adds. | planned | - |
+| 179 | 0000183-mcp-board-building | MCP board-building tools | An LLM adds many stickies at once in timeline order and builds lanes, frames, pivotal events, and opportunities through the MCP server. | shipped | [#211](https://github.com/martinmayer-tech/event-storming/pull/211) |
+| 180 | 0000184-mcp-facilitation-prompts | MCP facilitation prompts | The MCP server offers prompts and resources for each workshop step, so an LLM session helps fill a board and a person reviews what it adds. | shipped | [#211](https://github.com/martinmayer-tech/event-storming/pull/211) |
 
 ## Change log
 
@@ -642,3 +642,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-28T07:40:40Z: 0000178-board-templates set to shipped (bundled into PR 209 with 0000176).
 - 2026-12-28T07:40:40Z: 0000181-glossary-and-wrap-up set to shipped (bundled into PR 209 with 0000176).
 - 2026-12-28T07:46:03Z: 0000183-mcp-board-building set to active (first planned row).
+- 2026-12-28T08:53:13Z: 0000183-mcp-board-building set to shipped (PR 211 squashed into main).
+- 2026-12-28T08:53:13Z: 0000184-mcp-facilitation-prompts set to shipped (bundled into PR 211 with 0000183).

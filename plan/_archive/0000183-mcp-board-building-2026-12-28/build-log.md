@@ -165,9 +165,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-28T08:33:09Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-28T08:49:21Z` |
+| Wall clock | `16` |
+| Wall clock (s) | `972` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star,ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -176,3 +176,28 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - P4 note: P2 spawned six helpers, five for U3 to U7 and one for the records. The P2 block closed with its default agent count of 0. (2026-12-28T08:33:09Z)
 - CI fix: Chromium failed U8 at the Share step, which read the dialog before it opened. The spec now waits for the Agents region and uses openAgentForm, as the other specs do. (2026-12-28T08:41:25Z)
+- GREEN: U8 (code, 2026-12-28T08:48:33Z)
+- U8 GREEN: CI passed agent-tokens-batches.spec.ts in Chromium, Firefox, and WebKit on PR 211, and every other check passed. (2026-12-28T08:48:33Z)
+- Done: U8 (code, inline, none, 2026-12-28T08:48:33Z)
+- U10 carries no Done marker. The marker script needs a RED first, and U10 never failed. bundle5-path.test.ts counts as a check of U4 and U5. (2026-12-28T08:49:18Z)
+- Complete: P4 (2026-12-28T08:52:58Z)
+
+- P4 closed: 2026-12-28T08:49:21Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `63` |
+| Total wall clock (s) | `3798` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |
+- CI duration: 22s (run 52258865282, 2026-12-28T08:53:13Z)
+- Merged: PR #211 (2026-12-28T08:49:21Z)
