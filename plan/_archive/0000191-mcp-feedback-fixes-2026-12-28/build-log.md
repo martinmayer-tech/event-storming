@@ -162,9 +162,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-28T15:02:29Z` |
-| End | `2026-12-28T15:02:29Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `0` |
+| End | `2026-12-28T15:34:10Z` |
+| Wall clock | `31` |
+| Wall clock (s) | `1901` |
 | Model tier | primary |
 | Skills loaded | ravintio-orchestrator,ravintio-north-star |
 | Agents spawned | `0` |
@@ -176,6 +176,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - CI fix 2: axe still flagged the lane label under the open side panel. The lane now hides a label that a panel or the screen edge covers. (2026-12-28T15:19:14Z)
 - CI fix 3: the lane covered the sticky edit menu, so axe flagged a menu button. The lane now sits below the menu and every panel. (2026-12-28T15:26:29Z)
 
+- P4 closed: 2026-12-28T15:34:10Z
+- Records: bundle 6 finished the four backlog entries 0000187 to 0000190, so the records PR deletes them and rebuilds the index. (2026-12-28T15:34:51Z)
+
 ---
 
 ## Summary
@@ -183,8 +186,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `56` |
-| Total wall clock (s) | `3406` |
+| Total wall clock | `88` |
+| Total wall clock (s) | `5307` |
 | Total agents spawned | `6` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `1` |
@@ -192,3 +195,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `1` |
 | Phases skipped | `none` |
+- CI duration: 19s (run 52325875877, 2026-12-28T15:34:34Z)
+- Merged: PR #217 (2026-12-28T15:34:10Z)

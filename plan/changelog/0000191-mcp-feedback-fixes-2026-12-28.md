@@ -2,7 +2,7 @@
 
 **Feature:** MCP feedback fixes
 **Version:** 0.45.0
-**PR:** pending
+**PR:** [#217](https://github.com/martinmayer-tech/event-storming/pull/217)
 
 ## What changed
 
