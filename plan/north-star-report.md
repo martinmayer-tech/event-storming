@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-29T02:27:52Z
+**Achieved:** 2026-12-29T03:54:27Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.47.0. The nineteenth goal lets a facilitator run a full Big Picture workshop on the board, as the book "Introducing EventStorming" sets out. Hotspots turn purple, and opportunity and value stickies join Big Picture. A person selects many stickies and acts on them as a group. Pivotal events, swimlanes, labels, frames, and connectors give the timeline structure. A facilitator runs an arrow vote, a shared timer, a strip of the workshop steps, and a follow-me view. The tutorial and board templates follow the book, and a wrap-up checklist closes the workshop. An LLM session builds a tidy board through the MCP server in one batch, and a person undoes any batch from **History**. The bundle 7 live test passed on the deployed app on 2026-12-28. After it, the human said that phases and pivotal events differ. Big Picture, Process Modelling, and Software Design now read as workshop formats. Phases are the unnamed spans between pivotal events. The human then said the lane did not follow the book. Each pivotal event now draws a dashed boundary line across the whole board, and sticky text stays on its sticky. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents, at version 0.48.0. The nineteenth goal lets a facilitator run a full Big Picture workshop on the board, as the book "Introducing EventStorming" sets out. Hotspots turn purple, and opportunity and value stickies join Big Picture. A person selects many stickies and acts on them as a group. Pivotal events, swimlanes, labels, frames, and connectors give the timeline structure. A facilitator runs an arrow vote, a shared timer, a strip of the workshop steps, and a follow-me view. The tutorial and board templates follow the book, and a wrap-up checklist closes the workshop. An LLM session builds a tidy board through the MCP server in one batch, and a person undoes any batch from **History**. The bundle 7 live test passed on the deployed app on 2026-12-28. After it, the human said that phases and pivotal events differ. Big Picture, Process Modelling, and Software Design now read as workshop formats. Phases are the unnamed spans between pivotal events. The human then said the lane did not follow the book. Each pivotal event now draws a dashed boundary line across the whole board, and sticky text stays on its sticky. The human then asked for walls as dense as the book shows. Agent batches now pack stickies close with small offsets, and **Tidy up** keeps a tight grid. The human still runs the usability sessions with real facilitators.
 
 ## Shipped features
 
@@ -197,6 +197,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 183 | 0000191-mcp-feedback-fixes | MCP feedback fixes | [#217](https://github.com/martinmayer-tech/event-storming/pull/217) | 0.45.0 |
 | 184 | 0000193-pivotal-events-and-formats | Pivotal events and formats | [#220](https://github.com/martinmayer-tech/event-storming/pull/220) | 0.46.0 |
 | 185 | 0000199-pivotal-boundaries | Pivotal boundaries | [#223](https://github.com/martinmayer-tech/event-storming/pull/223) | 0.47.0 |
+| 186 | 0000200-dense-layout | Dense layout | [#225](https://github.com/martinmayer-tech/event-storming/pull/225) | 0.48.0 |
 
 ## Decisions
 
@@ -401,6 +402,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0197](../docs/adr/0197-mcp-feedback-fixes.md) | Agent batches land as finished work on a tidy board | the agent, from the main choices the human set |
 | [ADR-0198](../docs/adr/0198-pivotal-events-and-formats.md) | Workshop formats, and pivotal events that name no phase | the agent, from the human's request to follow the book |
 | [ADR-0199](../docs/adr/0199-pivotal-boundaries.md) | Pivotal boundaries, fitted text, and a freeform norm | the agent, from the human's request to follow the book |
+| [ADR-0200](../docs/adr/0200-dense-layout.md) | A dense wall for agent batches, and a tight grid for Tidy up | the agent, from the option the human chose |
 
 ## Stops
 
@@ -435,4 +437,4 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - Connectors get no routing. Aligned columns keep the arrows clear.
 - The phase routes, `get_phase`, `set_phase`, `pivotalLabel`, and `set_pivotal_label` stay as deprecated aliases until a later decision removes them (ADR-0198).
 - A connector joins two stickies only. The human dropped arrows from a pivotal event to a frame (ADR-0199).
-- No one has looked at the dashed boundary lines on the live board yet. Local screenshots and CI check them.
+- No one has looked at the dashed boundary lines or the dense agent layout on the live board yet. Local screenshots and CI check them.
