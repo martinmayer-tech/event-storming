@@ -14,7 +14,7 @@ version: "0.31.0"
 | `src/canvas-web/test/auth.test.tsx` | 24 |
 | `src/canvas-web/test/canvas-json-controls.test.tsx` | 12 |
 | `src/canvas-web/test/canvas-full.test.tsx` | 4 |
-| `src/canvas-web/test/canvas-page.test.tsx` | 16 |
+| `src/canvas-web/test/canvas-page.test.tsx` | 17 |
 | `src/canvas-web/test/canvas-view-keys.test.tsx` | 5 |
 | `src/canvas-web/test/delete-undo.test.tsx` | 5 |
 | `src/canvas-web/test/drag-handler.test.ts` | 5 |
@@ -88,7 +88,7 @@ version: "0.31.0"
 | `src/canvas-web/test/tidy-up.test.tsx` | 4 |
 | `src/canvas-web/test/token-expiry.test.tsx` | 21 |
 | `src/canvas-web/test/share-copy.test.tsx` | 4 |
-| Total | 865 |
+| Total | 866 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -98,7 +98,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 861 |
+| Unit | 862 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the workshop format, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page, the agent notice, and agent batches in the History panel with axe-core. `tidy-up.spec.ts` covers **Tidy up** on a messy board. |
 
@@ -277,6 +277,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | U5 (0000199) | unit | `test/lane-tabs.test.tsx`: a lane tab starts 12 pixels right of a wide tool rail, also after a zoom out, and keeps 112 pixels with no rail size (ADR-0199). |
 | U6 and U7 (0000199) | unit | `test/sticky-text-fit.test.tsx`: the fit rule keeps every line inside the frame of every kind, breaks long words, shrinks long text, and ends text past the room with an ellipsis. The frame clears the outline, the kind line, and the author row. The sticky keeps its full text. A hotspot turns its labels 45 degrees and uses the shape's full width (ADR-0199). |
 | E2E 0000199 | end-to-end | `src/e2e/tests/board-objects.spec.ts` checks that no header strip shows and that the screenshot holds a dashed dark line far below a pivotal event (ADR-0199). |
+| U4 (0000200) | unit | `test/canvas-page.test.tsx`: the add form packs new stickies 176 px across and 116 px down, 5 to a row, from (40, 40) (ADR-0200). |
 | U5 (0000193) | unit | `test/format-select.test.tsx`: the top bar names its switch **Workshop format**, and no text in the top bar says phase. `test/canvas-home.test.tsx`: the list client reads `format`, falls back to `phase` from an older server, and each card shows the format label. `test/tutorial.test.ts`: the format steps tell the learner to set the Workshop format, and no step calls it a phase (ADR-0198). |
 | REQ-006 (0000191) | unit | `test/agent-notice.test.tsx`: a new agent batch shows a short notice with no review bar and no **Keep** button. It names the agent, counts what the batch added, and speaks through the polite live region. It fades after about 5 seconds, holds no button, and never takes focus. `test/agent-batches-history.test.tsx`: the History panel lists each batch newest first with the agent's name. **Undo**, for owners and editors, removes the whole batch, and one Ctrl+Z brings it back. **Show** frames the batch, and a viewer gets no **Undo** (ADR-0197). |
 | REQ-007 (0000191) | unit | `test/tidy-up.test.tsx`: the layout reads the sticky sizes that the board draws. An editor's **Tidy up** arranges the board and announces it, one undo step brings the old layout back, and a viewer gets no **Tidy up** (ADR-0197). |

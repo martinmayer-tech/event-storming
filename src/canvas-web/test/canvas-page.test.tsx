@@ -118,6 +118,21 @@ describe("req-003-canvas-page", () => {
     ]);
   });
 
+  it("0000200 (ADR-0200): the add form packs new stickies 176 across and 116 down, 5 to a row", () => {
+    const session = createFakeSession();
+    render(<CanvasPage canvasId="dense-canvas" session={session} />);
+    openStickies();
+    for (let i = 0; i < 6; i += 1) {
+      fireEvent.change(screen.getByRole("textbox", { name: "Sticky text" }), { target: { value: `Event ${i}` } });
+      fireEvent.click(screen.getByRole("button", { name: "Add sticky" }));
+    }
+    const spots = new Map(listStickies(session.doc).map((sticky) => [sticky.text, { x: sticky.x, y: sticky.y }]));
+    expect(spots.get("Event 0")).toEqual({ x: 40, y: 40 });
+    expect(spots.get("Event 1")).toEqual({ x: 40 + 176, y: 40 });
+    expect(spots.get("Event 4")).toEqual({ x: 40 + 4 * 176, y: 40 });
+    expect(spots.get("Event 5")).toEqual({ x: 40, y: 40 + 116 });
+  });
+
   it("AC-3: the status line follows the connection status", () => {
     const session = createFakeSession("reconnecting");
     render(<CanvasPage canvasId="status-canvas" session={session} />);

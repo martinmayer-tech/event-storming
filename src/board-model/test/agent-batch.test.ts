@@ -2,8 +2,7 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import {
-  BATCH_EVENT_GAP,
-  BATCH_ROW_GAP,
+  BATCH_GAP,
   MAX_BATCH_STICKIES,
   MAX_CANVAS_STICKIES,
   CanvasFullError,
@@ -92,8 +91,8 @@ describe("REQ-001 AC-3: layoutTimeline", () => {
     const spots = layoutTimeline([], [{ text: "a" }, { text: "b" }, { text: "c" }]);
     expect(spots).toEqual([
       { x: 0, y: 0 },
-      { x: BATCH_EVENT_GAP, y: 0 },
-      { x: 2 * BATCH_EVENT_GAP, y: 0 },
+      { x: 160 + BATCH_GAP, y: 0 },
+      { x: 2 * (160 + BATCH_GAP), y: 0 },
     ]);
   });
 
@@ -104,7 +103,7 @@ describe("REQ-001 AC-3: layoutTimeline", () => {
       { kind: "actor", x: 5000, y: 0 },
     ] as Sticky[];
     const [first] = layoutTimeline(existing, [{ text: "next" }]);
-    expect(first).toEqual({ x: 900 + BATCH_EVENT_GAP, y: 520 });
+    expect(first).toEqual({ x: 900 + 160 + BATCH_GAP, y: 520 });
   });
 
   // 0000191 (ADR-0197): people and systems now stack above their event, and problems and chances below.
@@ -119,16 +118,17 @@ describe("REQ-001 AC-3: layoutTimeline", () => {
         { text: "Self-service", kind: "opportunity", event: 0 },
       ],
     );
-    expect(spots[1]).toEqual({ x: 0, y: -BATCH_ROW_GAP });
-    expect(spots[2]).toEqual({ x: 0, y: -2 * BATCH_ROW_GAP });
-    expect(spots[3]).toEqual({ x: 0, y: BATCH_ROW_GAP });
-    expect(spots[4]).toEqual({ x: 0, y: 2 * BATCH_ROW_GAP });
+    // 0000200 (ADR-0200): each sticky stacks by its own height and the small gap.
+    expect(spots[1]).toEqual({ x: 0, y: -(80 + BATCH_GAP) });
+    expect(spots[2]).toEqual({ x: 0, y: -(80 + BATCH_GAP) - (100 + BATCH_GAP) });
+    expect(spots[3]).toEqual({ x: 0, y: 100 + BATCH_GAP });
+    expect(spots[4]).toEqual({ x: 0, y: 100 + BATCH_GAP + 120 + BATCH_GAP });
   });
 
   it("puts unlinked stickies in a row below the timeline, after the events", () => {
     const spots = layoutTimeline([], [{ text: "a" }, { text: "Glossary term", kind: "glossary" }, { text: "Ops", kind: "actor" }]);
-    expect(spots[1]).toEqual({ x: 0, y: 4 * BATCH_ROW_GAP });
-    expect(spots[2]).toEqual({ x: BATCH_EVENT_GAP, y: 4 * BATCH_ROW_GAP });
+    expect(spots[1]).toEqual({ x: 0, y: 4 * (100 + BATCH_GAP) });
+    expect(spots[2]).toEqual({ x: 240 + BATCH_GAP, y: 4 * (100 + BATCH_GAP) });
   });
 
   it("keeps a given x and y", () => {

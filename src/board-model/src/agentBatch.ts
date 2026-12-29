@@ -29,6 +29,15 @@ import {
   type StickyInput,
   type StickyKind,
 } from "./index";
+import {
+  BATCH_FRAME_PADDING,
+  BATCH_GAP,
+  BATCH_LANE_GAP,
+  BATCH_LANE_PADDING,
+  STICKY_SIZES,
+  seededOffset,
+  stickySize,
+} from "./denseLayout";
 import { parseStickyInput } from "./schema";
 
 /**
@@ -45,22 +54,10 @@ export const MAX_BATCH_LANES = 20;
 export const MAX_BATCH_FRAMES = 50;
 /** The most connectors one batch call may add, two per sticky. */
 export const MAX_BATCH_CONNECTORS = 400;
-/** The gap between two events on the timeline, wider than the widest sticky. */
-export const BATCH_EVENT_GAP = 240;
-/** The gap between two rows of stickies near an event. */
-export const BATCH_ROW_GAP = 180;
-/** The room between a lane's edge and the stickies inside it. */
-export const BATCH_LANE_PADDING = 40;
-/** The gap between two lanes that one batch stacks. */
-export const BATCH_LANE_GAP = 20;
-/** The room a frame leaves around the stickies it holds. */
-export const BATCH_FRAME_PADDING = 40;
-/** The tallest sticky the layout places. */
-const STICKY_HEIGHT = 100;
-/** The widest sticky the layout places, the policy. */
-const STICKY_WIDTH = 220;
-/** Rows of linked stickies stay above this many rows, so the unlinked row sits clear below them. */
-const UNLINKED_ROW = 4;
+/** The main row's loose stickies sit at least this far below its event row, past the tidy's reach (ADR-0200). */
+const MAIN_LOOSE_OFFSET = 4 * (STICKY_SIZES["domain-event"].height + BATCH_GAP);
+/** The least height of a lane that a batch fits to its stickies: one row and its padding. */
+const FITTED_LANE_HEIGHT = 2 * BATCH_LANE_PADDING + STICKY_SIZES["domain-event"].height;
 
 export type BatchLayout = "timeline" | "none";
 
@@ -285,12 +282,13 @@ export function parseStickyBatch(body: unknown): StickyBatch {
 
 /** One row group of the layout: a lane of the batch, a lane on the board, or the main row. */
 type Band = {
-  /** The lane's top, or undefined for the main row and for a batch lane that the layout stacks. */
-  top?: number;
-  height?: number;
-  rowsAbove: number;
-  rowsBelow: number;
+  /** The room from the event row's top up to the top of the highest sticky above an event. */
+  above: number;
+  /** The room from the event row's top down to the foot of the lowest event or sticky below one. */
+  below: number;
+  /** How many loose stickies run in the band's loose row, and the tallest of them. */
   loose: number;
+  looseHeight: number;
   /** The y of the event row, set once the band is placed. */
   eventY: number;
 };
@@ -298,37 +296,52 @@ type Band = {
 function bandOf(bands: Map<string, Band>, id: string): Band {
   let band = bands.get(id);
   if (!band) {
-    band = { rowsAbove: 0, rowsBelow: 0, loose: 0, eventY: 0 };
+    band = { above: 0, below: 0, loose: 0, looseHeight: 0, eventY: 0 };
     bands.set(id, band);
   }
   return band;
 }
 
-/** The height a lane needs for its rows above, the event row, its rows below, and a loose row. */
-function bandHeight(band: Band): number {
-  const rows = band.rowsAbove + band.rowsBelow + (band.loose > 0 ? 1 : 0);
-  return Math.max(DEFAULT_LANE_HEIGHT, 2 * BATCH_LANE_PADDING + rows * BATCH_ROW_GAP + STICKY_HEIGHT);
+/** How far below the event row a band's loose row sits. The main row keeps it past the tidy's reach. */
+function looseOffset(band: Band, main: boolean): number {
+  const clear = band.below === 0 ? 0 : band.below + BATCH_GAP;
+  return main ? Math.max(MAIN_LOOSE_OFFSET, clear) : clear;
 }
 
+/** The height a lane needs for its stickies above, the event row, its stickies below, and a loose row. */
+function bandHeight(band: Band): number {
+  const foot = band.loose > 0 ? looseOffset(band, false) + band.looseHeight : band.below;
+  const extent = band.above + foot;
+  if (extent === 0) return DEFAULT_LANE_HEIGHT;
+  return Math.max(FITTED_LANE_HEIGHT, 2 * BATCH_LANE_PADDING + extent);
+}
+
+type Existing = {
+  stickies: readonly (Pick<Sticky, "kind" | "x" | "y"> & Partial<Pick<Sticky, "pivotal">>)[];
+  lanes: readonly Pick<Lane, "name" | "y" | "height">[];
+};
+
 /**
- * Places each object of a batch (ADR-0194, ADR-0197). Events take one column each in body order,
- * after the rightmost event on the board, so time runs left to right across every lane. A pivotal
- * event takes an extra empty column after it. Each lane is a row: its events sit on one line, with
- * people and systems stacked above and every other linked kind below. A pivotal event's stickies
- * below go into its empty column, so its line runs clear. Unlinked stickies that are not events run in
- * a loose row at the bottom of their band. New lanes stack below the lanes and stickies on the board.
- * A given x and y stay as they are.
+ * Places each object of a batch (ADR-0194, ADR-0197, ADR-0200). Events run left to right in body
+ * order, after the rightmost event on the board, so time runs across every lane. Each event's column
+ * is as wide as its widest sticky plus BATCH_GAP. Each lane is a row: its events sit on one line, with
+ * people and systems stacked above and every other linked kind below, each by its own height plus
+ * BATCH_GAP. A pivotal event's stickies below go into a clear column after it, so its line runs clear.
+ * Unlinked stickies that are not events run in a loose row at the bottom of their band. New lanes fit
+ * their stickies and stack below the lanes and stickies on the board. A given x and y stay as they
+ * are. With a seed, every other sticky then moves by its seeded offset, so the wall looks hand-placed.
  */
 export function layoutBatch(
-  existing: { stickies: readonly Pick<Sticky, "kind" | "x" | "y">[]; lanes: readonly Pick<Lane, "name" | "y" | "height">[] },
+  existing: Existing,
   batch: Pick<StickyBatch, "stickies" | "lanes">,
+  options: { seed?: string } = {},
 ): { stickies: { x: number; y: number }[]; lanes: { y: number; height: number }[] } {
   const events = existing.stickies.filter((sticky) => sticky.kind === "domain-event");
-  const rightmost = events.reduce<Pick<Sticky, "x" | "y"> | null>(
+  const rightmost = events.reduce<(typeof events)[number] | null>(
     (best, sticky) => (best === null || sticky.x > best.x ? sticky : best),
     null,
   );
-  const startX = rightmost ? rightmost.x + BATCH_EVENT_GAP : 0;
+  const startX = rightmost ? rightmost.x + stickySize(rightmost).width + BATCH_GAP : 0;
   const mainY = rightmost ? rightmost.y : 0;
   const laneKeys = new Map(batch.lanes.flatMap((lane, index) => (lane.key === undefined ? [] : [[lane.key, index] as const])));
   const laneNames = new Map(batch.lanes.map((lane, index) => [lane.name, index] as const));
@@ -343,60 +356,95 @@ export function layoutBatch(
     throw new BatchInputError(`no lane of the batch or the board is named ${lane.slice(0, 80)}`);
   }
 
-  // First pass: columns, bands, and the rows each band needs.
+  // First pass: bands, the stacks on each event, and the room each band needs.
   const bands = new Map<string, Band>();
   batch.lanes.forEach((_, index) => bandOf(bands, `b${index}`));
-  type Plan = { band: string; column?: number; side?: "above" | "below"; step?: number; loose?: number; anchor?: number };
+  type Plan =
+    | { place: "fixed" }
+    | { place: "event"; band: string }
+    | { place: "stacked"; band: string; anchor: number; side: "above" | "below"; offset: number }
+    | { place: "loose"; band: string; offset: number };
   const plans: Plan[] = [];
-  const above = new Map<number, number>();
-  const below = new Map<number, number>();
-  let column = 0;
-  batch.stickies.forEach((item) => {
+  const sizes = batch.stickies.map((item) => stickySize(item));
+  /** Per event index: the room its stacks fill so far, and the widest sticky of each stack. */
+  const stacks = new Map<number, { above: number; below: number; aboveWidth: number; belowWidth: number }>();
+  const looseX = new Map<string, number>();
+  batch.stickies.forEach((item, index) => {
+    const size = sizes[index]!;
     if (item.x !== undefined && item.y !== undefined) {
-      plans.push({ band: "fixed" });
+      plans.push({ place: "fixed" });
       return;
     }
     if (kindOf(item) === "domain-event") {
       const id = bandId(item.lane);
-      bandOf(bands, id);
-      plans.push({ band: id, column });
-      column += item.pivotal === true ? 2 : 1;
+      const band = bandOf(bands, id);
+      band.below = Math.max(band.below, size.height);
+      stacks.set(index, { above: 0, below: size.height + BATCH_GAP, aboveWidth: 0, belowWidth: 0 });
+      plans.push({ place: "event", band: id });
       return;
     }
     if (item.event !== undefined) {
       const anchorPlan = plans[item.event]!;
-      const id = anchorPlan.band;
+      const id = anchorPlan.place === "event" ? anchorPlan.band : "fixed";
       const band = bandOf(bands, id);
-      const isAbove = ABOVE_KINDS.has(kindOf(item));
-      const side = isAbove ? above : below;
-      const step = (side.get(item.event) ?? 0) + 1;
-      side.set(item.event, step);
-      if (isAbove) band.rowsAbove = Math.max(band.rowsAbove, step);
-      else band.rowsBelow = Math.max(band.rowsBelow, step);
-      plans.push({ band: id, side: isAbove ? "above" : "below", step, anchor: item.event });
+      let stack = stacks.get(item.event);
+      if (!stack) {
+        // The event has its own x and y, so its stack starts at its own size.
+        stack = { above: 0, below: sizes[item.event]!.height + BATCH_GAP, aboveWidth: 0, belowWidth: 0 };
+        stacks.set(item.event, stack);
+      }
+      if (ABOVE_KINDS.has(kindOf(item))) {
+        stack.above += size.height + BATCH_GAP;
+        stack.aboveWidth = Math.max(stack.aboveWidth, size.width);
+        band.above = Math.max(band.above, stack.above);
+        plans.push({ place: "stacked", band: id, anchor: item.event, side: "above", offset: -stack.above });
+      } else {
+        const offset = stack.below;
+        stack.below += size.height + BATCH_GAP;
+        stack.belowWidth = Math.max(stack.belowWidth, size.width);
+        band.below = Math.max(band.below, offset + size.height);
+        plans.push({ place: "stacked", band: id, anchor: item.event, side: "below", offset });
+      }
       return;
     }
     const id = bandId(item.lane);
     const band = bandOf(bands, id);
-    plans.push({ band: id, loose: band.loose });
+    const offset = looseX.get(id) ?? 0;
+    looseX.set(id, offset + size.width + BATCH_GAP);
     band.loose += 1;
+    band.looseHeight = Math.max(band.looseHeight, size.height);
+    plans.push({ place: "loose", band: id, offset });
+  });
+
+  // Columns: each event takes the width of its widest sticky. A pivotal event with stickies below
+  // takes a clear column for them after its own.
+  const columnX = new Map<number, number>();
+  let cursor = startX;
+  plans.forEach((plan, index) => {
+    if (plan.place !== "event") return;
+    const item = batch.stickies[index]!;
+    const stack = stacks.get(index)!;
+    const pivotal = item.pivotal === true;
+    columnX.set(index, cursor);
+    cursor += Math.max(sizes[index]!.width, stack.aboveWidth, pivotal ? 0 : stack.belowWidth) + BATCH_GAP;
+    if (pivotal && stack.belowWidth > 0) cursor += stack.belowWidth + BATCH_GAP;
   });
 
   // Second pass: place the bands. The main row stays on the board's event row.
   const main = bands.get("main");
   let bottom = Number.NEGATIVE_INFINITY;
   for (const lane of existing.lanes) bottom = Math.max(bottom, lane.y + lane.height);
-  for (const sticky of existing.stickies) bottom = Math.max(bottom, sticky.y + STICKY_HEIGHT);
+  for (const sticky of existing.stickies) bottom = Math.max(bottom, sticky.y + stickySize(sticky).height);
   if (main) {
     main.eventY = mainY;
-    const looseRows = main.loose > 0 ? Math.max(UNLINKED_ROW, main.rowsBelow + 1) : main.rowsBelow;
-    bottom = Math.max(bottom, mainY + looseRows * BATCH_ROW_GAP + STICKY_HEIGHT);
+    const foot = main.loose > 0 ? looseOffset(main, true) + main.looseHeight : main.below;
+    bottom = Math.max(bottom, mainY + foot);
   }
   for (const [id, band] of bands) {
     if (!id.startsWith("o")) continue;
     const lane = boardLanes.get(id.slice(1))!;
     const room = lane.height - bandHeight(band);
-    band.eventY = lane.y + BATCH_LANE_PADDING + band.rowsAbove * BATCH_ROW_GAP + Math.max(0, room / 2);
+    band.eventY = lane.y + BATCH_LANE_PADDING + band.above + Math.max(0, room / 2);
   }
   const lanes: { y: number; height: number }[] = [];
   let next = Number.isFinite(bottom) ? bottom + BATCH_LANE_GAP : 0;
@@ -404,37 +452,43 @@ export function layoutBatch(
     const band = bands.get(`b${index}`)!;
     const height = lane.height ?? bandHeight(band);
     const top = lane.y ?? next;
-    band.eventY = top + BATCH_LANE_PADDING + band.rowsAbove * BATCH_ROW_GAP;
+    band.eventY = top + BATCH_LANE_PADDING + band.above;
     if (lane.y === undefined) next = top + height + BATCH_LANE_GAP;
     lanes.push({ y: top, height });
   });
 
-  // Third pass: place each sticky in its band.
+  // Third pass: place each sticky in its band, then move it by its seeded offset.
   const spots: { x: number; y: number }[] = [];
   batch.stickies.forEach((item, index) => {
     const plan = plans[index]!;
-    if (plan.band === "fixed") {
+    if (plan.place === "fixed") {
       spots.push({ x: item.x!, y: item.y! });
       return;
     }
-    const band = bands.get(plan.band)!;
-    if (plan.column !== undefined) {
-      spots.push({ x: startX + plan.column * BATCH_EVENT_GAP, y: band.eventY });
+    if (plan.place === "event") {
+      spots.push({ x: columnX.get(index)!, y: bands.get(plan.band)!.eventY });
       return;
     }
-    if (plan.anchor !== undefined) {
+    if (plan.place === "stacked") {
       const anchorItem = batch.stickies[plan.anchor]!;
       const anchor = spots[plan.anchor]!;
-      const pivotal = anchorItem.pivotal === true;
-      const sign = plan.side === "above" ? -1 : 1;
-      // A pivotal event's line runs down from its sticky, so its stickies below take the empty column.
-      const x = plan.side === "below" && pivotal ? anchor.x + BATCH_EVENT_GAP : anchor.x;
-      spots.push({ x, y: anchor.y + sign * plan.step! * BATCH_ROW_GAP });
+      // A pivotal event's line runs down from its sticky, so its stickies below take the clear column.
+      const clear = plan.side === "below" && anchorItem.pivotal === true;
+      const x = clear ? anchor.x + sizes[plan.anchor]!.width + BATCH_GAP : anchor.x;
+      spots.push({ x, y: anchor.y + plan.offset });
       return;
     }
-    const looseRow = plan.band === "main" ? Math.max(UNLINKED_ROW, band.rowsBelow + 1) : band.rowsBelow + 1;
-    spots.push({ x: startX + plan.loose! * BATCH_EVENT_GAP, y: band.eventY + looseRow * BATCH_ROW_GAP });
+    const band = bands.get(plan.band)!;
+    spots.push({ x: startX + plan.offset, y: band.eventY + looseOffset(band, plan.band === "main") });
   });
+  const seed = options.seed;
+  if (seed !== undefined) {
+    batch.stickies.forEach((item, index) => {
+      if (plans[index]!.place === "fixed") return;
+      const { dx, dy } = seededOffset(seed, index);
+      spots[index] = { x: spots[index]!.x + dx, y: spots[index]!.y + dy };
+    });
+  }
   return { stickies: spots, lanes };
 }
 
@@ -480,7 +534,7 @@ export function applyStickyBatch(doc: Y.Doc, batch: StickyBatch, marks: { author
   const spots =
     batch.layout === "none" && batch.lanes.every((lane) => lane.y !== undefined)
       ? { stickies: batch.stickies.map((item) => ({ x: item.x ?? 0, y: item.y ?? 0 })), lanes: batch.lanes.map((lane) => ({ y: lane.y!, height: lane.height ?? DEFAULT_LANE_HEIGHT })) }
-      : layoutBatch({ stickies: listStickies(doc), lanes: listLanes(doc) }, batch);
+      : layoutBatch({ stickies: listStickies(doc), lanes: listLanes(doc) }, batch, { seed: marks.batch });
   const result: BatchResult = { stickies: [], lanes: [], frames: [], connectors: [] };
   doc.transact(() => {
     batch.lanes.forEach((input, index) => {
@@ -507,8 +561,8 @@ export function applyStickyBatch(doc: Y.Doc, batch: StickyBatch, marks: { author
         const inside = input.around.map((key) => byKey.get(key)!);
         const left = Math.min(...inside.map((s) => s.x)) - BATCH_FRAME_PADDING;
         const top = Math.min(...inside.map((s) => s.y)) - BATCH_FRAME_PADDING;
-        const right = Math.max(...inside.map((s) => s.x + STICKY_WIDTH)) + BATCH_FRAME_PADDING;
-        const lower = Math.max(...inside.map((s) => s.y + STICKY_HEIGHT)) + BATCH_FRAME_PADDING;
+        const right = Math.max(...inside.map((s) => s.x + stickySize(s).width)) + BATCH_FRAME_PADDING;
+        const lower = Math.max(...inside.map((s) => s.y + stickySize(s).height)) + BATCH_FRAME_PADDING;
         box = { x: left, y: top, width: input.width ?? right - left, height: input.height ?? lower - top };
       }
       const stored = addFrame(doc, {

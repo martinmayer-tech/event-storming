@@ -4,6 +4,11 @@ import type { Connector, Frame, Lane, Sticky } from "@event-storming/board-model
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resultText, startHarness, type Harness } from "./harness";
 
+/** Agent stickies move by seeded offsets of up to 12 across and 10 down (ADR-0200), so two lined-up stickies differ by 24 at most. */
+function expectNear(actual: number, expected: number): void {
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(24);
+}
+
 type OutSticky = { id: string; key?: string; kind: string; text: string; x: number; y: number };
 type OutLane = { id: string; key?: string; name: string; y: number; height: number };
 type OutFrame = { id: string; key?: string; name: string; x: number; y: number; width: number; height: number };
@@ -70,16 +75,16 @@ describe("0000191 REQ-005 AC-1: add_stickies builds lanes, frames, and connector
     expect(signed.y).toBeGreaterThanOrEqual(identity.y);
     expect(signed.y).toBeLessThan(identity.y + identity.height);
     expect(created.y).toBeGreaterThanOrEqual(boards.y);
-    expect(created.y).toBe(added.y);
+    expectNear(created.y, added.y);
     // Time runs left to right across lanes.
     expect(created.x).toBeGreaterThan(signed.x);
     expect(added.x).toBeGreaterThan(created.x);
     // People and systems stack above their event, hotspots below.
-    expect(person.x).toBe(created.x);
+    expectNear(person.x, created.x);
     expect(person.y).toBeLessThan(created.y);
-    expect(kc.x).toBe(signed.x);
+    expectNear(kc.x, signed.x);
     expect(kc.y).toBeLessThan(signed.y);
-    expect(clash.x).toBe(added.x);
+    expectNear(clash.x, added.x);
     expect(clash.y).toBeGreaterThan(added.y);
     // Connectors name the ids of the stickies their keys named.
     expect(out.connectors.map((c) => [c.from, c.to])).toEqual([

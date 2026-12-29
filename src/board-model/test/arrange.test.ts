@@ -2,13 +2,11 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import {
-  BATCH_EVENT_GAP,
   BATCH_FRAME_PADDING,
   BATCH_LANE_PADDING,
-  BATCH_ROW_GAP,
-  DEFAULT_LANE_HEIGHT,
   STICKY_KINDS,
   STICKY_SIZES,
+  TIDY_GAP,
   addConnector,
   addFrame,
   addLane,
@@ -19,6 +17,7 @@ import {
   listLanes,
   listStickies,
   planArrangement,
+  stickySize,
   type ArrangePlan,
   type Frame,
   type Lane,
@@ -28,8 +27,8 @@ import {
 
 type Box = { x: number; y: number; width: number; height: number };
 
-function boxOf(sticky: Pick<Sticky, "kind" | "x" | "y">): Box {
-  const size = STICKY_SIZES[sticky.kind];
+function boxOf(sticky: Pick<Sticky, "kind" | "x" | "y" | "pivotal">): Box {
+  const size = stickySize(sticky);
   return { x: sticky.x, y: sticky.y, width: size.width, height: size.height };
 }
 
@@ -95,8 +94,8 @@ describe("REQ-007 AC-1: the arrangement", () => {
     for (const kind of STICKY_KINDS) {
       expect(STICKY_SIZES[kind].width).toBeGreaterThan(0);
       expect(STICKY_SIZES[kind].height).toBeGreaterThan(0);
-      expect(STICKY_SIZES[kind].width).toBeLessThanOrEqual(BATCH_EVENT_GAP);
-      expect(STICKY_SIZES[kind].height).toBeLessThan(BATCH_ROW_GAP);
+      expect(STICKY_SIZES[kind].width).toBeLessThanOrEqual(240);
+      expect(STICKY_SIZES[kind].height).toBeLessThanOrEqual(160);
     }
     expect(STICKY_SIZES["domain-event"]).toEqual({ width: 160, height: 100 });
     expect(STICKY_SIZES.actor).toEqual({ width: 100, height: 80 });
@@ -113,7 +112,8 @@ describe("REQ-007 AC-1: the arrangement", () => {
     const s = byText(doc);
     const xs = ["A", "B", "C", "D"].map((text) => s.get(text)!.x);
     // Ties on x go by y, so B comes before C.
-    expect(xs).toEqual([xs[0], xs[0]! + BATCH_EVENT_GAP, xs[0]! + 2 * BATCH_EVENT_GAP, xs[0]! + 3 * BATCH_EVENT_GAP]);
+    const step = 160 + TIDY_GAP;
+    expect(xs).toEqual([xs[0], xs[0]! + step, xs[0]! + 2 * step, xs[0]! + 3 * step]);
     expect(new Set(["A", "B", "C", "D"].map((text) => s.get(text)!.y)).size).toBe(1);
   });
 
@@ -124,7 +124,7 @@ describe("REQ-007 AC-1: the arrangement", () => {
     arrangeBoard(doc);
     const s = byText(doc);
     expect(s.get("First")).toMatchObject({ x: 120, y: 70 });
-    expect(s.get("Second")).toMatchObject({ x: 120 + BATCH_EVENT_GAP, y: 70 });
+    expect(s.get("Second")).toMatchObject({ x: 120 + 160 + TIDY_GAP, y: 70 });
   });
 
   it("gives each lane one event row, keeps the lane order, and keeps one time order across lanes", () => {
@@ -165,7 +165,8 @@ describe("REQ-007 AC-1: the arrangement", () => {
     const gaps = [lanes[1]!.y - (lanes[0]!.y + lanes[0]!.height), lanes[2]!.y - (lanes[1]!.y + lanes[1]!.height)];
     expect(gaps[0]).toBe(gaps[1]);
     expect(gaps[0]).toBeGreaterThanOrEqual(0);
-    for (const lane of lanes) expect(lane.height).toBeGreaterThanOrEqual(DEFAULT_LANE_HEIGHT);
+    // 0000200 (ADR-0200): a lane fits its stickies, at least one row and its padding.
+    for (const lane of lanes) expect(lane.height).toBeGreaterThanOrEqual(2 * BATCH_LANE_PADDING + 100);
     // A lane with a row above and a row below is taller than a lane with its event row alone.
     expect(lanes[0]!.height).toBeGreaterThan(lanes[1]!.height);
     // Every sticky sits inside its lane, clear of the padding.
@@ -191,12 +192,12 @@ describe("REQ-007 AC-1: the arrangement", () => {
     for (const text of ["Customer", "Stripe"]) {
       expect(s.get(text)!.x).toBe(event.x);
       expect(s.get(text)!.y).toBeLessThan(event.y);
-      expect((event.y - s.get(text)!.y) % BATCH_ROW_GAP).toBe(0);
+      expect(s.get(text)!.y + stickySize(s.get(text)!).height + TIDY_GAP).toBeLessThanOrEqual(event.y);
     }
     for (const text of ["Refunds?", "Faster", "Pay"]) {
       expect(s.get(text)!.x).toBe(event.x);
       expect(s.get(text)!.y).toBeGreaterThan(event.y);
-      expect((s.get(text)!.y - event.y) % BATCH_ROW_GAP).toBe(0);
+      expect(s.get(text)!.y).toBeGreaterThanOrEqual(event.y + 100 + TIDY_GAP);
     }
     expectNoOverlap(listStickies(doc));
   });
@@ -245,11 +246,11 @@ describe("REQ-007 AC-1: the arrangement", () => {
     expect(label.y).toBe(term.y);
     const lowest = Math.max(...["Ordered", "Paid", "Who?"].map((text) => s.get(text)!.y));
     expect(label.y).toBeGreaterThan(lowest);
-    expect(Math.abs(label.x - term.x)).toBeGreaterThanOrEqual(BATCH_EVENT_GAP);
+    expect(Math.abs(label.x - term.x)).toBeGreaterThanOrEqual(240 + TIDY_GAP);
     expectNoOverlap(listStickies(doc));
   });
 
-  it("leaves an empty column after a pivotal event, and puts its stickies below into that column", () => {
+  it("leaves a clear column after a pivotal event, and puts its stickies below into that column", () => {
     const doc = new Y.Doc();
     addSticky(doc, { text: "Signed in", x: 0, y: 0, pivotal: true });
     addSticky(doc, { text: "Board opened", x: 200, y: 0 });
@@ -258,8 +259,9 @@ describe("REQ-007 AC-1: the arrangement", () => {
     arrangeBoard(doc);
     const s = byText(doc);
     const pivotal = s.get("Signed in")!;
-    expect(s.get("Board opened")!.x).toBe(pivotal.x + 2 * BATCH_EVENT_GAP);
-    expect(s.get("Who?")!.x).toBe(pivotal.x + BATCH_EVENT_GAP);
+    // 0000200 (ADR-0200): the pivotal event is 208 wide, and the clear column fits the 120 pixel hotspot.
+    expect(s.get("Board opened")!.x).toBe(pivotal.x + 208 + TIDY_GAP + 120 + TIDY_GAP);
+    expect(s.get("Who?")!.x).toBe(pivotal.x + 208 + TIDY_GAP);
     expect(s.get("Who?")!.y).toBeGreaterThan(pivotal.y);
     expect(s.get("Person")!.x).toBe(pivotal.x);
   });
@@ -338,7 +340,7 @@ describe("REQ-007 AC-3: arrangeBoard", () => {
   it("counts only the stickies, lanes, and frames whose values changed", () => {
     const doc = new Y.Doc();
     addSticky(doc, { text: "Ordered", x: 0, y: 0 });
-    addSticky(doc, { text: "Paid", x: 0 + BATCH_EVENT_GAP, y: 300 });
+    addSticky(doc, { text: "Paid", x: 160 + TIDY_GAP, y: 300 });
     expect(arrangeBoard(doc)).toEqual({ moved: 1, lanes: 0, frames: 0 });
   });
 

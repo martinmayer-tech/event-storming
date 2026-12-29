@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import * as model from "../src/index";
 import {
-  BATCH_EVENT_GAP,
+  BATCH_GAP,
+  BATCH_JITTER_X,
   BatchInputError,
   addLane,
   addSticky,
@@ -17,6 +18,7 @@ import {
   listStickies,
   lanesOf,
   parseStickyBatch,
+  stickySize,
   undoBatch,
   type Sticky,
 } from "../src/index";
@@ -26,17 +28,13 @@ const OTHER = "1c8b0d5f-2a3e-4f4b-8c9d-8e7f6a5b4c3d";
 const AGENT = "agent:5c0ffee0-0000-4000-8000-000000000001";
 const MARK = { author: AGENT, batch: BATCH };
 
-/** The drawn size of each kind the tests place, as stickyStyles.ts gives it. */
-function sizeOf(kind: string | undefined): { w: number; h: number } {
-  if (kind === "actor") return { w: 100, h: 80 };
-  if (kind === "policy") return { w: 220, h: 100 };
-  return { w: 220, h: 100 };
-}
-
-function overlaps(a: Sticky, b: Sticky): boolean {
-  const sa = sizeOf(a.kind);
-  const sb = sizeOf(b.kind);
-  return a.x < b.x + sb.w && b.x < a.x + sa.w && a.y < b.y + sb.h && b.y < a.y + sa.h;
+/** How far two stickies overlap on the narrower axis, or 0 when they do not meet (ADR-0200). */
+function overlapDepth(a: Sticky, b: Sticky): number {
+  const sa = stickySize(a);
+  const sb = stickySize(b);
+  const width = Math.min(a.x + sa.width, b.x + sb.width) - Math.max(a.x, b.x);
+  const height = Math.min(a.y + sa.height, b.y + sb.height) - Math.max(a.y, b.y);
+  return width > 0 && height > 0 ? Math.min(width, height) : 0;
 }
 
 describe("REQ-001 AC-1: the batch body", () => {
@@ -141,8 +139,8 @@ describe("REQ-001 AC-2 and AC-6: applyStickyBatch", () => {
     for (const sticky of [a!, b!]) {
       expect(sticky.x).toBeGreaterThan(frame.x);
       expect(sticky.y).toBeGreaterThan(frame.y);
-      expect(sticky.x + 220).toBeLessThan(frame.x + frame.width);
-      expect(sticky.y + 100).toBeLessThan(frame.y + frame.height);
+      expect(sticky.x + stickySize(sticky).width).toBeLessThan(frame.x + frame.width);
+      expect(sticky.y + stickySize(sticky).height).toBeLessThan(frame.y + frame.height);
     }
   });
 
@@ -230,31 +228,34 @@ describe("REQ-001 AC-3 to AC-5: the lane layout", () => {
     const e6 = stickies[6]!;
     expect(stickies[1]!.y).toBeLessThan(e0.y);
     expect(stickies[2]!.y).toBeLessThan(e0.y);
-    expect(stickies[1]!.x).toBe(e0.x);
+    // 0000200 (ADR-0200): each sticky moves by its seeded offset, so a column lines up within two offsets.
+    expect(Math.abs(stickies[1]!.x - e0.x)).toBeLessThanOrEqual(2 * BATCH_JITTER_X);
     expect(stickies[7]!.y).toBeGreaterThan(e6.y);
     expect(stickies[8]!.y).toBeGreaterThan(e6.y);
-    expect(stickies[7]!.x).toBe(e6.x);
+    expect(Math.abs(stickies[7]!.x - e6.x)).toBeLessThanOrEqual(2 * BATCH_JITTER_X);
   });
 
-  it("leaves an empty column after a pivotal event, and puts its own stickies below into that column", () => {
-    const d = new Y.Doc();
-    const { stickies } = applyStickyBatch(d, parseStickyBatch(body), MARK);
+  it("leaves a clear column after a pivotal event, and puts its own stickies below into that column", () => {
+    const parsed = parseStickyBatch(body);
+    const { stickies } = layoutBatch({ stickies: [], lanes: [] }, parsed);
     const e3 = stickies[3]!;
     const e6 = stickies[6]!;
-    expect(e6.x - e3.x).toBe(2 * BATCH_EVENT_GAP);
+    // 0000200 (ADR-0200): the pivotal event is 208 wide, and its clear column fits the 120 pixel hotspot.
+    expect(e6.x - e3.x).toBe(208 + BATCH_GAP + 120 + BATCH_GAP);
     const hotspot = stickies[4]!;
-    expect(hotspot.x).toBe(e3.x + BATCH_EVENT_GAP);
+    expect(hotspot.x).toBe(e3.x + 208 + BATCH_GAP);
     expect(hotspot.y).toBeGreaterThan(e3.y);
     // The person above a pivotal event stays on its column.
     expect(stickies[5]!.x).toBe(e3.x);
   });
 
-  it("places no two stickies on top of each other, and keeps every linked sticky inside its event's lane", () => {
+  it("lets stickies overlap by an edge at most, and keeps every linked sticky inside its event's lane", () => {
     const d = new Y.Doc();
     const { stickies, lanes } = applyStickyBatch(d, parseStickyBatch(body), MARK);
     for (let i = 0; i < stickies.length; i += 1) {
       for (let j = i + 1; j < stickies.length; j += 1) {
-        expect(overlaps(stickies[i]!, stickies[j]!), `${stickies[i]!.text} and ${stickies[j]!.text}`).toBe(false);
+        const depth = overlapDepth(stickies[i]!, stickies[j]!);
+        expect(depth, `${stickies[i]!.text} and ${stickies[j]!.text}`).toBeLessThanOrEqual(2 * BATCH_JITTER_X - BATCH_GAP);
       }
     }
     const identity = lanes[0]!;

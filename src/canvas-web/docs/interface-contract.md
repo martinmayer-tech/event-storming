@@ -380,7 +380,7 @@ Each sticky node has `eventMode = "static"` and `cursor = "grab"`, and starts a 
 - Shift with a press adds the sticky to the selection or takes it out, and starts no drag.
 - For an editor, a left press on empty board starts a marquee. A pointer move redraws its one rectangle. Release adds every sticky whose box it touches, unless the drag stayed under 4 screen pixels. A viewer's left press pans.
 
-Each added sticky takes the next cell of a grid with 5 columns, 240 px wide and 200 px tall. A cell fits the largest kind.
+Each added sticky takes the next cell of a dense grid with 5 columns, 176 px wide and 116 px tall, from (40, 40). A domain event fits its cell with a 16 px gap, and a wider kind covers the edge of the next cell (ADR-0200).
 
 ## Kind styles
 

@@ -1,4 +1,4 @@
-import { CONCISE_RULE } from "../concise";
+import { CONCISE_RULE, DENSE_RULE } from "../concise";
 import {
   DEFAULT_STICKY_KIND,
   MAX_BATCH_CONNECTORS,
@@ -199,12 +199,14 @@ export const registerBatchTools: RegisterTools = (server, ctx) => {
         "A connector's from and to are sticky keys of this call or ids of stickies on the board. " +
         "A frame takes x and y, or around: a list of sticky keys it grows to hold. " +
         "Set lane on a sticky to a lane key of this call or the name of a lane on the board. Each lane is a row. " +
-        "Domain events run left to right, one column each in the given order across every lane, after the rightmost event on the board. " +
+        "Domain events run left to right in the given order across every lane, after the rightmost event on the board. " +
+        "Each column is as wide as its widest sticky plus a small gap, and each sticky takes a small offset. " +
+        `${DENSE_RULE} ` +
         "Set event to the index of an earlier domain event to link a sticky to it. " +
         "Actors and external systems stack above their event, and hotspots, opportunities, and every other kind stack below. " +
         "Pivotal true marks a domain event pivotal. Mark only the 4 or 5 events where the business moves to its next phase. " +
         "pivotalLabel is deprecated: a string marks a domain event pivotal, and the text goes nowhere. " +
-        "A pivotal event gets an empty column after it. A sticky with x and y stays there. " +
+        "A pivotal event's stickies below go into a clear column after it. A sticky with x and y stays there. " +
         "Returns { batch, count, stickies, lanes, frames, connectors }. Each sticky gives its id, key, kind, text, x, and y. " +
         UNTRUSTED,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

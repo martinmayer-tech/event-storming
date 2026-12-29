@@ -2,10 +2,10 @@
 import { randomUUID } from "node:crypto";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import {
-  BATCH_EVENT_GAP,
-  BATCH_ROW_GAP,
+  BATCH_GAP,
   MAX_BATCH_STICKIES,
   MAX_CANVAS_STICKIES,
+  seededOffset,
   stickiesOf,
   type Sticky,
 } from "@event-storming/board-model";
@@ -167,15 +167,21 @@ describe("0000183 POST /api/v1/canvases/{canvasId}/sticky-batches (ADR-0194)", (
       ],
     });
     expect(response.status).toBe(201);
-    const { stickies: added } = (await response.json()) as BatchReply;
+    const { batch, stickies: added } = (await response.json()) as BatchReply & { batch: string };
     // 0000191 (ADR-0197): a hotspot now stacks below its event, after the command.
-    expect(added.map((s) => [s.x, s.y])).toEqual([
-      [1000 + BATCH_EVENT_GAP, 50],
-      [1000 + BATCH_EVENT_GAP, 50 + BATCH_ROW_GAP],
-      [1000 + BATCH_EVENT_GAP, 50 + 2 * BATCH_ROW_GAP],
-      [1000 + 2 * BATCH_EVENT_GAP, 50],
-      [-7, 9],
-    ]);
+    // 0000200 (ADR-0200): each step is the sticky's own size and an 8 pixel gap, and the batch id seeds an offset.
+    const column = 1000 + 160 + BATCH_GAP;
+    const grid = [
+      [column, 50],
+      [column, 50 + 100 + BATCH_GAP],
+      [column, 50 + 2 * (100 + BATCH_GAP)],
+      [column + 160 + BATCH_GAP, 50],
+    ];
+    const expected = grid.map(([x, y], index) => {
+      const { dx, dy } = seededOffset(batch, index);
+      return [x! + dx, y! + dy];
+    });
+    expect(added.map((s) => [s.x, s.y])).toEqual([...expected, [-7, 9]]);
   });
 
   it("keeps the given places with layout none", async () => {

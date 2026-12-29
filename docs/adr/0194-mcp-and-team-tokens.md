@@ -1,7 +1,7 @@
 ---
 title: "ADR 0194: MCP board building, facilitation prompts, and team tokens"
 summary: "The MCP server adds stickies in reviewable batches with a timeline layout, offers a board summary, prompts, and resources, and works with team tokens that create their own boards. Owners and Admins manage every agent token in the admin centre."
-status: "accepted"
+status: "partly superseded"
 component: "agent-mcp"
 version: "0.1.0"
 ---
@@ -9,6 +9,7 @@ version: "0.1.0"
 
 **Decided by:** the human approved the nineteenth goal on 2026-12-27 and bundle 4, with agent token admin and team tokens, on 2026-12-28. The agent chose the design.
 **Date:** 2026-12-28
+**Status note:** ADR-0200 supersedes the spacing of the timeline layout. Batches now pack the wall with small gaps and seeded offsets. The rest of this decision stands.
 
 ## Context
 

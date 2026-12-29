@@ -1,4 +1,4 @@
-import { CONCISE_RULE } from "./concise";
+import { CONCISE_RULE, DENSE_RULE } from "./concise";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { GetPromptResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -33,7 +33,7 @@ async function currentSummary(ctx: ToolContext): Promise<string> {
 
 /** One user message with the step instructions, the review rule, and the live summary. */
 async function stepPrompt(ctx: ToolContext, instructions: string): Promise<GetPromptResult> {
-  const text = `${instructions}\n\n${CONCISE_RULE}\n\n${REVIEW_RULE}\n\nCurrent board:\n${await currentSummary(ctx)}`;
+  const text = `${instructions}\n\n${CONCISE_RULE}\n\n${DENSE_RULE}\n\n${REVIEW_RULE}\n\nCurrent board:\n${await currentSummary(ctx)}`;
   return { messages: [{ role: "user", content: { type: "text", text } }] };
 }
 

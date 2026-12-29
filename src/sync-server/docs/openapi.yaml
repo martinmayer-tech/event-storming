@@ -502,7 +502,8 @@ paths:
         client gets them in one update. Each sticky carries the caller as `author` and the new batch id as
         `batch`, so a person can keep or undo the whole batch as one step. With `layout` `timeline`, the default,
         events run left to right after the rightmost domain event on the board. A sticky with `event` stacks on
-        that event's column, and a given `x` and `y` stay as they are. With `layout` `none`, every sticky needs
+        that event's column, and a given `x` and `y` stay as they are. The layout packs the wall with 8 pixel gaps,
+        and the batch id seeds an offset of up to 12 pixels for each placed sticky (ADR-0200). With `layout` `none`, every sticky needs
         `x` and `y`. The body holds at most 256 KiB. A batch of n stickies takes ceil(n / 20) writes from the
         call limit. If the caller lacks them, the call answers 429 and writes nothing.
       security:
@@ -546,10 +547,11 @@ paths:
       operationId: arrangeBoard
       summary: Tidy up the board
       description: |
-        Owner, editor, or editor agent token (ADR-0197). Places the whole board on the grid of the batch layout
+        Owner, editor, or editor agent token (ADR-0197, ADR-0200). Places the whole board on a strict grid
         in one transaction, so every client gets it in one update. Domain events take one column each in x order
-        across every lane. Each lane is a row, with actors and external systems above their event and every
-        other kind below. A pivotal event gets an empty column after it. Lanes stack in their order and fit their
+        across every lane, each as wide as its widest sticky plus 16 pixels. Each lane is a row, with actors and
+        external systems above their event and every other kind below. A pivotal event's stickies below go into a
+        clear column after it. Lanes stack in their order and fit their
         rows, and frames grow to fit the stickies they held. No two stickies overlap. The body is an empty
         object. The call takes one write from the call limit. A board that is already tidy answers zero counts
         and writes nothing.

@@ -132,13 +132,13 @@ The body takes `stickies`, `lanes`, `frames`, and `connectors`, each optional, a
 - A connector takes `from` and `to`. Each end is a sticky key of the call or the id of a sticky on the board.
 - `pivotal: true` marks a domain event pivotal. The deprecated `pivotalLabel` does the same, and its text goes nowhere (ADR-0198).
 
-With the default `timeline` layout, each lane is a row. Events take one column each in the order given, across every lane, after the rightmost event on the board. A sticky with `event` set to the index of an earlier event sits in that event's column. Actors and external systems stack above their event. Hotspots, opportunities, and every other kind stack below it. A pivotal event gets an empty column after it, so its dotted line runs clear. Give `layout: "none"` and an `x` and `y` for each sticky to place them yourself.
+With the default `timeline` layout, each lane is a row. Events take one column each in the order given, across every lane, after the rightmost event on the board. The layout packs the wall with 8 pixel gaps and small seeded offsets, so neighbours may overlap at an edge (ADR-0200). A sticky with `event` set to the index of an earlier event sits in that event's column. Actors and external systems stack above their event. Hotspots, opportunities, and every other kind stack below it. A pivotal event's stickies below go into a clear column after it, so its dashed line runs clear. Give `layout: "none"` and an `x` and `y` for each sticky to place them yourself.
 
 The result is `{ batch, count, stickies, lanes, frames, connectors }`. Each sticky, lane, and frame gives back its `key`.
 
 Each 20 stickies of a batch count as one write against the rate limit, and the board's sticky cap holds.
 
-`arrange_board` tidies the whole board with the same layout, as **Tidy up** does in the app. It sends `POST` to `/api/v1/canvases/{canvasId}/arrange` and returns `{ moved, lanes, frames }`.
+`arrange_board` tidies the whole board on a strict grid with 16 pixel gaps and no overlap, as **Tidy up** does in the app. Call it only when people ask for a tidy board. It sends `POST` to `/api/v1/canvases/{canvasId}/arrange` and returns `{ moved, lanes, frames }`.
 
 ## Pivotal events and phases
 
