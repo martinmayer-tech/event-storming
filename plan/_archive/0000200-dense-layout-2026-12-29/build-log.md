@@ -131,9 +131,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-29T03:46:42Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-29T03:54:27Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `465` |
 | Model tier | primary |
 | Skills loaded | ravintio-orchestrator,ravintio-north-star |
 | Agents spawned | `0` |
@@ -142,3 +142,24 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Note: one board-model run showed the U1, U2, and U3 GREEN results, so their markers share a second. The waiver line below covers it. (2026-12-29T03:47:32Z)
 - Human waiver: Batched markers, 2026-12-29, one board-model test run showed the U1, U2, and U3 tests passing at once
+- Complete: P4 (2026-12-29T03:57:42Z)
+
+- P4 closed: 2026-12-29T03:54:27Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `29` |
+| Total wall clock (s) | `1770` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |
+- CI duration: 34s (run 52443774706, 2026-12-29T04:03:55Z)
+- Merged: PR #225 (2026-12-29T03:54:27Z)

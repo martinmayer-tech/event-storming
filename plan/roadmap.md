@@ -197,7 +197,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 183 | 0000191-mcp-feedback-fixes | MCP feedback fixes | An agent builds a tidy board with lanes, connectors, and pivotal phases in one batch, and its changes land without a review bar. People see author names, and tokens end after a chosen time. | shipped | [#217](https://github.com/martinmayer-tech/event-storming/pull/217) |
 | 184 | 0000193-pivotal-events-and-formats | Pivotal events and formats | Big Picture, Process Modelling, and Software Design read as workshop formats. A pivotal event shows its own text in a visible Pivotal events lane, and phases are the unnamed spans between pivotal events. | shipped | [#220](https://github.com/martinmayer-tech/event-storming/pull/220) |
 | 185 | 0000199-pivotal-boundaries | Pivotal boundaries | Each pivotal event draws a dashed dark grey boundary line through every swimlane, in place of the book's tape. The header strip goes. | shipped | [#223](https://github.com/martinmayer-tech/event-storming/pull/223) |
-| 186 | 0000200-dense-layout | Dense layout | Agent batches place stickies close together along the timeline, with small seeded offsets and slight overlaps, as on a real wall. Tidy up keeps a tight grid with no overlap. | active | - |
+| 186 | 0000200-dense-layout | Dense layout | Agent batches place stickies close together along the timeline, with small seeded offsets and slight overlaps, as on a real wall. Tidy up keeps a tight grid with no overlap. | shipped | [#225](https://github.com/martinmayer-tech/event-storming/pull/225) |
 
 ## Change log
 
@@ -667,3 +667,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-29T02:27:52Z: 0000199-pivotal-boundaries set to shipped (PR 223 squashed into main).
 - 2026-12-29T03:24:52Z: the human said real boards in the book are dense, and stickies often overlap. They asked that layouts stop adding space around each sticky. Added row 0000200 as planned at order 186.
 - 2026-12-29T03:24:57Z: 0000200-dense-layout set to active (first planned row).
+- 2026-12-29T04:03:55Z: 0000200-dense-layout set to shipped (PR 225 squashed into main).
