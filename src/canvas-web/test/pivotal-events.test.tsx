@@ -51,7 +51,7 @@ describe("REQ-004 pivotal events on the board", () => {
     expect(screen.queryByRole("button", { name: "Pivotal event" })).toBeNull();
   });
 
-  it("AC-2: a pivotal event draws larger, with a vertical line named by its text", async () => {
+  it("AC-2: a pivotal event draws larger, with a vertical boundary line", async () => {
     const session = createSession();
     addSticky(session.doc, { text: "Order paid", x: 100, y: 50, pivotal: true });
     await renderBoard(session);
@@ -60,21 +60,21 @@ describe("REQ-004 pivotal events on the board", () => {
     expect(kit.node(0).hitArea?.width).toBe(style.width);
     const [pivot] = pivots();
     expect(pivot).toBeDefined();
-    // 0000191 (ADR-0197): the name moved to the Pivotal events lane, so the canvas draws the line alone.
-    const [line] = pivot!.children;
-    const xs = new Set(line!.points!.map((point) => point.x));
+    // 0000199 (ADR-0199): the canvas draws a dashed boundary line, and no strip names the event.
+    const line = pivot!.children.find((child) => child.label === "pivotal-line")!;
+    const xs = new Set(line.points!.map((point) => point.x));
     expect([...xs]).toEqual([100 + style.width / 2]);
-    const ys = line!.points!.map((point) => point.y);
+    const ys = line.points!.map((point) => point.y);
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(600);
-    expect(screen.getByRole("region", { name: "Pivotal events lane" }).textContent).toContain("Order paid");
+    expect(screen.queryByRole("region", { name: "Pivotal events lane" })).toBeNull();
   });
 
-  it("AC-2: the line takes a new name and goes when the event stops being pivotal", async () => {
+  it("AC-2: the line stays through a text edit and goes when the event stops being pivotal", async () => {
     const session = createSession();
     const sticky = addSticky(session.doc, { text: "Order paid", x: 0, y: 0, pivotal: true });
     await renderBoard(session);
     act(() => updateSticky(session.doc, sticky.id, { text: "Payment taken" }));
-    expect(screen.getByRole("region", { name: "Pivotal events lane" }).textContent).toContain("Payment taken");
+    expect(pivots()).toHaveLength(1);
     act(() => updateSticky(session.doc, sticky.id, { pivotal: false }));
     expect(pivots()).toHaveLength(0);
     expect(kit.node(0).hitArea?.width).toBe(STICKY_STYLES["domain-event"].width);
@@ -102,7 +102,7 @@ describe("REQ-004 pivotal events on the board", () => {
     const other = addSticky(session.doc, { text: "Other", kind: "command", x: 300, y: 300 });
     await renderBoard(session);
     expect(pivots()).toHaveLength(1);
-    const line = pivots()[0]!.children[0]!;
+    const line = pivots()[0]!.children.find((child) => child.label === "pivotal-line")!;
     const clears = line.clears;
     act(() => updateSticky(session.doc, other.id, { text: "Changed" }));
     expect(line.clears).toBe(clears);

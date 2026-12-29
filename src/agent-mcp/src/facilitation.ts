@@ -1,3 +1,4 @@
+import { CONCISE_RULE } from "./concise";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { GetPromptResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -32,7 +33,7 @@ async function currentSummary(ctx: ToolContext): Promise<string> {
 
 /** One user message with the step instructions, the review rule, and the live summary. */
 async function stepPrompt(ctx: ToolContext, instructions: string): Promise<GetPromptResult> {
-  const text = `${instructions}\n\n${REVIEW_RULE}\n\nCurrent board:\n${await currentSummary(ctx)}`;
+  const text = `${instructions}\n\n${CONCISE_RULE}\n\n${REVIEW_RULE}\n\nCurrent board:\n${await currentSummary(ctx)}`;
   return { messages: [{ role: "user", content: { type: "text", text } }] };
 }
 
@@ -50,8 +51,8 @@ const STEPS: { name: string; title: string; description: string; instructions: s
   },
   {
     name: "pivotal_events",
-    title: "Pivotal events and lanes",
-    description: "Find the 4 or 5 events where the business moves to its next phase, and add lanes for parallel flows.",
+    title: "Pivotal events",
+    description: "Find the 4 or 5 events where the business moves to its next phase.",
     instructions:
       "Propose 4 or 5 pivotal events: the most significant domain events, where the business moves to its next phase. " +
       "Choose each one from the events already on the board, and give one sentence of reason for each. " +
@@ -59,8 +60,9 @@ const STEPS: { name: string; title: string; description: string; instructions: s
       "When the group agrees, mark each one with update_sticky and pivotal true. " +
       "Use add_pivotal_event only when the group names a new pivotal event the board lacks. " +
       "The phases are the spans between pivotal events, and they get no name. " +
-      "If the group wants named groupings, use lanes, labels, or frames. " +
-      "Where flows run side by side, propose lanes and send them with add_stickies, each sticky with its lane.",
+      "If the group wants named groupings, use labels or frames. " +
+      "A freeform timeline of events is the norm, and each pivotal event draws a dashed boundary line across it. " +
+      "Add lanes only when the people ask for them, or when several flows clearly run side by side.",
   },
   {
     name: "people_and_systems",
@@ -70,7 +72,7 @@ const STEPS: { name: string; title: string; description: string; instructions: s
       "For each part of the timeline, propose the actor stickies (kind actor) for the people and roles who act or decide, " +
       "and the external-system stickies (kind external-system) for the systems and outside forces the flow depends on. " +
       "Name systems exactly. Link each to the event it touches with event, so the layout stacks it above that event, " +
-      "and send them with add_stickies. Add connectors in the same call only when an arrow makes a link clearer.",
+      "and send them with add_stickies. Add connectors rarely, only where an arrow says something the timeline cannot.",
   },
   {
     name: "problems_and_opportunities",

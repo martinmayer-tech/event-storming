@@ -18,6 +18,8 @@ export type FakeNode = {
   strokes?: Array<{ width: number; color: string } | undefined>;
   clears?: number;
   points?: Array<{ x: number; y: number }>;
+  rects?: Array<{ x: number; y: number; width: number; height: number }>;
+  fills?: Array<{ color: string; alpha?: number } | undefined>;
   position: { x: number; y: number };
   scale: { x: number; y: number };
   emit(name: string, event: unknown): void;

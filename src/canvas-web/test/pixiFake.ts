@@ -81,9 +81,14 @@ export function createPixiFake() {
     clears = 0;
     /** The points of each moveTo and lineTo since the last clear. */
     points: Array<{ x: number; y: number }> = [];
+    /** The rectangles and fill styles since the last clear, so a test can read a band or a strip. */
+    rects: Array<{ x: number; y: number; width: number; height: number }> = [];
+    fills: unknown[] = [];
     clear(): this {
       this.strokes = [];
       this.points = [];
+      this.rects = [];
+      this.fills = [];
       this.clears += 1;
       return this;
     }
@@ -98,13 +103,15 @@ export function createPixiFake() {
     circle(): this {
       return this;
     }
-    rect(): this {
+    rect(x = 0, y = 0, width = 0, height = 0): this {
+      this.rects.push({ x, y, width, height });
       return this;
     }
     poly(): this {
       return this;
     }
-    fill(): this {
+    fill(style?: unknown): this {
+      this.fills.push(style);
       return this;
     }
     stroke(style?: unknown): this {
@@ -144,18 +151,26 @@ export function createPixiFake() {
     circle(): this {
       return this;
     }
-    rect(): this {
+    rect(x = 0, y = 0, width = 0, height = 0): this {
+      this.context.rect(x, y, width, height);
       return this;
     }
     poly(): this {
       return this;
     }
-    fill(): this {
+    fill(style?: unknown): this {
+      this.context.fill(style);
       return this;
     }
     stroke(style?: unknown): this {
       this.context.stroke(style);
       return this;
+    }
+    get rects(): Array<{ x: number; y: number; width: number; height: number }> {
+      return this.context.rects;
+    }
+    get fills(): unknown[] {
+      return this.context.fills;
     }
   }
   class FakeCanvasSource {

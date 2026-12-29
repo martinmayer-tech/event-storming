@@ -86,7 +86,6 @@ import { SidePanel, SidePanelHost } from "./SidePanel";
 import { StickyEditForm } from "./StickyEditForm";
 import { StickyOverlay, nextStickyPosition, type NextDirection } from "./StickyOverlay";
 import { StickyScene, type SceneNavigation } from "./StickyScene";
-import { PivotalLane, createViewStore } from "./PivotalLane";
 import type { TeamApi } from "./teamApi";
 import { ToolRail } from "./ToolRail";
 import { usePanelFocus } from "./usePanelFocus";
@@ -284,8 +283,6 @@ export function CanvasPage({
   controlsRef.current = controls;
   // The zoom readout subscribes to the scale itself, so a wheel zoom renders the readout and not the page.
   const scale = useMemo(() => createScaleStore(), []);
-  // The view for the Pivotal events lane, outside React state, so a pan renders the lane alone (ADR-0197, ADR-0198).
-  const viewStore = useMemo(() => createViewStore({ x: 0, y: 0, scale: 1 }), []);
   const format = useFormat(session.doc);
   // The workshop state, and who this page is, as the server's self message tells it (ADR-0191).
   const self = useSelf(session);
@@ -1037,11 +1034,6 @@ export function CanvasPage({
     if (view) followSender.push(view);
     return () => followSender.stop();
   }, [isNarrator, controls, followSender]);
-  // The scene's first view reaches the lane once the controls exist.
-  useEffect(() => {
-    const view = controls?.viewTransform?.();
-    if (view) viewStore.set(view);
-  }, [controls, viewStore]);
   const handleViewChange = useCallback(() => {
     const view = controlsRef.current?.currentView?.();
     if (view) followSender.push(view);
@@ -1189,7 +1181,6 @@ export function CanvasPage({
             teamApi={teamApi}
           />
         </header>
-        <PivotalLane stickies={stickies} view={viewStore} onCentre={centreOnHotspot} cover={sideHost} />
         {readOnly ? (
           // A viewer gets the kinds as a legend, with no tool to add one.
           <div className="tool-rail tool-rail-legend board-float">
@@ -1229,8 +1220,7 @@ export function CanvasPage({
           decorations={decorations}
           showAuthors={showAuthors}
           authorNames={authorNames}
-          onViewChange={(view) => {
-            viewStore.set(view);
+          onViewChange={() => {
             if (isNarrator) handleViewChange();
           }}
           overlay={

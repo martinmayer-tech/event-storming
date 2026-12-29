@@ -1,7 +1,7 @@
 ---
-version: "0.46.0"
-feature: "0000193-pivotal-events-and-formats"
-updated: "28 DEC 2026"
+version: "0.47.0"
+feature: "0000199-pivotal-boundaries"
+updated: "29 DEC 2026"
 ---
 # About
 
@@ -10,6 +10,6 @@ updated: "28 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.46.0` |
-| Last feature | `0000193-pivotal-events-and-formats` |
-| Updated | `28 DEC 2026` |
+| Version | `0.47.0` |
+| Last feature | `0000199-pivotal-boundaries` |
+| Updated | `29 DEC 2026` |

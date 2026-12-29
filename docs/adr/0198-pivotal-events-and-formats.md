@@ -1,7 +1,7 @@
 ---
 title: "ADR 0198: Workshop formats, and pivotal events that name no phase"
 summary: "Big Picture, Process Modelling, and Software Design become workshop formats in every text a person or agent reads. A pivotal event shows its own text in a visible lane, and phases are the unnamed spans between pivotal events."
-status: "accepted"
+status: "partly superseded"
 component: "board-model"
 version: "0.1.0"
 ---
@@ -9,6 +9,7 @@ version: "0.1.0"
 
 **Decided by:** the human said on 2026-12-28 that phases and pivotal events differ, and asked to follow the book for both. The agent chose the design.
 **Date:** 2026-12-28
+**Status note:** ADR-0199 supersedes the Pivotal events lane and its phase shading. The strip did not follow the book. The rest of this decision stands.
 
 ## Context
 
