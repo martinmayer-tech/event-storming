@@ -96,3 +96,32 @@ describe("REQ-009: concise sticky text", () => {
     }
   });
 });
+
+describe("0000200 REQ-005 (ADR-0200): a dense, slightly messy wall is normal", () => {
+  const DENSE = /dense, slightly messy wall is normal/;
+  const ASK = /only when people ask for a tidy board/;
+
+  it("AC-1: every prompt and the method guide say a dense wall is normal, and tidy only on request", async () => {
+    const { prompts } = await sdk.listPrompts();
+    for (const { name } of prompts) {
+      const args: Record<string, string> = name === "seed_timeline" ? { description: "Booking a ferry" } : {};
+      const result = await sdk.getPrompt({ name, arguments: args });
+      const text = result.messages.map((message) => (message.content.type === "text" ? message.content.text : "")).join("\n");
+      expect(text, name).toMatch(DENSE);
+      expect(text, name).toMatch(ASK);
+    }
+    expect(METHOD_GUIDE).toMatch(DENSE);
+    expect(METHOD_GUIDE).toMatch(ASK);
+  });
+
+  it("AC-2: add_stickies packs the wall, and arrange_board runs only when people ask", async () => {
+    const { tools } = await sdk.listTools();
+    const add = tools.find((tool) => tool.name === "add_stickies")?.description ?? "";
+    expect(add).toMatch(DENSE);
+    expect(add).toMatch(/overlap/);
+    expect(add).not.toMatch(/empty column/);
+    const arrange = tools.find((tool) => tool.name === "arrange_board")?.description ?? "";
+    expect(arrange).toMatch(ASK);
+    expect(arrange).toMatch(/no overlap/);
+  });
+});

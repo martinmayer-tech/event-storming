@@ -1,4 +1,4 @@
-import { BATCH_EVENT_GAP, type Sticky } from "@event-storming/board-model";
+import { BATCH_GAP, stickySize, type Sticky } from "@event-storming/board-model";
 import { z } from "zod";
 import { ApiError } from "../apiClient";
 import { runTool } from "../result";
@@ -43,7 +43,7 @@ async function placeOf(
   if (input.after !== undefined) {
     const after = (await request("GET", stickyPath(input.after))) as Sticky;
     if (after.kind !== "domain-event") throw new ApiError(400, "after-not-event");
-    return { x: after.x + BATCH_EVENT_GAP, y: after.y };
+    return { x: after.x + stickySize(after).width + BATCH_GAP, y: after.y };
   }
   const events = (await request("GET", "/stickies?kind=domain-event")) as Sticky[];
   if (input.x !== undefined) {
@@ -56,7 +56,7 @@ async function placeOf(
     return { x, y: nearest?.y ?? 0 };
   }
   const rightmost = events.reduce<Sticky | null>((best, event) => (best === null || event.x > best.x ? event : best), null);
-  return rightmost === null ? { x: 0, y: 0 } : { x: rightmost.x + BATCH_EVENT_GAP, y: rightmost.y };
+  return rightmost === null ? { x: 0, y: 0 } : { x: rightmost.x + stickySize(rightmost).width + BATCH_GAP, y: rightmost.y };
 }
 
 /** Registers add_pivotal_event, the deprecated set_pivotal_label, and arrange_board (ADR-0197, ADR-0198). */
@@ -115,9 +115,11 @@ export const registerPivotalTools: RegisterTools = (server, ctx) => {
     "arrange_board",
     {
       description:
-        "Tidy the open board with the timeline layout, as Tidy up does in the app. Events take one column each in time order, " +
-        "each lane a row. Actors and external systems sit above their event, and hotspots and other kinds below. " +
-        "Pivotal events get a clear gap, and frames grow to fit what they hold. It moves stickies that people placed. " +
+        "Tidy the open board on a strict grid with no overlap, as Tidy up does in the app. " +
+        "Call it only when people ask for a tidy board, since a dense, slightly messy wall is normal. " +
+        "Events take one column each in time order, each as wide as its widest sticky plus a small gap, and each lane is a row. " +
+        "Actors and external systems sit above their event, and hotspots and other kinds below. " +
+        "A pivotal event's stickies below get a clear column, and frames grow to fit what they hold. It moves stickies that people placed. " +
         "Returns { moved, lanes, frames }.",
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
       inputSchema: {},

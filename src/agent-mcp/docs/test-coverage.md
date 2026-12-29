@@ -37,12 +37,14 @@ version: "0.16.18"
 | `src/agent-mcp/test/summary-links.test.ts` | 11 | Nothing. A fake client answers the routes (ADR-0197, ADR-0198). |
 | `src/agent-mcp/test/team-token-error.test.ts` | 3 | A sync server (ADR-0197) |
 | `src/agent-mcp/test/bundle7-path.test.ts` | 1 | A sync server and a small web server with the discovery file. The SDK `StdioClientTransport` starts the bin with a board token (ADR-0197). |
-| `src/agent-mcp/test/freeform-guidance.test.ts` | 6 | Nothing. An in-memory link to a server with no board (ADR-0199). |
-| Total | 283 | 211 unit, 72 integration |
+| `src/agent-mcp/test/freeform-guidance.test.ts` | 8 | Nothing. An in-memory link to a server with no board (ADR-0199). |
+| Total | 285 | 213 unit, 72 integration |
 
 `address.test.ts` and `resolve.test.ts` cover 0000186 (ADR-0196). The four forms of a domain address resolve to its sync server, and the four local forms resolve too. The resolver refuses a discovery file that names another domain, a lookalike suffix, plain http, or another API version. No health or discovery request carries an Authorization header or a cookie. `config.test.ts` now expects a closed port to stop the start and name the address.
 
 `freeform-guidance.test.ts` covers U4 and U8 of 0000199 (ADR-0199). The pivotal prompt is about pivotal events alone. The prompts and the method guide treat a freeform timeline as the norm, with lanes only on request and connectors rare. Every prompt and guide asks for two to five words for an event. Detail goes to a note or a glossary sticky. `add_pivotal_event` names the dashed boundary line.
+
+`freeform-guidance.test.ts` also covers 0000200 (ADR-0200). Every prompt, the method guide, and `add_stickies` call a dense, slightly messy wall normal. `arrange_board` says it keeps no overlap and runs only when people ask for a tidy board. `pivotal-tools.test.ts` checks that a new pivotal event steps by the drawn width plus 8. `batch-v2-tools.test.ts` and `board-tools.test.ts` allow for the seeded offsets.
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 

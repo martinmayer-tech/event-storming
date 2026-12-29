@@ -1,6 +1,6 @@
 // 0000191 REQ-007: the arrange route tidies the board in one write (ADR-0197).
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { BATCH_EVENT_GAP, STICKY_SIZES, addLane, addSticky, stickiesOf, type Sticky } from "@event-storming/board-model";
+import { STICKY_SIZES, TIDY_GAP, addLane, addSticky, stickiesOf, type Sticky } from "@event-storming/board-model";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
 import { PATIENCE_MS } from "./pg";
@@ -125,7 +125,7 @@ describe("0000191 POST /api/v1/canvases/{canvasId}/arrange (ADR-0197)", () => {
     }
     const events = stored.filter((s) => s.kind === "domain-event").sort((a, b) => a.x - b.x);
     expect(events.map((s) => s.text)).toEqual(["Shipped", "Ordered", "Paid"]);
-    expect(events[1]!.x - events[0]!.x).toBe(BATCH_EVENT_GAP);
+    expect(events[1]!.x - events[0]!.x).toBe(STICKY_SIZES["domain-event"].width + TIDY_GAP);
 
     // A person with write access may tidy too, and a tidy board answers zero moves.
     const again = await call(owner, "POST", arrangePath(canvasId), {});

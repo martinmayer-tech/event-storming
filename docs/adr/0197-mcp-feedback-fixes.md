@@ -1,7 +1,7 @@
 ---
 title: "ADR 0197: Agent batches land as finished work on a tidy board"
 summary: "One agent batch holds stickies, lanes, frames, and connectors, lays them out by lane, and lands with no review step. Pivotal events get a dotted line and a phase label lane, stickies show author names, and tokens end after a chosen time."
-status: "accepted"
+status: "partly superseded"
 component: "board-model"
 version: "0.1.0"
 ---
@@ -9,6 +9,7 @@ version: "0.1.0"
 
 **Decided by:** the human reviewed a board that a Claude Code session built through the MCP tools on 2026-12-28. The human set the main choices. They cover review, author names, pivotal lines and their lane, the MCP pivotal tools, and token expiry. The agent chose the design.
 **Date:** 2026-12-28
+**Status note:** ADR-0200 supersedes the spacing of the batch layout and of Tidy up. Batches pack the wall, and Tidy up keeps a tight grid. The rest of this decision stands.
 
 ## Context
 

@@ -1,10 +1,6 @@
 import * as Y from "yjs";
+import { BATCH_FRAME_PADDING, BATCH_LANE_GAP, BATCH_LANE_PADDING, STICKY_SIZES, TIDY_GAP, stickySize } from "./denseLayout";
 import {
-  BATCH_EVENT_GAP,
-  BATCH_FRAME_PADDING,
-  BATCH_LANE_GAP,
-  BATCH_LANE_PADDING,
-  BATCH_ROW_GAP,
   DEFAULT_LANE_HEIGHT,
   framesOf,
   lanesOf,
@@ -21,32 +17,20 @@ import {
 } from "./index";
 
 /**
- * Tidy up (ADR-0197). One pure plan places the whole board on the grid of the agent batch layout, so a
- * batch and a tidy look the same. Events take one column each in x order across every lane. Each lane
- * is a row, with people and systems above their event and every other kind below.
+ * Tidy up (ADR-0197, ADR-0200). One pure plan places the whole board on a strict grid that follows
+ * the agent batch layout with no offsets. Events take one column each in x order across every lane,
+ * as wide as the column's widest sticky plus TIDY_GAP. Each lane is a row, with people and systems
+ * above their event and every other kind below, each by its own height plus TIDY_GAP.
  */
 
-/** The drawn size of each kind in px. The board draws the same sizes (stickyStyles.ts). */
-export const STICKY_SIZES: Readonly<Record<StickyKind, { width: number; height: number }>> = {
-  "domain-event": { width: 160, height: 100 },
-  command: { width: 160, height: 100 },
-  actor: { width: 100, height: 80 },
-  policy: { width: 220, height: 100 },
-  "read-model": { width: 160, height: 100 },
-  "external-system": { width: 220, height: 100 },
-  aggregate: { width: 220, height: 160 },
-  hotspot: { width: 120, height: 120 },
-  opportunity: { width: 120, height: 120 },
-  "value-created": { width: 140, height: 80 },
-  "value-destroyed": { width: 140, height: 80 },
-  label: { width: 240, height: 56 },
-  glossary: { width: 240, height: 120 },
-};
-
+/** A domain event's column with its gap, the step the tidy's reach counts in. */
+const COLUMN = STICKY_SIZES["domain-event"].width + TIDY_GAP;
 /** A label or a term further than this from every event in its band goes to the loose row. */
-const FAR = 2 * BATCH_EVENT_GAP;
-/** The loose row sits at least this many rows below the event row, further than FAR, so a second tidy keeps it loose. */
-const LOOSE_ROW = 4;
+const FAR = 2 * COLUMN;
+/** The loose row sits at least this far below the event row, further than FAR, so a second tidy keeps it loose. */
+const LOOSE_OFFSET = 4 * (STICKY_SIZES["domain-event"].height + TIDY_GAP);
+/** The least height of a lane the tidy fits: one row and its padding. */
+const FITTED_LANE_HEIGHT = 2 * BATCH_LANE_PADDING + STICKY_SIZES["domain-event"].height;
 /** Kinds that stack above their event: the people and systems that take part. */
 const ABOVE_KINDS: ReadonlySet<StickyKind> = new Set<StickyKind>(["actor", "external-system"]);
 /** Kinds that join an event only when they sit near one. */
@@ -81,13 +65,13 @@ function isPivotal(sticky: PlanSticky): boolean {
   return sticky.pivotal === true;
 }
 
-type Band = { events: PlanSticky[]; loose: PlanSticky[]; rowsAbove: number; rowsBelow: number };
+type Band = { events: PlanSticky[]; loose: PlanSticky[] };
 
 /**
  * Plans the tidy of a board (ADR-0197). Each sticky belongs to the lane that holds its centre, or to the
  * main row above the lanes. A sticky that is not an event joins the event it shares a connector with,
- * else the nearest event of its band. A pivotal event takes an empty column after it, and its stickies
- * below go there. Frames fit the stickies whose centres they held. The plan is pure and deterministic.
+ * else the nearest event of its band. A pivotal event's stickies below go into a clear column after it.
+ * Frames fit the stickies whose centres they held. The plan is pure and deterministic (ADR-0200).
  */
 export function planArrangement(input: ArrangeInput): ArrangePlan {
   const stickies = [...input.stickies].sort(byPlace);
@@ -95,7 +79,7 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
   if (events.length === 0) return { stickies: [], lanes: [], frames: [] };
 
   const lanes = [...input.lanes].sort((a, b) => a.y - b.y || a.createdAt - b.createdAt || byId(a, b));
-  const sizeOf = (sticky: PlanSticky) => STICKY_SIZES[sticky.kind] ?? STICKY_SIZES["domain-event"];
+  const sizeOf = (sticky: PlanSticky) => stickySize(sticky);
   /** The lane index that holds the sticky's centre, or -1 for the main row. */
   const bandIndex = (sticky: PlanSticky): number => {
     const centre = sticky.y + sizeOf(sticky).height / 2;
@@ -105,7 +89,7 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
   const bandOf = (index: number): Band => {
     let band = bands.get(index);
     if (!band) {
-      band = { events: [], loose: [], rowsAbove: 0, rowsBelow: 0 };
+      band = { events: [], loose: [] };
       bands.set(index, band);
     }
     return band;
@@ -113,14 +97,10 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
   lanes.forEach((_, index) => bandOf(index));
 
   const home = new Map<string, number>();
-  const column = new Map<string, number>();
-  let next = 0;
   for (const event of events) {
     const index = bandIndex(event);
     home.set(event.id, index);
     bandOf(index).events.push(event);
-    column.set(event.id, next);
-    next += isPivotal(event) ? 2 : 1;
   }
 
   const eventIds = new Set(events.map((event) => event.id));
@@ -133,11 +113,16 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
       linked.set(a, set);
     }
   }
-  /** The nearest event by top-left distance. A tie goes to the event on the left. */
+  /**
+   * The nearest event by top-left distance. A pivotal event reaches across to the start of its clear
+   * column, so its stickies below stay with it on a second tidy (ADR-0200). A tie goes to the event on the left.
+   */
   const nearest = (sticky: PlanSticky, among: readonly PlanSticky[]): { event: PlanSticky; distance: number } | null => {
     let best: { event: PlanSticky; distance: number } | null = null;
     for (const event of among) {
-      const distance = Math.hypot(event.x - sticky.x, event.y - sticky.y);
+      const reach = isPivotal(event) ? sizeOf(event).width + TIDY_GAP : 0;
+      const dx = sticky.x < event.x ? event.x - sticky.x : Math.max(0, sticky.x - event.x - reach);
+      const distance = Math.hypot(dx, event.y - sticky.y);
       if (best === null || distance < best.distance || (distance === best.distance && byPlace(event, best.event) < 0)) {
         best = { event, distance };
       }
@@ -169,25 +154,47 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
   // The sticky nearest its event takes the first row on each side.
   for (const list of above.values()) list.sort((a, b) => b.y - a.y || a.x - b.x || a.createdAt - b.createdAt || byId(a, b));
   for (const list of below.values()) list.sort(byPlace);
+  // Columns: each event takes the width of its widest sticky. A pivotal event with stickies below
+  // takes a clear column for them after its own, so its line runs clear.
+  const startX = events[0]!.x;
+  const eventX = new Map<string, number>();
+  let cursor = startX;
   for (const event of events) {
-    const band = bandOf(home.get(event.id)!);
-    band.rowsAbove = Math.max(band.rowsAbove, above.get(event.id)?.length ?? 0);
-    band.rowsBelow = Math.max(band.rowsBelow, below.get(event.id)?.length ?? 0);
+    const widest = (list: PlanSticky[] | undefined) => Math.max(0, ...(list ?? []).map((sticky) => sizeOf(sticky).width));
+    eventX.set(event.id, cursor);
+    const belowWidth = widest(below.get(event.id));
+    cursor += Math.max(sizeOf(event).width, widest(above.get(event.id)), isPivotal(event) ? 0 : belowWidth) + TIDY_GAP;
+    if (isPivotal(event) && belowWidth > 0) cursor += belowWidth + TIDY_GAP;
   }
 
   // Place every sticky relative to its band's event row, then stack the bands.
-  const startX = events[0]!.x;
   const relative = new Map<string, { x: number; y: number; band: number }>();
   for (const [index, band] of bands) {
+    let foot = 0;
     for (const event of band.events) {
-      const x = startX + column.get(event.id)! * BATCH_EVENT_GAP;
+      const x = eventX.get(event.id)!;
+      const size = sizeOf(event);
       relative.set(event.id, { x, y: 0, band: index });
-      above.get(event.id)?.forEach((sticky, step) => relative.set(sticky.id, { x, y: -(step + 1) * BATCH_ROW_GAP, band: index }));
-      const belowX = isPivotal(event) ? x + BATCH_EVENT_GAP : x;
-      below.get(event.id)?.forEach((sticky, step) => relative.set(sticky.id, { x: belowX, y: (step + 1) * BATCH_ROW_GAP, band: index }));
+      foot = Math.max(foot, size.height);
+      let up = 0;
+      for (const sticky of above.get(event.id) ?? []) {
+        up += sizeOf(sticky).height + TIDY_GAP;
+        relative.set(sticky.id, { x, y: -up, band: index });
+      }
+      const belowX = isPivotal(event) ? x + size.width + TIDY_GAP : x;
+      let down = size.height + TIDY_GAP;
+      for (const sticky of below.get(event.id) ?? []) {
+        relative.set(sticky.id, { x: belowX, y: down, band: index });
+        foot = Math.max(foot, down + sizeOf(sticky).height);
+        down += sizeOf(sticky).height + TIDY_GAP;
+      }
     }
-    const looseRow = band.events.length === 0 ? 0 : Math.max(LOOSE_ROW, band.rowsBelow + 1);
-    band.loose.forEach((sticky, i) => relative.set(sticky.id, { x: startX + i * BATCH_EVENT_GAP, y: looseRow * BATCH_ROW_GAP, band: index }));
+    const looseY = band.events.length === 0 ? 0 : Math.max(LOOSE_OFFSET, foot + TIDY_GAP);
+    let looseX = startX;
+    for (const sticky of band.loose) {
+      relative.set(sticky.id, { x: looseX, y: looseY, band: index });
+      looseX += sizeOf(sticky).width + TIDY_GAP;
+    }
   }
   const extent = new Map<number, { top: number; bottom: number }>();
   for (const sticky of stickies) {
@@ -203,7 +210,8 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
   let top = lanes[0]?.y ?? 0;
   lanes.forEach((lane, index) => {
     const span = extent.get(index) ?? { top: 0, bottom: 0 };
-    const height = Math.max(DEFAULT_LANE_HEIGHT, 2 * BATCH_LANE_PADDING + span.bottom - span.top);
+    const room = span.bottom - span.top;
+    const height = room === 0 ? DEFAULT_LANE_HEIGHT : Math.max(FITTED_LANE_HEIGHT, 2 * BATCH_LANE_PADDING + room);
     eventY.set(index, top + BATCH_LANE_PADDING - span.top);
     lanePlan.push({ id: lane.id, y: top, height });
     top += height + BATCH_LANE_GAP;

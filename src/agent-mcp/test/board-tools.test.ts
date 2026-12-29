@@ -16,6 +16,11 @@ import {
   type McpLink,
 } from "./harness";
 
+/** Agent stickies move by seeded offsets of up to 12 across and 10 down (ADR-0200), so two lined-up stickies differ by 24 at most. */
+function expectNear(actual: number, expected: number): void {
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(24);
+}
+
 /**
  * Board-building tools for team tokens and bulk adds (ADR-0194). A team token starts with no
  * open board, creates or opens one, and adds a whole timeline in one batch.
@@ -323,18 +328,19 @@ describe("ADR-0194: add_stickies on a real sync server", () => {
       BatchSticky,
       BatchSticky,
     ];
-    expect(placed).toMatchObject({ kind: "domain-event", text: "Order placed", y: existing.y });
+    expect(placed).toMatchObject({ kind: "domain-event", text: "Order placed" });
+    expectNear(placed.y, existing.y);
     expect(placed.x).toBeGreaterThan(existing.x);
     expect(paid.kind).toBe("domain-event");
-    expect(paid.y).toBe(placed.y);
+    expectNear(paid.y, placed.y);
     expect(paid.x).toBeGreaterThan(placed.x);
     // 0000191 REQ-005: people and systems stack above their event, hotspots and the rest below (ADR-0197).
-    expect(hotspot.x).toBe(placed.x);
+    expectNear(hotspot.x, placed.x);
     expect(hotspot.y).toBeGreaterThan(placed.y);
-    // A pivotal event's stickies below go into the empty column after it, so its line runs clear.
+    // A pivotal event's stickies below go into a clear column after it, so its line runs clear.
     expect(command.x).toBeGreaterThan(paid.x);
     expect(command.y).toBeGreaterThan(paid.y);
-    expect(policy.x).toBe(command.x);
+    expectNear(policy.x, command.x);
     expect(policy.y).toBeGreaterThan(command.y);
     expect(actor.y).toBeGreaterThan(policy.y);
 

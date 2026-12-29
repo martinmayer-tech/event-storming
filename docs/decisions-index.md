@@ -199,12 +199,13 @@
 | [ADR-0191](adr/0191-workshop-running.md) | Workshop running |
 | [ADR-0192](adr/0192-faster-ci.md) | Faster CI: browsers in parallel, records PRs skip app jobs |
 | [ADR-0193](adr/0193-guided-content.md) | Guided content: book tutorial, board templates, glossary, rephrase flag, and wrap-up |
-| [ADR-0194](adr/0194-mcp-and-team-tokens.md) | MCP board building, facilitation prompts, and team tokens |
+| [ADR-0194](adr/0194-mcp-and-team-tokens.md) | MCP board building and team tokens (partly superseded) |
 | [ADR-0195](adr/0195-agent-batch-polish.md) | Agent batch polish |
 | [ADR-0196](adr/0196-mcp-web-address.md) | The MCP server takes the web address |
-| [ADR-0197](adr/0197-mcp-feedback-fixes.md) | Agent batches land as finished work on a tidy board |
+| [ADR-0197](adr/0197-mcp-feedback-fixes.md) | Agent batches as finished work (partly superseded) |
 | [ADR-0198](adr/0198-pivotal-events-and-formats.md) | Workshop formats, and pivotal events that name no phase (partly superseded) |
 | [ADR-0199](adr/0199-pivotal-boundaries.md) | Pivotal boundaries, fitted text, and a freeform norm |
+| [ADR-0200](adr/0200-dense-layout.md) | Dense layout |
 
 ## Status key
 

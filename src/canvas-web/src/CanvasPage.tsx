@@ -218,11 +218,19 @@ const NEXT_STICKY_OFFSET = 24;
 /** The canvas pixels of room that Show leaves around an agent batch (ADR-0195). */
 const BATCH_FIT_PADDING = 48;
 
-/** Spreads new stickies over a grid of 5 columns. A cell fits any kind. */
+/** The add form's step across: a domain event and the tidy's gap (ADR-0200). */
+const NEXT_COLUMN_STEP = 176;
+/** The add form's step down: a domain event and the tidy's gap (ADR-0200). */
+const NEXT_ROW_STEP = 116;
+
+/**
+ * Spreads new stickies over a dense grid of 5 columns (ADR-0200). A domain event fits its cell with a
+ * small gap, and a wider kind covers the edge of the next cell, as on a real wall.
+ */
 function nextPosition(count: number): { x: number; y: number } {
   return {
-    x: 40 + (count % 5) * 240,
-    y: 40 + Math.floor(count / 5) * 200,
+    x: 40 + (count % 5) * NEXT_COLUMN_STEP,
+    y: 40 + Math.floor(count / 5) * NEXT_ROW_STEP,
   };
 }
 

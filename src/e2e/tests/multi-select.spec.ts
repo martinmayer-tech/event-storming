@@ -8,9 +8,9 @@ import { signIn } from "../auth/signIn";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
 
-/** The add form places stickies on a grid of 240 by 200 canvas pixels from (40, 40). */
+/** The add form places stickies on a grid of 176 by 116 canvas pixels from (40, 40) (ADR-0200). */
 const FIRST = { x: 40, y: 40 };
-const COLUMN = 240;
+const COLUMN = 176;
 
 function newCanvasId(): string {
   return `multi-select-${randomBytes(5).toString("hex")}`;
@@ -99,15 +99,15 @@ test.describe("0000172 select many stickies", () => {
       await dragBetween(page, canvas, { x: FIRST.x + COLUMN + 60, y: 60 }, { x: FIRST.x + COLUMN + 100, y: 90 });
       await openStickies(page);
       expect(await readPosition(page, "Domain event: Order placed")).toEqual({ x: 80, y: 70 });
-      expect(await readPosition(page, "Domain event: Order paid")).toEqual({ x: 320, y: 70 });
-      expect(await readPosition(page, "Domain event: Order shipped")).toEqual({ x: 520, y: 40 });
+      expect(await readPosition(page, "Domain event: Order paid")).toEqual({ x: FIRST.x + COLUMN + 40, y: 70 });
+      expect(await readPosition(page, "Domain event: Order shipped")).toEqual({ x: FIRST.x + 2 * COLUMN, y: 40 });
       await expect(page.getByRole("button", { name: "Undo move" })).toBeVisible();
       await closeStickiesButton(page).click();
       await region.focus();
       await page.keyboard.press("ControlOrMeta+z");
       await openStickies(page);
       expect(await readPosition(page, "Domain event: Order placed")).toEqual({ x: 40, y: 40 });
-      expect(await readPosition(page, "Domain event: Order paid")).toEqual({ x: 280, y: 40 });
+      expect(await readPosition(page, "Domain event: Order paid")).toEqual({ x: FIRST.x + COLUMN, y: 40 });
       await closeStickiesButton(page).click();
     });
 

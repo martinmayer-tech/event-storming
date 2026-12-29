@@ -145,24 +145,25 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 
 - Each item holds the sticky fields of `POST /stickies`, with optional `x` and `y` that come together.
 - An item's `event` is the index of an earlier domain event in the batch. The item stacks on that event's column.
-- With `layout` `timeline`, the default, the batch's events run left to right after the rightmost event on the board. With `none`, every item needs `x` and `y`.
-- Each sticky carries the caller as `author` and the batch id as `batch`. A person keeps or undoes the batch as one step.
+- With `layout` `timeline`, the default, events run left to right after the board's rightmost event. With `none`, every item needs `x` and `y`.
+- The layout packs stickies 8 pixels apart with small seeded offsets, so neighbours may overlap at an edge (ADR-0200).
+- Each sticky carries the caller as `author` and the batch id as `batch`. A person undoes the batch as one step.
 - A bad body gets 400 `invalid-batch`. The body holds at most 256 KiB.
 - Each 20 stickies take one write from the call limit. A batch past the limit or the canvas cap writes nothing.
 
 ### Tidy up
 
-`POST /api/v1/canvases/{canvasId}/arrange` places the whole board on a clean grid in one write, and every client gets it in one update (ADR-0197). A viewer gets 403 `read-only`.
+`POST /api/v1/canvases/{canvasId}/arrange` places the whole board on a tight grid in one write, and every client gets it in one update (ADR-0197). A viewer gets 403 `read-only`.
 
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|
 | `POST /api/v1/canvases/{canvasId}/arrange` | `{}` | 200, `{"moved", "lanes", "frames"}` | 400, 401, 403, 404, 429, 500 |
 
-- Domain events take one column each, left to right in their x order, across every lane.
+- Domain events take one column each, left to right in their x order, across every lane. Neighbours keep 16 pixel gaps and never overlap (ADR-0200).
 - Each lane is a row. Actors and external systems stack above their event, and every other kind stacks below.
 - A sticky joins the event it shares a connector with, or else the nearest event in its lane.
-- A pivotal event gets an empty column after it, and its stickies below go into that column.
-- Lanes keep their order with even gaps, and each lane fits its rows. Frames grow to fit the stickies they held.
+- A pivotal event's stickies below go into a clear column after it.
+- Lanes keep their order and fit their rows. Frames fit the stickies they held.
 - Any field in the body gets 400 `invalid-body`. The call takes one write from the call limit.
 - The answer counts the stickies, lanes, and frames that moved or grew. A tidy board answers zeros and writes nothing.
 

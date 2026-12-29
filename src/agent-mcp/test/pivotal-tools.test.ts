@@ -38,7 +38,8 @@ describe("0000191 REQ-005 AC-2: pivotal event tools on a real sync server", () =
     const pivotal = stickyOf(await mcp.call("add_pivotal_event", { text: "Board created", after: first.id }));
     expect(pivotal).toMatchObject({ kind: "domain-event", text: "Board created", pivotal: true, y: first.y });
     expect(pivotal).not.toHaveProperty("pivotalLabel");
-    expect(pivotal.x).toBeGreaterThan(first.x);
+    // 0000200 (ADR-0200): the new event sits a domain event's width and the small gap to the right.
+    expect(pivotal.x).toBe(first.x + 160 + 8);
     const stored = stickyOf(await mcp.call("get_sticky", { id: pivotal.id }));
     expect(stored).toMatchObject({ pivotal: true });
     expect(stored).not.toHaveProperty("pivotalLabel");
@@ -50,8 +51,11 @@ describe("0000191 REQ-005 AC-2: pivotal event tools on a real sync server", () =
     expect(placed).toMatchObject({ x: 700, y: 30, pivotal: true });
     await mcp.call("add_sticky", { text: "Order shipped", x: 1200, y: 30 });
     const last = stickyOf(await mcp.call("add_pivotal_event", { text: "Order delivered" }));
-    expect(last.x).toBeGreaterThan(1200);
+    expect(last.x).toBe(1200 + 160 + 8);
     expect(last.pivotal).toBe(true);
+    // After a pivotal event, the next one clears its larger width.
+    const after = stickyOf(await mcp.call("add_pivotal_event", { text: "Order returned", after: last.id }));
+    expect(after.x).toBe(last.x + 208 + 8);
   });
 
   it("ADR-0198: an old label on add_pivotal_event goes nowhere, and the event still turns pivotal", async () => {

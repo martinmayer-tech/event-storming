@@ -1,6 +1,6 @@
 ---
-version: "0.47.0"
-feature: "0000199-pivotal-boundaries"
+version: "0.48.0"
+feature: "0000200-dense-layout"
 updated: "29 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "29 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.47.0` |
-| Last feature | `0000199-pivotal-boundaries` |
+| Version | `0.48.0` |
+| Last feature | `0000200-dense-layout` |
 | Updated | `29 DEC 2026` |
