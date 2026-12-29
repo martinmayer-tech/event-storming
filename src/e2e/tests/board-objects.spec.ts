@@ -1,4 +1,5 @@
 // 0000173, 0000174, and 0000182 (ADR-0190): pivotal events, lanes, frames, labels, and connectors on the board.
+// 0000199 (ADR-0199): each pivotal event draws a dashed boundary line, and no header strip shows.
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -24,6 +25,42 @@ async function blockingViolations(page: Page): Promise<string[]> {
       const nodes = violation.nodes.map((node) => `${node.target.join(" ")}: ${node.failureSummary ?? ""}`).join("; ");
       return `${violation.id} (${violation.impact}, ${violation.nodes.length} nodes) ${nodes}`;
     });
+}
+
+/**
+ * Counts the rows of a screenshot column, from `top` for `height` pixels, that hold a dark grey pixel
+ * within one pixel of `x`. The board's policy blocks data URLs, so a blank page decodes the image.
+ */
+async function darkRows(page: Page, x: number, top: number, height: number): Promise<number> {
+  const png = await page.screenshot({ clip: { x: x - 1, y: top, width: 3, height } });
+  const blank = await page.context().newPage();
+  try {
+    return await blank.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      let rows = 0;
+      for (let row = 0; row < image.height; row += 1) {
+        for (let column = 0; column < image.width; column += 1) {
+          const at = (row * image.width + column) * 4;
+          // The line is #5b616b on the #f5f5f2 board. Anything darker than mid grey counts.
+          if (pixels[at]! < 160 && pixels[at + 1]! < 160 && pixels[at + 2]! < 170) {
+            rows += 1;
+            break;
+          }
+        }
+      }
+      return rows;
+    }, png.toString("base64"));
+  } finally {
+    await blank.close();
+  }
 }
 
 function stickyLabels(page: Page): Locator {
@@ -108,17 +145,17 @@ test.describe("0000173 board objects", () => {
       await page.getByRole("button", { name: "Pivotal events", exact: true }).click();
     });
 
-    await test.step("0000193 (ADR-0198): the Pivotal events lane shows a visible band clear of the tool rail", async () => {
-      const lane = page.getByRole("region", { name: "Pivotal events lane" });
-      await expect(lane).toBeVisible();
-      await expect(lane.locator(".pivotal-lane-title")).toBeVisible();
-      await expect(lane.locator(".pivotal-lane-item")).toHaveText(["Order placed"]);
-      const band = await lane.boundingBox();
-      const rail = await page.getByRole("navigation", { name: "Sticky tools" }).boundingBox();
-      if (!band || !rail) throw new Error("The lane or the rail has no bounding box");
-      expect(band.x).toBeGreaterThanOrEqual(rail.x + rail.width);
-      expect(band.height).toBeGreaterThanOrEqual(28);
-      for (const id of await blockingViolations(page)) found.push(`pivotal lane: ${id}`);
+    await test.step("0000199 (ADR-0199): no header strip, and a dashed dark grey boundary line runs down the whole board", async () => {
+      await expect(page.getByRole("region", { name: "Pivotal events lane" })).toHaveCount(0);
+      await expect(page.locator(".pivotal-lane")).toHaveCount(0);
+      // The add form put "Order placed" at (40, 40). As a pivotal event it draws 208 wide, so its line runs at x 144.
+      const lineX = Math.round(box.x + HOME_OFFSET.x + 40 + 104);
+      const top = Math.round(box.y + HOME_OFFSET.y + 40 + 130 + 40);
+      const column = await darkRows(page, lineX, top, 240);
+      // Dashes of 10 pixels with gaps of 6 put dark pixels in many rows far below the sticky.
+      expect(column).toBeGreaterThan(60);
+      // Away from the line, the board stays light.
+      expect(await darkRows(page, lineX + 40, top, 240)).toBe(0);
     });
 
     await test.step("REQ-005 AC-1 and AC-5: the rail adds a lane, and the Structure panel renames it", async () => {

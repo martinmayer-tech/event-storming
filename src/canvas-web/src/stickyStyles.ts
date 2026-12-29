@@ -283,6 +283,37 @@ export function labelArea(style: StickyStyle): { x: number; y: number; width: nu
   };
 }
 
+/** The row in px kept free at the foot of a card for the author's name and the pin avatars (ADR-0199). */
+export const AUTHOR_ROW_HEIGHT = 14;
+
+/**
+ * The room for a sticky's labels in the shape's own frame, before its turn (ADR-0199). The kind line
+ * sits at `y`, and the text runs from `textTop` for `textHeight`. A turned square uses its whole side,
+ * and the scene turns the labels with it. The frame stays clear of the arrow tip, the hexagon points,
+ * the octagon corners, and the cut top. A bare label has no kind line and no author row.
+ */
+export function textFrame(style: StickyStyle): { x: number; y: number; width: number; textTop: number; textHeight: number } {
+  let x = STICKY_PADDING;
+  let y = STICKY_PADDING;
+  let width = style.width - STICKY_PADDING * 2;
+  let bottom = style.height - STICKY_PADDING;
+  if (style.outline === "arrow") width -= OUTLINE_INSET;
+  if (style.outline === "hexagon") {
+    x += OUTLINE_INSET;
+    width -= OUTLINE_INSET * 2;
+  }
+  if (style.outline === "cut-top") y += OUTLINE_INSET / 2;
+  if (style.outline === "octagon") {
+    x += OCTAGON_CUT / 2;
+    y += OCTAGON_CUT / 2;
+    width -= OCTAGON_CUT;
+    bottom -= OCTAGON_CUT / 2;
+  }
+  if (style.bare) return { x, y, width, textTop: y, textHeight: bottom - y };
+  const textTop = y + KIND_LABEL_HEIGHT;
+  return { x, y, width, textTop, textHeight: bottom - AUTHOR_ROW_HEIGHT - textTop };
+}
+
 /** How much larger a pivotal event draws than a plain domain event (ADR-0190). */
 export const PIVOTAL_SCALE = 1.3;
 

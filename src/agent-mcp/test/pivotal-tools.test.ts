@@ -119,8 +119,7 @@ describe("0000191 REQ-005 AC-2: pivotal event tools on a real sync server", () =
     expect(text).toMatch(/4 or 5/);
     expect(text).toMatch(/next phase/);
     expect(text).toMatch(/never invent/i);
-    expect(text).toMatch(/Pivotal events lane/);
-    expect(text).toMatch(/own text/);
+    expect(text).toMatch(/dashed boundary line/);
     expect(text).toMatch(/ignores/);
     expect(text).not.toMatch(/phase label/i);
     const set = byName.get("set_pivotal_label");

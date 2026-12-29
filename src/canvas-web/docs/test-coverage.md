@@ -2,7 +2,7 @@
 title: "Test Coverage: Canvas Web"
 summary: "The tests that cover the canvas page."
 status: "active"
-version: "0.30.0"
+version: "0.31.0"
 ---
 # Test Coverage - Canvas Web
 
@@ -82,11 +82,13 @@ version: "0.30.0"
 | `src/canvas-web/test/agent-notice.test.tsx` | 10 |
 | `src/canvas-web/test/agent-batches-history.test.tsx` | 12 |
 | `src/canvas-web/test/author-names.test.tsx` | 6 |
-| `src/canvas-web/test/pivotal-lane.test.tsx` | 16 |
+| `src/canvas-web/test/pivotal-boundaries.test.tsx` | 6 |
+| `src/canvas-web/test/lane-tabs.test.tsx` | 2 |
+| `src/canvas-web/test/sticky-text-fit.test.tsx` | 7 |
 | `src/canvas-web/test/tidy-up.test.tsx` | 4 |
 | `src/canvas-web/test/token-expiry.test.tsx` | 21 |
 | `src/canvas-web/test/share-copy.test.tsx` | 4 |
-| Total | 866 |
+| Total | 865 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -96,7 +98,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 862 |
+| Unit | 861 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the workshop format, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page, the agent notice, and agent batches in the History panel with axe-core. `tidy-up.spec.ts` covers **Tidy up** on a messy board. |
 
@@ -269,8 +271,12 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | U1 and U4 (0000186) | unit | `test/discovery.test.ts`: the discovery document names the API version and the sync server from the build settings, or the page host on port 1234. The nginx block sends JSON, the cache lifetime, and the policy headers, and the image writes it. The Vite dev and preview servers serve the same JSON, and preview adds the policy headers (ADR-0196). |
 | E2E 0000186 | end-to-end | `src/e2e/tests/discovery.spec.ts` reads the file from the built page. `src/e2e/rehearsal/public.rehearsal.ts` reads it through Caddy in the production stack. |
 | REQ-003 (0000191) | unit | `test/author-names.test.tsx`: each sticky draws its author's name at the bottom in small text, with no colour strip. An agent's name sits beside its spark, or reads "Agent" when the page lacks the token name. A rename redraws the name, a long name ends in an ellipsis, and the name hides below the label scale. `test/authors-pins.test.tsx`: the people panel shows no colour dots and lists people but not agents (ADR-0197). |
-| REQ-004 (0000191) | unit | `test/pivotal-lane.test.tsx`: a pivotal event draws a thin dotted black line down the board that moves with the sticky. The **Pivotal events** lane follows the view (ADR-0197). |
-| U6 (0000193) | unit | `test/pivotal-lane.test.tsx`: the lane names each pivotal event by its text, or Untitled, and offers no editor. An old stored phase label never shows. The band and its title render with the only pivotal event off screen. The band starts at the fallback left edge clear of the tool rail. Edge marks count the events off screen on each side and centre the nearest one. The unnamed phase spans alternate their shading (ADR-0198). |
+| REQ-004 (0000191) | unit | ADR-0199 replaced the dotted line and its test. See U1 and U2 of 0000199. |
+| U6 (0000193) | unit | ADR-0199 removed the Pivotal events lane and its test. |
+| U1 and U2 (0000199) | unit | `test/pivotal-boundaries.test.tsx`: on a board with no lanes, a pivotal event draws a dashed dark grey line at its centre across the whole board. A board with lanes gets the same line. The line keeps 2 screen pixels and its dash length after a zoom, moves with the sticky, and takes no press. No coloured strip draws, and no header strip shows (ADR-0199). |
+| U5 (0000199) | unit | `test/lane-tabs.test.tsx`: a lane tab starts 12 pixels right of a wide tool rail, also after a zoom out, and keeps 112 pixels with no rail size (ADR-0199). |
+| U6 and U7 (0000199) | unit | `test/sticky-text-fit.test.tsx`: the fit rule keeps every line inside the frame of every kind, breaks long words, shrinks long text, and ends text past the room with an ellipsis. The frame clears the outline, the kind line, and the author row. The sticky keeps its full text. A hotspot turns its labels 45 degrees and uses the shape's full width (ADR-0199). |
+| E2E 0000199 | end-to-end | `src/e2e/tests/board-objects.spec.ts` checks that no header strip shows and that the screenshot holds a dashed dark line far below a pivotal event (ADR-0199). |
 | U5 (0000193) | unit | `test/format-select.test.tsx`: the top bar names its switch **Workshop format**, and no text in the top bar says phase. `test/canvas-home.test.tsx`: the list client reads `format`, falls back to `phase` from an older server, and each card shows the format label. `test/tutorial.test.ts`: the format steps tell the learner to set the Workshop format, and no step calls it a phase (ADR-0198). |
 | REQ-006 (0000191) | unit | `test/agent-notice.test.tsx`: a new agent batch shows a short notice with no review bar and no **Keep** button. It names the agent, counts what the batch added, and speaks through the polite live region. It fades after about 5 seconds, holds no button, and never takes focus. `test/agent-batches-history.test.tsx`: the History panel lists each batch newest first with the agent's name. **Undo**, for owners and editors, removes the whole batch, and one Ctrl+Z brings it back. **Show** frames the batch, and a viewer gets no **Undo** (ADR-0197). |
 | REQ-007 (0000191) | unit | `test/tidy-up.test.tsx`: the layout reads the sticky sizes that the board draws. An editor's **Tidy up** arranges the board and announces it, one undo step brings the old layout back, and a viewer gets no **Tidy up** (ADR-0197). |

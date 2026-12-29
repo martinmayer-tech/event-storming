@@ -41,6 +41,8 @@ import {
   drawPivot,
   insideFrame,
   placeLaneTab,
+  LANE_TAB_LEFT,
+  laneTabLeft,
   removeConnector,
   removeFrame,
   removeLane,
@@ -63,16 +65,17 @@ import {
 } from "./stickyShadow";
 import {
   SHADOW_STYLES,
-  KIND_LABEL_HEIGHT,
   OUTLINE_INSET,
   STICKY_TEXT_COLOUR,
   boundingBox,
   isPivotal,
   labelArea,
+  textFrame,
   outlinePoints,
   styleForSticky,
   type StickyStyle,
 } from "./stickyStyles";
+import { createTextMeasure, fitText, lineHeightOf, type TextMeasure } from "./stickyText";
 import {
   DEFAULT_VIEWPORT,
   MAX_SCALE,
@@ -151,7 +154,20 @@ const STICKY_TEXT_STYLE = {
   fontSize: 14,
   fill: STICKY_TEXT_COLOUR,
   wordWrap: true,
+  // A word wider than the room breaks, so no line runs past the edge (ADR-0199).
+  breakWords: true,
+  lineHeight: lineHeightOf(14),
 } as const;
+
+/** The width measures of the fit rule, one for plain text and one for a bold label (ADR-0199). */
+let measures: { plain: TextMeasure; bold: TextMeasure } | null = null;
+function measureFor(bold: boolean): TextMeasure {
+  measures ??= {
+    plain: createTextMeasure(STICKY_TEXT_STYLE.fontFamily, "400"),
+    bold: createTextMeasure(STICKY_TEXT_STYLE.fontFamily, "700"),
+  };
+  return bold ? measures.bold : measures.plain;
+}
 
 /** The text size of a bare label, which reads as a heading on the board (ADR-0190). */
 const LABEL_FONT_SIZE = 22;
@@ -251,8 +267,6 @@ export type SceneNavigation = SceneControls & {
   showView?: (centre: ViewPoint, scale: number) => void;
   /** The canvas point at the centre and the scale, which follow-me sends. */
   currentView?: () => { x: number; y: number; scale: number };
-  /** The layer transform: the screen place of canvas 0,0 and the scale, as the Pivotal events lane needs (ADR-0197). */
-  viewTransform?: () => Viewport;
 };
 
 /**
@@ -343,7 +357,7 @@ type StickyNode = {
   sticky: Sticky;
   shape: Graphics | null;
   /** The kind name and the text. They exist once the sticky shows at a scale with labels. */
-  labels: { kindLabel: Text; label: Text } | null;
+  labels: { kindLabel: Text; label: Text; source: string } | null;
   /** The "T" tag that marks a sticky with a technology note. It exists once a shown note needs it. */
   noteMarker: Container | null;
   /** The workshop badges of a sticky on screen, or null when it shows none (ADR-0191). */
@@ -417,6 +431,8 @@ type Scene = {
   groupPress: string | null;
   /** A running drag of a lane tab, a lane handle, or a frame handle (ADR-0190), or null. */
   structureDrag: StructureDrag | null;
+  /** The screen distance from the view's left edge to each lane tab, right of the tool rail (ADR-0199). */
+  tabLeft: number;
   /** The presses that start a structure drag or a frame drag. */
   presses: StructurePresses;
   /** Writes the end of a structure drag. */
@@ -656,6 +672,36 @@ function drawShape(entry: StickyNode): void {
   if (entry.shape) entry.shape.context = shapeContext(entry.style, entry.selected);
 }
 
+/**
+ * Places a label at a point of the shape's own frame. A turned shape turns the point and the label
+ * with it, so a diagonal sticky's text runs along its sides (ADR-0199).
+ */
+function placeInShape(target: Container, x: number, y: number, style: StickyStyle, box: { width: number; height: number }): void {
+  if (style.rotation === 0) {
+    target.position.set(x, y);
+    if (target.angle !== 0) target.angle = 0;
+    return;
+  }
+  const radians = (style.rotation * Math.PI) / 180;
+  const dx = x - style.width / 2;
+  const dy = y - style.height / 2;
+  target.position.set(box.width / 2 + dx * Math.cos(radians) - dy * Math.sin(radians), box.height / 2 + dx * Math.sin(radians) + dy * Math.cos(radians));
+  target.angle = style.rotation;
+}
+
+/** Draws the sticky's text fitted to its frame: wrapped, shrunk, and clipped with an ellipsis (ADR-0199). */
+function fitLabel(entry: StickyNode): void {
+  const { labels, style, sticky } = entry;
+  if (!labels) return;
+  const frame = textFrame(style);
+  const base = style.bare ? LABEL_FONT_SIZE : STICKY_FONT_SIZE;
+  const fitted = fitText(sticky.text, frame, base, measureFor(style.bare === true));
+  labels.source = `${style.name}|${sticky.text}`;
+  if (labels.label.text !== fitted.text) labels.label.text = fitted.text;
+  labels.label.style.fontSize = fitted.fontSize;
+  labels.label.style.lineHeight = lineHeightOf(fitted.fontSize);
+}
+
 /** Places the shape and the labels for the sticky's kind. It runs on first show and on a kind change. */
 function placeParts(entry: StickyNode): void {
   const { style, box, shape, labels, noteMarker } = entry;
@@ -665,19 +711,24 @@ function placeParts(entry: StickyNode): void {
     shape.position.set(box.width / 2, box.height / 2);
     shape.angle = style.rotation;
   }
-  const area = labelArea(style);
+  const frame = textFrame(style);
   if (labels) {
     labels.kindLabel.text = style.name;
-    labels.kindLabel.position.set(area.x, area.y);
+    placeInShape(labels.kindLabel, frame.x, frame.y, style, box);
     // A bare label has no kind line, so its text starts at the top in a larger size.
-    labels.label.position.set(area.x, style.bare ? area.y : area.y + KIND_LABEL_HEIGHT);
-    labels.label.style.fontSize = style.bare ? LABEL_FONT_SIZE : STICKY_FONT_SIZE;
+    placeInShape(labels.label, frame.x, frame.textTop, style, box);
     labels.label.style.fontWeight = style.bare ? "700" : "400";
-    labels.label.style.wordWrapWidth = area.width;
+    labels.label.style.wordWrapWidth = frame.width;
+    fitLabel(entry);
   }
   if (noteMarker) {
-    const marker = noteMarkerRect(style);
-    noteMarker.position.set(marker.x, marker.y);
+    if (style.rotation === 0) {
+      const marker = noteMarkerRect(style);
+      noteMarker.position.set(marker.x, marker.y);
+    } else {
+      // A turned sticky turns its tag too, into the top corner of its kind line.
+      placeInShape(noteMarker, frame.x + frame.width - NOTE_MARKER_SIZE, frame.y, style, box);
+    }
   }
 }
 
@@ -706,6 +757,7 @@ function ensureParts(scene: Scene, entry: StickyNode): void {
     entry.labels = {
       kindLabel: new Text({ text: entry.style.name, style: KIND_LABEL_STYLE }),
       label: new Text({ text: sticky.text, style: STICKY_TEXT_STYLE }),
+      source: "",
     };
     node.addChild(entry.labels.kindLabel, entry.labels.label);
     added = true;
@@ -942,7 +994,7 @@ function updateSticky(scene: Scene, entry: StickyNode, sticky: Sticky, dragged: 
   }
   const style = styleForSticky(sticky);
   if (entry.style !== style) applyStyle(scene, entry, style);
-  if (entry.labels && entry.labels.label.text !== sticky.text) entry.labels.label.text = sticky.text;
+  if (entry.labels && entry.labels.source !== `${style.name}|${sticky.text}`) fitLabel(entry);
   if (entry.node.visible) ensureParts(scene, entry);
   else showLabels(scene, entry);
   cullEntry(scene, entry);
@@ -1033,11 +1085,37 @@ function syncConnectors(scene: Scene, connectors: readonly Connector[]): void {
   requestRender(scene);
 }
 
+/** Reads the tool rail's right edge from the canvas's left edge, and moves the lane tabs when it changed. */
+function measureRail(scene: Scene): void {
+  const doc = scene.surface.ownerDocument;
+  const rail = (scene.surface.closest(".board") ?? doc).querySelector<HTMLElement>(".tool-rail");
+  const right = rail ? rail.getBoundingClientRect().right - scene.surface.getBoundingClientRect().left : null;
+  const left = laneTabLeft(right);
+  if (left === scene.tabLeft) return;
+  scene.tabLeft = left;
+  placeLaneTabs(scene);
+  requestRender(scene);
+}
+
+/** Measures the rail now and again when it or the window changes size, so no rail covers a lane title. */
+function watchRail(scene: Scene): () => void {
+  measureRail(scene);
+  const measure = () => measureRail(scene);
+  window.addEventListener("resize", measure);
+  const rail = (scene.surface.closest(".board") ?? scene.surface.ownerDocument).querySelector<HTMLElement>(".tool-rail");
+  const observer = rail && typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+  if (rail) observer?.observe(rail);
+  return () => {
+    window.removeEventListener("resize", measure);
+    observer?.disconnect();
+  };
+}
+
 /** Pins every lane tab to the left of the view after the view moved. */
 function placeLaneTabs(scene: Scene): void {
   if (scene.board.laneNodes.size === 0) return;
   const visible = visibleRect(scene.view, scene.app.screen.width, scene.app.screen.height);
-  for (const lane of scene.board.laneNodes.values()) placeLaneTab(lane, visible, scene.view.scale);
+  for (const lane of scene.board.laneNodes.values()) placeLaneTab(lane, visible, scene.view.scale, scene.tabLeft);
 }
 
 /** Adds, updates, and removes lane nodes so the lanes layer matches the lanes (ADR-0190). */
@@ -1063,7 +1141,7 @@ function syncLanes(scene: Scene, lanes: readonly Lane[]): void {
     if (board.lanes.children[index] !== entry.node) board.lanes.addChildAt(entry.node, index);
     if (!changed) return;
     drawLane(entry, scene.culled, scene.view.scale);
-    placeLaneTab(entry, visible, scene.view.scale);
+    placeLaneTab(entry, visible, scene.view.scale, scene.tabLeft);
   });
   if (board.laneNodes.size > lanes.length) {
     const seen = new Set(lanes.map((lane) => lane.id));
@@ -1180,17 +1258,12 @@ function endStructure(scene: Scene): boolean {
   return true;
 }
 
-/** The canvas x of the centre of a drawn sticky, where its pivotal line runs. */
-function centreX(entry: StickyNode): number {
-  return entry.node.x + entry.box.width / 2;
+/** The drawn box of a sticky, through whose centre its boundary line runs. */
+function stickyBox(entry: StickyNode): { x: number; y: number; width: number; height: number } {
+  return { x: entry.node.x, y: entry.node.y, width: entry.box.width, height: entry.box.height };
 }
 
-/** The canvas y of the bottom edge of a drawn sticky, where its pivotal line starts (ADR-0197). */
-function bottomY(entry: StickyNode): number {
-  return entry.node.y + entry.box.height;
-}
-
-/** Adds, updates, or removes the line of one sticky after it changed (ADR-0190). */
+/** Adds, updates, or removes the boundary line of one sticky after it changed (ADR-0190, ADR-0199). */
 function syncPivot(scene: Scene, entry: StickyNode): void {
   const { board } = scene;
   if (!isPivotal(entry.sticky)) {
@@ -1199,14 +1272,14 @@ function syncPivot(scene: Scene, entry: StickyNode): void {
   }
   let pivot = board.pivotNodes.get(entry.id);
   if (!pivot) pivot = createPivot(board, entry.id);
-  drawPivot(pivot, centreX(entry), bottomY(entry), scene.culled, scene.view.scale);
+  drawPivot(pivot, stickyBox(entry), scene.culled, scene.view.scale);
 }
 
-/** Draws every pivotal line again across a new culled area. There are few, so the walk stays short. */
+/** Draws every boundary line again across a new culled area. There are few, so the walk stays short. */
 function redrawPivots(scene: Scene): void {
   for (const pivot of scene.board.pivotNodes.values()) {
     const entry = scene.nodes.get(pivot.id);
-    if (entry) drawPivot(pivot, centreX(entry), bottomY(entry), scene.culled, scene.view.scale);
+    if (entry) drawPivot(pivot, stickyBox(entry), scene.culled, scene.view.scale);
   }
 }
 
@@ -1316,6 +1389,8 @@ function finishView(scene: Scene): void {
   placeGrid(scene);
   updateLabels(scene);
   cullScene(scene);
+  // A zoom inside the culled area keeps the area, so the lines redraw here at their new screen width.
+  redrawPivots(scene);
   placeLaneTabs(scene);
   scene.onFrame();
   scene.onViewChange(scene.view);
@@ -1380,9 +1455,6 @@ function createControls(scene: Scene): SceneNavigation {
     currentView() {
       const { width, height } = scene.app.screen;
       return { ...viewCentre(scene.view, width, height), scale: scene.view.scale };
-    },
-    viewTransform() {
-      return { ...scene.view };
     },
   };
 }
@@ -1591,7 +1663,7 @@ function listenForDrag(scene: Scene): void {
       entry.node.position.set(position.x, position.y);
       const pivot = scene.board.pivotNodes.get(position.id);
       if (pivot) {
-        drawPivot(pivot, centreX(entry), bottomY(entry), scene.culled, scene.view.scale);
+        drawPivot(pivot, stickyBox(entry), scene.culled, scene.view.scale);
       }
       redrawConnectorsAt(scene, position.id);
     }
@@ -1701,6 +1773,7 @@ export function StickyScene({
     let initialised = false;
     let stopPan: (() => void) | null = null;
     let stopDoubleClick: (() => void) | null = null;
+    let stopRail: (() => void) | null = null;
     const perf = new URLSearchParams(window.location.search).get("perf") === "1";
     const pixi = new Application();
 
@@ -1762,6 +1835,7 @@ export function StickyScene({
           marquee: null,
           groupPress: null,
           structureDrag: null,
+          tabLeft: LANE_TAB_LEFT,
           structure: {
             moveLane: (id, y) => structureRef.current.onMoveLane?.(id, y),
             resizeLane: (id, height) => structureRef.current.onResizeLane?.(id, height),
@@ -1788,6 +1862,7 @@ export function StickyScene({
         current = started;
         listenForDrag(started);
         stopPan = listenForPan(started);
+        stopRail = watchRail(started);
         // The app draws on every tick by default. The scene draws only after a change instead.
         pixi.ticker.remove(pixi.render, pixi);
         pixi.ticker.add(() => {
@@ -1836,6 +1911,7 @@ export function StickyScene({
     return () => {
       disposed = true;
       stopPan?.();
+      stopRail?.();
       stopDoubleClick?.();
       setScene(null);
       setControls(null);

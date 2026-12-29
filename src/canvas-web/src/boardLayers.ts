@@ -1,5 +1,5 @@
 /**
- * The board structure the scene draws around the stickies (ADR-0190): pivotal lines, lanes, frames, and
+ * The board structure the scene draws around the stickies (ADR-0190): pivotal marks, lanes, frames, and
  * connectors. Each part draws only while it lies in the culled area, and draws again only when its own
  * data, its ends, or the culled area change, so an idle board costs nothing (ADR-0186).
  */
@@ -8,23 +8,36 @@ import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent } from
 import { STICKY_TEXT_COLOUR } from "./stickyStyles";
 import type { ViewRect } from "./viewport";
 
-/** The colour of a pivotal line: the dark text ink, so it reads as a phase boundary and never as an error (ADR-0197). */
-export const PIVOTAL_LINE_COLOUR = "#1f2328";
+/**
+ * The colour of a pivotal boundary line: the muted text token, a dark grey that reads as a phase
+ * boundary and never as an error (ADR-0199).
+ */
+export const PIVOTAL_LINE_COLOUR = "#5b616b";
 
-/** The width of a pivotal line, in screen pixels at any zoom. */
-const PIVOTAL_LINE_WIDTH = 1;
-/** The length of one dot of a pivotal line, and the gap after it, in screen pixels. */
-const PIVOTAL_DOT = 2;
-const PIVOTAL_GAP = 4;
+/** The width of a boundary line, in screen pixels at any zoom, so it reads at 25 percent. */
+export const PIVOTAL_LINE_WIDTH = 2;
+/** The length of one dash of a boundary line, and the gap after it, in screen pixels. */
+export const PIVOTAL_DASH = 10;
+export const PIVOTAL_DASH_GAP = 6;
 
 /** The gap in screen pixels between a pinned name and the view edge or its line. */
 const NAME_INSET = 8;
-/** The screen distance from the left of the view to a lane tab, clear of the tool rail. */
-const LANE_TAB_LEFT = 112;
+/** The least screen distance from the left of the view to a lane tab: the rail's usual right edge and a gap. */
+export const LANE_TAB_LEFT = 112;
+/** The gap between the tool rail's right edge and a lane tab, in screen pixels (ADR-0199). */
+const RAIL_GAP = 12;
 
 /**
- * A drawn pivotal line, inside one container. Its name lives in the Pivotal events lane of the page,
- * not on the canvas (ADR-0197).
+ * The screen distance from the left of the view to each lane tab (ADR-0199). A rail that grows, as one
+ * with a scroll bar does, pushes the tabs right, so it never covers the start of a lane title.
+ */
+export function laneTabLeft(railRight: number | null): number {
+  return railRight === null || railRight <= 0 ? LANE_TAB_LEFT : Math.max(LANE_TAB_LEFT, Math.ceil(railRight) + RAIL_GAP);
+}
+
+/**
+ * The boundary line of a pivotal event, inside one container that takes no press (ADR-0199). The
+ * dashed line through every lane stands in for the book's tape.
  */
 export type PivotNode = {
   id: string;
@@ -32,10 +45,9 @@ export type PivotNode = {
   line: Graphics;
   /** The canvas x the line last drew at, or null before the first draw. */
   x: number | null;
-  /** The canvas y the line last started at: the bottom edge of its sticky. */
-  top: number | null;
-  /** The culled area the line last drew across. The same object means no redraw. */
+  /** The culled area and scale the line last drew at. The same pair means no redraw. */
   drawnAcross: ViewRect | null;
+  drawnScale: number;
 };
 
 /** The containers of the board structure, which the scene adds to its layer. */
@@ -86,14 +98,15 @@ export function createBoardLayers(): BoardLayers {
   };
 }
 
-/** Makes the line and name of a pivotal event. It draws nothing until the scene places it. */
+/** Makes the boundary line of a pivotal event. It draws nothing until the scene places it. */
 export function createPivot(layers: BoardLayers, id: string): PivotNode {
   const node = new Container();
   node.eventMode = "none";
   const line = new Graphics();
+  line.label = "pivotal-line";
   node.addChild(line);
   layers.pivots.addChild(node);
-  const pivot: PivotNode = { id, node, line, x: null, top: null, drawnAcross: null };
+  const pivot: PivotNode = { id, node, line, x: null, drawnAcross: null, drawnScale: 0 };
   layers.pivotNodes.set(id, pivot);
   return pivot;
 }
@@ -107,28 +120,34 @@ export function removePivot(layers: BoardLayers, id: string): void {
 }
 
 /**
- * Draws a pivotal line as a thin dotted line at canvas x, from `top` (the bottom edge of its sticky)
- * down to the bottom of the culled area, and hides it when no part lies inside (ADR-0197). The dots keep
- * their place from the sticky, so a pan never makes them crawl. A line at the same place across the same
- * area keeps its path.
+ * Draws the boundary line of a pivotal event whose sticky has the given box (ADR-0199). The line is
+ * dashed, at the sticky's centre, from the top to the bottom of the culled area, so it crosses every
+ * lane. It hides when it lies outside the culled area. The dashes keep their place on the canvas, so a
+ * pan never makes them crawl. A line at the same place across the same area and scale keeps its path.
  */
-export function drawPivot(pivot: PivotNode, x: number, top: number, culled: ViewRect | null, scale: number): void {
-  const bottom = culled === null ? top : culled.y + culled.height;
-  const on = culled !== null && x >= culled.x && x <= culled.x + culled.width && top < bottom;
+export function drawPivot(
+  pivot: PivotNode,
+  sticky: { x: number; y: number; width: number; height: number },
+  culled: ViewRect | null,
+  scale: number,
+): void {
+  const x = sticky.x + sticky.width / 2;
+  const on = culled !== null && x >= culled.x && x <= culled.x + culled.width;
   if (pivot.node.visible !== on) pivot.node.visible = on;
   if (!on || culled === null) return;
-  if (pivot.x === x && pivot.top === top && pivot.drawnAcross === culled) return;
+  if (pivot.x === x && pivot.drawnAcross === culled && pivot.drawnScale === scale) return;
   pivot.x = x;
-  pivot.top = top;
   pivot.drawnAcross = culled;
-  const dot = PIVOTAL_DOT / scale;
-  const period = (PIVOTAL_DOT + PIVOTAL_GAP) / scale;
-  const first = culled.y > top ? top + Math.ceil((culled.y - top) / period) * period : top;
+  pivot.drawnScale = scale;
+  const dash = PIVOTAL_DASH / scale;
+  const period = (PIVOTAL_DASH + PIVOTAL_DASH_GAP) / scale;
+  const top = culled.y;
+  const bottom = culled.y + culled.height;
   pivot.line.clear();
-  for (let at = first; at < bottom; at += period) {
-    pivot.line.moveTo(x, at).lineTo(x, Math.min(at + dot, bottom));
+  for (let at = Math.floor(top / period) * period; at < bottom; at += period) {
+    pivot.line.moveTo(x, at).lineTo(x, at + dash);
   }
-  pivot.line.stroke({ width: PIVOTAL_LINE_WIDTH / scale, color: PIVOTAL_LINE_COLOUR, alpha: 0.85 });
+  pivot.line.stroke({ width: PIVOTAL_LINE_WIDTH / scale, color: PIVOTAL_LINE_COLOUR, alpha: 0.9 });
 }
 
 /** The text colour the structure uses for names on a light band. */
@@ -253,9 +272,9 @@ export function drawLane(entry: LaneNode, culled: ViewRect | null, scale: number
     .stroke({ width: 1 / scale, color: LANE_FILL, alpha: LANE_EDGE_ALPHA });
 }
 
-/** Pins a lane's tab and handle to the left edge of the view, at one screen size. */
-export function placeLaneTab(entry: LaneNode, visible: ViewRect, scale: number): void {
-  const left = visible.x + LANE_TAB_LEFT / scale;
+/** Pins a lane's tab and handle to the left edge of the view, right of the tool rail, at one screen size. */
+export function placeLaneTab(entry: LaneNode, visible: ViewRect, scale: number, tabLeft = LANE_TAB_LEFT): void {
+  const left = visible.x + tabLeft / scale;
   entry.tab.scale.set(1 / scale);
   entry.tab.position.set(left, NAME_INSET / scale);
   entry.handle.scale.set(1 / scale);

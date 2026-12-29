@@ -140,7 +140,8 @@ describe("0000183 U5: summary tool, prompts, and resources (ADR-0194)", () => {
     expect(text).toMatch(/never invent/i);
     expect(text).toMatch(/spans between pivotal events/);
     expect(text).toMatch(/no name/);
-    expect(text).toMatch(/lanes, labels, or frames/);
+    // ADR-0199: named groupings use labels or frames. Lanes wait until the people ask.
+    expect(text).toMatch(/labels or frames/);
     expect(text).not.toContain("set_pivotal_label");
     expect(text).not.toMatch(/phase label/i);
     expect(text).not.toMatch(/three to six/i);
@@ -150,7 +151,7 @@ describe("0000183 U5: summary tool, prompts, and resources (ADR-0194)", () => {
     expect(METHOD_GUIDE).toMatch(/4 or 5/);
     expect(METHOD_GUIDE).toMatch(/never invent/i);
     expect(METHOD_GUIDE).toMatch(/spans between pivotal events/);
-    expect(METHOD_GUIDE).toMatch(/lanes, labels, or frames/);
+    expect(METHOD_GUIDE).toMatch(/labels or frames/);
     expect(METHOD_GUIDE).not.toMatch(/later phases/i);
     expect(METHOD_GUIDE).toMatch(/Process Modelling and Software Design/);
     expect(METHOD_GUIDE).not.toContain("set_pivotal_label");

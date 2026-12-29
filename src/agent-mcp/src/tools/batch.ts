@@ -1,3 +1,4 @@
+import { CONCISE_RULE } from "../concise";
 import {
   DEFAULT_STICKY_KIND,
   MAX_BATCH_CONNECTORS,
@@ -193,6 +194,7 @@ export const registerBatchTools: RegisterTools = (server, ctx) => {
         `Add a whole flow to the open board in one call: up to ${MAX_BATCH_STICKIES} stickies, ${MAX_BATCH_LANES} lanes, ` +
         `${MAX_BATCH_FRAMES} frames, and ${MAX_BATCH_CONNECTORS} connectors. Everything lands as one batch, as finished work. ` +
         "A person can undo the whole batch as one step from the History panel. The kind defaults to domain-event. " +
+        `${CONCISE_RULE} ` +
         "Give a sticky a key, and connectors and frames of the same call can name it. " +
         "A connector's from and to are sticky keys of this call or ids of stickies on the board. " +
         "A frame takes x and y, or around: a list of sticky keys it grows to hold. " +

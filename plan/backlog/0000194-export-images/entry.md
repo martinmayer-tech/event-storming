@@ -30,6 +30,6 @@ The only export is the JSON canvas file. A facilitator who wants a picture of th
   - the selected stickies
   - the current view
 - Offer a scale (1x, 2x, 4x) and a transparent or plain background.
-- Let people choose what to include: lanes, frames, connectors, pivotal lines, the Pivotal events lane, author names, and the grid.
+- Let people choose what to include: lanes, frames, connectors, pivotal boundary lines, author names, and the grid.
 - Render large boards in tiles so the browser stays responsive, and cap the pixel size with a clear message.
 - Write the board name and export time into the file metadata.
