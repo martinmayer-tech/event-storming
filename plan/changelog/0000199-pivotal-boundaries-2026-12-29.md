@@ -2,7 +2,7 @@
 
 **Feature:** Pivotal boundaries
 **Version:** 0.47.0
-**PR:** pending
+**PR:** [#223](https://github.com/martinmayer-tech/event-storming/pull/223)
 
 ## What changed
 
