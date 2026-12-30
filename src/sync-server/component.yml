@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000194-export-images"
-version: "0.38.0"
+feature: "0000204-emoji-reactions"
+version: "0.39.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -47,6 +47,7 @@ responsibilities:
   - "Keep a summary of name, phase, and kind preview beside each stored canvas, and serve the canvas list and the name routes (ADR-0181)"
   - "Let each person change their own name and email, and hold a new email until a link to the new address confirms it (ADR-0182)"
   - "Serve GET /image, a PNG or SVG of the board from the shared board-model renderer, with resvg in WebAssembly and the Inter fonts, at most 10 a minute per caller (ADR-0203)"
+  - "Let a person change only their own emoji reactions and refuse a viewer's. Give each sticky's reaction counts on the sticky routes and draw the pills in board images, unless the owner hides them during an open vote (ADR-0206)"
 
 exceptions:
   - "Rendering the live board, apart from the board image of ADR-0203"

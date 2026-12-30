@@ -24,9 +24,10 @@ const INITIALS_STYLE = { fontFamily: "Inter, system-ui, sans-serif", fontSize: 9
 /**
  * Draws the author's name in small text along the bottom edge of the shape, inside it (ADR-0197). On a
  * hotspot or opportunity, the name turns with the diamond (ADR-0205). An agent's line reads "Agent: " first.
+ * `taken` is the room the reaction pills take from the line (ADR-0206).
  */
-export function drawAuthorName(container: Container, name: string, shape: BadgeShape, agent: boolean, pins: number): void {
-  const text = new Text({ text: authorLine(name, shape.width, agent, pins), style: NAME_STYLE });
+export function drawAuthorName(container: Container, name: string, shape: BadgeShape, agent: boolean, pins: number, taken = 0): void {
+  const text = new Text({ text: authorLine(name, shape.width, agent, pins, taken), style: NAME_STYLE });
   text.label = "author-name";
   text.alpha = NAME_ALPHA;
   const spot = nameSpot(shape);

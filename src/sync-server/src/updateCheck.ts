@@ -12,6 +12,7 @@ import {
   MOVES_ROOT,
   PEOPLE_ROOT,
   PINS_ROOT,
+  REACTIONS_ROOT,
   STICKIES_ROOT,
   VOTES_ROOT,
   WORKSHOP_ROOT,
@@ -43,6 +44,8 @@ const OBJECT_ROOTS: ReadonlyArray<{ name: string; cap: number; what: string }> =
   { name: VOTES_ROOT, cap: MAX_CANVAS_PEOPLE, what: "ballots" },
   { name: PINS_ROOT, cap: MAX_CANVAS_PEOPLE, what: "pin lists" },
   { name: PEOPLE_ROOT, cap: MAX_CANVAS_PEOPLE, what: "people" },
+  // The reactions root of ADR-0206, one entry per person.
+  { name: REACTIONS_ROOT, cap: MAX_CANVAS_PEOPLE, what: "reaction entries" },
   // The move records of ADR-0202. Only the server writes one, and a person's undo deletes it.
   { name: MOVES_ROOT, cap: MAX_MOVE_RECORDS, what: "move records" },
 ];
@@ -68,17 +71,21 @@ export interface Writer {
 
 /**
  * Who may change which workshop key (ADR-0191). Only an owner changes the workshop root. A person
- * changes only their own ballot and pins, and an owner may clear any ballot. Only the server writes
- * the people. A REST change has no writer here, so it may not touch a workshop root at all.
+ * changes only their own ballot, pins, and reactions, and an owner may clear any ballot. No viewer
+ * reacts (ADR-0206). Only the server writes the people. A REST change has no writer here, so it may
+ * not touch a workshop root at all.
  */
 function writerRule(doc: Y.Doc, root: string, keys: ReadonlySet<string>, writer: Writer | undefined): string | null {
   if (!writer) return `${root} changes only over a live connection, never through the workshop REST routes`;
   if (root === WORKSHOP_ROOT) return writer.role === "owner" ? null : "only an owner changes the workshop";
   if (root === PEOPLE_ROOT) return "only the server writes the people";
+  // A viewer's connection is read-only. The rule holds even if a role and a connection disagree (ADR-0206).
+  if (root === REACTIONS_ROOT && writer.role === "viewer") return "a viewer gives no reactions";
   for (const key of keys) {
     if (key === writer.subject) continue;
     if (root === VOTES_ROOT && writer.role === "owner" && !doc.getMap(root).has(key)) continue;
-    return root === VOTES_ROOT ? "ballot belongs to another person" : "pins belong to another person";
+    if (root === VOTES_ROOT) return "ballot belongs to another person";
+    return root === REACTIONS_ROOT ? "reactions belong to another person" : "pins belong to another person";
   }
   return null;
 }

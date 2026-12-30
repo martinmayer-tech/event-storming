@@ -1,12 +1,14 @@
-/** Builds the workshop badges of each sticky from the workshop data (ADR-0191). */
+/** Builds the workshop badges of each sticky from the workshop data (ADR-0191, ADR-0206). */
+import { reactionsHidden, tallyReactions } from "@event-storming/board-model";
 import { authorColour, initialsOf } from "./authorColour";
 import type { SelfInfo } from "./session";
 import type { PinMark, StickyDecoration } from "./stickyBadges";
 import type { WorkshopData } from "./workshopStore";
 
 /**
- * The votes and pins of each sticky. Before the reveal a person sees only their own votes, and after
- * it everyone's. A pin shows its person's colour and initials.
+ * The votes, pins, and reactions of each sticky. Before the reveal a person sees only their own votes,
+ * and after it everyone's. A pin shows its person's colour and initials. The reactions stay out while
+ * the facilitator hides them during an open vote (ADR-0206).
  */
 export function buildDecorations(data: WorkshopData, self: SelfInfo | null): Map<string, StickyDecoration> {
   const decorations = new Map<string, StickyDecoration>();
@@ -32,6 +34,17 @@ export function buildDecorations(data: WorkshopData, self: SelfInfo | null): Map
     for (const id of new Set(ids)) {
       const found = entry(id);
       found.pins = [...(found.pins ?? []), mark];
+    }
+  }
+  if (!reactionsHidden(data.state)) {
+    for (const [id, rows] of tallyReactions(data.reactions)) {
+      entry(id).reactions = rows.map((row) => ({
+        reaction: row.reaction,
+        emoji: row.emoji,
+        count: row.count,
+        mine: self !== null && row.subjects.includes(self.id),
+        subjects: row.subjects,
+      }));
     }
   }
   return decorations;

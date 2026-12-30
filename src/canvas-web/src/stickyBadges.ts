@@ -1,20 +1,24 @@
 /**
  * The marks the workshop adds to a sticky on the board (ADR-0191): the author's name (ADR-0197), the walk-through
- * tick, the vote count, and the interest pins. The rephrase flag of ADR-0193 draws here too. An agent's
+ * tick, the vote count, the interest pins, and the reaction pills (ADR-0206). The rephrase flag of ADR-0193 draws here too. An agent's
  * sticky draws no spark, and its name reads "Agent: " first (ADR-0205). The scene draws the badges only
  * for stickies on screen, and draws them again only when the badge key changes.
  */
 import type { Sticky } from "@event-storming/board-model";
-import { isAgentAuthor } from "@event-storming/board-model/image/badgeLook";
+import { isAgentAuthor, reactionRow, type PillInput } from "@event-storming/board-model/image/badgeLook";
 import type { StickyStyle } from "@event-storming/board-model/image/stickyStyles";
 import type { Container } from "pixi.js";
 import { drawAuthorName, drawPinAvatars } from "./authorBadges";
+import { drawReactionPills } from "./reactionBadges";
 import { drawRephraseBadge } from "./rephraseBadge";
 import { drawVoteBadge } from "./voteBadge";
 import { drawWalkthroughBadge } from "./walkthroughBadge";
 
 /** One person's pin on a sticky: their colour and initials. */
 export type PinMark = { subject: string; colour: string; initials: string };
+
+/** One reaction a sticky shows: the pill's data and the subjects who gave it, for the names on hover (ADR-0206). */
+export type ShownReaction = PillInput & { mine: boolean; subjects: readonly string[] };
 
 /** The workshop data a sticky's badges show that the sticky itself does not hold. */
 export type StickyDecoration = {
@@ -24,6 +28,8 @@ export type StickyDecoration = {
   revealed?: boolean;
   /** The people who pinned the sticky, in pin order. */
   pins?: readonly PinMark[];
+  /** The reactions on the sticky, most first (ADR-0206). */
+  reactions?: readonly ShownReaction[];
 };
 
 /** The width and height of the sticky's drawn box. */
@@ -39,7 +45,8 @@ export function badgeKey(sticky: Sticky, decoration: StickyDecoration | undefine
   const votes = decoration?.votes ?? 0;
   const pins = decoration?.pins ?? [];
   const agent = isAgentAuthor(sticky.author);
-  if (!author && !sticky.validated && !sticky.resolved && !sticky.rephrase && votes === 0 && pins.length === 0) {
+  const reactions = decoration?.reactions ?? [];
+  if (!author && !sticky.validated && !sticky.resolved && !sticky.rephrase && votes === 0 && pins.length === 0 && reactions.length === 0) {
     return "";
   }
   return [
@@ -53,6 +60,7 @@ export function badgeKey(sticky: Sticky, decoration: StickyDecoration | undefine
     decoration?.revealed ? "all" : "own",
     pins.map((pin) => `${pin.subject}:${pin.colour}:${pin.initials}`).join(","),
     agent ? "a" : "",
+    reactions.map((reaction) => `${reaction.reaction}:${reaction.count}:${reaction.mine ? 1 : 0}`).join(","),
   ].join("|");
 }
 
@@ -68,9 +76,12 @@ export function drawBadges(
   decoration: StickyDecoration | undefined,
   authorName: string | null,
 ): void {
-  if (authorName) drawAuthorName(container, authorName, style, isAgentAuthor(sticky.author), decoration?.pins?.length ?? 0);
+  const pins = decoration?.pins?.length ?? 0;
+  const row = reactionRow(style, decoration?.reactions ?? [], pins, authorName !== null);
+  if (authorName) drawAuthorName(container, authorName, style, isAgentAuthor(sticky.author), pins, row.room);
   drawWalkthroughBadge(container, sticky, box);
   drawRephraseBadge(container, sticky, box);
   if ((decoration?.votes ?? 0) > 0) drawVoteBadge(container, decoration?.votes ?? 0, decoration?.revealed === true, box);
   if (decoration?.pins && decoration.pins.length > 0) drawPinAvatars(container, decoration.pins, style);
+  drawReactionPills(container, row.pills);
 }

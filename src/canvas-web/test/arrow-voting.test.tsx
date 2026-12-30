@@ -219,6 +219,7 @@ describe("rankPainPoints", () => {
     ballots: new Map(Object.entries(ballots)),
     pins: new Map(),
     people: new Map(),
+    reactions: new Map(),
   });
 
   it("orders by total votes after the reveal and keeps the given order for ties", () => {

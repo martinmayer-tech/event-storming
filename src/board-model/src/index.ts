@@ -505,6 +505,7 @@ export function listStickies(doc: Y.Doc): Sticky[] {
 
 export * from "./boardObjects";
 export * from "./workshop";
+export * from "./reactions";
 export * from "./templates";
 export * from "./canvasJson";
 export * from "./schema";

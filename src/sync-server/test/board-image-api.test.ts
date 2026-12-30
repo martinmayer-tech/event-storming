@@ -36,7 +36,7 @@ describe("0000197 REQ-003 AC-2: the image query", () => {
     expect(parseImageQuery("/image?area=rect&x=-10&y=0.5&width=800&height=600").area).toEqual({ kind: "rect", x: -10, y: 0.5, width: 800, height: 600 });
     const query = parseImageQuery("/image?format=svg&scale=2&maxSide=1568&background=transparent&include=lanes,pivotal");
     expect(query).toMatchObject({ format: "svg", scale: 2, maxSide: 1568, background: "transparent" });
-    expect(query.include).toEqual({ lanes: true, frames: false, connectors: false, pivotal: true, authors: false, grid: false });
+    expect(query.include).toEqual({ lanes: true, frames: false, connectors: false, pivotal: true, authors: false, reactions: false, grid: false });
     expect(parseImageQuery("/image?include=").include.lanes).toBe(false);
   });
 

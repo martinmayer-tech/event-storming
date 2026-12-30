@@ -1,15 +1,18 @@
 /**
- * The board's live workshop data (ADR-0191): the facilitator state, the ballots, the pins, and the
- * people. Each part reads its root again only after a change to that root, so a sticky edit leaves the
+ * The board's live workshop data (ADR-0191): the facilitator state, the ballots, the pins, the
+ * people, and the reactions (ADR-0206). Each part reads its root again only after a change to that root, so a sticky edit leaves the
  * data as the same object and nothing that reads it renders again.
  */
 import {
   PEOPLE_ROOT,
   PINS_ROOT,
+  REACTIONS_ROOT,
   VOTES_ROOT,
   WORKSHOP_ROOT,
+  allReactions,
   peopleOf,
   readWorkshop,
+  type PersonReactions,
   type WorkshopState,
 } from "@event-storming/board-model";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -24,6 +27,8 @@ export type WorkshopData = {
   pins: ReadonlyMap<string, readonly string[]>;
   /** Each subject's display name, as the server recorded it. */
   people: ReadonlyMap<string, string>;
+  /** Each subject's emoji reactions, by sticky id (ADR-0206). */
+  reactions: ReadonlyMap<string, PersonReactions>;
 };
 
 type Store = { get(): WorkshopData; subscribe(listener: () => void): () => void };
@@ -43,6 +48,7 @@ function readAll(doc: Y.Doc): WorkshopData {
     ballots: idLists(doc, VOTES_ROOT),
     pins: idLists(doc, PINS_ROOT),
     people: peopleOf(doc),
+    reactions: allReactions(doc),
   };
 }
 
@@ -57,6 +63,7 @@ export function createWorkshopStore(doc: Y.Doc): Store {
     votes: doc.getMap(VOTES_ROOT),
     pins: doc.getMap(PINS_ROOT),
     people: doc.getMap(PEOPLE_ROOT),
+    reactions: doc.getMap(REACTIONS_ROOT),
   };
   const onWorkshop = () => {
     data = { ...data, state: readWorkshop(doc) };
@@ -74,6 +81,10 @@ export function createWorkshopStore(doc: Y.Doc): Store {
     data = { ...data, people: peopleOf(doc) };
     notify();
   };
+  const onReactions = () => {
+    data = { ...data, reactions: allReactions(doc) };
+    notify();
+  };
   return {
     get: () => data,
     subscribe(listener) {
@@ -83,6 +94,7 @@ export function createWorkshopStore(doc: Y.Doc): Store {
         roots.votes.observe(onVotes);
         roots.pins.observe(onPins);
         roots.people.observe(onPeople);
+        roots.reactions.observe(onReactions);
       }
       listeners.add(listener);
       return () => {
@@ -92,6 +104,7 @@ export function createWorkshopStore(doc: Y.Doc): Store {
           roots.votes.unobserve(onVotes);
           roots.pins.unobserve(onPins);
           roots.people.unobserve(onPeople);
+          roots.reactions.unobserve(onReactions);
         }
       };
     },

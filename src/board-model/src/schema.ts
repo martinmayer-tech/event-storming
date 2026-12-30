@@ -32,6 +32,7 @@ import {
   MAX_VOTES_EACH,
   PEOPLE_ROOT,
   PINS_ROOT,
+  REACTIONS_ROOT,
   VOTES_ROOT,
   WORKSHOP_ROOT,
   isSubject,
@@ -39,6 +40,7 @@ import {
   isVotesEach,
   isWorkshopStep,
 } from "./workshop";
+import { reactionsReason } from "./reactions";
 
 /**
  * The shared schema check for changed stickies (ADR-0003, ADR-0020).
@@ -218,7 +220,7 @@ export function checkStickyValue(key: string, value: unknown): string | null {
 
 /** The roots of ADR-0190. A function reads them, since index.ts loads this module first. */
 // The moves root of ADR-0202 holds the places an agent batch changed.
-const OBJECT_ROOTS: ReadonlySet<string> = new Set(["lanes", "frames", "connectors", "workshop", "votes", "pins", "people", "moves"]);
+const OBJECT_ROOTS: ReadonlySet<string> = new Set(["lanes", "frames", "connectors", "workshop", "votes", "pins", "people", "reactions", "moves"]);
 
 /** Refuses any root name other than stickies, canvas, the board object roots, and the workshop roots of ADR-0191. Reads every root of the document by default. */
 export function checkRoots(
@@ -572,6 +574,7 @@ const WORKSHOP_RULES: Readonly<Record<string, FieldRule>> = {
   voteState: (value) => (value === "open" || value === "revealed" ? null : "voteState is not open or revealed"),
   votesEach: (value) => (isVotesEach(value) ? null : `votesEach is not 1 to ${MAX_VOTES_EACH}`),
   askedMissing: (value) => (value === true ? null : "askedMissing is not true"),
+  hideReactions: (value) => (value === true ? null : "hideReactions is not true"),
 };
 
 /** A list of sticky ids of at most `cap` entries. Duplicates count, as two votes on one item do. */
@@ -589,6 +592,8 @@ const KEYED_RULES: Readonly<Record<string, FieldRule>> = {
   [VOTES_ROOT]: (value) => idListReason(value, MAX_VOTES_EACH, "ballot"),
   [PINS_ROOT]: (value) => idListReason(value, MAX_PINS_EACH, "pins"),
   [PEOPLE_ROOT]: (value) => (isCanvasName(value) ? null : "name is not a valid name"),
+  // A call at check time, since index.ts loads this module before reactions.ts (ADR-0206).
+  [REACTIONS_ROOT]: (value) => reactionsReason(value),
 };
 
 /** The entry cap of each keyed workshop root. */

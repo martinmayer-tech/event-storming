@@ -227,6 +227,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | workshop | `Y.Map` | yes, absent until an owner first sets a workshop key | none | The facilitator state of ADR-0191. Only an owner changes it. |
 | votes | `Y.Map<string[]>` | yes, absent until the first vote | none | Key is a subject. One ballot per person, at most 1,000 ballots. |
 | pins | `Y.Map<string[]>` | yes, absent until the first pin | none | Key is a subject. At most 1,000 pin lists. |
+| reactions | `Y.Map<object>` | yes, absent until the first reaction | none | Key is a subject. At most 1,000 reaction entries (ADR-0206). |
 | people | `Y.Map<string>` | yes, absent until the server records the first name | none | Key is a subject. Only the server writes it. At most 1,000 names. |
 
 ### Canvas root
@@ -278,6 +279,8 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | workshop | `askedMissing` | boolean | Only `true`, the owner's wrap-up tick (ADR-0193). The key is absent until ticked. The root holds no other key. |
 | votes | subject | list of strings | Up to 10 sticky UUIDs. A UUID may repeat, as two votes on one item. |
 | pins | subject | list of strings | Up to 100 sticky UUIDs |
+| reactions | subject | object | Up to 500 sticky UUIDs, each with a list of distinct reaction ids: `thumbs-up`, `thumbs-down`, `heart`, `laugh`, `surprise`, `question`, and `fire` (ADR-0206) |
+| workshop | `hideReactions` | boolean | The owner's choice to hide reactions while a vote is open (ADR-0206) |
 | people | subject | string | The verified display name under the canvas name rule, or `Someone` |
 
 **Indexes:**
@@ -289,9 +292,10 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 ## Invariants
 
 - Only `board-model` functions write the `stickies` map, the `canvas` root, and the `lanes`, `frames`, and `connectors` roots.
-- `board-model` functions write the `workshop`, `votes`, `pins`, and `people` roots too (ADR-0191). The update check lets only an owner change `workshop`. A person changes only their own ballot and pins, and an owner may clear any ballot.
+- `board-model` functions write the `workshop`, `votes`, `pins`, and `people` roots too (ADR-0191). The update check lets only an owner change `workshop`. A person changes only their own ballot and pins, and an owner may clear any ballot. The same functions write the `reactions` root, and a person changes only their own entry (ADR-0206). A viewer gives no reaction.
 - Only the server writes the `people` root, from verified token data. No client and no REST write may change a workshop root.
 - Only the server's REST writes add or change a `moves` record. A live connection may only delete one, which the **History** panel's undo does (ADR-0202).
+- Reactions travel in the shared document too, so a member who reads it can see who reacted, even while the app hides them (ADR-0206).
 - Ballots travel in the shared document, so any member who reads the raw document can see them. The app hides them until the reveal, and the workshop route gives results only after it.
 - The workshop format guides the palette and legend only. No write path refuses a kind because of the format.
 - Only `board-model` functions read the raw sticky maps, so every reader gets the `kind` default.

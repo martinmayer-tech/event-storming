@@ -72,7 +72,8 @@ version: "0.24.0"
 | `src/sync-server/test/format-api.test.ts` | 5 | Nothing. The format routes, the deprecated phase routes, and the canvas list run on the memory store (ADR-0198). |
 | `src/sync-server/test/batch-moves.test.ts` | 4 | Nothing. 2 run the update check alone, and 2 call the routes on the memory store (ADR-0202). |
 | `src/sync-server/test/board-image-api.test.ts` | 9 | Nothing. 5 parse the query, read the font, and render alone. 4 call the image route on the memory store (ADR-0203). |
-| Total | 703 | 108 need PostgreSQL, and 7 need Keycloak |
+| `src/sync-server/test/reactions-api.test.ts` | 10 | Nothing. 7 run the update check and the renderer alone. 3 call the sticky, workshop, and image routes on the memory store (ADR-0206). |
+| Total | 713 | 108 need PostgreSQL, and 7 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -84,11 +85,11 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 174 |
-| Integration | 529 |
+| Unit | 181 |
+| Integration | 532 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). Every other case counts as integration (ADR-0075).
+The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -240,6 +241,7 @@ The unit cases are the 14 token verifier cases, the 23 memory store cases, the c
 | REQ-008 (0000191) | unit and integration | `test/token-expiry.test.ts`: the eleven choices run from 6 hours to 12 months with 7 days as the default. The store maps hours, a named choice, and days to an end time, and refuses a bad expiry. Both token routes take each field and answer 400 `invalid-body` to a bad one (ADR-0197). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 | REQ-003 (0000197) | unit and integration | `test/board-image-api.test.ts`: the image query takes each option and refuses a bad value with 400 `invalid-query`. The Inter metrics measure text. A PNG holds the board name and shrinks to the largest side. The route answers a PNG, an SVG with the dashed pivotal line, a frame, a lane, and chosen stickies, and 404 for one the board lacks. A viewer token reads it, a stranger gets 403, and the 11th render in a minute gets 429 (ADR-0203). |
+| U1, U4, and U5 (0000204) | unit and integration | `test/reactions-api.test.ts`: a person changes only their own reactions, and an owner can't clear another's. The check refuses a viewer, a bad entry, and a REST change, and only an owner hides the reactions. The sticky routes give the counts by emoji, and the image draws the pills unless the include list leaves them out. While the owner hides them during an open vote, the routes and the image show none. A PNG draws vector marks, and an SVG writes the emoji (ADR-0206). |
 | REQ-003 and REQ-004 (0000192) | integration | `test/batch-moves.test.ts`: the update check lets the server record moves and lets a live connection only delete a record. `POST /arrange` answers a batch id that the History panel lists, and a person's undo puts the board back. `POST /pivotal-events` makes room across lanes, and one undo takes the event and its moves back (ADR-0202). |
 
 ## Gaps

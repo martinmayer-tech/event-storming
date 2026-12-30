@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 488 |
+| Unit | 511 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -43,7 +43,11 @@ version: "0.16.11"
 | `src/board-model/test/board-image.test.ts` | 16 |
 | `src/board-model/test/pivotal-columns.test.ts` | 11 |
 | `src/board-model/test/badge-turn.test.ts` | 7 |
-| Total | 488 |
+| `src/board-model/test/reactions.test.ts` | 13 |
+| `src/board-model/test/reaction-pills.test.ts` | 10 |
+| Total | 511 |
+
+`reactions.test.ts` covers 0000204 (ADR-0206). A person toggles each of the seven reactions once per sticky, under their own subject. The check refuses a bad entry, and the tally counts live stickies only, most first. The canvas file leaves reactions out. The hide rule holds only while the setting holds and a vote is open. `reaction-pills.test.ts` checks the pill row: right-aligned against the pins, turned and inside a diamond, and folded into "+N". It also checks the pills in board images, the `reactions` include part, and the vector marks.
 
 `badge-turn.test.ts` covers 0000203 (ADR-0205). The author's name and the pin avatars sit along the bottom edge of the shape's own frame. On a hotspot or opportunity they turn by 45 degrees and stay inside the diamond, and an upright sticky keeps them where they were. An agent's line reads "Agent: " and the token name, and keeps the prefix when it clips. `board-image.test.ts` checks the turned name, the missing spark, and the aggregate's pale teal and edge in the image.
 

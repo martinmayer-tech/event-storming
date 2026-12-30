@@ -155,6 +155,10 @@ export function createPixiFake() {
       this.context.rect(x, y, width, height);
       return this;
     }
+    roundRect(x = 0, y = 0, width = 0, height = 0): this {
+      this.context.rect(x, y, width, height);
+      return this;
+    }
     poly(): this {
       return this;
     }

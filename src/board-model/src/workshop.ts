@@ -15,9 +15,11 @@ export const VOTES_ROOT = "votes";
 export const PINS_ROOT = "pins";
 /** The root of the display names that the server verified: one name per subject. */
 export const PEOPLE_ROOT = "people";
+/** The root of the emoji reactions: one map of sticky ids to reaction ids per subject (ADR-0206). */
+export const REACTIONS_ROOT = "reactions";
 
-/** The roots of ADR-0191, in the order the update check reads them. */
-export const WORKSHOP_ROOTS = [WORKSHOP_ROOT, VOTES_ROOT, PINS_ROOT, PEOPLE_ROOT] as const;
+/** The roots of ADR-0191 and the reactions root of ADR-0206, in the order the update check reads them. */
+export const WORKSHOP_ROOTS = [WORKSHOP_ROOT, VOTES_ROOT, PINS_ROOT, PEOPLE_ROOT, REACTIONS_ROOT] as const;
 
 /** The Big Picture steps in workshop order, each with a hint in our own words. */
 export const WORKSHOP_STEPS = [
@@ -60,6 +62,8 @@ export type WorkshopState = {
   vote: { state: VoteState; votesEach: number } | null;
   /** True once the owner ticked that someone asked "what is missing?" (ADR-0193). */
   askedMissing: boolean;
+  /** True while the owner hides the reactions during an open vote (ADR-0206). */
+  hideReactions: boolean;
 };
 
 /** One ranked row of a vote. */
@@ -108,7 +112,15 @@ function listRoot(doc: Y.Doc, name: string): Y.Map<unknown> {
 
 /** Reads the facilitator state. A missing root reads as an empty state. Never creates the root. */
 export function readWorkshop(doc: Y.Doc): WorkshopState {
-  const state: WorkshopState = { step: null, timer: null, holdHotspots: false, narrator: null, vote: null, askedMissing: false };
+  const state: WorkshopState = {
+    step: null,
+    timer: null,
+    holdHotspots: false,
+    narrator: null,
+    vote: null,
+    askedMissing: false,
+    hideReactions: false,
+  };
   if (!doc.share.has(WORKSHOP_ROOT)) return state;
   const root = workshopOf(doc);
   const step = root.get("step");
@@ -120,6 +132,7 @@ export function readWorkshop(doc: Y.Doc): WorkshopState {
   }
   state.holdHotspots = root.get("holdHotspots") === true;
   state.askedMissing = root.get("askedMissing") === true;
+  state.hideReactions = root.get("hideReactions") === true;
   const narrator = root.get("narrator");
   if (isSubject(narrator)) state.narrator = narrator;
   const voteState = root.get("voteState");
@@ -186,6 +199,19 @@ export function setHoldHotspots(doc: Y.Doc, hold: boolean): void {
 /** Ticks or clears the wrap-up check that someone asked "what is missing?" (ADR-0193). */
 export function setAskedMissing(doc: Y.Doc, asked: boolean): void {
   writeWorkshop(doc, { askedMissing: asked ? true : undefined });
+}
+
+/** Hides the reactions while a vote is open, or shows them at all times (ADR-0206). */
+export function setHideReactions(doc: Y.Doc, hide: boolean): void {
+  writeWorkshop(doc, { hideReactions: hide ? true : undefined });
+}
+
+/**
+ * Holds while the board hides every reaction: the owner asked for it, and a vote is open (ADR-0206).
+ * The reveal shows them again, since no vote is left to sway.
+ */
+export function reactionsHidden(state: WorkshopState): boolean {
+  return state.hideReactions && state.vote?.state === "open";
 }
 
 /** Names the narrator that every other page follows, or ends follow-me with null. */

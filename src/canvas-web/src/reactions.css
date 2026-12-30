@@ -1,0 +1,74 @@
+/* The emoji reactions of ADR-0206: the picker of the edit menu, and the buttons over the drawn pills. */
+
+.reaction-picker-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.reaction-picker {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--es-border);
+  border-radius: 10px;
+  background: var(--es-surface);
+  box-shadow: 0 6px 20px rgba(20, 20, 20, 0.12);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.board .reaction-picker .reaction-choice {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--es-radius-sm);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.board .reaction-picker .reaction-choice:hover,
+.board .reaction-picker .reaction-choice[aria-pressed="true"] {
+  background: var(--es-surface-sunken);
+}
+
+.board .reaction-picker .reaction-choice[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px #0969da;
+}
+
+/* The sticky's own box at canvas size, scaled with the view, so each button sits over its drawn pill. */
+.reaction-pills {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--sticky-width);
+  height: var(--sticky-height);
+  transform: scale(var(--sticky-scale));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.board .reaction-pills .reaction-pill-button {
+  position: absolute;
+  height: 16px;
+  border-radius: 8px;
+  background: transparent;
+  transform-origin: 0 0;
+  pointer-events: auto;
+}
+
+.board .reaction-pills .reaction-pill-button:hover {
+  background: rgba(9, 105, 218, 0.12);
+}
+
+.board .reaction-pills .reaction-pill-button:focus-visible {
+  outline: 2px solid var(--es-accent);
+  outline-offset: 1px;
+}
+
+.sticky-reactions {
+  display: block;
+  font-size: 12px;
+  color: var(--es-text-muted, #5b616b);
+}

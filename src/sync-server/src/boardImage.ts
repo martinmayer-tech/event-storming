@@ -182,7 +182,9 @@ export type ServerImage = { contentType: string; body: Uint8Array | string; widt
  */
 export async function renderServerImage(input: BoardImageInput, request: ServerImageRequest, now = new Date()): Promise<ServerImage> {
   const { measures, buffers } = serverFonts();
-  const base = { area: request.area, include: request.include, background: request.background, measures, exportedAt: now };
+  // resvg holds no emoji font, so a PNG draws the reactions as vector marks. An SVG keeps the emoji (ADR-0206).
+  const reactionGlyphs = request.format === "png" ? ("drawn" as const) : ("emoji" as const);
+  const base = { area: request.area, include: request.include, background: request.background, measures, exportedAt: now, reactionGlyphs };
   const probe = renderBoardSvg(input, { ...base, scale: 1 });
   const longest = Math.max(probe.area.width, probe.area.height);
   const scale = Math.min(request.scale, Math.min(request.maxSide, MAX_SERVER_IMAGE_SIDE) / longest);
@@ -204,7 +206,7 @@ export async function renderServerImage(input: BoardImageInput, request: ServerI
 }
 
 /** The parts an `include` list may name. */
-const INCLUDE_PARTS = ["lanes", "frames", "connectors", "pivotal", "authors", "grid"] as const;
+const INCLUDE_PARTS = ["lanes", "frames", "connectors", "pivotal", "authors", "reactions", "grid"] as const;
 /** The most stickies one `ids` list may name. */
 export const MAX_IMAGE_IDS = 500;
 const OBJECT_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;

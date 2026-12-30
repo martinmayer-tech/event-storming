@@ -19,6 +19,7 @@ const PATHS = {
   check: ["M5 12l5 5L20 7"],
   resolve: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18", "M8 12l3 3 5-6"],
   pin: ["M12 21v-7", "M8 4h8l-1 6 3 4H6l3-4z"],
+  smile: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18", "M8 14c1 1.5 2.4 2 4 2s3-.5 4-2", "M9 9.5h.01", "M15 9.5h.01"],
   // The rephrase flag of ADR-0193.
   flag: ["M5 21V4", "M5 4h12l-3 4 3 4H5"],
   // The long-lived token warning of ADR-0197.

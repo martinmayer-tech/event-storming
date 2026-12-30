@@ -18,11 +18,24 @@ import {
   TICK_INSET,
   TICK_RADIUS,
   VALIDATED_COLOUR,
+  EMOJI_FONT_FAMILY,
+  PILL_EDGE,
+  PILL_FILL,
+  PILL_FONT_SIZE,
+  PILL_COUNT_X,
+  PILL_EMOJI_SIZE,
+  PILL_HEIGHT,
+  PILL_PAD,
   authorLine,
+  countText,
   isAgentAuthor,
   nameSpot,
+  reactionRow,
   shownAuthor,
+  type PillInput,
+  type ReactionPill,
 } from "./badgeLook";
+import { REACTION_MARKS } from "./reactionMarks";
 import {
   BOARD_COLOUR,
   CONNECTOR_ALPHA,
@@ -80,6 +93,8 @@ export type ImageInclude = {
   connectors: boolean;
   pivotal: boolean;
   authors: boolean;
+  /** The emoji reaction pills of ADR-0206. */
+  reactions: boolean;
   grid: boolean;
 };
 
@@ -90,6 +105,7 @@ export const DEFAULT_IMAGE_INCLUDE: ImageInclude = {
   connectors: true,
   pivotal: true,
   authors: true,
+  reactions: true,
   grid: false,
 };
 
@@ -104,7 +120,15 @@ export type BoardImageInput = {
   connectors?: readonly Connector[];
   /** The display name of each author subject, for the names on the stickies (ADR-0197). */
   authorNames?: ReadonlyMap<string, string>;
+  /**
+   * The reactions each sticky shows, by sticky id, most first (ADR-0206). The caller leaves them out
+   * while the facilitator hides them.
+   */
+  reactions?: ReadonlyMap<string, readonly PillInput[]>;
 };
+
+/** How a pill draws its reaction: as the emoji, or as a small vector mark for a rasteriser with no emoji font. */
+export type ReactionGlyphs = "emoji" | "drawn";
 
 /** The two text measures of the fit rule: one for plain sticky text, one for a bold label (ADR-0199). */
 export type ImageMeasures = { plain: TextMeasure; bold: TextMeasure };
@@ -118,6 +142,8 @@ export type BoardImageOptions = {
   measures: ImageMeasures;
   /** The export time the file records. Defaults to now. */
   exportedAt?: Date;
+  /** How the reaction pills draw their reactions. Defaults to the emoji (ADR-0206). */
+  reactionGlyphs?: ReactionGlyphs;
 };
 
 /** The canvas room around the content of a board, lane, or sticky area. */
@@ -307,11 +333,19 @@ function noteMarker(x: number, y: number): string {
  * The marks a sticky carries for its own data: the author's name, the walk-through ticks, and the rephrase
  * flag. The name sits along the bottom edge of the shape's own frame and turns with a diamond (ADR-0205).
  */
-function marks(sticky: Sticky, style: StickyStyle, box: { width: number; height: number }, author: string | null): string {
+function marks(
+  sticky: Sticky,
+  style: StickyStyle,
+  box: { width: number; height: number },
+  author: string | null,
+  reactions: readonly PillInput[],
+  glyphs: ReactionGlyphs,
+): string {
   const parts: string[] = [];
+  const row = reactionRow(style, reactions, 0, author !== null);
   if (author !== null) {
     const spot = nameSpot(style);
-    const line = [authorLine(author, style.width, isAgentAuthor(sticky.author))];
+    const line = [authorLine(author, style.width, isAgentAuthor(sticky.author), 0, row.room)];
     const look = `font-family="${NAME_FONT_FAMILY}" font-weight="500" fill="${NAME_COLOUR}" fill-opacity="${NAME_ALPHA}"`;
     parts.push(
       spot.angle === 0
@@ -333,6 +367,7 @@ function marks(sticky: Sticky, style: StickyStyle, box: { width: number; height:
       `<polyline points="${points([x, y + 4, x + 5, y + 9, x + 16, y - 2])}" fill="none" stroke="${MARK_INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
     );
   }
+  for (const pill of row.pills) parts.push(pillMarkup(pill, glyphs));
   if (sticky.rephrase === true) {
     parts.push(
       `<g transform="translate(${Math.max(TICK_INSET, FLAG_OFFSET.x)} ${FLAG_OFFSET.y})"><rect width="${FLAG_POLE.width}" height="${FLAG_POLE.height}" fill="${MARK_INK}"/>` +
@@ -342,8 +377,39 @@ function marks(sticky: Sticky, style: StickyStyle, box: { width: number; height:
   return parts.join("");
 }
 
+/**
+ * One reaction pill, at its spot and turn (ADR-0206): a rounded box with the emoji and the count, or
+ * the "+N" pill. An image has no reader, so no pill draws as the reader's own.
+ */
+function pillMarkup(pill: ReactionPill, glyphs: ReactionGlyphs): string {
+  const { spot } = pill;
+  const place = `translate(${n(spot.x)} ${n(spot.y)})${spot.angle === 0 ? "" : ` rotate(${n(spot.angle)})`}`;
+  const count = `font-family="${NAME_FONT_FAMILY}" font-weight="600" fill="${NAME_COLOUR}"`;
+  const countTop = (PILL_HEIGHT - PILL_FONT_SIZE) / 2 - 0.5;
+  const inner: string[] = [
+    `<rect width="${n(pill.width)}" height="${PILL_HEIGHT}" rx="${PILL_HEIGHT / 2}" fill="${PILL_FILL}" stroke="${PILL_EDGE}"/>`,
+  ];
+  if (pill.kind === "more") {
+    inner.push(textLines([`+${pill.hidden}`], PILL_PAD, countTop, PILL_FONT_SIZE, PILL_FONT_SIZE, count));
+  } else {
+    if (glyphs === "drawn") {
+      inner.push(`<g class="reaction-mark" transform="translate(${PILL_PAD} 2)">${REACTION_MARKS[pill.reaction]}</g>`);
+    } else {
+      inner.push(textLines([pill.emoji], PILL_PAD, (PILL_HEIGHT - PILL_EMOJI_SIZE) / 2 - 1, PILL_EMOJI_SIZE, PILL_EMOJI_SIZE, `font-family="${EMOJI_FONT_FAMILY}"`));
+    }
+    inner.push(textLines([countText(pill.count)], PILL_COUNT_X, countTop, PILL_FONT_SIZE, PILL_FONT_SIZE, count));
+  }
+  return `<g class="reaction-pill" transform="${place}">${inner.join("")}</g>`;
+}
+
 /** Draws one sticky: its shape, kind line, fitted text, note marker, and marks, at its place. */
-function stickyMarkup(sticky: Sticky, measures: ImageMeasures, author: string | null): string {
+function stickyMarkup(
+  sticky: Sticky,
+  measures: ImageMeasures,
+  author: string | null,
+  reactions: readonly PillInput[] = [],
+  glyphs: ReactionGlyphs = "emoji",
+): string {
   const style = styleForSticky(sticky);
   const box = boundingBox(style);
   const frame = textFrame(style);
@@ -380,7 +446,7 @@ function stickyMarkup(sticky: Sticky, measures: ImageMeasures, author: string | 
   }
   return (
     `<g class="sticky" data-kind="${xmlText(sticky.kind)}" transform="translate(${n(sticky.x)} ${n(sticky.y)})">` +
-    `<g${turn(style, box)}>${inner.join("")}</g>${marker}${marks(sticky, style, box, author)}</g>`
+    `<g${turn(style, box)}>${inner.join("")}</g>${marker}${marks(sticky, style, box, author, reactions, glyphs)}</g>`
   );
 }
 
@@ -497,7 +563,9 @@ export function buildBoardScene(input: BoardImageInput, options: BoardImageOptio
     }
   }
   for (const sticky of shown) {
-    layers.push(stickyMarkup(sticky, options.measures, names === null ? null : shownAuthor(sticky.author, names)));
+    const reactions = include.reactions ? (input.reactions?.get(sticky.id) ?? []) : [];
+    const author = names === null ? null : shownAuthor(sticky.author, names);
+    layers.push(stickyMarkup(sticky, options.measures, author, reactions, options.reactionGlyphs ?? "emoji"));
   }
   return {
     area,

@@ -29,15 +29,20 @@ export interface SummaryWorkshop {
   step: string | null;
   vote: { state: string; votesEach: number; voters?: number; results?: SummaryVoteResult[] } | null;
   progress?: { events: number; validated: number; hotspots: number; resolved: number; open: number };
+  /** True while the facilitator hides the reactions during an open vote (ADR-0206). */
+  reactionsHidden?: boolean;
   [key: string]: unknown;
 }
+
+/** A sticky as the sticky routes answer it, with its reaction counts by emoji when it has any (ADR-0206). */
+export type SummarySticky = Sticky & { reactions?: Record<string, number> };
 
 /** Everything the summary reads from one board (ADR-0194). */
 export interface BoardSnapshot {
   name: string;
   /** The workshop format, such as big-picture (ADR-0198). */
   format: string;
-  stickies: Sticky[];
+  stickies: SummarySticky[];
   lanes: Lane[];
   frames: Frame[];
   connectors: Connector[];
@@ -66,7 +71,7 @@ export async function readBoard(client: ApiClient): Promise<BoardSnapshot> {
   return {
     name: (name as { name?: string } | undefined)?.name ?? "",
     format: (format as { format?: string } | undefined)?.format ?? "",
-    stickies: (stickies as Sticky[] | undefined) ?? [],
+    stickies: (stickies as SummarySticky[] | undefined) ?? [],
     lanes: (lanes as Lane[] | undefined) ?? [],
     frames: (frames as Frame[] | undefined) ?? [],
     connectors: (connectors as Connector[] | undefined) ?? [],
@@ -229,6 +234,22 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
     lines.push(`Vote: ${vote.state}${voters}, ${vote.votesEach} votes each`);
     for (const result of vote.results ?? []) {
       lines.push(`  - ${result.votes} votes: ${result.kind} ${shortId(result.id)} "${clean(result.text)}"`);
+    }
+  }
+
+  // People's emoji reactions, most reacted first (ADR-0206). Agents read them and give none.
+  if (workshop?.reactionsHidden === true) {
+    lines.push("Reactions: hidden while the vote is open");
+  } else {
+    const total = (sticky: SummarySticky) => Object.values(sticky.reactions ?? {}).reduce((sum, n) => sum + n, 0);
+    const reacted = board.stickies.filter((sticky) => total(sticky) > 0).sort((a, b) => total(b) - total(a) || byPosition(a, b));
+    lines.push(reacted.length === 0 ? "Reactions: none" : `Reactions: ${count(reacted.length, "sticky", "stickies")}`);
+    for (const sticky of reacted) {
+      const counts = Object.entries(sticky.reactions ?? {})
+        .sort((a, b) => b[1] - a[1])
+        .map(([emoji, n]) => `${emoji} ${n}`)
+        .join(", ");
+      lines.push(`  - ${counts}: ${sticky.kind} ${quote(sticky)}`);
     }
   }
 

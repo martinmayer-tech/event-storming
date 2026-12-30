@@ -50,6 +50,9 @@ import {
   parseStickyInput,
   WORKSHOP_ROOTS,
   readWorkshop,
+  reactionCounts,
+  reactionTally,
+  reactionsHidden,
   tallyVotes,
   voterCount,
   workshopProgress,
@@ -187,7 +190,26 @@ function workshopView(doc: Y.Doc) {
     narrator: state.narrator !== null,
     vote,
     progress: workshopProgress(doc),
+    reactionsHidden: reactionsHidden(state),
   };
+}
+
+/**
+ * The stickies as agents read them, each with its reaction counts by emoji when it has any (ADR-0206).
+ * The counts stay out while the facilitator hides the reactions during a vote.
+ */
+function withReactions(doc: Y.Doc, stickies: readonly Sticky[]): (Sticky & { reactions?: Record<string, number> })[] {
+  const counts = reactionCounts(doc);
+  return stickies.map((sticky) => {
+    const reactions = counts.get(sticky.id);
+    return reactions ? { ...sticky, reactions } : sticky;
+  });
+}
+
+/** The reactions a board image draws: none while they are hidden, and no reader's own mark (ADR-0206). */
+function imageReactions(doc: Y.Doc) {
+  if (reactionsHidden(readWorkshop(doc))) return new Map();
+  return new Map([...reactionTally(doc)].map(([id, rows]) => [id, rows.map(({ reaction, emoji, count }) => ({ reaction, emoji, count }))]));
 }
 
 /** The route table of this handler. The OpenAPI file lists each method and path. */
@@ -798,7 +820,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         return { status: 200, body: options.chatStore.list(canvasId, chatQuery.after, chatQuery.near) };
       }
       case "listStickies": {
-        const stickies = await read(canvasId, context, listStickies);
+        const stickies = await read(canvasId, context, (doc) => withReactions(doc, listStickies(doc)));
         return { status: 200, body: kind === undefined ? stickies : stickies.filter((s) => s.kind === kind) };
       }
       case "getWorkshop":
@@ -824,7 +846,10 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         return { status: 200, body: { name } };
       }
       case "getSticky": {
-        const sticky = await read(canvasId, context, (doc) => findSticky(doc, id));
+        const sticky = await read(canvasId, context, (doc) => {
+          const found = findSticky(doc, id);
+          return found && withReactions(doc, [found])[0];
+        });
         if (!sticky) throw new ApiError(404, "sticky-not-found");
         return { status: 200, body: sticky };
       }
@@ -962,6 +987,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
           frames: listFrames(doc),
           connectors: listConnectors(doc),
           authorNames: peopleOf(doc),
+          reactions: imageReactions(doc),
         }));
         try {
           const image = await renderServerImage(input, imageQuery);
