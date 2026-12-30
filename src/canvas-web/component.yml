@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000192-mcp-bundle-7-gaps"
-version: "0.49.0"
+feature: "0000194-export-images"
+version: "0.50.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -68,6 +68,7 @@ responsibilities:
   - "Draw a spark on each agent sticky and a dashed outline on each sticky of a pending agent batch, only on screen and only on change. Show fits the whole batch at 100% at most. The Share panel lists the team tokens of the board, read-only, with a link to the Agent tokens page for team Owners and Admins (ADR-0195)"
   - "Keep the board smooth: patch the sticky list by id, render only the rows and the zoom readout that change, and make each sticky's shape and labels on its first show. Cull once the view leaves a 400 px reach, move the dot grid by a transform, and load each page as its own chunk. Delete deletes the selected sticky, and a new sticky off screen pans into view (ADR-0186)"
   - "Show Your account at /account, where a person changes their name and email and starts a password change at the sign-in service, and confirm a new email at /account/confirm-email (ADR-0182)"
+  - "Export the board, the view, the selection, a frame, or a lane as a PNG or an SVG from the board menu, through the shared board-model renderer. Draw a PNG in strips, and refuse one past 16,384 pixels a side or 64 megapixels (ADR-0203)"
 
 exceptions:
   - "Owning canonical canvas data"
@@ -135,6 +136,9 @@ contract:
     - name: "{canvasId}.json download"
       type: "http"
       description: "Browser download of the canvas JSON file after a click on Export JSON. Built in the browser. The server gains no endpoint."
+    - name: "Board image download"
+      type: "http"
+      description: "Browser download of a PNG or an SVG after Export image in the board menu, named after the board. Built in the browser through the shared renderer (ADR-0203)."
     - name: "Hocuspocus WebSocket"
       type: "http"
       description: "One provider per page to VITE_SYNC_URL, or ws://{page hostname}:1234, on an explicit HocuspocusProviderWebsocket with maxDelay 5,000 ms and messageReconnectTimeout 10,000 ms. Sends a token with at least 30 s left on each connect, and an awareness heartbeat every 4 s while connected. Sends sticky adds, edits, notes, moves, and deletes, and phase changes, made through board-model. A drag sends one write, on pointer up."

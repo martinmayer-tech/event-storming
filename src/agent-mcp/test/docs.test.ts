@@ -49,6 +49,8 @@ const TOOLS = [
   "add_pivotal_event",
   "set_pivotal_label",
   "arrange_board",
+  // The board picture of ADR-0203.
+  "get_board_image",
 ];
 const PROMPTS = [
   "seed_timeline",
@@ -74,7 +76,7 @@ function openapiRoutes(): Set<string> {
 describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   const page = read("docs/agent-mcp.md");
 
-  it("names all 38 tools and all 3 env vars", () => {
+  it("names all 39 tools and all 3 env vars", () => {
     for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
     for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
   });

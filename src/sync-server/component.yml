@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000192-mcp-bundle-7-gaps"
-version: "0.37.0"
+feature: "0000194-export-images"
+version: "0.38.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -46,15 +46,16 @@ responsibilities:
   - "Hand a removed person's boards to an inheritor, revoke their agent tokens, and refuse their tokens for an hour (ADR-0169)"
   - "Keep a summary of name, phase, and kind preview beside each stored canvas, and serve the canvas list and the name routes (ADR-0181)"
   - "Let each person change their own name and email, and hold a new email until a link to the new address confirms it (ADR-0182)"
+  - "Serve GET /image, a PNG or SVG of the board from the shared board-model renderer, with resvg in WebAssembly and the Inter fonts, at most 10 a minute per caller (ADR-0203)"
 
 exceptions:
-  - "Rendering"
+  - "Rendering the live board, apart from the board image of ADR-0203"
   - "Sign-in pages and user accounts"
   - "Invitation emails"
 
 purpose:
   notResponsibleFor:
-    - "Rendering"
+    - "Rendering the live board, apart from the board image of ADR-0203"
     - "Sign-in pages and user accounts, which Keycloak owns"
     - "Invitation emails"
 
@@ -130,6 +131,9 @@ contract:
     - name: "GET /api/v1/canvases/{canvasId}/export and POST /api/v1/canvases/{canvasId}/import"
       type: "http"
       description: "Exports the version 2 canvas file with the phase and notes. Imports a version 1 or 2 file of at most 5 MiB, sets the phase when the file names one, and answers {imported, skipped}."
+    - name: "GET /api/v1/canvases/{canvasId}/image"
+      type: "http"
+      description: "Any member or agent token reads a PNG or an SVG of the board. The query takes format, background, scale, maxSide, include, and an area of the whole board, a frame, a lane, chosen stickies, or a rectangle. A PNG stays within 4,096 pixels on its longest side. A bad query answers 400 invalid-query, a missing frame, lane, or sticky answers 404, and the 11th image in a minute answers 429 rate-limited (ADR-0203)."
     - name: "GET /api/v1/canvases/{canvasId}/events"
       type: "http"
       description: "WebSocket upgrade served by ws in noServer mode. Token in the Authorization header or in the subprotocol bearer.{token}, never in the URL (ADR-0157). Sends a snapshot, then sticky.added, sticky.updated, and sticky.deleted with the actor. An added sticky holds a note only when it is not empty (ADR-0102). Answers a JSON ping with pong. Closes with 4401 on revocation, expiry, or role loss, and 1009 on a message over 1 MiB."

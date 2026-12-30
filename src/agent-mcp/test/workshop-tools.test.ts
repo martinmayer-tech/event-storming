@@ -175,11 +175,11 @@ describe("0000175 U3: workshop tools against a stub server (ADR-0191)", () => {
     expect((await mcp.call("get_workshop")).structuredContent).toEqual(idle);
   });
 
-  it("the tool list holds 38 tools, and get_workshop is read-only and explains hidden votes and untrusted text", async () => {
+  it("the tool list holds 39 tools, and get_workshop is read-only and explains hidden votes and untrusted text", async () => {
     const mcp = await link(EDITOR);
     const { tools } = await mcp.client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
-    expect(byName.size).toBe(38);
+    expect(byName.size).toBe(39);
     const tool = byName.get("get_workshop");
     expect(tool?.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
     expect(tool?.description).toMatch(/reveal/i);

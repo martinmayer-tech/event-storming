@@ -21,6 +21,7 @@ const TOOL_NAMES = [
   "delete_lane",
   "delete_sticky",
   "export_canvas",
+  "get_board_image",
   "get_board_summary",
   "get_canvas_name",
   "get_changes",
@@ -73,7 +74,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 38 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 39 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");

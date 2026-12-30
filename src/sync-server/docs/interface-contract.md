@@ -211,6 +211,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 200 with the sticky after the edit |
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 204 |
 | `GET /api/v1/canvases/{canvasId}/export` | Any member or token | 200 with the version 2 canvas file |
+| `GET /api/v1/canvases/{canvasId}/image` | Any member or token | 200 with a PNG or an SVG of the board, drawn by the shared renderer (ADR-0203). The query takes `format`, `background`, `scale`, `maxSide`, `include`, and `area` with `id`, `ids`, or `x`, `y`, `width`, and `height`. |
 | `POST /api/v1/canvases/{canvasId}/import` | Owner, editor, editor token | 200 with `{"imported", "skipped"}` |
 | `GET /api/v1/canvases/{canvasId}/format` | Any member or token | 200 with `{"format"}` |
 | `PUT /api/v1/canvases/{canvasId}/format` | Owner, editor, editor token | 200 with `{"format"}` after the change |
@@ -253,13 +254,15 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 
 | Status | Codes |
 |--------|-------|
-| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-batch`, `invalid-name`, `invalid-sticky`, `invalid-lane`, `invalid-frame`, `invalid-connector`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history and the `kind` filter) |
+| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-batch`, `invalid-name`, `invalid-sticky`, `invalid-lane`, `invalid-frame`, `invalid-connector`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history, the `kind` filter, and image options) |
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
-| 404 | `canvas-not-found`, `sticky-not-found`, `lane-not-found`, `frame-not-found`, `connector-not-found` |
+| 404 | `canvas-not-found`, `sticky-not-found`, `lane-not-found`, `frame-not-found`, `connector-not-found`, `stickies-not-found` (an image of stickies the board lacks) |
 | 409 | `canvas-full`, for an add, a batch, or an import past 20,000 stickies, 50 lanes, 500 frames, or 20,000 connectors |
-| 429 | `rate-limited` (every route, with lower limits for chat and tutorial progress) |
+| 429 | `rate-limited` (every route, with lower limits for chat, tutorial progress, and images) |
 | 500 | `server-error` |
+
+`src/boardImage.ts` draws the image route (ADR-0203). It builds the SVG with `@event-storming/board-model/image`, measures text with the Inter font files, and turns the SVG into a PNG with `@resvg/resvg-wasm`. A PNG stays within 4,096 pixels on its longest side, and `maxSide` takes 64 to 4,096. Each caller gets 10 images a minute. The PNG holds the board name, the export time, and the program name as text chunks. Every image reply carries `Cache-Control: no-store`.
 
 A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-file` for an import. The canvas stays unchanged.
 

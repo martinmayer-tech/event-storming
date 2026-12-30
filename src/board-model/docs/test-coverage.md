@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 454 |
+| Unit | 467 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -40,7 +40,10 @@ version: "0.16.11"
 | `src/board-model/test/formats-pivotal.test.ts` | 13 |
 | `src/board-model/test/dense-layout.test.ts` | 15 |
 | `src/board-model/test/mcp-gaps.test.ts` | 23 |
-| Total | 454 |
+| `src/board-model/test/board-image.test.ts` | 13 |
+| Total | 467 |
+
+`board-image.test.ts` covers the shared renderer of ADR-0203. It checks the layer order, the dashed pivotal lines, and the fitted and turned text. It also checks every area, bad input, and the PNG text chunks.
 
 `mcp-gaps.test.ts` covers 0000192 (ADR-0202). A batch sticky keeps its event link through the schema, export, import, and Tidy up. Batch and tidy terms go below the flow. A pivotal event takes a free column across lanes. A tidy and a pivotal event record their moves, and one undo puts them back. `agent-batch.test.ts` now expects a term in its own row below the loose row.
 

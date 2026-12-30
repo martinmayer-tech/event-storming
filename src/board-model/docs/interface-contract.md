@@ -139,6 +139,21 @@ A pivotal event names no phase (ADR-0198). Boards from before ADR-0198 may store
 
 The format guides the palette and legend only. No function refuses a kind because of the format.
 
+## Board images
+
+The `./image` subpath export holds the board renderer that the app and the server share (ADR-0203). It runs with no DOM, so Node and the browser both call it.
+
+| Export | Kind | Contract |
+|--------|------|----------|
+| `renderBoardSvg(input, options, measures)` | function | Returns the SVG file of the board as a string, with its `width` and `height` in pixels |
+| `buildBoardScene(input, options, measures)`, `boardSvgDocument(scene, size, view?)` | function | Build the parts of the picture once, then write one SVG file, or one strip of it with its own `view` |
+| `imageArea(input, area)`, `imageSize(area, scale)` | function | The canvas rectangle an area covers, with a 40 px margin, and its size in pixels. An empty board covers 640 × 400. |
+| `ImageAreaError` | class | Thrown for a frame, a lane, or stickies that the board lacks. `code` reads `frame-not-found`, `lane-not-found`, or `stickies-not-found`. |
+| `BoardImageInput`, `BoardImageOptions`, `ImageArea`, `ImageInclude`, `ImageMeasures` | type | The board parts, the area (`board`, `frame`, `lane`, `stickies`, or `rect`), the parts to draw, and the two text measures |
+| `DEFAULT_IMAGE_INCLUDE`, `IMAGE_SCALES`, `MAX_IMAGE_SCALE`, `IMAGE_MARGIN`, `LANE_GUTTER` | constant | Every part on but the grid, the scales 1, 2, and 4, and the margins |
+| `assemblePng`, `insertPngText`, `readPngText`, `pngSize`, `boardImageText`, `filterRows`, `crc32` | function | Write a PNG from filtered rows and its deflated data, and read or add its `iTXt` text chunks: `Title`, `Creation Time`, and `Software` |
+| `STICKY_STYLES`, `fitText`, `textFrame`, `connectorPath`, `authorLine` | constant, function | The sticky styles, the text fit rule, and the connector and author row look, shared with the board scene |
+
 ## Validation
 
 `addSticky` and `updateSticky` check each given field before any write.

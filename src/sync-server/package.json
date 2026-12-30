@@ -14,8 +14,10 @@
   },
   "dependencies": {
     "@event-storming/board-model": "workspace:*",
+    "@expo-google-fonts/inter": "0.4.3",
     "@hocuspocus/extension-database": "4.10.0",
     "@hocuspocus/server": "^4.10.0",
+    "@resvg/resvg-wasm": "2.6.2",
     "jose": "6.3.1",
     "pg": "8.23.1",
     "tsx": "^4.23.15",

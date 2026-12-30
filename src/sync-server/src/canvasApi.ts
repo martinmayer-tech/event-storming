@@ -55,6 +55,7 @@ import {
   workshopProgress,
   parseStickyPatch,
   formatOf,
+  peopleOf,
   serialiseCanvas,
   setCanvasName,
   setPersonName,
@@ -65,6 +66,7 @@ import {
   type Sticky,
   type StickyKind,
 } from "@event-storming/board-model";
+import { ImageAreaError } from "@event-storming/board-model/image";
 import type { AccessStore, Role } from "./access";
 import {
   ApiError,
@@ -76,6 +78,7 @@ import {
   type CallerResolver,
 } from "./api";
 import { InvalidTokenError } from "./auth";
+import { parseImageQuery, renderServerImage, type ServerImageRequest } from "./boardImage";
 import type { ChatInput, ChatMessage, ChatStore } from "./chat";
 import { iceServersFor, type TurnConfig } from "./iceServers";
 import type { CallLimiter, RateLimiter } from "./rateLimit";
@@ -119,6 +122,7 @@ const STICKY_BATCHES = "/api/v1/canvases/{canvasId}/sticky-batches";
 const ARRANGE = "/api/v1/canvases/{canvasId}/arrange";
 const PIVOTAL_EVENTS = "/api/v1/canvases/{canvasId}/pivotal-events";
 const EXPORT = "/api/v1/canvases/{canvasId}/export";
+const IMAGE = "/api/v1/canvases/{canvasId}/image";
 const IMPORT = "/api/v1/canvases/{canvasId}/import";
 const PRESENCE = "/api/v1/canvases/{canvasId}/presence";
 const HISTORY = "/api/v1/canvases/{canvasId}/history";
@@ -200,6 +204,8 @@ export const CANVAS_API_ROUTES = [
   { method: "PATCH", path: STICKY, operation: "updateSticky", write: true },
   { method: "DELETE", path: STICKY, operation: "deleteSticky", write: true },
   { method: "GET", path: EXPORT, operation: "exportCanvas", write: false },
+  // The board picture from the shared renderer, for agents (ADR-0203). It has its own limit as well.
+  { method: "GET", path: IMAGE, operation: "getBoardImage", write: false },
   { method: "POST", path: IMPORT, operation: "importCanvas", write: true },
   { method: "GET", path: PRESENCE, operation: "listPresence", write: false },
   { method: "GET", path: HISTORY, operation: "listHistory", write: false },
@@ -294,6 +300,8 @@ export interface CanvasApiHandlerOptions {
   tutorialProgressStore?: TutorialProgressStore;
   /** Limits progress writes per canvas and person (ADR-0049). */
   progressLimiter?: RateLimiter;
+  /** Limits board images per caller, since each one costs a render (ADR-0203). */
+  imageLimiter?: RateLimiter;
   /** The clock for TURN credentials. Defaults to `Date.now`. */
   now?: () => number;
   log: Logger;
@@ -320,6 +328,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "arrange" && rawStickyId === undefined) template = ARRANGE;
   else if (collection === "pivotal-events" && rawStickyId === undefined) template = PIVOTAL_EVENTS;
   else if (collection === "export" && rawStickyId === undefined) template = EXPORT;
+  else if (collection === "image" && rawStickyId === undefined) template = IMAGE;
   else if (collection === "import" && rawStickyId === undefined) template = IMPORT;
   else if (collection === "presence" && rawStickyId === undefined) template = PRESENCE;
   else if (collection === "history" && rawStickyId === undefined) template = HISTORY;
@@ -615,6 +624,8 @@ interface Reply {
   status: number;
   /** A JSON value, or a string sent as it stands. */
   body?: unknown;
+  /** The type of a body that is not JSON, such as an image. */
+  contentType?: string;
 }
 
 /** Serves the sticky, export, and import routes (REQ-002, ADR-0021). */
@@ -737,6 +748,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     historyQuery: HistoryQuery | undefined,
     kind: StickyKind | undefined,
     chatQuery: ChatQuery | undefined,
+    imageQuery: ServerImageRequest | undefined,
   ): Promise<Reply> {
     const id = stickyId ?? "";
     switch (operation) {
@@ -940,6 +952,25 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
           if (!deleteConnector(doc, id)) throw new ApiError(404, "connector-not-found");
         });
         return { status: 204 };
+      case "getBoardImage": {
+        if (!imageQuery) throw new Error("image query missing");
+        if (options.imageLimiter && !options.imageLimiter.take(context.subject)) throw new ApiError(429, "rate-limited");
+        const input = await read(canvasId, context, (doc) => ({
+          name: nameOf(doc),
+          stickies: listStickies(doc),
+          lanes: listLanes(doc),
+          frames: listFrames(doc),
+          connectors: listConnectors(doc),
+          authorNames: peopleOf(doc),
+        }));
+        try {
+          const image = await renderServerImage(input, imageQuery);
+          return { status: 200, body: image.body, contentType: image.contentType };
+        } catch (error) {
+          if (error instanceof ImageAreaError) throw new ApiError(404, error.code);
+          throw error;
+        }
+      }
       case "exportCanvas":
         return {
           status: 200,
@@ -971,8 +1002,13 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       response.end();
       return;
     }
+    if (reply.body instanceof Uint8Array) {
+      response.writeHead(reply.status, { ...headers, "Content-Type": reply.contentType ?? "application/octet-stream", "Cache-Control": "no-store" });
+      response.end(reply.body);
+      return;
+    }
     const text = typeof reply.body === "string" ? reply.body : JSON.stringify(reply.body);
-    response.writeHead(reply.status, { ...headers, "Content-Type": "application/json" });
+    response.writeHead(reply.status, { ...headers, "Content-Type": reply.contentType ?? "application/json" });
     response.end(text);
   }
 
@@ -1009,6 +1045,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         route.operation === "listHistory" ? parseHistoryQuery(request.url ?? "") : undefined;
       const kind = route.operation === "listStickies" ? parseKindQuery(request.url ?? "") : undefined;
       const chatQuery = route.operation === "listChat" ? parseChatQuery(request.url ?? "") : undefined;
+      const imageQuery = route.operation === "getBoardImage" ? parseImageQuery(request.url ?? "") : undefined;
 
       const checkedId = canvasId;
       // Every 403 check runs before presence, so a refused call marks no presence (ADR-0134).
@@ -1028,7 +1065,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       };
       send(
         response,
-        await run(request, route.operation, canvasId, stickyId, context, recheck, historyQuery, kind, chatQuery),
+        await run(request, route.operation, canvasId, stickyId, context, recheck, historyQuery, kind, chatQuery, imageQuery),
         cors,
       );
     } catch (error) {

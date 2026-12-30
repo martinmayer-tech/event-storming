@@ -64,18 +64,19 @@ import {
   type ShadowAtlas,
 } from "./stickyShadow";
 import {
+  NOTE_MARKER_SIZE,
   SHADOW_STYLES,
-  OUTLINE_INSET,
   STICKY_TEXT_COLOUR,
   boundingBox,
   isPivotal,
-  labelArea,
+  noteMarkerRect,
   textFrame,
   outlinePoints,
   styleForSticky,
   type StickyStyle,
 } from "./stickyStyles";
-import { createTextMeasure, fitText, lineHeightOf, type TextMeasure } from "./stickyText";
+import { fitText, lineHeightOf, type TextMeasure } from "./stickyText";
+import { sceneMeasures } from "./boardImageExport";
 import {
   DEFAULT_VIEWPORT,
   MAX_SCALE,
@@ -94,8 +95,7 @@ import {
   type Viewport,
 } from "./viewport";
 
-export { labelArea };
-
+export { labelArea } from "./stickyStyles";
 
 /** The spacing of the board grid, in canvas pixels. `styles.css` holds its colours. */
 const GRID_SPACING = 24;
@@ -137,9 +137,6 @@ const KIND_LABEL_STYLE = {
 /** The text of the marker on a sticky with a technology note. */
 export const NOTE_MARKER_LABEL = "T";
 
-/** The side of the square note marker, in canvas pixels. */
-const NOTE_MARKER_SIZE = 16;
-
 const NOTE_MARKER_FILL = "#ffffff";
 
 const NOTE_MARKER_STYLE = {
@@ -159,13 +156,9 @@ const STICKY_TEXT_STYLE = {
   lineHeight: lineHeightOf(14),
 } as const;
 
-/** The width measures of the fit rule, one for plain text and one for a bold label (ADR-0199). */
-let measures: { plain: TextMeasure; bold: TextMeasure } | null = null;
+/** The width measures of the fit rule, one for plain text and one for a bold label (ADR-0199). The image export shares them (ADR-0203). */
 function measureFor(bold: boolean): TextMeasure {
-  measures ??= {
-    plain: createTextMeasure(STICKY_TEXT_STYLE.fontFamily, "400"),
-    bold: createTextMeasure(STICKY_TEXT_STYLE.fontFamily, "700"),
-  };
+  const measures = sceneMeasures();
   return bold ? measures.bold : measures.plain;
 }
 
@@ -267,6 +260,8 @@ export type SceneNavigation = SceneControls & {
   showView?: (centre: ViewPoint, scale: number) => void;
   /** The canvas point at the centre and the scale, which follow-me sends. */
   currentView?: () => { x: number; y: number; scale: number };
+  /** The canvas rectangle the board shows, which the image export's Current view draws (ADR-0203). */
+  visibleArea?: () => ViewRect;
 };
 
 /**
@@ -466,39 +461,8 @@ type Scene = {
   onViewChange: (view: Viewport) => void;
 };
 
-/** The width that an outline cuts from the top-right corner of its box. */
-function topRightCut(style: StickyStyle): number {
-  switch (style.outline) {
-    case "arrow":
-    case "cut-top":
-    case "hexagon":
-      return OUTLINE_INSET;
-    case "octagon":
-      return 0;
-    case "rectangle":
-    case "rounded":
-      return 0;
-  }
-}
-
-/**
- * The rectangle of the note marker in the node's own pixels.
- * It sits in the top-right corner of the upright label area, inside the outline.
- */
-export function noteMarkerRect(style: StickyStyle): {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-} {
-  const area = labelArea(style);
-  return {
-    x: area.x + area.width - NOTE_MARKER_SIZE - topRightCut(style),
-    y: area.y,
-    width: NOTE_MARKER_SIZE,
-    height: NOTE_MARKER_SIZE,
-  };
-}
+// The note marker geometry lives with the sticky styles in board-model (ADR-0203).
+export { noteMarkerRect };
 
 /**
  * The shared path of each kind's shape, plain or with the selected edge, and of the note tag.
@@ -1455,6 +1419,9 @@ function createControls(scene: Scene): SceneNavigation {
     currentView() {
       const { width, height } = scene.app.screen;
       return { ...viewCentre(scene.view, width, height), scale: scene.view.scale };
+    },
+    visibleArea() {
+      return visibleRect(scene.view, scene.app.screen.width, scene.app.screen.height);
     },
   };
 }

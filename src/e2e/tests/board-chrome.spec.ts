@@ -7,7 +7,7 @@ import { signIn, type TestUser } from "../auth/signIn";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
-/** The sizes of the kinds that the spec adds, as `src/canvas-web/src/stickyStyles.ts` gives them. */
+/** The sizes of the kinds that the spec adds, as `src/board-model/src/image/stickyStyles.ts` gives them. */
 const ACTOR = { width: 100, height: 80 };
 const DOMAIN_EVENT = { width: 160, height: 100 };
 
@@ -19,7 +19,10 @@ async function blockingViolations(page: Page): Promise<string[]> {
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   return results.violations
     .filter((violation) => BLOCKING_IMPACTS.has(violation.impact ?? ""))
-    .map((violation) => `${violation.id} (${violation.impact}, ${violation.nodes.length} nodes)`);
+    .map(
+      (violation) =>
+        `${violation.id} (${violation.impact}, ${violation.nodes.length} nodes: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")})`,
+    );
 }
 
 function stickyLabels(page: Page): Locator {

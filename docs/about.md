@@ -1,6 +1,6 @@
 ---
-version: "0.49.0"
-feature: "0000192-mcp-bundle-7-gaps"
+version: "0.50.0"
+feature: "0000194-export-images"
 updated: "30 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "30 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.49.0` |
-| Last feature | `0000192-mcp-bundle-7-gaps` |
+| Version | `0.50.0` |
+| Last feature | `0000194-export-images` |
 | Updated | `30 DEC 2026` |

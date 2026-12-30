@@ -1,7 +1,7 @@
 id: "agent-mcp"
 name: "Agent MCP Server"
-feature: "0000192-mcp-bundle-7-gaps"
-version: "0.28.0"
+feature: "0000194-export-images"
+version: "0.29.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -27,6 +27,7 @@ responsibilities:
   - "Serve get_workshop over the workshop route, with vote results only after the reveal, and pass the validated and resolved ticks to the sticky routes (ADR-0191)"
   - "Pass the rephrase flag to the sticky routes, and describe the glossary kind in add_sticky (ADR-0193)"
   - "Serve add_stickies over the sticky batch route, get_board_summary as a compact plain-text summary, and create_board, list_boards, and open_board for a team token. Start with no open board when EVENT_STORMING_CANVAS is unset, and restart the change feed on each newly opened board. Offer six Big Picture prompts, the method guide resource, and the board summary resource (ADR-0194)"
+  - "Serve get_board_image over the image route, as a read-only tool that returns a PNG image item at 1,568 pixels on its longest side by default (ADR-0203)"
 
 exceptions:
   - "Token management"

@@ -1,0 +1,550 @@
+/**
+ * The board image renderer (ADR-0203). It turns a board into one SVG document with no browser and no
+ * server code, so the app's export and the server's image route draw the same picture. It reads the
+ * sticky styles, the text fit rule, and the structure look that the scene draws with.
+ */
+import type { Connector, Frame, Lane } from "../boardObjects";
+import type { Sticky } from "../index";
+import {
+  AGENT_NAME_X,
+  FLAG_OFFSET,
+  FLAG_PENNANT,
+  FLAG_POLE,
+  MARK_EDGE,
+  MARK_INK,
+  NAME_ALPHA,
+  NAME_COLOUR,
+  NAME_FONT_FAMILY,
+  NAME_FONT_SIZE,
+  NAME_FROM_BOTTOM,
+  NAME_INSET,
+  SPARK_OFFSET,
+  SPARK_SIZE,
+  TICK_INSET,
+  TICK_RADIUS,
+  VALIDATED_COLOUR,
+  authorLine,
+  isAgentAuthor,
+  shownAuthor,
+  sparkPoints,
+} from "./badgeLook";
+import {
+  BOARD_COLOUR,
+  CONNECTOR_ALPHA,
+  CONNECTOR_COLOUR,
+  CONNECTOR_WIDTH,
+  FRAME_EDGE,
+  FRAME_EDGE_ALPHA,
+  FRAME_FILL,
+  FRAME_FILL_ALPHA,
+  FRAME_TITLE_ALPHA,
+  FRAME_TITLE_HEIGHT,
+  GRID_DOT_COLOUR,
+  GRID_SPACING,
+  LANE_EDGE_ALPHA,
+  LANE_FILL,
+  LANE_FILL_ALPHA,
+  LANE_TAB_ALPHA,
+  LANE_TAB_HEIGHT,
+  LANE_TAB_WIDTH,
+  PIVOTAL_DASH,
+  PIVOTAL_DASH_GAP,
+  PIVOTAL_LINE_ALPHA,
+  PIVOTAL_LINE_COLOUR,
+  PIVOTAL_LINE_WIDTH,
+  RESTING_SHADOW,
+  SHADOW_COLOUR,
+  STRUCTURE_FONT_SIZE,
+  connectorPath,
+  type Box,
+} from "./boardLook";
+import {
+  NOTE_MARKER_SIZE,
+  STICKY_TEXT_COLOUR,
+  boundingBox,
+  noteMarkerRect,
+  outlinePoints,
+  styleForSticky,
+  textFrame,
+  type StickyStyle,
+} from "./stickyStyles";
+import { fitText, lineHeightOf, type TextMeasure } from "./stickyText";
+
+/** The part of the board an image shows. A rectangle is in canvas pixels, as the current view is. */
+export type ImageArea =
+  | { kind: "board" }
+  | { kind: "frame"; id: string }
+  | { kind: "lane"; id: string }
+  | { kind: "stickies"; ids: readonly string[] }
+  | { kind: "rect"; x: number; y: number; width: number; height: number };
+
+/** The parts of the board an image draws. Stickies always draw. */
+export type ImageInclude = {
+  lanes: boolean;
+  frames: boolean;
+  connectors: boolean;
+  pivotal: boolean;
+  authors: boolean;
+  grid: boolean;
+};
+
+/** What an image draws when the caller names nothing: the board as the app shows it, with no grid. */
+export const DEFAULT_IMAGE_INCLUDE: ImageInclude = {
+  lanes: true,
+  frames: true,
+  connectors: true,
+  pivotal: true,
+  authors: true,
+  grid: false,
+};
+
+export type ImageBackground = "plain" | "transparent";
+
+/** The board an image draws: the stickies and the structure, and the names to show for authors. */
+export type BoardImageInput = {
+  name?: string;
+  stickies: readonly Sticky[];
+  lanes?: readonly Lane[];
+  frames?: readonly Frame[];
+  connectors?: readonly Connector[];
+  /** The display name of each author subject, for the names on the stickies (ADR-0197). */
+  authorNames?: ReadonlyMap<string, string>;
+};
+
+/** The two text measures of the fit rule: one for plain sticky text, one for a bold label (ADR-0199). */
+export type ImageMeasures = { plain: TextMeasure; bold: TextMeasure };
+
+export type BoardImageOptions = {
+  area?: ImageArea;
+  include?: Partial<ImageInclude>;
+  background?: ImageBackground;
+  /** Image pixels per canvas pixel. Defaults to 1. */
+  scale?: number;
+  measures: ImageMeasures;
+  /** The export time the file records. Defaults to now. */
+  exportedAt?: Date;
+};
+
+/** The canvas room around the content of a board, lane, or sticky area. */
+export const IMAGE_MARGIN = 40;
+/** The canvas room a board or lane area leaves at its left for the lane tabs, so no sticky covers a name. */
+export const LANE_GUTTER = LANE_TAB_WIDTH + 16;
+/** The area of a board with nothing on it. */
+const EMPTY_AREA: Box = { x: 0, y: 0, width: 640, height: 400 };
+
+/** The font of the sticky text and the kind line, as the scene sets it. */
+const STICKY_FONT_FAMILY = "system-ui, sans-serif";
+const STICKY_FONT_SIZE = 14;
+const LABEL_FONT_SIZE = 22;
+const KIND_FONT_SIZE = 12;
+/** The share of the font size from the top of a text line to its baseline, for the scene's fonts. */
+const BASELINE_RATIO = 0.95;
+/** The note marker's text and fill. */
+const NOTE_MARKER_LABEL = "T";
+const NOTE_MARKER_FONT_SIZE = 11;
+/** The thin edge on every card. */
+const STICKY_EDGE_ALPHA = 0.35;
+
+/** Signals an area that names a frame, lane, or sticky the board does not hold. */
+export class ImageAreaError extends Error {
+  constructor(readonly code: "frame-not-found" | "lane-not-found" | "stickies-not-found") {
+    super(code);
+    this.name = "ImageAreaError";
+  }
+}
+
+/** One built picture: its canvas area, the markup inside the root, and what the file records. */
+export type BoardScene = {
+  area: Box;
+  defs: string;
+  body: string;
+  background: ImageBackground;
+  title: string;
+  exportedAt: string;
+};
+
+/** Rounds to two decimals, so the file stays small and reads the same on every machine. */
+function n(value: number): string {
+  return String(Math.round(value * 100) / 100);
+}
+
+/** Characters XML 1.0 forbids, which the file must never hold. Matching them is the point of this pattern. */
+// eslint-disable-next-line no-control-regex
+const XML_FORBIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+
+/** Escapes text for an XML text node or a quoted attribute. */
+export function xmlText(text: string): string {
+  return text
+    .replace(XML_FORBIDDEN, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function points(flat: readonly number[]): string {
+  const pairs: string[] = [];
+  for (let index = 0; index < flat.length; index += 2) pairs.push(`${n(flat[index] ?? 0)},${n(flat[index + 1] ?? 0)}`);
+  return pairs.join(" ");
+}
+
+/** The drawn box of a sticky: its place and the bounding box of its turned shape. */
+export function stickyBox(sticky: Sticky): Box {
+  const box = boundingBox(styleForSticky(sticky));
+  return { x: sticky.x, y: sticky.y, width: box.width, height: box.height };
+}
+
+function union(boxes: readonly Box[]): Box | null {
+  if (boxes.length === 0) return null;
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const box of boxes) {
+    left = Math.min(left, box.x);
+    top = Math.min(top, box.y);
+    right = Math.max(right, box.x + box.width);
+    bottom = Math.max(bottom, box.y + box.height);
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+function grow(box: Box, by: number, left = by): Box {
+  return { x: box.x - left, y: box.y - by, width: box.width + left + by, height: box.height + by * 2 };
+}
+
+function overlaps(a: Box, b: Box): boolean {
+  return a.x <= b.x + b.width && a.x + a.width >= b.x && a.y <= b.y + b.height && a.y + a.height >= b.y;
+}
+
+function frameBox(frame: Frame): Box {
+  return { x: frame.x, y: frame.y - FRAME_TITLE_HEIGHT, width: frame.width, height: frame.height + FRAME_TITLE_HEIGHT };
+}
+
+/** Finds the canvas area an image shows, and the stickies it limits the picture to, if any. */
+export function imageArea(
+  input: BoardImageInput,
+  area: ImageArea,
+  include: ImageInclude,
+): { box: Box; only: ReadonlySet<string> | null } {
+  const lanes = include.lanes ? (input.lanes ?? []) : [];
+  const gutter = lanes.length > 0 ? LANE_GUTTER : 0;
+  switch (area.kind) {
+    case "rect":
+      return { box: { x: area.x, y: area.y, width: area.width, height: area.height }, only: null };
+    case "frame": {
+      const frame = (input.frames ?? []).find((entry) => entry.id === area.id);
+      if (!frame) throw new ImageAreaError("frame-not-found");
+      return { box: grow(frameBox(frame), 16), only: null };
+    }
+    case "lane": {
+      const lane = (input.lanes ?? []).find((entry) => entry.id === area.id);
+      if (!lane) throw new ImageAreaError("lane-not-found");
+      const inside = input.stickies.map(stickyBox).filter((box) => {
+        const centre = box.y + box.height / 2;
+        return centre >= lane.y && centre <= lane.y + lane.height;
+      });
+      const across = union(inside) ?? { x: EMPTY_AREA.x, y: lane.y, width: EMPTY_AREA.width, height: lane.height };
+      const box = grow({ x: across.x, y: lane.y, width: across.width, height: lane.height }, IMAGE_MARGIN, IMAGE_MARGIN + LANE_GUTTER);
+      return { box: { ...box, y: lane.y - 16, height: lane.height + 32 }, only: null };
+    }
+    case "stickies": {
+      const wanted = new Set(area.ids.map((id) => id.toLowerCase()));
+      const chosen = input.stickies.filter((sticky) => wanted.has(sticky.id.toLowerCase()));
+      const box = union(chosen.map(stickyBox));
+      if (!box) throw new ImageAreaError("stickies-not-found");
+      return { box: grow(box, IMAGE_MARGIN), only: new Set(chosen.map((sticky) => sticky.id)) };
+    }
+    case "board": {
+      const boxes = input.stickies.map(stickyBox);
+      if (include.frames) boxes.push(...(input.frames ?? []).map(frameBox));
+      let content = union(boxes);
+      // Lanes reach across the whole board, so they add height and never width.
+      for (const lane of lanes) {
+        const base = content ?? { ...EMPTY_AREA, y: lane.y, height: lane.height };
+        const top = Math.min(base.y, lane.y);
+        const bottom = Math.max(base.y + base.height, lane.y + lane.height);
+        content = { x: base.x, y: top, width: base.width, height: bottom - top };
+      }
+      if (!content) return { box: EMPTY_AREA, only: null };
+      return { box: grow(content, IMAGE_MARGIN, IMAGE_MARGIN + gutter), only: null };
+    }
+  }
+}
+
+/** The pixel size of an image of an area at a scale. Each side is at least 1 pixel. */
+export function imageSize(area: Box, scale: number): { width: number; height: number } {
+  return { width: Math.max(1, Math.round(area.width * scale)), height: Math.max(1, Math.round(area.height * scale)) };
+}
+
+/** One line of text at a top-left point, as the scene places a PixiJS text. */
+function textLines(
+  lines: readonly string[],
+  x: number,
+  top: number,
+  fontSize: number,
+  lineHeight: number,
+  attributes: string,
+): string {
+  if (lines.length === 0) return "";
+  const spans = lines
+    .map((line, index) => `<tspan x="${n(x)}" y="${n(top + BASELINE_RATIO * fontSize + index * lineHeight)}">${xmlText(line)}</tspan>`)
+    .join("");
+  return `<text font-size="${n(fontSize)}" ${attributes}>${spans}</text>`;
+}
+
+/** The transform that turns a shape about its box centre, as the scene turns a hotspot or opportunity. */
+function turn(style: StickyStyle, box: { width: number; height: number }): string {
+  if (style.rotation === 0) return "";
+  return ` transform="translate(${n(box.width / 2)} ${n(box.height / 2)}) rotate(${n(style.rotation)}) translate(${n(-style.width / 2)} ${n(-style.height / 2)})"`;
+}
+
+function noteMarker(x: number, y: number): string {
+  const size = NOTE_MARKER_SIZE;
+  return (
+    `<g transform="translate(${n(x)} ${n(y)})"><rect width="${size}" height="${size}" fill="#ffffff" stroke="${STICKY_TEXT_COLOUR}" stroke-opacity="${STICKY_EDGE_ALPHA}"/>` +
+    `<text x="${size / 2}" y="${n(size / 2 + NOTE_MARKER_FONT_SIZE * 0.36)}" text-anchor="middle" font-family="${STICKY_FONT_FAMILY}" font-size="${NOTE_MARKER_FONT_SIZE}" font-weight="700" fill="${STICKY_TEXT_COLOUR}">${NOTE_MARKER_LABEL}</text></g>`
+  );
+}
+
+/** The marks a sticky carries for its own data: the agent spark, the walk-through ticks, and the rephrase flag. */
+function marks(sticky: Sticky, box: { width: number; height: number }, author: string | null): string {
+  const parts: string[] = [];
+  const agent = isAgentAuthor(sticky.author);
+  if (agent) {
+    const r = SPARK_SIZE / 2;
+    parts.push(
+      `<g transform="translate(${SPARK_OFFSET.x} ${n(box.height - SPARK_SIZE - SPARK_OFFSET.y)})"><circle cx="${r}" cy="${r}" r="${r}" fill="${MARK_INK}" stroke="${MARK_EDGE}"/><polygon points="${points(sparkPoints())}" fill="${MARK_EDGE}"/></g>`,
+    );
+  }
+  if (author !== null) {
+    parts.push(
+      textLines(
+        [authorLine(author, box.width, agent)],
+        agent ? AGENT_NAME_X : NAME_INSET,
+        box.height - NAME_FROM_BOTTOM,
+        NAME_FONT_SIZE,
+        NAME_FONT_SIZE,
+        `font-family="${NAME_FONT_FAMILY}" font-weight="500" fill="${NAME_COLOUR}" fill-opacity="${NAME_ALPHA}"`,
+      ),
+    );
+  }
+  if (sticky.kind === "domain-event" && sticky.validated) {
+    const cx = box.width - TICK_INSET - TICK_RADIUS;
+    const cy = TICK_INSET + TICK_RADIUS;
+    parts.push(
+      `<circle cx="${n(cx)}" cy="${n(cy)}" r="${TICK_RADIUS}" fill="${VALIDATED_COLOUR}"/>` +
+        `<polyline points="${points([cx - 5, cy, cx - 1, cy + 4, cx + 5, cy - 4])}" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    );
+  } else if (sticky.kind === "hotspot" && sticky.resolved) {
+    const x = box.width - TICK_INSET - 16;
+    const y = box.height - TICK_INSET - 10;
+    parts.push(
+      `<polyline points="${points([x, y + 4, x + 5, y + 9, x + 16, y - 2])}" fill="none" stroke="${MARK_INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+    );
+  }
+  if (sticky.rephrase === true) {
+    parts.push(
+      `<g transform="translate(${Math.max(TICK_INSET, FLAG_OFFSET.x)} ${FLAG_OFFSET.y})"><rect width="${FLAG_POLE.width}" height="${FLAG_POLE.height}" fill="${MARK_INK}"/>` +
+        `<polygon points="${points(FLAG_PENNANT)}" fill="${MARK_INK}" stroke="${MARK_EDGE}" stroke-linejoin="round"/></g>`,
+    );
+  }
+  return parts.join("");
+}
+
+/** Draws one sticky: its shape, kind line, fitted text, note marker, and marks, at its place. */
+function stickyMarkup(sticky: Sticky, measures: ImageMeasures, author: string | null): string {
+  const style = styleForSticky(sticky);
+  const box = boundingBox(style);
+  const frame = textFrame(style);
+  const inner: string[] = [];
+  if (!style.bare) {
+    inner.push(
+      `<polygon points="${points(outlinePoints(style))}" fill="${style.fill}" stroke="${STICKY_TEXT_COLOUR}" stroke-opacity="${STICKY_EDGE_ALPHA}"/>`,
+    );
+    inner.push(
+      textLines([style.name], frame.x, frame.y, KIND_FONT_SIZE, KIND_FONT_SIZE, `font-family="${STICKY_FONT_FAMILY}" font-weight="700" fill="${STICKY_TEXT_COLOUR}"`),
+    );
+  }
+  const bare = style.bare === true;
+  const fitted = fitText(sticky.text, frame, bare ? LABEL_FONT_SIZE : STICKY_FONT_SIZE, bare ? measures.bold : measures.plain);
+  inner.push(
+    textLines(
+      fitted.text === "" ? [] : fitted.text.split("\n"),
+      frame.x,
+      frame.textTop,
+      fitted.fontSize,
+      lineHeightOf(fitted.fontSize),
+      `font-family="${STICKY_FONT_FAMILY}" font-weight="${bare ? 700 : 400}" fill="${STICKY_TEXT_COLOUR}"`,
+    ),
+  );
+  let marker = "";
+  if (sticky.note !== undefined) {
+    // A turned sticky turns its tag too, into the top corner of its kind line, as the scene does.
+    if (style.rotation === 0) {
+      const rect = noteMarkerRect(style);
+      marker = noteMarker(rect.x, rect.y);
+    } else {
+      inner.push(noteMarker(frame.x + frame.width - NOTE_MARKER_SIZE, frame.y));
+    }
+  }
+  return (
+    `<g class="sticky" data-kind="${xmlText(sticky.kind)}" transform="translate(${n(sticky.x)} ${n(sticky.y)})">` +
+    `<g${turn(style, box)}>${inner.join("")}</g>${marker}${marks(sticky, box, author)}</g>`
+  );
+}
+
+/** The shadow outline of one card, which the shadow filter blurs under every sticky. */
+function shadowMarkup(sticky: Sticky): string {
+  const style = styleForSticky(sticky);
+  if (style.bare) return "";
+  const box = boundingBox(style);
+  return `<g transform="translate(${n(sticky.x)} ${n(sticky.y)})"><polygon${turn(style, box)} points="${points(outlinePoints(style))}"/></g>`;
+}
+
+function laneMarkup(lane: Lane, area: Box): string {
+  const tabX = area.x + 8;
+  const tabY = lane.y + 8;
+  return (
+    `<g class="lane"><rect x="${n(area.x)}" y="${n(lane.y)}" width="${n(area.width)}" height="${n(lane.height)}" fill="${LANE_FILL}" fill-opacity="${LANE_FILL_ALPHA}"/>` +
+    `<path d="M${n(area.x)} ${n(lane.y)}H${n(area.x + area.width)}M${n(area.x)} ${n(lane.y + lane.height)}H${n(area.x + area.width)}" stroke="${LANE_FILL}" stroke-opacity="${LANE_EDGE_ALPHA}"/>` +
+    `<rect x="${n(tabX)}" y="${n(tabY)}" width="${LANE_TAB_WIDTH}" height="${LANE_TAB_HEIGHT}" fill="#ffffff" fill-opacity="${LANE_TAB_ALPHA}" stroke="${LANE_FILL}" stroke-opacity="${LANE_EDGE_ALPHA}"/>` +
+    textLines([lane.name], tabX + 8, tabY + 5, STRUCTURE_FONT_SIZE, STRUCTURE_FONT_SIZE, `font-family="${STICKY_FONT_FAMILY}" font-weight="700" fill="${STICKY_TEXT_COLOUR}"`) +
+    `</g>`
+  );
+}
+
+function frameMarkup(frame: Frame): string {
+  return (
+    `<g class="frame"><rect x="${n(frame.x)}" y="${n(frame.y)}" width="${n(frame.width)}" height="${n(frame.height)}" fill="${FRAME_FILL}" fill-opacity="${FRAME_FILL_ALPHA}" stroke="${FRAME_EDGE}" stroke-opacity="${FRAME_EDGE_ALPHA}" stroke-width="2"/>` +
+    `<rect x="${n(frame.x)}" y="${n(frame.y - FRAME_TITLE_HEIGHT)}" width="${n(frame.width)}" height="${FRAME_TITLE_HEIGHT}" fill="${FRAME_EDGE}" fill-opacity="${FRAME_TITLE_ALPHA}"/>` +
+    textLines([frame.name], frame.x + 8, frame.y - FRAME_TITLE_HEIGHT + 6, STRUCTURE_FONT_SIZE, STRUCTURE_FONT_SIZE, `font-family="${STICKY_FONT_FAMILY}" font-weight="700" fill="${STICKY_TEXT_COLOUR}"`) +
+    `</g>`
+  );
+}
+
+/**
+ * The boundary line of a pivotal event, dashed from the top to the bottom of the image (ADR-0199). The
+ * dashes keep their place on the canvas, as the scene's do, so two images of one board line up.
+ */
+function pivotalMarkup(x: number, area: Box): string {
+  const period = PIVOTAL_DASH + PIVOTAL_DASH_GAP;
+  const offset = area.y - Math.floor(area.y / period) * period;
+  return (
+    `<line class="pivotal-line" x1="${n(x)}" y1="${n(area.y)}" x2="${n(x)}" y2="${n(area.y + area.height)}" stroke="${PIVOTAL_LINE_COLOUR}" stroke-opacity="${PIVOTAL_LINE_ALPHA}" ` +
+    `stroke-width="${PIVOTAL_LINE_WIDTH}" stroke-dasharray="${PIVOTAL_DASH} ${PIVOTAL_DASH_GAP}" stroke-dashoffset="${n(offset)}"/>`
+  );
+}
+
+function connectorMarkup(from: Box, to: Box): string {
+  const { start, end, left, right } = connectorPath(from, to);
+  return (
+    `<path class="connector" d="M${n(start.x)} ${n(start.y)}L${n(end.x)} ${n(end.y)}M${n(left.x)} ${n(left.y)}L${n(end.x)} ${n(end.y)}L${n(right.x)} ${n(right.y)}" ` +
+    `fill="none" stroke="${CONNECTOR_COLOUR}" stroke-opacity="${CONNECTOR_ALPHA}" stroke-width="${CONNECTOR_WIDTH}"/>`
+  );
+}
+
+/** Builds the picture of a board area: every layer in the scene's order, clipped to what shows. */
+export function buildBoardScene(input: BoardImageInput, options: BoardImageOptions): BoardScene {
+  const include = { ...DEFAULT_IMAGE_INCLUDE, ...options.include };
+  const { box: area, only } = imageArea(input, options.area ?? { kind: "board" }, include);
+  const background = options.background ?? "plain";
+  // A sticky just outside the area still casts its shadow in, so the check reaches past the edge.
+  const reach = grow(area, RESTING_SHADOW.blur * 2 + Math.max(RESTING_SHADOW.x, RESTING_SHADOW.y));
+  const boxes = new Map<string, Box>();
+  for (const sticky of input.stickies) boxes.set(sticky.id, stickyBox(sticky));
+  const shown = input.stickies.filter((sticky) => (only === null || only.has(sticky.id)) && overlaps(boxes.get(sticky.id)!, reach));
+  const names = include.authors ? (input.authorNames ?? new Map<string, string>()) : null;
+
+  const defs: string[] = [];
+  const layers: string[] = [];
+  if (background === "plain") {
+    layers.push(`<rect x="${n(area.x)}" y="${n(area.y)}" width="${n(area.width)}" height="${n(area.height)}" fill="${BOARD_COLOUR}"/>`);
+  }
+  if (include.grid) {
+    const half = GRID_SPACING / 2;
+    defs.push(
+      `<pattern id="es-grid" x="0" y="0" width="${GRID_SPACING}" height="${GRID_SPACING}" patternUnits="userSpaceOnUse"><circle cx="${half}" cy="${half}" r="1.25" fill="${GRID_DOT_COLOUR}"/></pattern>`,
+    );
+    layers.push(`<rect x="${n(area.x)}" y="${n(area.y)}" width="${n(area.width)}" height="${n(area.height)}" fill="url(#es-grid)"/>`);
+  }
+  // The back layer: lanes, frames, then the pivotal lines, as the scene stacks them.
+  if (include.lanes) {
+    for (const lane of input.lanes ?? []) {
+      if (lane.y <= area.y + area.height && lane.y + lane.height >= area.y) layers.push(laneMarkup(lane, area));
+    }
+  }
+  if (include.frames) {
+    for (const frame of input.frames ?? []) if (overlaps(frameBox(frame), area)) layers.push(frameMarkup(frame));
+  }
+  if (include.pivotal) {
+    for (const sticky of input.stickies) {
+      if (sticky.kind !== "domain-event" || sticky.pivotal !== true) continue;
+      const box = boxes.get(sticky.id)!;
+      const x = box.x + box.width / 2;
+      if (x >= area.x && x <= area.x + area.width) layers.push(pivotalMarkup(x, area));
+    }
+  }
+  // The shadows lie under every sticky and over the structure, as the scene's shadow layer does.
+  const shadows = shown.map(shadowMarkup).filter((markup) => markup !== "");
+  if (shadows.length > 0) {
+    const blur = RESTING_SHADOW.blur / 2;
+    defs.push(
+      `<filter id="es-shadow" filterUnits="userSpaceOnUse" x="${n(reach.x)}" y="${n(reach.y)}" width="${n(reach.width)}" height="${n(reach.height)}">` +
+        `<feGaussianBlur in="SourceAlpha" stdDeviation="${blur}"/><feOffset dx="${RESTING_SHADOW.x}" dy="${RESTING_SHADOW.y}" result="blur"/>` +
+        `<feFlood flood-color="${SHADOW_COLOUR}" flood-opacity="${RESTING_SHADOW.alpha}"/><feComposite in2="blur" operator="in"/></filter>`,
+    );
+    layers.push(`<g class="shadows" filter="url(#es-shadow)">${shadows.join("")}</g>`);
+  }
+  // The arrows lie over the shadows and under the stickies.
+  if (include.connectors) {
+    const drawn = new Set(shown.map((sticky) => sticky.id));
+    for (const connector of input.connectors ?? []) {
+      if (only !== null && !(drawn.has(connector.from) && drawn.has(connector.to))) continue;
+      const from = boxes.get(connector.from);
+      const to = boxes.get(connector.to);
+      if (from && to && overlaps(union([from, to])!, area)) layers.push(connectorMarkup(from, to));
+    }
+  }
+  for (const sticky of shown) {
+    layers.push(stickyMarkup(sticky, options.measures, names === null ? null : shownAuthor(sticky.author, names)));
+  }
+  return {
+    area,
+    defs: defs.join(""),
+    body: layers.join(""),
+    background,
+    title: input.name?.trim() || "Board",
+    exportedAt: (options.exportedAt ?? new Date()).toISOString(),
+  };
+}
+
+/**
+ * Writes the SVG document of a built picture. The view box defaults to the whole area. A strip of the
+ * PNG export passes its own part of the area and its own pixel size.
+ */
+export function boardSvgDocument(
+  scene: BoardScene,
+  size: { width: number; height: number },
+  view: Box = scene.area,
+): string {
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="${n(view.x)} ${n(view.y)} ${n(view.width)} ${n(view.height)}" ` +
+    `data-board-name="${xmlText(scene.title)}" data-exported-at="${scene.exportedAt}">` +
+    `<title>${xmlText(scene.title)}</title><desc>Event Storming board, exported ${scene.exportedAt}</desc>` +
+    (scene.defs === "" ? "" : `<defs>${scene.defs}</defs>`) +
+    scene.body +
+    `</svg>`
+  );
+}
+
+/** Renders a board area as one SVG document, with its pixel size and canvas area. */
+export function renderBoardSvg(
+  input: BoardImageInput,
+  options: BoardImageOptions,
+): { svg: string; width: number; height: number; area: Box; scene: BoardScene } {
+  const scene = buildBoardScene(input, options);
+  const size = imageSize(scene.area, options.scale ?? 1);
+  return { svg: boardSvgDocument(scene, size), ...size, area: scene.area, scene };
+}

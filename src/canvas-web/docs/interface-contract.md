@@ -384,7 +384,7 @@ Each added sticky takes the next cell of a dense grid with 5 columns, 176 px wid
 
 ## Kind styles
 
-`src/stickyStyles.ts` holds the style table of ADR-0006. The legend, the list, and the scene all read it.
+`src/stickyStyles.ts` re-exports the style table of ADR-0006 from `@event-storming/board-model/image`, so the image renderer reads the same copy (ADR-0203). The legend, the list, and the scene all read it.
 
 - Each kind maps to a display name, a fill, a width, a height, a rotation, and an outline.
 - All text uses `#1a1a1a`. Its lowest contrast ratio is 5.66:1, on the hotspot fill.
@@ -480,6 +480,8 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `fitText(text, room, baseSize, measure)`, `wrapText`, `createTextMeasure`, `approximateMeasure`, `lineHeightOf`, `MIN_FONT_SIZE`, `MIN_LABEL_FONT_SIZE`, `ELLIPSIS` | `src/stickyText.ts` | The fit rule of ADR-0199. Returns the lines to draw and their font size. |
 | `textFrame(style)`, `AUTHOR_ROW_HEIGHT` | `src/stickyStyles.ts` | The label room in the shape's own frame: `x`, `y`, `width`, `textTop`, and `textHeight`, clear of the outline and the author row (ADR-0199). |
 | `PIVOTAL_LINE_COLOUR`, `PIVOTAL_LINE_WIDTH`, `PIVOTAL_DASH`, `PIVOTAL_DASH_GAP`, `drawPivot(pivot, box, culled, scale)`, `laneTabLeft(railRight)`, `LANE_TAB_LEFT` | `src/boardLayers.ts` | The dashed boundary line and the lane tab place of ADR-0199. |
+| `ExportImageDialog`, `ExportSource`, `downloadBlob(blob, fileName)` | `src/ExportImageDialog.tsx` | Props `source` (the board input, the selected ids, and the visible canvas rectangle), `onClose`, and optional `rasterise` and `save`. Renders the **Export image** dialog of the board menu (ADR-0203). |
+| `exportBoardImage(input, options, rasterise?, onProgress?)`, `pngFromScene`, `sceneMeasures()`, `sizeProblem(width, height)`, `imageFileName(name, format)`, `MAX_EXPORT_SIDE`, `MAX_EXPORT_PIXELS`, `STRIP_PIXELS` | `src/boardImageExport.ts` | Exports PNG or SVG through the shared renderer. A PNG draws in strips of at most 4,000,000 pixels. A picture past 16,384 pixels a side or 64 megapixels throws `ImageTooLargeError` (ADR-0203). |
 | `ExpiryField` | `src/ExpiryField.tsx` | Props `id`, `value`, and `onChange(value)`. Renders "Ends after" with its caution or warning (ADR-0197). |
 | `EXPIRY_CHOICES`, `DEFAULT_EXPIRY`, `ExpiryChoiceId`, `expiryWarning(id)`, `timeLeftText(expiresAt, now?)`, `isLongLived(expiresAt, now?)` | `src/tokenExpiry.ts` | The eleven token lifetimes and their warnings, the time-left text such as "ends in 5 hours", and the more-than-90-days check (ADR-0197) |
 | `AgentTokensPage` | `src/AgentTokensPage.tsx` | Props `api` (the `me` call and `TeamAgentTokenApi`) and optional `account`. Renders the **Agent tokens** page (ADR-0194). |

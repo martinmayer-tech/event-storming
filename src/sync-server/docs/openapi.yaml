@@ -2,7 +2,7 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: sync-server
-  version: 0.19.0
+  version: 0.20.0
   description: |
     HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
     The sharing API lives under `/api/v1` and runs inside the Hocuspocus `onRequest` hook (ADR-0015).
@@ -1172,6 +1172,92 @@ paths:
           $ref: "#/components/responses/CanvasForbidden"
         "404":
           $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/image:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: getBoardImage
+      summary: Render the board, or a part of it, as a PNG or SVG picture
+      description: |
+        Any member or agent token for the canvas, viewers included. The shared board-model renderer draws
+        the picture, as the app's image export does (ADR-0203). Each pivotal event draws a dashed line across
+        the whole picture, and sticky text fits its shape. The picture scales down until its longest side
+        fits `maxSide`. Each caller renders at most 10 images a minute, beside the call limit.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [png, svg], default: png }
+        - name: area
+          in: query
+          description: The part of the board. `frame` and `lane` need `id`, `stickies` needs `ids`, and `rect` needs `x`, `y`, `width`, and `height`.
+          schema: { type: string, enum: [board, frame, lane, stickies, rect], default: board }
+        - name: id
+          in: query
+          description: The frame or lane id.
+          schema: { type: string, pattern: "^[A-Za-z0-9-]{1,64}$" }
+        - name: ids
+          in: query
+          description: Up to 500 sticky ids, separated by commas.
+          schema: { type: string }
+        - name: x
+          in: query
+          schema: { type: number }
+        - name: y
+          in: query
+          schema: { type: number }
+        - name: width
+          in: query
+          schema: { type: number, exclusiveMinimum: 0, maximum: 100000 }
+        - name: height
+          in: query
+          schema: { type: number, exclusiveMinimum: 0, maximum: 100000 }
+        - name: scale
+          in: query
+          schema: { type: integer, enum: [1, 2, 4], default: 1 }
+        - name: maxSide
+          in: query
+          description: The longest side in pixels. A larger picture scales down to fit.
+          schema: { type: integer, minimum: 64, maximum: 4096, default: 4096 }
+        - name: background
+          in: query
+          schema: { type: string, enum: [plain, transparent], default: plain }
+        - name: include
+          in: query
+          description: |
+            The parts to draw, separated by commas, from `lanes`, `frames`, `connectors`, `pivotal`,
+            `authors`, and `grid`. Stickies always draw. Without the key, every part but the grid draws.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The picture. A PNG holds the board name and export time as text chunks.
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+            image/svg+xml:
+              schema: { type: string }
+        "400":
+          description: "`invalid-query`: a bad value, a repeated key, or an area with missing or stray parts."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          description: "`canvas-not-found`, `frame-not-found`, `lane-not-found`, or `stickies-not-found`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "429":
           $ref: "#/components/responses/CallLimited"
         "500":
