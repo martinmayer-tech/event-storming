@@ -50,7 +50,7 @@ const ELLIPSIS = "…";
 function glyphEm(char: string): number {
   const code = char.codePointAt(0) ?? 0;
   if (/[il|!.,:;'"`ijI\s]/.test(char)) return 0.32;
-  if (/[frt()[\]{}/\\\-]/.test(char)) return 0.45;
+  if (/[frt()[\]{}/\\-]/.test(char)) return 0.45;
   if (/[mwMW@%]/.test(char)) return 0.98;
   if (/[A-Z]/.test(char)) return 0.78;
   if (/[0-9]/.test(char)) return 0.66;

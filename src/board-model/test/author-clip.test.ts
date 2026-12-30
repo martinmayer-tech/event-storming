@@ -33,8 +33,8 @@ const REACTIONS: PillInput[][] = [
     { reaction: "thumbs-up", emoji: "👍", count: 120 },
     { reaction: "heart", emoji: "❤️", count: 33 },
     { reaction: "laugh", emoji: "😂", count: 2 },
-    { reaction: "wow", emoji: "😮", count: 9 },
-    { reaction: "sad", emoji: "😢", count: 1 },
+    { reaction: "surprise", emoji: "😮", count: 9 },
+    { reaction: "question", emoji: "❓", count: 1 },
   ],
 ];
 
