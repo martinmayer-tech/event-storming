@@ -1,4 +1,5 @@
 // 0000209 REQ-002 and REQ-003: every CI job stops at a time limit, and CI keeps the proximity image in its cache.
+// 0000210 REQ-002: one job fills the cache, so a run builds the proximity image at most once.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -24,6 +25,7 @@ describe("0000209 REQ-002 CI time limits", () => {
     const limits = Object.fromEntries([...byId].map(([id, job]) => [id, Number(job.match(/\n {4}timeout-minutes: (\d+)\n/)?.[1])]));
     expect(limits).toEqual({
       changes: 5,
+      "proximity-image": 15,
       checks: 15,
       e2e: 15,
       "e2e-summary": 5,
@@ -79,12 +81,38 @@ describe("0000209 REQ-003 the proximity image cache", () => {
   });
 
   it("AC-2: the jobs that start the proximity service use the cache, and build nothing else of it", () => {
-    for (const id of ["e2e", "compose"]) {
+    for (const id of ["proximity-image", "e2e", "compose"]) {
       const job = byId.get(id) ?? "";
       expect(job, id).toContain("uses: ./.github/actions/proximity-image");
       expect(job.indexOf("uses: ./.github/actions/proximity-image"), id).toBeGreaterThan(job.indexOf("uses: actions/checkout"));
       expect(job, id).not.toMatch(/docker compose build(?! \$\(docker compose config --services \| grep -vx proximity-server\))/);
     }
-    for (const [id, job] of byId) if (!["e2e", "compose"].includes(id)) expect(job, id).not.toContain("proximity-server");
+    for (const [id, job] of byId) if (!["proximity-image", "e2e", "compose"].includes(id)) expect(job, id).not.toContain("proximity-server");
+  });
+});
+
+describe("0000210 REQ-002 the proximity image builds once per run", () => {
+  const action = read(".github/actions/proximity-image/action.yml");
+  const byId = jobs(ci);
+  const warm = byId.get("proximity-image") ?? "";
+  const parts = steps(action.replace(/\n {4}- /g, "\n      - "));
+  const step = (name: string) => parts.find((part) => part.includes(`name: ${name}\n`)) ?? "";
+
+  it("AC-1: one job looks the image up, and builds and saves it on a miss", () => {
+    expect(warm).toMatch(/uses: \.\/\.github\/actions\/proximity-image\n {8}with:\n {10}load: "false"\n/);
+    // It waits for nothing, so it runs beside the job that reads the changed files.
+    expect(warm).not.toContain("needs:");
+    expect(step("Build the proximity service from its pinned commit")).toContain("for wait in 30 60 120 0; do");
+  });
+
+  it("AC-2: each job that starts the proximity service waits for it", () => {
+    for (const id of ["e2e", "compose"]) expect(byId.get(id), id).toContain("\n    needs: [changes, proximity-image]\n");
+    for (const [id, job] of byId) if (!["proximity-image", "e2e", "compose"].includes(id)) expect(job, id).not.toContain("proximity-image");
+  });
+
+  it("AC-3: on a hit, the lookup downloads and loads nothing", () => {
+    expect(action).toMatch(/\n {2}load:\n[^]*?default: "true"\n/);
+    expect(step("Restore the proximity image from the cache")).toContain("lookup-only: ${{ inputs.load != 'true' }}");
+    expect(step("Load the proximity image from the cache")).toContain("if: steps.cache.outputs.cache-hit == 'true' && inputs.load == 'true'");
   });
 });

@@ -168,7 +168,7 @@ services:
       HEARTBEAT_URL: ${HEARTBEAT_URL:-}
       CHECKS: ${ALLOWED_ORIGINS}/ https://sync.${DOMAIN}:${HTTPS_PORT:-443}/health ${OIDC_ISSUER}/.well-known/openid-configuration
       # With voice and chat on, the proximity service must answer 401 to a call with no sign-in (0000209).
-      PROXIMITY_CHECK: ${PROXIMITY_CLIENT_SECRET:+${PROXIMITY_PUBLIC_URL:+${PROXIMITY_PUBLIC_URL}/api/v1/me}}
+      PROXIMITY_CHECK: ${PROXIMITY_CLIENT_SECRET:+${PROXIMITY_PUBLIC_URL:+${PROXIMITY_PUBLIC_URL:-}/api/v1/me}}
       RCLONE_CONFIG_AZURE_TYPE: azureblob
       RCLONE_CONFIG_AZURE_ACCOUNT: ${OFFSITE_ACCOUNT:-}
       RCLONE_CONFIG_AZURE_TENANT: ${OFFSITE_TENANT:-}

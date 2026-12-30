@@ -1,5 +1,5 @@
 // Starts and stops the server of deploy/server on this machine (ADR-0164, ADR-0165).
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, X509Certificate } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -73,6 +73,21 @@ export function startStack(): Stack {
     };
     const lines = readFileSync(env.SETTINGS_FILE, "utf8").replace(/^(\w+)=$/gm, (line, name: string) => (settings[name] ? `${name}=${settings[name]}` : line));
     writeFileSync(env.SETTINGS_FILE, lines);
+    // 0000210 REQ-003: the databases first run on the network of a server before 0.57.0, as an update finds them.
+    // compose.sh must refuse the update until a down, which keeps the volumes.
+    const older = path.join(dir, "older-network.yml");
+    writeFileSync(older, "networks:\n  default:\n    ipam: !reset {}\n");
+    const files = ["docker-compose.yml", "deploy/coturn/compose.production.yml", "deploy/server/compose.server.yml", env.EXTRA_FILE, older];
+    execFileSync("docker", ["compose", "-p", env.PROJECT, "--env-file", env.SETTINGS_FILE, ...files.flatMap((file) => ["-f", file]), "up", "--detach", "--wait", "postgres", "identity-db"], {
+      cwd: repoRoot,
+      env,
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+    const refused = spawnSync(path.join(repoRoot, "deploy/server/compose.sh"), ["up", "--detach", "--wait"], { env, encoding: "utf8" });
+    if (refused.status !== 4 || !refused.stderr.includes("Run deploy/server/compose.sh down, then run this command again.")) {
+      throw new Error(`compose.sh did not refuse an update onto the older network (exit ${refused.status}): ${refused.stderr}`);
+    }
+    script("compose.sh", "down");
     script("compose.sh", "up", "--detach", "--build", "--wait", "--wait-timeout", "600");
     const authority = script("compose.sh", "exec", "-T", "proxy", "cat", "/data/caddy/pki/authorities/local/intermediate.crt");
     const key = new X509Certificate(authority).publicKey.export({ type: "spki", format: "der" });

@@ -9,6 +9,36 @@ if [ ! -f "$settings" ]; then
   echo "No settings found. Run deploy/server/setup.sh first." >&2
   exit 1
 fi
-exec docker compose -p "${PROJECT:-event-storming-server}" --env-file "$settings" \
+# A settings file from an older version lacks the optional settings added since, such as PROXIMITY_PUBLIC_URL.
+# Compose then warns that it can't find them. An empty value keeps each one off, as before, with no warning.
+# A value in the settings file or the shell wins.
+optional="SMTP_HOST SMTP_PORT SMTP_FROM SMTP_USER SMTP_PASSWORD SMTP_STARTTLS OFFSITE_ACCOUNT OFFSITE_CONTAINER OFFSITE_TENANT OFFSITE_CLIENT OFFSITE_RECIPIENT HEARTBEAT_URL PROXIMITY_PUBLIC_URL PROXIMITY_CLIENT_SECRET VITE_CONNECT_ORIGINS"
+for name in $optional; do
+  grep -q "^$name=" "$settings" || eval "export $name=\"\${$name-}\""
+done
+project=${PROJECT:-event-storming-server}
+# 0.57.0 moved the network to a fixed subnet. Compose then makes the network again, but it keeps each healthy
+# container that it does not recreate on the old one, so Keycloak can't find identity-db. A down first fixes it.
+if [ "${1-}" = up ]; then
+  network=${project}_default
+  want=$(sed -n 's/^ *- subnet: //p' deploy/server/compose.server.yml)
+  have=$(docker network inspect --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$network" 2>/dev/null || true)
+  id=$(docker network inspect --format '{{.Id}}' "$network" 2>/dev/null || true)
+  stale=
+  if [ -n "$have" ] && [ "${have% }" != "$want" ]; then stale="$network uses ${have% }, and this version needs $want"; fi
+  for container in $(docker ps --quiet --filter "label=com.docker.compose.project=$project"); do
+    networks=$(docker inspect --format '{{range $name, $net := .NetworkSettings.Networks}}{{$name}}={{$net.NetworkID}} {{end}}' "$container")
+    case " $networks" in *" none="*) continue ;; esac
+    if [ -z "$id" ] || ! echo "$networks" | grep -q "=$id "; then
+      stale="${stale:-a running container is on an older network than $network}"
+    fi
+  done
+  if [ -n "$stale" ]; then
+    echo "The running stack can't take this update: $stale." >&2
+    echo "Run deploy/server/compose.sh down, then run this command again. A down keeps the volumes, so no data goes." >&2
+    exit 4
+  fi
+fi
+exec docker compose -p "$project" --env-file "$settings" \
   -f docker-compose.yml -f deploy/coturn/compose.production.yml -f deploy/server/compose.server.yml \
   ${EXTRA_FILE:+-f "$EXTRA_FILE"} "$@"

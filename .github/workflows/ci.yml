@@ -38,6 +38,22 @@ jobs:
           if echo "$files" | grep -qvE '^(plan/|docs/)|\.md$'; then app=true; else app=false; fi
           echo "app=$app" >> "$GITHUB_OUTPUT"
 
+  # Caches saved on a pull request's branch are out of reach from main, so the first main run after a pin change
+  # misses. This job builds the proximity image once and saves it, and the jobs that start the service wait for it.
+  # A hit only looks the image up. It waits for nothing, so it runs beside the job that reads the changed files (0000210).
+  proximity-image:
+    name: Proximity image cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Look up the proximity image, or build and save it
+        uses: ./.github/actions/proximity-image
+        with:
+          load: "false"
+
   checks:
     name: Lint, types, and unit and integration tests
     needs: changes
@@ -78,7 +94,7 @@ jobs:
 
   e2e:
     name: End-to-end tests (${{ matrix.browser }} ${{ matrix.shard }})
-    needs: changes
+    needs: [changes, proximity-image]
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -245,7 +261,7 @@ jobs:
 
   compose:
     name: Docker Compose build
-    needs: changes
+    needs: [changes, proximity-image]
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10

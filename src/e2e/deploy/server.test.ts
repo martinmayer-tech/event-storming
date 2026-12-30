@@ -17,6 +17,9 @@ function run(script: string, args: string[], settings = "settings") {
   });
 }
 
+/** A stand-in for docker answers the network checks of compose.sh with no stack, and records nothing for them. */
+const QUIET_CHECKS = 'case "$1" in network|ps|inspect) exit 0 ;; esac\n';
+
 const GOOD = ["example.com", "ops@example.com", "203.0.113.10"];
 const read = (name = "settings") => readFileSync(path.join(dir, name), "utf8");
 
@@ -337,7 +340,7 @@ describe("0000156 REQ-001 team-setup.sh, for new and existing servers (ADR-0172)
   beforeAll(() => {
     mkdirSync(bin);
     // One line per argument, with line breaks inside an argument turned into spaces, then the input.
-    writeFileSync(path.join(bin, "docker"), `#!/bin/sh\n{ echo CALL; for a in "$@"; do printf 'ARG %s' "$a" | tr '\\n' ' '; echo; done; echo INPUT; [ -t 0 ] || cat; } >>"${calls}"\n`, { mode: 0o755 });
+    writeFileSync(path.join(bin, "docker"), `#!/bin/sh\n${QUIET_CHECKS}{ echo CALL; for a in "$@"; do printf 'ARG %s' "$a" | tr '\\n' ' '; echo; done; echo INPUT; [ -t 0 ] || cat; } >>"${calls}"\n`, { mode: 0o755 });
   });
   /** Copies the settings of setup.sh, changes some lines, and runs the script on the copy. */
   const teamSetup = (args: string[], change: (text: string) => string = (text) => text) => {
@@ -435,7 +438,7 @@ describe("0000209 REQ-001 proximity-setup.sh, for a running realm (ADR-0213)", (
     mkdirSync(bin);
     writeFileSync(
       path.join(bin, "docker"),
-      `#!/bin/sh\n{ echo CALL; for a in "$@"; do printf 'ARG %s' "$a" | tr '\\n' ' '; echo; done; echo INPUT; [ -t 0 ] || cat; } >>"${calls}"\necho "$FAKE_RESULT"\n`,
+      `#!/bin/sh\n${QUIET_CHECKS}{ echo CALL; for a in "$@"; do printf 'ARG %s' "$a" | tr '\\n' ' '; echo; done; echo INPUT; [ -t 0 ] || cat; } >>"${calls}"\necho "$FAKE_RESULT"\n`,
       { mode: 0o755 },
     );
   });
@@ -550,6 +553,134 @@ describe("0000209 REQ-001 proximity-setup.sh, for a running realm (ADR-0213)", (
   });
 });
 
+/** The settings that setup.sh wrote before 0000209: no proximity secret, no address, and no connect origins. */
+const OLD_LINES = /^(?:PROXIMITY_PUBLIC_URL|PROXIMITY_CLIENT_SECRET|VITE_CONNECT_ORIGINS)=.*\n/gm;
+const composeFiles = ["../../docker-compose.yml", "../coturn/compose.production.yml", "compose.server.yml"].map((file) =>
+  readFileSync(path.join(server, file), "utf8"),
+);
+const optional = (readFileSync(path.join(server, "compose.sh"), "utf8").match(/^optional="([^"]*)"$/m)?.[1] ?? "").split(" ").filter(Boolean);
+
+describe("0000210 REQ-001 compose.sh with a settings file from an older version", () => {
+  // A stand-in for docker records the environment that compose.sh hands to Compose.
+  const bin = path.join(dir, "quiet-bin");
+  const calls = path.join(dir, "quiet-calls");
+  beforeAll(() => {
+    mkdirSync(bin);
+    writeFileSync(path.join(bin, "docker"), `#!/bin/sh\nenv >"${calls}"\n`, { mode: 0o755 });
+  });
+  const composeSh = (settings: string, extra: Record<string, string> = {}) => {
+    writeFileSync(path.join(dir, "quiet-settings"), settings, { mode: 0o600 });
+    const result = spawnSync(path.join(server, "compose.sh"), ["config"], {
+      encoding: "utf8",
+      env: { PATH: `${bin}:${PATH}`, HOME, SETTINGS_FILE: path.join(dir, "quiet-settings"), ...extra },
+    });
+    expect(result.status).toBe(0);
+    const env = readFileSync(calls, "utf8").split("\n").map((line) => line.split(/=(.*)/s).slice(0, 2));
+    return Object.fromEntries(env.filter(([name]) => optional.includes(name ?? "")));
+  };
+
+  it("AC-2: an optional setting that the file lacks reaches Compose as an empty value", () => {
+    const handed = composeSh(read().replace(OLD_LINES, ""));
+    for (const name of ["PROXIMITY_PUBLIC_URL", "PROXIMITY_CLIENT_SECRET", "VITE_CONNECT_ORIGINS"]) expect(handed[name], name).toBe("");
+  });
+
+  it("AC-2: a value in the file or the shell wins", () => {
+    // Compose reads the file itself, so compose.sh hands over nothing that the file holds.
+    const on = read().replace(/^PROXIMITY_PUBLIC_URL=$/m, "PROXIMITY_PUBLIC_URL=https://chat.example.com");
+    expect(composeSh(on)).not.toHaveProperty("PROXIMITY_PUBLIC_URL");
+    expect(composeSh(read().replace(OLD_LINES, ""), { PROXIMITY_PUBLIC_URL: "https://chat.example.com" }).PROXIMITY_PUBLIC_URL).toBe("https://chat.example.com");
+  });
+
+  it("AC-2: compose.sh fills every optional setting of setup.sh, and nothing that the files require", () => {
+    const required = new Set(composeFiles.flatMap((text) => [...text.matchAll(/\$\{(\w+):\?/g)].map((match) => match[1])));
+    const written = [...read().matchAll(/^(\w+)=/gm)].map((match) => match[1]!);
+    // A setting with a default that is not empty in the server's own files never needs a value from compose.sh.
+    // docker-compose.yml gives development defaults, which those files replace.
+    const withDefault = new Set(composeFiles.slice(1).flatMap((text) => [...text.matchAll(/\$\{(\w+):-[^}]/g)].map((match) => match[1])));
+    expect(optional.sort()).toEqual(written.filter((name) => !required.has(name) && !withDefault.has(name)).sort());
+  });
+
+  it("AC-3: each bare ${NAME} in the Compose files names a setting that the files require or that compose.sh fills", () => {
+    const required = new Set(composeFiles.flatMap((text) => [...text.matchAll(/\$\{(\w+):\?/g)].map((match) => match[1])));
+    const bare = composeFiles.flatMap((text) => [...text.matchAll(/\$\{(\w+)\}/g)].map((match) => match[1]!));
+    expect(bare.length).toBeGreaterThan(0);
+    for (const name of bare) expect(required.has(name) || optional.includes(name), name).toBe(true);
+  });
+});
+
+describe("0000210 REQ-003 compose.sh before an update that moves the network", () => {
+  // A stand-in for docker answers as a running stack would, from FAKE_* values, and records each compose call.
+  const bin = path.join(dir, "network-bin");
+  const calls = path.join(dir, "network-calls");
+  const NET = "f00d";
+  beforeAll(() => {
+    mkdirSync(bin);
+    writeFileSync(
+      path.join(bin, "docker"),
+      [
+        "#!/bin/sh",
+        'case "$1 $2" in',
+        `  "network inspect") [ -n "$FAKE_SUBNET" ] || exit 1; case "$*" in *Subnet*) echo "$FAKE_SUBNET " ;; *) echo ${NET} ;; esac ;;`,
+        '  "ps --quiet") for c in $FAKE_CONTAINERS; do echo "$c"; done ;;',
+        '  inspect*) eval "echo \\"\\$FAKE_ON_$(echo "$4" | tr - _)\\"" ;;',
+        `  compose*) echo "$*" >>"${calls}" ;;`,
+        "esac",
+      ].join("\n") + "\n",
+      { mode: 0o755 },
+    );
+  });
+  const composeSh = (args: string[], fake: Record<string, string>) => {
+    rmSync(calls, { force: true });
+    return spawnSync(path.join(server, "compose.sh"), args, {
+      encoding: "utf8",
+      env: { PATH: `${bin}:${PATH}`, HOME, SETTINGS_FILE: path.join(dir, "settings"), ...fake },
+    });
+  };
+  const composeCalled = () => {
+    try {
+      return readFileSync(calls, "utf8");
+    } catch {
+      return "";
+    }
+  };
+  const SUBNET = readFileSync(path.join(server, "compose.server.yml"), "utf8").match(/- subnet: (\S+)/)?.[1] ?? "";
+
+  it("AC-1: a network on the old subnet stops the update, names the down, and runs no compose command", () => {
+    const { status, stderr } = composeSh(["up", "-d", "--build", "--wait"], { FAKE_SUBNET: "172.18.0.0/16" });
+    expect(status).toBe(4);
+    expect(stderr).toContain(`uses 172.18.0.0/16, and this version needs ${SUBNET}`);
+    expect(stderr).toContain("Run deploy/server/compose.sh down, then run this command again. A down keeps the volumes");
+    expect(composeCalled()).toBe("");
+  });
+
+  it("AC-1: a container left on an older network stops the update, also when the network is new", () => {
+    const { status, stderr } = composeSh(["up", "-d"], {
+      FAKE_SUBNET: SUBNET,
+      FAKE_CONTAINERS: "web db",
+      FAKE_ON_web: `es_default=${NET} `,
+      FAKE_ON_db: "es_default=0ld ",
+    });
+    expect(status).toBe(4);
+    expect(stderr).toContain("a running container is on an older network");
+    expect(composeCalled()).toBe("");
+  });
+
+  it.each([
+    ["no stack yet", {}],
+    ["a stack on the right network", { FAKE_SUBNET: SUBNET, FAKE_CONTAINERS: "web cert", FAKE_ON_web: `es_default=${NET} `, FAKE_ON_cert: "none=n0ne " }],
+  ])("AC-2: %s goes ahead", (_name, fake: Record<string, string>) => {
+    const { status } = composeSh(["up", "-d"], fake);
+    expect(status).toBe(0);
+    expect(composeCalled()).toMatch(/ up -d\n$/);
+  });
+
+  it("AC-2: a command other than up never checks, so a down still runs on the old network", () => {
+    const { status } = composeSh(["down"], { FAKE_SUBNET: "172.18.0.0/16" });
+    expect(status).toBe(0);
+    expect(composeCalled()).toMatch(/ down\n$/);
+  });
+});
+
 const hasCompose = spawnSync("docker", ["compose", "version"]).status === 0;
 if (!hasCompose && process.env.CI) throw new Error("Docker Compose is required when CI is set");
 
@@ -622,6 +753,19 @@ describe.skipIf(!hasCompose)("req-001-server-deployment services (0000148)", { t
       PROXIMITY_CLIENT_ID: "event-storming-backend",
       PROXIMITY_CLIENT_SECRET: secret,
     });
+  });
+
+  it("0000210 REQ-001 AC-1: a settings file from before 0000209 gives no warning, and keeps voice and chat off", () => {
+    writeFileSync(path.join(dir, "old"), read().replace(OLD_LINES, ""), { mode: 0o600 });
+    const { status, stdout, stderr } = run("compose.sh", ["config", "--format", "json"], "old");
+    expect(stderr).not.toContain("is not set");
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    const services = (JSON.parse(stdout) as { services: Record<string, { environment?: Record<string, string> }> }).services;
+    for (const name of ["PROXIMITY_PUBLIC_URL", "PROXIMITY_URL", "PROXIMITY_TOKEN_URL", "PROXIMITY_CLIENT_ID", "PROXIMITY_CLIENT_SECRET"]) {
+      expect(services["sync-server"]?.environment?.[name] ?? "", name).toBe("");
+    }
+    expect(services.offsite?.environment?.PROXIMITY_CHECK ?? "").toBe("");
   });
 
   it("0000158 REQ-001 AC-3: Keycloak reads the EventStorming email theme", () => {
