@@ -224,6 +224,22 @@ describe("0000198 REQ-004 AC-3: two snapshots compare", () => {
     expect(decodeURIComponent(picture.getAttribute("src") ?? "")).toContain('class="compare-marks"');
   });
 
+  it("0000216: the first paint of the list already shows the two newest snapshots, oldest first", async () => {
+    const api = fakeApi([snapshot(LATER, "B", { createdAt: "2026-12-30T11:00:00.000Z" }), snapshot(EARLIER, "A")]);
+    // The observer reads the choices as the list first reaches the page, before any effect runs.
+    const firstPaint: string[] = [];
+    const observer = new MutationObserver(() => {
+      const choice = document.querySelector<HTMLSelectElement>(".snapshot-compare select");
+      if (choice && firstPaint.length === 0) firstPaint.push(choice.value);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    render(<SnapshotSection api={api} canvasId="board-1" canSave />);
+    await screen.findByRole("list", { name: "Snapshots" });
+    await waitFor(() => expect(firstPaint).toHaveLength(1));
+    observer.disconnect();
+    expect(firstPaint).toEqual([EARLIER]);
+  });
+
   it("the same snapshot twice disables Compare", async () => {
     const api = fakeApi([snapshot(LATER, "B"), snapshot(EARLIER, "A")]);
     render(<SnapshotSection api={api} canvasId="board-1" canSave />);

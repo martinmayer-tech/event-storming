@@ -106,8 +106,8 @@ export function SnapshotSection({ api, canvasId, canSave, onSnapshot, announce }
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [opened, setOpened] = useState<Snapshot | null>(null);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [fromChoice, setFrom] = useState("");
+  const [toChoice, setTo] = useState("");
   const [comparing, setComparing] = useState<[Snapshot, Snapshot] | null>(null);
   const loads = useRef(0);
 
@@ -135,13 +135,11 @@ export function SnapshotSection({ api, canvasId, canSave, onSnapshot, announce }
     };
   }, [api, onSnapshot]);
 
-  // The compare choices default to the two newest snapshots, oldest first.
-  useEffect(() => {
-    if (!snapshots || snapshots.length < 2) return;
-    const ids = new Set(snapshots.map((entry) => entry.id));
-    if (!ids.has(from)) setFrom(snapshots[1]?.id ?? "");
-    if (!ids.has(to)) setTo(snapshots[0]?.id ?? "");
-  }, [snapshots, from, to]);
+  // The compare choices default to the two newest snapshots, oldest first. The render works them out,
+  // so the first paint of the list already shows them (0000216). A choice whose snapshot went falls back too.
+  const listed = (id: string) => snapshots?.some((entry) => entry.id === id) ?? false;
+  const from = listed(fromChoice) ? fromChoice : (snapshots?.[1]?.id ?? "");
+  const to = listed(toChoice) ? toChoice : (snapshots?.[0]?.id ?? "");
 
   const nameProblem = name.trim() === "" || normaliseSnapshotName(name) !== null ? null : "Use 1 to 80 characters with no line break.";
 
