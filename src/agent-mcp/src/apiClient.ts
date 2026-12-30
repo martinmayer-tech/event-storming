@@ -69,6 +69,11 @@ export interface ApiClient {
   requestRoot?: (method: HttpMethod, body?: unknown) => Promise<unknown>;
   /** Calls a route under `/api/v1/canvases/{canvasId}` of the given board, open or not (ADR-0194). Set as above. */
   requestOn?: (canvasId: string, method: HttpMethod, path: string, body?: unknown) => Promise<unknown>;
+  /**
+   * Calls a `GET` route of the open board that answers bytes, such as `/image` (ADR-0203). Resolves to the
+   * body and its content type. Rejects with an ApiError. `createApiClient` always sets it.
+   */
+  requestBytes?: (path: string) => Promise<{ contentType: string; bytes: Uint8Array }>;
 }
 
 export interface ApiClientOptions extends Config {
@@ -106,11 +111,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const board: BoardRef = options.board ?? { current: options.canvas ?? null };
   const timeoutMs = options.timeoutMs ?? API_REQUEST_TIMEOUT_MS;
 
-  async function once(method: HttpMethod, url: string, body: unknown): Promise<unknown> {
+  /** Sends one request and reads the whole body as bytes. A failed status rejects with its error code. */
+  async function fetchBody(method: HttpMethod, url: string, body: unknown): Promise<{ response: Response; bytes: Uint8Array }> {
     const headers: Record<string, string> = { Authorization: `Bearer ${await tokens.current()}` };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     let response: Response;
-    let text: string;
+    let bytes: Uint8Array;
     // One signal covers the request and the body read, so a stalled answer ends too.
     const signal = AbortSignal.timeout(timeoutMs);
     try {
@@ -120,12 +126,18 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         body: body === undefined ? undefined : JSON.stringify(body),
         signal,
       });
-      text = await response.text();
+      bytes = new Uint8Array(await response.arrayBuffer());
     } catch {
       // Drop the cause: a network error names no token, but it adds nothing for the agent.
       throw new ApiError(0, signal.aborted ? "timeout" : "unreachable");
     }
-    if (!response.ok) throw new ApiError(response.status, errorCode(text));
+    if (!response.ok) throw new ApiError(response.status, errorCode(new TextDecoder().decode(bytes)));
+    return { response, bytes };
+  }
+
+  async function once(method: HttpMethod, url: string, body: unknown): Promise<unknown> {
+    const { response, bytes } = await fetchBody(method, url, body);
+    const text = new TextDecoder().decode(bytes);
     if (response.status === 204 || text === "") return undefined;
     try {
       return JSON.parse(text) as unknown;
@@ -134,16 +146,18 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
   }
 
-  async function call(method: HttpMethod, url: string, body: unknown): Promise<unknown> {
+  async function renewing<T>(attempt: () => Promise<T>): Promise<T> {
     try {
-      return await once(method, url, body);
+      return await attempt();
     } catch (error) {
       // An expired OIDC token renews once, then the call runs once more (ADR-0034).
       const expired = error instanceof ApiError && error.status === 401 && error.code === "invalid-token";
       if (!expired || !tokens.renewable || !(await tokens.renew())) throw error;
-      return once(method, url, body);
+      return attempt();
     }
   }
+
+  const call = (method: HttpMethod, url: string, body: unknown): Promise<unknown> => renewing(() => once(method, url, body));
 
   const canvasUrl = (canvasId: string, path: string) => `${root}/${encodeURIComponent(canvasId)}${path}`;
 
@@ -156,5 +170,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     },
     requestRoot: (method, body) => call(method, root, body),
     requestOn: (canvasId, method, path, body) => call(method, canvasUrl(canvasId, path), body),
+    async requestBytes(path) {
+      const canvas = board.current;
+      if (canvas === null) throw new ApiError(400, NO_BOARD);
+      const { response, bytes } = await renewing(() => fetchBody("GET", canvasUrl(canvas, path), undefined));
+      return { contentType: response.headers.get("content-type") ?? "", bytes };
+    },
   };
 }

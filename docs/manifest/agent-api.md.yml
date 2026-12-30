@@ -15,6 +15,7 @@ sections:
   - "Sticky batches"
   - "Tidy up"
   - "Pivotal events"
+  - "Board image"
   - "Lane, frame, and connector routes"
   - "Workshop route"
   - "Format routes"
@@ -31,7 +32,7 @@ sections:
   - "Limits"
   - "Versioning"
 limits:
-  words: 5500
+  words: 5800
   list_items: 10
 owner: ravintio-implement
 update_when:

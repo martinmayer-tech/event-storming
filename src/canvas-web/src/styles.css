@@ -1782,8 +1782,9 @@ button {
 .board .board-menu-group button {
   display: block;
   width: 100%;
-  min-height: 40px;
-  padding: 10px;
+  /* 32 px rows keep the menu as tall as it was before Export image, clear of the panels below it. */
+  min-height: 32px;
+  padding: 6px 10px;
   border-radius: var(--es-radius-sm);
   box-sizing: border-box;
   color: var(--es-text);
@@ -2740,6 +2741,41 @@ button {
 
 .select-all input,
 .sticky-check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--es-accent);
+}
+
+/* The Export image dialog (ADR-0203). Short choices sit in a row, and the parts wrap in two columns. */
+.export-image-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.export-image-row > legend {
+  width: 100%;
+}
+
+.export-image-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+
+.export-image-parts > legend {
+  grid-column: 1 / -1;
+}
+
+.export-image-part {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.export-image-part input {
   width: 18px;
   height: 18px;
   margin: 0;

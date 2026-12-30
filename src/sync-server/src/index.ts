@@ -33,6 +33,7 @@ import {
 } from "./supportRequests";
 import { createMessagePace, PACE_SYNC_REQUEST_MESSAGES } from "./messagePace";
 import { createCallLimiter, createRateLimiter } from "./rateLimit";
+import { IMAGE_RATE_LIMIT, IMAGE_RATE_WINDOW_MS } from "./boardImage";
 import {
   createMemoryTutorialProgressStore,
   createPostgresTutorialProgressStore,
@@ -524,6 +525,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       chatStore,
       tutorialProgressStore,
       progressLimiter: createRateLimiter({ limit: PROGRESS_RATE_LIMIT, windowMs: PROGRESS_RATE_WINDOW_MS }),
+      imageLimiter: createRateLimiter({ limit: IMAGE_RATE_LIMIT, windowMs: IMAGE_RATE_WINDOW_MS }),
       onChat: pushChat,
       ...(options.turn ? { turn: options.turn } : {}),
       ...(options.now ? { now: options.now } : {}),

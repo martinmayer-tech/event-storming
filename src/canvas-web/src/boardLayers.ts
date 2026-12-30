@@ -5,20 +5,50 @@
  */
 import type { Connector, Frame, Lane } from "@event-storming/board-model";
 import { Container, Graphics, Rectangle, Text, type FederatedPointerEvent } from "pixi.js";
+import {
+  ARROWHEAD_LENGTH,
+  CONNECTOR_ALPHA,
+  CONNECTOR_COLOUR,
+  CONNECTOR_WIDTH,
+  FRAME_EDGE,
+  FRAME_EDGE_ALPHA,
+  FRAME_FILL,
+  FRAME_FILL_ALPHA,
+  FRAME_TITLE_ALPHA,
+  FRAME_TITLE_HEIGHT,
+  LANE_EDGE_ALPHA,
+  LANE_FILL,
+  LANE_FILL_ALPHA,
+  LANE_TAB_ALPHA,
+  LANE_TAB_HEIGHT,
+  LANE_TAB_WIDTH,
+  PIVOTAL_DASH,
+  PIVOTAL_DASH_GAP,
+  PIVOTAL_LINE_ALPHA,
+  PIVOTAL_LINE_COLOUR,
+  PIVOTAL_LINE_WIDTH,
+  STRUCTURE_FONT_SIZE,
+  connectorPath,
+  edgePoint,
+  type Box,
+} from "@event-storming/board-model/image";
 import { STICKY_TEXT_COLOUR } from "./stickyStyles";
+
+// The scene and the image renderer share these values (ADR-0203). The tests read them from here.
+export {
+  ARROWHEAD_LENGTH,
+  CONNECTOR_COLOUR,
+  FRAME_FILL,
+  FRAME_TITLE_HEIGHT,
+  LANE_FILL,
+  PIVOTAL_DASH,
+  PIVOTAL_DASH_GAP,
+  PIVOTAL_LINE_COLOUR,
+  PIVOTAL_LINE_WIDTH,
+  edgePoint,
+  type Box,
+};
 import type { ViewRect } from "./viewport";
-
-/**
- * The colour of a pivotal boundary line: the muted text token, a dark grey that reads as a phase
- * boundary and never as an error (ADR-0199).
- */
-export const PIVOTAL_LINE_COLOUR = "#5b616b";
-
-/** The width of a boundary line, in screen pixels at any zoom, so it reads at 25 percent. */
-export const PIVOTAL_LINE_WIDTH = 2;
-/** The length of one dash of a boundary line, and the gap after it, in screen pixels. */
-export const PIVOTAL_DASH = 10;
-export const PIVOTAL_DASH_GAP = 6;
 
 /** The gap in screen pixels between a pinned name and the view edge or its line. */
 const NAME_INSET = 8;
@@ -147,7 +177,7 @@ export function drawPivot(
   for (let at = Math.floor(top / period) * period; at < bottom; at += period) {
     pivot.line.moveTo(x, at).lineTo(x, at + dash);
   }
-  pivot.line.stroke({ width: PIVOTAL_LINE_WIDTH / scale, color: PIVOTAL_LINE_COLOUR, alpha: 0.9 });
+  pivot.line.stroke({ width: PIVOTAL_LINE_WIDTH / scale, color: PIVOTAL_LINE_COLOUR, alpha: PIVOTAL_LINE_ALPHA });
 }
 
 /** The text colour the structure uses for names on a light band. */
@@ -161,27 +191,15 @@ export type StructurePresses = {
   frameHandle(id: string, event: FederatedPointerEvent): void;
 };
 
-/** The band colour of a lane, faint so the stickies stay the strongest marks. */
-export const LANE_FILL = "#5b6b8c";
-const LANE_FILL_ALPHA = 0.06;
-const LANE_EDGE_ALPHA = 0.35;
-/** The frame body colour and the edge of a frame at rest. */
-export const FRAME_FILL = "#ffffff";
-const FRAME_FILL_ALPHA = 0.35;
-const FRAME_EDGE = "#5b6b8c";
-/** The height of a frame title bar above the frame, in canvas pixels. */
-export const FRAME_TITLE_HEIGHT = 28;
 /** The side of a frame's resize handle, in canvas pixels. */
 export const FRAME_HANDLE_SIZE = 16;
-/** The lane tab size and handle size, in screen pixels at any zoom. */
-const LANE_TAB_WIDTH = 160;
-const LANE_TAB_HEIGHT = 26;
+/** The lane handle size, in screen pixels at any zoom. */
 const LANE_HANDLE_WIDTH = 40;
 const LANE_HANDLE_HEIGHT = 10;
 
 const STRUCTURE_NAME_STYLE = {
   fontFamily: "system-ui, sans-serif",
-  fontSize: 13,
+  fontSize: STRUCTURE_FONT_SIZE,
   fontWeight: "700",
   fill: STICKY_TEXT_COLOUR,
 } as const;
@@ -234,7 +252,7 @@ export function createLane(layers: BoardLayers, lane: Lane, presses: StructurePr
   band.eventMode = "none";
   const tab = new Container();
   tab.label = "lane-tab";
-  const tabBar = new Graphics().rect(0, 0, LANE_TAB_WIDTH, LANE_TAB_HEIGHT).fill({ color: "#ffffff", alpha: 0.92 }).stroke({ width: 1, color: LANE_FILL, alpha: LANE_EDGE_ALPHA });
+  const tabBar = new Graphics().rect(0, 0, LANE_TAB_WIDTH, LANE_TAB_HEIGHT).fill({ color: "#ffffff", alpha: LANE_TAB_ALPHA }).stroke({ width: 1, color: LANE_FILL, alpha: LANE_EDGE_ALPHA });
   const name = new Text({ text: lane.name, style: STRUCTURE_NAME_STYLE });
   name.position.set(8, 5);
   tab.addChild(tabBar, name);
@@ -333,13 +351,13 @@ export function drawFrame(entry: FrameNode, accent = "#2F5BD3"): void {
     .clear()
     .rect(0, 0, width, height)
     .fill({ color: FRAME_FILL, alpha: FRAME_FILL_ALPHA })
-    .stroke(entry.selected ? { width: 3, color: accent, alpha: 1 } : { width: 2, color: FRAME_EDGE, alpha: 0.5 });
+    .stroke(entry.selected ? { width: 3, color: accent, alpha: 1 } : { width: 2, color: FRAME_EDGE, alpha: FRAME_EDGE_ALPHA });
   // The title bar runs the full width, so a crowded frame still leaves room to grab it.
   const titleWidth = width;
   entry.titleBar
     .clear()
     .rect(0, 0, titleWidth, FRAME_TITLE_HEIGHT)
-    .fill({ color: entry.selected ? accent : FRAME_EDGE, alpha: entry.selected ? 0.18 : 0.12 });
+    .fill({ color: entry.selected ? accent : FRAME_EDGE, alpha: entry.selected ? 0.18 : FRAME_TITLE_ALPHA });
   entry.title.hitArea = new Rectangle(0, 0, titleWidth, FRAME_TITLE_HEIGHT);
   entry.handle.position.set(width - FRAME_HANDLE_SIZE, height - FRAME_HANDLE_SIZE);
 }
@@ -372,15 +390,6 @@ export function insideFrame(
 ): boolean {
   return box.x >= frame.x && box.y >= frame.y && box.x + box.width <= frame.x + frame.width && box.y + box.height <= frame.y + frame.height;
 }
-
-/** The colour of a connector arrow, dark enough to read over any sticky fill. */
-export const CONNECTOR_COLOUR = "#3d4a63";
-/** The length of an arrowhead side, in canvas pixels. */
-export const ARROWHEAD_LENGTH = 14;
-const ARROWHEAD_SPREAD = Math.PI / 7;
-
-/** A box on the canvas: a sticky's place and drawn size. */
-export type Box = { x: number; y: number; width: number; height: number };
 
 /** A drawn connector: one Graphics with the line and its head, and the ends it last drew. */
 export type ConnectorNode = {
@@ -420,17 +429,6 @@ export function removeConnector(layers: BoardLayers, id: string): void {
   entry.line.destroy();
 }
 
-/** The point where a ray from a box's centre towards a target leaves the box. */
-export function edgePoint(box: Box, toward: { x: number; y: number }): { x: number; y: number } {
-  const cx = box.x + box.width / 2;
-  const cy = box.y + box.height / 2;
-  const dx = toward.x - cx;
-  const dy = toward.y - cy;
-  if (dx === 0 && dy === 0) return { x: cx, y: cy };
-  const t = Math.min(dx === 0 ? Infinity : box.width / 2 / Math.abs(dx), dy === 0 ? Infinity : box.height / 2 / Math.abs(dy));
-  return { x: cx + dx * t, y: cy + dy * t };
-}
-
 /**
  * Draws a connector from the edge of one box to the edge of the other, with a head at the far end. It
  * shows only while its span overlaps the culled area, and an arrow whose ends did not move keeps its path.
@@ -440,10 +438,7 @@ export function drawConnector(entry: ConnectorNode, from: Box | undefined, to: B
     if (entry.line.visible) entry.line.visible = false;
     return;
   }
-  const centreTo = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
-  const centreFrom = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
-  const start = edgePoint(from, centreTo);
-  const end = edgePoint(to, centreFrom);
+  const { start, end, left, right } = connectorPath(from, to);
   const on =
     Math.min(start.x, end.x) <= culled.x + culled.width &&
     Math.max(start.x, end.x) >= culled.x &&
@@ -454,13 +449,6 @@ export function drawConnector(entry: ConnectorNode, from: Box | undefined, to: B
   const key = `${start.x},${start.y},${end.x},${end.y}`;
   if (entry.drawn === key) return;
   entry.drawn = key;
-  const angle = Math.atan2(end.y - start.y, end.x - start.x);
-  const head = (turn: number) => ({
-    x: end.x - ARROWHEAD_LENGTH * Math.cos(angle + turn),
-    y: end.y - ARROWHEAD_LENGTH * Math.sin(angle + turn),
-  });
-  const left = head(ARROWHEAD_SPREAD);
-  const right = head(-ARROWHEAD_SPREAD);
   entry.line
     .clear()
     .moveTo(start.x, start.y)
@@ -468,5 +456,5 @@ export function drawConnector(entry: ConnectorNode, from: Box | undefined, to: B
     .moveTo(left.x, left.y)
     .lineTo(end.x, end.y)
     .lineTo(right.x, right.y)
-    .stroke({ width: 2, color: CONNECTOR_COLOUR, alpha: 0.9 });
+    .stroke({ width: CONNECTOR_WIDTH, color: CONNECTOR_COLOUR, alpha: CONNECTOR_ALPHA });
 }

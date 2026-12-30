@@ -184,6 +184,22 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 - The pivotal event and the moves form one batch. A person undoes both as one step from the **History** panel.
 - An `after` that names no sticky gets 404 `sticky-not-found`. One that names another kind gets 400 `after-not-event`. A bad body gets 400 `invalid-sticky`.
 
+### Board image
+
+`GET /api/v1/canvases/{canvasId}/image` draws the board as the app does, as a PNG or SVG picture (ADR-0203). Any member or agent token may call it, viewers included.
+
+| Method and path | Query | Success | Errors |
+|-----------------|-------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/image` | `format`, `area`, `id`, `ids`, `x`, `y`, `width`, `height`, `scale`, `maxSide`, `background`, `include` | 200, `image/png` or `image/svg+xml` | 400, 401, 403, 404, 429, 500 |
+
+- `format` takes `png`, the default, or `svg`. A PNG records the board name and the export time as text chunks.
+- `area` takes `board`, the default, or `frame` or `lane` with `id`. It also takes `stickies` with up to 500 comma-separated `ids`. A `rect` area takes `x`, `y`, `width`, and `height` in canvas pixels.
+- `scale` takes 1, 2, or 4. The picture then shrinks until its longest side fits `maxSide`, from 64 to 4,096 pixels.
+- `include` lists the parts to draw from `lanes`, `frames`, `connectors`, `pivotal`, `authors`, and `grid`. Without it, every part but the grid draws. `background` takes `plain` or `transparent`.
+- Each pivotal event draws a dashed dark grey line through the whole picture. Sticky text fits its shape, and a hotspot turns its text with its diamond.
+- A frame, lane, or sticky list that the board lacks gets 404 `frame-not-found`, `lane-not-found`, or `stickies-not-found`. A bad or repeated key gets 400 `invalid-query`.
+- Each caller renders at most 10 images a minute, as well as the call limit.
+
 `{stickyId}` matches in any case. An import before ADR-0077 may have stored an upper-case id. The answer carries the id as stored. An import now stores ids in lower case.
 
 Pass `?kind=hotspot` to list the hotspots only. Any kind from the table below works. An unknown kind, an empty kind, or a repeated `kind` gets 400 `invalid-query`.
@@ -474,7 +490,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 400 | `invalid-sticky` | The sticky body is not JSON, lacks the JSON content type, or breaks a sticky rule |
 | 400 | `invalid-canvas-file` | The import body lacks the JSON content type, breaks the canvas file format, or adds a sticky that breaks a rule |
 | 400 | `body-too-large` | The body exceeds its route's cap. A sticky or chat write allows 8,192 bytes, tutorial progress 262,144, an import 5 MiB, and any other body 4,096. The server answers at once and then closes the connection, so stop the upload (ADR-0159). |
-| 400 | `invalid-query` | A bad or repeated history `before` or `limit`, sticky `kind`, or chat `after`, `x`, or `y` |
+| 400 | `invalid-query` | A bad or repeated history `before` or `limit`, sticky `kind`, chat `after`, `x`, or `y`, or image option |
 | 400 | `invalid-batch` | A sticky batch body is not JSON or breaks a batch rule (ADR-0194) |
 | 400 | `invalid-token-id` | A malformed token id on `DELETE /api/v1/team/agent-tokens/{tokenId}` |
 | 400 | `invalid-path` | A token route path segment holds bad percent-encoding |
@@ -489,13 +505,14 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 403 | `not-owner` | A member who is not the owner called a token route |
 | 404 | `canvas-not-found` | The canvas has no owner yet |
 | 404 | `sticky-not-found` | The canvas holds no sticky with that id |
+| 404 | `frame-not-found`, `lane-not-found`, `stickies-not-found` | The image area names a frame, a lane, or stickies that the canvas lacks |
 | 404 | `token-not-found` | The canvas holds no active token with that id |
 | 404 | `not-found` | The server has no route for this method and path |
 | 409 | `token-limit` | The canvas holds 20 active tokens |
 | 409 | `canvas-limit` | The issuer of a team token owns the most boards allowed |
 | 409 | `board-limit` | A team token already created 100 boards (ADR-0194) |
 | 409 | `canvas-full` | The canvas would hold more than 20,000 stickies |
-| 429 | `rate-limited` | The caller passed a call, write, chat, or tutorial progress limit. Wait 10 s. |
+| 429 | `rate-limited` | The caller passed a call, write, chat, image, or tutorial progress limit. Wait 10 s, or a minute after an image. |
 | 500 | `server-error` | A store failed and logged its error code. Try again later. |
 
 A refused write leaves the canvas as it stood. A write checks access again after its body arrives (ADR-0149).
@@ -638,6 +655,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Yjs messages per caller | 200 and 4 MiB a second, with a burst of 1,000 or 16 MiB. The server slows a faster sender and drops nothing (ADR-0161). |
 | Stickies per canvas | 20,000 (ADR-0151) |
 | REST calls per caller | 300 per 10 s, and 100 of them may write |
+| Board images per caller | 10 a minute, each at most 4,096 pixels on its longest side (ADR-0203) |
 | Sticky text | 500 characters |
 | Technology note | 500 characters |
 | Concurrent collaborators per canvas | No cap. The tests cover 20, people and agents together. |

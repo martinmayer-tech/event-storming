@@ -56,6 +56,7 @@ import type {
 import type { DragPosition, Point } from "./dragHandler";
 import type { AuthSession } from "./auth";
 import { BoardMenu } from "./BoardMenu";
+import type { ExportSource } from "./ExportImageDialog";
 import { useBoardObjects } from "./boardObjectStore";
 import { StructurePanel } from "./StructurePanel";
 import { CanvasName, useCanvasName } from "./CanvasName";
@@ -1145,6 +1146,15 @@ export function CanvasPage({
   const selected = readOnly || selectedId === null ? undefined : stickies.find((sticky) => sticky.id === selectedId);
   const group = readOnly || selectedIds.size < 2 ? [] : stickies.filter((sticky) => selectedIds.has(sticky.id));
 
+  /** What Export image draws from: the board as it stands, the selection, and the view (ADR-0203). */
+  function imageSource(): ExportSource {
+    return {
+      input: { name: canvasName, stickies, lanes, frames, connectors, authorNames },
+      selection: readOnly ? [] : stickies.filter((sticky) => selectedIds.has(sticky.id)).map((sticky) => sticky.id),
+      view: controlsRef.current?.visibleArea?.() ?? null,
+    };
+  }
+
   /** The connector choice of the selection bar: only for two stickies, in the order the person picked them. */
   function connectionOf(chosen: readonly Sticky[]) {
     const ids = [...selectedIds];
@@ -1191,6 +1201,7 @@ export function CanvasPage({
             readOnly={readOnly}
             session={account}
             teamApi={teamApi}
+            imageSource={imageSource}
           />
         </header>
         {readOnly ? (

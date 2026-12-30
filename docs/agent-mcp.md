@@ -219,7 +219,7 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 38 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 39 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
@@ -261,6 +261,7 @@ The server lists 38 tools. Each tool input holds a JSON Schema that the host sho
 | `add_pivotal_event` | `{ text, label?, after?, x?, y? }`. Deprecated: `label`. | The pivotal domain event it added, with its `batch` and `moved` counts | `POST /api/v1/canvases/{canvasId}/pivotal-events` |
 | `set_pivotal_label` | `{ id, label }`. Deprecated: use `update_sticky` with `pivotal: true`. | The sticky, marked pivotal | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `arrange_board` | none | `{ moved, lanes, frames, batch? }` | `POST /api/v1/canvases/{canvasId}/arrange` |
+| `get_board_image` | `{ area?, id?, ids?, include?, max_size? }` | A PNG image item and a text item `{ area, width, height }` | `GET /api/v1/canvases/{canvasId}/image` |
 
 The input rules mirror the sticky rules of the sync server:
 
@@ -278,6 +279,8 @@ Places, names, and paging follow these rules:
 - `file` is a JSON object, not a string or an array. The sync server checks the canvas file format.
 - `before` is a string of 1 to 19 digits, an entry id from `next`. The tool refuses a value above 9223372036854775807 with no request (ADR-0094).
 - `limit` is an integer from 1 to 100. The sync server uses 50 when `limit` is absent.
+
+`get_board_image` lets the model see the board as people see it, so it can check a layout it built (ADR-0203). The server draws the picture with the same renderer as the app's **Export image**. Each pivotal event draws a dashed dark grey line through the whole board. The picture's longest side defaults to 1,568 pixels and takes 64 to 4,096 through `max_size`. `area` takes `board`, `frame` or `lane` with `id`, or `stickies` with `ids`. A viewer token may call it.
 
 A tool result holds the output twice. `structuredContent` holds the JSON object. The first `content` item holds the same JSON as text.
 

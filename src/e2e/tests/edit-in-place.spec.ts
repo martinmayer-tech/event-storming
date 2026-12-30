@@ -7,7 +7,7 @@ import { signIn, type TestUser } from "../auth/signIn";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
-/** The domain event size, as `src/canvas-web/src/stickyStyles.ts` gives it. */
+/** The domain event size, as `src/board-model/src/image/stickyStyles.ts` gives it. */
 const DOMAIN_EVENT = { width: 160, height: 100 };
 /** The gap that Tab and Enter leave before the next sticky, one grid step. */
 const GAP = 24;
