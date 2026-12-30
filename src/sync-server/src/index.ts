@@ -53,6 +53,13 @@ import {
 } from "./history";
 import { createPresenceRegistry, personName, presenceActorOf, type PresenceEntry } from "./presence";
 import { createMemoryDocumentStore, createPostgresStorage } from "./storage";
+import {
+  createMemorySnapshotStore,
+  createPostgresSnapshotStore,
+  createSnapshotRecorder,
+  type SnapshotMeta,
+  type SnapshotStore,
+} from "./snapshots";
 import { createUpdateCheck } from "./updateCheck";
 import { setPersonName } from "@event-storming/board-model";
 import { createFollowLimiter, mayNarrate, parseFollowView, peopleName, selfMessage } from "./workshopRelay";
@@ -102,6 +109,12 @@ export {
   type HistoryPage,
   type HistoryStore,
 } from "./history";
+export {
+  createMemorySnapshotStore,
+  createPostgresSnapshotStore,
+  type SnapshotMeta,
+  type SnapshotStore,
+} from "./snapshots";
 export {
   createMemorySupportRequestStore,
   createPostgresSupportRequestStore,
@@ -164,6 +177,8 @@ export interface SyncServerOptions {
   agentTokenStore?: AgentTokenStore;
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store. */
   historyStore?: HistoryStore;
+  /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store (ADR-0210). */
+  snapshotStore?: SnapshotStore;
   /** The STUN and TURN settings for proximity voice (ADR-0036). Without them the ICE list is empty. */
   turn?: TurnConfig;
   /** The clock for TURN credentials. Defaults to `Date.now`. */
@@ -329,6 +344,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   const historyStore =
     options.historyStore ??
     (storage ? createPostgresHistoryStore({ pool: storage.pool, log }) : createMemoryHistoryStore());
+  const snapshotStore =
+    options.snapshotStore ??
+    (storage ? createPostgresSnapshotStore({ pool: storage.pool, log }) : createMemorySnapshotStore(options.now));
   const supportRequests =
     options.supportRequestStore ??
     (storage ? createPostgresSupportRequestStore({ pool: storage.pool, log }) : createMemorySupportRequestStore());
@@ -413,6 +431,17 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   };
   /** The detach function of each loaded document's history observer. */
   const detachHistory = new Map<string, () => void>();
+  /** A new snapshot goes to each connection of the canvas, so an open list shows it (ADR-0210). */
+  const pushSnapshot = (canvasId: string, snapshot: SnapshotMeta) => {
+    const { kind, name } = snapshot.createdBy;
+    const payload = JSON.stringify({ type: "snapshot", snapshot: { ...snapshot, createdBy: { kind, name } } });
+    for (const target of tracked) {
+      if (target.canvasId === canvasId) target.connection.sendStateless(payload);
+    }
+  };
+  /** Saves an automatic snapshot at each workshop step change (ADR-0210). */
+  const snapshotRecorder = createSnapshotRecorder({ store: snapshotStore, log, onSaved: pushSnapshot });
+  const detachSnapshots = new Map<string, () => void>();
 
   /** Proximity voice signalling in memory (ADR-0036). Audio never passes the server. */
   const voice = createVoiceRoster();
@@ -528,6 +557,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       lockOf: (canvasId, stickyId) => filterAwareness.lockOf(canvasId, stickyId)?.user ?? null,
       listPresence: (canvasId) => presence.list(canvasId),
       historyStore,
+      snapshotStore,
+      onSnapshot: pushSnapshot,
       chatStore,
       tutorialProgressStore,
       progressLimiter: createRateLimiter({ limit: PROGRESS_RATE_LIMIT, windowMs: PROGRESS_RATE_WINDOW_MS }),
@@ -730,10 +761,14 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       // The recorder observes every loaded canvas, with or without an event stream (ADR-0023).
       detachHistory.get(data.documentName)?.();
       detachHistory.set(data.documentName, historyRecorder.attach(data.documentName, data.document));
+      detachSnapshots.get(data.documentName)?.();
+      detachSnapshots.set(data.documentName, snapshotRecorder.attach(data.documentName, data.document));
     },
     async afterUnloadDocument(data) {
       detachHistory.get(data.documentName)?.();
       detachHistory.delete(data.documentName);
+      detachSnapshots.get(data.documentName)?.();
+      detachSnapshots.delete(data.documentName);
       await updateCheck.afterUnloadDocument(data);
     },
     async beforeHandleAwareness({ documentName, document, connection, states, removedClients }) {
@@ -855,6 +890,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       detachHistory.clear();
       // Let queued history writes settle before the pool closes.
       await historyRecorder.idle();
+      for (const detach of detachSnapshots.values()) detach();
+      detachSnapshots.clear();
+      await snapshotRecorder.idle();
       await storage?.stop();
     },
   };

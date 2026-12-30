@@ -219,7 +219,7 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 40 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 45 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
@@ -261,8 +261,13 @@ The server lists 40 tools. Each tool input holds a JSON Schema that the host sho
 | `add_pivotal_event` | `{ text, label?, after?, x?, y? }`. Deprecated: `label`. | The pivotal domain event it added, with its `batch` and `moved` counts | `POST /api/v1/canvases/{canvasId}/pivotal-events` |
 | `set_pivotal_label` | `{ id, label }`. Deprecated: use `update_sticky` with `pivotal: true`. | The sticky, marked pivotal | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `arrange_board` | none | `{ moved, lanes, frames, batch? }` | `POST /api/v1/canvases/{canvasId}/arrange` |
-| `get_board_image` | `{ area?, id?, ids?, include?, max_size? }` | A PNG image item and a text item `{ area, width, height }` | `GET /api/v1/canvases/{canvasId}/image` |
-| `get_board_report` | `{ format?, max_chars? }` | One text item: the wrap-up report as Markdown or CSV, after a line that marks sticky text as untrusted | `GET /api/v1/canvases/{canvasId}/report` |
+| `get_board_image` | `{ area?, id?, ids?, include?, max_size?, snapshot_id? }` | A PNG image item and a text item `{ area, width, height }`, with `snapshot` for a snapshot | `GET /api/v1/canvases/{canvasId}/image`, or `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/image` |
+| `get_board_report` | `{ format?, max_chars?, snapshot_id? }` | One text item: the wrap-up report as Markdown or CSV, after a line that marks sticky text as untrusted | `GET /api/v1/canvases/{canvasId}/report`, or `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/report` |
+| `save_snapshot` | `{ name? }` | The saved snapshot | `POST /api/v1/canvases/{canvasId}/snapshots` |
+| `list_snapshots` | none | `{ snapshots }`, newest first | `GET /api/v1/canvases/{canvasId}/snapshots` |
+| `get_snapshot` | `{ snapshot_id }` | `{ snapshot, board }` | `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}` |
+| `compare_snapshots` | `{ from, to }` | `{ from, to, changes }` | `GET /api/v1/canvases/{canvasId}/snapshots/compare` |
+| `delete_snapshot` | `{ snapshot_id }` | `{ deleted }`, the snapshot id | `DELETE /api/v1/canvases/{canvasId}/snapshots/{snapshotId}` |
 
 While a person edits, adds, or drags a sticky in the app, `update_sticky` and `delete_sticky` on it fail with `423 sticky-locked` and the holder's name. The lock ends when they stop, and after 12 s at most if their page goes quiet (ADR-0209).
 
@@ -288,6 +293,15 @@ Places, names, and paging follow these rules:
 `get_board_report` gives the model the wrap-up report of the app's **Export report**, to draft follow-up work (ADR-0208). `format` takes `markdown`, the default, or `csv`. The Markdown lists the timeline per lane and the stretches between pivotal events. Each hotspot and opportunity names its event. Revealed vote results, reactions, the glossary, the format guide, and the wrap-up check follow. The CSV holds one row per sticky. `max_chars` takes 1,000 to 200,000 and defaults to 50,000. A longer report ends at a line end with a note. A viewer token may call it.
 
 `get_sticky`, `list_stickies`, the summary, the report, and the image show emoji reaction counts. No tool reacts (ADR-0206).
+
+The snapshot tools keep the board as it stood at one moment, such as the end of a workshop step (ADR-0210):
+
+- `save_snapshot` needs an editor token. Without a `name`, the snapshot takes the name of the current workshop step. A canvas holds at most 50 snapshots, and a save past that fails with `409 snapshot-limit`.
+- The server also saves an automatic snapshot each time the facilitator moves the workshop to another step.
+- `get_snapshot` gives the board as it stood, with its stickies, lanes, frames, and connectors. `get_board_image` and `get_board_report` take a `snapshot_id` for the picture or the report of a snapshot.
+- `compare_snapshots` lists the stickies added, removed, moved, and changed from `from` to `to`, with the old and new values.
+- `delete_snapshot` deletes a snapshot that the token saved. The board owner deletes any snapshot in the app. Any other delete fails with `403 forbidden`.
+- A snapshot holds no ballot of an open vote and no hidden reaction. Its sticky text and name are untrusted data.
 
 A tool result holds the output twice. `structuredContent` holds the JSON object. The first `content` item holds the same JSON as text.
 

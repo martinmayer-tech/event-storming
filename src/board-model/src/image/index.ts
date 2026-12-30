@@ -5,6 +5,7 @@
 export * from "./badgeLook";
 export * from "./boardLook";
 export * from "./boardSvg";
+export * from "./compareSvg";
 export * from "./fontMetrics";
 export * from "./poster";
 export * from "./png";

@@ -78,3 +78,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (code, 2026-12-30T09:54:22Z)
+- U1 RED: snapshots.test.ts failed 12 of 13. board-model had no snapshot state, image input, diff, or compare picture. (2026-12-30T09:54:22Z)
+- RED: U2 (code, 2026-12-30T09:58:38Z)
+- RED: U3 (code, 2026-12-30T09:58:38Z)
+- U2 and U3 RED: snapshots-api.test.ts could not load. sync-server had no snapshot store, recorder, or routes. (2026-12-30T09:58:44Z)
+- GREEN: U2 (code, 2026-12-30T10:03:08Z)
+- GREEN: U3 (code, 2026-12-30T10:03:08Z)
+- GREEN: U1 (code, 2026-12-30T10:03:08Z)
+- U1 GREEN: snapshots.test.ts passes 13 of 13. A module-level root list broke the server start through an import cycle, so it now builds per call. (2026-12-30T10:03:08Z)
+- U2 and U3 GREEN: snapshots-api.test.ts passes 12 of 12, and canvas-api.test.ts finds every route in openapi.yaml and agent-api.md. (2026-12-30T10:03:08Z)
+- RED: U5 (code, 2026-12-30T10:04:40Z)
+- GREEN: U5 (code, 2026-12-30T10:06:22Z)
+- U5 RED: snapshot-tools.test.ts could not load, as agent-mcp had no snapshot tools. U5 GREEN: agent-mcp passes 320 of 320. (2026-12-30T10:06:22Z)

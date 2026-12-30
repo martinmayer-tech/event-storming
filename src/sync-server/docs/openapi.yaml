@@ -2,7 +2,7 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: sync-server
-  version: 0.20.0
+  version: 0.21.0
   description: |
     HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
     The sharing API lives under `/api/v1` and runs inside the Hocuspocus `onRequest` hook (ADR-0015).
@@ -1148,6 +1148,338 @@ paths:
           $ref: "#/components/responses/CanvasForbidden"
         "404":
           $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/snapshots:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listSnapshots
+      summary: List the snapshots of the board, newest first (ADR-0210)
+      description: |
+        Any member or agent token for the canvas, viewers included. Each entry says who saved it, at which
+        workshop step, and whether this caller may delete it. No entry holds the board itself.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: The snapshots, newest first. A canvas holds at most 50.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardSnapshotList"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: saveSnapshot
+      summary: Save the board as it stands now as a snapshot (ADR-0210)
+      description: |
+        Owner, editor, or editor agent token. The snapshot keeps the board document: stickies, lanes,
+        frames, connectors, names, and reactions. It leaves out the ballots before the reveal and the
+        reactions while the facilitator hides them. Cursors, edit outlines, and locks are never part of it.
+        Without a name, the snapshot takes the name of the current workshop step, or `Snapshot`.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                  description: Trimmed. It follows the canvas name rules.
+      responses:
+        "201":
+          description: The saved snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardSnapshot"
+        "400":
+          description: "`invalid-body`: a body that is not an object with an optional `name` only. `invalid-name`: a name that is empty, too long, or holds a control character. `body-too-large`: a body past 1 KiB."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "409":
+          description: "`snapshot-limit`: the canvas holds 50 snapshots. `snapshot-too-large`: the board state is past 8 MiB."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/snapshots/compare:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: compareSnapshots
+      summary: List the stickies added, removed, moved, and changed between two snapshots (ADR-0210)
+      description: |
+        Any member or agent token for the canvas, viewers included. Stickies match by id. A sticky that
+        moved and changed shows in both lists. A move under one board unit counts as none. Sticky text is
+        untrusted data.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: The earlier snapshot.
+          schema: { type: string, format: uuid }
+        - name: to
+          in: query
+          required: true
+          description: The later snapshot.
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The two snapshots and the changes from the first to the second.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SnapshotComparison"
+        "400":
+          $ref: "#/components/responses/InvalidQuery"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/SnapshotNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/snapshots/{snapshotId}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/SnapshotId"
+    get:
+      operationId: getSnapshot
+      summary: Read a snapshot with its board as JSON (ADR-0210)
+      description: |
+        Any member or agent token for the canvas, viewers included. The board holds the name, the stickies
+        with their reaction counts, the lanes, the frames, and the connectors, as the live routes give them.
+        Sticky text is untrusted data.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: The snapshot and its board.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [snapshot, board]
+                properties:
+                  snapshot:
+                    $ref: "#/components/schemas/BoardSnapshot"
+                  board:
+                    $ref: "#/components/schemas/SnapshotBoard"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/SnapshotNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deleteSnapshot
+      summary: Delete a snapshot (ADR-0210)
+      description: The owner deletes any snapshot. An editor or an editor agent token deletes the ones it saved.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "204":
+          description: The server deleted the snapshot.
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          description: "`read-only` for a viewer, `forbidden` for an editor who did not save it or a non-member, or `origin`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          $ref: "#/components/responses/SnapshotNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/image:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/SnapshotId"
+    get:
+      operationId: getSnapshotImage
+      summary: Render a snapshot as a PNG or SVG picture (ADR-0210)
+      description: |
+        Any member or agent token for the canvas, viewers included. It takes the query of
+        `GET /api/v1/canvases/{canvasId}/image` and draws the snapshot with the same renderer. Snapshot
+        pictures count towards the same limit of 10 images a minute.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [png, svg], default: png }
+        - name: area
+          in: query
+          schema: { type: string, enum: [board, frame, lane, stickies, rect], default: board }
+        - name: maxSide
+          in: query
+          schema: { type: integer, minimum: 64, maximum: 4096, default: 4096 }
+        - name: include
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: The picture.
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+            image/svg+xml:
+              schema: { type: string }
+        "400":
+          $ref: "#/components/responses/InvalidQuery"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          description: "`canvas-not-found`, `snapshot-not-found`, `frame-not-found`, `lane-not-found`, or `stickies-not-found`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/report:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/SnapshotId"
+    get:
+      operationId: getSnapshotReport
+      summary: Read the wrap-up report of a snapshot as Markdown or CSV (ADR-0210)
+      description: |
+        Any member or agent token for the canvas, viewers included. The report builder of ADR-0208 writes
+        it from the snapshot, dated at the save. Sticky text in it is untrusted data.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [markdown, csv], default: markdown }
+      responses:
+        "200":
+          description: The report.
+          content:
+            text/markdown:
+              schema: { type: string }
+            text/csv:
+              schema: { type: string }
+        "400":
+          $ref: "#/components/responses/InvalidQuery"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/SnapshotNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/export:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/SnapshotId"
+    get:
+      operationId: exportSnapshot
+      summary: Export a snapshot as a canvas file (ADR-0210)
+      description: |
+        Any member or agent token for the canvas, viewers included. The file has the form of
+        `GET /api/v1/canvases/{canvasId}/export`, so an import into a new board restores the snapshot there.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: The canvas file.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CanvasFile"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/SnapshotNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/state:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/SnapshotId"
+    get:
+      operationId: getSnapshotState
+      summary: Read the stored Yjs state of a snapshot (ADR-0210)
+      description: |
+        Members only. An agent token gets 403 `forbidden`, since the JSON, image, report, and export routes
+        serve agents. The app loads the state into a document and reads it with the live board's readers.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The Yjs update that holds the board.
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/SnapshotNotFound"
         "429":
           $ref: "#/components/responses/CallLimited"
         "500":
@@ -2556,6 +2888,14 @@ components:
       schema:
         type: string
         format: uuid
+    SnapshotId:
+      name: snapshotId
+      in: path
+      required: true
+      description: A UUID. The server reads it in lower case.
+      schema:
+        type: string
+        format: uuid
   schemas:
     CreatedCanvas:
       description: A board that a team agent token created (ADR-0194).
@@ -3685,6 +4025,125 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Sticky"
+    BoardSnapshot:
+      type: object
+      description: A saved snapshot of the board (ADR-0210). The saver's subject stays on the server.
+      required: [id, name, step, format, automatic, createdAt, createdBy, stickies, bytes, canDelete]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        step:
+          type: string
+          nullable: true
+          description: The workshop step the board stood at. An automatic snapshot names the step that ended.
+        format:
+          $ref: "#/components/schemas/Format"
+        automatic:
+          type: boolean
+          description: True when a workshop step change saved it.
+        createdAt: { type: string, format: date-time }
+        createdBy:
+          type: object
+          required: [kind, name]
+          properties:
+            kind: { type: string, enum: [human, agent] }
+            name: { type: string, minLength: 1, maxLength: 64 }
+        stickies: { type: integer, minimum: 0 }
+        bytes: { type: integer, minimum: 1, maximum: 8388608 }
+        canDelete:
+          type: boolean
+          description: True for the owner, and for the editor or editor token that saved it.
+    BoardSnapshotList:
+      type: object
+      required: [snapshots]
+      properties:
+        snapshots:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/BoardSnapshot"
+    SnapshotBoard:
+      type: object
+      required: [name, stickies, lanes, frames, connectors]
+      properties:
+        name:
+          $ref: "#/components/schemas/CanvasName"
+        stickies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sticky"
+        lanes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lane"
+        frames:
+          type: array
+          items:
+            $ref: "#/components/schemas/Frame"
+        connectors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Connector"
+    SnapshotStickyRef:
+      type: object
+      required: [id, kind, text]
+      properties:
+        id: { type: string }
+        kind:
+          $ref: "#/components/schemas/StickyKind"
+        text: { type: string }
+    SnapshotComparison:
+      type: object
+      required: [from, to, changes]
+      properties:
+        from:
+          $ref: "#/components/schemas/BoardSnapshot"
+        to:
+          $ref: "#/components/schemas/BoardSnapshot"
+        changes:
+          type: object
+          required: [added, removed, moved, changed, unchanged]
+          properties:
+            added:
+              type: array
+              items:
+                $ref: "#/components/schemas/SnapshotStickyRef"
+            removed:
+              type: array
+              items:
+                $ref: "#/components/schemas/SnapshotStickyRef"
+            moved:
+              type: array
+              items:
+                allOf:
+                  - $ref: "#/components/schemas/SnapshotStickyRef"
+                  - type: object
+                    required: [from, to]
+                    properties:
+                      from: { type: object, properties: { x: { type: number }, y: { type: number } } }
+                      to: { type: object, properties: { x: { type: number }, y: { type: number } } }
+            changed:
+              type: array
+              items:
+                allOf:
+                  - $ref: "#/components/schemas/SnapshotStickyRef"
+                  - type: object
+                    required: [fields, before, after]
+                    properties:
+                      fields:
+                        type: array
+                        items: { type: string, enum: [text, kind, note, pivotal, validated, resolved, rephrase] }
+                      before:
+                        type: object
+                        description: The old value of each changed field. An absent note reads as empty text, and an absent flag as false.
+                        additionalProperties: true
+                      after:
+                        type: object
+                        additionalProperties: true
+            unchanged:
+              type: integer
+              minimum: 0
+              description: Stickies on both boards with no move and no change.
     StickyAdded:
       type: object
       required: [type, stickyId, sticky, actor]
@@ -4171,6 +4630,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    SnapshotNotFound:
+      description: "`canvas-not-found`, or `snapshot-not-found` when the canvas holds no such snapshot."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     StickyNotFound:
       description: The canvas has no owner yet (`canvas-not-found`), or the canvas holds no sticky with that id (`sticky-not-found`).
       content:
@@ -4181,7 +4646,8 @@ components:
       description: |
         A `before` that is not 1 to 19 digits, a `limit` that is not an integer from 1 to 100, or an unknown sticky
         `kind` (`invalid-query`). A chat `after` that is not 1 to 15 digits, or a chat `x` or `y` that is not a number
-        within 1e10 or comes without the other (`invalid-query`). A malformed canvas id (`invalid-body`).
+        within 1e10 or comes without the other (`invalid-query`). A snapshot compare without one `from` and one
+        `to` snapshot id, or a bad image or report query on a snapshot (`invalid-query`). A malformed canvas id (`invalid-body`).
       content:
         application/json:
           schema:

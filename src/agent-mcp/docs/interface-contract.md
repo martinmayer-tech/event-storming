@@ -83,13 +83,18 @@ Each request carries no Authorization header and no cookie, follows no redirect,
 | `add_pivotal_event` | `{ text, label?, after?, x?, y? }`. `label` is deprecated, and the tool sends nothing for it. | The new pivotal domain event with its `batch` and `moved` counts | `POST /api/v1/canvases/{canvasId}/pivotal-events` (ADR-0202) |
 | `set_pivotal_label` | `{ id, label }`. Deprecated. `label` is any string or null. | The sticky, marked pivotal | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` with `{ pivotal: true }`, or `GET` the sticky when `label` is null |
 | `arrange_board` | none | `{ moved, lanes, frames, batch? }` | `POST /api/v1/canvases/{canvasId}/arrange` |
-| `get_board_image` | `{ area?, id?, ids?, include?, max_size? }`. `area` is `board`, `frame`, `lane`, or `stickies`. `max_size` takes 64 to 4,096 and defaults to 1,568. | An image item, a base64 PNG, and a text item `{ area, width, height }` | `GET /api/v1/canvases/{canvasId}/image` (ADR-0203) |
-| `get_board_report` | `{ format?, max_chars? }`. `format` is `markdown` or `csv`. `max_chars` takes 1,000 to 200,000 and defaults to 50,000. | One text item: the untrusted-data line, then the report, cut at a line end with a note past `max_chars` | `GET /api/v1/canvases/{canvasId}/report` (ADR-0208) |
+| `get_board_image` | `{ area?, id?, ids?, include?, max_size?, snapshot_id? }`. `area` is `board`, `frame`, `lane`, or `stickies`. `max_size` takes 64 to 4,096 and defaults to 1,568. `snapshot_id` is a UUID. | An image item, a base64 PNG, and a text item `{ area, width, height }`, with `snapshot` for a snapshot | `GET /api/v1/canvases/{canvasId}/image` (ADR-0203), or `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/image` (ADR-0210) |
+| `get_board_report` | `{ format?, max_chars?, snapshot_id? }`. `format` is `markdown` or `csv`. `max_chars` takes 1,000 to 200,000 and defaults to 50,000. | One text item: the untrusted-data line, then the report, cut at a line end with a note past `max_chars` | `GET /api/v1/canvases/{canvasId}/report` (ADR-0208), or `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/report` (ADR-0210) |
+| `save_snapshot` | `{ name? }`, 1 to 80 characters | The snapshot | `POST /api/v1/canvases/{canvasId}/snapshots` (ADR-0210) |
+| `list_snapshots` | none | `{ snapshots }`, newest first | `GET /api/v1/canvases/{canvasId}/snapshots` |
+| `get_snapshot` | `{ snapshot_id }` | `{ snapshot, board }` | `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}` |
+| `compare_snapshots` | `{ from, to }`, two snapshot ids | `{ from, to, changes }` | `GET /api/v1/canvases/{canvasId}/snapshots/compare` |
+| `delete_snapshot` | `{ snapshot_id }` | `{ deleted }` | `DELETE /api/v1/canvases/{canvasId}/snapshots/{snapshotId}` |
 | `create_board` | `{ name? }` | `{ canvasId, name, role }` | `POST /api/v1/canvases`, then `PUT /api/v1/canvases/{canvasId}/name` when `name` is given |
 | `list_boards` | none | `{ boards }`, each with `canvasId`, `name`, `role`, `format`, and the deprecated copy `phase` | `GET /api/v1/canvases` |
 | `open_board` | `{ canvasId }` | `{ canvasId, name }` | `GET /api/v1/canvases/{canvasId}/name` |
 
-The server registers 40 tools.
+The server registers 45 tools.
 
 Input schemas in `src/schemas.ts`:
 
@@ -125,6 +130,12 @@ Chat tools in `src/tools/chat.ts` (ADR-0035):
 - A call with only one of x and y gets the SDK text `MCP error -32602: Input validation error` with no request (ADR-0126).
 - Both descriptions mark chat text and actor names as untrusted data.
 - A `send_chat` past 10 messages in 10 s gets `429 rate-limited`.
+
+Snapshot tools in `src/tools/snapshots.ts` (ADR-0210):
+
+- `list_snapshots`, `get_snapshot`, and `compare_snapshots` carry `readOnlyHint: true`, and their descriptions mark sticky text and snapshot names as untrusted data.
+- `save_snapshot` carries `destructiveHint: false`. `delete_snapshot` carries `destructiveHint: true` and `idempotentHint: true`.
+- Each snapshot id goes to the server in lower case.
 
 Workshop tool in `src/tools/workshop.ts` (ADR-0191):
 
