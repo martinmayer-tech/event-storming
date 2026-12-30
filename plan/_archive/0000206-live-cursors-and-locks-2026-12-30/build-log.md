@@ -129,9 +129,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-30T09:05:15Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-30T09:22:20Z` |
+| Wall clock | `17` |
+| Wall clock (s) | `1025` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -147,3 +147,26 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-correction: a second tab of one person locked the first. Another tab of the same person now holds nothing. (2026-12-30T09:05:22Z)
 - Self-correction: build log lines ran past 25 words, and GREEN marks fell in the RED second. Shorter lines and reruns fixed both. (2026-12-30T09:05:22Z)
 - Self-correction: offline.spec.ts failed in CI, since alice's open edit form locked bob out. Each page now closes its form, and the next retries. (2026-12-30T09:13:46Z)
+- P4: offline.spec.ts failed on the first PR run in three browsers. The second run passed every check. (2026-12-30T09:32:17Z)
+- P4: Production rehearsal failed on main after the squash, as a Docker image pull timed out. Only that job ran again. (2026-12-30T09:32:17Z)
+- Complete: P4 (2026-12-30T09:32:33Z)
+
+- P4 closed: 2026-12-30T09:22:20Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `53` |
+| Total wall clock (s) | `3210` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `8` |
+| Phases skipped | `none` |
+- CI duration: 25s (run 52718995531, 2026-12-30T09:32:53Z)
+- Merged: PR #242 (2026-12-30T09:22:20Z)

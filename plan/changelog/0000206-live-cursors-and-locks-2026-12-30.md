@@ -2,7 +2,7 @@
 
 **Feature:** Live cursors, edit outlines, and sticky locks
 **Version:** 0.55.0
-**PR:** pending
+**PR:** [#242](https://github.com/martinmayer-tech/event-storming/pull/242)
 
 ## What changed
 
