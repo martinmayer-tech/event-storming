@@ -10,6 +10,7 @@ import {
   peopleOf,
   revealVote,
   setNarrator,
+  setGuideStepDone,
   setStep,
   startVote,
 } from "@event-storming/board-model";
@@ -253,6 +254,8 @@ describe("REQ-002 AC-2 to AC-5: the self message, the people, follow-me, and the
     setStep(provider.document, "vote");
     startVote(provider.document, 3);
     castVote(provider.document, owner.sub, hot.id);
+    // The owner's tick of a guide step passes the update check, and agents read it (ADR-0207).
+    setGuideStepDone(provider.document, "pm-commands", true);
     await new Promise((resolve) => setTimeout(resolve, 100));
     const open = (await (await call("GET", `${base}/workshop`, editor.token)).json()) as Record<string, unknown>;
     expect(open).toEqual({
@@ -263,6 +266,7 @@ describe("REQ-002 AC-2 to AC-5: the self message, the people, follow-me, and the
       vote: { state: "open", votesEach: 3, voters: 1 },
       progress: { events: 1, validated: 1, hotspots: 1, resolved: 1, open: 0 },
       reactionsHidden: false,
+      guideDone: ["pm-commands"],
     });
     revealVote(provider.document);
     await new Promise((resolve) => setTimeout(resolve, 100));

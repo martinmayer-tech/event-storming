@@ -80,7 +80,7 @@ function kindsOf(kinds: readonly StickyKind[]): readonly StickyKind[] {
 
 /**
  * The kinds each format offers in the palette and legend, in STICKY_KINDS order.
- * The format guides the palette only. No write path refuses a kind because of it.
+ * The format guides the palette, the legend, and the format guide of ADR-0207. No write path refuses a kind because of it.
  */
 export const FORMAT_KINDS: Readonly<Record<Format, readonly StickyKind[]>> = {
   "big-picture": kindsOf([
@@ -516,3 +516,4 @@ export * from "./arrange";
 export * from "./denseLayout";
 export * from "./batchMoves";
 export * from "./pivotalEvent";
+export * from "./formatGuide";

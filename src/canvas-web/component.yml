@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000204-emoji-reactions"
-version: "0.52.0"
+feature: "0000205-formats-that-guide"
+version: "0.53.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -71,6 +71,7 @@ responsibilities:
   - "Keep the board smooth: patch the sticky list by id, render only the rows and the zoom readout that change, and make each sticky's shape and labels on its first show. Cull once the view leaves a 400 px reach, move the dot grid by a transform, and load each page as its own chunk. Delete deletes the selected sticky, and a new sticky off screen pans into view (ADR-0186)"
   - "Show Your account at /account, where a person changes their name and email and starts a password change at the sign-in service, and confirm a new email at /account/confirm-email (ADR-0182)"
   - "Export the board, the view, the selection, a frame, or a lane as a PNG or an SVG from the board menu, through the shared board-model renderer. Draw a PNG in strips, and refuse one past 16,384 pixels a side or 64 megapixels (ADR-0203)"
+  - "Show the Guide dock panel with the current format's grammar legend, steps, and hints, let the owner tick a step done, and offer the next format once every step is done. Note a selected sticky's kind outside the format in its edit menu (ADR-0207)"
 
 exceptions:
   - "Owning canonical canvas data"

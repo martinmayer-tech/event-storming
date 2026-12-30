@@ -36,6 +36,59 @@ export const WORKSHOP_STEPS = [
 
 export type WorkshopStep = (typeof WORKSHOP_STEPS)[number]["id"];
 
+/**
+ * The workshop steps that the Big Picture guide lists, since board data can check each one (ADR-0207).
+ * Kick-off, the reverse narrative, and the wrap-up leave no mark on the board, so the guide leaves them out.
+ */
+export const BIG_PICTURE_GUIDE_STEPS = [
+  "chaotic-exploration",
+  "enforce-timeline",
+  "people-systems",
+  "walk-through",
+  "problems-opportunities",
+  "vote",
+] as const satisfies readonly WorkshopStep[];
+
+/** The Process Modelling guide's steps, each with a hint in our own words (ADR-0207). */
+export const PROCESS_STEPS = [
+  { id: "pm-pick-flow", name: "Pick a flow", hint: "Choose one flow, such as the span between two pivotal events, and start it with its first command." },
+  { id: "pm-commands", name: "Command before each event", hint: "Put the blue command that causes each event just before it." },
+  { id: "pm-triggers", name: "Who or what acts", hint: "Put the actor, system, or policy that issues each command beside it." },
+  { id: "pm-read-models", name: "Read models", hint: "Add the read model a person reads before they issue each command." },
+  { id: "pm-policies", name: "Policies", hint: "Add the policy that reacts to an event, then the command it leads to." },
+] as const;
+
+/** The Software Design guide's steps, each with a hint in our own words (ADR-0207). */
+export const DESIGN_STEPS = [
+  { id: "sd-aggregates", name: "Find aggregates", hint: "Group the commands and events around the aggregate that takes them." },
+  { id: "sd-contexts", name: "Bounded contexts", hint: "Draw a frame around each bounded context and name it." },
+  { id: "sd-rules", name: "Aggregate rules", hint: "Check that each aggregate takes a command and keeps its rules. Mark doubts as hotspots." },
+] as const;
+
+/** Every step id of the three format guides, in format order (ADR-0207). */
+export const GUIDE_STEP_IDS = [
+  ...BIG_PICTURE_GUIDE_STEPS,
+  ...PROCESS_STEPS.map((step) => step.id),
+  ...DESIGN_STEPS.map((step) => step.id),
+] as const;
+
+export type GuideStepId = (typeof BIG_PICTURE_GUIDE_STEPS)[number] | (typeof PROCESS_STEPS)[number]["id"] | (typeof DESIGN_STEPS)[number]["id"];
+
+/** Holds for the id of a step in one of the format guides. */
+export function isGuideStepId(value: unknown): value is GuideStepId {
+  return (GUIDE_STEP_IDS as readonly unknown[]).includes(value);
+}
+
+/** Holds for a list of distinct guide step ids, as the guideDone workshop key stores them (ADR-0207). */
+export function isGuideDoneList(value: unknown): value is GuideStepId[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= GUIDE_STEP_IDS.length &&
+    value.every(isGuideStepId) &&
+    new Set(value).size === value.length
+  );
+}
+
 /** The step from which anyone may add hotspots when the facilitator holds them back. */
 export const PROBLEMS_STEP: WorkshopStep = "problems-opportunities";
 
@@ -64,6 +117,8 @@ export type WorkshopState = {
   askedMissing: boolean;
   /** True while the owner hides the reactions during an open vote (ADR-0206). */
   hideReactions: boolean;
+  /** The guide steps the owner ticked done, in the order they ticked them (ADR-0207). */
+  guideDone: GuideStepId[];
 };
 
 /** One ranked row of a vote. */
@@ -120,6 +175,7 @@ export function readWorkshop(doc: Y.Doc): WorkshopState {
     vote: null,
     askedMissing: false,
     hideReactions: false,
+    guideDone: [],
   };
   if (!doc.share.has(WORKSHOP_ROOT)) return state;
   const root = workshopOf(doc);
@@ -133,6 +189,8 @@ export function readWorkshop(doc: Y.Doc): WorkshopState {
   state.holdHotspots = root.get("holdHotspots") === true;
   state.askedMissing = root.get("askedMissing") === true;
   state.hideReactions = root.get("hideReactions") === true;
+  const guideDone = root.get("guideDone");
+  if (isGuideDoneList(guideDone)) state.guideDone = [...guideDone];
   const narrator = root.get("narrator");
   if (isSubject(narrator)) state.narrator = narrator;
   const voteState = root.get("voteState");
@@ -204,6 +262,15 @@ export function setAskedMissing(doc: Y.Doc, asked: boolean): void {
 /** Hides the reactions while a vote is open, or shows them at all times (ADR-0206). */
 export function setHideReactions(doc: Y.Doc, hide: boolean): void {
   writeWorkshop(doc, { hideReactions: hide ? true : undefined });
+}
+
+/** Ticks a guide step done, or clears the tick (ADR-0207). Throws a RangeError for an unknown step. */
+export function setGuideStepDone(doc: Y.Doc, step: GuideStepId, done: boolean): void {
+  if (!isGuideStepId(step)) throw new RangeError("Step is not one of GUIDE_STEP_IDS");
+  const ticked = readWorkshop(doc).guideDone;
+  const next = done ? (ticked.includes(step) ? ticked : [...ticked, step]) : ticked.filter((id) => id !== step);
+  if (next.length === ticked.length && next.every((id, index) => id === ticked[index])) return;
+  writeWorkshop(doc, { guideDone: next.length === 0 ? undefined : next });
 }
 
 /**

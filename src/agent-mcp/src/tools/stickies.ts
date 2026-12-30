@@ -1,6 +1,7 @@
 import { CONCISE_RULE } from "../concise";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { formatNote } from "../formatRule";
 import { runTool } from "../result";
 import {
   coordinateSchema,
@@ -107,6 +108,7 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
         "The glossary kind holds what a term means, placed below the flow. Rephrase true flags a sticky to reword. " +
         "An optional note holds a technology note, and pivotal true marks a pivotal event. " +
         "Validated true marks a checked domain event, and resolved true marks a resolved hotspot. " +
+        "Use a kind of the current workshop format. A kind outside it still lands, and the answer adds formatNote. " +
         `${CONCISE_RULE} Returns the new sticky with its id. ${UNTRUSTED}`,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       inputSchema: {
@@ -122,7 +124,11 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
       },
     },
     (input) =>
-      runTool(ctx, "add_sticky", async () => (await client.request("POST", "/stickies", input)) as Record<string, unknown>),
+      runTool(ctx, "add_sticky", async () => {
+        const sticky = (await client.request("POST", "/stickies", input)) as Record<string, unknown>;
+        const note = await formatNote(client, typeof sticky.kind === "string" ? [sticky.kind] : []);
+        return note === undefined ? sticky : { ...sticky, formatNote: note };
+      }),
   );
 
   server.registerTool(

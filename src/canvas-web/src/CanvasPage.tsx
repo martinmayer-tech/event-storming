@@ -22,6 +22,9 @@ import {
   MAX_COORDINATE,
   MAX_STICKY_TEXT_LENGTH,
   FORMAT_KINDS,
+  FORMAT_LABELS,
+  buildFormatGuide,
+  kindInFormat,
   hotspotsHeld,
   reactionsHidden,
   addSticky,
@@ -58,6 +61,7 @@ import type {
 import type { DragPosition, Point } from "./dragHandler";
 import type { AuthSession } from "./auth";
 import { BoardMenu } from "./BoardMenu";
+import { GuidePanel } from "./GuidePanel";
 import type { ExportSource } from "./ExportImageDialog";
 import { useBoardObjects } from "./boardObjectStore";
 import { StructurePanel } from "./StructurePanel";
@@ -315,6 +319,18 @@ export function CanvasPage({
   const formatKinds = useMemo(
     () => (held ? FORMAT_KINDS[format].filter((option) => option !== "hotspot") : FORMAT_KINDS[format]),
     [format, held],
+  );
+  // The guide of the current format reads the board data, so its checks and hints follow every change (ADR-0207).
+  const guide = useMemo(
+    () =>
+      buildFormatGuide(format, {
+        stickies,
+        connectors,
+        frames,
+        vote: workshop.state.vote?.state ?? null,
+        guideDone: workshop.state.guideDone,
+      }),
+    [format, stickies, connectors, frames, workshop.state.vote, workshop.state.guideDone],
   );
   // A sticky this person adds records them as its author.
   const authorField = self ? { author: self.id } : {};
@@ -1265,6 +1281,7 @@ export function CanvasPage({
               <StickyOverlay
                 sticky={selected}
                 formatKinds={formatKinds}
+                outsideFormat={kindInFormat(selected.kind, format) ? undefined : FORMAT_LABELS[format]}
                 draft={inPlace?.id === selected.id ? inPlace.draft : null}
                 onDraft={(draft) => {
                   const open = { id: selected.id, draft };
@@ -1424,6 +1441,14 @@ export function CanvasPage({
             onDeleteLane={(id) => deleteStructure("lane", id)}
             onDeleteFrame={(id) => deleteStructure("frame", id)}
             onTidyUp={tidyUp}
+          />
+          <GuidePanel
+            doc={session.doc}
+            guide={guide}
+            readOnly={readOnly}
+            facilitator={self?.role === "owner"}
+            onFormat={(next) => setFormat(session.doc, next)}
+            announce={setLiveMessage}
           />
           <WorkshopPanel {...sectionProps} />
           {historyApi && granted && (

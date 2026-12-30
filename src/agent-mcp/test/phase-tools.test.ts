@@ -339,7 +339,8 @@ describe("req-005-phase-notes-mcp: phase and note tools against a stub server", 
 
     const added = await mcp.call("add_sticky", { text: "Slow", kind: "hotspot", note: "Runs on Kafka", x: 1, y: 2 });
     expect(added.isError).toBeFalsy();
-    expect(stub.requests.at(-1)?.body).toEqual({ text: "Slow", kind: "hotspot", note: "Runs on Kafka", x: 1, y: 2 });
+    // add_sticky reads the format after the write, for its soft note (ADR-0207).
+    expect(stub.requests.at(-2)?.body).toEqual({ text: "Slow", kind: "hotspot", note: "Runs on Kafka", x: 1, y: 2 });
     const hotspot = added.structuredContent as unknown as StubSticky;
     expect(hotspot).toMatchObject({ kind: "hotspot", note: "Runs on Kafka" });
 

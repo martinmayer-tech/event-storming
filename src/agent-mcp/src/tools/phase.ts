@@ -28,7 +28,8 @@ export function registerPhaseTools(server: McpServer, ctx: ToolContext): Dispose
     {
       description:
         "Set the workshop format of the canvas. Every open browser sees the change. " +
-        "The format guides the palette and legend only. The canvas refuses no sticky kind because of it. " +
+        "The format guides the palette, the legend, and the guide steps and hints. The canvas refuses no sticky kind because of it. " +
+        "Call it only when a person chooses the format. When every step of a format is done, suggest the next one instead. " +
         "Returns { format }.",
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: { format: formatSchema },
@@ -54,7 +55,7 @@ export function registerPhaseTools(server: McpServer, ctx: ToolContext): Dispose
     {
       description:
         "Deprecated: use set_format. Sets the workshop format under its old name. Every open browser sees the change. " +
-        "The format guides the palette and legend only. The canvas refuses no sticky kind because of it. " +
+        "The format guides the palette, the legend, and the guide steps and hints. The canvas refuses no sticky kind because of it. " +
         "Returns { phase }.",
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: { phase: phaseSchema },

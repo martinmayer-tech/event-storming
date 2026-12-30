@@ -42,11 +42,14 @@ version: "0.16.18"
 | `src/agent-mcp/test/stale-lane-text.test.ts` | 3 | Nothing. An in-memory link to a server with no board, and the two doc pages (ADR-0202). |
 | `src/agent-mcp/test/board-image-tool.test.ts` | 4 | 2 need nothing. 2 start a sync server and call the tool over an in-memory link (ADR-0203). |
 | `src/agent-mcp/test/summary-reactions.test.ts` | 4 | Nothing. The summary reads a fixed board (ADR-0206). |
-| Total | 303 | 228 unit, 75 integration |
+| `src/agent-mcp/test/format-guide.test.ts` | 10 | Nothing. The summary reads a fixed board, and the tools call a fake API (ADR-0207). |
+| Total | 313 | 238 unit, 75 integration |
 
 `board-image-tool.test.ts` covers 0000197 (ADR-0203). The tool asks for a PNG at 1,568 pixels by default and passes each option. A viewer token gets an image item and its size. A frame area with no `id`, or a frame the board lacks, gets a tool error. The tool count tests now expect 39 tools.
 
 `summary-reactions.test.ts` covers 0000204 (ADR-0206). The summary lists the stickies with reactions, most reacted first, says when none has one, and says when the facilitator hides them. `get_board_image` passes the `reactions` include part.
+
+`format-guide.test.ts` covers 0000205 (ADR-0207). The summary gives the format guide near its top, reads the owner's ticks, and suggests the next format. The method guide covers the three formats. `add_sticky` and `add_stickies` add `formatNote` for a kind outside the format and land every sticky. Every prompt carries the format rule.
 
 `summary-event-links.test.ts` also covers 0000202 (ADR-0204). The summary names a pivotal event for a hotspot in its own column, and the next event for one in the next column. `board-tools.test.ts` now expects a pivotal event's stickies below in its own column.
 

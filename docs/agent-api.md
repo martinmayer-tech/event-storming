@@ -299,13 +299,13 @@ The workshop route reads the facilitator state of a canvas (ADR-0191). Any membe
 
 | Route | Body | Success | Errors |
 |-------|------|---------|--------|
-| `GET /api/v1/canvases/{canvasId}/workshop` | none | 200, `{"step", "holdHotspots", "timer", "narrator", "vote", "progress", "reactionsHidden"}` | 400, 401, 403, 404, 500 |
+| `GET /api/v1/canvases/{canvasId}/workshop` | none | 200, `{"step", "holdHotspots", "timer", "narrator", "vote", "progress", "reactionsHidden", "guideDone"}` | 400, 401, 403, 404, 500 |
 
-While a vote is open, `vote` gives the state, the votes each person holds, and the number of voters. The ranked `results` appear only after the facilitator reveals the vote. The ballots travel in the shared canvas document. The app hides them, but a member who reads the raw document can see them. A sticky may hold `validated` and `resolved` ticks, which the sticky routes take. A REST create records the caller as the sticky's `author`. `reactionsHidden` is true while the facilitator hides the emoji reactions during an open vote (ADR-0206).
+While a vote is open, `vote` gives the state, the votes each person holds, and the number of voters. The ranked `results` appear only after the facilitator reveals the vote. The ballots travel in the shared canvas document. The app hides them, but a member who reads the raw document can see them. A sticky may hold `validated` and `resolved` ticks, which the sticky routes take. A REST create records the caller as the sticky's `author`. `reactionsHidden` is true while the facilitator hides the emoji reactions during an open vote (ADR-0206). `guideDone` lists the guide steps the owner ticked (ADR-0207).
 
 ## Format routes
 
-The workshop format names the kind of EventStorming session a canvas holds: `big-picture`, `process-modelling`, or `software-design` (ADR-0024, ADR-0198). It guides the palette and legend in the browser. No route refuses a sticky kind because of the format. The routes give the same 401, 403, and 404 answers as `GET /stickies`.
+The workshop format names the kind of EventStorming session a canvas holds: `big-picture`, `process-modelling`, or `software-design` (ADR-0024, ADR-0198). It guides the palette, the legend, and the Guide panel (ADR-0207). No route refuses a sticky kind because of the format. The routes give the same 401, 403, and 404 answers as `GET /stickies`.
 
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|

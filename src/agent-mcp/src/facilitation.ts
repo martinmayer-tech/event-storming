@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { GetPromptResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { ApiError, NO_BOARD } from "./apiClient";
+import { FORMAT_RULE } from "./formatRule";
 import { METHOD_GUIDE } from "./methodGuide";
 import type { Disposer, ToolContext } from "./server";
 import { readBoard, summariseBoard } from "./summary";
@@ -33,7 +34,7 @@ async function currentSummary(ctx: ToolContext): Promise<string> {
 
 /** One user message with the step instructions, the review rule, and the live summary. */
 async function stepPrompt(ctx: ToolContext, instructions: string): Promise<GetPromptResult> {
-  const text = `${instructions}\n\n${CONCISE_RULE}\n\n${DENSE_RULE}\n\n${REVIEW_RULE}\n\nCurrent board:\n${await currentSummary(ctx)}`;
+  const text = `${instructions}\n\n${FORMAT_RULE}\n\n${CONCISE_RULE}\n\n${DENSE_RULE}\n\n${REVIEW_RULE}\n\nCurrent board:\n${await currentSummary(ctx)}`;
   return { messages: [{ role: "user", content: { type: "text", text } }] };
 }
 
@@ -94,6 +95,36 @@ const STEPS: { name: string; title: string; description: string; instructions: s
       "events not yet validated, hotspots still open, pending agent batches still waiting for review, and parts of the story that look thin. " +
       "If the vote is revealed, list the top results. Suggest what to add next, but add nothing unless the group asks.",
   },
+  {
+    name: "follow_format",
+    title: "Follow the format guide",
+    description: "Work on the next open step of the current workshop format, from its guide steps and hints.",
+    instructions:
+      "Read the format guide in the summary below: the current format, its kinds, its grammar, its steps, and its hints. " +
+      "Pick the first step still to do, and propose stickies for it in one add_stickies call, using only that format's kinds. " +
+      "Fill the gaps the hints name first. If every step is done, suggest the next format to the people, and switch nothing.",
+  },
+  {
+    name: "process_modelling",
+    title: "Process Modelling",
+    description: "Model one flow: the command before each event, who or what issues it, the read model, and the policy after it.",
+    instructions:
+      "Help the group model one flow in the Process Modelling format. If the board is in another format, suggest the switch and wait for a person to choose it. " +
+      "For each domain event of the chosen flow, propose the command (kind command) that causes it, just before it, in the imperative. " +
+      "Beside each command, propose the actor, external system, or policy that issues it, and the read model the person reads to decide. " +
+      "After an event that triggers more work, propose the policy (kind policy) as \"Whenever X, then Y\" and the command it leads to. " +
+      "Link each sticky to its event with event, and send each flow as one add_stickies batch.",
+  },
+  {
+    name: "software_design",
+    title: "Software Design",
+    description: "Group commands and events into aggregates, and draw bounded contexts as frames.",
+    instructions:
+      "Help the group design software in the Software Design format. If the board is in another format, suggest the switch and wait for a person to choose it. " +
+      "Propose an aggregate (kind aggregate) for each group of commands and events that one thing takes and keeps true, named as a noun, beside them. " +
+      "Propose a frame for each bounded context, with add_frame or a frame in add_stickies around its stickies, and name it. " +
+      "Check that each aggregate takes at least one command, and add a hotspot for a rule the group doubts.",
+  },
 ];
 
 /** Registers the workshop prompts and the method guide and board summary resources (ADR-0194). */
@@ -126,7 +157,11 @@ export function registerFacilitation(server: McpServer, ctx: ToolContext): Dispo
   server.registerResource(
     "method-guide",
     GUIDE_URI,
-    { title: "Big Picture method guide", description: "How a Big Picture session runs on this board and how an agent helps.", mimeType: "text/markdown" },
+    {
+      title: "Method guide",
+      description: "How each workshop format runs on this board, with its kinds, grammar, and steps, and how an agent helps.",
+      mimeType: "text/markdown",
+    },
     (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: METHOD_GUIDE }] }),
   );
   server.registerResource(

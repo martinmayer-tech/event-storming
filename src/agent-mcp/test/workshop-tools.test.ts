@@ -202,7 +202,8 @@ describe("0000175 U3: workshop tools against a stub server (ADR-0191)", () => {
 
     const added = await mcp.call("add_sticky", { text: "Slow", kind: "hotspot", resolved: true, x: 0, y: 0 });
     expect(added.isError).toBeFalsy();
-    expect(stub.requests.at(-1)).toMatchObject({ method: "POST", body: { text: "Slow", kind: "hotspot", resolved: true, x: 0, y: 0 } });
+    // add_sticky reads the format after the write, for its soft note (ADR-0207).
+    expect(stub.requests.at(-2)).toMatchObject({ method: "POST", body: { text: "Slow", kind: "hotspot", resolved: true, x: 0, y: 0 } });
 
     const { tools } = await mcp.client.listTools();
     for (const name of ["add_sticky", "update_sticky"]) {
@@ -239,7 +240,7 @@ describe("0000175 U3: workshop tools against a stub server (ADR-0191)", () => {
     expect(stub.requests.at(-1)?.body).toEqual({ rephrase: true });
     const added = await mcp.call("add_sticky", { text: "Booking: a held seat", kind: "glossary", rephrase: false, x: 0, y: 0 });
     expect(added.isError).toBeFalsy();
-    expect(stub.requests.at(-1)).toMatchObject({ method: "POST", body: { kind: "glossary", rephrase: false } });
+    expect(stub.requests.at(-2)).toMatchObject({ method: "POST", body: { kind: "glossary", rephrase: false } });
     const bad = await mcp.call("update_sticky", { id: STICKY_ID, rephrase: "yes" });
     expect(bad.isError).toBe(true);
     const { tools } = await mcp.client.listTools();

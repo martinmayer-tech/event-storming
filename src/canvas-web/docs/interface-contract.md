@@ -87,6 +87,8 @@ The end-to-end suite and assistive technology rely on these elements.
 | Sharing | `section`, label "Sharing" | A "Share" button with `aria-expanded`. It shows once the server grants access. See "Share panel". |
 | Workshop format | `fieldset` group "Workshop format" of radio buttons | "Big Picture", "Process Modelling", and "Software Design", in `FORMATS` order. It shows the canvas workshop format and follows remote changes. An editor changes it through `setFormat`. A viewer sees it disabled. No label calls it a phase, because the book keeps that word for stages between pivotal events (ADR-0198). See "Workshop formats and notes". |
 | Pain points | button "Pain points" with `aria-expanded` | Opens the pain points panel. See "Workshop formats and notes". |
+| Guide | dock button "Guide" with `aria-expanded`, a visible count such as "3/6", and a description such as "Big Picture, 3 of 6 steps done" | Opens the panel "{format} guide": the next format offer, the list "{format} grammar", the list "{format} steps", and the list "{format} hints". Each step reads Met, Ticked, or To do, and the owner gets a "Mark done" checkbox on each unmet step. Once every step is done, an owner or editor gets "Switch to {next format}". Escape closes it and gives focus back (ADR-0207). |
+| Not in {format} | text beside the kind in the edit menu of a sticky whose kind lies outside the format | The kind picker names it with `aria-describedby`. It blocks nothing, and a label never shows it (ADR-0207). |
 | Palette | kind picker, a `combobox` button with label "Sticky kind" | The kind icons and names of the current workshop format, in legend order. It starts on "Domain event". When the format drops the chosen kind, it offers the first kind of the format. |
 | Text box | label "Sticky text" | Up to 500 characters (`maxLength`) |
 | Button | "Add sticky" | Adds a sticky of the selected kind with the text box value, then clears the box |
@@ -523,6 +525,7 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `useBoardObjects(doc)` | `src/boardObjectStore.ts` | Returns `{ lanes, frames, connectors }`. Each list keeps its object until its own root changes (ADR-0190). |
 | `useWorkshop(doc)`, `useSelf(session)` | `src/workshopStore.ts` | `useWorkshop` returns the workshop state, the ballots, the pins, and the people. Each part keeps its object until its own root changes. `useSelf` returns the server's `self` message, or null until it arrives (ADR-0191). |
 | `WorkshopPanel`, `WorkshopStrip` | `src/WorkshopPanel.tsx`, `src/WorkshopStrip.tsx` | The Workshop dock panel and the top-bar step strip |
+| `GuidePanel`, `GrammarLegend`, `progressText` | `src/GuidePanel.tsx` | The Guide dock panel of the current format, its grammar legend as an ordered list, and its progress words (ADR-0207) |
 | `authorColour(subject)`, `initialsOf(name)` | `src/authorColour.ts` | One of ten dark colours from a hash of the subject, and one or two initials for a pin avatar |
 | `badgeKey`, `drawBadges` | `src/stickyBadges.ts` | A digest of a sticky's workshop badges, and the draw of the author name, the tick, the vote count, and the pins. The scene redraws only when the key changes. |
 | `createFollowSender` | `src/followSender.ts` | Sends the narrator's view at most once per 150 ms, with the latest view last |

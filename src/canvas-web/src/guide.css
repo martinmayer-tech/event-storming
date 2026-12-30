@@ -1,0 +1,171 @@
+/* The Guide panel of ADR-0207: the grammar legend, the steps, the hints, and the next format. */
+.guide > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-count {
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--es-surface-sunken);
+  color: var(--es-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.guide-count-done {
+  background: var(--es-accent-tint);
+  color: var(--es-accent-hover);
+}
+
+.guide-panel h3 {
+  margin: 16px 0 6px;
+}
+
+.guide-progress,
+.grammar-text,
+.guide-hints-empty {
+  margin: 0 0 8px;
+  color: var(--es-text-muted);
+}
+
+.grammar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.grammar-legend li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+/* An arrow before each item after the first. Screen readers hear the list order instead. */
+.grammar-legend li + li::before {
+  content: "→" / "";
+  margin: 0 6px;
+  color: var(--es-text-muted);
+}
+
+.grammar-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.grammar-or {
+  margin: 0 2px;
+  color: var(--es-text-muted);
+  font-style: italic;
+}
+
+.guide-steps,
+.guide-hints {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.guide-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 5em;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--es-warning);
+}
+
+.guide-status-done {
+  color: var(--es-success);
+}
+
+.guide-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.guide-step-hint {
+  color: var(--es-text-muted);
+  font-size: 0.9em;
+}
+
+.guide-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.guide-tick input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--es-success);
+}
+
+.guide-hints li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.guide-hints .es-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--es-warning);
+}
+
+.guide-next {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+  background: var(--es-accent-tint);
+}
+
+.guide-next p {
+  margin: 0 0 8px;
+}
+
+/* The soft note on a sticky of a kind outside the format. It never blocks the sticky. */
+.sticky-menu-outside {
+  padding: 2px 8px;
+  border: 1px solid var(--es-warning-edge);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-warning-fill);
+  color: var(--es-warning);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The side panel draws every button as a quiet outline, so the next format offer restores its accent fill. */
+.board .side-panel .guide-next button {
+  border-color: transparent;
+  background: var(--es-accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.board .side-panel .guide-next button:hover {
+  background: var(--es-accent-hover);
+}

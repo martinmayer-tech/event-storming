@@ -1,13 +1,42 @@
+import {
+  FORMAT_GRAMMAR_TEXT,
+  FORMAT_KINDS,
+  FORMAT_LABELS,
+  formatSteps,
+  grammarLine,
+  type Format,
+} from "@event-storming/board-model";
+import { FORMAT_RULE } from "./formatRule";
+
+/** The kinds and grammar of one format, as the guide states them (ADR-0207). */
+function formatLines(format: Format): string {
+  return [
+    `Kinds: ${FORMAT_KINDS[format].map((kind) => `\`${kind}\``).join(", ")}.`,
+    `Grammar: ${grammarLine(format)}. ${FORMAT_GRAMMAR_TEXT[format]}`,
+  ].join("\n");
+}
+
+/** The numbered guide steps of a format that has no workshop steps of its own (ADR-0207). */
+function stepLines(format: Format): string {
+  return formatSteps(format)
+    .map((step, index) => `${index + 1}. **${step.name}.** ${step.hint}`)
+    .join("\n");
+}
+
 /**
  * The method guide that agents read as the `event-storming://guide/method` resource (ADR-0194).
+ * It covers the three workshop formats with their kinds, grammar, and steps (ADR-0207).
  * The text is the project's own, written from how this app works. It quotes no book.
  */
-export const METHOD_GUIDE = `# Big Picture EventStorming with this app
+export const METHOD_GUIDE = `# EventStorming with this app
 
-This guide tells an agent how a Big Picture session runs on this board and how to help it.
-A group of people tells the story of a whole business domain as a line of events.
-They then mark where it hurts and where it could get better.
+This guide tells an agent how a session runs on this board and how to help it.
+A group of people tells the story of a business domain as a line of events.
 The people in the room own the board. You help them, and they decide.
+
+The board runs one of three workshop formats at a time, in this order: Big Picture, Process Modelling, and Software Design.
+Read the current one with \`get_format\` or the board summary.
+${FORMAT_RULE}
 
 ## Sticky kinds
 
@@ -31,6 +60,7 @@ Each sticky has a kind. Use the kind ids below in tool calls.
 
 A Big Picture session leans on domain events, actors, external systems, hotspots, and opportunities.
 Commands, policies, read models, and aggregates belong mostly to Process Modelling and Software Design.
+A label fits every format.
 
 Marks on a sticky:
 
@@ -44,7 +74,10 @@ Lanes are optional named bands across the board for flows that run side by side.
 Frames are named boxes around one part of the board.
 Connectors are arrows from one sticky to another.
 
-## The steps
+## ${FORMAT_LABELS["big-picture"]}
+
+The group tells the story of the whole domain, then marks where it hurts and where it could get better.
+${formatLines("big-picture")}
 
 The facilitator moves the workshop through steps. Read the current step with \`get_workshop\`.
 
@@ -59,6 +92,23 @@ The facilitator moves the workshop through steps. Read the current step with \`g
 9. **Wrap-up.** The group reads the ranked results, agrees the next step, and asks what is still missing.
 
 A full Big Picture board often holds 100 to 200 domain events. Far fewer usually means parts of the story are still missing.
+
+## ${FORMAT_LABELS["process-modelling"]}
+
+The group models one flow in detail, from the person who decides to the policy that reacts.
+${formatLines("process-modelling")}
+
+${stepLines("process-modelling")}
+
+## ${FORMAT_LABELS["software-design"]}
+
+The group finds the aggregates that keep the rules, and the bounded contexts around them.
+${formatLines("software-design")}
+
+${stepLines("software-design")}
+
+The board summary marks each guide step met, ticked, or to do, and lists hints such as "12 events have no command".
+Work on the hints of the current format first.
 
 ## How an agent helps
 

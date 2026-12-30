@@ -212,6 +212,7 @@
 | [ADR-0204](adr/0204-pivotal-event-columns.md) | A pivotal event's stickies stack in its own column |
 | [ADR-0205](adr/0205-sticky-look-fixes.md) | The author's name turns with a diamond, Agent: replaces the spark, and the aggregate turns pale teal |
 | [ADR-0206](adr/0206-emoji-reactions.md) | Emoji reactions on stickies |
+| [ADR-0207](adr/0207-formats-that-guide.md) | Workshop formats that guide the work |
 
 ## Status key
 

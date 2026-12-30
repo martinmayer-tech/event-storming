@@ -223,7 +223,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | `POST /api/v1/canvases/{canvasId}/lanes` and `/frames` and `/connectors` | Owner, editor, editor token | 201 with the lane, frame, or connector |
 | `PATCH /api/v1/canvases/{canvasId}/lanes/{laneId}` and `/frames/{frameId}` | Owner, editor, editor token | 200 with the lane or frame after the edit |
 | `DELETE /api/v1/canvases/{canvasId}/lanes/{laneId}` and `/frames/{frameId}` and `/connectors/{connectorId}` | Owner, editor, editor token | 204 |
-| `GET /api/v1/canvases/{canvasId}/workshop` | Any member or token | 200 with `{"step", "holdHotspots", "timer", "narrator", "vote", "progress"}`. The vote holds ranked `results` only after the reveal (ADR-0191). |
+| `GET /api/v1/canvases/{canvasId}/workshop` | Any member or token | 200 with `{"step", "holdHotspots", "timer", "narrator", "vote", "progress", "reactionsHidden", "guideDone"}`. The vote holds ranked `results` only after the reveal (ADR-0191). `guideDone` lists the guide steps the owner ticked (ADR-0207). |
 | `GET /api/v1/canvases/{canvasId}/presence` | Any member or token | 200 with `{"actors"}` |
 | `GET /api/v1/canvases/{canvasId}/history` | Any member or token | 200 with `{"entries", "next"}` |
 | `POST /api/v1/canvases/{canvasId}/chat` | Any member or token | 201 with the message |
@@ -420,6 +420,7 @@ The server sends JSON messages over each Hocuspocus connection of the canvas wit
 - An agent's REST write also records its token name under `agent:{tokenId}` in the `people` root, in the same transaction. Every page can then name the agent's stickies after the agent leaves. A read records nothing (ADR-0197).
 - `GET /workshop` reads the state and never writes. While a vote runs, `vote` gives `state`, `votesEach`, and `voters`, and `results` appear only after the reveal.
 - An owner's change to the `workshop` root may also set `askedMissing`, the wrap-up tick of ADR-0193. The check takes only `true`, and `GET /workshop` leaves the key out.
+- An owner's change may also set `guideDone`, the list of format guide steps ticked done (ADR-0207). The check takes only distinct known step ids, and `GET /workshop` gives the list.
 
 ## Update check
 
