@@ -112,7 +112,7 @@ describe("0000024 REQ-003 chat routes through the proximity service (ADR-0213)",
     expect(sent.status).toBe(201);
     const message = (await sent.json()) as ChatMessageBody;
     expect(message).toMatchObject({ seq: expect.any(Number), actor: { kind: "agent", id: agent.id, name: "Helper" }, text: "hello", x: 10, y: 20 });
-    expect(JSON.parse(fake.calls.findLast((entry) => entry.method === "POST")?.body ?? "{}")).toEqual({
+    expect(JSON.parse(fake.calls.filter((entry) => entry.method === "POST").at(-1)?.body ?? "{}")).toEqual({
       agent: { id: agent.id, name: "Helper" },
       text: "hello",
       position: { x: 10, y: 20 },
