@@ -93,6 +93,9 @@ async function openShare(page: Page): Promise<void> {
 async function setGroup(owner: Page, members: string[], screenshot?: string): Promise<void> {
   await openShare(owner);
   const groups = groupsSection(owner);
+  // The section fetches its groups after the panel opens. Until they arrive, the group looks missing,
+  // and a second New group with the same name fails as taken (0000215).
+  await expect(groups.getByRole("list", { name: "Groups of this board" }).or(groups.getByText("This board has no group yet."))).toBeVisible();
   const existing = groups.getByRole("button", { name: `Edit group ${GROUP}` });
   if ((await existing.count()) > 0) await existing.click();
   else {
@@ -107,6 +110,9 @@ async function setGroup(owner: Page, members: string[], screenshot?: string): Pr
   }
   if (screenshot) await shot(owner, screenshot);
   await groups.getByRole("button", { name: /^(Make|Save) group$/ }).click();
+  // The form closes only once the server has saved the group. A refused save keeps it open with an alert.
+  await expect(groups.getByRole("form")).toHaveCount(0);
+  await expect(groups.getByRole("alert")).toHaveCount(0);
   await expect(groups.getByRole("list", { name: "Groups of this board" })).toContainText(GROUP);
   await closeShare(owner);
 }
