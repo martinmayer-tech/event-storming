@@ -2,7 +2,7 @@
 
 **Feature:** Quiet updates and one proximity build per CI run
 **Version:** 0.58.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#252](https://github.com/martinmayer-tech/event-storming/pull/252). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
