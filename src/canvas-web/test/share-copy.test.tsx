@@ -22,6 +22,7 @@ function api(): ShareApi {
     }),
     revokeAgentToken: vi.fn(async () => undefined),
     rotateAgentToken: vi.fn(async () => Promise.reject(new Error("unused"))),
+    renameAgentToken: vi.fn(async () => Promise.reject(new Error("unused"))),
     listAccess: vi.fn(async () => VIEW),
     putInvite: vi.fn(async () => undefined),
     deleteInvite: vi.fn(async () => undefined),

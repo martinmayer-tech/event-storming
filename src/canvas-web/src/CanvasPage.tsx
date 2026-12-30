@@ -39,7 +39,8 @@ import {
   type StickyKind,
   type StickyPatch,
 } from "@event-storming/board-model";
-import { shownAuthor, type PillInput } from "@event-storming/board-model/image/badgeLook";
+import { AuthorTag } from "./AuthorTag";
+import { fullAuthorLine, isAgentAuthor, shownAuthor, type PillInput } from "@event-storming/board-model/image/badgeLook";
 import {
   memo,
   useCallback,
@@ -383,6 +384,23 @@ export function CanvasPage({
     place();
     return () => observer.disconnect();
   }, [dock, sideHost]);
+  // The top bar wraps on a narrow window too, so the side column starts below it and no panel slides under it (0000212).
+  const [topBar, setTopBar] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!topBar || !sideHost || typeof ResizeObserver === "undefined") return;
+    const place = () => {
+      const offset = sideHost.offsetParent?.getBoundingClientRect().top ?? 0;
+      sideHost.style.setProperty("--top-clearance", `${Math.max(0, topBar.getBoundingClientRect().bottom - offset)}px`);
+    };
+    const observer = new ResizeObserver(place);
+    observer.observe(topBar);
+    window.addEventListener("resize", place);
+    place();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [topBar, sideHost]);
   // Set when a new sticky opens its edit form, so the form's Text field keeps focus over the panel heading.
   const focusEditText = useRef(false);
   // The sticky whose Edit button takes focus once an undo has rendered it (ADR-0056).
@@ -1247,7 +1265,7 @@ export function CanvasPage({
   if (access.state === "denied") {
     return (
       <main className="canvas-page board">
-        <header className="board-top-bar board-float">
+        <header ref={setTopBar} className="board-top-bar board-float">
           <BoardHome />
           {/* The name lives in the canvas, which a refused person cannot read (ADR-0181). */}
           <h1>Canvas</h1>
@@ -1307,7 +1325,7 @@ export function CanvasPage({
   return (
     <SidePanelHost.Provider value={sideHost}>
       <main className="canvas-page board">
-        <header className="board-top-bar board-float">
+        <header ref={setTopBar} className="board-top-bar board-float">
           <BoardHome />
           <CanvasName doc={session.doc} readOnly={readOnly} />
           <FormatSelect
@@ -1431,6 +1449,12 @@ export function CanvasPage({
                   </>
                 }
                 marks={
+                  <>
+                  <AuthorTag
+                    sticky={selected}
+                    name={showAuthors ? shownAuthor(selected.author, authorNames) : null}
+                    decoration={decorations.get(selected.id)}
+                  />
                   <ReactionPills
                     doc={session.doc}
                     sticky={selected}
@@ -1441,6 +1465,7 @@ export function CanvasPage({
                     announce={setLiveMessage}
                     onMore={() => setPickerOpen(true)}
                   />
+                  </>
                 }
               />
             )
@@ -1644,6 +1669,7 @@ export function CanvasPage({
             formatKinds={formatKinds}
             actions={rowActions}
             reactions={reactionsText(decorations.get(sticky.id)?.reactions)}
+            author={authorText(sticky, showAuthors, authorNames)}
             held={heldText(holds, sticky.id)}
           />
         ))}
@@ -1691,9 +1717,21 @@ type StickyRowProps = {
   actions: RowActions;
   /** The sticky's reactions as text, so a viewer and a screen reader can read them (ADR-0206). */
   reactions?: string;
+  /** The whole author line, such as "By Agent: Planner", which the sticky may clip (ADR-0215). */
+  author?: string;
   /** The words for a sticky another person holds, so the list names them in text (ADR-0209). */
   held?: string;
 };
+
+/**
+ * The whole author line of a sticky in the list, such as "By Agent: Planner", or undefined while names
+ * hide. A sticky clips a long name, so the list keeps the full one for screen readers (ADR-0215).
+ */
+export function authorText(sticky: Sticky, showAuthors: boolean, names: ReadonlyMap<string, string>): string | undefined {
+  if (!showAuthors) return undefined;
+  const name = shownAuthor(sticky.author, names);
+  return name === null ? undefined : `By ${fullAuthorLine(name, isAgentAuthor(sticky.author))}`;
+}
 
 /** The lock words of a sticky in the list, or undefined when nobody else holds it. */
 function heldText(holds: ReadonlyMap<string, RemoteHold>, id: string): string | undefined {
@@ -1705,7 +1743,7 @@ function heldText(holds: ReadonlyMap<string, RemoteHold>, id: string): string | 
  * One row of the Stickies list. It renders again only when its sticky or its own state changes, so a
  * remote edit of one sticky renders one row and not the whole list (ADR-0186).
  */
-const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, formatKinds, actions, reactions, held }: StickyRowProps) {
+const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, formatKinds, actions, reactions, author, held }: StickyRowProps) {
   const style = styleForKind(sticky.kind);
   const label = `${style.name}: ${sticky.text}`;
   const { id } = sticky;
@@ -1729,6 +1767,7 @@ const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, 
       {sticky.note && (
         <span className="sticky-note">Technology note: {sticky.note}</span>
       )}
+      {author && <span className="sticky-author">{author}</span>}
       {reactions && <span className="sticky-reactions">{reactions}</span>}
       {!readOnly && (
         <>

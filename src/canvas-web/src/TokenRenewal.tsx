@@ -124,3 +124,93 @@ export function RenewalForm(props: {
     </form>
   );
 }
+
+/** The most code points the server accepts in an agent token name (ADR-0079, ADR-0215). */
+export const MAX_TOKEN_NAME_LENGTH = 64;
+
+/** The rule a new name breaks, as a sentence, or null for a name the page may send. The server checks the rest. */
+export function tokenNameProblem(name: string): string | null {
+  const trimmed = name.trim();
+  if (trimmed === "") return "Enter a name for the agent token.";
+  if (Array.from(trimmed).length > MAX_TOKEN_NAME_LENGTH) {
+    return `Use at most ${MAX_TOKEN_NAME_LENGTH} characters for the agent token name.`;
+  }
+  if (trimmed.includes("@")) return "Leave out the @ sign, so the name can't read as an email address.";
+  return null;
+}
+
+/**
+ * Asks for the new name of a token (ADR-0215). The name field takes focus with the current name
+ * selected, Escape cancels, and focus goes back to the button that opened it. A rename keeps the secret.
+ */
+export function RenameForm(props: {
+  id: string;
+  name: string;
+  busy?: boolean;
+  onCancel: () => void;
+  onConfirm: (name: string) => void;
+}) {
+  const [name, setName] = useState(props.name);
+  const [problem, setProblem] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    field.current?.focus();
+    field.current?.select();
+    return () => {
+      if (opener?.isConnected && opener !== document.body) opener.focus();
+    };
+  }, []);
+  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const found = tokenNameProblem(name);
+    setProblem(found);
+    if (found === null) props.onConfirm(name.trim());
+  }
+  function handleKeyDown(event: KeyboardEvent<HTMLFormElement>): void {
+    if (event.key !== "Escape") return;
+    // Escape closes the form, not the dialog or page around it.
+    event.preventDefault();
+    event.stopPropagation();
+    props.onCancel();
+  }
+  const help = `${props.id}-help`;
+  const error = `${props.id}-error`;
+  return (
+    <form className="token-renewal" aria-labelledby={`${props.id}-title`} onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
+      <h3 id={`${props.id}-title`} className="share-heading token-rename-title">
+        Rename {props.name}
+      </h3>
+      <div className="es-field">
+        <label htmlFor={`${props.id}-name`}>New agent token name</label>
+        <input
+          ref={field}
+          id={`${props.id}-name`}
+          className="es-input"
+          type="text"
+          required
+          value={name}
+          aria-invalid={problem !== null}
+          aria-describedby={problem === null ? help : `${help} ${error}`}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <p id={help} className="es-help">
+          Stickies, presence, and new chat messages show the new name. The secret stays the same.
+        </p>
+        {problem !== null && (
+          <p id={error} role="alert" className="es-help token-rename-error">
+            {problem}
+          </p>
+        )}
+      </div>
+      <div className="share-actions">
+        <button type="button" className="es-button es-button-secondary es-button-small" onClick={props.onCancel}>
+          Cancel
+        </button>
+        <button type="submit" className="es-button es-button-primary es-button-small" disabled={props.busy}>
+          Rename token
+        </button>
+      </div>
+    </form>
+  );
+}

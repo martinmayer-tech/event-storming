@@ -72,3 +72,27 @@
   font-size: 12px;
   color: var(--es-text-muted, #5b616b);
 }
+
+/* The target over a clipped author line, which shows the whole line in a tooltip (ADR-0215). */
+.author-tag-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--sticky-width);
+  height: var(--sticky-height);
+  transform: scale(var(--sticky-scale));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.board .author-tag-layer .author-tag {
+  position: absolute;
+  transform-origin: 0 0;
+  pointer-events: auto;
+  border-radius: 3px;
+}
+
+.board .author-tag-layer .author-tag:focus-visible {
+  outline: 2px solid var(--es-accent);
+  outline-offset: 1px;
+}

@@ -191,6 +191,8 @@ export interface TeamAgentTokenApi {
   revokeAgentToken(tokenId: string): Promise<void>;
   /** Gives a token of either scope a new secret and a new expiry, and regenerates an expired one (ADR-0211). */
   rotateAgentToken(tokenId: string, expiresIn: ExpiryChoiceId): Promise<IssuedTeamToken>;
+  /** Gives a token of either scope a new name, and keeps its secret (ADR-0215). */
+  renameAgentToken(tokenId: string, name: string): Promise<TeamAgentToken>;
 }
 
 export class TeamApiError extends Error {
@@ -332,6 +334,9 @@ export function createTeamApi(
     },
     rotateAgentToken(tokenId, expiresIn) {
       return call<IssuedTeamToken>("POST", `/agent-tokens/${encodeURIComponent(tokenId)}/rotate`, { expiresIn });
+    },
+    renameAgentToken(tokenId, name) {
+      return call<TeamAgentToken>("PATCH", `/agent-tokens/${encodeURIComponent(tokenId)}`, { name });
     },
   };
 }

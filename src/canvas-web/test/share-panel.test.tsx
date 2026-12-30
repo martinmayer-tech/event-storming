@@ -79,6 +79,14 @@ function fakeApi(view: CanvasAccessList, tokens: AgentToken[] = []): ShareApi & 
       active = active.map((token) => (token.id === tokenId ? renewed : token));
       return { ...renewed, token: ROTATED_SECRET };
     }),
+    renameAgentToken: vi.fn(async (tokenId: string, name: string) => {
+      calls.push(`rename ${tokenId} ${name}`);
+      const current = active.find((token) => token.id === tokenId);
+      if (!current) throw new ShareApiError(404, "token-not-found");
+      const renamed = { ...current, name };
+      active = active.map((token) => (token.id === tokenId ? renamed : token));
+      return renamed;
+    }),
     listAccess: vi.fn(async () => view),
     putInvite: vi.fn(async (email: string, role: string) => {
       calls.push(`put ${email} ${role}`);

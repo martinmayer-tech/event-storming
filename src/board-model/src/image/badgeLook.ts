@@ -21,8 +21,6 @@ export const NAME_INSET = 6;
 export const AGENT_NAME_PREFIX = "Agent: ";
 /** The name's top sits this far above the sticky's bottom edge. */
 export const NAME_FROM_BOTTOM = 15;
-/** The average width of one character of the name font, used to clip the name with no text measure. */
-const NAME_CHAR_WIDTH = 5;
 /** The name font, its size, weight, colour, and alpha. */
 export const NAME_FONT_FAMILY = "Inter, system-ui, sans-serif";
 export const NAME_FONT_SIZE = 9;
@@ -41,20 +39,74 @@ function pinRoom(pins: number): number {
   return shown * (AVATAR_SIZE + AVATAR_GAP);
 }
 
+/** The ellipsis at the end of a clipped name. */
+const ELLIPSIS = "…";
+
 /**
- * Clips a name to the room on one sticky's bottom line, with an ellipsis when it runs over. Pass the
- * width of the shape's own frame, which on a diamond is the square's side. Pins take room on the right.
- * An agent's line reads "Agent: " and the token name, and keeps the prefix when the name clips (ADR-0205).
- * The bare fallback "Agent" takes no second prefix. `taken` is the room the reaction pills take (ADR-0206).
+ * The width of one character of the name font, in em, never less than Inter draws it at weight 500
+ * (ADR-0215). A clip by these widths never runs past its room, whatever the letters. Wide letters, other
+ * scripts, and emoji count wider than an average letter, so a name of them clips sooner.
  */
-export function authorLine(name: string, width: number, agent: boolean, pins = 0, taken = 0): string {
-  const room = Math.max(0, width - NAME_INSET * 2 - pinRoom(pins) - taken);
-  const fits = Math.floor(room / NAME_CHAR_WIDTH);
+function glyphEm(char: string): number {
+  const code = char.codePointAt(0) ?? 0;
+  if (/[il|!.,:;'"`ijI\s]/.test(char)) return 0.32;
+  if (/[frt()[\]{}/\\\-]/.test(char)) return 0.45;
+  if (/[mwMW@%]/.test(char)) return 0.98;
+  if (/[A-Z]/.test(char)) return 0.78;
+  if (/[0-9]/.test(char)) return 0.66;
+  if (/[a-z]/.test(char)) return 0.62;
+  // Emoji and other pictographs draw about 1.25 em wide.
+  if (code >= 0x1f000 || (code >= 0x2600 && code <= 0x27bf)) return 1.3;
+  // East Asian scripts and full-width forms fill the em.
+  if (code >= 0x2e80 || (code >= 0x1100 && code <= 0x11ff)) return 1.05;
+  return 0.8;
+}
+
+/** The width in pixels of a run of the name font, by the widths of glyphEm. */
+export function nameWidth(text: string): number {
+  let ems = 0;
+  for (const char of text) ems += glyphEm(char);
+  return ems * NAME_FONT_SIZE;
+}
+
+/** The room on a sticky's bottom line for the author's name, after the insets, the pins, and the pills. */
+export function nameRoom(width: number, pins = 0, taken = 0): number {
+  return Math.max(0, width - NAME_INSET * 2 - pinRoom(pins) - taken);
+}
+
+/** The whole author line, unclipped: "Agent: " and the token name for an agent, else the name (ADR-0205). */
+export function fullAuthorLine(name: string, agent: boolean): string {
+  const trimmed = name.trim();
+  return agent && !/^Agent(\s|$)/.test(trimmed) ? `${AGENT_NAME_PREFIX}${trimmed}` : trimmed;
+}
+
+/**
+ * Clips a name to the room on one sticky's bottom line, with an ellipsis when it runs over (ADR-0215). Pass
+ * the width of the shape's own frame, which on a diamond is the square's side. Pins take room on the right.
+ * An agent's line reads "Agent: " and the token name, and keeps the prefix when the name clips (ADR-0205).
+ * With no room for the prefix and one letter, an agent's line reads "Agent". The bare fallback "Agent"
+ * takes no second prefix. `taken` is the room the reaction pills take (ADR-0206). `measure` gives the
+ * width of a run, and defaults to nameWidth. The scene passes the wider of nameWidth and its own measure.
+ */
+export function authorLine(
+  name: string,
+  width: number,
+  agent: boolean,
+  pins = 0,
+  taken = 0,
+  measure: (text: string) => number = nameWidth,
+): string {
+  const room = nameRoom(width, pins, taken);
   const chars = Array.from(name.trim());
   const prefix = agent && !/^Agent(\s|$)/.test(chars.join("")) ? AGENT_NAME_PREFIX : "";
-  const left = fits - prefix.length;
-  if (chars.length <= left) return `${prefix}${chars.join("")}`;
-  return `${prefix}${chars.slice(0, Math.max(1, left - 1)).join("")}…`;
+  const whole = `${prefix}${chars.join("")}`;
+  if (measure(whole) <= room) return whole;
+  let kept = chars.length - 1;
+  while (kept > 0 && measure(`${prefix}${chars.slice(0, kept).join("")}${ELLIPSIS}`) > room) kept -= 1;
+  if (kept > 0) return `${prefix}${chars.slice(0, kept).join("")}${ELLIPSIS}`;
+  if (prefix !== "" && measure("Agent") <= room) return "Agent";
+  // A line with no room for one letter shows nothing, so it never covers the pills or the edge.
+  return "";
 }
 
 /** The size and turn of a sticky's shape, as its style holds them. */

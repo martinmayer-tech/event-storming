@@ -1,5 +1,5 @@
 /** The author's name and the interest pins on a sticky (ADR-0191, ADR-0197, ADR-0205). */
-import { Container, Graphics, Text } from "pixi.js";
+import { CanvasTextMetrics, Container, Graphics, Text, TextStyle } from "pixi.js";
 import {
   AVATAR_SIZE,
   MAX_AVATARS,
@@ -9,6 +9,7 @@ import {
   NAME_FONT_SIZE,
   authorLine,
   nameSpot,
+  nameWidth,
   pinSpots,
   type BadgeShape,
 } from "@event-storming/board-model/image/badgeLook";
@@ -18,6 +19,23 @@ import type { PinMark } from "./stickyBadges";
 export { authorLine };
 
 const NAME_STYLE = { fontFamily: NAME_FONT_FAMILY, fontSize: NAME_FONT_SIZE, fontWeight: "500", fill: NAME_COLOUR } as const;
+let measureStyle: TextStyle | undefined;
+
+/**
+ * The width of a run of the name font: the wider of the shared table and the page's own measure, so a
+ * fallback font never pushes the line past its room (ADR-0215). With the font the table expects, the
+ * table wins, and the line matches the board image.
+ */
+function lineWidth(text: string): number {
+  let measured = 0;
+  try {
+    measureStyle ??= new TextStyle(NAME_STYLE);
+    measured = CanvasTextMetrics.measureText(text, measureStyle).width;
+  } catch {
+    // A page with no canvas text measure, such as a test, keeps the table.
+  }
+  return Math.max(nameWidth(text), measured);
+}
 const MORE_COLOUR = "#5b616b";
 const INITIALS_STYLE = { fontFamily: "Inter, system-ui, sans-serif", fontSize: 9, fontWeight: "700", fill: "#ffffff" } as const;
 
@@ -27,7 +45,9 @@ const INITIALS_STYLE = { fontFamily: "Inter, system-ui, sans-serif", fontSize: 9
  * `taken` is the room the reaction pills take from the line (ADR-0206).
  */
 export function drawAuthorName(container: Container, name: string, shape: BadgeShape, agent: boolean, pins: number, taken = 0): void {
-  const text = new Text({ text: authorLine(name, shape.width, agent, pins, taken), style: NAME_STYLE });
+  const line = authorLine(name, shape.width, agent, pins, taken, lineWidth);
+  if (line === "") return;
+  const text = new Text({ text: line, style: NAME_STYLE });
   text.label = "author-name";
   text.alpha = NAME_ALPHA;
   const spot = nameSpot(shape);
