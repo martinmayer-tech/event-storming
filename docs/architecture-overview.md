@@ -91,6 +91,7 @@ flowchart LR
 | Canvas access, tables `canvases`, `canvas_members`, and `canvas_invites` (ADR-0099, ADR-0110, ADR-0124) | `sync-server` | `canvas-web` through sharing routes |
 | Agent tokens, table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
 | Canvas history, table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
+| Board snapshots, table `canvas_snapshots` (ADR-0210) | `sync-server` | `canvas-web` and `agent-mcp` through snapshot routes |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
 | Chat, in memory (ADR-0035, ADR-0054, ADR-0098, ADR-0122, ADR-0132) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
