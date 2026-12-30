@@ -9,7 +9,7 @@ summary: "What the agent built towards the north star, and what remains open."
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents. Main runs version 0.58.0, and the live server runs 0.48.0. The twentieth goal cleared the open backlog and the rows the human added on 2026-12-30. An agent's batch keeps each sticky's event link, and an agent's tidy undoes in one step. A person exports a board as a PNG or SVG image, a PDF poster, or a wrap-up report. Agents fetch the same image and report. People react to stickies with emoji, and each workshop format guides the work with its own steps. People see each other's cursors, and a sticky that one person edits stays locked to the others. A team saves snapshots at each workshop step, and compares two of them. People see the status of every agent token, and rotate or regenerate it. Voice and chat moved to the proximity service, and the old voice and chat code went. A drill restores each daily backup, and the heartbeat stops when the drill fails. After the goal report, the fix 0000209 gave the server realm the backend's proximity client. It also put a time limit on every CI job, and CI now caches the proximity image. The fix 0000210 made updates from older settings quiet, and stops an update while a container sits on the old network. A CI run now builds the proximity image at most once. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents. Main runs version 0.59.0, and the live server runs 0.58.0. The twentieth goal cleared the open backlog and the rows the human added on 2026-12-30. An agent's batch keeps each sticky's event link, and an agent's tidy undoes in one step. A person exports a board as a PNG or SVG image, a PDF poster, or a wrap-up report. Agents fetch the same image and report. People react to stickies with emoji, and each workshop format guides the work with its own steps. People see each other's cursors, and a sticky that one person edits stays locked to the others. A team saves snapshots at each workshop step, and compares two of them. People see the status of every agent token, and rotate or regenerate it. Voice and chat moved to the proximity service, and the old voice and chat code went. A drill restores each daily backup, and the heartbeat stops when the drill fails. After the goal report, the fix 0000209 gave the server realm the backend's proximity client. It also put a time limit on every CI job, and CI now caches the proximity image. The fix 0000210 made updates from older settings quiet, and stops an update while a container sits on the old network. A CI run now builds the proximity image at most once. After that, PR 254 shipped four rows at 0.59.0. An owner renames an agent token, and a long agent name stays inside its sticky. Chat says plainly when the proximity service is missing, and every board page shows the version. People also chat and talk with one person or a fixed group. The human still runs the usability sessions with real facilitators.
 
 ## Twentieth goal
 
@@ -36,6 +36,10 @@ The goal is complete. The backlog is empty, and the roadmap holds no planned or 
 | 0000208-backup-restore-drill | Daily backups you can trust | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | [ADR-0214](../docs/adr/0214-backup-restore-drill.md) | 0.57.0 |
 | 0000209-proximity-realm-and-ci-limits | Proximity realm and CI time limits | [#249](https://github.com/martinmayer-tech/event-storming/pull/249) | [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md) | 0.58.0 |
 | 0000210-quiet-compose-and-cache-warm-up | Quiet updates and one proximity build per CI run | [#252](https://github.com/martinmayer-tech/event-storming/pull/252) | [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md) | 0.58.0 |
+| 0000211-rename-agent-tokens | Rename agent tokens | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | [ADR-0215](../docs/adr/0215-token-rename-short-names-panels-and-version.md) | 0.59.0 |
+| 0000212-unavailable-panels | Chat and Voice panels without the proximity service | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | [ADR-0215](../docs/adr/0215-token-rename-short-names-panels-and-version.md) | 0.59.0 |
+| 0000213-show-version | Show the product version | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | [ADR-0215](../docs/adr/0215-token-rename-short-names-panels-and-version.md) | 0.59.0 |
+| 0000214-direct-and-group-chat | Direct and group chat and voice | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | [ADR-0216](../docs/adr/0216-direct-and-group-chat.md) | 0.59.0 |
 
 Fix 0000202 raised board-model to 0.29.0 and agent-mcp to 0.30.0. The product version stayed 0.50.0, because it follows the highest component version. No ADR has the number 0212.
 
@@ -54,6 +58,8 @@ Fix 0000202 raised board-model to 0.29.0 and agent-mcp to 0.30.0. The product ve
 - [ADR-0211](../docs/adr/0211-token-renewal-and-smooth-ui-close.md): a rotate stops the old secret at once, so an agent drops until someone updates it. An expired token stays visible for 90 days unless someone removes it.
 - [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md): no browser test in this repository covers voice through the proximity service across coturn. A restart of the service clears chat. Each backend gets 600 calls a minute, and many agents that read chat often could reach that cap. An SDK update needs a new file in `vendor/`, a new pinned commit, and a new lockfile. A cache made on a pull request branch can't serve main. So the first main run after a pin change builds the proximity image in each job, and those jobs can meet 429 answers from `public.ecr.aws`. On 2026-12-30, the Chromium job of the first main run of 0000209 failed that way. Since 0000210, one job builds the image once per run, and the other jobs wait for it.
 - [ADR-0214](../docs/adr/0214-backup-restore-drill.md): the drill restores into an empty server, so it can't find a backup that fails on a newer schema. The drill needs free disk space about the size of both databases for a few minutes each day.
+- [ADR-0215](../docs/adr/0215-token-rename-short-names-panels-and-version.md): earlier chat messages, history entries, and snapshots keep an agent's old name. The width table errs wide, so a narrow name may clip early. A deploy that skips `compose.sh` shows no commit. The page does not warn that a newer version is ready.
+- [ADR-0216](../docs/adr/0216-direct-and-group-chat.md): side spaces carry voice only, and direct and group text lives in PostgreSQL. The human had picked side spaces for text too. Each open direct or group voice uses one of a person's 10 proximity connections. Backups now hold private messages. Nobody has tested two spaces in one page in Safari or Firefox.
 
 ### What is not live
 
@@ -297,6 +303,10 @@ The human named a later SRE goal, to start after this one:
 | 201 | 0000208-backup-restore-drill | Daily backups you can trust | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | 0.57.0 |
 | 202 | 0000209-proximity-realm-and-ci-limits | Proximity realm and CI time limits | [#249](https://github.com/martinmayer-tech/event-storming/pull/249) | 0.58.0 |
 | 203 | 0000210-quiet-compose-and-cache-warm-up | Quiet updates and one proximity build per CI run | [#252](https://github.com/martinmayer-tech/event-storming/pull/252) | 0.58.0 |
+| 204 | 0000211-rename-agent-tokens | Rename agent tokens | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | 0.59.0 |
+| 205 | 0000212-unavailable-panels | Chat and Voice panels without the proximity service | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | 0.59.0 |
+| 206 | 0000213-show-version | Show the product version | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | 0.59.0 |
+| 207 | 0000214-direct-and-group-chat | Direct and group chat and voice | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | 0.59.0 |
 
 ## Decisions
 
@@ -515,6 +525,8 @@ The human named a later SRE goal, to start after this one:
 | [ADR-0211](../docs/adr/0211-token-renewal-and-smooth-ui-close.md) | Agent token status, rotation, and renewal, and the close of the smooth UI entry | the agent, from the twentieth goal |
 | [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md) | Voice and chat through the proximity service | the human and the agent |
 | [ADR-0214](../docs/adr/0214-backup-restore-drill.md) | Daily backups you can trust | the agent, from the bundle the human added |
+| [ADR-0215](../docs/adr/0215-token-rename-short-names-panels-and-version.md) | Rename agent tokens, clip long names on stickies, fix the unavailable Chat panel, and show the version | the agent, from the rows the human added |
+| [ADR-0216](../docs/adr/0216-direct-and-group-chat.md) | Direct and group chat and voice | the agent, from the human's choices on 2026-12-30 |
 
 ## Stops
 

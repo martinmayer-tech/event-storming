@@ -160,9 +160,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-30T17:09:06Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-30T17:25:21Z` |
+| Wall clock | `16` |
+| Wall clock (s) | `975` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -171,3 +171,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Ship: PR 254 holds all four rows. The coordinator decides the merge, and a records PR archives the run after it. (2026-12-30T17:09:06Z)
 - Self-correction: the P3 reports reached a commit at 16:49, before P3 opened at 17:09. (2026-12-30T17:09:23Z)
+- Human waiver: Batched markers, 2026-12-30, standing approval of 2026-12-27. The agents built U3 to U14 before their marks. (2026-12-30T17:26:20Z)
+- Complete: P4 (2026-12-30T17:26:20Z)
+
+- P4 closed: 2026-12-30T17:25:21Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `68` |
+| Total wall clock (s) | `4121` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |
+- CI duration: 29s (run 52799211055, 2026-12-30T17:26:20Z)
+- Merged: PR #254 (2026-12-30T17:25:21Z)
