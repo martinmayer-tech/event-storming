@@ -25,8 +25,8 @@ version: "0.24.0"
 | `src/sync-server/test/message-pace.test.ts` | 8 | Nothing. 4 use a fake clock, and 4 flood a real server. |
 | `src/sync-server/test/access-race.test.ts` | 1 | Nothing. It delays the role lookup and removes the member during it. |
 | `src/sync-server/test/offline.test.ts` | 3 | Nothing. A TCP relay in the test cuts and restores the link between providers and the server. |
-| `src/sync-server/test/agent-tokens.test.ts` | 35 | 16 run on the memory store or need nothing. 19 run on PostgreSQL, and 1 of them skips by design. |
-| `src/sync-server/test/agent-api.test.ts` | 21 | 19 run on the memory store. 2 run on PostgreSQL. |
+| `src/sync-server/test/agent-tokens.test.ts` | 47 | 22 run on the memory store or need nothing. 25 run on PostgreSQL, and 1 of them skips by design. |
+| `src/sync-server/test/agent-api.test.ts` | 23 | 21 run on the memory store. 2 run on PostgreSQL. |
 | `src/sync-server/test/update-check.test.ts` | 35 | 24 need nothing. 11 run on PostgreSQL. |
 | `src/sync-server/test/canvas-api.test.ts` | 23 | 22 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/events.test.ts` | 23 | Nothing. Each test opens streams with `ws`. |
@@ -61,8 +61,8 @@ version: "0.24.0"
 | `src/sync-server/test/account.test.ts` | 15 | Nothing. `GET` and `PATCH /api/v1/team/me` and the confirm route run on a memory directory, a fake clock, and a fake mailer (ADR-0182). |
 | `src/sync-server/test/board-objects-api.test.ts` | 6 | Nothing. The lane, frame, and connector routes run on the memory store (ADR-0190). |
 | `src/sync-server/test/workshop-api.test.ts` | 8 | Nothing. The writer rules, the self message, the follow relay, and the workshop route run on the memory store (ADR-0191). The sticky routes take the `glossary` kind and the `rephrase` flag and refuse a bad flag (ADR-0193). |
-| `src/sync-server/test/team-agent-tokens-store.test.ts` | 21 | 10 run on the memory store. 11 run on PostgreSQL (ADR-0194). |
-| `src/sync-server/test/team-agent-tokens-api.test.ts` | 26 | 24 run on the memory store. 2 run on PostgreSQL (ADR-0194, ADR-0195). |
+| `src/sync-server/test/team-agent-tokens-store.test.ts` | 23 | 11 run on the memory store. 12 run on PostgreSQL (ADR-0194, ADR-0211). |
+| `src/sync-server/test/team-agent-tokens-api.test.ts` | 29 | 27 run on the memory store. 2 run on PostgreSQL (ADR-0194, ADR-0195, ADR-0211). |
 | `src/sync-server/test/sticky-batches-api.test.ts` | 10 | Nothing. The batch route runs on the memory store (ADR-0194). |
 | `src/sync-server/test/sticky-batches-v2-api.test.ts` | 4 | Nothing. The batch route runs on the memory store (ADR-0197). |
 | `src/sync-server/test/agent-names.test.ts` | 4 | Nothing. Agent REST writes run on the memory store (ADR-0197). |
@@ -89,8 +89,8 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 192 |
-| Integration | 546 |
+| Unit | 193 |
+| Integration | 569 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
 The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). Every other case counts as integration (ADR-0075).
@@ -240,6 +240,8 @@ The unit cases are the 14 token verifier cases, the 23 memory store cases, the c
 | U3 (0000183) | integration | `test/sticky-batches-api.test.ts`: a batch answers 201 with the caller as author and one batch id, and lays out right of the board's events. A viewer, a bad batch, an oversized body, and a full canvas write nothing. A batch of 200 counts as 10 writes, and a Yjs client gets it in one update (ADR-0194). |
 | U3 (0000185) | integration | `test/team-agent-tokens-api.test.ts`: every board member reads the active team tokens of the board, with no secret and no canvas token. A non-member, an agent, and an unknown board get refusals (ADR-0195). |
 | U4 (0000185) | unit and integration | `test/access.test.ts`: on both stores, `releaseClaim` deletes a board that its owner alone holds and keeps any other board. `test/team-agent-tokens-api.test.ts`: a revocation or a full token between the claim and the record leaves no board, on memory and on PostgreSQL (ADR-0195). |
+| U1 (0000201) | integration | `test/agent-tokens.test.ts` and `test/team-agent-tokens-store.test.ts`: on both stores, the lists hold active tokens and tokens that expired in the last 90 days, each with its status. `renew` gives a new secret and expiry on the same row and keeps the boards. The old secret stops, a regenerate counts against the limit, a revoke clears an expired token, and no log holds a secret (ADR-0211). |
+| U2 (0000201) | integration | `test/agent-api.test.ts` and `test/team-agent-tokens-api.test.ts`: the board owner and team Owners and Admins rotate tokens with a new secret once. The old secret gets 401, its stream closes within 1 s, and a bad body, a revoked token, a Member, and an agent get refusals (ADR-0211). |
 | REQ-002 (0000191) | integration | `test/sticky-batches-v2-api.test.ts`: one batch writes lanes, stickies, a frame, and connectors, and answers with each key and the batch id. An unknown lane or a connector to a missing sticky gets 400 `invalid-batch` and writes nothing. Every object counts against the write limit. The deprecated `pivotalLabel` marks a sticky pivotal on create and patch, and keeps no text (ADR-0198). |
 | REQ-003 (0000193) | integration | `test/format-api.test.ts`: `GET` and `PUT /format` read and set the workshop format, and a viewer gets 403 `read-only`. A bad body gets 400 `invalid-body`. The deprecated `/phase` routes set the same value, and the canvas list holds `format` and `phase` (ADR-0198). |
 | REQ-003 (0000191) | integration | `test/agent-names.test.ts`: an agent's sticky or batch write records its token name in the people root. A read records nothing. The export leaves out the author and the people (ADR-0197). |

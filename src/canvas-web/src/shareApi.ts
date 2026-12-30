@@ -1,5 +1,6 @@
 import type { BearerSource } from "./auth";
 import type { ExpiryChoiceId } from "./tokenExpiry";
+import type { ServerTokenStatus } from "./TokenRenewal";
 
 /** Client for the sharing API (ADR-0015, src/sync-server/docs/openapi.yaml). */
 export type MemberRole = "owner" | "editor" | "viewer";
@@ -13,7 +14,7 @@ export interface CanvasAccessList {
   invites: { email: string; role: InviteRole; invitedAt: string }[];
 }
 
-/** An active agent token of the canvas (ADR-0019). The list never holds the secret. */
+/** An active or recently expired agent token of the canvas (ADR-0019, ADR-0211). The list never holds the secret. */
 export interface AgentToken {
   id: string;
   name: string;
@@ -22,6 +23,8 @@ export interface AgentToken {
   createdBy: string;
   createdAt: string;
   expiresAt: string;
+  /** Active or expired. An older server sends none, and the page reads the expiry instead. */
+  status?: ServerTokenStatus;
 }
 
 /** The body of an agent token issue. With no expiry field the server gives 7 days (ADR-0197). */
@@ -39,13 +42,14 @@ export interface IssuedAgentToken extends AgentToken {
   token: string;
 }
 
-/** An active team token that works on the board (ADR-0195). Only the team page changes it. */
+/** A team token that works on the board (ADR-0195). Only the team page changes it. */
 export interface BoardTeamToken {
   id: string;
   name: string;
   role: InviteRole;
   createdAt: string;
   expiresAt: string;
+  status?: ServerTokenStatus;
 }
 
 export interface ShareApi {
@@ -56,6 +60,8 @@ export interface ShareApi {
   listAgentTokens(): Promise<AgentToken[]>;
   issueAgentToken(request: AgentTokenRequest): Promise<IssuedAgentToken>;
   revokeAgentToken(tokenId: string): Promise<void>;
+  /** Gives a token a new secret and a new expiry, and regenerates an expired one (ADR-0211). */
+  rotateAgentToken(tokenId: string, expiresIn: ExpiryChoiceId): Promise<IssuedAgentToken>;
   /** The team tokens that work on the board. A client without it shows no team token list. */
   listTeamTokens?(): Promise<BoardTeamToken[]>;
 }
@@ -149,6 +155,10 @@ export function createShareApi(
     },
     async revokeAgentToken(tokenId) {
       await call("DELETE", `/agent-tokens/${encodeURIComponent(tokenId)}`);
+    },
+    async rotateAgentToken(tokenId, expiresIn) {
+      const response = await call("POST", `/agent-tokens/${encodeURIComponent(tokenId)}/rotate`, { expiresIn });
+      return (await response.json()) as IssuedAgentToken;
     },
     async listTeamTokens() {
       const response = await call("GET", "/team-tokens");

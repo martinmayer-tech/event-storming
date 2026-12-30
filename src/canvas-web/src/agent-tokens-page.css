@@ -70,3 +70,17 @@
 .agent-tokens-long > td:first-child {
   box-shadow: inset 4px 0 0 var(--es-warning-mark);
 }
+
+/* An expired token reads muted, and its actions sit side by side (ADR-0211). */
+.agent-tokens-expired > td.team-person-name {
+  color: var(--es-text-muted);
+}
+
+.agent-tokens-actions {
+  white-space: nowrap;
+}
+
+.agent-tokens-page .token-renewal {
+  margin-top: 16px;
+  max-width: 520px;
+}

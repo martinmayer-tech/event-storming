@@ -104,6 +104,7 @@ function shareApi(tokens: AgentToken[] = []): ShareApi & { requests: unknown[] }
       return issued;
     }),
     revokeAgentToken: vi.fn(async () => undefined),
+    rotateAgentToken: vi.fn(async () => Promise.reject(new Error("unused"))),
     listAccess: vi.fn(async () => OWNER_VIEW),
     putInvite: vi.fn(async () => undefined),
     deleteInvite: vi.fn(async () => undefined),
@@ -224,6 +225,7 @@ type PageApi = Pick<TeamApi, "me"> & {
   listAgentTokens: () => Promise<TeamAgentToken[]>;
   issueTeamToken: (request: TeamTokenRequest) => Promise<IssuedTeamToken>;
   revokeAgentToken: (tokenId: string) => Promise<void>;
+  rotateAgentToken: (tokenId: string, expiresIn: string) => Promise<IssuedTeamToken>;
 };
 
 function pageApi(tokens: TeamAgentToken[] = []): PageApi & { requests: unknown[] } {
@@ -237,6 +239,7 @@ function pageApi(tokens: TeamAgentToken[] = []): PageApi & { requests: unknown[]
       return { ...teamToken(request.name, at(7 * DAY_MS)), token: SECRET };
     }),
     revokeAgentToken: vi.fn(async () => undefined),
+    rotateAgentToken: vi.fn(async () => Promise.reject(new Error("unused"))),
   };
 }
 

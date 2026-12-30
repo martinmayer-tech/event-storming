@@ -13,9 +13,10 @@
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws invites | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes members (ADR-0124) | OIDC token, owner |
 | GET | `/api/v1/canvases` | `sync-server` | Lists the caller's canvases (ADR-0181) | OIDC token |
-| GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active agent tokens | OIDC token, owner |
+| GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active and recently expired agent tokens with their status (ADR-0211) | OIDC token, owner |
 | POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues agent tokens (ADR-0086, ADR-0130) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `sync-server` | Revokes agent tokens | OIDC token, owner |
+| POST | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}/rotate` | `sync-server` | Rotates or regenerates an agent token and returns its fresh secret once (ADR-0211) | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Lists stickies | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Adds a sticky (ADR-0029, ADR-0149, ADR-0159) | any token, editor |
 | GET | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Reads one sticky (ADR-0077) | any token, any role |

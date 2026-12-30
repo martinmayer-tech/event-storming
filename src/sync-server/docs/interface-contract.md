@@ -148,9 +148,10 @@ The owner routes follow `openapi.yaml` (ADR-0019). Only the owner calls them, wi
 
 | Method and path | Success |
 |-----------------|---------|
-| `GET /api/v1/canvases/{canvasId}/agent-tokens` | 200 with the active tokens, oldest first. Each holds `id`, `name`, `role`, `createdBy`, `createdAt`, and `expiresAt`. |
+| `GET /api/v1/canvases/{canvasId}/agent-tokens` | 200 with the active tokens and the tokens that expired in the last 90 days, oldest first. Each holds `id`, `name`, `role`, `createdBy`, `createdAt`, `expiresAt`, and `status` (ADR-0211). |
 | `POST /api/v1/canvases/{canvasId}/agent-tokens` | 201 with the same fields and the secret `token`, once |
-| `DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | 204. The server closes the token's Yjs connections and event streams with 4401. |
+| `DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | 204. The server closes the token's Yjs connections and event streams with 4401. An expired token leaves the list too. |
+| `POST /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}/rotate` | 200 with the token and its new secret `token`, once. The body takes at most one expiry field. The old secret's connections close (ADR-0211). |
 
 - The create body is `{"name", "role"}` plus at most one expiry field, `expiresInHours`, `expiresIn`, or `expiresInDays`, with no other key. `name` holds 1 to 64 characters with no control characters, no lone surrogate, and no `@`. At least one must be visible (ADR-0086, ADR-0100, ADR-0130). If a stored name holds `@`, the caller resolver shows "Agent " plus the first 8 characters of the token id instead. `role` is `editor` or `viewer`. `expiresInHours` is an integer from 6 to 8760. `expiresIn` is one of `6h`, `12h`, `1d`, `3d`, `7d`, `14d`, `30d`, `60d`, `90d`, `6mo` (4380 hours), and `12mo` (8760 hours). `expiresInDays` is an integer from 1 to 365, which the server maps to hours. With no expiry field the token ends after 7 days. Two expiry fields get 400 `invalid-body` (ADR-0197).
 - A secret reads `esa_` plus 43 base64url characters from 32 random bytes. The store keeps its SHA-256 hash and compares it with `timingSafeEqual`.
@@ -176,7 +177,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 
 | Method and path | Success |
 |-----------------|---------|
-| `GET /api/v1/team/agent-tokens` | 200 with `{"tokens"}`, every active token of the server, oldest first. Each holds `id`, `name`, `role`, `scope`, `canvasId`, `boards` (`canvasId`, `name`), `issuer` (`id`, `name`), `createdAt`, and `expiresAt`. |
+| `GET /api/v1/team/agent-tokens` | 200 with `{"tokens"}`, every active and recently expired token of the server, oldest first. Each holds `id`, `name`, `role`, `scope`, `canvasId`, `boards` (`canvasId`, `name`), `issuer` (`id`, `name`), `createdAt`, `expiresAt`, and `status` (ADR-0211). |
 | `POST /api/v1/team/agent-tokens` | 201 with a team token record and the secret `token`, once |
 | `DELETE /api/v1/team/agent-tokens/{tokenId}` | 204. Revokes a token of either scope and closes its Yjs connections and event streams on each of its boards at once. |
 
@@ -186,6 +187,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 - Removing a person revokes every token they issued, team tokens included, and closes the connections on each board.
 - A Member gets 403 `not-allowed`, and an agent token gets 403 `human-only`.
 
+| `POST /api/v1/team/agent-tokens/{tokenId}/rotate` | 200 with the team token record and its new secret `token`, once. Rotates or regenerates a token of either scope and closes the old secret's connections on each board (ADR-0211). |
 | Status | Codes |
 |--------|-------|
 | 400 | `invalid-body`, `body-too-large`, `invalid-token-id` |
@@ -514,6 +516,8 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `awareness-dropped` | `canvasId`, `reason: "rate-limited"` | A connection sends more than 40 awareness updates in 10 s. Each connection logs it at most once in 10 s (ADR-0150). |
 | `messages-slowed` | `canvasId`, `subject` | A sender passes the pace of live messages. Each connection logs it at most once in 10 s (ADR-0161). |
 | `auth-error` | `canvasId` and `socketId` on a connection, none on an API call | The verifier failed with an error other than `InvalidTokenError`. A `rejected` line follows. |
+| `agent-token-renewed` | `canvasId`, `tokenId`, `expired` | A token gets a new secret and expiry. `expired` tells a regenerate from a rotate (ADR-0211). |
+| `team-agent-token-rotated` | `actor`, `tokenId`, `expired` | An Owner or Admin rotates or regenerates a token through the team route (ADR-0211) |
 | `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires. A token that has already expired gets `rejected` instead. |
 | `connection-closed` | `canvasId`, `subject`, `reason: "access-changed"` | `closeConnections` closes a connection |
 | `canvas-claimed` | `canvasId`, `subject` | The first signed-in opener claims a canvas |
@@ -541,7 +545,7 @@ On a failed shutdown, `src/main.ts` writes `{"event":"shutdown-failed","error":.
 | `closeConnections(canvasId, subject)` | On the server object. Closes each open connection of that subject on that canvas, and returns the count. Listeners from `onConnectionsClosed` then close the subject's event streams. |
 | `onConnectionsClosed(listener)` | On the server object. Calls the listener on each `closeConnections` call. Returns a function that removes it. |
 | `resolveCaller(token, canvasId)` | On the server object. Resolves a `HumanCaller` or an `AgentCaller`, or rejects with `InvalidTokenError` |
-| `createMemoryAgentTokenStore`, `createPostgresAgentTokenStore` | The two `AgentTokenStore` implementations: `issue`, `issueTeam`, `list`, `listAll`, `revoke`, `revokeAny`, `revokeCreatedBy`, `addCanvas`, and `verify` (ADR-0194). `verify` returns the token's `scope` and the `canvases` it reaches. |
+| `createMemoryAgentTokenStore`, `createPostgresAgentTokenStore` | The two `AgentTokenStore` implementations: `issue`, `issueTeam`, `list`, `listAll`, `revoke`, `revokeAny`, `revokeCreatedBy`, `renew`, `addCanvas`, and `verify` (ADR-0194, ADR-0211). `verify` returns the token's `scope` and the `canvases` it reaches. The lists carry each token's `status`, and `renew` swaps the secret hash and the expiry on the same row. |
 | `AGENT_TOKEN_PATTERN`, `AgentTokenError` | `^esa_[A-Za-z0-9_-]{43}$`, and the store refusal with `reason` `token-limit`, `invalid-input`, or `canvas-not-found` |
 | `agentSubject(tokenId)` | Returns `agent:{tokenId}` |
 | `CANVAS_API_ROUTES` | The route table of the canvas routes: method, path, operation id, and whether the route writes |

@@ -183,6 +183,7 @@ describe("req-001-agent-tokens: owner routes and token checks (U4)", () => {
         createdBy: owner.sub,
         createdAt: expect.any(String),
         expiresAt: expect.any(String),
+        status: "active",
         token: expect.stringMatching(SECRET_PATTERN),
       });
       expect(Date.parse(created.expiresAt) - Date.parse(created.createdAt)).toBe(7 * DAY_MS);
@@ -245,6 +246,60 @@ describe("req-001-agent-tokens: owner routes and token checks (U4)", () => {
       expect(foreign.status).toBe(404);
       expect(await foreign.json()).toEqual({ error: "token-not-found" });
       expect(await (await call("GET", tokensPath(canvasA))).json()).toHaveLength(1);
+    });
+
+    it("0000201 AC-1: the owner rotates a token: 200 with a new secret once, the same id, and the old secret ends", async () => {
+      const canvasId = fresh("rotate");
+      await claim(canvasId);
+      const created = await issue(canvasId);
+      // A valid agent token reaches the route and gets human-only. A dead one gets invalid-token.
+      expect((await call("GET", tokensPath(canvasId), { token: created.token })).status).toBe(403);
+      closedSubjects.length = 0;
+
+      const response = await call("POST", `${tokensPath(canvasId)}/${created.id}/rotate`, { body: { expiresIn: "30d" } });
+      expect(response.status).toBe(200);
+      const rotated = (await response.json()) as IssuedBody;
+      expect(rotated).toMatchObject({ id: created.id, name: "Summariser", role: "editor", status: "active" });
+      expect(rotated.token).toMatch(SECRET_PATTERN);
+      expect(rotated.token).not.toBe(created.token);
+      expect(Date.parse(rotated.expiresAt) - Date.now()).toBeGreaterThan(29 * DAY_MS);
+      expect(closedSubjects).toContainEqual([canvasId, `agent:${created.id}`]);
+
+      expect((await call("GET", tokensPath(canvasId), { token: created.token })).status).toBe(401);
+      expect((await call("GET", tokensPath(canvasId), { token: rotated.token })).status).toBe(403);
+      const { token: secret, ...record } = rotated;
+      expect(await (await call("GET", tokensPath(canvasId))).json()).toEqual([record]);
+      expect(logs).toContainEqual({ event: "agent-token-renewed", canvasId, tokenId: created.id, expired: false });
+      const text = JSON.stringify(logs);
+      expect(text).not.toContain(secret);
+      expect(text).not.toContain(created.token);
+    });
+
+    it("0000201 AC-4: rotate refuses a bad body, a revoked or foreign token, an editor, and an agent", async () => {
+      const canvasId = await withEditor("rotate-refuse");
+      const other = fresh("rotate-other");
+      await claim(other);
+      const created = await issue(canvasId);
+      const path = `${tokensPath(canvasId)}/${created.id}/rotate`;
+      const errorOf = async (response: Response) => [response.status, ((await response.json()) as { error: string }).error];
+
+      expect(await errorOf(await call("POST", path, { body: { expiresInHours: 2 } }))).toEqual([400, "invalid-body"]);
+      expect(await errorOf(await call("POST", path, { body: { name: "New" } }))).toEqual([400, "invalid-body"]);
+      expect(await errorOf(await call("POST", path, { body: [] }))).toEqual([400, "invalid-body"]);
+      expect(await errorOf(await call("POST", path, { rawBody: "{" }))).toEqual([400, "invalid-body"]);
+      expect(await errorOf(await call("POST", path, { body: {}, user: editor }))).toEqual([403, "not-owner"]);
+      expect(await errorOf(await call("POST", path, { body: {}, token: created.token }))).toEqual([403, "human-only"]);
+      expect(await errorOf(await call("POST", `${tokensPath(other)}/${created.id}/rotate`, { body: {} }))).toEqual([
+        404,
+        "token-not-found",
+      ]);
+      expect(await errorOf(await call("POST", `${tokensPath(canvasId)}/not-a-uuid/rotate`, { body: {} }))).toEqual([
+        400,
+        "invalid-body",
+      ]);
+      expect((await call("GET", path)).status).toBe(404);
+      expect((await call("DELETE", `${tokensPath(canvasId)}/${created.id}`)).status).toBe(204);
+      expect(await errorOf(await call("POST", path, { body: {} }))).toEqual([404, "token-not-found"]);
     });
 
     it("AC-1: an unknown canvas gets 404 canvas-not-found on all three routes", async () => {

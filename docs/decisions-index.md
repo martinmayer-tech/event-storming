@@ -216,6 +216,7 @@
 | [ADR-0208](adr/0208-poster-and-report.md) | PDF posters and the wrap-up report |
 | [ADR-0209](adr/0209-live-cursors-and-locks.md) | Live cursors, edit outlines, and sticky locks |
 | [ADR-0210](adr/0210-board-snapshots.md) | Board snapshots at points in time |
+| [ADR-0211](adr/0211-token-renewal-and-smooth-ui-close.md) | Agent token status, rotation, and renewal, and the close of the smooth UI entry |
 
 ## Status key
 

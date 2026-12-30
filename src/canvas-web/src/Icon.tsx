@@ -26,6 +26,8 @@ const PATHS = {
   warning: ["M12 3L2 20h20z", "M12 9v5", "M12 17h.01"],
   // The mark of a sticky that another person holds (ADR-0209).
   lock: ["M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 8 0v4"],
+  // Rotate and Regenerate on an agent token (ADR-0211).
+  rotate: ["M20 12a8 8 0 1 1-2.34-5.66", "M20 4v5h-5"],
 } as const;
 
 export type IconName = keyof typeof PATHS;

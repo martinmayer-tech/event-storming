@@ -73,6 +73,22 @@ export interface VerifiedAgentToken {
   expiresAt: Date;
 }
 
+/** Whether a listed token still works. An expired token stays in the lists for EXPIRED_LIST_DAYS (ADR-0211). */
+export type AgentTokenStatus = "active" | "expired";
+
+/** A token as the lists show it, with its status (ADR-0211). */
+export interface ListedAgentToken extends AgentToken {
+  status: AgentTokenStatus;
+}
+
+/** The expiry fields of a renewal. Give at most one. The default is 7 days, as for an issue (ADR-0197). */
+export type RenewAgentTokenInput = Pick<IssueTeamAgentTokenInput, "expiresInHours" | "expiresIn" | "expiresInDays">;
+
+/** A renewed token: its new secret, and whether it had expired before the renewal (ADR-0211). */
+export interface RenewedAgentToken extends IssuedAgentToken {
+  wasExpired: boolean;
+}
+
 /** A revoked token and the boards whose connections it held. */
 export interface RevokedAgentToken {
   tokenId: string;
@@ -102,18 +118,25 @@ export class AgentTokenError extends Error {
 export interface AgentTokenStore {
   /** Issues a token. Throws `AgentTokenError` for bad input or a full canvas. */
   issue: (input: IssueAgentTokenInput) => Promise<IssuedAgentToken>;
-  /** Returns the active tokens of the canvas, oldest first. */
-  list: (canvasId: string) => Promise<AgentToken[]>;
-  /** Returns true when an active token of this canvas was revoked by this call. */
+  /** Returns the active and recently expired tokens of the canvas, oldest first (ADR-0211). */
+  list: (canvasId: string) => Promise<ListedAgentToken[]>;
+  /** Returns true when a token of this canvas that was not revoked was revoked by this call. */
   revoke: (canvasId: string, tokenId: string) => Promise<boolean>;
-  /** Revokes every active token that one person created, of either scope, and returns them (ADR-0169). */
+  /** Revokes every token that one person created and nobody revoked, of either scope, and returns them (ADR-0169). */
   revokeCreatedBy: (subject: string) => Promise<RevokedAgentToken[]>;
   /** Issues a team token. Throws `AgentTokenError` for bad input or a full team (ADR-0194). */
   issueTeam: (input: IssueTeamAgentTokenInput) => Promise<IssuedAgentToken>;
-  /** Every active token of the server, canvas and team, oldest first (ADR-0194). */
-  listAll: () => Promise<AgentToken[]>;
-  /** Revokes an active token of either scope. Returns the boards to close, or null for no active token. */
+  /** Every active and recently expired token of the server, canvas and team, oldest first (ADR-0194, ADR-0211). */
+  listAll: () => Promise<ListedAgentToken[]>;
+  /** Revokes a token of either scope that nobody revoked. Returns the boards to close, or null for no such token. */
   revokeAny: (tokenId: string) => Promise<{ canvasIds: string[] } | null>;
+  /**
+   * Gives a token that nobody revoked a new secret and a new expiry (ADR-0211). The id, name, role,
+   * scope, issuer, and boards stay, and the old secret stops at once. A canvas id limits the call to
+   * the tokens of that board. Returns null for no such token. Throws `invalid-input` for a bad expiry,
+   * and `token-limit` when an expired token would pass the active token limit.
+   */
+  renew: (tokenId: string, input: RenewAgentTokenInput, canvasId?: string) => Promise<RenewedAgentToken | null>;
   /**
    * Records a board that an active team token created, so the token may work on it. Returns false
    * for a canvas token, an inactive token, or a token at MAX_TEAM_TOKEN_BOARDS.
@@ -136,6 +159,8 @@ export const MAX_ACTIVE_TEAM_TOKENS = 20;
 /** A team token creates at most this many boards (ADR-0194). */
 export const MAX_TEAM_TOKEN_BOARDS = 100;
 export const MAX_EXPIRES_IN_DAYS = 365;
+/** The lists show an expired token for this many days after it ends (ADR-0211). */
+export const EXPIRED_LIST_DAYS = 90;
 /** The range of a token lifetime in hours, and the default of 7 days (ADR-0197). */
 export const MIN_EXPIRES_IN_HOURS = 6;
 export const MAX_EXPIRES_IN_HOURS = 8760;
@@ -159,6 +184,7 @@ export const AGENT_TOKEN_PATTERN = /^esa_[A-Za-z0-9_-]{43}$/;
 const SECRET_PREFIX = "esa_";
 const SECRET_BYTES = 32;
 const HOUR_MS = 60 * 60 * 1000;
+const EXPIRED_LIST_MS = EXPIRED_LIST_DAYS * 24 * HOUR_MS;
 const NAME_PATTERN = /^\P{Cc}{1,64}$/u;
 /**
  * A code point a panel can show. Whitespace, separators, format characters, combining marks,
@@ -252,6 +278,15 @@ function isActive(entry: MemoryToken, now: Date): boolean {
   return entry.revokedAt === null && entry.token.expiresAt.getTime() > now.getTime();
 }
 
+/** True for a token that nobody revoked and that is active or ended in the last EXPIRED_LIST_DAYS. */
+function isListed(entry: MemoryToken, now: Date): boolean {
+  return entry.revokedAt === null && entry.token.expiresAt.getTime() > now.getTime() - EXPIRED_LIST_MS;
+}
+
+function statusAt(expiresAt: Date, now: Date): AgentTokenStatus {
+  return expiresAt.getTime() > now.getTime() ? "active" : "expired";
+}
+
 /** Keeps agent tokens in memory, for `SYNC_STORAGE=memory`. They do not survive a restart. */
 export function createMemoryAgentTokenStore(options: AgentTokenStoreOptions): AgentTokenStore {
   const { log } = options;
@@ -265,6 +300,7 @@ export function createMemoryAgentTokenStore(options: AgentTokenStoreOptions): Ag
   }
 
   const copy = (token: AgentToken): AgentToken => ({ ...token, canvases: [...token.canvases] });
+  const listed = (token: AgentToken, now: Date): ListedAgentToken => ({ ...copy(token), status: statusAt(token.expiresAt, now) });
 
   function store(token: AgentToken, hash: Buffer): void {
     const entry: MemoryToken = { token, hash, revokedAt: null };
@@ -298,30 +334,52 @@ export function createMemoryAgentTokenStore(options: AgentTokenStoreOptions): Ag
       return { token: copy(token), secret };
     },
     async list(canvasId) {
-      return active(canvasId, clock()).map((entry) => copy(entry.token));
+      const now = clock();
+      return [...byId.values()]
+        .filter((entry) => entry.token.canvasId === canvasId && isListed(entry, now))
+        .map((entry) => listed(entry.token, now));
     },
     async listAll() {
       const now = clock();
-      return [...byId.values()].filter((entry) => isActive(entry, now)).map((entry) => copy(entry.token));
+      return [...byId.values()].filter((entry) => isListed(entry, now)).map((entry) => listed(entry.token, now));
     },
     async revoke(canvasId, tokenId) {
       const now = clock();
       const entry = byId.get(tokenId);
-      if (!entry || entry.token.canvasId !== canvasId || !isActive(entry, now)) return false;
+      if (!entry || entry.token.canvasId !== canvasId || entry.revokedAt !== null) return false;
       end(entry, now);
       return true;
     },
     async revokeAny(tokenId) {
       const now = clock();
       const entry = byId.get(tokenId);
-      if (!entry || !isActive(entry, now)) return null;
+      if (!entry || entry.revokedAt !== null) return null;
       return { canvasIds: end(entry, now) };
+    },
+    async renew(tokenId, input, canvasId) {
+      const now = clock();
+      const entry = byId.get(tokenId);
+      if (!entry || entry.revokedAt !== null) return null;
+      if (canvasId !== undefined && entry.token.canvasId !== canvasId) return null;
+      const hours = expiryHours(input);
+      const wasExpired = !isActive(entry, now);
+      const limit = entry.token.scope === "team" ? MAX_ACTIVE_TEAM_TOKENS : MAX_ACTIVE_AGENT_TOKENS;
+      // No await runs between the count and the change, so concurrent renewals cannot pass the limit.
+      if (wasExpired && active(entry.token.canvasId, now).length >= limit) throw new AgentTokenError("token-limit");
+      const secret = newSecret();
+      const hash = hashSecret(secret);
+      byHash.delete(entry.hash.toString("hex"));
+      entry.hash = hash;
+      byHash.set(hash.toString("hex"), entry);
+      entry.token.expiresAt = new Date(now.getTime() + hours * HOUR_MS);
+      log({ event: "agent-token-renewed", canvasId: entry.token.canvasId ?? "team", tokenId, expired: wasExpired });
+      return { token: copy(entry.token), secret, wasExpired };
     },
     async revokeCreatedBy(subject) {
       const now = clock();
       const revoked: RevokedAgentToken[] = [];
       for (const entry of byId.values()) {
-        if (entry.token.createdBy !== subject || !isActive(entry, now)) continue;
+        if (entry.token.createdBy !== subject || entry.revokedAt !== null) continue;
         revoked.push({ tokenId: entry.token.id, canvasIds: end(entry, now) });
       }
       return revoked;
@@ -375,6 +433,10 @@ interface TokenRow {
 function canvasesOf(row: TokenRow): string[] {
   if (row.canvas_id !== null) return [row.canvas_id];
   return [...(row.canvases ?? [])].sort();
+}
+
+function toListed(row: TokenRow, now: Date): ListedAgentToken {
+  return { ...toToken(row), status: statusAt(row.expires_at, now) };
 }
 
 function toToken(row: TokenRow): AgentToken {
@@ -467,14 +529,14 @@ export function createPostgresAgentTokenStore(options: PostgresAgentTokenStoreOp
     log({ event: "agent-token-issued", canvasId: token.canvasId ?? "team", tokenId: token.id, role: token.role });
   }
 
-  /** Ends active tokens that match the condition, and returns each with its boards. */
+  /** Ends the tokens that match the condition and that nobody revoked, and returns each with its boards. */
   async function end(condition: string, values: unknown[]): Promise<RevokedAgentToken[]> {
     const now = clock();
     const result = await query<TokenRow>(
       "team",
       `with ended as (
          update agent_tokens set revoked_at = $1
-         where ${condition} and revoked_at is null and expires_at > $1
+         where ${condition} and revoked_at is null
          returning token_id, canvas_id, scope
        )
        select e.token_id, e.canvas_id, e.scope,
@@ -501,21 +563,78 @@ export function createPostgresAgentTokenStore(options: PostgresAgentTokenStoreOp
       return { token, secret };
     },
     async list(canvasId) {
+      const now = clock();
       const result = await query<TokenRow>(
         canvasId,
         `${SELECT} where t.canvas_id = $1 and t.revoked_at is null and t.expires_at > $2
          order by t.created_at, t.token_id`,
-        [canvasId, clock()],
+        [canvasId, new Date(now.getTime() - EXPIRED_LIST_MS)],
       );
-      return result.rows.map(toToken);
+      return result.rows.map((row) => toListed(row, now));
     },
     async listAll() {
+      const now = clock();
       const result = await query<TokenRow>(
         "team",
         `${SELECT} where t.revoked_at is null and t.expires_at > $1 order by t.created_at, t.token_id`,
-        [clock()],
+        [new Date(now.getTime() - EXPIRED_LIST_MS)],
       );
-      return result.rows.map(toToken);
+      return result.rows.map((row) => toListed(row, now));
+    },
+    async renew(tokenId, input, canvasId) {
+      if (!UUID_PATTERN.test(tokenId)) return null;
+      const hours = expiryHours(input);
+      const now = clock();
+      // Read the scope first, so the lock order matches an issue: the board or team lock, then the row.
+      const found = await query<{ canvas_id: string | null }>(
+        canvasId,
+        "select canvas_id from agent_tokens where token_id = $1 and revoked_at is null",
+        [tokenId],
+      );
+      const owner = found.rows[0];
+      if (!owner || (canvasId !== undefined && owner.canvas_id !== canvasId)) return null;
+      const secret = newSecret();
+      const hash = hashSecret(secret);
+      const expiresAt = new Date(now.getTime() + hours * HOUR_MS);
+      const renewed = await transaction(owner.canvas_id ?? "team", async (client) => {
+        if (owner.canvas_id !== null) {
+          await client.query("select 1 from canvases where canvas_id = $1 for update", [owner.canvas_id]);
+        } else {
+          await client.query("select pg_advisory_xact_lock(hashtextextended('team-agent-tokens', 0))");
+        }
+        const row = await client.query<{ expires_at: Date }>(
+          `select expires_at from agent_tokens
+           where token_id = $1 and revoked_at is null and canvas_id is not distinct from $2 for update`,
+          [tokenId, owner.canvas_id],
+        );
+        const current = row.rows[0];
+        if (!current) return null;
+        const wasExpired = current.expires_at.getTime() <= now.getTime();
+        if (wasExpired) {
+          const count = await client.query<{ active: number }>(
+            `select count(*)::int as active from agent_tokens
+             where canvas_id is not distinct from $1 and revoked_at is null and expires_at > $2`,
+            [owner.canvas_id, now],
+          );
+          const limit = owner.canvas_id === null ? MAX_ACTIVE_TEAM_TOKENS : MAX_ACTIVE_AGENT_TOKENS;
+          if ((count.rows[0]?.active ?? 0) >= limit) throw new AgentTokenError("token-limit");
+        }
+        const updated = await client.query<TokenRow>(
+          `with changed as (
+             update agent_tokens set token_hash = $2, expires_at = $3 where token_id = $1
+             returning token_id, canvas_id, scope, name, role, created_by, created_at, expires_at
+           )
+           select ch.*, (select array_agg(c.canvas_id order by c.canvas_id)
+             from agent_token_canvases c where c.token_id = ch.token_id) as canvases
+           from changed ch`,
+          [tokenId, hash, expiresAt],
+        );
+        const changed = updated.rows[0];
+        return changed ? { token: toToken(changed), wasExpired } : null;
+      });
+      if (!renewed) return null;
+      log({ event: "agent-token-renewed", canvasId: renewed.token.canvasId ?? "team", tokenId, expired: renewed.wasExpired });
+      return { ...renewed, secret };
     },
     async revoke(canvasId, tokenId) {
       if (!UUID_PATTERN.test(tokenId)) return false;

@@ -36,6 +36,7 @@ interface TokenRecord {
   issuer: { id: string; name: string };
   createdAt: string;
   expiresAt: string;
+  status?: string;
 }
 
 interface IssuedToken extends TokenRecord {
@@ -292,6 +293,7 @@ describe("0000183 team agent tokens: list (ADR-0194)", () => {
         issuer: { id: people.owner.id, name: "Olive Owner" },
         createdAt: canvasToken.createdAt,
         expiresAt: canvasToken.expiresAt,
+        status: "active",
       },
       {
         id: teamToken.id,
@@ -303,6 +305,7 @@ describe("0000183 team agent tokens: list (ADR-0194)", () => {
         issuer: { id: people.admin.id, name: "Adam Admin" },
         createdAt: teamToken.createdAt,
         expiresAt: teamToken.expiresAt,
+        status: "active",
       },
     ];
     // The board name reaches the list once the store keeps the canvas.
@@ -374,6 +377,7 @@ describe("0000183 team agent tokens: issue (ADR-0194)", () => {
       issuer: { id: people.owner.id, name: "Olive Owner" },
       createdAt: expect.any(String),
       expiresAt: expect.any(String),
+      status: "active",
       token: expect.stringMatching(SECRET_PATTERN),
     });
     expect(Date.parse(fromOwner.expiresAt) - Date.parse(fromOwner.createdAt)).toBe(7 * DAY_MS);
@@ -519,6 +523,66 @@ describe("0000183 team agent tokens: revoke (ADR-0194)", () => {
     await expect.poll(() => providerClosedAt, { timeout: 1000, interval: 10 }).toBeGreaterThan(0);
     expect(streamClose.at - startedAt).toBeLessThan(1000);
     expect(providerClosedAt - startedAt).toBeLessThan(1000);
+  });
+});
+
+describe("0000201 team agent tokens: rotate and regenerate (ADR-0211)", () => {
+  const h = teamHarness();
+  const { people, call, errorOf } = h;
+
+  it("an Admin rotates a team token and a board token: 200 with a new secret once, and the old secrets end", async () => {
+    await h.start();
+    const board = h.fresh("rotate");
+    await h.claim(board);
+    const canvasToken = await h.issueCanvasToken(board, people.owner, { name: "Reader", role: "viewer" });
+    const teamToken = await h.issueTeam(people.owner, { name: "Builder", role: "editor" });
+    const created = await h.createBoard(teamToken.token);
+
+    for (const [token, scope] of [[canvasToken, "canvas"], [teamToken, "team"]] as const) {
+      const response = await call(people.admin, "POST", `${TEAM_TOKENS}/${token.id}/rotate`, { expiresIn: "14d" });
+      expect(response.status).toBe(200);
+      const rotated = (await response.json()) as IssuedToken;
+      expect(rotated).toMatchObject({ id: token.id, name: token.name, scope, status: "active" });
+      expect(rotated.issuer.id).toBe(people.owner.id);
+      expect(rotated.token).toMatch(SECRET_PATTERN);
+      expect(rotated.token).not.toBe(token.token);
+      expect(Date.parse(rotated.expiresAt) - Date.now()).toBeGreaterThan(13 * DAY_MS);
+      token.token = rotated.token;
+    }
+    // The team token keeps its board, and the new secret works there.
+    const listed = await h.listTokens();
+    expect(listed.find((t) => t.id === teamToken.id)?.boards.map((b) => b.canvasId)).toEqual([created]);
+    expect((await call(teamToken.token, "GET", `/api/v1/canvases/${created}/stickies`)).status).toBe(200);
+    expect((await call(canvasToken.token, "GET", `/api/v1/canvases/${board}/stickies`)).status).toBe(200);
+  });
+
+  it("closes the old secret's connection and stream within 1 s", async () => {
+    await h.start();
+    const teamToken = await h.issueTeam(people.admin);
+    const board = await h.createBoard(teamToken.token);
+    const stream = await h.openStream(board, teamToken.token);
+    await stream.first;
+    const startedAt = performance.now();
+    expect((await call(people.admin, "POST", `${TEAM_TOKENS}/${teamToken.id}/rotate`, {})).status).toBe(200);
+    const streamClose = await stream.closed;
+    expect(streamClose.at - startedAt).toBeLessThan(1000);
+    expect(await h.streamRefusal(board, teamToken.token)).toEqual({ status: 401, body: { error: "invalid-token" } });
+  });
+
+  it("refuses Members, agents, a bad body, a malformed id, and a revoked token", async () => {
+    await h.start();
+    const teamToken = await h.issueTeam(people.owner);
+    const path = `${TEAM_TOKENS}/${teamToken.id}/rotate`;
+    expect(await errorOf(await call(people.member, "POST", path, {}))).toEqual([403, "not-allowed"]);
+    expect(await errorOf(await call(teamToken.token, "POST", path, {}))).toEqual([403, "human-only"]);
+    expect(await errorOf(await call(people.admin, "POST", path, { expiresIn: "forever" }))).toEqual([400, "invalid-body"]);
+    expect(await errorOf(await call(people.admin, "POST", path, { role: "viewer" }))).toEqual([400, "invalid-body"]);
+    expect(await errorOf(await call(people.admin, "POST", `${TEAM_TOKENS}/not-a-uuid/rotate`, {}))).toEqual([
+      400,
+      "invalid-token-id",
+    ]);
+    expect((await call(people.admin, "DELETE", `${TEAM_TOKENS}/${teamToken.id}`)).status).toBe(204);
+    expect(await errorOf(await call(people.admin, "POST", path, {}))).toEqual([404, "token-not-found"]);
   });
 });
 
@@ -801,7 +865,7 @@ describe("0000185 the team tokens of a board (ADR-0195)", () => {
       const text = await response.text();
       expect(text).not.toContain(builder.token);
       expect(JSON.parse(text)).toEqual({
-        tokens: [{ id: builder.id, name: "Builder", role: "editor", createdAt: builder.createdAt, expiresAt: builder.expiresAt }],
+        tokens: [{ id: builder.id, name: "Builder", role: "editor", createdAt: builder.createdAt, expiresAt: builder.expiresAt, status: "active" }],
       });
     }
     expect(await text(await call(people.admin, "GET", teamTokensOf(board)))).not.toContain(canvasToken.id);

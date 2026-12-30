@@ -87,6 +87,7 @@ version: "0.31.0"
 | `src/canvas-web/test/sticky-text-fit.test.tsx` | 7 |
 | `src/canvas-web/test/tidy-up.test.tsx` | 4 |
 | `src/canvas-web/test/token-expiry.test.tsx` | 21 |
+| `src/canvas-web/test/token-renewal.test.tsx` | 13 |
 | `src/canvas-web/test/share-copy.test.tsx` | 4 |
 | `src/canvas-web/test/agent-tidy-history.test.tsx` | 1 |
 | `src/canvas-web/test/export-image.test.tsx` | 7 |
@@ -96,7 +97,8 @@ version: "0.31.0"
 | `src/canvas-web/test/live-cursors.test.ts` | 12 |
 | `src/canvas-web/test/live-locks.test.tsx` | 6 |
 | `src/canvas-web/test/snapshots.test.tsx` | 12 |
-| Total | 933 |
+| `src/canvas-web/test/restore-epoch.test.ts` | 7 |
+| Total | 953 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -106,9 +108,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 929 |
+| Unit | 949 |
 | Integration | 4, in `sync-link.test.ts` |
-| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the workshop format, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page, the agent notice, and agent batches in the History panel with axe-core. `tidy-up.spec.ts` covers **Tidy up** on a messy board. `export-image.spec.ts` covers **Export image** with axe-core. `export-poster-report.spec.ts` covers **Export PDF** and **Export report** with axe-core. `emoji-reactions.spec.ts` covers a reaction from the picker, its named pill, a diamond's turned pill, and the hide rule with axe-core. `format-guide.spec.ts` moves a board through the three formats from the Guide panel with axe-core. `live-cursors.spec.ts` shows a second person's cursor and edit outline, and refuses an edit of their sticky, with axe-core. `snapshots.spec.ts` saves, opens, and compares snapshots by keyboard with axe-core. |
+| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the workshop format, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page, the agent notice, and agent batches in the History panel with axe-core. `tidy-up.spec.ts` covers **Tidy up** on a messy board. `export-image.spec.ts` covers **Export image** with axe-core. `export-poster-report.spec.ts` covers **Export PDF** and **Export report** with axe-core. `emoji-reactions.spec.ts` covers a reaction from the picker, its named pill, a diamond's turned pill, and the hide rule with axe-core. `format-guide.spec.ts` moves a board through the three formats from the Guide panel with axe-core. `live-cursors.spec.ts` shows a second person's cursor and edit outline, and refuses an edit of their sticky, with axe-core. `snapshots.spec.ts` saves, opens, and compares snapshots by keyboard with axe-core. `token-renewal.spec.ts` rotates and regenerates agent tokens in the Share panel and on the **Agent tokens** page with axe-core. |
 
 ## Cases
 

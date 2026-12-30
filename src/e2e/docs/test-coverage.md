@@ -38,7 +38,7 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/repo/security-policy.test.ts` | 2 | 0000145 REQ-001: `SECURITY.md` links to the private GitHub report form, and the README links to the policy. The policy keeps an open weakness out of public files (ADR-0162). |
 | `src/e2e/repo/agent-settings.test.ts` | 2 | 0000146 REQ-001: `.claude/settings.json` turns off every attribution line of Claude Code. Git tracks that file and ignores the rest of the folder (ADR-0163). |
 | `src/e2e/repo/product-version.test.ts` | 2 | 0000176 REQ-007 AC-2: `product.yml` and the `Version` row of `docs/about.md` hold the version that `ravintio-north-star/scripts/product-version.mjs` derives (ADR-0193). |
-| Total | 173 | |
+| Total | 195 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 
@@ -88,7 +88,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/export-poster-report.spec.ts` | 2 | 0000195 and 0000196: alice seeds a long timeline and prints it from **Export PDF** as tiled pages at 100%. The PDF holds the page count the dialog showed, with Inter and a ToUnicode map. A second test exports the Markdown report, with its lanes, stretches, hotspot, and board picture, and the CSV of every sticky. axe-core finds no serious or critical violation in either dialog (ADR-0208). |
 | `src/e2e/tests/live-cursors.spec.ts` | 1 | 0000206 REQ-002 and REQ-003: alice shares a board with bob as an editor. Alice sees bob's cursor with his name. While bob types on a sticky, alice sees its outline with his name and the lock words in her list. Her edit, delete, and list edit change nothing. When bob stops, the outline goes and his text lands. axe-core finds no serious or critical violation (ADR-0209). |
 | `src/e2e/tests/snapshots.spec.ts` | 1 | 0000198: alice saves a snapshot by keyboard, adds a sticky, and saves a second. She opens the first read-only, sees its two stickies, and exports its canvas file. Compare lists the added sticky under its heading. Escape closes each dialog and gives focus back. axe-core finds no serious or critical violation in the list or either dialog (ADR-0210). |
-| Total | 81 | |
+| `src/e2e/tests/token-renewal.spec.ts` | 2 | 0000201 REQ-003 and REQ-004: alice adds a board token in the Share panel and rotates it with a 30-day lifetime. The old secret then gets 401 and the new one 200. With the list answer marking the token expired, the row reads **Expired** with its date and offers **Regenerate**, which issues a working secret. On the **Agent tokens** page she rotates a team token and regenerates it from an expired row. axe-core finds no serious or critical violation with each form open (ADR-0211). |
+| Total | 83 | |
 
 ## Restart check (CI Compose job)
 

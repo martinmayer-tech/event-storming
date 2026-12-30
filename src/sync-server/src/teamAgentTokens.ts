@@ -1,7 +1,13 @@
 import type { IncomingMessage } from "node:http";
 import { DEFAULT_CANVAS_NAME } from "@event-storming/board-model";
-import { AgentTokenError, type AgentToken, type AgentTokenRole, type AgentTokenStore } from "./agentTokens";
-import { agentSubject, ApiError, expiryFields, expiryShapeValid, readJsonBody } from "./api";
+import {
+  AgentTokenError,
+  type AgentToken,
+  type AgentTokenRole,
+  type AgentTokenStatus,
+  type AgentTokenStore,
+} from "./agentTokens";
+import { agentSubject, ApiError, expiryFields, expiryShapeValid, readJsonBody, readRotateBody } from "./api";
 import type { CloseCause, Logger } from "./index";
 import type { CanvasSummaryReader } from "./storage";
 import type { Person, TeamDirectory } from "./team";
@@ -43,6 +49,8 @@ export interface TeamTokenRecord {
   issuer: { id: string; name: string };
   createdAt: string;
   expiresAt: string;
+  /** Active or expired. A revoked token never shows (ADR-0211). */
+  status: AgentTokenStatus;
 }
 
 /** The full name of a person, else their username, or REMOVED_PERSON_NAME for nobody. */
@@ -58,7 +66,11 @@ async function boardNames(deps: TeamAgentTokenDeps, canvasIds: string[]): Promis
   return names;
 }
 
-function record(token: AgentToken, names: Map<string, string>, issuer: Person | null | undefined): TeamTokenRecord {
+function record(
+  token: AgentToken & { status?: AgentTokenStatus },
+  names: Map<string, string>,
+  issuer: Person | null | undefined,
+): TeamTokenRecord {
   return {
     id: token.id,
     name: token.name,
@@ -69,10 +81,11 @@ function record(token: AgentToken, names: Map<string, string>, issuer: Person | 
     issuer: { id: token.createdBy, name: issuerName(issuer) },
     createdAt: token.createdAt.toISOString(),
     expiresAt: token.expiresAt.toISOString(),
+    status: token.status ?? "active",
   };
 }
 
-/** Every active token of the server, canvas and team, oldest first. */
+/** Every active and recently expired token of the server, canvas and team, oldest first (ADR-0211). */
 export async function listTeamAgentTokens(deps: TeamAgentTokenDeps): Promise<{ tokens: TeamTokenRecord[] }> {
   const tokens = await deps.agentTokens.listAll();
   const people = new Map((await deps.directory.list()).map((person) => [person.id, person]));
@@ -138,4 +151,33 @@ export async function revokeTeamAgentToken(deps: TeamAgentTokenDeps, tokenId: st
   const subject = agentSubject(tokenId);
   for (const canvasId of revoked.canvasIds) deps.closeConnections(canvasId, subject);
   deps.log({ event: "team-agent-token-revoked", actor: actor.id, tokenId, boards: revoked.canvasIds.length });
+}
+
+/**
+ * Gives a token of either scope a new secret and a new expiry, and regenerates an expired one
+ * (ADR-0211). The old secret stops, so its open connections close on each board. The new secret
+ * leaves only in this answer.
+ */
+export async function rotateTeamAgentToken(
+  deps: TeamAgentTokenDeps,
+  request: IncomingMessage,
+  tokenId: string,
+  actor: Person,
+): Promise<TeamTokenRecord & { token: string }> {
+  const expiry = await readRotateBody(request);
+  let renewed;
+  try {
+    renewed = await deps.agentTokens.renew(tokenId, expiry);
+  } catch (error) {
+    if (!(error instanceof AgentTokenError)) throw error;
+    if (error.reason === "token-limit") throw new ApiError(409, "token-limit");
+    throw new ApiError(400, "invalid-body");
+  }
+  if (!renewed) throw new ApiError(404, "token-not-found");
+  const subject = agentSubject(tokenId);
+  for (const canvasId of renewed.token.canvases) deps.closeConnections(canvasId, subject);
+  deps.log({ event: "team-agent-token-rotated", actor: actor.id, tokenId, expired: renewed.wasExpired });
+  const people = new Map((await deps.directory.list()).map((person) => [person.id, person]));
+  const names = await boardNames(deps, renewed.token.canvases);
+  return { ...record(renewed.token, names, people.get(renewed.token.createdBy)), token: renewed.secret };
 }

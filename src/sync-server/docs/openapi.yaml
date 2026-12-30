@@ -316,8 +316,9 @@ paths:
       operationId: listAgentTokens
       summary: List the agent tokens of a canvas
       description: |
-        Owner only, with an OIDC access token. The list holds active tokens only.
-        It never holds a token secret or hash (ADR-0019).
+        Owner only, with an OIDC access token. The list holds active tokens and tokens that expired
+        in the last 90 days, each with its status. A revoked token never shows. It never holds a token
+        secret or hash (ADR-0019, ADR-0211).
       security:
         - bearerAuth: []
       responses:
@@ -394,6 +395,7 @@ paths:
       description: |
         Owner only, with an OIDC access token. The server marks the token revoked and closes its
         open sync and event stream connections within 1 s. The next request with the token gets 401 `invalid-token`.
+        A revoke also removes an expired token from the list (ADR-0211).
       security:
         - bearerAuth: []
       responses:
@@ -406,7 +408,61 @@ paths:
         "403":
           $ref: "#/components/responses/OwnerOnly"
         "404":
-          description: The canvas has no owner yet (`canvas-not-found`), or the canvas holds no active token with that id (`token-not-found`).
+          description: The canvas has no owner yet (`canvas-not-found`), or the canvas holds no token with that id that nobody revoked (`token-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}/rotate:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - name: tokenId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: rotateAgentToken
+      summary: Rotate or regenerate an agent token
+      description: |
+        Owner only, with an OIDC access token (ADR-0211). Gives a token that nobody revoked a new secret and a
+        new expiry. The id, name, role, and board stay. The old secret stops at once, and its open connections
+        close. The response holds the new secret `token` once. A regenerate of an expired token counts against
+        the limit of 20 active tokens.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentTokenRenewal"
+      responses:
+        "200":
+          description: The token, with its new secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuedAgentToken"
+        "400":
+          $ref: "#/components/responses/TokenRouteBadRequest"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/OwnerOnly"
+        "404":
+          description: The canvas has no owner yet (`canvas-not-found`), or the canvas holds no token with that id that nobody revoked (`token-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: A regenerate would pass 20 active agent tokens. The error reads `token-limit`.
           content:
             application/json:
               schema:
@@ -2721,12 +2777,13 @@ paths:
       summary: List every agent token of the server
       description: |
         Owners and Admins only (`not-allowed`), with a person's access token. An agent token answers 403
-        `human-only`. The list holds every active token, canvas and team, oldest first (ADR-0194). Each holds
+        `human-only`. The list holds every active token, canvas and team, oldest first (ADR-0194). It also holds
+        tokens that expired in the last 90 days, and each carries its status (ADR-0211). Each holds
         the boards it works on with their names, and its issuer's full name, else username, or `Removed person`.
         It never holds a token secret or hash.
       responses:
         "200":
-          description: Every active agent token.
+          description: Every active and recently expired agent token.
           content:
             application/json:
               schema:
@@ -2808,7 +2865,66 @@ paths:
         "403":
           $ref: "#/components/responses/TeamForbidden"
         "404":
-          description: No active token holds that id (`token-not-found`).
+          description: No token that nobody revoked holds that id (`token-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/agent-tokens/{tokenId}/rotate:
+    parameters:
+      - name: tokenId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: rotateTeamAgentToken
+      summary: Rotate or regenerate any agent token
+      description: |
+        Owners and Admins only (ADR-0211). Gives a canvas token or a team token that nobody revoked a new secret
+        and a new expiry. The id, name, role, scope, issuer, and boards stay. The old secret stops at once, and
+        its open connections close on each board. The response holds the new secret `token` once. A malformed
+        id answers 400 `invalid-token-id`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentTokenRenewal"
+      responses:
+        "200":
+          description: The token, with its new secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuedTeamAgentToken"
+        "400":
+          description: >-
+            A malformed id (`invalid-token-id`), a body that breaks the rules (`invalid-body`), or a body that is
+            too large (`body-too-large`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "404":
+          description: No token that nobody revoked holds that id (`token-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: A regenerate would pass the active token limit of the board or team (`token-limit`).
           content:
             application/json:
               schema:
@@ -2912,9 +3028,9 @@ components:
         role:
           $ref: "#/components/schemas/SharedRole"
     TeamAgentToken:
-      description: An active agent token as the team page shows it (ADR-0194). It never holds the secret or hash.
+      description: An active or recently expired agent token as the team page shows it (ADR-0194, ADR-0211). It never holds the secret or hash.
       type: object
-      required: [id, name, role, scope, canvasId, boards, issuer, createdAt, expiresAt]
+      required: [id, name, role, scope, canvasId, boards, issuer, createdAt, expiresAt, status]
       additionalProperties: false
       properties:
         id:
@@ -2960,7 +3076,7 @@ components:
           type: string
           format: date-time
     BoardTeamTokenList:
-      description: The active team tokens that work on one board (ADR-0195). It never holds a secret or hash.
+      description: The active and recently expired team tokens that work on one board (ADR-0195, ADR-0211). It never holds a secret or hash.
       type: object
       required: [tokens]
       additionalProperties: false
@@ -2969,7 +3085,7 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, role, createdAt, expiresAt]
+            required: [id, name, role, createdAt, expiresAt, status]
             additionalProperties: false
             properties:
               id:
@@ -3001,6 +3117,8 @@ components:
         - type: object
           required: [token]
           properties:
+        status:
+          $ref: "#/components/schemas/AgentTokenStatus"
             token:
               type: string
               pattern: "^esa_[A-Za-z0-9_-]{43}$"
@@ -3027,6 +3145,8 @@ components:
           type: boolean
         event:
           type: integer
+              status:
+                $ref: "#/components/schemas/AgentTokenStatus"
           minimum: 0
         x:
           type: number
@@ -3385,7 +3505,7 @@ components:
       pattern: "^\\P{Cc}{1,64}$"
     AgentToken:
       type: object
-      required: [id, name, role, createdBy, createdAt, expiresAt]
+      required: [id, name, role, createdBy, createdAt, expiresAt, status]
       additionalProperties: false
       properties:
         id:
@@ -3405,9 +3525,8 @@ components:
           type: string
           format: date-time
     AgentTokenList:
-      description: The active tokens of the canvas. Expired and revoked tokens do not appear.
+      description: The active tokens of the canvas, and tokens that expired in the last 90 days. Revoked tokens do not appear.
       type: array
-      maxItems: 20
       items:
         $ref: "#/components/schemas/AgentToken"
     AgentTokenRequest:
@@ -3425,6 +3544,28 @@ components:
             expiresInDays. With none, the token ends after 7 days (168 hours). Two at once get
             400 invalid-body.
           type: integer
+    AgentTokenStatus:
+      description: Active, or expired in the last 90 days. A revoked token never shows (ADR-0211).
+      type: string
+      enum: [active, expired]
+    AgentTokenRenewal:
+      description: >-
+        The body of a rotate. Send at most one expiry field, as in AgentTokenRequest. An empty object gives
+        7 days (ADR-0211).
+      type: object
+      additionalProperties: false
+      properties:
+        expiresInHours:
+          type: integer
+          minimum: 6
+          maximum: 8760
+        expiresIn:
+          type: string
+          enum: ["6h", "12h", "1d", "3d", "7d", "14d", "30d", "60d", "90d", "6mo", "12mo"]
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 365
           minimum: 6
           maximum: 8760
         expiresIn:
@@ -3440,12 +3581,14 @@ components:
           maximum: 365
     IssuedAgentToken:
       type: object
-      required: [id, name, role, createdBy, createdAt, expiresAt, token]
+      required: [id, name, role, createdBy, createdAt, expiresAt, status, token]
       additionalProperties: false
       properties:
         id:
           type: string
           format: uuid
+        status:
+          $ref: "#/components/schemas/AgentTokenStatus"
         name:
           $ref: "#/components/schemas/AgentTokenName"
         role:
@@ -3500,6 +3643,8 @@ components:
           $ref: "#/components/schemas/Format"
     CanvasName:
       description: |
+        status:
+          $ref: "#/components/schemas/AgentTokenStatus"
         The name of a canvas (ADR-0181): 1 to 80 code points with no space at either end, and no control character,
         line or paragraph separator, bidirectional override or isolate, or lone surrogate. A canvas with no stored
         name reads as `Untitled canvas`.

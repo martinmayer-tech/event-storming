@@ -24,7 +24,7 @@ Only the canvas owner can issue an agent token. The owner must sign in through O
 
 The owner has two ways to issue a token:
 
-- **Share dialog.** Open the canvas, then open **Share**. The **AI agents** section lists each active token. Press **Add an AI agent**, type the **Agent token name**, pick the **Token permission**, and press **Add agent**. The agent's stickies read "Agent: " and that name on the board. The page shows the secret once, with a **Copy** icon. Press **Done** to remove the secret from the page. Press the **Revoke** icon, an x next to a token, to revoke it.
+- **Share dialog.** Open the canvas, then open **Share**. The **AI agents** section lists each active token, and each token that expired in the last 90 days, with its status badge. Press **Add an AI agent**, type the **Agent token name**, pick the **Token permission**, and press **Add agent**. The agent's stickies read "Agent: " and that name on the board. The page shows the secret once, with a **Copy** icon. Press **Done** to remove the secret from the page. Press the **Revoke** icon, an x next to a token, to revoke it. Press **Rotate** for a fresh secret. An expired token offers **Regenerate** and **Remove** instead (ADR-0211).
 - **API.** Call the token routes below with the owner's access token.
 
 A token binds to one canvas and one role:
@@ -40,9 +40,10 @@ A team Owner or Admin also issues team tokens, which create their own boards. Se
 
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|
-| `GET /api/v1/canvases/{canvasId}/agent-tokens` | none | 200, a list of active tokens | 400, 401, 403, 404, 500 |
+| `GET /api/v1/canvases/{canvasId}/agent-tokens` | none | 200, a list of active and recently expired tokens | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/agent-tokens` | `{"name", "role", "expiresIn"?}` | 201, the token with its secret in `token` | 400, 401, 403, 404, 409, 500 |
 | `DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | none | 204 | 400, 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}/rotate` | `{"expiresIn"?}` | 200, the token with a fresh secret in `token` | 400, 401, 403, 404, 409, 500 |
 
 The create body:
 
@@ -58,7 +59,9 @@ Send at most one expiry field. A body with two gets 400 `invalid-body`. `6mo` me
 
 Choose the shortest time that covers the work. A long-lived token is a bigger risk if it leaks, because anyone who holds it can use it until it ends or someone revokes it. Revoke a token when the work ends (ADR-0197).
 
-The list never holds the secret or its hash. Each entry holds `id`, `name`, `role`, `createdBy`, `createdAt`, and `expiresAt`.
+The list never holds the secret or its hash. Each entry holds `id`, `name`, `role`, `createdBy`, `createdAt`, `expiresAt`, and `status`.
+
+The list holds active tokens and tokens that expired in the last 90 days (ADR-0211). `status` reads `active` or `expired`. A revoked token never shows.
 
 ```sh
 # The owner issues a token. OWNER_TOKEN holds the owner's OpenID Connect access token.
@@ -86,7 +89,24 @@ curl -s -X DELETE http://localhost:1234/api/v1/canvases/team-board/agent-tokens/
   -H "Authorization: Bearer $OWNER_TOKEN"
 ```
 
-Revocation closes every open connection of the token within 1 s. That covers Yjs connections and event streams. The next request with the token gets 401 `invalid-token`.
+Revocation closes every open connection of the token within 1 s. That covers Yjs connections and event streams. The next request with the token gets 401 `invalid-token`. A revoke also removes an expired token from the list.
+
+### Rotate or regenerate a token
+
+`POST .../agent-tokens/{tokenId}/rotate` gives a token a fresh secret and expiry (ADR-0211). On an active token it rotates the secret. On an expired token it regenerates it. The id, name, role, and boards stay.
+
+- The body takes at most one expiry field, as the create body does. `{}` gives 7 days.
+- The old secret stops at once, and its open connections close. The answer holds the fresh secret once, in `token`.
+- A regenerate counts against the limit of 20 active tokens, so a full board gets 409 `token-limit`.
+- A revoked token, or a token of another board, gets 404 `token-not-found`.
+
+```sh
+# The owner rotates the token and picks a 30-day lifetime.
+curl -s -X POST http://localhost:1234/api/v1/canvases/team-board/agent-tokens/6f1d3c1e-8a52-4b7e-9d0a-2f6c1b4e7a90/rotate \
+  -H "Authorization: Bearer $OWNER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"expiresIn": "30d"}'
+```
 
 ## Use the token
 
@@ -96,7 +116,7 @@ Handle the secret with care:
 
 - The server shows the secret once, in the create response. It keeps only a SHA-256 hash. Nobody can read the secret again.
 - Keep the secret in a secret store or an environment variable. Never commit it to a repository.
-- If you lose the secret, revoke the token and issue another one.
+- If you lose the secret, rotate the token. The agent then needs the fresh secret.
 - Send the token in the `Authorization: Bearer` header.
 - Never put the secret in a URL. Proxies and servers often write URLs to their logs.
 
@@ -511,7 +531,7 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Invites an email, or sets a member's role (ADR-0085, ADR-0099, ADR-0124). The email holds at most 254 code points. |
 | `DELETE /api/v1/canvases/{canvasId}/invites/{email}` | Withdraws an invite |
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Removes a member |
-| `GET /api/v1/canvases/{canvasId}/team-tokens` | Lists the active team tokens that work on the board, for any member. It never holds a secret, and an agent token gets 403 `human-only` (ADR-0195) |
+| `GET /api/v1/canvases/{canvasId}/team-tokens` | Lists the active and recently expired team tokens that work on the board, with their status, for any member. It never holds a secret, and an agent token gets 403 `human-only` (ADR-0195) |
 | `GET /api/v1/canvases/{canvasId}/voice/ice-servers` | Gives a browser its STUN and TURN servers for proximity voice |
 | `GET /api/v1/canvases/{canvasId}/tutorial-progress` | Reads the caller's own tutorial progress |
 | `GET /api/v1/team/me` | Reads the caller's own team role and any waiting email change (ADR-0169, ADR-0182) |
@@ -525,9 +545,10 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `POST /api/v1/team/people/{personId}/setup-email` | Sends the set-password email again |
 | `POST /api/v1/team/people/{personId}/support-request` | Asks support to remove another Owner or change their role (ADR-0175) |
 | `DELETE /api/v1/team/support-requests/{requestId}` | Withdraws a request to support (ADR-0175) |
-| `GET /api/v1/team/agent-tokens` | Lists every active agent token, canvas and team, with its boards and issuer. Owners and Admins only, and never a secret (ADR-0194) |
+| `GET /api/v1/team/agent-tokens` | Lists every active and recently expired agent token, canvas and team, with its status, boards, and issuer. Owners and Admins only, and never a secret (ADR-0194, ADR-0211) |
 | `POST /api/v1/team/agent-tokens` | Issues a team agent token and returns its secret once. Owners and Admins only (ADR-0194) |
 | `DELETE /api/v1/team/agent-tokens/{tokenId}` | Revokes a canvas or team token and closes its connections on each of its boards at once (ADR-0194) |
+| `POST /api/v1/team/agent-tokens/{tokenId}/rotate` | Rotates or regenerates a canvas or team token, and returns its fresh secret once. The old secret's connections close on each board (ADR-0211) |
 | `PUT /api/v1/canvases/{canvasId}/tutorial-progress` | Stores the caller's own tutorial progress, at most 20 times in 10 s. Each `start.stickies` item must be an object (ADR-0108). The step id and event name limits count code points (ADR-0109). |
 
 An agent token on the ICE servers route gets 403 `forbidden`, because agents do not join voice (ADR-0036). The tutorial progress routes answer an agent the same way (ADR-0045). The team routes answer an agent token with 403 `human-only`.
@@ -544,7 +565,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 400 | `body-too-large` | The body exceeds its route's cap. A sticky or chat write allows 8,192 bytes, tutorial progress 262,144, an import 5 MiB, and any other body 4,096. The server answers at once and then closes the connection, so stop the upload (ADR-0159). |
 | 400 | `invalid-query` | A bad or repeated history `before` or `limit`, sticky `kind`, chat `after`, `x`, or `y`, image option, or report `format`. A snapshot compare without one `from` and one `to`. |
 | 400 | `invalid-batch` | A sticky batch body is not JSON or breaks a batch rule (ADR-0194) |
-| 400 | `invalid-token-id` | A malformed token id on `DELETE /api/v1/team/agent-tokens/{tokenId}` |
+| 400 | `invalid-token-id` | A malformed token id on `DELETE /api/v1/team/agent-tokens/{tokenId}` or its `/rotate` route |
 | 400 | `invalid-path` | A token route path segment holds bad percent-encoding |
 | 401 | `invalid-token` | A missing, unknown, expired, or revoked token, or a token for another canvas |
 | 403 | `origin` | The browser origin is not in `ALLOWED_ORIGINS` |

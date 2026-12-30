@@ -10,6 +10,7 @@ sections:
   - "Overview"
   - "Get a token"
   - "Token routes"
+  - "Rotate or regenerate a token"
   - "Use the token"
   - "Sticky routes"
   - "Sticky batches"
@@ -34,7 +35,7 @@ sections:
   - "Limits"
   - "Versioning"
 limits:
-  words: 6700
+  words: 7000
   list_items: 10
 owner: ravintio-implement
 update_when:

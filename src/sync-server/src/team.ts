@@ -15,7 +15,7 @@ import {
 import type { Mailer } from "./mailer";
 import type { CallLimiter } from "./rateLimit";
 import type { CanvasSummaryReader } from "./storage";
-import { issueTeamAgentToken, listTeamAgentTokens, revokeTeamAgentToken } from "./teamAgentTokens";
+import { issueTeamAgentToken, listTeamAgentTokens, revokeTeamAgentToken, rotateTeamAgentToken } from "./teamAgentTokens";
 import { REASONS_MAX, REASONS_MIN, type SupportRequest, type SupportRequestKind, type SupportRequestStore } from "./supportRequests";
 
 /** The team role of a person (ADR-0169). Every enabled person without a team realm role is a Member. */
@@ -515,7 +515,8 @@ type Route =
   | { kind: "action"; id: string; action: "remove" | "setup-email" | "support-request" }
   | { kind: "withdraw"; id: string }
   | { kind: "agent-tokens" }
-  | { kind: "agent-token"; id: string };
+  | { kind: "agent-token"; id: string }
+  | { kind: "agent-token-rotate"; id: string };
 
 // Nobody restores a removed person (0000159). They come back through a new invitation.
 const ACTIONS: readonly string[] = ["remove", "setup-email", "support-request"];
@@ -541,11 +542,12 @@ function matchRoute(method: string, path: string): Route | null {
   }
   if (collection === "agent-tokens") {
     // Every agent token of the server, for Owners and Admins (ADR-0194).
-    if (action !== undefined) return null;
     if (rawId === undefined) return method === "GET" || method === "POST" ? { kind: "agent-tokens" } : null;
-    if (method !== "DELETE") return null;
+    // Rotate gives a token a new secret, and regenerates an expired one (ADR-0211).
+    const rotate = action === "rotate" && method === "POST";
+    if (!rotate && (action !== undefined || method !== "DELETE")) return null;
     if (!UUID_PATTERN.test(rawId)) throw new ApiError(400, "invalid-token-id");
-    return { kind: "agent-token", id: rawId.toLowerCase() };
+    return { kind: rotate ? "agent-token-rotate" : "agent-token", id: rawId.toLowerCase() };
   }
   if (collection !== "people") return null;
   if (rawId === undefined) return method === "GET" || method === "POST" ? { kind: "people" } : null;
@@ -823,7 +825,7 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       };
     }
 
-    if (route.kind === "agent-tokens" || route.kind === "agent-token") {
+    if (route.kind === "agent-tokens" || route.kind === "agent-token" || route.kind === "agent-token-rotate") {
       const deps = {
         directory: team,
         agentTokens,
@@ -834,6 +836,9 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       if (route.kind === "agent-token") {
         await revokeTeamAgentToken(deps, route.id, actor);
         return { status: 204 };
+      }
+      if (route.kind === "agent-token-rotate") {
+        return { status: 200, body: await rotateTeamAgentToken(deps, request, route.id, actor) };
       }
       if (request.method === "GET") return { status: 200, body: await listTeamAgentTokens(deps) };
       return { status: 201, body: await issueTeamAgentToken(deps, request, actor) };
