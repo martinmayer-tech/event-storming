@@ -77,11 +77,19 @@ app_answers() {
   done
 }
 
+# With voice and chat on, the proximity service must ask for a sign-in, through the proxy and its certificate (0000209).
+proximity_answers() {
+  [ -n "${PROXIMITY_CHECK:-}" ] || return 0
+  code=$(curl --silent --max-time 15 --connect-to ::proxy: --output /dev/null --write-out '%{http_code}' "$PROXIMITY_CHECK") || code=000
+  [ "$code" = 401 ] || { fail "the proximity service answered $code at $PROXIMITY_CHECK, not 401"; return 1; }
+}
+
 round() {
   if [ -n "${OFFSITE_ACCOUNT:-}" ]; then copy_all || return 1; fi
   if [ -n "${HEARTBEAT_URL:-}" ]; then
     recent_backup || return 1
     app_answers || return 1
+    proximity_answers || return 1
     # The address is a secret of the monitor, so curl reads it from standard input.
     printf 'url = "%s"\n' "$HEARTBEAT_URL" | curl --config - --silent --fail --max-time 30 --retry 3 --output /dev/null || { fail "the monitor did not answer"; return 1; }
   fi

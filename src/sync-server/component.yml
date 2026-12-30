@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000208-backup-restore-drill"
-version: "0.44.0"
+feature: "0000209-proximity-realm-and-ci-limits"
+version: "0.45.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -9,6 +9,7 @@ summary: "Relays canvas documents between signed-in members and agents, checks e
 systemContext: "The Hocuspocus hub between canvas-web clients and agents."
 
 responsibilities:
+  - "Send an agent name that holds @ to the proximity service as Agent, and keep migration 011 safe to run again (0000209)"
   - "Relay canvas documents between clients by canvas id"
   - "Check canvas ids and cap message size"
   - "Serve GET /health"

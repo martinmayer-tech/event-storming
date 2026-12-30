@@ -54,6 +54,15 @@ function fakeService() {
 }
 
 describe("0000207 row 3: proximity chat numbers (ADR-0213)", () => {
+  it("0000209: sends an agent named like an email as Agent, because the service hides that only for people", async () => {
+    const service = fakeService();
+    const chat = createProximityChat({ client: service });
+    const sent = await chat.send("a", { kind: "agent", id: "token-2", name: "bot@example.com" }, { text: "hi", x: 0, y: 0 });
+    expect(sent.actor.name).toBe("Agent");
+    expect((await chat.list("a", 0)).messages[0]?.actor).toEqual({ kind: "agent", id: "token-2", name: "Agent" });
+    expect((await chat.send("a", AGENT, { text: "again", x: 0, y: 0 })).actor.name).toBe("Helper");
+  });
+
   it("numbers ids in the order of the service, and keeps each number", async () => {
     const service = fakeService();
     const chat = createProximityChat({ client: service });

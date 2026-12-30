@@ -182,6 +182,27 @@ describe("0000207 proximity tickets and removal (ADR-0213)", () => {
     expect(await ticket(server, "prox-off", await keys.sign(stranger))).toEqual({ status: 403, body: { error: "forbidden" } });
   });
 
+  it("0000209: the five empty settings that the server Compose file gives with no PROXIMITY_PUBLIC_URL turn voice and chat off", () => {
+    const off = Object.fromEntries(
+      ["PROXIMITY_PUBLIC_URL", "PROXIMITY_URL", "PROXIMITY_TOKEN_URL", "PROXIMITY_CLIENT_ID", "PROXIMITY_CLIENT_SECRET"].map((name) => [name, ""]),
+    );
+    expect(parseProximityConfig(off)).toBeUndefined();
+  });
+
+  it("0000209: with every setting but the service down, the ticket route answers 503, so the page tries again", async () => {
+    const server = await createSyncServer({
+      port: 0,
+      auth: { verifier: keys.verifier },
+      allowedOrigins: [TEST_ORIGIN],
+      logger: (event) => logs.push(event),
+      // Port 1 answers nothing, as a stopped service would.
+      proximity: createProximityClient({ config: { ...fake.config, url: "http://127.0.0.1:1" }, log: (event) => logs.push(event) }),
+    });
+    servers.push(server);
+    await server.accessStore.resolveRole("prox-down", { subject: owner.sub, emailVerified: false });
+    expect(await ticket(server, "prox-down", await keys.sign(owner))).toEqual({ status: 503, body: { error: "proximity-unavailable" } });
+  });
+
   it("gives a member a ticket for the person in the checked token, and refuses others", async () => {
     const server = await start(true);
     await canvasWithEditor(server, "prox-ticket");

@@ -3,7 +3,7 @@ import type { Chat, SpaceMessage } from "proximity-client";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { relativeTime } from "./HistoryPanel";
 import { AgentBadge } from "./PresenceList";
-import { clampPoint, type ProximitySpace } from "./proximity";
+import { clampPoint, isProximityDown, SPACE_FULL, TOO_MANY_TABS, type ProximitySpace } from "./proximity";
 import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 
@@ -127,8 +127,9 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
 
   const clock = now();
   const counter = lengthCounter(draft);
-  const down = status === "unavailable" || status === "closed";
-  const shownError = error ?? (down ? UNAVAILABLE : null);
+  const down = isProximityDown(status);
+  const downText = status === "full" ? SPACE_FULL : status === "too-many" ? TOO_MANY_TABS : UNAVAILABLE;
+  const shownError = error ?? (down ? downText : null);
   return (
     <div className="chat">
       <button

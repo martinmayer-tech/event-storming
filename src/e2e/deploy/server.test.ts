@@ -28,10 +28,13 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("req-001-server-deployment settings (0000148)", () => {
-  it("AC-1: setup.sh writes a private file with five different secrets", () => {
+  it("AC-1: setup.sh writes a private file with six different secrets", () => {
     expect(statSync(path.join(dir, "settings")).mode & 0o777).toBe(0o600);
     const secrets = [...read().matchAll(/^\w+_(?:PASSWORD|SECRET)=([0-9a-f]{48})$/gm)].map((match) => match[1]);
-    expect(new Set(secrets).size).toBe(5);
+    expect(new Set(secrets).size).toBe(6);
+    // 0000209 REQ-001 AC-3: the backend's proximity client gets a secret, and voice and chat wait for the service's address.
+    expect(read()).toMatch(/^PROXIMITY_CLIENT_SECRET=[0-9a-f]{48}$/m);
+    expect(read()).toMatch(/^PROXIMITY_PUBLIC_URL=$/m);
     // 0000156 REQ-001 AC-2: the team client gets a secret, and the mail settings wait for a provider (ADR-0172).
     expect(read()).toMatch(/^TEAM_CLIENT_SECRET=[0-9a-f]{48}$/m);
     for (const name of ["SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASSWORD", "SMTP_STARTTLS"]) {
@@ -60,9 +63,16 @@ describe("req-001-server-deployment settings (0000148)", () => {
 
   it("AC-2: the realm holds no person, no test client, and no open registration", () => {
     const realm = JSON.parse(readFileSync(path.join(server, "realm/eventstorming-realm.json"), "utf8"));
-    // The only user is the service account of the team client (ADR-0172).
-    expect(realm.users.map((user: { username: string }) => user.username)).toEqual(["service-account-sync-server-team"]);
-    expect(realm.clients.map((client: { clientId: string }) => client.clientId)).toEqual(["canvas-web", "sync-server-team"]);
+    // The only users are the service accounts of the team client (ADR-0172) and the backend's proximity client (0000209).
+    expect(realm.users.map((user: { username: string }) => user.username)).toEqual([
+      "service-account-sync-server-team",
+      "service-account-event-storming-backend",
+    ]);
+    expect(realm.clients.map((client: { clientId: string }) => client.clientId)).toEqual([
+      "canvas-web",
+      "sync-server-team",
+      "event-storming-backend",
+    ]);
     expect(realm).toMatchObject({ registrationAllowed: false, bruteForceProtected: true, sslRequired: "external" });
   });
 
@@ -80,6 +90,27 @@ describe("req-001-server-deployment settings (0000148)", () => {
     const account = realm.users[0];
     expect(account.serviceAccountClientId).toBe("sync-server-team");
     expect(account.clientRoles["realm-management"].sort()).toEqual(["manage-users", "query-users", "view-realm", "view-users"]);
+  });
+
+  it("0000209 REQ-001 AC-1: the backend's proximity client has a service account, the audience mapper, and no other right", () => {
+    type Client = { clientId: string; protocolMappers?: { name: string; protocolMapper: string; config: Record<string, string> }[] };
+    const realm = JSON.parse(readFileSync(path.join(server, "realm/eventstorming-realm.json"), "utf8"));
+    const client = (id: string): Client => realm.clients.find((one: Client) => one.clientId === id);
+    expect(client("event-storming-backend")).toMatchObject({
+      publicClient: false,
+      serviceAccountsEnabled: true,
+      standardFlowEnabled: false,
+      implicitFlowEnabled: false,
+      directAccessGrantsEnabled: false,
+      fullScopeAllowed: false,
+      secret: "${PROXIMITY_CLIENT_SECRET}",
+    });
+    // The backend and the page carry the same mapper, as the proximity guide names it.
+    const mapper = client("canvas-web").protocolMappers?.find((one) => one.name === "proximity-chat audience");
+    expect(mapper?.config["included.custom.audience"]).toBe("proximity-chat");
+    expect(client("event-storming-backend").protocolMappers).toEqual([mapper]);
+    const account = realm.users.find((user: { serviceAccountClientId?: string }) => user.serviceAccountClientId === "event-storming-backend");
+    expect(account).toEqual({ username: "service-account-event-storming-backend", enabled: true, serviceAccountClientId: "event-storming-backend" });
   });
 });
 describe("0000158 REQ-001 invitation email theme (ADR-0173)", () => {
@@ -394,6 +425,131 @@ describe("0000156 REQ-001 team-setup.sh, for new and existing servers (ADR-0172)
   });
 });
 
+describe("0000209 REQ-001 proximity-setup.sh, for a running realm (ADR-0213)", () => {
+  // A stand-in for docker records each call and its input, and answers with FAKE_RESULT, as Keycloak would.
+  const bin = path.join(dir, "proximity-bin");
+  const calls = path.join(dir, "proximity-calls");
+  const settings = path.join(dir, "proximity-settings");
+  const OTHER = "made-by-setup-keycloak-0123456789abcdef";
+  beforeAll(() => {
+    mkdirSync(bin);
+    writeFileSync(
+      path.join(bin, "docker"),
+      `#!/bin/sh\n{ echo CALL; for a in "$@"; do printf 'ARG %s' "$a" | tr '\\n' ' '; echo; done; echo INPUT; [ -t 0 ] || cat; } >>"${calls}"\necho "$FAKE_RESULT"\n`,
+      { mode: 0o755 },
+    );
+  });
+  /** Copies the settings of setup.sh, changes some lines, and runs the script on the copy. */
+  const proximitySetup = (result: string, change: (text: string) => string = (text) => text, args: string[] = [], file = settings) => {
+    if (file === settings) writeFileSync(settings, change(read()), { mode: 0o600 });
+    rmSync(calls, { force: true });
+    return spawnSync(path.join(server, "proximity-setup.sh"), args, {
+      encoding: "utf8",
+      env: { PATH: `${bin}:${PATH}`, HOME, SETTINGS_FILE: file, FAKE_RESULT: result },
+    });
+  };
+  const calledArgs = () =>
+    readFileSync(calls, "utf8")
+      .split(/^CALL\n/m)
+      .filter(Boolean)
+      .map((call) => {
+        const [head = "", input = ""] = call.split(/^INPUT\n/m);
+        return { args: head.split("\n").filter(Boolean).map((line) => line.replace(/^ARG /, "")), input: input.split("\n") };
+      });
+  const secretOf = (text: string) => text.match(/^PROXIMITY_CLIENT_SECRET=(.*)$/m)?.[1];
+  const empty = (text: string) => text.replace(/^PROXIMITY_CLIENT_SECRET=.*$/m, "PROXIMITY_CLIENT_SECRET=");
+  const missing = (text: string) => text.replace(/^PROXIMITY_CLIENT_SECRET=.*\n/m, "");
+
+  it("refuses an argument and calls nothing", () => {
+    const { status, stderr } = proximitySetup("kept", undefined, ["alice"]);
+    expect(status).toBe(2);
+    expect(stderr).toContain("Usage");
+    expect(() => readFileSync(calls)).toThrow();
+  });
+
+  it("refuses a server with no settings and calls nothing", () => {
+    const { status, stderr } = proximitySetup("kept", undefined, [], path.join(dir, "no-settings"));
+    expect(status).toBe(2);
+    expect(stderr).toContain("setup.sh");
+    expect(() => readFileSync(calls)).toThrow();
+  });
+
+  it("AC-2: hands both secrets to Keycloak through the input only, and gives the client no right of the realm", () => {
+    const { status, stderr } = proximitySetup("kept");
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    const secret = secretOf(read()) ?? "";
+    const all = calledArgs();
+    // One call into Keycloak, and no restart while PROXIMITY_PUBLIC_URL is empty.
+    expect(all).toHaveLength(1);
+    const args = all[0]?.args ?? [];
+    expect(args.slice(args.indexOf("exec"), args.indexOf("exec") + 4)).toEqual(["exec", "-T", "identity", "bash"]);
+    expect(args.join(" ")).not.toContain(secret);
+    expect(all[0]?.input.slice(0, 2)).toEqual([secret, secret]);
+    const script = args.join(" ");
+    // One call makes the client with its secret and its mapper. Each run then makes sure of the scope, the mapper, and no role.
+    for (const part of ['\\"clientId\\":\\"event-storming-backend\\"', '\\"serviceAccountsEnabled\\":true', '\\"publicClient\\":false', '\\"protocolMappers\\"', "-s fullScopeAllowed=false", "remove-roles", "proximity-chat", "clientId=canvas-web"]) {
+      expect(script, part).toContain(part);
+    }
+    expect(script.match(/kcadm create clients -r/g)).toHaveLength(1);
+    // The Keycloak image may lack grep, so the script inside the container uses none (0000209).
+    expect(script).not.toMatch(/\bgrep\b/);
+    expect(script).not.toContain("add-roles");
+  });
+
+  it("AC-2: a new client takes a fresh secret, which the settings of an older server keep", () => {
+    for (const change of [missing, empty]) {
+      const { status, stdout, stderr } = proximitySetup("created", change);
+      expect(stderr).toBe("");
+      expect(status).toBe(0);
+      const after = readFileSync(settings, "utf8");
+      const fresh = secretOf(after) ?? "";
+      expect(fresh).toMatch(/^[0-9a-f]{48}$/);
+      expect(calledArgs()[0]?.input.slice(0, 2)).toEqual(["", fresh]);
+      expect(after.replace(/^PROXIMITY_CLIENT_SECRET=.*\n/m, "")).toBe(missing(read()));
+      expect(statSync(settings).mode & 0o777).toBe(0o600);
+      expect(stdout).toContain("password manager");
+      expect(stdout).not.toContain(fresh);
+    }
+  });
+
+  it("AC-2: a client that exists keeps its secret, and empty settings take it", () => {
+    const { status, stdout, stderr } = proximitySetup(`adopt ${OTHER}`, empty);
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+    expect(secretOf(readFileSync(settings, "utf8"))).toBe(OTHER);
+    expect(stdout).not.toContain(OTHER);
+    expect(stdout).toContain("exists");
+  });
+
+  it("AC-2: a matching secret changes nothing", () => {
+    expect(proximitySetup("kept").status).toBe(0);
+    expect(readFileSync(settings, "utf8")).toBe(read());
+  });
+
+  it("AC-2: a secret that differs from the client's stops the script, changes nothing, and says which to keep", () => {
+    const { status, stdout, stderr } = proximitySetup("differs");
+    expect(status).toBe(3);
+    expect(readFileSync(settings, "utf8")).toBe(read());
+    expect(stderr).toContain("To keep the secret in Keycloak, empty PROXIMITY_CLIENT_SECRET");
+    expect(stderr + stdout).not.toContain(secretOf(read()) ?? "");
+    expect(calledArgs()).toHaveLength(1);
+  });
+
+  it("refuses a run in which Keycloak gave no result", () => {
+    expect(proximitySetup("").status).toBe(2);
+    expect(readFileSync(settings, "utf8")).toBe(read());
+  });
+
+  it("AC-2: restarts the sync server once voice and chat are on", () => {
+    const on = (text: string) => text.replace(/^PROXIMITY_PUBLIC_URL=$/m, "PROXIMITY_PUBLIC_URL=https://chat.example.com");
+    expect(proximitySetup("kept", on).status).toBe(0);
+    const all = calledArgs();
+    expect(all).toHaveLength(2);
+    expect(all[1]?.args.slice(-4)).toEqual(["up", "-d", "--wait", "sync-server"]);
+  });
+});
+
 const hasCompose = spawnSync("docker", ["compose", "version"]).status === 0;
 if (!hasCompose && process.env.CI) throw new Error("Docker Compose is required when CI is set");
 
@@ -441,6 +597,31 @@ describe.skipIf(!hasCompose)("req-001-server-deployment services (0000148)", { t
     expect(env("identity").TEAM_CLIENT_SECRET).toBe(secret);
     expect(env("sync-server")).toMatchObject({ TEAM_CLIENT_SECRET: secret, KEYCLOAK_URL: "http://identity:8080" });
     expect(merged.services).not.toHaveProperty("mailpit");
+  });
+
+  it("0000209 REQ-001 AC-3: Keycloak reads the proximity secret, and the sync server keeps voice and chat off until the address is set", () => {
+    const env = (name: string) => (merged.services[name] as { environment?: Record<string, string> }).environment ?? {};
+    const secret = read().match(/^PROXIMITY_CLIENT_SECRET=(\w+)$/m)?.[1];
+    expect(secret).toBeTruthy();
+    expect(env("identity").PROXIMITY_CLIENT_SECRET).toBe(secret);
+    for (const name of ["PROXIMITY_PUBLIC_URL", "PROXIMITY_URL", "PROXIMITY_TOKEN_URL", "PROXIMITY_CLIENT_ID", "PROXIMITY_CLIENT_SECRET"]) {
+      expect(env("sync-server")[name] ?? "", name).toBe("");
+    }
+    // The monitor leaves the proximity service alone while voice and chat are off.
+    expect(env("offsite").PROXIMITY_CHECK ?? "").toBe("");
+    writeFileSync(path.join(dir, "voice-on"), read().replace(/^PROXIMITY_PUBLIC_URL=$/m, "PROXIMITY_PUBLIC_URL=https://chat.example.com"), { mode: 0o600 });
+    const { status, stdout } = run("compose.sh", ["config", "--format", "json"], "voice-on");
+    expect(status).toBe(0);
+    const services = (JSON.parse(stdout) as { services: Record<string, { environment?: Record<string, string> }> }).services;
+    expect(services.offsite?.environment?.PROXIMITY_CHECK).toBe("https://chat.example.com/api/v1/me");
+    const on = services["sync-server"]?.environment;
+    expect(on).toMatchObject({
+      PROXIMITY_PUBLIC_URL: "https://chat.example.com",
+      PROXIMITY_URL: "http://proximity-server:1300",
+      PROXIMITY_TOKEN_URL: "http://identity:8080/realms/eventstorming/protocol/openid-connect/token",
+      PROXIMITY_CLIENT_ID: "event-storming-backend",
+      PROXIMITY_CLIENT_SECRET: secret,
+    });
   });
 
   it("0000158 REQ-001 AC-3: Keycloak reads the EventStorming email theme", () => {

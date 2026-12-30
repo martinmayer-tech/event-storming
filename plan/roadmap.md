@@ -213,6 +213,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 199 | 0000201-agent-token-renewal | Agent token status and renewal | People see the status and expiry date of every board and team token. They regenerate an expired token, and revoke or rotate an active one. | shipped | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) |
 | 200 | 0000207-proximity-voice-and-chat | Voice and chat through the proximity service | People talk and chat with those near them on the board through the proximity service, and agents keep their chat routes. The old browser-to-browser voice and the server's chat store go. | shipped | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) |
 | 201 | 0000208-backup-restore-drill | Daily backups you can trust | Each daily backup restores into a scratch database and passes its checks, or the heartbeat stops. A restore can't be undone by an open tab. | shipped | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) |
+| 202 | 0000209-proximity-realm-and-ci-limits | Proximity realm and CI time limits | The server realm and a repeatable script give the backend its own proximity client and secret. CI jobs stop at a time limit, and CI keeps the proximity image in its cache. | active | - |
 
 ## Change log
 
@@ -716,3 +717,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T11:23:58Z: 0000201-agent-token-renewal set to shipped (bundled with 0000152). The PR is pending, as bundles 5 to 8 share one PR.
 - 2026-12-30T12:08:29Z: the human added rows 0000207 and 0000208 as bundles 7 and 8 of the twentieth goal. Both read shipped at orders 200 and 201, in the PR that bundles 5 to 8 share.
 - 2026-12-30T12:52:18Z: rows 0000152, 0000201, 0000207, and 0000208 shipped in PR 246, squashed into main as 4f77ad9.
+- 2026-12-30T14:27:50Z: the human found three gaps after the goal report. The server realm lacks the backend proximity client, CI jobs have no time limit, and CI pulls the proximity image on every run. Added row 0000209 as planned at order 202.
+- 2026-12-30T14:27:59Z: 0000209-proximity-realm-and-ci-limits set to active (first planned row).

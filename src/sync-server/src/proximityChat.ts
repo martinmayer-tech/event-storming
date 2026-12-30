@@ -214,7 +214,8 @@ export function createProximityChat(options: {
       if (text === null || !isChatPoint(input.x, input.y)) throw new ChatFault("invalid-body");
       const position = { x: clamp(input.x as number), y: clamp(input.y as number) };
       const response = await call("POST", `${encodeURIComponent(spaceOf(canvasId))}/messages`, {
-        agent: { id: actor.id, name: actor.name },
+        // The service hides a name with "@" for people only, so an agent named like an email shows as "Agent" (0000209).
+        agent: { id: actor.id, name: actor.name.includes("@") ? "Agent" : actor.name },
         text,
         position,
       });

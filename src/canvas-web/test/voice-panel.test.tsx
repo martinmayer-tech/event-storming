@@ -72,7 +72,24 @@ describe("0000207 voice panel (ADR-0213)", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Join voice" }));
     });
-    expect(screen.getByRole("alert").textContent).toBe("Voice is full");
+    expect(screen.getByRole("alert").textContent).toBe("Voice is full. Chat still works.");
+  });
+
+  it("0000209: says plainly when the board's voice and chat are full, or the person has too many tabs", async () => {
+    for (const [code, text] of [
+      ["space-full", "This board's voice and chat are full. Try again later."],
+      ["too-many-connections", "You have too many tabs open. Close one, then try again."],
+    ] as const) {
+      const { fake, space } = setup();
+      fake.failNext(chatError(code));
+      await act(async () => {
+        await space.connect();
+      });
+      expect(screen.getByRole("status").textContent).toBe(text);
+      expect((screen.getByRole("button", { name: "Join voice" }) as HTMLButtonElement).disabled).toBe(true);
+      space.close();
+      cleanup();
+    }
   });
 
   it("says that voice is unavailable without the service, and turns Join voice off", async () => {

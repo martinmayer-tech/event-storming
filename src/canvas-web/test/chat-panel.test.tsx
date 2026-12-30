@@ -137,6 +137,21 @@ describe("0000024 REQ-002 chat panel (ADR-0213)", () => {
     close();
   });
 
+  it("0000209: says plainly when the board's voice and chat are full, or the person has too many tabs", async () => {
+    for (const [code, text] of [
+      ["space-full", "This board's voice and chat are full. Try again later."],
+      ["too-many-connections", "You have too many tabs open. Close one, then try again."],
+    ] as const) {
+      const { panel, fake, space, close } = await setup({ connect: false });
+      fake.failNext(chatError(code));
+      await act(async () => void (await space.connect()));
+      expect(within(panel).getByRole("alert").textContent).toBe(text);
+      expect((within(panel).getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
+      close();
+      cleanup();
+    }
+  });
+
   it("says it is connecting before the join, and shows the space once it joins", async () => {
     const { panel, space } = await setup({ connect: false });
     expect(within(panel).getByText("Connecting to chat")).toBeTruthy();

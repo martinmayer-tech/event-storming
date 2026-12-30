@@ -18,7 +18,7 @@ Voice linked each browser directly to at most six others, and the sync server re
 
 ### The SDK and the service
 
-- The proximity repository now carries the MIT licence, and the SDK's manifest says `MIT`. Its pull request #117 also stops the service from showing a name that holds `@`. Event Storming pins its merge commit, `3bfbffcfbb76d905949a213ae21e71358d3efcb5`.
+- The proximity repository now carries the MIT licence, and the SDK's manifest says `MIT`. Its pull request #117 also stops the service from showing a name that holds `@`. Event Storming first pinned its merge commit, `3bfbffcfbb76d905949a213ae21e71358d3efcb5`. Fix 0000209 moved the pin to `46b31dd2c66ea839d3e24fa2c01da482e8df136e`, version 0.88.1, before install day. Only guides and the version changed between the two, so the SDK file differs in its version field only.
 - The packed SDK lives in `vendor/proximity-client-{version}.tgz`. Its version equals the version of the service. `canvas-web` installs it from there, and both Dockerfiles copy `vendor/` before the install, because they share one lockfile.
 - The proximity repository publishes no image. Docker Compose builds `proximity-server` from a Git URL at a pinned commit, for local runs and for CI. The commit and the file in `vendor/` change together.
 
@@ -63,8 +63,10 @@ Event Storming shows each person in the **Voice** panel by the name of its prese
 - A read takes the latest 200 messages of the space, and drops the numbers of ids that the service no longer lists. A canvas idle for 24 hours drops its numbers. A canvas keeps at most 400.
 - A restart of the sync server numbers the kept messages again from 1. An `after` above every number counts as 0, as before, so the reader reads them all again.
 - The service takes posts from agents only. A person's token gets 403 `forbidden` from `POST /chat`, because people send from the page.
-- The limits match the service at the pinned commit: 200 messages, 24 hours, 500 characters, and 10 messages in 10 seconds. The app list overrides none of them.
-- The send limit now counts per sender across all canvases, where it counted per canvas. This changes only team tokens, which reach more than one board.
+- The limits match the service at the pinned commit: 500 characters, and 10 messages in 10 seconds. A space keeps at most 200 messages for at most 24 hours. These are upper limits, because a restart clears them and a memory cap of 8 MiB can drop old ones sooner. The app list overrides none of them.
+- The send limit now counts per person or agent across the whole app, where it counted per canvas. This changes only team tokens, which reach more than one board.
+- A 400 from the service covers a bad agent, position, or space. A 429 can also mean that the app holds 1,000 occupied spaces.
+- The service hides a name with `@` for people only, and shows an agent's name as the app sends it. The sync server sends "Agent" for an agent name that holds `@` (0000209).
 - Without the service, or while it is down, both chat routes answer 503 `proximity-unavailable`.
 - The old store `src/sync-server/src/chat.ts`, the chat push, and `chatApi.ts` of `canvas-web` go.
 
@@ -72,13 +74,48 @@ Event Storming shows each person in the **Voice** panel by the name of its prese
 
 - The proximity service runs as a project of its own on the server, joined to the network of Event Storming. Its guide lives in the proximity repository, and `deploy/server/README.md` says how to turn it on.
 - The server files take the five edits that the proximity guide names. Caddy serves `chat` and `media`, the network has the fixed subnet `172.30.90.0/24`, and coturn may relay to LiveKit at `172.30.90.250` over UDP only.
-- The sync server derives four of its five settings from `PROXIMITY_CLIENT_SECRET`. An empty secret leaves all five empty, so a server without the service starts and voice shows as unavailable.
+- The sync server derives four of its five settings from `PROXIMITY_PUBLIC_URL` and `PROXIMITY_CLIENT_SECRET`. If either is empty, all five stay empty, so a server without the service starts and voice and chat show as unavailable (0000209).
 - The production Compose file removes the local `livekit` and `proximity-server` services, as it removes the test Keycloak.
 - `pnpm rehearse` no longer runs voice, because the proximity repository rehearses audio through this relay. It still proves that coturn answers over TLS and refuses a private address.
 
 ### The test realm
 
 The test realm gives `canvas-web` tokens the audience `proximity-chat`, and holds the confidential client `event-storming-backend` with a known test secret.
+
+### Follow-up fixes (0000209)
+
+The human found gaps after the goal report. The proximity repository's own session reviewed the fixes.
+
+#### Who owns the realm
+
+[ADR-0107 of proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard/tree/46b31dd2c66ea839d3e24fa2c01da482e8df136e/docs/adr) gives the app every change to its own stack. This is Event Storming's side of that split:
+
+- The app owns both realm parts: the `proximity-chat` audience on `canvas-web`, and the confidential client `event-storming-backend`. The client has a service account, the same mapper, `fullScopeAllowed: false`, and no role.
+- The server realm file holds both parts, with the secret `${PROXIMITY_CLIENT_SECRET}`. Keycloak reads it on the first start of a new server.
+- `deploy/server/proximity-setup.sh` adds both parts to a running realm, and runs again safely. A client that exists keeps its secret, because the proximity repository's `setup-keycloak.sh` may have made it. The script then checks the settings against that secret. With no secret in the settings, it writes the client's. If the two differ, it changes neither secret and says which one to keep. It never prints a secret.
+- `setup.sh` writes the secret and leaves `PROXIMITY_PUBLIC_URL` empty. That address is then the switch that turns voice and chat on, after the service runs.
+- The proximity repository owns the service, LiveKit, and their Compose files. `deploy/server/README.md` holds the whole install for this app, with the outage order, the checks, and the undo.
+
+#### Versions
+
+- The pin in `docker-compose.yml` is the only version of the service. The guide checks out that commit in `/srv/proximity`, and updates the service before the app.
+- `PROXIMITY_CONTEXT` replaces the pinned build context. The proximity repository's CI uses it to build its own change and run `proximity-full-path.spec.ts`.
+- CI keeps the built image under a key from the pinned commit, so a hit pulls nothing from `public.ecr.aws`. A set `PROXIMITY_CONTEXT` skips the cache.
+
+#### Caps
+
+- A space holds 100 people by default (`maxPeople`), and voice 50 (`maxVoice`). The service's `apps.json` can raise either to 1,000. Each open tab takes one place.
+- One person holds at most 10 connections, across all spaces of the app. The service fixes this in its code.
+- `space-full` and `too-many-connections` end a visit. A first join rejects with the code. On a rejoin, the SDK closes the space first, and the page reads the code from the `error` event. The Voice and Chat panels then say "This board's voice and chat are full" or "You have too many tabs open". The page tries again later.
+- `voice-full` rejects `joinVoice` and `unmute`, and the person stays in the space. The Voice panel says "Voice is full. Chat still works."
+- `hearing` holds peer ids. The Voice panel lists each person once, also with two tabs, and the person's own other tab never counts as heard.
+
+#### Other corrections
+
+- A removal answers 204. The person's sockets and tickets end at once. The end of the audio can lag while LiveKit retries.
+- The SDK calls are `move({x, y})`, `joinVoice`, and `leaveVoice`. `move` ignores a point past 1e9 without an error, so the page clamps each point first.
+- With voice and chat on, the monitor call also needs a 401 from `https://chat.{DOMAIN}/api/v1/me`.
+- Migration 011 runs again safely. An undo of the update to 0.57.0 restores a backup from before it, and that restore keeps its table.
 
 ## Alternatives
 
