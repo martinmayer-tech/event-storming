@@ -211,6 +211,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 197 | 0000198-export-snapshots | Board snapshots | A team saves the board as it stood at a workshop step, exports that snapshot, and compares two snapshots. | shipped | [#244](https://github.com/martinmayer-tech/event-storming/pull/244) |
 | 198 | 0000152-miro-smooth-ui | A canvas UI as smooth as Miro | The board feels as smooth as Miro, and the backlog entry closes with the evidence. | shipped | - |
 | 199 | 0000201-agent-token-renewal | Agent token status and renewal | People see the status and expiry date of every board and team token. They regenerate an expired token, and revoke or rotate an active one. | shipped | - |
+| 200 | 0000207-proximity-voice-and-chat | Voice and chat through the proximity service | People talk and chat with those near them on the board through the proximity service, and agents keep their chat routes. The old browser-to-browser voice and the server's chat store go. | shipped | - |
+| 201 | 0000208-backup-restore-drill | Daily backups you can trust | Each daily backup restores into a scratch database and passes its checks, or the heartbeat stops. A restore can't be undone by an open tab. | shipped | - |
 
 ## Change log
 
@@ -712,3 +714,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T10:51:09Z: 0000152-miro-smooth-ui set to active (first planned row).
 - 2026-12-30T11:23:58Z: 0000152-miro-smooth-ui set to shipped. The eighteenth goal built it, and ADR-0211 records the evidence. The PR is pending, as bundles 5 to 8 share one PR.
 - 2026-12-30T11:23:58Z: 0000201-agent-token-renewal set to shipped (bundled with 0000152). The PR is pending, as bundles 5 to 8 share one PR.
+- 2026-12-30T12:08:29Z: the human added rows 0000207 and 0000208 as bundles 7 and 8 of the twentieth goal. Both read shipped at orders 200 and 201, in the PR that bundles 5 to 8 share.
