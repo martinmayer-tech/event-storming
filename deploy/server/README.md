@@ -167,6 +167,8 @@ Open the app, choose **Team** in the user menu, and add a person. The page says 
 
 Voice and chat run in the proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard), as a project of its own beside this one (ADR-0213). The service runs from `/srv/proximity`. This repository holds every edit that the app needs, so this section covers the whole install for this app. [How the proximity service joins your app](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/46b31dd2c66ea839d3e24fa2c01da482e8df136e/deploy/shared-server/how-it-works.md) explains the parts.
 
+The CI job **Joint install with the proximity service** runs these steps on a new server, with the proximity guide at the pin (ADR-0217). It runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
+
 **Voice and chat stay off from the update to 0.57.0 until step 8.** That version removes the old voice and chat. Do steps 1 to 4 before the update, so the gap stays short.
 
 Two settings in `deploy/server/.env` act as the switch. The sync server takes its proximity settings only when `PROXIMITY_CLIENT_SECRET` and `PROXIMITY_PUBLIC_URL` both hold a value. `setup.sh` writes the secret and leaves the address empty, so setting the address turns voice and chat on.
@@ -195,7 +197,7 @@ Replace `example.com` and `203.0.113.10` in each command with your own values.
    free -h
    ```
 
-3. Allow both hosts in the policy of the page. If `deploy/server/.env` already has a `VITE_CONNECT_ORIGINS` line, add the four addresses to that line instead.
+3. Allow both hosts in the policy of the page. If `deploy/server/.env` already has a `VITE_CONNECT_ORIGINS` line, add the four addresses to that line instead. The `setup.sh` of this version writes the line with all four, so a new server skips this command.
 
    ```sh
    echo 'VITE_CONNECT_ORIGINS=https://chat.example.com,wss://chat.example.com,https://media.example.com,wss://media.example.com' >> deploy/server/.env

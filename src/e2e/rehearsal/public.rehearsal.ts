@@ -7,6 +7,7 @@ import { chromium, expect, test, type Browser, type Page } from "@playwright/tes
 import { openStickies } from "../auth/board";
 import type { TestUser } from "../auth/signIn";
 import { share } from "../voice/panel";
+import { firstSignIn } from "./firstSignIn";
 import { CANVAS_ORIGIN, IDENTITY_ORIGIN, MAILPIT_ORIGIN, SYNC_ORIGIN, startStack, type Stack } from "./stack";
 
 let stack: Stack;
@@ -21,22 +22,6 @@ test.afterAll(async () => {
   stack?.stop();
 });
 
-/** Adds a person with the script of the server, and signs in for the first time with the printed password. */
-async function firstSignIn(page: Page, user: TestUser, url: string): Promise<void> {
-  const password = stack.script("add-user.sh", user, `${user}@example.test`, user, "Test").match(/first sign-in: (\w+)/)?.[1];
-  expect(password).toBeTruthy();
-  await page.goto(url);
-  await page.locator("#username").fill(user);
-  await page.locator("#password").fill(password!);
-  await page.locator("#kc-login").click();
-  // Keycloak asks for a new password before it lets the person in.
-  const chosen = randomBytes(12).toString("hex");
-  await page.locator("#password-new").fill(chosen);
-  await page.locator("#password-confirm").fill(chosen);
-  await page.locator("[type=submit]").click();
-  await expect(page.getByTestId("user-menu")).toContainText(user, { timeout: 30_000 });
-}
-
 /** Counts the stored canvases and the people of the sign-in service. */
 function storedCounts(): string[] {
   const count = (service: string, user: string, query: string) =>
@@ -50,7 +35,7 @@ async function openBrowser(user: TestUser, canvasId: string): Promise<Page> {
   browsers.push(browser);
   const context = await browser.newContext({ permissions: ["microphone"] });
   const page = await context.newPage();
-  await firstSignIn(page, user, `${CANVAS_ORIGIN}/c/${canvasId}`);
+  await firstSignIn(page, user, `${CANVAS_ORIGIN}/c/${canvasId}`, stack.script);
   await expect(page.getByRole("status")).toHaveText("Connected");
   await expect(page.getByRole("button", { name: "Reset view" })).toBeEnabled();
   // The add form and the sticky list live in the Stickies side panel (ADR-0183).

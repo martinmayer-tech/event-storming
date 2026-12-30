@@ -44,7 +44,10 @@ describe("0000123 req-001 three browser engines", () => {
     expect(e2e).toContain("name: playwright-report-${{ matrix.browser }}-${{ strategy.job-index }}");
     const rest = ci.replace(e2e, "");
     // Each install goes through the cached action (0000217).
-    const installs = rest.match(/uses: \.\/\.github\/actions\/playwright-browsers\n {8}with:\n {10}browsers: [^\n]*/g) ?? [];
+    // The joint install drives Chromium only, because its checks need one engine (0000218, ADR-0217).
+    const joint = ci.slice(ci.indexOf("\n  joint:\n"), ci.indexOf("\n  compose:\n"));
+    expect(joint).toContain("uses: ./.github/actions/playwright-browsers\n        with:\n          browsers: chromium\n");
+    const installs = rest.replace(joint, "").match(/uses: \.\/\.github\/actions\/playwright-browsers\n {8}with:\n {10}browsers: [^\n]*/g) ?? [];
     expect(installs.length).toBeGreaterThan(0);
     for (const line of installs) expect(line).toMatch(/browsers: chromium firefox webkit$/);
   });
@@ -61,8 +64,8 @@ describe("0000123 req-001 three browser engines", () => {
     const ci = read(".github/workflows/ci.yml");
     expect(ci).toContain('if [ "$EVENT" != "pull_request" ]; then echo "app=true"');
     expect(ci).toContain("grep -qvE '^(plan/|docs/)|\\.md$'");
-    // The e2e and compose jobs also wait for the proximity image cache (0000210).
+    // The e2e, compose, and joint jobs also wait for the proximity image cache (0000210, 0000218).
     const gated = ci.match(/needs: (?:changes|\[changes, proximity-image\])\n {4}if: needs\.changes\.outputs\.app == 'true'/g) ?? [];
-    expect(gated.length).toBe(6);
+    expect(gated.length).toBe(7);
   });
 });

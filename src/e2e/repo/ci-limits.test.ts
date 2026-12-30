@@ -1,6 +1,7 @@
 // 0000209 REQ-002 and REQ-003: every CI job stops at a time limit, and CI keeps the proximity image in its cache.
 // 0000210 REQ-002: one job fills the cache, so a run builds the proximity image at most once.
 // 0000217: the browsers and their system packages come from the CI cache, and a retry waits for the package lock.
+// 0000218: a job installs the app and the proximity service at the pin together, as both guides say (ADR-0217).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -33,13 +34,14 @@ describe("0000209 REQ-002 CI time limits", () => {
       perf: 15,
       terraform: 5,
       rehearsal: 15,
+      joint: 15,
       compose: 10,
     });
   });
 
   it("AC-2: each browser install goes through the cached action and stops after 8 minutes", () => {
     const installs = [...byId.values()].flatMap(steps).filter((step) => step.includes("playwright-browsers"));
-    expect(installs).toHaveLength(3);
+    expect(installs).toHaveLength(4);
     for (const step of installs) {
       expect(step).toContain("timeout-minutes: 8\n");
       expect(step).toContain("uses: ./.github/actions/playwright-browsers\n");
@@ -82,13 +84,13 @@ describe("0000209 REQ-003 the proximity image cache", () => {
   });
 
   it("AC-2: the jobs that start the proximity service use the cache, and build nothing else of it", () => {
-    for (const id of ["proximity-image", "e2e", "compose"]) {
+    for (const id of ["proximity-image", "e2e", "compose", "joint"]) {
       const job = byId.get(id) ?? "";
       expect(job, id).toContain("uses: ./.github/actions/proximity-image");
       expect(job.indexOf("uses: ./.github/actions/proximity-image"), id).toBeGreaterThan(job.indexOf("uses: actions/checkout"));
       expect(job, id).not.toMatch(/docker compose build(?! \$\(docker compose config --services \| grep -vx proximity-server\))/);
     }
-    for (const [id, job] of byId) if (!["proximity-image", "e2e", "compose"].includes(id)) expect(job, id).not.toContain("proximity-server");
+    for (const [id, job] of byId) if (!["proximity-image", "e2e", "compose", "joint"].includes(id)) expect(job, id).not.toContain("proximity-server");
   });
 });
 
@@ -107,8 +109,8 @@ describe("0000210 REQ-002 the proximity image builds once per run", () => {
   });
 
   it("AC-2: each job that starts the proximity service waits for it", () => {
-    for (const id of ["e2e", "compose"]) expect(byId.get(id), id).toContain("\n    needs: [changes, proximity-image]\n");
-    for (const [id, job] of byId) if (!["proximity-image", "e2e", "compose"].includes(id)) expect(job, id).not.toContain("proximity-image");
+    for (const id of ["e2e", "compose", "joint"]) expect(byId.get(id), id).toContain("\n    needs: [changes, proximity-image]\n");
+    for (const [id, job] of byId) if (!["proximity-image", "e2e", "compose", "joint"].includes(id)) expect(job, id).not.toContain("proximity-image");
   });
 
   it("AC-3: on a hit, the lookup downloads and loads nothing", () => {
@@ -146,5 +148,25 @@ describe("0000217 the browser install", () => {
     const tries = [...action.matchAll(/timeout --kill-after=(\d+) (\d+) /g)].map((match) => Number(match[1]) + Number(match[2]));
     expect(tries).toHaveLength(2);
     expect(2 * tries.reduce((sum, seconds) => sum + seconds, 0)).toBeLessThanOrEqual(8 * 60);
+  });
+});
+
+describe("0000218 the joint install", () => {
+  const job = jobs(ci).get("joint") ?? "";
+  const script = read("deploy/rehearsal/joint-install.sh");
+  const guide = read("deploy/server/README.md");
+
+  it("loads the proximity image from the cache before it installs both projects", () => {
+    expect(job).toContain("if: needs.changes.outputs.app == 'true'\n");
+    expect(job.indexOf("uses: ./.github/actions/proximity-image")).toBeLessThan(job.indexOf("run: pnpm rehearse:joint"));
+    expect(read("src/e2e/package.json")).toContain('"rehearse:joint": "playwright test -c rehearsal/rehearsal.config.ts joint.rehearsal.ts"');
+  });
+
+  it("runs each step of the app guide, and the steps of the proximity guide that the app guide names", () => {
+    for (const step of [2, 3, 4, 5, 6, 7, 8]) expect(script).toMatch(new RegExp(`step "Step ${step}: `));
+    // "Then do steps 3 to 8 and 10 to 12": step 12 copies files to a password manager, which a script can't.
+    expect(guide).toContain('Then do steps 3 to 8 and 10 to 12 of "Install" in `/srv/proximity/deploy/shared-server/README.md`');
+    for (const step of ["3", "4", "5", "6 and 7", "8", "10", "11"]) expect(script).toContain(`step "Proximity step${step.includes(" ") ? "s" : ""} ${step}: `);
+    expect(script).not.toMatch(/Proximity step 9\b/);
   });
 });

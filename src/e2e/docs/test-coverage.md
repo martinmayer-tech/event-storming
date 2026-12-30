@@ -99,13 +99,14 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 
 `src/e2e/scripts/persist-check.ts` has no test file. The CI Compose job runs `write`, restarts the sync server, then runs `read`, as `alice` both times. The job covers REQ-001 of 0000004 across a restart of the real stack.
 
-## Production rehearsal (`pnpm rehearse`, not run by `pnpm test:e2e`)
+## Production rehearsals (`pnpm rehearse` and `pnpm rehearse:joint`, not run by `pnpm test:e2e`)
 
 | File | Tests | Covers |
 |------|-------|--------|
 | `src/e2e/rehearsal/public.rehearsal.ts` | 1 | 0000147 and 0000148 REQ-001: the files of `deploy/server` run on one machine. Two people sign in with one-time passwords, and an edit of one reaches the other. The admin pages answer 404. A browser that may use the relay only gets a relayed address over TLS, and coturn refuses another private address. The proximity repository rehearses voice through this relay (ADR-0213). The server encrypts a backup and copies it to an emulator of Azure Storage. A restore from that copy brings back both databases, and a script removes a person (ADR-0164, ADR-0165, ADR-0167). 0000156 REQ-001 AC-3 and AC-4: `team-setup.sh` makes `alice` an Owner, and her team page adds a person through the add dialog, whose set-up email reaches Mailpit (ADR-0172, ADR-0179). 0000186 AC-2: through Caddy, the web address serves the discovery file as JSON, and it names the sync server (ADR-0196). 0000210 REQ-003: before the first start, the databases run on an older network, and `compose.sh up` refuses the update until a down. |
+| `src/e2e/rehearsal/joint.rehearsal.ts` | 1 | 0000218: `deploy/rehearsal/joint-install.sh` installs the app and the proximity service at the pin, as both guides say (ADR-0217). The service is ready and reads the realm's keys. Through Caddy, the four public addresses answer 401, 404, 401, and 404. Port 7881 opens, and ports 7880 and 1300 refuse. The backend's token holds the role `backend`. Two people get tickets, join the space on the chat host, and one's message reaches the other. `pnpm rehearse:joint` runs it. |
 
-`src/e2e/rehearsal/stack.ts` runs the scripts of `deploy/server` with a folder and a project name of its own, and removes both at the end. The CI job **Production rehearsal** runs the command on each pull request.
+`src/e2e/rehearsal/stack.ts` runs the scripts of `deploy/server` with a folder and a project name of its own, and removes both at the end. The CI job **Production rehearsal** runs the command on each pull request. The CI job **Joint install with the proximity service** runs `pnpm rehearse:joint`.
 
 ## Performance suites (not run by `pnpm test:e2e`)
 

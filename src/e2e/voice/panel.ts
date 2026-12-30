@@ -1,4 +1,4 @@
-/** The sharing and voice steps that the voice spec and the rehearsal share. */
+/** The sharing, voice, and chat steps that the voice specs and the rehearsals share. */
 import { expect, type Page } from "@playwright/test";
 import { chooseRole, closeShare } from "../auth/board";
 
@@ -28,4 +28,24 @@ export async function joinVoice(page: Page): Promise<void> {
   await expect(voicePanel(page)).toBeVisible();
   await voicePanel(page).getByRole("button", { name: "Join voice" }).click();
   await expect(voicePanel(page).getByRole("button", { name: "Leave voice" })).toBeVisible();
+}
+
+export function chatPanel(page: Page) {
+  return page.getByRole("region", { name: "Chat" });
+}
+
+export function chatRows(page: Page) {
+  return chatPanel(page).getByRole("log", { name: "Chat messages" }).getByRole("listitem");
+}
+
+export async function openChat(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Chat", exact: true }).click();
+  await expect(chatPanel(page)).toBeVisible();
+}
+
+export async function sendChat(page: Page, text: string): Promise<void> {
+  const box = chatPanel(page).getByLabel("Message", { exact: true });
+  await box.fill(text);
+  await box.press("Enter");
+  await expect(box).toHaveValue("");
 }

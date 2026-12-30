@@ -222,6 +222,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 208 | 0000215-group-spec-load-race | A steady direct and group chat spec | The group step of the direct and group chat spec waits for the groups to load and for each save, so it passes on every try in CI. | shipped | [#257](https://github.com/martinmayer-tech/event-storming/pull/257) |
 | 209 | 0000216-snapshot-compare-defaults | Snapshot compare choices on the first paint | The snapshots list shows the two newest snapshots as its compare choices from the first paint, and its unit test passes on every try. | shipped | [#259](https://github.com/martinmayer-tech/event-storming/pull/259) |
 | 210 | 0000217-browser-install-cache | A browser install that survives a slow package mirror | CI installs the Playwright browsers and their system packages from its cache. A second try waits for the package lock instead of failing on it. | shipped | [#261](https://github.com/martinmayer-tech/event-storming/pull/261) |
+| 211 | 0000218-joint-install-ci | A CI job for the joint install with the proximity service | CI installs the app's server files with the proximity service's files at the pin, as both guides say. A change on either side that breaks the joint install fails CI. | active | pending |
 
 ## Change log
 
@@ -742,3 +743,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T19:02:21Z: 0000216-snapshot-compare-defaults set to shipped (PR 259 squashed into main as def5f63b).
 - 2026-12-30T19:17:13Z: the browser install step failed on PRs 249, 254, and 259, because a retry met the package lock of the stopped try. Added row 0000217 as active at order 210.
 - 2026-12-30T19:35:50Z: 0000217-browser-install-cache set to shipped (PR 261 squashed into main as ad67e8b2).
+- 2026-12-30T20:09:25Z: the human asked for a CI job that runs both repositories' deploy files together. Added row 0000218 as active at order 211.
