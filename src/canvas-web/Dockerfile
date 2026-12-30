@@ -10,6 +10,10 @@ COPY src/canvas-web/package.json src/canvas-web/
 RUN pnpm install --frozen-lockfile --filter @event-storming/canvas-web...
 COPY src/board-model src/board-model
 COPY src/canvas-web src/canvas-web
+# The page shows the product version and the commit of the build (0000213, ADR-0215).
+COPY product.yml ./
+ARG APP_COMMIT=""
+ENV APP_COMMIT=${APP_COMMIT}
 ARG VITE_SYNC_URL=""
 ENV VITE_SYNC_URL=${VITE_SYNC_URL}
 ARG VITE_OIDC_AUTHORITY=""

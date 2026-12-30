@@ -1,6 +1,7 @@
 import { BOARD_TEMPLATES, MAX_CANVAS_NAME_LENGTH, normaliseCanvasName, FORMAT_LABELS } from "@event-storming/board-model";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppHeader } from "./AppHeader";
+import { versionText } from "./appVersion";
 import type { CanvasEntry, CanvasListApi } from "./canvasListApi";
 import { IconButton } from "./IconButton";
 import { KindSwatch } from "./KindSwatch";
@@ -213,6 +214,8 @@ export function HomePage({ api, account, now = () => new Date() }: HomePageProps
           </>
         )}
       </main>
+      {/* The product version and commit of this page (0000213). */}
+      <footer className="app-version">{versionText()}</footer>
     </div>
   );
 }

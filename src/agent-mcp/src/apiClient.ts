@@ -76,6 +76,17 @@ export interface ApiClient {
    * body and its content type. Rejects with an ApiError. `createApiClient` always sets it.
    */
   requestBytes?: (path: string) => Promise<{ contentType: string; bytes: Uint8Array }>;
+  /**
+   * Reads `GET /api/v1/version`, the product version and commit of the sync server, with no token
+   * (0000213, ADR-0215). Resolves to undefined when the server is older or does not answer.
+   */
+  requestVersion?: () => Promise<ServerVersion | undefined>;
+}
+
+/** The version of the sync server, as `GET /api/v1/version` gives it. */
+export interface ServerVersion {
+  product: string;
+  commit: string | null;
 }
 
 export interface ApiClientOptions extends Config {
@@ -192,6 +203,19 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     },
     requestRoot: (method, body) => call(method, root, body),
     requestOn: (canvasId, method, path, body) => call(method, canvasUrl(canvasId, path), body),
+    async requestVersion() {
+      try {
+        const response = await send(`${options.url}/api/v1/version`, { signal: AbortSignal.timeout(timeoutMs) });
+        if (!response.ok) return undefined;
+        const body: unknown = await response.json();
+        if (typeof body !== "object" || body === null) return undefined;
+        const { product, commit } = body as Record<string, unknown>;
+        if (typeof product !== "string" || (commit !== null && typeof commit !== "string")) return undefined;
+        return { product: product.slice(0, 40), commit: commit === null ? null : commit.slice(0, 40) };
+      } catch {
+        return undefined;
+      }
+    },
     async requestBytes(path) {
       const canvas = board.current;
       if (canvas === null) throw new ApiError(400, NO_BOARD);

@@ -86,6 +86,9 @@ describe("0000183 U5: summary tool, prompts, and resources (ADR-0194)", () => {
     expect(summary).toContain(eventId.slice(0, 8));
     expect(summary).not.toContain(eventId);
     expect(summary).toMatch(/Hotspots: 1 open, 0 resolved/);
+    // 0000213 REQ-006 AC-3: the summary names the server's product version beside it.
+    const { server } = result.structuredContent as { server?: { product: string; commit: string | null } };
+    expect(server?.product).toMatch(/^\d+\.\d+\.\d+$/);
 
     const full = (await mcp.call("get_board_summary", { ids: true })).structuredContent as { summary: string };
     expect(full.summary).toContain(eventId);

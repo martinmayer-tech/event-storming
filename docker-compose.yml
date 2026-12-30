@@ -57,6 +57,9 @@ services:
     build:
       context: .
       dockerfile: src/sync-server/Dockerfile
+      args:
+        # The commit that GET /api/v1/version names. deploy/server/compose.sh fills it from git (0000213).
+        APP_COMMIT: ${APP_COMMIT:-}
     environment:
       DATABASE_URL: postgres://eventstorming:${POSTGRES_PASSWORD:-eventstorming}@postgres:5432/eventstorming
       OIDC_ISSUER: http://localhost:8080/realms/eventstorming
@@ -170,6 +173,8 @@ services:
       context: .
       dockerfile: src/canvas-web/Dockerfile
       args:
+        # The commit that the page shows beside the version (0000213).
+        APP_COMMIT: ${APP_COMMIT:-}
         # The policy of the page allows the proximity service and LiveKit (ADR-0213).
         VITE_CONNECT_ORIGINS: http://localhost:1300,ws://localhost:1300,http://localhost:7880,ws://localhost:7880
     ports:

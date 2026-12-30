@@ -61,6 +61,7 @@ import {
   type SnapshotStore,
 } from "./snapshots";
 import { createUpdateCheck } from "./updateCheck";
+import { createVersionHandler, readServerVersion } from "./version";
 import { renamePerson, setPersonName } from "@event-storming/board-model";
 import { createFollowLimiter, mayNarrate, parseFollowView, peopleName, selfMessage } from "./workshopRelay";
 
@@ -564,6 +565,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   // Handlers run in order; the first that answers ends the request.
   const requestHandlers: RequestHandler[] = [
     healthHandler,
+    // The product version and commit, with no sign-in (0000213, ADR-0215).
+    createVersionHandler(readServerVersion()),
     // The list of the caller's canvases for the home page (ADR-0181).
     createCanvasListHandler({
       callLimiter,

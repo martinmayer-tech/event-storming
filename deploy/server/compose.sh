@@ -16,6 +16,11 @@ optional="SMTP_HOST SMTP_PORT SMTP_FROM SMTP_USER SMTP_PASSWORD SMTP_STARTTLS OF
 for name in $optional; do
   grep -q "^$name=" "$settings" || eval "export $name=\"\${$name-}\""
 done
+# The page and GET /api/v1/version show the commit of the build (0000213). The images hold no git, so it comes from here.
+if [ -z "${APP_COMMIT-}" ]; then
+  APP_COMMIT=$(git rev-parse --short=7 HEAD 2>/dev/null || true)
+fi
+export APP_COMMIT
 project=${PROJECT:-event-storming-server}
 # 0.57.0 moved the network to a fixed subnet. Compose then makes the network again, but it keeps each healthy
 # container that it does not recreate on the old one, so Keycloak can't find identity-db. A down first fixes it.

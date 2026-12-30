@@ -413,6 +413,7 @@ The files pin the proxy and coturn. Watch their releases for security fixes, and
 
 - [ ] `https://example.com` shows the sign-in page with a valid certificate.
 - [ ] `https://auth.example.com/admin/` answers 404.
+- [ ] `curl -s https://sync.example.com/api/v1/version` names the version you installed and its commit, such as `{"product":"0.59.0","commit":"a56ac99"}`. The board menu of any board shows the same line.
 - [ ] Two people on different networks see each other's stickies.
 - [ ] The same two people hear each other in voice, with one of them on a mobile network. This needs the steps of "Turn on voice and chat".
 - [ ] `deploy/server/data/backups` holds two files for today, and `<name>-drill.txt` for today starts with `result=passed`.

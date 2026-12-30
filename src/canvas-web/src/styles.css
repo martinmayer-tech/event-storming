@@ -2852,3 +2852,22 @@ button {
   margin: 0;
   accent-color: var(--es-accent);
 }
+
+/* The product version and commit of the page, in the board menu and at the foot of the home page (0000213). */
+.board-menu-version,
+.app-version {
+  margin: 0;
+  color: var(--es-text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.board-menu-version {
+  padding: 8px 12px 4px;
+  border-top: 1px solid var(--es-divider);
+}
+
+.app-version {
+  padding: 16px 24px 24px;
+  text-align: center;
+}
