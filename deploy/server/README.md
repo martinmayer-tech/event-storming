@@ -4,9 +4,10 @@ These files put the whole app on one server that people can reach from anywhere 
 
 - a TLS proxy that gets and renews its own certificates
 - a Keycloak with no public admin pages
-- daily backups of both databases, with encrypted copies in Azure Storage if you turn them on
+- daily backups of both databases, each proved by a restore drill, with encrypted copies in Azure Storage if you turn them on
 - a regular call to an outside monitor, if you give it an address
-- the coturn relay for voice
+- the coturn relay for voice on strict networks
+- the settings for the proximity service, which carries voice and runs beside the app
 
 ## Before you start
 
@@ -21,7 +22,7 @@ You need:
 Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md), and come back at the step that it names. If your server gives you only a `root` password, start with [Start from a root password](#start-from-a-root-password). On any other Ubuntu server, run `sudo deploy/server/prepare.sh` after step 4. It installs Docker, refuses SSH passwords, and closes the other ports.
 
 1. Give the server a static IP address, so a restart keeps it.
-2. Add four DNS `A` records that point at that address. One is the domain of the app, such as `example.com`. The others are `sync`, `auth`, and `turn` below it. Add no `AAAA` records.
+2. Add six DNS `A` records that point at that address. One is the domain of the app, such as `example.com`. The others are `sync`, `auth`, `turn`, `chat`, and `media` below it. Add no `AAAA` records.
 3. If your provider has a firewall of its own, open these ports there. Docker opens the ports of the app past `ufw`.
 
    | Port | Protocol | Use |
@@ -32,6 +33,8 @@ Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md),
    | 3478 | TCP and UDP | Voice relay |
    | 5349 | TCP | Voice relay over TLS |
    | 49160 to 49200 | UDP | Relayed audio |
+   | 7881 | TCP | Audio of the proximity service |
+   | 7882 | UDP | Audio of the proximity service |
 
 4. Clone this repository on the server, and open its folder.
 5. Write the settings. Use your own domain, an email address for certificate notices, and the address of the server.
@@ -46,7 +49,7 @@ Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md),
    scp -i ~/.ssh/event-storming_ed25519 alex@203.0.113.10:/srv/event-storming/deploy/server/.env ~/Desktop/event-storming.env
    ```
 
-7. When all four names resolve to the server, start the app. The first build takes several minutes.
+7. When all six names resolve to the server, start the app. The first build takes several minutes.
 
    ```sh
    deploy/server/compose.sh up -d --build --wait
@@ -160,21 +163,57 @@ deploy/server/compose.sh restart identity
 
 Open the app, choose **Team** in the user menu, and add a person. The page says whether the invitation went out.
 
+## Turn on voice
+
+Voice runs in the proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard), as a project of its own beside this one (ADR-0213). Until you turn it on, the **Voice** panel says that voice is unavailable, and everything else works.
+
+This repository already holds the five edits that [the Event Storming page of that guide](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/main/deploy/shared-server/event-storming.md) lists. Skip its "Apply the edits" section.
+
+1. Do "Before you start" of [the guide to the shared server](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/main/deploy/shared-server/README.md#before-you-start). It covers the `chat` and `media` DNS records, the two firewall ports, the subnet, and the memory.
+2. If `deploy/server/.env` has no `PROXIMITY_CLIENT_SECRET` line, an older `setup.sh` wrote it. Add the three lines with your own domain:
+
+   ```sh
+   cat >> deploy/server/.env <<'EOF'
+   PROXIMITY_PUBLIC_URL=https://chat.example.com
+   PROXIMITY_CLIENT_SECRET=
+   VITE_CONNECT_ORIGINS=https://chat.example.com,wss://chat.example.com,https://media.example.com,wss://media.example.com
+   EOF
+   ```
+
+   If the file already has a `VITE_CONNECT_ORIGINS` line, add the four addresses to that line instead.
+
+3. Follow "Put them on the server" of the Event Storming page, steps 1 to 9. Skip its step 4, because step 2 here did it. The steps save a backup, run `git pull`, and restart the app on the fixed subnet. **This is the outage.**
+4. Do "Install" of the guide to the shared server, from step 1. Skip its step 2, because step 3 here did it. The service runs from `/srv/proximity`. Check out the commit that `docker-compose.yml` of this repository pins, before step 3 of that guide.
+5. Paste the value of `/srv/proximity/deploy/shared-server/event-storming.secret` into `PROXIMITY_CLIENT_SECRET` in `deploy/server/.env`. Copy the file to your password manager again.
+6. Restart the sync server.
+
+   ```sh
+   deploy/server/compose.sh up -d --wait sync-server
+   ```
+
+7. Open a board in two browsers, select **Voice**, and join in both. Each lists the other under "Talking with".
+
+If the panel still says that voice is unavailable, read `deploy/server/compose.sh logs sync-server`. A `proximity-call-failed` line names the failed step and a status, never a secret. To turn voice off again, empty `PROXIMITY_CLIENT_SECRET` and repeat step 6.
+
 ## Back up and restore
 
 The server saves both databases to `deploy/server/data/backups` once a day and keeps 14 days. To change that, set `BACKUP_KEEP_DAYS` in `deploy/server/.env`.
 
+After each save, a restore drill proves the backup (ADR-0214). It restores both files into a scratch database inside the `backup` container and loads every canvas. It writes the result to `<name>-drill.txt` beside the backup, with the number of canvases and people it found. The drill needs free disk space about the size of both databases.
+
 - **Turn on the copies in Azure Storage.** A lost disk takes the local backups with it. Follow [the guide to the copies](../azure-backup/README.md).
-- To save now, run `deploy/server/compose.sh exec backup sh /backup.sh now`. It prints the name of the backup.
-- To restore, run `deploy/server/restore.sh <name>`. It replaces everything saved since that backup.
-- A browser that still holds a canvas sends its copy back when it connects. Close open canvases before a restore.
+- To save now, run `deploy/server/compose.sh exec backup sh /backup.sh now`. It prints the name of the backup. If the drill fails, the command ends with code 3 and names the reason.
+- To restore, run `deploy/server/restore.sh <name>`. It replaces everything saved since that backup. It warns you if that backup did not pass its drill.
+- You don't need to close open canvases first. After a restore, each open page reloads and shows the restored board. Edits made after the backup are gone, also from each browser's local copy.
 
 ## Get an alert when something stops
 
 The server can call an address every five minutes while all is well. It stays silent when one of these is true:
 
 - The page, the sync server, or the sign-in service does not answer through the proxy with a valid certificate.
-- The last complete backup is over 26 hours old. With Azure on, its copies must be there too.
+- The newest complete backup is over 26 hours old.
+- The newest backup did not pass its restore drill.
+- Azure is on, and the container does not hold both copies of the newest backup. The next round sends a missing copy again.
 
 A monitor outside the server turns that silence into an alert.
 
@@ -208,9 +247,10 @@ The files pin the proxy and coturn. Watch their releases for security fixes, and
 - [ ] `https://example.com` shows the sign-in page with a valid certificate.
 - [ ] `https://auth.example.com/admin/` answers 404.
 - [ ] Two people on different networks see each other's stickies.
-- [ ] The same two people hear each other in voice, with one of them on a mobile network.
-- [ ] `deploy/server/data/backups` holds two files for today.
+- [ ] The same two people hear each other in voice, with one of them on a mobile network. This needs the steps of "Turn on voice".
+- [ ] `deploy/server/data/backups` holds two files for today, and `<name>-drill.txt` for today starts with `result=passed`.
 - [ ] The Azure container holds two encrypted files for today, and one test restore worked.
+- [ ] A canvas left open during that test restore reloaded, and the board shows what the backup held.
 - [ ] The monitor shows a call, and alerts you after `deploy/server/compose.sh stop offsite`.
 - [ ] A copy of `deploy/server/.env` is in your password manager.
 

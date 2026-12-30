@@ -21,7 +21,7 @@ function constant(source: string, name: string): number {
 
 describe("0000101 REQ-001 token rate limit doc (ADR-0117)", () => {
   it("AC-1: the agent guide and README state the chat limit per token", () => {
-    const chat = read("src/sync-server/src/chat.ts");
+    const chat = read("src/sync-server/src/proximityChat.ts");
     const limit = constant(chat, "CHAT_RATE_LIMIT");
     const windowSeconds = constant(chat, "CHAT_RATE_WINDOW_MS") / 1000;
     const claim = `${limit} messages per ${windowSeconds} s per token`;

@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000198-export-snapshots"
-version: "0.47.0"
+feature: "0000208-backup-restore-drill"
+version: "0.48.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -9,6 +9,7 @@ summary: "Runs the signed-in browser tests and the performance suites against th
 systemContext: "A test-only package. It starts sync-server and canvas-web, signs test users in through the Keycloak test realm, drives browsers against them, and owns the performance baseline. No runtime path depends on it."
 
 responsibilities:
+  - "Check voice, chat, an agent's chat post, and a member's removal through the proximity service in a browser (ADR-0213)"
   - "Run the Playwright end-to-end tests with two browser clients"
   - "Check emoji reactions in a browser: the picker, a named pill, a diamond's turned pill, and the hide rule, with axe-core (ADR-0206)"
   - "Seed a canvas with 2,000 stickies through a Hocuspocus provider"

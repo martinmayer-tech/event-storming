@@ -16,6 +16,7 @@ const TOOLS = {
     "case $1 in",
     'copyto) shift; while [ $# -gt 2 ]; do shift; done; [ -z "$AZURE_DOWN" ] && cp "$1" "$AZURE/$(basename "$2")" ;;',
     'md5sum) if [ -n "$AZURE_DAMAGE" ]; then echo "0 x"; else cksum <"$AZURE/$(basename "$2")" | tr " " -; fi ;;',
+    'lsf) [ -z "$AZURE_DOWN" ] || exit 1; for a; do case $a in /*) want=${a#/} ;; esac; done; if [ -f "$AZURE/$want" ]; then echo "$want"; fi ;;',
     "esac",
   ].join("\n"),
   curl: 'case "$*" in *--config*) cat >>"$CALLS" ;; *) [ -z "$APP_DOWN" ] ;; esac',
@@ -53,7 +54,13 @@ beforeEach(() => {
     chmodSync(at("bin", name), 0o755);
   }
   for (const name of FILES) writeFileSync(at("backups", name), name);
+  passDrill(STAMP);
 });
+
+/** The record that drill.sh writes after a restore drill (ADR-0214). */
+function passDrill(stamp: string, result = "passed") {
+  writeFileSync(at("backups", `${stamp}-drill.txt`), `result=${result}\ncanvases=1\n`);
+}
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("req-001-azure-backup copies (0000150)", () => {
@@ -124,6 +131,42 @@ describe("req-001-azure-backup monitor (0000150)", () => {
     rmSync(at("backups", FILES[0]!));
     expect(round().status).not.toBe(0);
     expect(calls()).toBe("");
+  });
+
+  it("0000208: no call when the newest backup failed its restore drill, even if an older one passed", () => {
+    const NEWER = "20261221T030000Z";
+    for (const part of ["canvas", "identity"]) writeFileSync(at("backups", `${NEWER}-${part}.dump`), part);
+    passDrill(NEWER, "failed");
+    expect(round().stderr).toContain(`the restore drill of ${NEWER} did not pass`);
+    expect(calls()).toBe("");
+    passDrill(NEWER);
+    expect(round().status).toBe(0);
+    expect(calls()).toContain("monitor.example.com");
+  });
+
+  it("0000208: no call when the newest backup has no drill record, with Azure on or off", () => {
+    rmSync(at("backups", `${STAMP}-drill.txt`));
+    expect(round().stderr).toContain(`the restore drill of ${STAMP} did not pass`);
+    expect(round({ OFFSITE_ACCOUNT: "" }).status).not.toBe(0);
+    expect(calls()).toBe("");
+  });
+
+  it("0000208: no call when a copy is gone from Azure, and the next round sends it again", () => {
+    expect(round().status).toBe(0);
+    rmSync(at("azure", `${FILES[1]}.age`));
+    const missing = round();
+    expect(missing.stderr).toContain(`${FILES[1]}.age is missing from Azure`);
+    expect(calls().match(/monitor/g)).toHaveLength(1);
+    expect(round().status).toBe(0);
+    expect(azure()).toEqual(FILES.map((name) => `${name}.age`));
+    expect(calls().match(/monitor/g)).toHaveLength(2);
+  });
+
+  it("0000208: a failed listing of Azure keeps the record of what was sent", () => {
+    expect(round().status).toBe(0);
+    // The copies of this backup went out already, so only the listing asks Azure.
+    expect(round({ AZURE_DOWN: "1" }).stderr).toContain("could not list the Azure container");
+    expect(readdirSync(at("state/sent")).sort()).toEqual(FILES);
   });
 
   it("AC-3: the monitor works with Azure turned off, and both can be off", () => {

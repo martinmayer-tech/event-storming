@@ -21,6 +21,8 @@ version: "0.7.0"
 | `y-indexeddb` | npm runtime, 9.0.12, pinned exactly | The local canvas copy in IndexedDB. Only `src/localStore.ts` imports it (ADR-0017). |
 | `@event-storming/sync-server` | workspace dev dependency | `test/sync-link.test.ts` starts a real sync server with `createSyncServer` and signs tokens with `createTestKeys`. No runtime code imports it. |
 | `react`, `react-dom` | npm runtime | Page and controls |
+| `proximity-client` | file in `vendor/`, MIT | The SDK of the proximity service for voice and chat (ADR-0213). It loads on the first join. Its version equals the version of the service. |
+| `livekit-client` | npm runtime through `proximity-client`, 2.26.3, Apache-2.0 | Carries the audio. The SDK loads it on the first voice join only. Its own dependency `machina` carries MIT or GPL, and the app uses it under MIT. |
 | `pixi.js` | npm runtime | WebGL scene for the stickies. `pixi.js/unsafe-eval` replaces the code that PixiJS builds from strings (ADR-0155). |
 | `nginx` | container image, 1.30.9, pinned exactly | Serves the built page on port 5173 (ADR-0154). Raise the number for each security fix. |
 

@@ -39,7 +39,6 @@ IDENTITY_ORIGIN=https://auth.$domain$port
 OIDC_ISSUER=https://auth.$domain$port/realms/eventstorming
 TURN_EXTERNAL_IP=$address
 TURN_REALM=turn.$domain
-TURN_URLS=turns:turn.$domain:5349?transport=tcp,turn:turn.$domain:3478?transport=udp
 TURN_TLS_DIR=$data/turn-tls
 BACKUP_DIR=$data/backups
 OFFSITE_DIR=$data/offsite
@@ -65,5 +64,10 @@ OFFSITE_CLIENT=
 OFFSITE_RECIPIENT=
 # The address that an outside monitor expects a call on. Empty turns the calls off.
 HEARTBEAT_URL=
+# The proximity service for voice and chat (ADR-0213). Paste the value of its event-storming.secret file.
+# Empty turns voice off, and everything else still works.
+PROXIMITY_PUBLIC_URL=https://chat.$domain$port
+PROXIMITY_CLIENT_SECRET=
+VITE_CONNECT_ORIGINS=https://chat.$domain$port,wss://chat.$domain$port,https://media.$domain$port,wss://media.$domain$port
 EOF
 echo "Wrote $settings"

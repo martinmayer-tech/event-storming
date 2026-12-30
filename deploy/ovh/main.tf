@@ -1,6 +1,7 @@
 # One OVHcloud server for the app, in the UK, paid by the month (ADR-0168).
 locals {
-  hosts   = toset([var.domain, "sync.${var.domain}", "auth.${var.domain}", "turn.${var.domain}"])
+  # chat and media are the public hosts of the proximity service (ADR-0213).
+  hosts   = toset([var.domain, "sync.${var.domain}", "auth.${var.domain}", "turn.${var.domain}", "chat.${var.domain}", "media.${var.domain}"])
   address = one([for ip in data.ovh_vps.server.ips : ip if can(cidrnetmask("${ip}/32"))])
 }
 

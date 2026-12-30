@@ -17,6 +17,8 @@ export const LOAD_TIMEOUT_MS = 3000;
 /** A delete that a stale open connection blocks gives up after this long. */
 const DELETE_TIMEOUT_MS = 2000;
 const ROLE_KEY = "role";
+/** The restore epoch of the board in the copy (ADR-0214). */
+const EPOCH_KEY = "epoch";
 const ROLES: readonly LastKnownRole[] = ["owner", "editor", "viewer"];
 
 /** The part of a y-indexeddb provider the store drives. Tests pass a stub. */
@@ -46,6 +48,9 @@ export interface LocalCopy {
   /** The role stored with the copy, or null when none is stored. */
   readonly lastRole: LastKnownRole | null;
   setRole(role: LastKnownRole): Promise<void>;
+  /** The restore epoch stored with the copy, or null when none is stored (ADR-0214). */
+  readonly epoch: string | null;
+  setEpoch(epoch: string): Promise<void>;
   /** Closes the copy and keeps its data. */
   close(): Promise<void>;
 }
@@ -179,9 +184,12 @@ export function createLocalStore(
       timer = setTimeout(() => reject(new Error("timeout")), loadTimeoutMs);
     });
     let lastRole: LastKnownRole | null;
+    let epoch: string | null;
     try {
       await Promise.race([persistence.whenSynced, timeout]);
       lastRole = asRole(await Promise.race([persistence.get(ROLE_KEY), timeout]));
+      const stored = await Promise.race([persistence.get(EPOCH_KEY), timeout]);
+      epoch = typeof stored === "string" && stored.length > 0 ? stored : null;
     } catch {
       warn("The local canvas copy could not load. The page runs without it.");
       open.delete(persistence);
@@ -197,6 +205,14 @@ export function createLocalStore(
           await persistence.set(ROLE_KEY, role);
         } catch {
           warn("The local canvas copy could not store the role.");
+        }
+      },
+      epoch,
+      async setEpoch(next) {
+        try {
+          await persistence.set(EPOCH_KEY, next);
+        } catch {
+          warn("The local canvas copy could not store the restore epoch.");
         }
       },
       async close() {

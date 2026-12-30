@@ -63,9 +63,6 @@ services:
       OIDC_AUDIENCE: sync-server
       OIDC_JWKS_URL: http://keycloak:8080/realms/eventstorming/protocol/openid-connect/certs
       ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
-      # Proximity voice (ADR-0036). Browsers reach coturn on the host, so the URLs name localhost.
-      TURN_URLS: stun:localhost:3478,turn:localhost:3478?transport=udp,turn:localhost:3478?transport=tcp
-      TURN_SECRET: ${TURN_SECRET:-eventstorming-turn-secret}
       # The team API manages people in Keycloak (ADR-0169). The test realm holds this secret.
       KEYCLOAK_URL: http://keycloak:8080
       TEAM_CLIENT_SECRET: ${TEAM_CLIENT_SECRET:-eventstorming-team-secret}
@@ -74,6 +71,13 @@ services:
       SMTP_PORT: "1025"
       SMTP_FROM: noreply@eventstorming.test
       SMTP_STARTTLS: "false"
+      # Voice and chat through the proximity service (ADR-0213). Pages reach it on the host.
+      PROXIMITY_PUBLIC_URL: http://localhost:1300
+      PROXIMITY_URL: http://proximity-server:1300
+      PROXIMITY_TOKEN_URL: http://keycloak:8080/realms/eventstorming/protocol/openid-connect/token
+      PROXIMITY_CLIENT_ID: event-storming-backend
+      # The test realm holds this secret.
+      PROXIMITY_CLIENT_SECRET: ${PROXIMITY_CLIENT_SECRET:-event-storming-backend-secret}
     ports:
       - "127.0.0.1:1234:1234"
     depends_on:
@@ -108,10 +112,65 @@ services:
       - "127.0.0.1:49160-49200:49160-49200/udp"
     restart: unless-stopped
 
+  livekit:
+    # Carries the audio of the proximity service. Browsers on this host reach it on loopback (ADR-0213).
+    image: livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c
+    command: ["--config", "/etc/livekit.yaml", "--node-ip", "127.0.0.1"]
+    environment:
+      # Local development default. The key name is public.
+      LIVEKIT_KEYS: "proximity: ${LIVEKIT_API_SECRET:-eventstorming-livekit-secret-for-local-runs}"
+    volumes:
+      - ./deploy/proximity/livekit.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7880/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  proximity-server:
+    # Voice, places, and chat of each canvas (ADR-0213). The proximity repository publishes no image,
+    # so Docker builds it from the pinned commit. Change the commit and vendor/ together.
+    build:
+      context: https://github.com/martinmayer-tech/proximity-chat-whiteboard.git#3bfbffcfbb76d905949a213ae21e71358d3efcb5
+      dockerfile: src/proximity-server/Dockerfile
+    environment:
+      PORT: "1300"
+      HOST: "0.0.0.0"
+      OIDC_ISSUER: http://localhost:8080/realms/eventstorming
+      OIDC_JWKS_URL: http://keycloak:8080/realms/eventstorming/protocol/openid-connect/certs
+      APPS_FILE: /etc/proximity/apps.json
+      LIVEKIT_API_URL: http://livekit:7880
+      LIVEKIT_PUBLIC_URL: ws://localhost:7880
+      LIVEKIT_API_KEY: proximity
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-eventstorming-livekit-secret-for-local-runs}
+    volumes:
+      - ./deploy/proximity/apps.json:/etc/proximity/apps.json:ro
+    ports:
+      - "127.0.0.1:1300:1300"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:1300/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      livekit:
+        condition: service_healthy
+    restart: unless-stopped
+
   canvas-web:
     build:
       context: .
       dockerfile: src/canvas-web/Dockerfile
+      args:
+        # The policy of the page allows the proximity service and LiveKit (ADR-0213).
+        VITE_CONNECT_ORIGINS: http://localhost:1300,ws://localhost:1300,http://localhost:7880,ws://localhost:7880
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:

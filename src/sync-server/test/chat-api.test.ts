@@ -1,8 +1,11 @@
-// 0000024 REQ-003: the chat routes and the stateless chat push (ADR-0035).
-import { HocuspocusProvider } from "@hocuspocus/provider";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+// 0000024 REQ-003: the agent chat routes, passed to the proximity service (ADR-0035, ADR-0213).
+import { request as httpRequest, type IncomingMessage } from "node:http";
+import { once } from "node:events";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MAX_CHAT_BODY_BYTES } from "../src/canvasApi";
 import { createSyncServer } from "../src/index";
+import { createProximityClient } from "../src/proximity";
+import { FAKE_SECRET, startFakeProximityService, type FakeProximityService } from "./fakeProximityService";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tokens";
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
@@ -24,20 +27,12 @@ interface ChatPageBody {
   cursor: number;
 }
 
-async function waitFor(condition: () => boolean, timeoutMs = 5000): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (condition()) return true;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  return condition();
-}
-
-describe("0000024 REQ-003 chat routes (ADR-0035)", () => {
+describe("0000024 REQ-003 chat routes through the proximity service (ADR-0213)", () => {
   let server: SyncServer;
+  let bare: SyncServer;
   let keys: TestKeys;
+  let fake: FakeProximityService;
   let counter = 0;
-  const providers: HocuspocusProvider[] = [];
   const logs: unknown[] = [];
 
   const fresh = (prefix: string) => `${prefix}-${(counter += 1)}`;
@@ -46,7 +41,7 @@ describe("0000024 REQ-003 chat routes (ADR-0035)", () => {
   async function call(
     method: string,
     path: string,
-    options: { user?: TestUser | null; token?: string; body?: unknown; rawBody?: string } = {},
+    options: { user?: TestUser | null; token?: string; body?: unknown; rawBody?: string; to?: SyncServer } = {},
   ): Promise<Response> {
     const headers = new Headers();
     const user = options.user === undefined ? owner : options.user;
@@ -57,15 +52,15 @@ describe("0000024 REQ-003 chat routes (ADR-0035)", () => {
       body = options.rawBody ?? JSON.stringify(options.body);
       headers.set("Content-Type", "application/json");
     }
-    return fetch(`http://127.0.0.1:${server.port}${path}`, { method, headers, body });
+    return fetch(`http://127.0.0.1:${(options.to ?? server).port}${path}`, { method, headers, body });
   }
 
-  async function claim(canvasId: string): Promise<void> {
-    await server.accessStore.resolveRole(canvasId, { subject: owner.sub, emailVerified: false });
+  async function claim(canvasId: string, on: SyncServer = server): Promise<void> {
+    await on.accessStore.resolveRole(canvasId, { subject: owner.sub, emailVerified: false });
   }
 
-  async function issue(canvasId: string, role: "editor" | "viewer", name: string) {
-    const response = await call("POST", `/api/v1/canvases/${canvasId}/agent-tokens`, { body: { name, role } });
+  async function issue(canvasId: string, role: "editor" | "viewer", name: string, on: SyncServer = server) {
+    const response = await call("POST", `/api/v1/canvases/${canvasId}/agent-tokens`, { body: { name, role }, to: on });
     expect(response.status).toBe(201);
     return (await response.json()) as { id: string; token: string };
   }
@@ -74,106 +69,86 @@ describe("0000024 REQ-003 chat routes (ADR-0035)", () => {
     expect({ status: response.status, body: await response.json() }).toEqual({ status, body: { error } });
   }
 
+  async function read(canvasId: string, token: string, query = ""): Promise<ChatPageBody> {
+    const response = await call("GET", chatPath(canvasId, query), { token });
+    expect(response.status).toBe(200);
+    return (await response.json()) as ChatPageBody;
+  }
+
   beforeAll(async () => {
     keys = await createTestKeys();
+    fake = await startFakeProximityService();
     server = await createSyncServer({
       port: 0,
       auth: { verifier: keys.verifier },
       allowedOrigins: [TEST_ORIGIN],
       logger: (event) => logs.push(event),
+      proximity: createProximityClient({ config: fake.config, log: (event) => logs.push(event) }),
     });
-  });
-
-  afterEach(() => {
-    while (providers.length > 0) providers.pop()?.destroy();
+    bare = await createSyncServer({ port: 0, auth: { verifier: keys.verifier }, allowedOrigins: [TEST_ORIGIN], logger: () => {} });
   });
 
   afterAll(async () => {
     await server?.stop();
+    await bare?.stop();
+    await fake?.stop();
   });
 
   it("AC-1: an empty canvas reads no message and cursor 0", async () => {
     const canvasId = fresh("chat-empty");
     await claim(canvasId);
     const reader = await issue(canvasId, "viewer", "Reader");
-    const response = await call("GET", chatPath(canvasId), { token: reader.token });
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ messages: [], cursor: 0 });
+    expect(await read(canvasId, reader.token)).toEqual({ messages: [], cursor: 0 });
+    // The route asks the space of the canvas for the most messages that the service keeps.
+    expect(fake.calls.at(-1)).toMatchObject({ method: "GET", path: `/api/v1/spaces/canvas%3A${canvasId}/messages?limit=200` });
   });
 
-  it("AC-2: posts return 201, reach the browser as pushes, and a read near a point filters", async () => {
+  it("AC-2: an agent post reaches the service, and a read numbers people's messages too and filters near a point", async () => {
     const canvasId = fresh("chat-near");
     await claim(canvasId);
     const agent = await issue(canvasId, "editor", "Helper");
 
-    const pushes: ChatMessageBody[] = [];
-    const provider = new HocuspocusProvider({
-      url: server.url,
-      name: canvasId,
-      token: () => keys.sign(owner),
-      onStateless: ({ payload }) => {
-        const body = JSON.parse(payload) as { type: string; message?: ChatMessageBody };
-        if (body.type === "chat" && body.message) pushes.push(body.message);
-      },
-    });
-    providers.push(provider);
-    await waitFor(() => provider.isSynced);
-
     const sent = await call("POST", chatPath(canvasId), { token: agent.token, body: { text: " hello ", x: 10, y: 20 } });
     expect(sent.status).toBe(201);
     const message = (await sent.json()) as ChatMessageBody;
-    expect(message).toMatchObject({ seq: 1, actor: { kind: "agent", id: agent.id, name: "Helper" }, text: "hello", x: 10, y: 20 });
+    expect(message).toMatchObject({ seq: expect.any(Number), actor: { kind: "agent", id: agent.id, name: "Helper" }, text: "hello", x: 10, y: 20 });
+    expect(JSON.parse(fake.calls.filter((entry) => entry.method === "POST").at(-1)?.body ?? "{}")).toEqual({
+      agent: { id: agent.id, name: "Helper" },
+      text: "hello",
+      position: { x: 10, y: 20 },
+    });
 
-    const far = await call("POST", chatPath(canvasId), { body: { text: "far away", x: 4000, y: 0 } });
-    expect(far.status).toBe(201);
-    expect(((await far.json()) as ChatMessageBody).actor).toEqual({ kind: "human", id: owner.sub, name: "olive" });
+    // A person sends from the page through the socket of the space, far from the agent.
+    fake.say(`canvas:${canvasId}`, { id: owner.sub, name: "olive" }, "far away", { x: 4000, y: 0 });
+    const all = await read(canvasId, agent.token);
+    expect(all.messages.map((m) => m.text)).toEqual(["hello", "far away"]);
+    expect(all.messages[0]).toEqual(message);
+    expect(all.messages[1]?.actor).toEqual({ kind: "human", id: owner.sub, name: "olive" });
+    expect(all.messages[1]?.seq).toBeGreaterThan(message.seq);
+    expect(all.cursor).toBe(all.messages[1]?.seq);
 
-    expect(await waitFor(() => pushes.length === 2)).toBe(true);
-    expect(pushes.map((m) => m.text)).toEqual(["hello", "far away"]);
-    expect(pushes[0]).toEqual(message);
-
-    const near = (await (await call("GET", chatPath(canvasId, "?x=0&y=0"))).json()) as ChatPageBody;
+    const near = await read(canvasId, agent.token, "?x=0&y=0");
     expect(near.messages.map((m) => m.text)).toEqual(["hello"]);
-    expect(near.cursor).toBe(2);
-    const after = (await (await call("GET", chatPath(canvasId, "?after=1"))).json()) as ChatPageBody;
+    const after = await read(canvasId, agent.token, `?after=${message.seq}`);
     expect(after.messages.map((m) => m.text)).toEqual(["far away"]);
+    // A read again gives each message the same number.
+    expect((await read(canvasId, agent.token)).messages).toEqual(all.messages);
+    // A cursor above every number counts as 0, as after a restart of the sync server.
+    expect((await read(canvasId, agent.token, "?after=999999")).messages).toHaveLength(2);
 
     // The sender counts as present.
-    const presence = (await (await call("GET", `/api/v1/canvases/${canvasId}/presence`)).json()) as {
-      actors: { id: string }[];
-    };
+    const presence = (await (await call("GET", `/api/v1/canvases/${canvasId}/presence`)).json()) as { actors: { id: string }[] };
     expect(presence.actors.map((a) => a.id)).toContain(agent.id);
   });
 
-  it("NFR-001: a post reaches a connected browser with p95 below 500 ms", async () => {
-    const canvasId = fresh("chat-latency");
+  it("a person sends from the page, so the route refuses a person's post", async () => {
+    const canvasId = fresh("chat-person");
     await claim(canvasId);
-    const agent = await issue(canvasId, "editor", "Timer");
-    const seen = new Map<string, number>();
-    const provider = new HocuspocusProvider({
-      url: server.url,
-      name: canvasId,
-      token: () => keys.sign(owner),
-      onStateless: ({ payload }) => {
-        const body = JSON.parse(payload) as { type: string; message?: ChatMessageBody };
-        if (body.type === "chat" && body.message) seen.set(body.message.text, performance.now());
-      },
-    });
-    providers.push(provider);
-    await waitFor(() => provider.isSynced);
-    const delays: number[] = [];
-    for (let i = 0; i < 20; i += 1) {
-      // Stay under the send limit of 10 per 10 s with two senders.
-      const token = i % 2 === 0 ? agent.token : undefined;
-      const text = `ping ${i}`;
-      const start = performance.now();
-      const response = await call("POST", chatPath(canvasId), token ? { token, body: { text, x: 0, y: 0 } } : { body: { text, x: 0, y: 0 } });
-      expect(response.status).toBe(201);
-      expect(await waitFor(() => seen.has(text))).toBe(true);
-      delays.push((seen.get(text) ?? 0) - start);
-    }
-    delays.sort((a, b) => a - b);
-    expect(delays[Math.ceil(delays.length * 0.95) - 1]).toBeLessThan(500);
+    const before = fake.calls.length;
+    await expectError(await call("POST", chatPath(canvasId), { body: { text: "hi", x: 0, y: 0 } }), 403, "forbidden");
+    expect(fake.calls.length).toBe(before);
+    // A person may still read through the route.
+    expect((await call("GET", chatPath(canvasId))).status).toBe(200);
   });
 
   it("AC-3: access, input, and rate checks, with no chat text in any log line", async () => {
@@ -191,9 +166,10 @@ describe("0000024 REQ-003 chat routes (ADR-0035)", () => {
       await expectError(await call(method, chatPath(canvasId), { token: revoked.token, body }), 401, "invalid-token");
       await expectError(await call(method, chatPath(canvasId), { user: null, body }), 401, "invalid-token");
       await expectError(await call(method, chatPath(canvasId), { user: stranger, body }), 403, "forbidden");
-      await expectError(await call(method, chatPath(fresh("chat-unknown")), { body }), 404, "canvas-not-found");
     }
+    await expectError(await call("GET", chatPath(fresh("chat-unknown"))), 404, "canvas-not-found");
 
+    const before = fake.calls.length;
     const badBodies = [
       { text: "", x: 0, y: 0 },
       { text: "a".repeat(501), x: 0, y: 0 },
@@ -205,20 +181,18 @@ describe("0000024 REQ-003 chat routes (ADR-0035)", () => {
       "text",
     ];
     for (const body of badBodies) {
-      await expectError(await call("POST", chatPath(canvasId), { body }), 400, "invalid-body");
+      await expectError(await call("POST", chatPath(canvasId), { token: viewer.token, body }), 400, "invalid-body");
     }
-    await expectError(await call("POST", chatPath(canvasId), { rawBody: "{not json" }), 400, "invalid-body");
-    await expectError(
-      await call("POST", chatPath(canvasId), { rawBody: JSON.stringify({ text: "a", x: 0, y: 0, pad: "p".repeat(9000) }) }),
-      400,
-      "body-too-large",
-    );
+    await expectError(await call("POST", chatPath(canvasId), { token: viewer.token, rawBody: "{not json" }), 400, "invalid-body");
+    // A refused body never reaches the service.
+    expect(fake.calls.length).toBe(before);
 
     const badQueries = ["?after=abc", "?after=-1", "?after=1234567890123456", "?x=1", "?y=1", "?x=a&y=1", "?x=1e11&y=0", "?after=1&after=2"];
     for (const query of badQueries) {
       await expectError(await call("GET", chatPath(canvasId, query)), 400, "invalid-query");
     }
 
+    // The service allows 10 messages in 10 seconds for each sender.
     for (let i = 0; i < 9; i += 1) {
       expect((await call("POST", chatPath(canvasId), { token: viewer.token, body: { text: `m${i}`, x: 0, y: 0 } })).status).toBe(201);
     }
@@ -229,6 +203,63 @@ describe("0000024 REQ-003 chat routes (ADR-0035)", () => {
     );
     expect(logs.some((event) => JSON.stringify(event).includes("rate-limited"))).toBe(true);
     expect(JSON.stringify(logs)).not.toContain(SENTINEL);
+    expect(JSON.stringify(logs)).not.toContain(FAKE_SECRET);
+  });
+
+  it("a point past the reach of the service goes there clamped, and the agent sees the point it sent", async () => {
+    const canvasId = fresh("chat-clamp");
+    await claim(canvasId);
+    const agent = await issue(canvasId, "editor", "Far");
+    const sent = await call("POST", chatPath(canvasId), { token: agent.token, body: { text: "edge", x: 5e9, y: -5e9 } });
+    expect(sent.status).toBe(201);
+    expect((await sent.json()) as ChatMessageBody).toMatchObject({ x: 5e9, y: -5e9 });
+    expect(fake.messages(`canvas:${canvasId}`)[0]?.position).toEqual({ x: 1e9, y: -1e9 });
+  });
+
+  it("a revoked agent's pending post gets invalid-token and posts nothing (ADR-0149)", async () => {
+    const canvasId = fresh("chat-recheck");
+    await claim(canvasId);
+    const agent = await issue(canvasId, "editor", "Late");
+    const body = JSON.stringify({ text: "Late message", x: 1, y: 2 });
+    const held = httpRequest({
+      host: "127.0.0.1",
+      port: server.port,
+      method: "POST",
+      path: chatPath(canvasId),
+      headers: { Authorization: `Bearer ${agent.token}`, "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) },
+    });
+    held.write(body.slice(0, 5));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect((await call("DELETE", `/api/v1/canvases/${canvasId}/agent-tokens/${agent.id}`)).status).toBe(204);
+    held.end(body.slice(5));
+    const [response] = (await once(held, "response")) as [IncomingMessage];
+    let text = "";
+    for await (const chunk of response) text += String(chunk);
+    expect({ status: response.statusCode, body: JSON.parse(text) as unknown }).toEqual({ status: 401, body: { error: "invalid-token" } });
+    expect(fake.messages(`canvas:${canvasId}`)).toEqual([]);
+  });
+
+  it("without the service, or while it is down, the routes answer 503 after the access checks", async () => {
+    const canvasId = fresh("chat-off");
+    await claim(canvasId, bare);
+    const agent = await issue(canvasId, "editor", "Off", bare);
+    for (const method of ["GET", "POST"]) {
+      const body = method === "POST" ? { text: "x", x: 0, y: 0 } : undefined;
+      await expectError(await call(method, chatPath(canvasId), { token: agent.token, body, to: bare }), 503, "proximity-unavailable");
+      await expectError(await call(method, chatPath(canvasId), { user: stranger, body, to: bare }), 403, "forbidden");
+    }
+
+    const live = fresh("chat-down");
+    await claim(live);
+    const helper = await issue(live, "editor", "Helper");
+    fake.setDown(true);
+    try {
+      await expectError(await call("GET", chatPath(live), { token: helper.token }), 503, "proximity-unavailable");
+      await expectError(await call("POST", chatPath(live), { token: helper.token, body: { text: "x", x: 0, y: 0 } }), 503, "proximity-unavailable");
+    } finally {
+      fake.setDown(false);
+    }
+    expect((await call("GET", chatPath(live), { token: helper.token })).status).toBe(200);
   });
 
   describe("0000082 REQ-001 chat body cap (ADR-0098)", () => {
@@ -244,10 +275,7 @@ describe("0000024 REQ-003 chat routes (ADR-0035)", () => {
       expect(Buffer.byteLength(rawBody)).toBeGreaterThan(6000);
       const response = await call("POST", chatPath(canvasId), { token: writer.token, rawBody });
       expect(response.status).toBe(201);
-      const read = (await (await call("GET", chatPath(canvasId), { token: writer.token })).json()) as {
-        messages: { text: string }[];
-      };
-      expect(read.messages.map((message) => message.text)).toEqual([text]);
+      expect((await read(canvasId, writer.token)).messages.map((message) => message.text)).toEqual([text]);
     });
 
     it("AC-2: a chat body over 8,192 bytes gets body-too-large", async () => {

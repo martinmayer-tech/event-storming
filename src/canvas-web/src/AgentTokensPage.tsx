@@ -13,6 +13,7 @@ import {
   type TeamApi,
 } from "./teamApi";
 import { DEFAULT_EXPIRY, isLongLived, timeLeftText, type ExpiryChoiceId } from "./tokenExpiry";
+import { RenewalForm, TokenStatusBadge, dateText, tokenStatus, type RenewalMode } from "./TokenRenewal";
 import "./agent-tokens-page.css";
 
 export interface AgentTokensPageProps {
@@ -47,11 +48,6 @@ function errorText(error: unknown): string {
 /** The most code points the server accepts in an agent token name (ADR-0079). */
 const MAX_NAME_LENGTH = 64;
 
-/** A date in British style, such as "28 March 2027". */
-function dateText(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-}
-
 /** The elements that Tab reaches in the confirm dialog. */
 const TABBABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])";
 
@@ -59,7 +55,7 @@ const TABBABLE = "a[href], button:not([disabled]), input:not([disabled]), select
  * Asks before a revoke (ADR-0185). Its first button takes focus, Tab stays inside it, and Escape
  * closes it. Focus goes back to the button that opened it, or to the page title.
  */
-function ConfirmRevoke(props: { token: TeamAgentToken; onCancel: () => void; onConfirm: () => void }) {
+function ConfirmRevoke(props: { token: TeamAgentToken; expired: boolean; onCancel: () => void; onConfirm: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {
@@ -93,14 +89,20 @@ function ConfirmRevoke(props: { token: TeamAgentToken; onCancel: () => void; onC
     <>
       <div className="es-scrim" aria-hidden="true" />
       <div ref={box} className="es-dialog" role="dialog" aria-modal="true" aria-labelledby={id} onKeyDown={handleKeyDown}>
-        <h2 id={id}>Revoke {props.token.name}?</h2>
-        <p>The agent loses access to every board of this token at once. You can’t undo this.</p>
+        <h2 id={id}>
+          {props.expired ? "Remove" : "Revoke"} {props.token.name}?
+        </h2>
+        <p>
+          {props.expired
+            ? "The expired token leaves this list, and nobody can regenerate it. You can’t undo this."
+            : "The agent loses access to every board of this token at once. You can’t undo this."}
+        </p>
         <div className="es-dialog-actions">
           <button type="button" className="es-button es-button-secondary" onClick={props.onCancel}>
             Cancel
           </button>
           <button type="button" className="es-button es-button-danger" onClick={props.onConfirm}>
-            Revoke
+            {props.expired ? "Remove" : "Revoke"}
           </button>
         </div>
       </div>
@@ -132,6 +134,7 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [confirming, setConfirming] = useState<TeamAgentToken | null>(null);
+  const [renewing, setRenewing] = useState<{ token: TeamAgentToken; mode: RenewalMode } | null>(null);
   const [issued, setIssued] = useState<IssuedTeamToken | null>(null);
   const [name, setName] = useState("");
   const [role, setRole] = useState<TokenRole>("editor");
@@ -198,9 +201,18 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
 
   function handleRevoke(token: TeamAgentToken): void {
     setConfirming(null);
+    const expired = tokenStatus(token) === "expired";
     void change(async () => {
       await api.revokeAgentToken(token.id);
-      setNotice(`Revoked ${token.name}.`);
+      setNotice(expired ? `Removed ${token.name}.` : `Revoked ${token.name}.`);
+    });
+  }
+
+  function handleRenew(token: TeamAgentToken, mode: RenewalMode, expiresIn: ExpiryChoiceId): void {
+    void change(async () => {
+      setIssued(await api.rotateAgentToken(token.id, expiresIn));
+      setRenewing(null);
+      setNotice(mode === "rotate" ? `Rotated ${token.name}.` : `Regenerated ${token.name}.`);
     });
   }
 
@@ -234,7 +246,10 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
           </p>
           {me && !manager && <p className="app-intro">{MEMBERS_ONLY}</p>}
           {manager && (
-            <p className="app-intro">Agent tokens let AI agents work on boards. Revoke a token to stop its agent at once.</p>
+            <p className="app-intro">
+              Agent tokens let AI agents work on boards. Revoke a token to stop its agent at once. Rotate it for a
+              fresh secret, or regenerate one that expired.
+            </p>
           )}
           {error && (
             <p role="alert" className="team-message">
@@ -248,7 +263,7 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
           {manager && !tokens && !error && <p role="status">Loading agent tokens</p>}
           {manager && issued && (
             <div className="share-secret agent-tokens-secret">
-              <label htmlFor="agent-tokens-secret">New team token</label>
+              <label htmlFor="agent-tokens-secret">{issued.scope === "canvas" ? "New board token" : "New team token"}</label>
               <input
                 id="agent-tokens-secret"
                 className="es-input"
@@ -266,6 +281,17 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
               </div>
             </div>
           )}
+          {manager && renewing && (
+            <RenewalForm
+              key={renewing.token.id}
+              id="agent-tokens-renew"
+              name={renewing.token.name}
+              mode={renewing.mode}
+              busy={busy}
+              onCancel={() => setRenewing(null)}
+              onConfirm={(expiresIn) => handleRenew(renewing.token, renewing.mode, expiresIn)}
+            />
+          )}
           {manager && tokens && (
             <div className="team-table-frame">
               <table aria-label="Agent tokens" className="team-table agent-tokens-table">
@@ -276,6 +302,7 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
                     <th scope="col">Board</th>
                     <th scope="col">Token permission</th>
                     <th scope="col">Issued by</th>
+                    <th scope="col">Status</th>
                     <th scope="col">Ends on</th>
                     <th scope="col" className="team-actions-head">
                       <span className="visually-hidden">Actions</span>
@@ -285,15 +312,18 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
                 <tbody>
                   {tokens.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="agent-tokens-muted">
+                      <td colSpan={8} className="agent-tokens-muted">
                         No agent has a token.
                       </td>
                     </tr>
                   )}
                   {tokens.map((token) => {
-                    const long = isLongLived(token.expiresAt);
+                    const status = tokenStatus(token);
+                    const expired = status === "expired";
+                    const long = !expired && isLongLived(token.expiresAt);
+                    const rowClass = expired ? "agent-tokens-expired" : long ? "agent-tokens-long" : undefined;
                     return (
-                      <tr key={token.id} className={long ? "agent-tokens-long" : undefined}>
+                      <tr key={token.id} className={rowClass}>
                         <td className="team-person-name">{token.name}</td>
                         <td>{KIND_LABELS[token.scope]}</td>
                         <td>
@@ -302,9 +332,12 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
                         <td>{ROLE_LABELS[token.role]}</td>
                         <td>{token.issuer.name}</td>
                         <td>
+                          <TokenStatusBadge status={status} />
+                        </td>
+                        <td>
                           <span className="agent-tokens-ends">
-                            <span>{dateText(token.expiresAt)}</span>
-                            <span className="agent-tokens-muted">{timeLeftText(token.expiresAt)}</span>
+                            <span>{expired ? `Expired ${dateText(token.expiresAt)}` : dateText(token.expiresAt)}</span>
+                            {!expired && <span className="agent-tokens-muted">{timeLeftText(token.expiresAt)}</span>}
                             {long && (
                               <span className="es-badge es-badge-warning agent-tokens-long-badge">
                                 <Icon name="warning" size={14} />
@@ -315,9 +348,14 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
                         </td>
                         <td className="team-actions agent-tokens-actions">
                           <IconButton
+                            icon="rotate"
+                            label={`${expired ? "Regenerate" : "Rotate"} ${token.name}`}
+                            onClick={() => setRenewing({ token, mode: expired ? "regenerate" : "rotate" })}
+                          />
+                          <IconButton
                             icon="bin"
                             tone="danger"
-                            label={`Revoke ${token.name}`}
+                            label={`${expired ? "Remove" : "Revoke"} ${token.name}`}
                             onClick={() => setConfirming(token)}
                           />
                         </td>
@@ -372,7 +410,10 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
         </main>
       </div>
       {confirming && (
-        <ConfirmRevoke token={confirming} onCancel={() => setConfirming(null)} onConfirm={() => handleRevoke(confirming)} />
+        <ConfirmRevoke
+          token={confirming}
+          expired={tokenStatus(confirming) === "expired"}
+          onCancel={() => setConfirming(null)} onConfirm={() => handleRevoke(confirming)} />
       )}
     </div>
   );

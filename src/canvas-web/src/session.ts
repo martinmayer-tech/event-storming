@@ -3,14 +3,14 @@ import {
   HocuspocusProviderWebsocket,
   WebSocketStatus,
 } from "@hocuspocus/provider";
-import { isChatPoint, type LiveCursor, type LiveEditing } from "@event-storming/board-model";
+import type { LiveCursor, LiveEditing } from "@event-storming/board-model";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
-import { cleanChatMessage, isChatMessage, type ChatMessage } from "./chatApi";
 import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
 import { cleanSnapshot, isSnapshot, type Snapshot } from "./snapshotApi";
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
 import { createAwarenessPacer } from "./awarenessPacer";
+import { markRestored, parseEpochPush, presentedEpoch, RESTORED_REASON, withEpoch } from "./restoreEpoch";
 import { readPeers, type AwarenessView, type OwnEdit, type RemotePeer } from "./livePeers";
 
 /** The link state the page shows (ADR-0016). */
@@ -118,72 +118,8 @@ export type StatelessMessage =
   | { type: "self"; self: SelfInfo }
   | { type: "follow-view"; view: FollowView }
   | { type: "history"; entry: HistoryEntry }
-  | { type: "chat"; message: ChatMessage }
   | { type: "edit-start"; since: number }
-  | { type: "snapshot"; snapshot: Snapshot }
-  | VoicePush;
-
-/** A person in voice, as the roster push gives them (0000025, ADR-0036). */
-export interface VoicePeer {
-  peerId: string;
-  name: string;
-  x: number;
-  y: number;
-}
-
-/** A voice push from the sync server (0000025 REQ-002). */
-export type VoicePush =
-  | { type: "voice-roster"; self: string; peers: VoicePeer[] }
-  | { type: "voice-signal"; from: string; signal: Record<string, unknown> }
-  | { type: "voice-error"; error: "voice-full" | "voice-refused" };
-
-/** A voice message the browser sends to the sync server (0000025 REQ-002). */
-export type VoiceClientMessage =
-  | { type: "voice-join"; x: number; y: number }
-  | { type: "voice-move"; x: number; y: number }
-  | { type: "voice-leave" }
-  | { type: "voice-signal"; to: string; signal: Record<string, unknown> };
-
-/** The longest peer id a voice push may name, as the server sets. */
-const MAX_VOICE_PEER_ID_LENGTH = 64;
-/** A roster holds at most this many peers, as the server caps voice at 50 people. */
-const MAX_VOICE_PEERS = 50;
-
-function isPeerId(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= MAX_VOICE_PEER_ID_LENGTH;
-}
-
-function isVoicePeer(value: unknown): value is VoicePeer {
-  if (typeof value !== "object" || value === null) return false;
-  const { peerId, name, x, y } = value as Record<string, unknown>;
-  return (
-    isPeerId(peerId) &&
-    typeof name === "string" &&
-    name.length > 0 &&
-    codePointLength(name) <= 64 &&
-    isChatPoint(x, y)
-  );
-}
-
-/** Reads a voice push. A bad shape gives null. The result keeps only the fields of the schema. */
-function parseVoicePush(message: Record<string, unknown>): VoicePush | null {
-  if (message.type === "voice-roster") {
-    const { self, peers } = message;
-    if (!isPeerId(self) || !Array.isArray(peers) || peers.length > MAX_VOICE_PEERS || !peers.every(isVoicePeer)) {
-      return null;
-    }
-    return { type: "voice-roster", self, peers: peers.map(({ peerId, name, x, y }) => ({ peerId, name, x, y })) };
-  }
-  if (message.type === "voice-signal") {
-    const { from, signal } = message;
-    if (!isPeerId(from) || typeof signal !== "object" || signal === null || Array.isArray(signal)) return null;
-    return { type: "voice-signal", from, signal: signal as Record<string, unknown> };
-  }
-  if (message.type === "voice-error" && (message.error === "voice-full" || message.error === "voice-refused")) {
-    return { type: "voice-error", error: message.error };
-  }
-  return null;
-}
+  | { type: "snapshot"; snapshot: Snapshot };
 
 function isPresenceActor(value: unknown): value is PresenceActor {
   if (typeof value !== "object" || value === null) {
@@ -203,10 +139,6 @@ function isPresenceActor(value: unknown): value is PresenceActor {
 
 /** The server writes `type` first, so a history push starts with this text. */
 const HISTORY_PUSH_PREFIX = '{"type":"history"';
-/** The server writes `type` first, so a chat push starts with this text. */
-const CHAT_PUSH_PREFIX = '{"type":"chat"';
-/** The server writes `type` first, so a voice push starts with this text. */
-const VOICE_PUSH_PREFIX = '{"type":"voice-';
 
 /**
  * Reads a stateless push. A message of an unknown type or a bad shape gives null, so the page ignores it.
@@ -240,9 +172,6 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
       entry: { id, at, actor: { kind: actor.kind, id: actor.id, name: actor.name }, action, stickyId, stickyKind, excerpt },
     };
   }
-  if (message.type === "chat" && isChatMessage(message.message)) {
-    return { type: "chat", message: cleanChatMessage(message.message) };
-  }
   if (message.type === "self") {
     const { id, name, role } = message;
     if (typeof id !== "string" || id.length === 0 || id.length > 200) return null;
@@ -263,7 +192,7 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
     if (!isFollowView(message)) return null;
     return { type: "follow-view", view: { x: message.x as number, y: message.y as number, scale: message.scale as number } };
   }
-  return parseVoicePush(message);
+  return null;
 }
 
 export type CanvasSession = {
@@ -281,14 +210,8 @@ export type CanvasSession = {
   onPresence?(listener: (actors: PresenceActor[]) => void): () => void;
   /** Receives each new or merged history entry the server pushes (REQ-002). */
   onHistory?(listener: (entry: HistoryEntry) => void): () => void;
-  /** Receives each chat message the server pushes (0000024 REQ-002). */
-  onChat?(listener: (message: ChatMessage) => void): () => void;
   /** Receives each snapshot that a workshop step change saved (ADR-0210). */
   onSnapshot?(listener: (snapshot: Snapshot) => void): () => void;
-  /** Receives each voice push (0000025 REQ-004). */
-  onVoice?(listener: (push: VoicePush) => void): () => void;
-  /** Sends a voice message as a stateless message (0000025 REQ-004). */
-  sendVoice?(message: VoiceClientMessage): void;
   /** Who this connection is, once the server's self message arrives (ADR-0191). */
   self?: SelfInfo;
   /** Receives each self message, as after a reconnect with a new role. */
@@ -351,6 +274,8 @@ export interface ProviderLike {
   };
   /** Sends a stateless message on the document. Absent on a stub with no stateless channel. */
   sendStateless?(payload: string): void;
+  /** Sets the sync URL of the next connection, which names the restore epoch (ADR-0214). */
+  setUrl?(url: string): void;
   destroy(): void;
 }
 
@@ -363,6 +288,11 @@ export interface ConnectOptions {
   doc?: Y.Doc;
   /** The local copy of the canvas. `copy` is the copy already loaded into `doc`, if any. */
   local?: { store: LocalStore; copy: LocalCopy | null };
+  /**
+   * Runs once the server refused the board for a restore and the local copy is gone (ADR-0214).
+   * Defaults to a reload, which opens the restored board.
+   */
+  onRestored?: () => void;
 }
 
 /** The provider and the socket it runs on. The reconnect settings live on the socket. */
@@ -395,6 +325,10 @@ export function createLinkProvider(config: ProviderConfig): LinkProvider {
     },
     ...(provider.awareness ? { awareness: provider.awareness as unknown as NonNullable<ProviderLike["awareness"]> } : {}),
     sendStateless: (payload) => provider.sendStateless(payload),
+    setUrl(next) {
+      // The socket reads its URL on each connect.
+      socket.configuration.url = next;
+    },
     destroy() {
       provider.destroy();
       socket.destroy();
@@ -426,15 +360,16 @@ export function connectCanvas(
   let creatingCopy = false;
   // A forbidden refusal clears the local copy, and no new copy may appear after it.
   let forbidden = false;
+  // The restore epoch of the board this page holds (ADR-0214). A restore refusal clears the copy as forbidden does.
+  let epoch = localCopy?.epoch ?? null;
+  let restored = false;
   let lastRole: LastKnownRole | null = null;
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
   const accessListeners = new Set<(access: CanvasAccess) => void>();
   const countListeners = new Set<(count: number) => void>();
   const presenceListeners = new Set<(actors: PresenceActor[]) => void>();
   const historyListeners = new Set<(entry: HistoryEntry) => void>();
-  const chatListeners = new Set<(message: ChatMessage) => void>();
   const snapshotListeners = new Set<(snapshot: Snapshot) => void>();
-  const voiceListeners = new Set<(push: VoicePush) => void>();
   const selfListeners = new Set<(self: SelfInfo) => void>();
   const followListeners = new Set<(view: FollowView) => void>();
 
@@ -508,26 +443,11 @@ export function connectCanvas(
         historyListeners.delete(listener);
       };
     },
-    onChat(listener) {
-      chatListeners.add(listener);
-      return () => {
-        chatListeners.delete(listener);
-      };
-    },
     onSnapshot(listener) {
       snapshotListeners.add(listener);
       return () => {
         snapshotListeners.delete(listener);
       };
-    },
-    onVoice(listener) {
-      voiceListeners.add(listener);
-      return () => {
-        voiceListeners.delete(listener);
-      };
-    },
-    sendVoice(message) {
-      if (!destroyed && !stopped) provider.sendStateless?.(JSON.stringify(message));
     },
     onSelf(listener) {
       selfListeners.add(listener);
@@ -586,9 +506,7 @@ export function connectCanvas(
       countListeners.clear();
       presenceListeners.clear();
       historyListeners.clear();
-      chatListeners.clear();
       snapshotListeners.clear();
-      voiceListeners.clear();
       selfListeners.clear();
       followListeners.clear();
       peerListeners.clear();
@@ -643,11 +561,16 @@ export function connectCanvas(
 
   /** Passes a known stateless push to its listeners and drops any other message. */
   function handleStateless(payload: string): void {
+    const pushedEpoch = parseEpochPush(payload);
+    if (pushedEpoch !== null) {
+      epoch = pushedEpoch;
+      provider.setUrl?.(withEpoch(url, epoch));
+      void localCopy?.setEpoch(epoch);
+      return;
+    }
     // A bulk import pushes one history entry per sticky. With no open panel, skip the parse,
     // so thousands of pushes cost the page no parsing or garbage (CI Performance gate).
     if (historyListeners.size === 0 && payload.startsWith(HISTORY_PUSH_PREFIX)) return;
-    if (chatListeners.size === 0 && payload.startsWith(CHAT_PUSH_PREFIX)) return;
-    if (voiceListeners.size === 0 && payload.startsWith(VOICE_PUSH_PREFIX)) return;
     const message = parseStatelessMessage(payload);
     if (message?.type === "presence") {
       session.presence = message.actors;
@@ -657,10 +580,6 @@ export function connectCanvas(
     } else if (message?.type === "history") {
       for (const listener of historyListeners) {
         listener(message.entry);
-      }
-    } else if (message?.type === "chat") {
-      for (const listener of chatListeners) {
-        listener(message.message);
       }
     } else if (message?.type === "self") {
       session.self = message.self;
@@ -673,10 +592,6 @@ export function connectCanvas(
       if (ownEdit) {
         ownEdit = { ...ownEdit, since: message.since };
         notifyPeers();
-      }
-    } else if (message) {
-      for (const listener of voiceListeners) {
-        listener(message);
       }
     }
   }
@@ -722,11 +637,28 @@ export function connectCanvas(
     }
   }
 
+  /**
+   * The server holds a restored board, and this page's board is older (ADR-0214). Sending it would
+   * bring back what the restore removed, so the page drops its copy and opens the restored board.
+   */
+  function discardForRestore(): void {
+    stopped = true;
+    restored = true;
+    clearRenewalRetry();
+    stopHeartbeat();
+    provider.disconnect();
+    localCopy = null;
+    // The page after the reload says that the board came from a backup.
+    markRestored(canvasId);
+    const reload = options.onRestored ?? (() => window.location.reload());
+    void (local ? local.clear() : Promise.resolve()).then(reload);
+  }
+
   /** Writes the local copy once the server first acknowledges a sync. No copy exists before that. */
   async function createLocalCopy(store: LocalStore): Promise<void> {
     creatingCopy = true;
     const copy = await store.create(doc);
-    if (forbidden) {
+    if (forbidden || restored) {
       // A forbidden refusal arrived while the copy opened.
       await store.clear();
       return;
@@ -736,6 +668,9 @@ export function connectCanvas(
       return;
     }
     localCopy = copy;
+    if (copy && epoch !== null) {
+      await copy.setEpoch(epoch);
+    }
     if (copy && lastRole) {
       await copy.setRole(lastRole);
     }
@@ -790,6 +725,10 @@ export function connectCanvas(
   }
 
   function handleRefusal(reason: string): void {
+    if (reason === RESTORED_REASON) {
+      discardForRestore();
+      return;
+    }
     const failedToken = tokenError;
     tokenError = null;
     if (failedToken !== null) {
@@ -816,7 +755,7 @@ export function connectCanvas(
   }
 
   const provider = createProvider({
-    url,
+    url: withEpoch(url, presentedEpoch(doc, epoch)),
     name: canvasId,
     document: doc,
     token: tokenForConnect,
@@ -860,7 +799,9 @@ export function connectCanvas(
     },
     onStateless: ({ payload }) => handleStateless(payload),
     onSynced: ({ state }) => {
-      if (state && local && !localCopy && !creatingCopy && !forbidden && !destroyed) {
+      // A board without an epoch push yet still names one on its next connection.
+      if (state && epoch === null) provider.setUrl?.(withEpoch(url, presentedEpoch(doc, null)));
+      if (state && local && !localCopy && !creatingCopy && !forbidden && !restored && !destroyed) {
         void createLocalCopy(local);
       }
     },

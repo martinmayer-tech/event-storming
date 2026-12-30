@@ -11,6 +11,7 @@ import {
 import { ExpiryField } from "./ExpiryField";
 import { IconButton } from "./IconButton";
 import { DEFAULT_EXPIRY, timeLeftText, type ExpiryChoiceId } from "./tokenExpiry";
+import { RenewalForm, TokenStatusBadge, tokenStatus, type RenewalMode, type TokenStatus } from "./TokenRenewal";
 import { usePanelFocus } from "./usePanelFocus";
 import { codePointLength } from "./historyApi";
 import type { TeamApi } from "./teamApi";
@@ -52,9 +53,16 @@ function agentErrorText(error: unknown): string {
 /** The most code points the server accepts in an agent name (REQ-001, ADR-0079). */
 const MAX_AGENT_NAME_LENGTH = 64;
 
+/** The detail line of a token: its permission, the time left or "expired", and the expiry date (ADR-0211). */
+function tokenDetail(token: { role: string; expiresAt: string }, status: TokenStatus): string {
+  const left = status === "expired" ? "token expired" : `token ${timeLeftText(token.expiresAt)}`;
+  return `${ROLE_NAMES[token.role]} · ${left} · ${token.expiresAt.slice(0, 10)}`;
+}
+
 /**
- * Lets the owner issue, list, and revoke agent tokens (ADR-0019).
- * The panel unmounts this section when it closes, so the secret leaves the page with it.
+ * Lets the owner issue, list, revoke, rotate, and regenerate agent tokens (ADR-0019, ADR-0211).
+ * The list holds expired tokens too. The panel unmounts this section when it closes, so the secret
+ * leaves the page with it.
  */
 function AgentsSection({ api }: { api: ShareApi }) {
   const [tokens, setTokens] = useState<AgentToken[] | null>(null);
@@ -65,6 +73,7 @@ function AgentsSection({ api }: { api: ShareApi }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [adding, setAdding] = useState(false);
+  const [renewing, setRenewing] = useState<{ token: AgentToken; mode: RenewalMode } | null>(null);
   // One add or revoke runs at a time, so a double click issues one token (ADR-0071).
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -126,10 +135,18 @@ function AgentsSection({ api }: { api: ShareApi }) {
     });
   }
 
-  function handleRevoke(token: AgentToken): void {
+  function handleRevoke(token: AgentToken, expired: boolean): void {
     void change(async () => {
       await api.revokeAgentToken(token.id);
-      setNotice(`Revoked ${token.name}.`);
+      setNotice(expired ? `Removed ${token.name}.` : `Revoked ${token.name}.`);
+    });
+  }
+
+  function handleRenew(token: AgentToken, mode: RenewalMode, expiresIn: ExpiryChoiceId): void {
+    void change(async () => {
+      setIssued(await api.rotateAgentToken(token.id, expiresIn));
+      setRenewing(null);
+      setNotice(mode === "rotate" ? `Rotated ${token.name}.` : `Regenerated ${token.name}.`);
     });
   }
 
@@ -161,22 +178,48 @@ function AgentsSection({ api }: { api: ShareApi }) {
           <p className="share-empty">No agent has a token for this canvas.</p>
         ) : (
           <ul aria-label="Agent tokens" className="share-list">
-            {tokens.map((token) => (
-              <li key={token.id} className="share-row">
-                <span className="share-avatar share-avatar-agent" aria-hidden="true">
-                  <AgentIcon />
-                </span>
-                <span className="share-who">
-                  <span className="share-name">{token.name}</span>
-                  <span className="share-detail">
-                    {ROLE_NAMES[token.role]} · token {timeLeftText(token.expiresAt)} · {token.expiresAt.slice(0, 10)}
+            {tokens.map((token) => {
+              const status = tokenStatus(token);
+              const expired = status === "expired";
+              return (
+                <li key={token.id} className={expired ? "share-row share-row-expired" : "share-row"}>
+                  <span className="share-avatar share-avatar-agent" aria-hidden="true">
+                    <AgentIcon />
                   </span>
-                </span>
-                <IconButton icon="close" tone="danger" label={`Revoke ${token.name}`} onClick={() => handleRevoke(token)} />
-              </li>
-            ))}
+                  <span className="share-who">
+                    <span className="share-name token-status-line">
+                      {token.name}
+                      <TokenStatusBadge status={status} />
+                    </span>
+                    <span className="share-detail">{tokenDetail(token, status)}</span>
+                  </span>
+                  <IconButton
+                    icon="rotate"
+                    label={`${expired ? "Regenerate" : "Rotate"} ${token.name}`}
+                    onClick={() => setRenewing({ token, mode: expired ? "regenerate" : "rotate" })}
+                  />
+                  <IconButton
+                    icon={expired ? "bin" : "close"}
+                    tone="danger"
+                    label={`${expired ? "Remove" : "Revoke"} ${token.name}`}
+                    onClick={() => handleRevoke(token, expired)}
+                  />
+                </li>
+              );
+            })}
           </ul>
         ))}
+      {renewing && (
+        <RenewalForm
+          key={renewing.token.id}
+          id="share-agent-renew"
+          name={renewing.token.name}
+          mode={renewing.mode}
+          busy={busy}
+          onCancel={() => setRenewing(null)}
+          onConfirm={(expiresIn) => handleRenew(renewing.token, renewing.mode, expiresIn)}
+        />
+      )}
       {issued && (
         <div className="share-secret">
           <label htmlFor="share-agent-secret">New agent token</label>
@@ -275,19 +318,23 @@ function TeamTokensSection({ api, teamApi }: { api: ShareApi; teamApi?: Pick<Tea
         Team agent tokens
       </h3>
       <ul aria-label="Team agent tokens on this board" className="share-list">
-        {tokens.map((token) => (
-          <li key={token.id} className="share-row">
-            <span className="share-avatar share-avatar-agent" aria-hidden="true">
-              <AgentIcon />
-            </span>
-            <span className="share-who">
-              <span className="share-name">{token.name}</span>
-              <span className="share-detail">
-                {ROLE_NAMES[token.role]} · token {timeLeftText(token.expiresAt)} · {token.expiresAt.slice(0, 10)}
+        {tokens.map((token) => {
+          const status = tokenStatus(token);
+          return (
+            <li key={token.id} className={status === "expired" ? "share-row share-row-expired" : "share-row"}>
+              <span className="share-avatar share-avatar-agent" aria-hidden="true">
+                <AgentIcon />
               </span>
-            </span>
-          </li>
-        ))}
+              <span className="share-who">
+                <span className="share-name token-status-line">
+                  {token.name}
+                  <TokenStatusBadge status={status} />
+                </span>
+                <span className="share-detail">{tokenDetail(token, status)}</span>
+              </span>
+            </li>
+          );
+        })}
       </ul>
       {manager && (
         <p className="es-help">

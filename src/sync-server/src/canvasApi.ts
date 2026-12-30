@@ -89,8 +89,8 @@ import {
 } from "./api";
 import { InvalidTokenError } from "./auth";
 import { parseImageQuery, renderServerImage, type ServerImageRequest } from "./boardImage";
-import type { ChatInput, ChatMessage, ChatStore } from "./chat";
-import { iceServersFor, type TurnConfig } from "./iceServers";
+import { ChatFault, type ChatInput, type ProximityChat } from "./proximityChat";
+import { ProximityFault, spaceOf, type ProximityClient, type ProximityTicket } from "./proximity";
 import type { CallLimiter, RateLimiter } from "./rateLimit";
 import {
   MAX_PROGRESS_BODY_BYTES,
@@ -126,7 +126,17 @@ const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
  * Routes that refuse an agent with 403 `forbidden`. Agents hold no audio device and never join voice
  * (ADR-0036), and they follow no tutorial (ADR-0045).
  */
-const PERSON_ONLY_OPERATIONS: ReadonlySet<string> = new Set(["getIceServers", "getTutorialProgress", "putTutorialProgress", "getSnapshotState"]);
+const PERSON_ONLY_OPERATIONS: ReadonlySet<string> = new Set([
+  "getProximityTicket",
+  "getTutorialProgress",
+  "putTutorialProgress",
+  "getSnapshotState",
+]);
+/**
+ * Routes that refuse a person with 403 `forbidden`. People send chat from the page, through the
+ * proximity service, which takes posts from agents only (ADR-0213).
+ */
+const AGENT_ONLY_OPERATIONS: ReadonlySet<string> = new Set(["sendChat"]);
 const STICKIES = "/api/v1/canvases/{canvasId}/stickies";
 const STICKY = "/api/v1/canvases/{canvasId}/stickies/{stickyId}";
 const STICKY_BATCHES = "/api/v1/canvases/{canvasId}/sticky-batches";
@@ -143,7 +153,7 @@ const FORMAT = "/api/v1/canvases/{canvasId}/format";
 const PHASE = "/api/v1/canvases/{canvasId}/phase";
 const NAME = "/api/v1/canvases/{canvasId}/name";
 const CHAT = "/api/v1/canvases/{canvasId}/chat";
-const ICE_SERVERS = "/api/v1/canvases/{canvasId}/voice/ice-servers";
+const PROXIMITY_TICKET = "/api/v1/canvases/{canvasId}/proximity/ticket";
 const TUTORIAL_PROGRESS = "/api/v1/canvases/{canvasId}/tutorial-progress";
 const LANES = "/api/v1/canvases/{canvasId}/lanes";
 const LANE = "/api/v1/canvases/{canvasId}/lanes/{laneId}";
@@ -262,7 +272,8 @@ export const CANVAS_API_ROUTES = [
   // Chat does not change the canvas, so viewers may send (ADR-0035).
   { method: "POST", path: CHAT, operation: "sendChat", write: false },
   { method: "GET", path: CHAT, operation: "listChat", write: false },
-  { method: "GET", path: ICE_SERVERS, operation: "getIceServers", write: false },
+  // A ticket into the space of the canvas, for voice and chat (ADR-0213). Viewers may talk too.
+  { method: "POST", path: PROXIMITY_TICKET, operation: "getProximityTicket", write: false },
   // Progress never changes the canvas, so viewers may keep their own (ADR-0045).
   { method: "GET", path: TUTORIAL_PROGRESS, operation: "getTutorialProgress", write: false },
   { method: "PUT", path: TUTORIAL_PROGRESS, operation: "putTutorialProgress", write: false },
@@ -354,19 +365,17 @@ export interface CanvasApiHandlerOptions {
   snapshotStore?: SnapshotStore;
   /** Hears each saved snapshot, so the server tells the pages of the canvas. */
   onSnapshot?: (canvasId: string, snapshot: SnapshotMeta) => void;
-  /** Serves the chat routes (ADR-0035). */
-  chatStore?: ChatStore;
-  /** Hears each stored chat message, so the server pushes it to the browsers of the canvas. */
-  onChat?: (canvasId: string, message: ChatMessage) => void;
-  /** The STUN and TURN settings for `GET /voice/ice-servers` (ADR-0036). */
-  turn?: TurnConfig;
+  /** Serves the chat routes through the proximity service (ADR-0035, ADR-0213). Without it they answer 503. */
+  chat?: ProximityChat;
+  /** The proximity service for `POST /proximity/ticket` (ADR-0213). Without it the route answers 503. */
+  proximity?: Pick<ProximityClient, "publicUrl" | "ticket">;
   /** Serves the tutorial progress routes (ADR-0045). */
   tutorialProgressStore?: TutorialProgressStore;
   /** Limits progress writes per canvas and person (ADR-0049). */
   progressLimiter?: RateLimiter;
   /** Limits board images per caller, since each one costs a render (ADR-0203). */
   imageLimiter?: RateLimiter;
-  /** The clock for TURN credentials. Defaults to `Date.now`. */
+  /** The server clock, for limits and stores. Defaults to `Date.now`. */
   now?: () => number;
   log: Logger;
 }
@@ -415,7 +424,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "phase" && rawStickyId === undefined) template = PHASE;
   else if (collection === "name" && rawStickyId === undefined) template = NAME;
   else if (collection === "chat" && rawStickyId === undefined) template = CHAT;
-  else if (collection === "voice" && rawStickyId === "ice-servers") template = ICE_SERVERS;
+  else if (collection === "proximity" && rawStickyId === "ticket") template = PROXIMITY_TICKET;
   else if (collection === "tutorial-progress" && rawStickyId === undefined) template = TUTORIAL_PROGRESS;
   else if (collection === "workshop" && rawStickyId === undefined) template = WORKSHOP;
   else if (collection !== undefined && collection in OBJECT_COLLECTIONS) {
@@ -559,6 +568,16 @@ async function readChatBody(request: IncomingMessage): Promise<ChatInput> {
   }
   const { text, x, y } = body as ChatInput;
   return { text, x, y };
+}
+
+/** Runs a chat call, and turns its fault into the answer of the route (ADR-0213). */
+async function chatCall<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (!(error instanceof ChatFault)) throw error;
+    throw new ApiError(error.code === "rate-limited" ? 429 : error.code === "invalid-body" ? 400 : 503, error.code);
+  }
 }
 
 /** Reads the one optional `kind` of `GET /stickies`. A bad or repeated kind gets 400 `invalid-query`. */
@@ -825,6 +844,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     const role = await roleOf(caller, canvasId);
     if (route.write && role === "viewer") throw new ApiError(403, "read-only");
     if (caller.kind !== "human" && PERSON_ONLY_OPERATIONS.has(route.operation)) throw new ApiError(403, "forbidden");
+    if (caller.kind !== "agent" && AGENT_ONLY_OPERATIONS.has(route.operation)) throw new ApiError(403, "forbidden");
     return { caller, role };
   }
 
@@ -1014,19 +1034,27 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         return { status: 200, body: await options.historyStore.page(canvasId, before, limit) };
       }
       case "sendChat": {
-        if (!options.chatStore) throw new Error("chat store missing");
         const input = await readChatBody(request);
+        if (!options.chat) throw new ApiError(503, "proximity-unavailable");
+        const { chat } = options;
         await recheck();
         const actor = { kind: context.kind, id: context.actor.id, name: context.name };
-        const result = options.chatStore.add(canvasId, actor, input);
-        if (!result.ok) {
-          throw new ApiError(result.error === "rate-limited" ? 429 : 400, result.error);
-        }
-        options.onChat?.(canvasId, result.message);
-        return { status: 201, body: result.message };
+        return { status: 201, body: await chatCall(() => chat.send(canvasId, actor, input)) };
       }
-      case "getIceServers": {
-        return { status: 200, body: iceServersFor(context.subject, options.turn, (options.now ?? Date.now)()) };
+      case "getProximityTicket": {
+        if (!options.proximity) throw new ApiError(503, "proximity-unavailable");
+        const space = spaceOf(canvasId);
+        let ticket: ProximityTicket;
+        try {
+          // The person's id comes from the checked token, never from the request.
+          ticket = await options.proximity.ticket(space, context.subject);
+        } catch (error) {
+          if (!(error instanceof ProximityFault)) throw error;
+          throw new ApiError(error.code === "rate-limited" ? 429 : 503, error.code);
+        }
+        // Access may have ended while the ticket came, after its removal ran. Then nobody gets the ticket.
+        await recheck();
+        return { status: 201, body: { url: options.proximity.publicUrl, space, ...ticket } };
       }
       case "getTutorialProgress": {
         if (!options.tutorialProgressStore) throw new Error("tutorial progress store missing");
@@ -1046,8 +1074,10 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         return { status: 204 };
       }
       case "listChat": {
-        if (!options.chatStore || !chatQuery) throw new Error("chat store missing");
-        return { status: 200, body: options.chatStore.list(canvasId, chatQuery.after, chatQuery.near) };
+        if (!chatQuery) throw new Error("chat query missing");
+        if (!options.chat) throw new ApiError(503, "proximity-unavailable");
+        const { chat } = options;
+        return { status: 200, body: await chatCall(() => chat.list(canvasId, chatQuery.after, chatQuery.near)) };
       }
       case "listStickies": {
         const stickies = await read(canvasId, context, (doc) => withReactions(doc, listStickies(doc)));

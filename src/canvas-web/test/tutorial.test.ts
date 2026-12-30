@@ -417,10 +417,10 @@ describe("0000030 req-002-voice-step-check: the voice step needs a listener", ()
     expect(check({ people: 2, events: [], heard: true })).toBe(true);
   });
 
-  it("AC-1: the step text asks for a second person near with Mute off", () => {
+  it("0000207: the step text asks for a second person near, and completes once the learner hears them", () => {
     const { body } = stepById("voice-nearby");
     expect(body).toMatch(/second person/);
-    expect(body).toContain("Mute");
+    expect(body).toContain("once you hear them");
     expect(body).toContain("Skip step");
   });
 });

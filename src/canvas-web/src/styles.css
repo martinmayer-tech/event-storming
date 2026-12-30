@@ -2249,6 +2249,21 @@ button {
   transform: translateX(-50%);
 }
 
+/* The notice after a restore reload (ADR-0214), with its own Dismiss button. */
+.restored-notice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.restored-notice-text {
+  margin: 0;
+}
+
+.restored-notice-close {
+  flex: none;
+}
+
 .board .access-message {
   position: absolute;
   top: 88px;
@@ -2519,6 +2534,35 @@ button {
 .share-secret {
   display: grid;
   gap: 6px;
+}
+
+/* The renewal form of an agent token, and the status line of each token (ADR-0211). */
+.token-renewal {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--es-border-strong);
+  border-radius: 8px;
+}
+
+.token-renewal .share-heading {
+  margin: 0;
+  padding: 0;
+}
+
+.token-renewal h3:focus {
+  outline: none;
+}
+
+.token-status-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.share-row-expired .share-name {
+  color: var(--es-text-muted);
 }
 
 .share-secret input {

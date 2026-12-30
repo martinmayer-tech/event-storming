@@ -6,6 +6,7 @@ import {
   type AgentToken,
   type AgentTokenRole,
   type AgentTokenScope,
+  type AgentTokenStatus,
   type AgentTokenStore,
 } from "./agentTokens";
 import { InvalidTokenError, type TokenVerifier, type VerifiedToken } from "./auth";
@@ -27,6 +28,7 @@ const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
 export const EMAIL_PATTERN = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+$/u;
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AGENT_TOKEN_FIELDS: readonly string[] = ["name", "role", "expiresInHours", "expiresIn", "expiresInDays"];
+const EXPIRY_KEYS: readonly string[] = ["expiresInHours", "expiresIn", "expiresInDays"];
 export const PREFLIGHT_HEADERS = {
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
@@ -149,6 +151,7 @@ export class ApiError extends Error {
 type Route =
   | { kind: "agent-tokens"; canvasId: string }
   | { kind: "agent-token"; canvasId: string; tokenId: string }
+  | { kind: "agent-token-rotate"; canvasId: string; tokenId: string }
   | { kind: "list-members"; canvasId: string }
   | { kind: "team-tokens"; canvasId: string }
   | { kind: "invite"; canvasId: string; email: string }
@@ -167,16 +170,19 @@ function matchAgentTokenRoute(
   method: string,
   rawCanvasId: string | undefined,
   rawTokenId: string | undefined,
+  action: string | undefined,
 ): Route | null {
-  const list = rawTokenId === undefined && (method === "GET" || method === "POST");
-  const revoke = rawTokenId !== undefined && method === "DELETE";
-  if (!list && !revoke) return null;
+  const list = rawTokenId === undefined && action === undefined && (method === "GET" || method === "POST");
+  const revoke = rawTokenId !== undefined && action === undefined && method === "DELETE";
+  // Rotate gives a token a new secret, and regenerates an expired one (ADR-0211).
+  const rotate = rawTokenId !== undefined && action === "rotate" && method === "POST";
+  if (!list && !revoke && !rotate) return null;
   const canvasId = decode(rawCanvasId ?? "");
   if (!CANVAS_ID_PATTERN.test(canvasId)) throw new ApiError(400, "invalid-body");
   if (list) return { kind: "agent-tokens", canvasId };
   const tokenId = decode(rawTokenId ?? "");
   if (!UUID_PATTERN.test(tokenId)) throw new ApiError(400, "invalid-body");
-  return { kind: "agent-token", canvasId, tokenId: tokenId.toLowerCase() };
+  return { kind: rotate ? "agent-token-rotate" : "agent-token", canvasId, tokenId: tokenId.toLowerCase() };
 }
 
 /** Matches the path against the sharing and agent token routes. Returns null for any other path. */
@@ -186,8 +192,10 @@ function matchRoute(method: string, path: string): Route | null {
     return null;
   }
   const [, , , rawCanvasId, collection, rawTarget, ...rest] = parts;
+  if (collection === "agent-tokens" && rest.length <= 1) {
+    return matchAgentTokenRoute(method, rawCanvasId, rawTarget, rest[0]);
+  }
   if (rest.length > 0) return null;
-  if (collection === "agent-tokens") return matchAgentTokenRoute(method, rawCanvasId, rawTarget);
   let kind: Route["kind"];
   if (collection === "members" && rawTarget === undefined && method === "GET") {
     kind = "list-members";
@@ -313,8 +321,8 @@ function parseAgentTokenRequest(body: unknown): AgentTokenRequest {
   return { name, role, ...expiryFields(fields) };
 }
 
-/** The public form of a token record, with ISO times. */
-function agentTokenBody(token: AgentToken): Record<string, string> {
+/** The public form of a token record, with ISO times, and its status in a list (ADR-0211). */
+function agentTokenBody(token: AgentToken & { status?: AgentTokenStatus }): Record<string, string> {
   return {
     id: token.id,
     name: token.name,
@@ -322,7 +330,24 @@ function agentTokenBody(token: AgentToken): Record<string, string> {
     createdBy: token.createdBy,
     createdAt: token.createdAt.toISOString(),
     expiresAt: token.expiresAt.toISOString(),
+    status: token.status ?? "active",
   };
+}
+
+/** Reads a rotate body: an object with at most one expiry field (ADR-0211). The store checks the range. */
+export async function readRotateBody(request: IncomingMessage): Promise<ExpiryFields> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") throw new ApiError(400, "invalid-body");
+    throw error;
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new ApiError(400, "invalid-body");
+  const fields = body as Record<string, unknown>;
+  const known = Object.keys(fields).every((key) => EXPIRY_KEYS.includes(key));
+  if (!known || !expiryShapeValid(fields)) throw new ApiError(400, "invalid-body");
+  return expiryFields(fields);
 }
 
 export function bearerToken(request: IncomingMessage): string {
@@ -374,13 +399,28 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
   /** The owner routes for agent tokens. OIDC owner only (ADR-0019). */
   async function handleAgentTokens(
     request: IncomingMessage,
-    route: Extract<Route, { kind: "agent-tokens" | "agent-token" }>,
+    route: Extract<Route, { kind: "agent-tokens" | "agent-token" | "agent-token-rotate" }>,
     caller: Caller,
   ): Promise<{ status: number; body?: unknown }> {
     if (caller.kind === "agent") throw new ApiError(403, "human-only");
     const role = await callerRole(route.canvasId, caller.subject);
     if (role !== "owner") throw new ApiError(403, "not-owner");
     const { canvasId } = route;
+
+    if (route.kind === "agent-token-rotate") {
+      const expiry = await readRotateBody(request);
+      let renewed;
+      try {
+        renewed = await agentTokens.renew(route.tokenId, expiry, canvasId);
+      } catch (error) {
+        if (!(error instanceof AgentTokenError)) throw error;
+        throw error.reason === "token-limit" ? new ApiError(409, "token-limit") : new ApiError(400, "invalid-body");
+      }
+      if (!renewed) throw new ApiError(404, "token-not-found");
+      // The old secret has stopped, so its open connections close. The secret leaves only in this body.
+      closeConnections(canvasId, agentSubject(route.tokenId));
+      return { status: 200, body: { ...agentTokenBody(renewed.token), token: renewed.secret } };
+    }
 
     if (route.kind === "agent-token") {
       if (!(await agentTokens.revoke(canvasId, route.tokenId))) {
@@ -435,7 +475,7 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
     if (!options.callLimiter.take(caller.subject, request.method !== "GET")) {
       throw new ApiError(429, "rate-limited");
     }
-    if (route.kind === "agent-tokens" || route.kind === "agent-token") {
+    if (route.kind === "agent-tokens" || route.kind === "agent-token" || route.kind === "agent-token-rotate") {
       return handleAgentTokens(request, route, caller);
     }
     if (route.kind === "team-tokens" && caller.kind === "agent") throw new ApiError(403, "human-only");
@@ -458,6 +498,7 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
             role: token.role,
             createdAt: token.createdAt.toISOString(),
             expiresAt: token.expiresAt.toISOString(),
+            status: token.status,
           })),
         },
       };

@@ -12,7 +12,6 @@ const owner: TestUser = { sub: "owner-sub", email: "owner@example.com", emailVer
 const editor: TestUser = { sub: "editor-sub", email: "editor@example.com", emailVerified: true };
 
 const STICKY = JSON.stringify({ text: "Late sticky", x: 1, y: 2 });
-const CHAT = JSON.stringify({ text: "Late message", x: 1, y: 2 });
 const PROGRESS = JSON.stringify({
   version: 3,
   stepId: "history",
@@ -135,15 +134,11 @@ describe("req-001-rest-access-recheck (0000133)", () => {
     expect(listStickies(client.document)).toEqual([]);
   });
 
-  it.each([
-    { method: "POST", route: "chat", body: CHAT },
-    { method: "PUT", route: "tutorial-progress", body: PROGRESS },
-  ])("AC-3: a removed member's pending $route write gets forbidden", async ({ method, route, body }) => {
+  // The chat route takes posts from agents only (ADR-0213), and chat-api.test.ts checks its recheck.
+  it("AC-3: a removed member's pending tutorial-progress write gets forbidden", async () => {
     const { canvasId } = await canvasWithEditor();
-    const held = await holdBody(method, `/api/v1/canvases/${canvasId}/${route}`, await keys.sign(editor), body);
+    const held = await holdBody("PUT", `/api/v1/canvases/${canvasId}/tutorial-progress`, await keys.sign(editor), PROGRESS);
     expect((await ownerCall("DELETE", `/api/v1/canvases/${canvasId}/members/${editor.sub}`)).status).toBe(204);
-    expect(await finish(held, body)).toEqual({ status: 403, body: { error: "forbidden" } });
-    const chat = (await (await ownerCall("GET", `/api/v1/canvases/${canvasId}/chat`)).json()) as { messages: unknown[] };
-    expect(chat.messages).toEqual([]);
+    expect(await finish(held, PROGRESS)).toEqual({ status: 403, body: { error: "forbidden" } });
   });
 });

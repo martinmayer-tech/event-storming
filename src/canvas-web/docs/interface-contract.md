@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Canvas Web"
-summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice, workshop formats and notes, view controls, keyboard access, and modules of the canvas page."
+summary: "The routes, sign-in, settings, page contract, access states, link states, local copy, presence, history, chat, voice through the proximity service, workshop formats and notes, view controls, keyboard access, and modules of the canvas page."
 status: "active"
 version: "0.24.32"
 ---
@@ -92,6 +92,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Palette | kind picker, a `combobox` button with label "Sticky kind" | The kind icons and names of the current workshop format, in legend order. It starts on "Domain event". When the format drops the chosen kind, it offers the first kind of the format. |
 | Text box | label "Sticky text" | Up to 500 characters (`maxLength`) |
 | Button | "Add sticky" | Adds a sticky of the selected kind with the text box value, then clears the box |
+| Restored notice | text and a button "Dismiss", under the top bar | Shows on the first load of a canvas after a restore refusal reloaded it: "This board was restored from a backup. Edits made since that backup may be gone." The polite live region reads it. It stays until **Dismiss** (ADR-0214). |
 | Full canvas message | role `status` | Shows to an editor while the canvas holds 20,000 stickies. "Add sticky" and "Undo delete" then do nothing (ADR-0151). |
 | Legend | role `list`, label "Legend" | One item per kind of the current workshop format, in legend order: a hidden SVG swatch of its fill and outline, then its name. The swatch holds no text. |
 | Zoom group | role `group`, label "Zoom" | The three buttons below, then the zoom readout |
@@ -455,53 +456,52 @@ The Workshop dock panel and the step strip run a Big Picture workshop (ADR-0191)
 
 ## Chat
 
-The **Chat** button opens the chat panel (ADR-0035).
+The **Chat** button opens the chat panel (ADR-0035). Chat runs in the space of the proximity service that voice shares, through `proximity-client` (ADR-0213).
 
 - The panel notes that everyone on the canvas can read chat.
-- It lists the messages within 1,000 canvas units of the view centre, oldest first, in a log region.
+- It lists the messages of the space within 1,000 canvas units of the view centre, oldest first, in a log region. It shows at most 200.
+- A person shows by their presence name. An agent shows its name and the "Agent" badge. A person whom the service shows with no name reads as "Someone".
 - Enter sends the message from the view centre. Shift+Enter adds a line.
-- The view centre clamps each coordinate to 1e10, so a far pan at minimum zoom still sends a valid point (ADR-0101).
+- The view centre clamps each coordinate to 1e10, so a far pan at minimum zoom still sends a valid point (ADR-0101). The panel sends it clamped to 1e9, the reach of the service.
 - Under the field, a counter shows "N characters left" of 500 code points, counted after a trim (ADR-0053).
 - Past 500, the counter shows "N characters over", and the field sets `aria-invalid`.
 - The field's `aria-describedby` names the note, the counter, and any error.
 - A refusal shows "Message is empty or too long", "Too many messages. Wait a moment.", or "Chat is unavailable".
 - The panel renders text as text, never as HTML.
-- While the panel is open, each return of the link to `connected` lists chat near the view centre again (ADR-0070). The request carries no `after` cursor. After a restart, the new run's low `seq` values then reveal the reset (ADR-0096). The panel adds each missed message in order.
-- A restart of the sync server empties chat and starts `seq` at 1 again. The panel spots a new-run message by a shown `seq` with a different `at` or sender. A lower `seq` with a later `at` than the newest row also counts (ADR-0076).
-- A list page with such a message replaces the shown rows. A push or a sent message from the new run shows alone, and the panel lists chat again.
+- The SDK keeps the messages of the space, and a rejoin brings those the page missed. The panel reads that list again on each new message.
+- Before the first join, the panel reads "Connecting to chat". Without the service, or after the person loses access, it reads "Chat is unavailable" and turns **Send** off. The rest of the page still works.
 
 ## Voice
 
-The **Voice** button opens the voice panel (ADR-0036).
+The **Voice** button opens the voice panel (ADR-0213).
 
-- The panel notes that voice links the browser directly to people near the view, and that nobody records it.
-- **Join voice** opens the microphone. Nothing asks for it before.
-- After join, the panel shows **Mute** with `aria-pressed`, **Leave voice**, and the "Talking with" list. An empty list reads "Nobody nearby in voice".
-- The page links over WebRTC to at most 6 people in voice within 1,000 canvas units of the view centre. It drops a link past 1,200 units. It answers an offer only from a peer it would choose itself.
-- Every 500 ms the page sends `voice-move` when the view centre moved 50 units or more.
-- Each link plays through an `audio` element with no controls. Audio keeps playing with the panel closed.
+- The panel notes that voice carries the audio through the voice server to the people in voice near the view, and that nobody records it.
+- **Join voice** asks for the microphone. Nothing asks for it before.
+- After join, the panel shows **Mute** with `aria-pressed`, **Leave voice**, and the "Talking with" list of the people this browser hears. An empty list reads "Nobody nearby in voice".
+- The proximity service picks the nearest 20 voices within 1,000 canvas units of the view centre, and ends a voice past 1,200 units. The SDK places each voice by its distance.
 - A failure shows "Microphone blocked", "Voice is full", or "Voice is unavailable". Leaving the page leaves voice.
-- While in voice, the page sends `voice-join` again on each return of the link to `connected`. On a roster with a new `self`, the page closes the old links before it relinks. A stopped session ends voice with "Voice is unavailable" (ADR-0069).
+- Without the service, or without the settings on the sync server, the panel reads "Voice is unavailable right now. Everything else on the board still works." and turns **Join voice** off. The page tries again in the background.
+- A person who loses access to the canvas leaves the space at once, because the sync server removes them.
 
 ## Network
 
 `connectCanvas` opens one Hocuspocus provider per page on an explicit `HocuspocusProviderWebsocket` that holds the reconnect settings. The document name is the canvas id. The provider calls the token function after each socket opens, so a renewal runs only when the sync server is reachable.
 
-The sharing, agent token, history, chat, and ICE routes run on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`. The presence, history, chat, and voice pushes arrive over the provider as stateless messages. The page sends voice messages with `sendStateless`.
+The sharing, agent token, history, and proximity ticket routes run on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`. The presence and history pushes arrive over the provider as stateless messages. Voice and chat run in the proximity service, through `proximity-client` (ADR-0213).
 
 ## Modules
 
 | Export | File | Contract |
 |--------|------|----------|
-| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, optional `chatApi`, and optional `voiceApi`. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
+| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, and optional `proximity` with `api` and `accessToken`. Without `proximity` it shows no "Voice" or "Chat" button. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
 | `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Prop `actors` (`PresenceActor[]`). Renders the "People on this canvas" list. `AgentBadge` renders the "Agent" text badge. |
 | `HistoryPanel`, `relativeTime(iso, now)`, `MAX_CATCH_UP_PAGES` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, optional `now` clock, optional `onOpen()`, called on each opening (ADR-0040), optional `onStatus(listener)` (ADR-0070), and optional `agentBatches`, a node shown above the entries (ADR-0197). Renders the "History" button and panel. `relativeTime` words the age of an ISO time. `MAX_CATCH_UP_PAGES` caps the pages of one catch-up (ADR-0095). |
-| `ChatPanel` | `src/ChatPanel.tsx` | Props `api` (`ChatApi`), `onChat(listener)`, `viewCentre()`, optional `now` clock, optional `onSend()`, called with no text after an accepted message (ADR-0041), and optional `onStatus(listener)` (ADR-0070). Renders the "Chat" button and panel. |
-| `VoicePanel` | `src/VoicePanel.tsx` | Prop `manager` (`VoiceManager`). Renders the "Voice" button and panel, and the remote `audio` elements. |
-| `createVoiceManager(options)` | `src/voice.ts` | Takes `transport` with an optional `onStatus`, `iceServers()`, `viewCentre()`, and optional `getUserMedia` and `createPeer` factories. Returns `join()`, `setMuted(muted)`, `leave()`, `state()`, and `subscribe(listener)`. The joined state holds `muted`, `talking`, and `heard`. `heard` holds true when Mute is off and a connected link lists an audio `remote-inbound-rtp` record. The manager polls each connected link every `VOICE_HEARD_INTERVAL_MS`, 1,000 ms. `isVoiceHeard(state)` reads `heard`. `onceVoiceHeard(manager, listener)` calls the listener the first time `heard` holds true, and returns the unsubscribe (ADR-0043). |
-| `createVoiceApi(baseUrl, canvasId, getToken, doFetch?)` | `src/voiceApi.ts` | Returns a `VoiceApi` with `iceServers()`. Throws `VoiceApiError` with the status of a refusal, or status 0 for a body of a bad shape. |
+| `ChatPanel` | `src/ChatPanel.tsx` | Props `space` (`ProximitySpace`), `viewCentre()`, optional `nameOf(userId)`, optional `now` clock, and optional `onSend()`, called with no text after an accepted message (ADR-0041). Renders the "Chat" button and panel (ADR-0213). |
+| `VoicePanel` | `src/VoicePanel.tsx` | Prop `manager` (`VoiceManager`). Renders the "Voice" button and panel. The SDK plays the audio, so the page renders no `audio` element. |
+| `createVoiceManager(space)` | `src/voice.ts` | Takes a `ProximitySpace`. Returns `join()`, `setMuted(muted)`, `leave()`, `state()`, and `subscribe(listener)`. The phases are `idle`, `joining`, `joined`, `error`, and `unavailable`. The joined state holds `muted`, `talking`, and `heard`. `talking` lists the people whose voices this browser plays now, and `heard` holds true when that list is not empty. `isVoiceHeard(state)` reads `heard`. `onceVoiceHeard(manager, listener)` calls the listener the first time `heard` holds true, and returns the unsubscribe (ADR-0213). |
+| `createProximityApi(baseUrl, canvasId, getToken, doFetch?)` | `src/proximity.ts` | Returns a `ProximityApi` with `ticket()`, which posts to `/proximity/ticket`. Throws `ProximityApiError` with the status of a refusal, or status 0 for a failed call or a body of a bad shape. |
+| `createProximitySpace(options)` | `src/proximity.ts` | Takes `api`, `accessToken`, `viewCentre()`, and optional `joinSpace` and `retryMs`. Returns `status()`, `chat()`, `subscribe(listener)`, `connect()`, `move(point)`, and `close()`. The status is `off`, `joining`, `on`, `unavailable`, or `closed`. Voice and chat share the one space. While in it, the page sends the view centre every `PROXIMITY_MOVE_INTERVAL_MS`, 250 ms, when it moved, clamped to 1e9. A failed join tries again after 5 s, doubling to a minute. A 401, 403, or 404 of the ticket route, or a removal by the service, closes it for good (ADR-0213). |
 | `createTutorialProgressApi(baseUrl, canvasId, getToken, doFetch?)` | `src/tutorialProgressApi.ts` | Returns a `TutorialProgressApi` with `load()` and `save(record)` on `/tutorial-progress`. `load()` resolves null on 204. Throws `TutorialProgressApiError` with the status of a refusal, or status 0 for a body that is not JSON. |
-| `createChatApi(baseUrl, canvasId, getToken, doFetch?)` | `src/chatApi.ts` | Returns a `ChatApi` with `sendChat(text, point)` and `listChat({ after?, near? })`. Throws `ChatApiError` with the status and code of a refusal. `isChatMessage` checks a push. |
 | `createHistoryApi(baseUrl, canvasId, getToken, doFetch?)` | `src/historyApi.ts` | Returns a `HistoryApi` with `listHistory({ before?, limit? })`. The limit defaults to `HISTORY_PAGE_SIZE` (50). Throws `HistoryApiError` with the status and code of a refusal, or status 0 and `bad-shape` for a body that fails the schema check. |
 | `isHistoryEntry(value)`, `isActorKind(value)` | `src/historyApi.ts` | Check an entry against the `HistoryEntry` schema, and an actor kind against `human` and `agent` |
 | `HistoryEntry`, `HistoryPage`, `HistoryActor`, `HistoryAction`, `HistoryQuery`, `ActorKind` | `src/historyApi.ts` | The history shapes of the OpenAPI file |
@@ -520,15 +520,16 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `AreaField`, `PartsField`, `useDialogFocus(box)`, `dialogKeys(event, box, close)`, `areaOf`, `PARTS` | `src/ExportImageDialog.tsx` | The area and parts fields and the focus trap that the three export dialogs share (ADR-0208) |
 | `ExpiryField` | `src/ExpiryField.tsx` | Props `id`, `value`, and `onChange(value)`. Renders "Ends after" with its caution or warning (ADR-0197). |
 | `EXPIRY_CHOICES`, `DEFAULT_EXPIRY`, `ExpiryChoiceId`, `expiryWarning(id)`, `timeLeftText(expiresAt, now?)`, `isLongLived(expiresAt, now?)` | `src/tokenExpiry.ts` | The eleven token lifetimes and their warnings, the time-left text such as "ends in 5 hours", and the more-than-90-days check (ADR-0197) |
+| `RenewalForm`, `TokenStatusBadge`, `tokenStatus(token, now?)`, `expiryLine(token, now?)`, `dateText(iso)` | `src/TokenRenewal.tsx` | The Rotate and Regenerate form, the status badge, and the three states of a token: active, expiring soon in its last 48 hours, and expired. The Share panel and the **Agent tokens** page share them (ADR-0211). |
 | `AgentTokensPage` | `src/AgentTokensPage.tsx` | Props `api` (the `me` call and `TeamAgentTokenApi`) and optional `account`. Renders the **Agent tokens** page (ADR-0194). |
-| `TeamAgentTokenApi`, `TeamAgentToken`, `AgentTokenBoard`, `TeamTokenRequest`, `IssuedTeamToken` | `src/teamApi.ts` | `createTeamApi` also returns `listAgentTokens`, `issueTeamToken`, and `revokeAgentToken` on `/api/v1/team/agent-tokens`. Only `IssuedTeamToken` holds the secret `token`. |
+| `TeamAgentTokenApi`, `TeamAgentToken`, `AgentTokenBoard`, `TeamTokenRequest`, `IssuedTeamToken` | `src/teamApi.ts` | `createTeamApi` also returns `listAgentTokens`, `issueTeamToken`, `revokeAgentToken`, and `rotateAgentToken` on `/api/v1/team/agent-tokens` (ADR-0211). Only `IssuedTeamToken` holds the secret `token`. |
 | `SharePanel` | `src/SharePanel.tsx` | Prop `api` (`ShareApi`), optional `onInvite()`, called with no email after an accepted invite (ADR-0040), and optional `canvasId` for the copy button (ADR-0197). Renders the "Sharing" section. |
 | `startAuth(client, location, replacePath, now?, isOnline?)` | `src/auth.ts` | Resolves an `AuthSession` (`username`, `getAccessToken(options?)`, `currentAccessToken()`, `signOut()`), or null when the page leaves for the identity provider. Throws `SignInError` when the callback fails. |
 | `RenewalError`, `endsSession(error)`, `TokenOptions`, `RENEWAL_MARGIN_MS` | `src/auth.ts` | A failed renewal with its `offline` and `ended` flags, the session-ending code check, the `forceRenewal` option, and the 30,000 ms margin |
 | `safeReturnPath(value)`, `displayName(username)`, `CALLBACK_PATH` | `src/auth.ts` | The return path check, the 64-character name cut, and `/auth/callback` |
 | `IdentityClient`, `AuthUser`, `AuthSession` | `src/auth.ts` | The seam between `startAuth` and `oidc-client-ts`. `IdentityClient.renew()` fetches a fresh token. Tests stub `IdentityClient`. |
 | `createOidcClient(config)` | `src/oidcClient.ts` | Config `authority`, `clientId`, and `origin`. Returns an `IdentityClient` on a `UserManager`. |
-| `createShareApi(baseUrl, canvasId, getToken, doFetch?)` | `src/shareApi.ts` | Returns a `ShareApi` with `listAccess`, `putInvite`, `deleteInvite`, `removeMember`, `listAgentTokens`, `issueAgentToken`, and `revokeAgentToken`. Throws `ShareApiError` with the status and the `error` code of a refused call. |
+| `createShareApi(baseUrl, canvasId, getToken, doFetch?)` | `src/shareApi.ts` | Returns a `ShareApi` with `listAccess`, `putInvite`, `deleteInvite`, `removeMember`, `listAgentTokens`, `issueAgentToken`, `revokeAgentToken`, `rotateAgentToken`, and the optional `listTeamTokens`. Throws `ShareApiError` with the status and the `error` code of a refused call. |
 | `AgentToken`, `AgentTokenRequest`, `IssuedAgentToken` | `src/shareApi.ts` | The agent token shapes of the OpenAPI file. Only `IssuedAgentToken` holds the secret `token`. |
 | `apiBaseFromSyncUrl(syncUrl)` | `src/shareApi.ts` | Turns `ws:` into `http:` and `wss:` into `https:`, and keeps the origin |
 | `StickyScene` | `src/StickyScene.tsx` | Props `stickies`, optional `onMove(id, position)`, optional `onViewReady(controls)`, and optional `onScaleChange(scale)`. Draws each sticky in its kind style with PixiJS, applies the view, and culls. `onViewReady` gets `SceneNavigation` once the scene runs, and `null` when it stops. `SceneNavigation` holds the `SceneControls` (`panBy(dx, dy)` in screen pixels, `zoomBy(factor)`, `reset()`) and `centreOnSticky(id)`. Renders the "Canvas view" region and handles its keys. `onScaleChange` gets the scale at the start and after each change. A sticky with a note shows the "T" tag. |
@@ -543,7 +544,7 @@ The sharing, agent token, history, chat, and ICE routes run on the sync server a
 | `createDragHandler(commit)` | `src/dragHandler.ts` | Returns a `DragHandler` with no PixiJS dependency: `start(id, origin, pointer)`, `move(pointer)` returns `{ id, x, y }` or `null`, `end(pointer)` calls `commit(id, { x, y })` once, and `activeId()` |
 | `KindLegend` | `src/KindLegend.tsx` | Prop `kinds`. Renders the "Legend" list of those kinds from the style table, with an SVG swatch from `outlinePoints` at one tenth of the sticky size. |
 | `TutorialPanel` | `src/TutorialPanel.tsx` | On the `seed-milestones` step an editor gets **Add milestones**, which writes the Big Picture milestones in one transaction (ADR-0193). Props `doc`, `readOnly`, optional `progress`, `announce(message)`, and optional `people`, `events`, and `heard`. A check reads the saved step events plus the page events since the step began. It reads `heard` from the prop or the saved progress. The panel saves when a new event name or the heard state arrives (ADR-0044). Renders the "Tutorial" button and panel with the section, the step count, title, body, a text state, and **Back**, **Start**/**Next**/**Finish**, **Skip step**, and **Restart**. `announce` writes to the page's polite live region. |
-| `snapshotCanvas(doc)`, `newStickiesOfKind`, `movedSticky`, `movedStickies`, `notedStickies`, `isStepComplete`, `TUTORIAL_STEPS` | `src/tutorial.ts` | The step engine with 27 steps. The Big Picture steps follow the book from seeded milestones to the wrap-up checks (ADR-0193). A `CanvasSnapshot` holds the workshop format in its stored field `phase`, the lane count, the workshop fields `step`, `holdHotspots`, `vote`, and `askedMissing`, and each sticky `id`, `kind`, `x`, `y`, and `note`, `pivotal`, and `validated` flags, with no text. A `TutorialStep` holds `id`, `section`, `title`, `body`, and an optional `check(current, start, activity)`. A `TutorialActivity` holds `people`, `events`, and `heard`. Each event is `invite-sent`, `history-opened`, or `chat-sent`. The `voice-nearby` step checks `heard` (ADR-0040, ADR-0041, ADR-0043). |
+| `snapshotCanvas(doc)`, `newStickiesOfKind`, `movedSticky`, `movedStickies`, `notedStickies`, `isStepComplete`, `TUTORIAL_STEPS` | `src/tutorial.ts` | The step engine with 27 steps. The Big Picture steps follow the book from seeded milestones to the wrap-up checks (ADR-0193). A `CanvasSnapshot` holds the workshop format in its stored field `phase`, the lane count, the workshop fields `step`, `holdHotspots`, `vote`, and `askedMissing`, and each sticky `id`, `kind`, `x`, `y`, and `note`, `pivotal`, and `validated` flags, with no text. A `TutorialStep` holds `id`, `section`, `title`, `body`, and an optional `check(current, start, activity)`. A `TutorialActivity` holds `people`, `events`, and `heard`. Each event is `invite-sent`, `history-opened`, or `chat-sent`. The `voice-nearby` step checks `heard`, which holds once this browser hears another person in voice (ADR-0040, ADR-0041, ADR-0213). |
 | `createTutorialProgress(subject, canvasId, storage?)`, `clearAllTutorialProgress(storage?)`, `TUTORIAL_KEY_PREFIX` | `src/tutorialProgress.ts` | The progress store with `load()`, `save(progress)`, and `clear()`. A `TutorialProgress` holds `stepId`, `start`, `events`, and `heard`, saved as version 3 (ADR-0044). `distinctEvents(value)` keeps each known event name once. Every call does nothing without a working storage. `parseProgressRecord(value)` checks a parsed record, such as a server record. A record for a removed step id maps to its nearest new step, and an older start with no lanes or workshop fields still parses (ADR-0193). `pullTutorialProgress(local, api, timeoutMs?)` writes the server record to the browser copy within 2 s, or uploads the browser record when the server holds none. It never rejects. `createSyncedTutorialProgress(local, api)` saves to both, one server call at a time with the latest record last (ADR-0045). |
 | `usePanelFocus(open, close)` | `src/usePanelFocus.ts` | Returns `PanelFocus`: the `heading` and `toggle` refs and `handleKeyDown`. Focuses the heading on open. Escape calls `close` and focuses the toggle. |
 | `FormatSelect`, `useFormat(doc)` | `src/FormatSelect.tsx` | Props `id`, `value`, `disabled`, and `onChange(format)`. A radio group "Workshop format" of the formats in `FORMATS` order. `useFormat` returns the canvas workshop format and follows each update (ADR-0198). |

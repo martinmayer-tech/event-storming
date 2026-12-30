@@ -236,7 +236,7 @@ test.describe("0000026 tutorial in the browser", () => {
 const HEARD_TIMEOUT = 10_000;
 
 test.describe("0000029 proximity tutorial in the browser", () => {
-  test("0000030 req-002-voice-step-check AC-3: the voice step completes once a second person hears the learner", async ({
+  test("0000207 voice step: the voice step completes once the learner hears a second person nearby", async ({
     browser,
     browserName,
   }) => {
@@ -285,7 +285,7 @@ test.describe("0000029 proximity tutorial in the browser", () => {
     await expect(panel).toContainText("Not done yet");
     await expect(panel.getByRole("button", { name: "Skip step" })).toBeVisible();
 
-    // AC-3: a second person joins voice near the learner, and their browser receives the audio.
+    // A second person joins voice near the learner, and the learner hears their test tone (ADR-0213).
     const listenerContext = await browser.newContext({ permissions: ["microphone"] });
     const listener = await listenerContext.newPage();
     await signIn(listener, "bob", `/c/${canvasId}`);

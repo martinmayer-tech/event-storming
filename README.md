@@ -79,8 +79,7 @@ Owners and Admins choose **Team** in the user menu to open `/team`. The page lis
 | `VITE_OIDC_CLIENT_ID` | canvas-web build | OpenID Connect client. Default `canvas-web`. |
 | `VITE_CONNECT_ORIGINS` | canvas-web build | More origins that the page may call, separated by commas. Set it when your identity provider serves its endpoints from another origin (ADR-0155). |
 | `PORT` | Sync server | Listen port. Default 1234. |
-| `TURN_URLS` | Sync server | Comma-separated STUN and TURN URLs for voice. Compose sets the local coturn. Without it, voice links only on direct routes. |
-| `TURN_SECRET` | Sync server and coturn | Shared secret for TURN credentials, at least 16 characters. The default suits local use only. |
+| `PROXIMITY_PUBLIC_URL`, `PROXIMITY_URL`, `PROXIMITY_TOKEN_URL`, `PROXIMITY_CLIENT_ID`, `PROXIMITY_CLIENT_SECRET` | Sync server | The proximity service for voice and chat (ADR-0213). Set all five or none. Compose sets the local service. Without them, voice is unavailable and the rest works. |
 | `TEAM_CLIENT_SECRET` | Sync server | Secret of the Keycloak client that manages people (ADR-0169). Compose sets the one in the test realm. Without it the team API answers 503. |
 | `KEYCLOAK_URL` | Sync server | Keycloak address that the server reaches. Compose sets `http://keycloak:8080`. Default: the start of `OIDC_ISSUER`. |
 
@@ -273,25 +272,27 @@ The canvas page shows who works on the canvas and what changed (ADR-0023).
 
 ## Proximity chat
 
-People and agents near each other on the canvas chat in text (ADR-0035).
+People and agents near each other on the canvas chat in text (ADR-0035). The proximity service carries chat with voice (ADR-0213).
 
 - Select **Chat** to open the panel. Type a message and press Enter to send it. Shift+Enter adds a line break.
 - A message comes from the centre of your view. The panel shows the messages sent within 1,000 canvas units of your view centre.
 - Proximity only filters the panel. Every member of the canvas can read every message through the API.
 - A message holds 1 to 500 characters. Each person or agent may send 10 messages per 10 s.
-- The server keeps the latest 200 messages of each canvas for 24 hours, in memory. A server restart clears chat.
+- The proximity service keeps the latest 200 messages of each canvas for 24 hours, in memory. A restart of the service clears chat.
+- If the proximity service is down, the panel says that chat is unavailable. The rest of the canvas still works.
 - Agents send and read chat through `POST` and `GET /api/v1/canvases/{canvasId}/chat`, or the MCP tools `send_chat` and `read_chat`.
 
 ## Proximity voice
 
-People near each other on the canvas talk by voice (ADR-0036).
+People near each other on the canvas talk by voice. The proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard) carries it (ADR-0213).
 
 - Select **Voice**, then **Join voice**. The browser asks for the microphone only then.
-- Your browser links directly to at most 6 people in voice within 1,000 canvas units of your view centre. A link drops past 1,200 units.
-- The "Talking with" list names each linked person. **Mute** stops your microphone, and **Leave voice** closes every link.
-- Audio flows between browsers over WebRTC. The sync server relays only the set-up messages, and nobody records voice.
-- When no direct route exists, coturn relays the audio. The sync server gives each person a TURN credential that lasts 1 hour.
-- A canvas holds at most 50 people in voice. Agents cannot join voice.
+- You hear the nearest 20 people in voice within 1,000 canvas units of your view centre. A voice fades with distance and ends past 1,200 units.
+- The "Talking with" list names each person you hear. **Mute** stops your microphone, and **Leave voice** ends voice.
+- Audio passes through the voice server of the proximity service, and nobody records it. On strict networks, coturn relays it.
+- The sync server gives each person a one-time ticket into the space of the canvas. Agents get no ticket, so they cannot join voice.
+- A person who loses access to the canvas leaves voice at once.
+- If the proximity service is down, the **Voice** panel says so, and everything else on the board still works.
 
 ### Production deployment
 
@@ -315,7 +316,6 @@ The command needs Docker Compose 2.24 or later and your own OpenID Connect provi
 | `TURN_EXTERNAL_IP` | Public IPv4 address of the host |
 | `TURN_REALM` | TURN host name, such as `turn.example.com` |
 | `TURN_TLS_DIR` | Folder with `cert.pem` and `key.pem` for that host name. coturn mounts it read-only. |
-| `TURN_URLS` | Public URLs for browsers, such as `turns:turn.example.com:5349?transport=tcp,turn:turn.example.com:3478?transport=udp` |
 
 - Your provider needs a public client with PKCE, `canvas-web` by default, and access tokens with the audience `sync-server`. Set `VITE_OIDC_CLIENT_ID`, `OIDC_AUDIENCE`, or `OIDC_JWKS_URL` when yours differ.
 - The canvas page and the sync server listen on `127.0.0.1`, ports 5173 and 1234. Put a reverse proxy with TLS in front of both. For the sync server, let it pass WebSocket upgrades, accept bodies of 6 MiB, and keep quiet sockets open. `deploy/server/Caddyfile` shows a working set-up.
@@ -324,13 +324,13 @@ The command needs Docker Compose 2.24 or later and your own OpenID Connect provi
 - PostgreSQL reads `POSTGRES_PASSWORD` only when it creates the `pgdata` volume. For an older volume, change the password in the database first with `ALTER USER`.
 - coturn serves TLS on 5349 and plain TURN on 3478. It relays on UDP ports 49160 to 49200. Open these ports in the firewall.
 - coturn refuses relays to private, loopback, and other special-purpose address ranges. If other machines of yours have public addresses, add a `--denied-peer-ip` line for each (ADR-0153).
-- One person holds at most 12 relays, and the server at most 40. A full relay answers 486, and voice then links only on direct routes.
+- One person holds at most 12 relays, and the server at most 40. A full relay answers 486.
 - The Compose files pin coturn 4.19.2. Watch the coturn releases for security fixes, and raise the version in both files.
 - Renew the certificate before it expires. Replace `cert.pem` and `key.pem` in `TURN_TLS_DIR`. Within 60 s, `coturn-cert-reload` sends coturn a reload signal, and live calls keep running (ADR-0136).
 
 #### Rehearse the deployment
 
-`pnpm rehearse` runs the files of `deploy/server` on one machine and then removes them (ADR-0164). Two browsers sign in, share an edit, and talk through coturn alone. The command then restores a backup from an encrypted copy (ADR-0167). Run `pnpm --filter @event-storming/e2e exec playwright install chromium` once first.
+`pnpm rehearse` runs the files of `deploy/server` on one machine and then removes them (ADR-0164). Two browsers sign in and share an edit, and coturn hands out a relayed address over TLS. The command then restores a backup from an encrypted copy (ADR-0167). Run `pnpm --filter @event-storming/e2e exec playwright install chromium` once first.
 
 - The command uses ports 8543 and 15349 on `127.0.0.1`, so your local stack can keep running.
 - Give Docker more than 2 GiB of memory. With 2 GiB shared with other containers, the stack never started.

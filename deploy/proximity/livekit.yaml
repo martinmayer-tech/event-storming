@@ -1,0 +1,19 @@
+# LiveKit carries the audio of the proximity service, for local runs and CI only (ADR-0213).
+# This file holds no secret. LIVEKIT_KEYS="proximity: {secret}" sets the key. An unknown field stops LiveKit.
+port: 7880
+rtc:
+  # Browsers on this host send audio to these two ports.
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+room:
+  # The proximity service creates each room before it gives a token for it.
+  auto_create: false
+# Keeps a removed person out. Tokens that LiveKit refreshes last 10 minutes, so the ttl stays above 11m10s.
+token_revocation:
+  enabled: true
+  ttl: 15m
+webhook:
+  # The name of the key in LIVEKIT_KEYS. LiveKit signs each call with its secret.
+  api_key: proximity
+  urls: ["http://proximity-server:1300/api/v1/livekit/webhook"]

@@ -20,7 +20,7 @@ run "opens_ssh_to_one_address_and_only_the_listed_ports_to_everyone" {
   }
   assert {
     condition = toset([for p in aws_lightsail_instance_public_ports.server.port_info : "${p.protocol} ${p.from_port}-${p.to_port}" if contains(p.cidrs, "0.0.0.0/0")]) == toset([
-      "tcp 80-80", "tcp 443-443", "udp 443-443", "tcp 3478-3478", "udp 3478-3478", "tcp 5349-5349", "udp 49160-49200",
+      "tcp 80-80", "tcp 443-443", "udp 443-443", "tcp 3478-3478", "udp 3478-3478", "tcp 5349-5349", "udp 49160-49200", "tcp 7881-7881", "udp 7882-7882",
     ])
     error_message = "The public ports differ from the list that the app needs."
   }
@@ -46,14 +46,14 @@ run "leaves_dns_alone_without_a_zone" {
   }
 }
 
-run "makes_four_records_with_a_zone" {
+run "makes_six_records_with_a_zone" {
   command = plan
   variables {
     route53_zone_id = "Z0TESTONLY"
   }
   assert {
-    condition     = toset([for r in aws_route53_record.host : r.name]) == toset(["example.com", "sync.example.com", "auth.example.com", "turn.example.com"])
-    error_message = "The app needs four names."
+    condition     = toset([for r in aws_route53_record.host : r.name]) == toset(["example.com", "sync.example.com", "auth.example.com", "turn.example.com", "chat.example.com", "media.example.com"])
+    error_message = "The app needs six names."
   }
 }
 

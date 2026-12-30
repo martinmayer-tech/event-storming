@@ -146,6 +146,28 @@ function teamTokenContract(harness: Harness): void {
       expect(await store.verify(team.secret)).toBeNull();
     });
 
+    it("0000201 AC-2: renew keeps a team token's boards, and a regenerated one works on them again", async () => {
+      await harness.canvas("tokens");
+      await harness.canvas("second");
+      const store = harness.store();
+      const team = await store.issueTeam({ name: "Team bot", role: "editor", createdBy: ADMIN, expiresInDays: 1 });
+      await store.addCanvas(team.token.id, "tokens");
+      await store.addCanvas(team.token.id, "second");
+      harness.setNow(new Date(T0.getTime() + 2 * DAY_MS));
+      expect((await store.listAll()).map((t) => t.status)).toEqual(["expired"]);
+      // A board route cannot renew a team token.
+      expect(await store.renew(team.token.id, {}, "tokens")).toBeNull();
+      const renewed = await store.renew(team.token.id, { expiresIn: "1d" });
+      expect(renewed?.wasExpired).toBe(true);
+      expect([...renewed!.token.canvases].sort()).toEqual(["second", "tokens"]);
+      const grant = await store.verify(renewed!.secret);
+      expect(grant?.scope).toBe("team");
+      expect([...grant!.canvases].sort()).toEqual(["second", "tokens"]);
+      await harness.canvas("third");
+      expect(await store.addCanvas(team.token.id, "third")).toBe(true);
+      expect((await store.listAll()).map((t) => t.status)).toEqual(["active"]);
+    });
+
     it("AC-5: no log line holds a secret", async () => {
       const store = harness.store();
       const team = await store.issueTeam({ name: "Team bot", role: "editor", createdBy: ADMIN });

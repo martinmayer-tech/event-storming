@@ -46,6 +46,7 @@ const SUMMARISER: AgentToken = {
 };
 
 const SECRET = `esa_${"A".repeat(43)}`;
+const ROTATED_SECRET = `esa_${"R".repeat(43)}`;
 
 function fakeApi(view: CanvasAccessList, tokens: AgentToken[] = []): ShareApi & { calls: string[] } {
   const calls: string[] = [];
@@ -69,6 +70,14 @@ function fakeApi(view: CanvasAccessList, tokens: AgentToken[] = []): ShareApi & 
     revokeAgentToken: vi.fn(async (tokenId: string) => {
       calls.push(`revoke ${tokenId}`);
       active = active.filter((token) => token.id !== tokenId);
+    }),
+    rotateAgentToken: vi.fn(async (tokenId: string, expiresIn: string) => {
+      calls.push(`rotate ${tokenId} ${expiresIn}`);
+      const current = active.find((token) => token.id === tokenId);
+      if (!current) throw new ShareApiError(404, "token-not-found");
+      const renewed = { ...current, status: "active" as const, expiresAt: "2027-04-09T06:00:00Z" };
+      active = active.map((token) => (token.id === tokenId ? renewed : token));
+      return { ...renewed, token: ROTATED_SECRET };
     }),
     listAccess: vi.fn(async () => view),
     putInvite: vi.fn(async (email: string, role: string) => {

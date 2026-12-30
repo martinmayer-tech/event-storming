@@ -36,10 +36,11 @@ version: "0.31.0"
 | `src/canvas-web/test/technology-note.test.tsx` | 6 |
 | `src/canvas-web/test/viewport.test.ts` | 17 |
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
-| `src/canvas-web/test/chat-panel.test.tsx` | 19 |
-| `src/canvas-web/test/rest-token.test.ts` | 6 |
-| `src/canvas-web/test/voice-manager.test.ts` | 18 |
-| `src/canvas-web/test/voice-panel.test.tsx` | 3 |
+| `src/canvas-web/test/chat-panel.test.tsx` | 12 |
+| `src/canvas-web/test/rest-token.test.ts` | 5 |
+| `src/canvas-web/test/voice-manager.test.ts` | 10 |
+| `src/canvas-web/test/voice-panel.test.tsx` | 4 |
+| `src/canvas-web/test/proximity-space.test.ts` | 9 |
 | `src/canvas-web/test/tutorial.test.ts` | 41 |
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 16 |
@@ -87,6 +88,7 @@ version: "0.31.0"
 | `src/canvas-web/test/sticky-text-fit.test.tsx` | 7 |
 | `src/canvas-web/test/tidy-up.test.tsx` | 4 |
 | `src/canvas-web/test/token-expiry.test.tsx` | 21 |
+| `src/canvas-web/test/token-renewal.test.tsx` | 13 |
 | `src/canvas-web/test/share-copy.test.tsx` | 4 |
 | `src/canvas-web/test/agent-tidy-history.test.tsx` | 1 |
 | `src/canvas-web/test/export-image.test.tsx` | 7 |
@@ -96,9 +98,11 @@ version: "0.31.0"
 | `src/canvas-web/test/live-cursors.test.ts` | 12 |
 | `src/canvas-web/test/live-locks.test.tsx` | 6 |
 | `src/canvas-web/test/snapshots.test.tsx` | 12 |
-| Total | 933 |
+| `src/canvas-web/test/restore-epoch.test.ts` | 8 |
+| `src/canvas-web/test/restored-notice.test.tsx` | 4 |
+| Total | 952 |
 
-No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
+No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice and proximity tests pass a fake `joinSpace` from `test/fakeProximity.ts`, so no test loads the SDK. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
 `sync-link.test.ts` runs in the Node environment against a real sync server from `@event-storming/sync-server`, on a free port with the memory store and locally signed tokens. It needs no database.
 
@@ -106,9 +110,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 929 |
+| Unit | 948 |
 | Integration | 4, in `sync-link.test.ts` |
-| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the workshop format, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page, the agent notice, and agent batches in the History panel with axe-core. `tidy-up.spec.ts` covers **Tidy up** on a messy board. `export-image.spec.ts` covers **Export image** with axe-core. `export-poster-report.spec.ts` covers **Export PDF** and **Export report** with axe-core. `emoji-reactions.spec.ts` covers a reaction from the picker, its named pill, a diamond's turned pill, and the hide rule with axe-core. `format-guide.spec.ts` moves a board through the three formats from the Guide panel with axe-core. `live-cursors.spec.ts` shows a second person's cursor and edit outline, and refuses an edit of their sticky, with axe-core. `snapshots.spec.ts` saves, opens, and compares snapshots by keyboard with axe-core. |
+| End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the workshop format, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page, the agent notice, and agent batches in the History panel with axe-core. `tidy-up.spec.ts` covers **Tidy up** on a messy board. `export-image.spec.ts` covers **Export image** with axe-core. `export-poster-report.spec.ts` covers **Export PDF** and **Export report** with axe-core. `emoji-reactions.spec.ts` covers a reaction from the picker, its named pill, a diamond's turned pill, and the hide rule with axe-core. `format-guide.spec.ts` moves a board through the three formats from the Guide panel with axe-core. `live-cursors.spec.ts` shows a second person's cursor and edit outline, and refuses an edit of their sticky, with axe-core. `snapshots.spec.ts` saves, opens, and compares snapshots by keyboard with axe-core. `token-renewal.spec.ts` rotates and regenerates agent tokens in the Share panel and on the **Agent tokens** page with axe-core. |
 
 ## Cases
 
@@ -235,8 +239,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 (0000050) | unit | `test/link-state.test.ts`: `destroy` tells each status listener `stopped`, and a late provider event keeps that status. `test/canvas-page.test.tsx`: the status line reads "Not syncing" (ADR-0066). |
 | REQ-001 (0000052) | unit | `test/canvas-page.test.tsx`: a stopped page shows no add, edit, move, delete, or import control, and disables the Workshop format switch. Export and the sticky text stay, with no "View only" badge (ADR-0068). |
 | REQ-001 and REQ-002 (0000053) | unit | `test/voice-manager.test.ts`: a return to `connected` sends `voice-join` with the view centre. A repeat roster with the same `self` keeps the link. A new `self` closes the old link and opens a new one. A stop ends voice with `unavailable`. It stops each track, closes each link, and blocks a later join (ADR-0069). |
-| REQ-001 and REQ-002 (0000054) | unit | `test/chat-panel.test.tsx`: an open panel lists chat near the view centre again on a return to `connected` (ADR-0096 drops the `after` cursor), and shows the missed messages in order. A closed panel sends no request. `test/history-panel.test.tsx`: an open panel reads the newest page and shows the missed entry above the known one (ADR-0070). |
-| REQ-001 (0000060) | unit | `test/chat-panel.test.tsx`: after a server restart, a push that reuses a shown `seq` with a later time replaces the rows, and the panel lists chat again. So does a push with a lower `seq` and a later time. A catch-up page from the new run replaces the rows in order. A repeat keeps one row, and an older message from the same run joins in order (ADR-0076). |
+| REQ-001 and REQ-002 (0000054) | unit | ADR-0213 moved chat to the proximity SDK, which rejoins and brings the missed messages itself. `test/history-panel.test.tsx`: an open panel reads the newest page and shows the missed entry above the known one (ADR-0070). |
 | REQ-001 and REQ-002 (0000055) | unit | `test/share-panel.test.tsx`: a double **Add agent** sends one issue request and shows its secret. After the request settles or fails, a later submit sends a second request. A double **Invite** sends one request and blocks **Withdraw** until it settles (ADR-0071). |
 | REQ-002 (0000063) | unit | `test/share-panel.test.tsx`: **Agent token name** sets no `maxLength`. A name of 40 emoji with spaces around it issues a token for the trimmed name. A name of 65 code points shows the limit and sends nothing (ADR-0079). |
 | REQ-002 (0000064) | unit | `test/keyboard-move.test.tsx`: a nudge at the range edge keeps the sticky there and throws nothing. A nudge back inward moves it (ADR-0080). `test/edit-move-delete.test.tsx`: **Save** turns off for a far X or Y. A far sticky from an older canvas still saves a text edit. |
@@ -245,10 +248,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 and REQ-002 (0000057) | unit | `test/link-state.test.ts`: a renewal failure that does not end the session keeps the canvas and reads "Offline". Retries follow after 1 s, then 2 s, up to 30 s apart. `destroy` stops them. A refused renewal asks for a reload. `test/auth.test.tsx`: four OAuth codes end the session. A network error and `temporarily_unavailable` do not (ADR-0073). |
 | REQ-001 (0000073) | unit | `test/share-panel.test.tsx`: a refused **Withdraw** reloads the access list and lists the new member. A refused **Revoke** reloads the token list. Both show the refusal (ADR-0089). |
 | REQ-001 (0000075) | unit | `test/edit-move-delete.test.tsx`: a sticky at x 123.5 passes the form checks with no step mismatch. A text edit then saves with a new fractional X (ADR-0091). |
-| REQ-001 (0000076) | unit | `test/rest-token.test.ts`: the share, history, chat, voice, and tutorial progress clients await a renewing bearer source. A failed renewal sends no request. `test/chat-panel.test.tsx`: after the token changes during an outage, the catch-up shows the missed message (ADR-0092). |
+| REQ-001 (0000076) | unit | `test/rest-token.test.ts`: the share, history, proximity ticket, and tutorial progress clients await a renewing bearer source. A failed renewal sends no request (ADR-0092). |
 | REQ-001 (0000077) | unit | `test/history-panel.test.tsx`: after a merge during an outage, the catch-up shows the server text of the known entry. Rows follow id order when a newer id holds an earlier time (ADR-0093). |
 | REQ-001 (0000079) | unit | `test/history-panel.test.tsx`: with 3 rows shown, 60 entries in an outage make the catch-up read 2 pages and show all 63. After 250, it shows the newest 200, and **Load older** reads the rest. An empty panel reads one page and offers **Load older** (ADR-0095). |
-| REQ-001 (0000080) | unit | `test/chat-panel.test.tsx`: after a restart whose run passes the shown `seq`, the catch-up shows only the new run. Within one run, it adds the missed messages with one request and no `after` (ADR-0096). |
 | REQ-001 AC-1 (0000085) | unit | `test/viewport.test.ts`: at minimum zoom with the pan at either limit, the view centre is a valid chat point. Past +1e10 it clamps to the limit (ADR-0101). |
 | REQ-001 AC-2 (0000085) | unit | `test/viewport.test.ts`: within the limit, the view centre equals the canvas point at the screen centre (ADR-0101). |
 | REQ-001 AC-1 (0000097) | unit | `test/auth.test.tsx`: a name of 40 emoji shows whole. A name of "a" then 70 emoji shows "a" then 63 emoji, with no lone surrogate (ADR-0113). |
@@ -305,6 +307,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | E2E 0000191 | end-to-end | `src/e2e/tests/tidy-up.spec.ts` tidies a messy board onto a clean grid with no overlaps. `src/e2e/tests/agent-tokens-batches.spec.ts` covers the agent notice and the History panel undo. |
 | E2E 0000183 | end-to-end | `src/e2e/tests/agent-tokens-batches.spec.ts` covers the **Agent tokens** page, with axe-core. |
 | E2E 0000032 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a second browser context for the same person resumes at the history step |
+| 0000207 row 3 | unit | `test/chat-panel.test.tsx`: the panel reads the messages of the proximity space near the view centre, shows people by presence name and agents with the badge, and sends through the SDK, clamped to 1e9. A refusal keeps the text. Without the service it says chat is unavailable and turns **Send** off (ADR-0213). |
 | E2E 0000029 and 0000030 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: with fake media, the learner sends a chat message, and a second person in voice nearby completes the voice step |
 | E2E 0000028 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: the owner invites bob, bob opens the canvas, and the owner opens History, each completing its step |
 | E2E 0000027 | end-to-end | `src/e2e/tests/tutorial.spec.ts`: a peer's hotspot completes the learner's step, then the Process Modelling and command steps complete |
@@ -317,6 +320,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | E2E 0000005 | end-to-end | `src/e2e/tests/access.spec.ts` covers sign-in, sign-out, a refused non-member, an invited editor, removal, and a viewer through Keycloak |
 | E2E REQ-003 and REQ-004 | end-to-end | `src/e2e/tests/json-exchange.spec.ts` exports from one canvas and imports into another, with two browsers |
 | E2E AC-1 and AC-2 | end-to-end | Two browsers on one canvas see each other's stickies, the first within 1 s |
+| 0000208 (ADR-0214) | unit | `test/restore-epoch.test.ts`: the page names the restore epoch of its board. A restore refusal deletes the local copy, flags the restore in sessionStorage, and reloads. `test/restored-notice.test.tsx`: the next load of that canvas reads the flag once and shows and announces the restored notice until **Dismiss** |
 | REQ-004 (0000192) | unit | `test/agent-tidy-history.test.tsx`: an agent's tidy lists in the History panel as "Planner moved 2 stickies and 1 lane". **Undo** puts each sticky and the lane back and announces it (ADR-0202). |
 
 ## Gaps

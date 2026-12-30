@@ -1,6 +1,6 @@
 ---
-version: "0.56.0"
-feature: "0000198-export-snapshots"
+version: "0.57.0"
+feature: "0000208-backup-restore-drill"
 updated: "30 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "30 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.56.0` |
-| Last feature | `0000198-export-snapshots` |
+| Version | `0.57.0` |
+| Last feature | `0000208-backup-restore-drill` |
 | Updated | `30 DEC 2026` |

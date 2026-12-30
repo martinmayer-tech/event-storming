@@ -7,15 +7,16 @@
 | Method | Path | Component | Description | Auth |
 |--------|------|-----------|-------------|------|
 | GET | `/health` | `sync-server` | Answers 200 `{"status":"ok"}` (ADR-0128) | none |
-| WebSocket | `/` | `sync-server` | Syncs canvases (ADR-0103, ADR-0150, ADR-0151, ADR-0161), read-only for viewers. A refused update closes it with `invalid-update`. Pushes presence, history, chat, and voice (ADR-0036). | OIDC token and membership, or agent token |
+| WebSocket | `/` | `sync-server` | Syncs canvases (ADR-0103, ADR-0150, ADR-0151, ADR-0161), read-only for viewers. A refused update closes it with `invalid-update`. Pushes presence and history. | OIDC token and membership, or agent token |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members and invites (ADR-0110) | OIDC token, any member |
 | PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites emails or sets roles (ADR-0084, ADR-0085, ADR-0099) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws invites | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/members/{subject}` | `sync-server` | Removes members (ADR-0124) | OIDC token, owner |
 | GET | `/api/v1/canvases` | `sync-server` | Lists the caller's canvases (ADR-0181) | OIDC token |
-| GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active agent tokens | OIDC token, owner |
+| GET | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Lists active and recently expired agent tokens with their status (ADR-0211) | OIDC token, owner |
 | POST | `/api/v1/canvases/{canvasId}/agent-tokens` | `sync-server` | Issues agent tokens (ADR-0086, ADR-0130) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `sync-server` | Revokes agent tokens | OIDC token, owner |
+| POST | `/api/v1/canvases/{canvasId}/agent-tokens/{tokenId}/rotate` | `sync-server` | Rotates or regenerates an agent token and returns its fresh secret once (ADR-0211) | OIDC token, owner |
 | GET | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Lists stickies | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/stickies` | `sync-server` | Adds a sticky (ADR-0029, ADR-0149, ADR-0159) | any token, editor |
 | GET | `/api/v1/canvases/{canvasId}/stickies/{stickyId}` | `sync-server` | Reads one sticky (ADR-0077) | any token, any role |
@@ -32,9 +33,9 @@
 | GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists presence (ADR-0114, ADR-0134) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads history pages (ADR-0028, ADR-0052, ADR-0081, ADR-0088, ADR-0105) | any token, any role |
 | GET, POST, DELETE | `/api/v1/canvases/{canvasId}/snapshots/...` | `sync-server` | Saves, reads, draws, exports, and compares board snapshots (ADR-0210) | any token. Editors save. |
-| POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035, ADR-0098) | any token, any role |
-| GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054, ADR-0132) | any token, any role |
-| GET | `/api/v1/canvases/{canvasId}/voice/ice-servers` | `sync-server` | Gets voice ICE servers | OIDC token, any role |
+| POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat through the proximity service (ADR-0035, ADR-0098, ADR-0213) | agent token, any role |
+| GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat from the proximity service (ADR-0054, ADR-0132, ADR-0213) | any token, any role |
+| POST | `/api/v1/canvases/{canvasId}/proximity/ticket` | `sync-server` | Gets a one-time ticket into the proximity space, for voice (ADR-0213) | OIDC token, any role |
 | GET, POST, PATCH | `/api/v1/team/...` | `sync-server` | Team roles, people, removal, and your own account (ADR-0169, ADR-0182) | OIDC token |
 | GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Own tutorial progress, 20 writes/10 s (ADR-0049, ADR-0081, ADR-0100, ADR-0108, ADR-0109) | OIDC token, any role |
 

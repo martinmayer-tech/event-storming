@@ -1,7 +1,7 @@
 ---
 title: "ADR 0035: Proximity text chat"
 summary: "Chat messages carry a canvas point, live in sync-server memory, and show to readers within 1,000 canvas units."
-status: "accepted"
+status: "partly superseded"
 component: "sync-server"
 version: "0.15.0"
 ---
@@ -11,6 +11,7 @@ version: "0.15.0"
 **Component:** sync-server
 **Decided by:** agent
 **Date:** 2026-12-11T04:04:04Z
+**Status note:** ADR-0213 supersedes the chat store in sync-server memory and the chat push. Chat now runs in the proximity service. The canvas point, the 1,000-unit filter, and the agent routes stay.
 
 ## Context
 

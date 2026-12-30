@@ -1,0 +1,11 @@
+{
+  "apps": {
+    "event-storming": {
+      "clientId": "canvas-web",
+      "backendClientId": "event-storming-backend",
+      "origins": ["http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:5180", "http://127.0.0.1:5181"],
+      "entry": "ticket",
+      "distances": { "reference": 200, "fadeStart": 800, "silence": 1000, "close": 1200 }
+    }
+  }
+}

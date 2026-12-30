@@ -1,5 +1,6 @@
 import type { BearerSource } from "./auth";
 import type { ExpiryChoiceId } from "./tokenExpiry";
+import type { ServerTokenStatus } from "./TokenRenewal";
 
 /** Client for the team API (ADR-0169, src/sync-server/docs/openapi.yaml). */
 
@@ -162,6 +163,8 @@ export interface TeamAgentToken {
   issuer: { id: string; name: string };
   createdAt: string;
   expiresAt: string;
+  /** Active or expired. An older server sends none, and the page reads the expiry instead (ADR-0211). */
+  status?: ServerTokenStatus;
 }
 
 /** The body of a team token issue. With no expiry field the server gives 7 days (ADR-0194, ADR-0197). */
@@ -181,11 +184,13 @@ export interface IssuedTeamToken extends TeamAgentToken {
 
 /** The agent tokens of the team, which only Owners and Admins manage (ADR-0194). */
 export interface TeamAgentTokenApi {
-  /** Every active agent token, board and team, oldest first. */
+  /** Every active and recently expired agent token, board and team, oldest first (ADR-0211). */
   listAgentTokens(): Promise<TeamAgentToken[]>;
   issueTeamToken(request: TeamTokenRequest): Promise<IssuedTeamToken>;
   /** Revokes a board token or a team token, and closes its open connections. */
   revokeAgentToken(tokenId: string): Promise<void>;
+  /** Gives a token of either scope a new secret and a new expiry, and regenerates an expired one (ADR-0211). */
+  rotateAgentToken(tokenId: string, expiresIn: ExpiryChoiceId): Promise<IssuedTeamToken>;
 }
 
 export class TeamApiError extends Error {
@@ -324,6 +329,9 @@ export function createTeamApi(
     async revokeAgentToken(tokenId) {
       // The answer is a 204 with no body, so nothing is parsed.
       await send("DELETE", `/agent-tokens/${encodeURIComponent(tokenId)}`);
+    },
+    rotateAgentToken(tokenId, expiresIn) {
+      return call<IssuedTeamToken>("POST", `/agent-tokens/${encodeURIComponent(tokenId)}/rotate`, { expiresIn });
     },
   };
 }

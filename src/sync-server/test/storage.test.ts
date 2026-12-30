@@ -117,6 +117,7 @@ describeWithDatabase("storage", () => {
           "009_email_change_confirm",
           "010_team_agent_tokens",
           "011_canvas_snapshots",
+          "012_restore_epoch",
         ],
         [],
       ]);
@@ -133,6 +134,7 @@ describeWithDatabase("storage", () => {
         { version: "009_email_change_confirm" },
         { version: "010_team_agent_tokens" },
         { version: "011_canvas_snapshots" },
+        { version: "012_restore_epoch" },
       ]);
     });
 
@@ -155,6 +157,7 @@ describeWithDatabase("storage", () => {
         "009_email_change_confirm",
           "010_team_agent_tokens",
         "011_canvas_snapshots",
+        "012_restore_epoch",
       ]);
     });
   });

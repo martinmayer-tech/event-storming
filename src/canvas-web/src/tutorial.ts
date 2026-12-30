@@ -67,7 +67,7 @@ export type TutorialActivity = {
   people: number;
   /** The tutorial events since the step began, oldest first. */
   events: readonly TutorialEvent[];
-  /** True once a nearby browser reported that it receives the learner's audio on this page (ADR-0043). */
+  /** True once this page played the voice of another person nearby (ADR-0213). */
   heard: boolean;
 };
 
@@ -464,8 +464,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: "Join voice",
     body:
       "Open Voice and select Join voice. Your browser asks for the microphone. " +
-      "Ask a second person to join voice with their view near yours, and keep Mute off. " +
-      "The step completes once their browser receives your voice. Select Leave voice when you finish. " +
+      "Ask a second person to join voice with their view near yours. " +
+      "The step completes once you hear them. Select Leave voice when you finish. " +
       "If you are alone, select Skip step.",
     check: (_current, _start, activity) => activity.heard,
   },

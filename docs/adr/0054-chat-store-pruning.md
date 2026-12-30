@@ -1,7 +1,7 @@
 ---
 title: "ADR 0054: Chat store pruning"
 summary: "The chat store sweeps expired canvases at most once a minute, shares the ADR-0049 limiter, and keeps a sequence floor."
-status: "accepted"
+status: "superseded"
 component: "sync-server"
 version: "0.18.2"
 ---
@@ -10,6 +10,7 @@ version: "0.18.2"
 **Feature:** 0000040-chat-store-pruning
 **Decided by:** agent
 **Date:** 2026-12-12T04:33:04Z
+**Status note:** ADR-0213 supersedes this decision. The proximity service keeps chat, and the sync server keeps only the numbers of its message ids.
 
 ## Context
 

@@ -40,9 +40,8 @@ import {
   PROGRESS_RATE_LIMIT,
   PROGRESS_RATE_WINDOW_MS,
 } from "./tutorialProgress";
-import { createChatStore, type ChatMessage } from "./chat";
-import { createVoiceRoster, parseVoiceMessage, type VoiceDropReason, type VoicePush } from "./voice";
-import type { TurnConfig } from "./iceServers";
+import { createProximityChat } from "./proximityChat";
+import { spaceOf, type ProximityClient } from "./proximity";
 import { createEventStreams, scheduleExpiry } from "./events";
 import {
   createHistoryRecorder,
@@ -53,6 +52,7 @@ import {
 } from "./history";
 import { createPresenceRegistry, personName, presenceActorOf, type PresenceEntry } from "./presence";
 import { createMemoryDocumentStore, createPostgresStorage } from "./storage";
+import { EPOCH_PARAMETER, epochMatches, epochMessage, FIRST_EPOCH, readRestoreEpoch, RESTORED_REASON } from "./restoreEpoch";
 import {
   createMemorySnapshotStore,
   createPostgresSnapshotStore,
@@ -164,6 +164,8 @@ export interface SyncServerOptions {
   logger?: Logger;
   /** PostgreSQL connection string. Without it the server keeps canvases in memory. */
   databaseUrl?: string;
+  /** The restore epoch, for tests. Defaults to the database's, or the first epoch in memory mode (ADR-0214). */
+  restoreEpoch?: string;
   /** Checks the access token on every connection. */
   auth: { verifier: TokenVerifier };
   /**
@@ -179,10 +181,10 @@ export interface SyncServerOptions {
   historyStore?: HistoryStore;
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store (ADR-0210). */
   snapshotStore?: SnapshotStore;
-  /** The STUN and TURN settings for proximity voice (ADR-0036). Without them the ICE list is empty. */
-  turn?: TurnConfig;
-  /** The clock for TURN credentials. Defaults to `Date.now`. */
+  /** The server clock, for limits and stores. Defaults to `Date.now`. */
   now?: () => number;
+  /** The proximity service for voice and chat (ADR-0213). Without it the ticket route answers 503. */
+  proximity?: ProximityClient;
   /** The people of the team in Keycloak (ADR-0169). Without it the team API answers 503. */
   teamDirectory?: TeamDirectory;
   /** Sends the server's own email, such as support requests (ADR-0175). Without it no such mail goes out. */
@@ -305,8 +307,8 @@ interface TrackedConnection {
   canvasId: string;
   subject: string;
   connection: Connection;
-  /** The key of the connection in the voice roster (ADR-0036). */
-  voiceKey: string;
+  /** A random key of the connection, for its stateless messages and the follow limit. */
+  key: string;
   kind: "human" | "agent";
   /** The verified display name (ADR-0023). */
   name: string;
@@ -325,6 +327,16 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     : undefined;
   // Fail fast: migrate before the server accepts any connection.
   await storage?.start();
+  // `restore.sh` restarts the server after a restore, so one read at start is enough (ADR-0214).
+  let restoreEpoch = options.restoreEpoch ?? FIRST_EPOCH;
+  if (storage && options.restoreEpoch === undefined) {
+    try {
+      restoreEpoch = await readRestoreEpoch(storage.pool);
+    } catch (error) {
+      await storage.stop().catch(() => undefined);
+      throw error;
+    }
+  }
   // Memory mode keeps each canvas state too, so a canvas survives its unload (ADR-0103).
   const documentStore = storage ?? createMemoryDocumentStore(log, options.now);
 
@@ -421,14 +433,6 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       }
     },
   });
-  /** Proximity chat in memory (ADR-0035). Each new message goes to each connection of the canvas. */
-  const chatStore = createChatStore();
-  const pushChat = (canvasId: string, message: ChatMessage) => {
-    const payload = JSON.stringify({ type: "chat", message });
-    for (const target of tracked) {
-      if (target.canvasId === canvasId) target.connection.sendStateless(payload);
-    }
-  };
   /** The detach function of each loaded document's history observer. */
   const detachHistory = new Map<string, () => void>();
   /** A new snapshot goes to each connection of the canvas, so an open list shows it (ADR-0210). */
@@ -443,16 +447,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   const snapshotRecorder = createSnapshotRecorder({ store: snapshotStore, log, onSaved: pushSnapshot });
   const detachSnapshots = new Map<string, () => void>();
 
-  /** Proximity voice signalling in memory (ADR-0036). Audio never passes the server. */
-  const voice = createVoiceRoster();
-  const byVoiceKey = new Map<string, TrackedConnection>();
-  /** Connections whose flood the log already holds, so one burst logs once. */
-  const voiceFloods = new Set<string>();
-  const sendVoice = (pushes: VoicePush[]) => {
-    for (const push of pushes) byVoiceKey.get(push.key)?.connection.sendStateless(JSON.stringify(push.payload));
-  };
-  // The line names the canvas and the reason only, never a signal body or a point.
-  const dropVoice = (canvasId: string, reason: VoiceDropReason) => log({ event: "voice-dropped", canvasId, reason });
+  /** Each open connection by its key. Voice and chat run in the proximity service (ADR-0213). */
+  const byKey = new Map<string, TrackedConnection>();
 
   /** Keeps a heartbeat, a cursor, and an edit per connection in the awareness of a canvas (ADR-0150, ADR-0209). */
   const filterAwareness = createAwarenessFilter({
@@ -474,10 +470,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     entry.leave?.();
     // A closed link ends its lock at once (ADR-0209).
     filterAwareness.release(entry.canvasId, entry.connection);
-    if (byVoiceKey.delete(entry.voiceKey)) {
-      voiceFloods.delete(entry.voiceKey);
-      sendVoice(voice.close(entry.voiceKey));
-    }
+    byKey.delete(entry.key);
   }
 
   /**
@@ -525,6 +518,19 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     return () => closeListeners.delete(listener);
   }
 
+  // A person who loses access to a canvas leaves its voice and chat at once (ADR-0213). A new role keeps both.
+  const proximity = options.proximity;
+  if (proximity) {
+    onConnectionsClosed((canvasId, subject, cause) => {
+      if (cause !== "access-lost" || subject.startsWith("agent:")) return;
+      proximity.remove(spaceOf(canvasId), subject, async () => {
+        if (isBlocked(subject)) return false;
+        const access = await accessStore.listAccess(canvasId);
+        return access.members.some((member) => member.subject === subject);
+      });
+    });
+  }
+
   // One limiter for both API handlers, so a caller has one budget (ADR-0151).
   const callLimiter = createCallLimiter(options.now ? { now: options.now } : {});
   // Handlers run in order; the first that answers ends the request.
@@ -559,12 +565,11 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       historyStore,
       snapshotStore,
       onSnapshot: pushSnapshot,
-      chatStore,
       tutorialProgressStore,
       progressLimiter: createRateLimiter({ limit: PROGRESS_RATE_LIMIT, windowMs: PROGRESS_RATE_WINDOW_MS }),
       imageLimiter: createRateLimiter({ limit: IMAGE_RATE_LIMIT, windowMs: IMAGE_RATE_WINDOW_MS }),
-      onChat: pushChat,
-      ...(options.turn ? { turn: options.turn } : {}),
+      // The agent chat routes pass to the proximity service, which carries chat for people too (ADR-0213).
+      ...(proximity ? { proximity, chat: createProximityChat({ client: proximity, log }) } : {}),
       ...(options.now ? { now: options.now } : {}),
       log,
     }),
@@ -624,7 +629,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     quiet: true,
     stopOnSignals: false,
     websocketOptions: { maxPayload: MAX_MESSAGE_BYTES },
-    async onConnect({ documentName, socketId, requestHeaders }) {
+    async onConnect({ documentName, socketId, requestHeaders, requestParameters }) {
       if (!isValidCanvasId(documentName)) {
         log({
           event: "rejected",
@@ -640,6 +645,11 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         // Never log the header value: a foreign page chose it.
         log({ event: "rejected", canvasId: documentName, reason: "origin", socketId });
         throw { reason: "origin" };
+      }
+      // A page from before a restore must not send its old board back (ADR-0214). It reloads instead.
+      if (!epochMatches(requestParameters.get(EPOCH_PARAMETER), restoreEpoch)) {
+        log({ event: "rejected", canvasId: documentName, reason: RESTORED_REASON, socketId });
+        throw { reason: RESTORED_REASON };
       }
     },
     async onAuthenticate({
@@ -727,12 +737,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         canvasId: documentName,
         subject,
         connection,
-        voiceKey: randomUUID(),
+        key: randomUUID(),
         kind,
         name,
       };
       tracked.add(entry);
-      byVoiceKey.set(entry.voiceKey, entry);
+      byKey.set(entry.key, entry);
       connection.onClose(() => release(entry));
       scheduleExpiry(entry, expiresAt, () => {
         log({ event: "token-expired", canvasId: documentName, subject, socketId });
@@ -753,6 +763,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       }
       // The page learns who it is, and the board keeps the verified name for authors and pins (ADR-0191).
       connection.sendStateless(selfMessage(subject, name, context.role));
+      // The page keeps the epoch with its local copy and names it on each reconnect (ADR-0214).
+      connection.sendStateless(epochMessage(restoreEpoch));
       const document = (connection as { document?: import("yjs").Doc }).document;
       if (document && !connection.readOnly) setPersonName(document, subject, peopleName(name));
     },
@@ -799,39 +811,19 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       await updateCheck.beforeSync(data);
     },
     async onStateless({ connection, documentName, payload, document }) {
-      const entry = [...byVoiceKey.values()].find((candidate) => candidate.connection === connection);
+      const entry = [...byKey.values()].find((candidate) => candidate.connection === connection);
       if (!entry || entry.canvasId !== documentName) return;
       const view = parseFollowView(payload);
       if (view) {
         // Only the owner the workshop names as narrator steers the other views (ADR-0191).
         const role = (connection.context as ConnectionContext).role;
-        if (!mayNarrate(document, entry.subject, role) || !followLimiter.take(entry.voiceKey)) return;
+        if (!mayNarrate(document, entry.subject, role) || !followLimiter.take(entry.key)) return;
         const relayed = JSON.stringify({ type: "follow-view", ...view });
         for (const target of tracked) {
           if (target.canvasId === documentName && target !== entry) target.connection.sendStateless(relayed);
         }
-        return;
       }
-      if (!voice.allow(entry.voiceKey)) {
-        if (!voiceFloods.has(entry.voiceKey)) dropVoice(documentName, "rate-limited");
-        voiceFloods.add(entry.voiceKey);
-        return;
-      }
-      voiceFloods.delete(entry.voiceKey);
-      const parsed = parseVoiceMessage(payload);
-      if (!parsed.ok) {
-        dropVoice(documentName, parsed.reason);
-        return;
-      }
-      if (entry.kind === "agent") {
-        // Agents hold no audio device. Text chat stays their channel (ADR-0036).
-        sendVoice([{ key: entry.voiceKey, payload: { type: "voice-error", error: "voice-refused" } }]);
-        dropVoice(documentName, "agent");
-        return;
-      }
-      const result = voice.handle({ key: entry.voiceKey, canvasId: documentName, name: entry.name }, parsed.message);
-      sendVoice(result.pushes);
-      if (result.drop) dropVoice(documentName, result.drop);
+      // The server reads no other stateless message. Voice runs in the proximity service (ADR-0213).
     },
     async onDisconnect({ documentName, socketId }) {
       log({ event: "disconnected", canvasId: documentName, socketId });
@@ -893,6 +885,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       for (const detach of detachSnapshots.values()) detach();
       detachSnapshots.clear();
       await snapshotRecorder.idle();
+      await proximity?.close();
       await storage?.stop();
     },
   };

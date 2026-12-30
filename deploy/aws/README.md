@@ -6,7 +6,7 @@ These Terraform files create one Amazon Lightsail server for the app (ADR-0166).
 - a static IPv4 address
 - a firewall that opens the ports of the app, and SSH to your own address only
 - a daily snapshot of the disk, of which AWS keeps seven
-- the four DNS records, if Route 53 holds your domain
+- the six DNS records, if Route 53 holds your domain
 
 **`terraform apply` starts to cost money.** On 2026-12-20, AWS listed this server at 24 US dollars a month before tax. Snapshots cost 0.05 dollars more for each stored GB a month. Charges stop when you delete the server.
 

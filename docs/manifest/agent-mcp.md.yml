@@ -14,6 +14,7 @@ sections:
   - "Addresses"
   - "Team tokens"
   - "Token expiry"
+  - "Status, rotation, and renewal"
   - "Agent batches"
   - "Pivotal events and phases"
   - "Connect Claude Code"
@@ -30,7 +31,7 @@ sections:
   - "Logs"
   - "Security"
 limits:
-  words: 5100
+  words: 5300
   list_items: 10
 owner: ravintio-implement
 update_when:

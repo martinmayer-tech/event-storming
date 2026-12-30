@@ -108,7 +108,7 @@ Try this once before people rely on the app.
    ```
 
 3. Copy both `.dump` files to `deploy/server/data/backups` on the server.
-4. On the server, run `deploy/server/restore.sh 20261220T030000Z`.
+4. On the server, run `deploy/server/restore.sh 20261220T030000Z`. On a new server it warns that the backup has no drill record. The drill ran on the old server, and the drill record stays on that server.
 5. Delete the files from your computer. The `.dump` files are not encrypted.
 
 For a new server, follow [the guide to one server](../server/README.md) first, and use the `.env` file from your password manager.

@@ -35,15 +35,15 @@ run "prints_the_ipv4_records_and_leaves_dns_alone_without_a_zone" {
   }
 }
 
-run "makes_four_records_for_a_name_below_the_zone" {
+run "makes_six_records_for_a_name_below_the_zone" {
   command = apply
   variables {
     domain   = "app.example.com"
     dns_zone = "example.com"
   }
   assert {
-    condition     = toset([for record in ovh_domain_zone_record.host : "${record.subdomain} ${record.target}"]) == toset(["app 203.0.113.10", "sync.app 203.0.113.10", "auth.app 203.0.113.10", "turn.app 203.0.113.10"])
-    error_message = "The app needs its domain and three names below it."
+    condition     = toset([for record in ovh_domain_zone_record.host : "${record.subdomain} ${record.target}"]) == toset(["app 203.0.113.10", "sync.app 203.0.113.10", "auth.app 203.0.113.10", "turn.app 203.0.113.10", "chat.app 203.0.113.10", "media.app 203.0.113.10"])
+    error_message = "The app needs its domain and five names below it."
   }
 }
 
@@ -53,7 +53,7 @@ run "puts_the_app_on_the_zone_itself" {
     dns_zone = "example.com"
   }
   assert {
-    condition     = toset([for record in ovh_domain_zone_record.host : record.subdomain]) == toset(["", "sync", "auth", "turn"])
+    condition     = toset([for record in ovh_domain_zone_record.host : record.subdomain]) == toset(["", "sync", "auth", "turn", "chat", "media"])
     error_message = "A domain that equals its zone has an empty subdomain."
   }
 }

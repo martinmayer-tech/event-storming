@@ -73,11 +73,13 @@ const SCOUT: TeamAgentToken = {
 };
 
 const SECRET = `esa_${"B".repeat(43)}`;
+const ROTATED_SECRET = `esa_${"S".repeat(43)}`;
 
 type PageApi = Pick<TeamApi, "me"> & {
   listAgentTokens: () => Promise<TeamAgentToken[]>;
   issueTeamToken: (request: TeamTokenRequest) => Promise<IssuedTeamToken>;
   revokeAgentToken: (tokenId: string) => Promise<void>;
+  rotateAgentToken: (tokenId: string, expiresIn: string) => Promise<IssuedTeamToken>;
 };
 
 function fakeApi(role: Person["role"], tokens: TeamAgentToken[] = [SUMMARISER, PLANNER, SCOUT]): PageApi & { calls: string[] } {
@@ -109,6 +111,14 @@ function fakeApi(role: Person["role"], tokens: TeamAgentToken[] = [SUMMARISER, P
     revokeAgentToken: vi.fn(async (tokenId: string) => {
       calls.push(`revoke ${tokenId}`);
       active = active.filter((token) => token.id !== tokenId);
+    }),
+    rotateAgentToken: vi.fn(async (tokenId: string, expiresIn: string) => {
+      calls.push(`rotate ${tokenId} ${expiresIn}`);
+      const current = active.find((token) => token.id === tokenId);
+      if (!current) throw new TeamApiError(404, "token-not-found");
+      const renewed: TeamAgentToken = { ...current, status: "active", expiresAt: "2027-04-28T10:00:00.000Z" };
+      active = active.map((token) => (token.id === tokenId ? renewed : token));
+      return { ...renewed, token: ROTATED_SECRET };
     }),
   };
 }

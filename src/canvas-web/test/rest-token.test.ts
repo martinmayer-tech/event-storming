@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { createChatApi } from "../src/chatApi";
 import { createHistoryApi } from "../src/historyApi";
 import { createShareApi } from "../src/shareApi";
 import { createTutorialProgressApi } from "../src/tutorialProgressApi";
-import { createVoiceApi } from "../src/voiceApi";
+import { createProximityApi } from "../src/proximity";
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -23,12 +22,6 @@ function recording(body: unknown) {
 const renewing = () => new Promise<string>((resolve) => setTimeout(() => resolve("fresh-token"), 1));
 
 describe("0000076 REQ-001 AC-1: REST clients await their bearer source (ADR-0092)", () => {
-  it("the chat client sends the renewed token", async () => {
-    const { doFetch, bearers } = recording({ messages: [], cursor: 0 });
-    await createChatApi("http://sync.test", "c1", renewing, doFetch).listChat({});
-    expect(bearers).toEqual(["Bearer fresh-token"]);
-  });
-
   it("the history client sends the renewed token", async () => {
     const { doFetch, bearers } = recording({ entries: [], next: null });
     await createHistoryApi("http://sync.test", "c1", renewing, doFetch).listHistory();
@@ -41,9 +34,11 @@ describe("0000076 REQ-001 AC-1: REST clients await their bearer source (ADR-0092
     expect(bearers).toEqual(["Bearer fresh-token"]);
   });
 
-  it("the voice client sends the renewed token", async () => {
-    const { doFetch, bearers } = recording({ iceServers: [] });
-    await createVoiceApi("http://sync.test", "c1", renewing, doFetch).iceServers();
+  it("the proximity ticket client sends the renewed token", async () => {
+    const { doFetch, bearers } = recording({});
+    await createProximityApi("http://sync.test", "c1", renewing, doFetch)
+      .ticket()
+      .catch(() => undefined);
     expect(bearers).toEqual(["Bearer fresh-token"]);
   });
 
@@ -56,9 +51,9 @@ describe("0000076 REQ-001 AC-1: REST clients await their bearer source (ADR-0092
   });
 
   it("a failed renewal rejects the call and sends no request", async () => {
-    const { doFetch } = recording({ messages: [], cursor: 0 });
+    const { doFetch } = recording({ entries: [], next: null });
     const failing = () => Promise.reject(new Error("renewal failed"));
-    await expect(createChatApi("http://sync.test", "c1", failing, doFetch).listChat({})).rejects.toThrow("renewal failed");
+    await expect(createHistoryApi("http://sync.test", "c1", failing, doFetch).listHistory()).rejects.toThrow("renewal failed");
     expect(doFetch).not.toHaveBeenCalled();
   });
 });

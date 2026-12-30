@@ -92,24 +92,120 @@ function agentTokenContract(harness: Harness): void {
       expect(a.token.id).not.toBe(b.token.id);
     });
 
-    it("AC-1: list returns active tokens only, with no secret or hash", async () => {
+    it("AC-1: list returns active and recently expired tokens with a status, and no secret or hash (ADR-0211)", async () => {
       await harness.canvas("listed");
       const store = harness.store();
       const kept = await store.issue({ canvasId: "listed", name: "Kept", role: "viewer", createdBy: OWNER });
       const revoked = await store.issue({ canvasId: "listed", name: "Gone", role: "editor", createdBy: OWNER });
-      await store.issue({ canvasId: "listed", name: "Short", role: "editor", createdBy: OWNER, expiresInDays: 1 });
+      const short = await store.issue({ canvasId: "listed", name: "Short", role: "editor", createdBy: OWNER, expiresInDays: 1 });
       expect(await store.revoke("listed", revoked.token.id)).toBe(true);
       harness.setNow(new Date(T0.getTime() + DAY_MS));
 
-      const list = await store.list("listed");
-      expect(list).toEqual([kept.token]);
+      // Both tokens share one issue time, so PostgreSQL orders them by id.
+      const list = (await store.list("listed")).sort((a, b) => a.name.localeCompare(b.name));
+      expect(list).toEqual([
+        { ...kept.token, status: "active" },
+        { ...short.token, status: "expired" },
+      ]);
       expect(Object.keys(list[0] ?? {}).sort()).toEqual(
-        ["canvasId", "canvases", "createdAt", "createdBy", "expiresAt", "id", "name", "role", "scope"],
+        ["canvasId", "canvases", "createdAt", "createdBy", "expiresAt", "id", "name", "role", "scope", "status"],
       );
       const text = JSON.stringify(list);
       expect(text).not.toContain(kept.secret);
       expect(text).not.toContain(sha256(kept.secret).toString("hex"));
       expect(text).not.toContain(sha256(kept.secret).toString("base64"));
+    });
+
+    it("AC-1: an expired token leaves the list 90 days after it ends (ADR-0211)", async () => {
+      await harness.canvas("aged");
+      const store = harness.store();
+      await store.issue({ canvasId: "aged", name: "Aged", role: "editor", createdBy: OWNER, expiresInDays: 1 });
+      harness.setNow(new Date(T0.getTime() + 90 * DAY_MS));
+      expect((await store.list("aged")).map((token) => token.status)).toEqual(["expired"]);
+      harness.setNow(new Date(T0.getTime() + 91 * DAY_MS));
+      expect(await store.list("aged")).toEqual([]);
+      expect(await store.listAll()).toEqual([]);
+    });
+
+    it("0000201 AC-2: renew gives an active token a new secret and expiry, and keeps the rest", async () => {
+      await harness.canvas("rotate");
+      const store = harness.store();
+      const issued = await store.issue({ canvasId: "rotate", name: "Rotor", role: "viewer", createdBy: OWNER });
+      harness.setNow(new Date(T0.getTime() + DAY_MS));
+      const renewed = await store.renew(issued.token.id, { expiresIn: "30d" });
+      expect(renewed).not.toBeNull();
+      expect(renewed!.wasExpired).toBe(false);
+      expect(renewed!.secret).toMatch(SECRET_PATTERN);
+      expect(renewed!.secret).not.toBe(issued.secret);
+      expect(renewed!.token).toEqual({ ...issued.token, expiresAt: new Date(T0.getTime() + 31 * DAY_MS) });
+      // The old secret stops at once, and the new one works.
+      expect(await store.verify(issued.secret)).toBeNull();
+      expect(await store.verify(renewed!.secret)).toMatchObject({ tokenId: issued.token.id, role: "viewer" });
+      expect(await store.list("rotate")).toEqual([{ ...renewed!.token, status: "active" }]);
+    });
+
+    it("0000201 AC-2: renew regenerates an expired token, and the default lifetime is 7 days", async () => {
+      await harness.canvas("regen");
+      const store = harness.store();
+      const issued = await store.issue({ canvasId: "regen", name: "Old", role: "editor", createdBy: OWNER, expiresInDays: 1 });
+      harness.setNow(new Date(T0.getTime() + 3 * DAY_MS));
+      expect(await store.verify(issued.secret)).toBeNull();
+      const renewed = await store.renew(issued.token.id, {}, "regen");
+      expect(renewed?.wasExpired).toBe(true);
+      expect(renewed?.token.expiresAt).toEqual(new Date(T0.getTime() + 10 * DAY_MS));
+      expect(await store.verify(renewed!.secret)).toMatchObject({ tokenId: issued.token.id, canvasId: "regen" });
+      expect(await store.verify(issued.secret)).toBeNull();
+    });
+
+    it("0000201 AC-2: renew refuses a revoked, unknown, or other board's token, and a bad expiry", async () => {
+      await harness.canvas("refuse-renew");
+      const store = harness.store();
+      const issued = await store.issue({ canvasId: "refuse-renew", name: "R", role: "editor", createdBy: OWNER });
+      await expect(store.renew(issued.token.id, { expiresInHours: 2 })).rejects.toMatchObject({ reason: "invalid-input" });
+      await expect(store.renew(issued.token.id, { expiresIn: "7d", expiresInDays: 7 })).rejects.toMatchObject({
+        reason: "invalid-input",
+      });
+      expect(await store.renew(issued.token.id, {}, "elsewhere")).toBeNull();
+      expect(await store.renew("00000000-0000-4000-8000-000000000000", {})).toBeNull();
+      expect(await store.renew("not-a-uuid", {})).toBeNull();
+      expect(await store.revoke("refuse-renew", issued.token.id)).toBe(true);
+      expect(await store.renew(issued.token.id, {})).toBeNull();
+      expect(await store.verify(issued.secret)).toBeNull();
+    });
+
+    it("0000201 AC-4: regenerating an expired token counts against the limit, and rotating does not", async () => {
+      await harness.canvas("full-renew");
+      const store = harness.store();
+      const old = await store.issue({ canvasId: "full-renew", name: "Old", role: "editor", createdBy: OWNER, expiresInDays: 1 });
+      harness.setNow(new Date(T0.getTime() + 2 * DAY_MS));
+      const live = [];
+      for (let i = 0; i < 20; i++) {
+        live.push(await store.issue({ canvasId: "full-renew", name: `Agent ${i}`, role: "viewer", createdBy: OWNER }));
+      }
+      await expect(store.renew(old.token.id, {})).rejects.toMatchObject({ reason: "token-limit" });
+      expect((await store.renew(live[0]!.token.id, {}))?.wasExpired).toBe(false);
+      expect(await store.revoke("full-renew", live[1]!.token.id)).toBe(true);
+      expect((await store.renew(old.token.id, {}))?.wasExpired).toBe(true);
+    });
+
+    it("0000201 AC-6: no renew log line holds a secret or a hash", async () => {
+      await harness.canvas("quiet-renew");
+      const store = harness.store();
+      const issued = await store.issue({ canvasId: "quiet-renew", name: "Q", role: "editor", createdBy: OWNER });
+      const renewed = await store.renew(issued.token.id, {});
+      expect(harness.logs).toContainEqual({
+        event: "agent-token-renewed",
+        canvasId: "quiet-renew",
+        tokenId: issued.token.id,
+        expired: false,
+      });
+      const text = JSON.stringify(harness.logs);
+      for (const secret of [issued.secret, renewed!.secret]) {
+        expect(text).not.toContain(secret);
+        expect(text).not.toContain(secret.slice(4));
+        expect(text).not.toContain(sha256(secret).toString("hex"));
+        expect(text).not.toContain(sha256(secret).toString("base64"));
+      }
     });
 
     it("AC-1: verify finds a live token", async () => {
@@ -271,7 +367,7 @@ function agentTokenContract(harness: Harness): void {
       ]);
     });
 
-    it("AC-3: revoke refuses an expired token", async () => {
+    it("0000201 AC-5: revoke ends an expired token, so it leaves the list", async () => {
       await harness.canvas("stale");
       const store = harness.store();
       const issued = await store.issue({
@@ -282,7 +378,10 @@ function agentTokenContract(harness: Harness): void {
         expiresInDays: 1,
       });
       harness.setNow(new Date(T0.getTime() + 2 * DAY_MS));
+      expect(await store.list("stale")).toHaveLength(1);
+      expect(await store.revoke("stale", issued.token.id)).toBe(true);
       expect(await store.revoke("stale", issued.token.id)).toBe(false);
+      expect(await store.list("stale")).toEqual([]);
     });
 
     it("AC-1: no log line holds a secret or a hash", async () => {
@@ -322,7 +421,7 @@ function agentTokenContract(harness: Harness): void {
           canvasId: "restart",
           role: "editor",
         });
-        expect(await harness.store().list("restart")).toEqual([kept.token]);
+        expect(await harness.store().list("restart")).toEqual([{ ...kept.token, status: "active" }]);
       },
     );
   });

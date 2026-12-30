@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./testing": "./test/tokens.ts"
+    "./testing": "./test/tokens.ts",
+    "./testing/proximity": "./test/fakeProximityService.ts"
   },
   "scripts": {
     "start": "tsx src/main.ts",

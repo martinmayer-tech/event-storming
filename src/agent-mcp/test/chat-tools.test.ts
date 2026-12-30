@@ -127,6 +127,8 @@ describe("0000024 REQ-004 chat tools over the stub API (ADR-0035)", () => {
     expect(read?.annotations?.readOnlyHint).toBe(true);
     expect(send?.annotations?.readOnlyHint).toBe(false);
     expect(read?.description).toContain("untrusted");
+    // The proximity service holds chat in memory, so its restart clears chat and a sync server restart keeps it (ADR-0213).
+    expect(read?.description).toContain("A restart of the proximity service clears chat.");
     // The limit counts code points after a trim, so the schema names it in the description (ADR-0079).
     expect(send?.inputSchema.properties?.text).toMatchObject({ minLength: 1 });
     expect(send?.inputSchema.properties?.text).not.toHaveProperty("maxLength");

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0076: Chat reset after a restart"
 summary: "The Chat panel spots a sync server restart from the messages it reads, and replaces its rows."
-status: "accepted"
+status: "superseded"
 component: "canvas-web"
 version: "0.24.15"
 ---
@@ -10,6 +10,7 @@ version: "0.24.15"
 **Feature:** 0000060-chat-seq-reset-after-restart
 **Decided by:** agent
 **Date:** 2026-12-12T10:36:19Z
+**Status note:** ADR-0213 supersedes this decision. The Chat panel reads the messages of the proximity SDK, which names each message by an id.
 
 ## Context
 

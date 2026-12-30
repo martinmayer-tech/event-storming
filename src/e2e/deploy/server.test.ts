@@ -423,13 +423,15 @@ describe.skipIf(!hasCompose)("req-001-server-deployment services (0000148)", { t
         .flatMap(({ ports = [] }) => ports)
         .map((port) => `${port.protocol} ${Number(port.published) >= 49160 ? "49160-49200" : port.published}`),
     );
+    // The proximity service runs as a project of its own and publishes the audio ports of LiveKit (ADR-0213).
+    for (const port of ["tcp 7881", "udp 7882"]) compose.add(port);
     const terraform = readFileSync(path.join(server, "../aws/main.tf"), "utf8");
     const firewall = [...terraform.matchAll(/\{ protocol = "(\w+)", from = (\d+), to = (\d+) \}/g)].map(([, protocol, from, to]) =>
       from === to ? `${protocol} ${from}` : `${protocol} ${from}-${to}`,
     );
     expect(firewall.sort()).toEqual([...compose].sort());
     const guide = readFileSync(path.join(server, "README.md"), "utf8");
-    for (const port of ["80", "443", "3478", "5349", "49160 to 49200"]) expect(guide).toContain(`| ${port} |`);
+    for (const port of ["80", "443", "3478", "5349", "49160 to 49200", "7881", "7882"]) expect(guide).toContain(`| ${port} |`);
   });
 
   it("0000156 REQ-001 AC-2: Keycloak and the sync server share the team secret, inside Docker", () => {
