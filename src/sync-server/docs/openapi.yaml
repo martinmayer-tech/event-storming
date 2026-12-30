@@ -552,9 +552,11 @@ paths:
         across every lane, each as wide as its widest sticky plus 16 pixels. Each lane is a row, with actors and
         external systems above their event and every other kind below. A pivotal event's stickies below go into a
         clear column after it. Lanes stack in their order and fit their
-        rows, and frames grow to fit the stickies they held. No two stickies overlap. The body is an empty
-        object. The call takes one write from the call limit. A board that is already tidy answers zero counts
-        and writes nothing.
+        rows, and frames grow to fit the stickies they held. No two stickies overlap. A glossary sticky with no
+        connector or batch link goes in a row below the lowest lane (ADR-0202). The body is an empty object.
+        The call takes one write from the call limit. A board that is already tidy answers zero counts and
+        writes nothing. A tidy that moves anything records its moves as one batch, and answers its id as
+        `batch`. A person undoes the tidy as one step from the History panel (ADR-0202).
       security:
         - bearerAuth: []
         - agentToken: []
@@ -584,6 +586,10 @@ paths:
                   frames:
                     type: integer
                     minimum: 0
+                  batch:
+                    description: The batch that holds the moves. Absent when nothing moved.
+                    type: string
+                    format: uuid
         "400":
           description: The body is not an empty JSON object (`invalid-body`).
           content:
@@ -596,6 +602,95 @@ paths:
           $ref: "#/components/responses/WriteForbidden"
         "404":
           $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/pivotal-events:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    post:
+      operationId: addPivotalEvent
+      summary: Add a pivotal event in a free column
+      description: |
+        Owner, editor, or editor agent token (ADR-0202). Adds a domain event marked pivotal. With `after`,
+        it goes past that event's column, in a column that no sticky of any lane holds, so its dashed line
+        crosses no sticky. When later stickies block that column, every sticky that starts past it moves
+        right just enough, and frames past it move too. A frame across the column grows. With `x`, the event
+        goes there, on the row of the nearest event unless `y` comes too. With neither, it goes after the
+        right edge of every event. The new event and the moves form one batch, which a person undoes as one
+        step from the History panel. The call takes one write from the call limit.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  maxLength: 500
+                note:
+                  type: string
+                  maxLength: 500
+                after:
+                  description: The id of the domain event the pivotal event follows. Not with x or y.
+                  type: string
+                  format: uuid
+                x:
+                  type: number
+                y:
+                  description: Needs x.
+                  type: number
+      responses:
+        "201":
+          description: The new pivotal event, its batch, and how many stickies and frames moved.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [batch, sticky, moved]
+                properties:
+                  batch:
+                    type: string
+                    format: uuid
+                  sticky:
+                    $ref: "#/components/schemas/Sticky"
+                  moved:
+                    type: object
+                    additionalProperties: false
+                    required: [stickies, frames]
+                    properties:
+                      stickies:
+                        type: integer
+                        minimum: 0
+                      frames:
+                        type: integer
+                        minimum: 0
+        "400":
+          description: The body breaks the rules (`invalid-sticky`), or `after` names a sticky that is not a domain event (`after-not-event`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          description: No canvas, or `after` names no sticky (`sticky-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/CanvasFull"
         "429":
           $ref: "#/components/responses/CallLimited"
         "500":
@@ -3185,6 +3280,12 @@ components:
           type: string
         batch:
           description: The agent batch that added the sticky, until a person keeps or undoes it (ADR-0194).
+          type: string
+          format: uuid
+        event:
+          description: |
+            The id of the domain event an agent batch linked the sticky to with its `event` index (ADR-0202).
+            Readers trust the link only while the sticky stays in that event's column.
           type: string
           format: uuid
         validated:

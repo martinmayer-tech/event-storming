@@ -1,7 +1,7 @@
 ---
-version: "0.48.0"
-feature: "0000200-dense-layout"
-updated: "29 DEC 2026"
+version: "0.49.0"
+feature: "0000192-mcp-bundle-7-gaps"
+updated: "30 DEC 2026"
 ---
 # About
 
@@ -10,6 +10,6 @@ updated: "29 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.48.0` |
-| Last feature | `0000200-dense-layout` |
-| Updated | `29 DEC 2026` |
+| Version | `0.49.0` |
+| Last feature | `0000192-mcp-bundle-7-gaps` |
+| Updated | `30 DEC 2026` |

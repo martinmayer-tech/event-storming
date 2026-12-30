@@ -80,9 +80,9 @@ Each request carries no Authorization header and no cookie, follows no redirect,
 | `get_workshop` | none | `{ step, holdHotspots, timer, narrator, vote, progress }` | `GET /api/v1/canvases/{canvasId}/workshop` |
 | `add_stickies` | `{ stickies?, lanes?, frames?, connectors?, layout? }`: up to 200 stickies, 20 lanes, 50 frames, and 400 connectors. A sticky takes the `add_sticky` fields with optional `x` and `y`, and an optional `key`, `lane`, `event` index, and the deprecated `pivotalLabel`. | `{ batch, count, stickies, lanes, frames, connectors }`, each sticky with `id`, `key`, `kind`, `text`, `x`, and `y` | `POST /api/v1/canvases/{canvasId}/sticky-batches` |
 | `get_board_summary` | `{ ids? }` | `{ summary }`, plain text | The name, format, stickies, lanes, frames, connectors, and workshop routes |
-| `add_pivotal_event` | `{ text, label?, after?, x?, y? }`. `label` is deprecated, and the tool sends nothing for it. | The new pivotal domain event | `GET` the `after` sticky or the domain events, then `POST /api/v1/canvases/{canvasId}/stickies` |
+| `add_pivotal_event` | `{ text, label?, after?, x?, y? }`. `label` is deprecated, and the tool sends nothing for it. | The new pivotal domain event with its `batch` and `moved` counts | `POST /api/v1/canvases/{canvasId}/pivotal-events` (ADR-0202) |
 | `set_pivotal_label` | `{ id, label }`. Deprecated. `label` is any string or null. | The sticky, marked pivotal | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` with `{ pivotal: true }`, or `GET` the sticky when `label` is null |
-| `arrange_board` | none | `{ moved, lanes, frames }` | `POST /api/v1/canvases/{canvasId}/arrange` |
+| `arrange_board` | none | `{ moved, lanes, frames, batch? }` | `POST /api/v1/canvases/{canvasId}/arrange` |
 | `create_board` | `{ name? }` | `{ canvasId, name, role }` | `POST /api/v1/canvases`, then `PUT /api/v1/canvases/{canvasId}/name` when `name` is given |
 | `list_boards` | none | `{ boards }`, each with `canvasId`, `name`, `role`, `format`, and the deprecated copy `phase` | `GET /api/v1/canvases` |
 | `open_board` | `{ canvasId }` | `{ canvasId, name }` | `GET /api/v1/canvases/{canvasId}/name` |
@@ -140,7 +140,7 @@ Board tools in `src/tools/boards.ts`, `src/tools/batch.ts`, and `src/tools/summa
 - `open_board` reads the board's name first. A board the token cannot reach fails, and the open board stays as it was.
 - `get_changes` follows the open board. The change feed starts on the first open board and starts again on each newly opened board.
 - `add_stickies` checks the batch rules before any request. `x` and `y` come together, and layout `none` needs both on every sticky. Each `event` names an earlier domain event. Keys are unique, and each frame and connector end names a key of the call or, for a connector, a sticky id. A `pivotalLabel` string needs a domain event. The objects land as one finished batch, and a person can undo it from the History panel (ADR-0197).
-- `add_pivotal_event` takes `after` or `x`, not both, and `y` needs `x`. An `after` that names no domain event gets `400 after-not-event`. `arrange_board` carries `destructiveHint: true`.
+- `add_pivotal_event` takes `after` or `x`, not both, and `y` needs `x`. An `after` that names another kind gets `400 after-not-event`, and one that names no sticky gets `404 sticky-not-found`. `arrange_board` carries `destructiveHint: true`.
 - The `add_pivotal_event` and `set_pivotal_label` descriptions ask for only the 4 or 5 most significant events, each a real event the group named (ADR-0198).
 - The summary lists the pivotal events left to right by their own text. It then lists the phases as unnamed spans: before the first, between each pair, and after the last. With no pivotal event, it says that no pivotal events mark phases yet (ADR-0198).
 - A `403 team-token-required` answer, or `403 human-only` from `list_boards` or `create_board`, gets the team token hint after the code.

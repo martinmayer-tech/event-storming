@@ -265,6 +265,11 @@ export type Sticky = {
   rephrase?: true;
   /** The agent batch that added the sticky (ADR-0194). It stays, so the history panel can undo the batch (ADR-0197). */
   batch?: string;
+  /**
+   * The id of the domain event an agent batch linked the sticky to (ADR-0202). Readers trust it only
+   * while the sticky stays in that event's column, so a sticky that a person drags away reads as unlinked.
+   */
+  event?: string;
 };
 
 export type StickyPatch = {
@@ -477,6 +482,8 @@ function readSticky(entry: Y.Map<unknown>): Sticky {
   }
   if ("author" in sticky && !isSubject(sticky.author)) delete sticky.author;
   if ("batch" in sticky && !isBatchId(sticky.batch)) delete sticky.batch;
+  // A link holds a sticky id, the same UUID form as a batch id (ADR-0202).
+  if ("event" in sticky && !isBatchId(sticky.event)) delete sticky.event;
   // An older version stored a phase label on a pivotal event. No reader shows it (ADR-0198).
   delete (sticky as { [OLD_PIVOTAL_LABEL]?: unknown })[OLD_PIVOTAL_LABEL];
   return isStickyKind(sticky.kind)
@@ -506,3 +513,5 @@ export * from "./voice";
 export * from "./agentBatch";
 export * from "./arrange";
 export * from "./denseLayout";
+export * from "./batchMoves";
+export * from "./pivotalEvent";

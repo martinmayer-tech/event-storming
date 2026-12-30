@@ -254,6 +254,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | rephrase | boolean | yes | none, absent until set | Only `true`, on a sticky flagged to reword. A write of `false` deletes the key (ADR-0193). |
 | pivotalLabel | string | yes | none | Deprecated. Boards from before ADR-0198 may hold 1 to 80 code points here. Readers drop it, any write to `pivotal` deletes it, and no path writes it now. |
 | batch | string | yes | none, absent unless an agent batch added the sticky | A UUID, the agent batch of ADR-0194. The key stays for good, and undo deletes the sticky (ADR-0197). The canvas file leaves it out. |
+| event | string | yes | none, absent unless an agent batch linked the sticky | A sticky UUID, the domain event the batch linked it to. Readers trust it while the sticky stays in that event's column. The canvas file keeps it (ADR-0202). |
 
 ### Lane, frame, and connector
 
@@ -263,6 +264,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | frame | id, name, x, y, width, height, createdAt | string, string, number, number, number, number, number | As a lane, with `x` a coordinate and `width` from 40 to 100,000 |
 | connector | id, from, to, createdAt | string, string, string, number | `from` and `to` are sticky UUIDs that differ. A reader skips a connector whose end the canvas no longer holds. |
 | lane, frame, connector | batch, author | string, string | Optional. An agent batch writes both: the batch UUID and the writer's subject. Undo deletes the object (ADR-0197). |
+| move record | id, author, createdAt, places | string, string, number, list | In the `moves` root. `id` is the batch UUID. Each place holds a `root`, an object `id`, and the `from` and `to` fields of that root. The board keeps the newest 20. Undo puts back each object that still sits at `to`, then deletes the record (ADR-0202). |
 
 ### Workshop roots
 
@@ -289,6 +291,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 - Only `board-model` functions write the `stickies` map, the `canvas` root, and the `lanes`, `frames`, and `connectors` roots.
 - `board-model` functions write the `workshop`, `votes`, `pins`, and `people` roots too (ADR-0191). The update check lets only an owner change `workshop`. A person changes only their own ballot and pins, and an owner may clear any ballot.
 - Only the server writes the `people` root, from verified token data. No client and no REST write may change a workshop root.
+- Only the server's REST writes add or change a `moves` record. A live connection may only delete one, which the **History** panel's undo does (ADR-0202).
 - Ballots travel in the shared document, so any member who reads the raw document can see them. The app hides them until the reveal, and the workshop route gives results only after it.
 - The workshop format guides the palette and legend only. No write path refuses a kind because of the format.
 - Only `board-model` functions read the raw sticky maps, so every reader gets the `kind` default.
@@ -329,6 +332,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | M-013 | 0.16.0 | Add the glossary kind, the sticky rephrase flag, and the workshop askedMissing key | proposed | no |
 | M-014 | 0.17.0 | Add the agent token scope and `agent_token_canvases` | proposed | no |
 | M-015 | 0.18.0 | Add the sticky batch field | proposed | no |
+| M-016 | 0.19.0 | Add the sticky event link and the moves root | proposed | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -359,3 +363,5 @@ M-013 is additive (ADR-0193). It changes no table. The `board-model` code adds t
 M-014 is additive (ADR-0194). The file `src/sync-server/migrations/010_team_agent_tokens.sql` makes `agent_tokens.canvas_id` nullable and adds `scope` with the default `canvas`. It adds a check, an index on `created_by`, and the `agent_token_canvases` table. Each older row reads as a canvas token. The proposal is `migrations/proposed-team-agent-tokens.md`.
 
 M-015 is additive (ADR-0194). It changes no table. The `board-model` code adds the optional sticky `batch` field, a UUID. A sticky without it reads as kept. The canvas file leaves the field out. No step rewrites stored data. The proposal is `migrations/proposed-agent-batches.md`.
+
+M-016 is additive (ADR-0202). It changes no table. The `board-model` code adds the optional sticky `event` field and the `moves` root. A canvas without them reads as one with no links and no moves. No step rewrites stored data. The proposal is `migrations/proposed-batch-moves.md`.

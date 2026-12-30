@@ -131,7 +131,7 @@ Each route accepts an agent token or a member's access token. The token role or 
 
 `listStickies` order sorts by `createdAt`, then by `id`. Stickies that one server process adds keep their order, also within one millisecond (ADR-0160).
 
-A sticky with `pivotal: true` is a pivotal event (ADR-0190). Mark only the 4 or 5 events where the business flow moves from one phase to the next. The board draws a pivotal event larger, with a dotted boundary line below it. The phases are the spans between those lines, and nothing names them (ADR-0198). A patch of `pivotal: false` clears the mark. The deprecated `pivotalLabel` field still marks an event pivotal, and the server drops its text. The `label` kind is free text with no card. No palette offers it, but every route accepts it.
+A sticky with `pivotal: true` is a pivotal event (ADR-0190). Mark only the 4 or 5 events where the business flow moves from one phase to the next. The board draws a pivotal event larger, with a dashed dark grey boundary line across the whole board (ADR-0199). The phases are the spans between those lines, and nothing names them (ADR-0198). A patch of `pivotal: false` clears the mark. The deprecated `pivotalLabel` field still marks an event pivotal, and the server drops its text. The `label` kind is free text with no card. No palette offers it, but every route accepts it.
 
 The `glossary` kind holds what a term means to the group, and every palette offers it (ADR-0193). A sticky with `rephrase: true` carries a flag to reword it. A patch of `rephrase: false` clears the flag.
 
@@ -144,7 +144,8 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 | `POST /api/v1/canvases/{canvasId}/sticky-batches` | `{"stickies": [...], "layout"?}` | 201, `{"batch", "stickies"}` | 400, 401, 403, 404, 409, 429, 500 |
 
 - Each item holds the sticky fields of `POST /stickies`, with optional `x` and `y` that come together.
-- An item's `event` is the index of an earlier domain event in the batch. The item stacks on that event's column.
+- An item's `event` is the index of an earlier domain event in the batch. The item stacks on that event's column. The stored sticky keeps the event's id in its `event` field (ADR-0202).
+- A glossary item with no lane and no event goes in a row below every lane and sticky.
 - With `layout` `timeline`, the default, events run left to right after the board's rightmost event. With `none`, every item needs `x` and `y`.
 - The layout packs stickies 8 pixels apart with small seeded offsets, so neighbours may overlap at an edge (ADR-0200).
 - Each sticky carries the caller as `author` and the batch id as `batch`. A person undoes the batch as one step.
@@ -157,15 +158,31 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|
-| `POST /api/v1/canvases/{canvasId}/arrange` | `{}` | 200, `{"moved", "lanes", "frames"}` | 400, 401, 403, 404, 429, 500 |
+| `POST /api/v1/canvases/{canvasId}/arrange` | `{}` | 200, `{"moved", "lanes", "frames", "batch"?}` | 400, 401, 403, 404, 429, 500 |
 
 - Domain events take one column each, left to right in their x order, across every lane. Neighbours keep 16 pixel gaps and never overlap (ADR-0200).
 - Each lane is a row. Actors and external systems stack above their event, and every other kind stacks below.
-- A sticky joins the event it shares a connector with, or else the nearest event in its lane.
+- A sticky joins the event it shares a connector with. Else it joins the event its batch linked it to, while it stays in that column. Else it joins the nearest event in its lane.
+- A glossary sticky joins an event only by a connector or a link. Else it goes in a row below the lowest lane (ADR-0202).
 - A pivotal event's stickies below go into a clear column after it.
 - Lanes keep their order and fit their rows. Frames fit the stickies they held.
 - Any field in the body gets 400 `invalid-body`. The call takes one write from the call limit.
 - The answer counts the stickies, lanes, and frames that moved or grew. A tidy board answers zeros and writes nothing.
+- A tidy that moves anything records where each object was and where it went as one batch, and answers its id as `batch`. A person undoes the tidy as one step from the **History** panel (ADR-0202).
+
+### Pivotal events
+
+`POST /api/v1/canvases/{canvasId}/pivotal-events` adds a pivotal event in a free column, and every client gets it in one update (ADR-0202). A viewer gets 403 `read-only`.
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `POST /api/v1/canvases/{canvasId}/pivotal-events` | `{"text", "note"?, "after"?, "x"?, "y"?}` | 201, `{"batch", "sticky", "moved"}` | 400, 401, 403, 404, 409, 429, 500 |
+
+- With `after`, the event goes past that event's column, in a column that no sticky of any lane holds. Its dashed line then crosses no sticky.
+- When later stickies block that column, each sticky that starts past it moves right as far as it needs. Frames past it move, and a frame across it grows.
+- With `x`, the event goes there, on the row of the nearest event unless `y` comes too. With neither, it goes after the right edge of every event.
+- The pivotal event and the moves form one batch. A person undoes both as one step from the **History** panel.
+- An `after` that names no sticky gets 404 `sticky-not-found`. One that names another kind gets 400 `after-not-event`. A bad body gets 400 `invalid-sticky`.
 
 `{stickyId}` matches in any case. An import before ADR-0077 may have stored an upper-case id. The answer carries the id as stored. An import now stores ids in lower case.
 
@@ -182,6 +199,7 @@ A sticky holds these fields:
 | `x`, `y` | Finite numbers. A write takes -100,000,000 to 100,000,000 (ADR-0080). Export clamps an older far value into that range (ADR-0082). |
 | `pivotal` | Optional. Only `true`, and only on a domain event that marks a turn in the story. An answer holds it only when set. |
 | `rephrase` | Optional. Only `true`, on a sticky to reword. An answer holds it only when set. |
+| `event` | Optional. The id of the domain event that an agent batch linked the sticky to (ADR-0202). Only a batch sets it, and readers trust it while the sticky stays in that event's column. |
 | `createdAt` | Milliseconds after the Unix epoch. The server sets it. |
 
 Body rules:

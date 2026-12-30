@@ -106,12 +106,15 @@ version: "0.16.9"
 | `layoutTimeline(existing, items)` | function | The sticky layout of ADR-0194, which `layoutBatch` now serves |
 | `applyStickyBatch(doc, batch, { author, batch })` | function | Lays out a parsed batch, seeded with the batch id, and writes every sticky, lane, frame, and connector in one transaction, each with the author and the batch id. Returns a `BatchResult`. An unknown lane or connector end throws `BatchInputError`, and a cap throws `CanvasFullError` or `BoardObjectsFullError`, with no write (ADR-0197). |
 | `addStickyBatch(doc, placed, { author, batch })` | function | Writes placed stickies through `applyStickyBatch` with layout `none`, and returns them |
-| `AgentBatchInfo`, `listAgentBatches(doc)` | type, function | Lists each agent batch newest first, with its `author`, its `newest` creation time, its counts of stickies, lanes, frames, and connectors, and its `stickyIds` (ADR-0197) |
+| `AgentBatchInfo`, `listAgentBatches(doc)` | type, function | Lists each agent batch newest first, with its `author`, its `newest` creation time, its counts of stickies, lanes, frames, and connectors, its `moved` counts of stickies, lanes, and frames, and its `stickyIds` (ADR-0197, ADR-0202) |
 | `batchesOf(doc)` | function | Maps each batch id to its sticky ids, in creation order |
-| `undoBatch(doc, batch)` | function | Deletes the batch's stickies, lanes, frames, and connectors, and every connector at its stickies, in one transaction. Returns how many batch objects it deleted (ADR-0197). |
+| `undoBatch(doc, batch)` | function | Puts back what the batch moved, then deletes its stickies, lanes, frames, and connectors, and every connector at its stickies, in one transaction. Returns how many objects it touched (ADR-0197, ADR-0202). |
 | `STICKY_SIZES` | constant | The drawn width and height of each kind in px. `canvas-web` draws the same sizes (ADR-0197). |
 | `ArrangeInput`, `ArrangePlan`, `planArrangement(input)` | type, function | A pure plan for **Tidy up**. Events take one column each in x order across every lane, on a strict grid with `TIDY_GAP` between neighbours and no overlap (ADR-0200). Linked stickies join the event they share a connector with, else the nearest event of their lane. Frames fit the stickies they held. The plan holds the new place of each sticky, lane, and frame, and the same board in any order gives the same plan (ADR-0197). |
-| `arrangeBoard(doc)` | function | Writes the plan in one transaction, only the values that change, and returns `{ moved, lanes, frames }`. A tidy board takes no write (ADR-0197). |
+| `arrangeBoard(doc, marks?)` | function | Writes the plan in one transaction, only the values that change, and returns `{ moved, lanes, frames }`. A tidy board takes no write (ADR-0197). With `{ author, batch }` marks, it also records the moves under the batch and returns `batch` (ADR-0202). |
+| `addPivotalEvent(doc, input, marks)`, `parsePivotalInput(body)`, `PivotalPlaceError` | function, function, class | Adds a pivotal event in a free column across lanes. Later stickies and frames move right in the same transaction, and the moves join the batch. Returns `{ sticky, moved }` (ADR-0202). |
+| `MOVES_ROOT`, `recordMoves`, `restoreMoves`, `listMoveRecords`, `checkChangedMoves`, `MAX_MOVE_RECORDS` | constants, functions | The move records of a batch: the old and new place of each moved sticky, lane, and frame. The board keeps the newest 20 (ADR-0202). |
+| `eventLinkHolds(sticky, event)` | function | True while a linked sticky still sits in its event's column (ADR-0202). |
 | `isBatchId(value)` | function | True for a UUID string |
 
 `STICKY_KINDS` holds `domain-event`, `command`, `actor`, `policy`, `read-model`, `external-system`, `aggregate`, `hotspot`, `opportunity`, `value-created`, `value-destroyed`, `label`, and `glossary`. The book kinds come next, so every stored kind keeps its place (ADR-0188). The `label` of ADR-0190 follows them, and no format lists it. The `glossary` of ADR-0193 comes last, and every format lists it.
@@ -122,7 +125,7 @@ A sticky may also hold `author`, a subject, and the ticks `validated: true` and 
 
 A sticky may also hold `rephrase: true`, a flag to reword the sticky (ADR-0193). It follows the `pivotal` rule, and the canvas file keeps it.
 
-A sticky, lane, frame, or connector may also hold `batch`, the UUID of the agent batch that added it (ADR-0194, ADR-0197). The mark stays for good, since a batch lands as finished work with no keep step. `undoBatch` deletes every object of the batch. The schema check refuses a `batch` that is not a UUID, and `exportCanvas` leaves the field out.
+A sticky, lane, frame, or connector may also hold `batch`, the UUID of the agent batch that added it (ADR-0194, ADR-0197). The mark stays for good, since a batch lands as finished work with no keep step. `undoBatch` deletes every object of the batch. The schema check refuses a `batch` that is not a UUID, and `exportCanvas` leaves the field out. A batch sticky may also hold `event`, the id of the domain event the batch linked it to. The schema check refuses any other value, and export and import keep it (ADR-0202).
 
 A pivotal event names no phase (ADR-0198). Boards from before ADR-0198 may store `pivotalLabel` on a sticky. The schema check still passes it, every reader drops it, and any write to `pivotal` deletes it. The REST bodies still take `pivotalLabel`. A string marks a domain event pivotal and keeps no text, and `null` changes nothing. Export writes no label, and import drops one.
 

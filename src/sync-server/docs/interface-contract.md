@@ -205,7 +205,8 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | `GET /api/v1/canvases/{canvasId}/stickies` | Any member or token | 200 with every sticky in `listStickies` order. An optional `kind` keeps the stickies of that kind only. |
 | `POST /api/v1/canvases/{canvasId}/stickies` | Owner, editor, editor token | 201 with the sticky |
 | `POST /api/v1/canvases/{canvasId}/sticky-batches` | Owner, editor, editor token | 201 with `{"batch", "stickies", "lanes", "frames", "connectors"}`, each object in request order with its key (ADR-0194, ADR-0197) |
-| `POST /api/v1/canvases/{canvasId}/arrange` | Owner, editor, editor token | 200 with `{"moved", "lanes", "frames"}`, the counts that **Tidy up** changed (ADR-0197) |
+| `POST /api/v1/canvases/{canvasId}/arrange` | Owner, editor, editor token | 200 with `{"moved", "lanes", "frames", "batch"?}`, the counts that **Tidy up** changed and the batch of its moves (ADR-0197, ADR-0202) |
+| `POST /api/v1/canvases/{canvasId}/pivotal-events` | Owner, editor, editor token | 201 with `{"batch", "sticky", "moved"}`, a pivotal event in a free column and the moves that made room (ADR-0202) |
 | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Any member or token | 200 with the sticky |
 | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 200 with the sticky after the edit |
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 204 |

@@ -1,6 +1,4 @@
-import { BATCH_GAP, stickySize, type Sticky } from "@event-storming/board-model";
 import { z } from "zod";
-import { ApiError } from "../apiClient";
 import { runTool } from "../result";
 import { coordinateSchema, oldPivotalLabelSchema, stickyIdSchema, stickyTextSchema } from "../schemas";
 import type { RegisterTools } from "../server";
@@ -35,30 +33,6 @@ const addInput = z
     }
   });
 
-/** Picks the place of a new pivotal event: after an event, at x, or after the rightmost event. */
-async function placeOf(
-  request: (method: "GET", path: string) => Promise<unknown>,
-  input: z.infer<typeof addInput>,
-): Promise<{ x: number; y: number }> {
-  if (input.after !== undefined) {
-    const after = (await request("GET", stickyPath(input.after))) as Sticky;
-    if (after.kind !== "domain-event") throw new ApiError(400, "after-not-event");
-    return { x: after.x + stickySize(after).width + BATCH_GAP, y: after.y };
-  }
-  const events = (await request("GET", "/stickies?kind=domain-event")) as Sticky[];
-  if (input.x !== undefined) {
-    if (input.y !== undefined) return { x: input.x, y: input.y };
-    const x = input.x;
-    const nearest = events.reduce<Sticky | null>(
-      (best, event) => (best === null || Math.abs(event.x - x) < Math.abs(best.x - x) ? event : best),
-      null,
-    );
-    return { x, y: nearest?.y ?? 0 };
-  }
-  const rightmost = events.reduce<Sticky | null>((best, event) => (best === null || event.x > best.x ? event : best), null);
-  return rightmost === null ? { x: 0, y: 0 } : { x: rightmost.x + stickySize(rightmost).width + BATCH_GAP, y: rightmost.y };
-}
-
 /** Registers add_pivotal_event, the deprecated set_pivotal_label, and arrange_board (ADR-0197, ADR-0198). */
 export const registerPivotalTools: RegisterTools = (server, ctx) => {
   const { client } = ctx;
@@ -70,22 +44,24 @@ export const registerPivotalTools: RegisterTools = (server, ctx) => {
         "Add a domain event marked pivotal in one step. " +
         `${PIVOTAL_RULE} ` +
         "The label field is deprecated, and the server ignores it. " +
-        "Place it after a domain event by id, at x (and y), or give neither to put it after the rightmost event. " +
-        "After an event, it takes the next column on the same row. If another sticky sits there, arrange_board makes room. " +
-        `Returns the new sticky. ${UNTRUSTED}`,
+        "Place it after a domain event by id, at x (and y), or give neither to put it after the right edge of every event. " +
+        "After an event, it takes a free column on the same row, past that event's stacks, that no sticky of any lane holds, so its line crosses no sticky. " +
+        "When later stickies block that column, they and the frames past it move right just enough, in the same write. " +
+        "The event and the moves land as one batch, which a person can undo as one step from the History panel. " +
+        `Returns the new sticky with its batch and { moved: { stickies, frames } }. ${UNTRUSTED}`,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       inputSchema: addInput,
     },
     (input) =>
       runTool(ctx, "add_pivotal_event", async () => {
-        const place = await placeOf((method, path) => client.request(method, path), input);
-        // The deprecated label goes nowhere (ADR-0198).
-        return (await client.request("POST", "/stickies", {
-          text: input.text,
-          kind: "domain-event",
-          pivotal: true,
-          ...place,
-        })) as Record<string, unknown>;
+        // The deprecated label goes nowhere (ADR-0198). The server picks a free column (ADR-0202).
+        const { label, ...place } = input;
+        void label;
+        const result = (await client.request("POST", "/pivotal-events", place)) as {
+          sticky: Record<string, unknown>;
+          moved: { stickies: number; frames: number };
+        };
+        return { ...result.sticky, moved: result.moved };
       }),
   );
 
@@ -119,8 +95,9 @@ export const registerPivotalTools: RegisterTools = (server, ctx) => {
         "Call it only when people ask for a tidy board, since a dense, slightly messy wall is normal. " +
         "Events take one column each in time order, each as wide as its widest sticky plus a small gap, and each lane is a row. " +
         "Actors and external systems sit above their event, and hotspots and other kinds below. " +
-        "A pivotal event's stickies below get a clear column, and frames grow to fit what they hold. It moves stickies that people placed. " +
-        "Returns { moved, lanes, frames }.",
+        "A pivotal event's stickies below get a clear column, and frames grow to fit what they hold. Terms with no event go in a row below the lanes. " +
+        "It moves stickies that people placed. The tidy lands as one batch, which a person can undo as one step from the History panel. " +
+        "Returns { moved, lanes, frames, batch }, with no batch when nothing moved.",
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
       inputSchema: {},
     },

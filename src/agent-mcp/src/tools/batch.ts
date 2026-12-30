@@ -204,6 +204,8 @@ export const registerBatchTools: RegisterTools = (server, ctx) => {
         `${DENSE_RULE} ` +
         "Set event to the index of an earlier domain event to link a sticky to it. " +
         "Actors and external systems stack above their event, and hotspots, opportunities, and every other kind stack below. " +
+        "The board keeps that link, and the summary and arrange_board read it. " +
+        "A glossary sticky with no lane and no event goes in a row below the whole flow. " +
         "Pivotal true marks a domain event pivotal. Mark only the 4 or 5 events where the business moves to its next phase. " +
         "pivotalLabel is deprecated: a string marks a domain event pivotal, and the text goes nowhere. " +
         "A pivotal event's stickies below go into a clear column after it. A sticky with x and y stays there. " +

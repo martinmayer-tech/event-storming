@@ -5,13 +5,17 @@ import {
   BatchInputError,
   BoardObjectsFullError,
   applyStickyBatch,
+  addPivotalEvent,
   arrangeBoard,
+  parsePivotalInput,
+  PivotalPlaceError,
   parseStickyBatch,
   type StickyBatch,
   CANVAS_ROOT,
   CONNECTORS_ROOT,
   FRAMES_ROOT,
   LANES_ROOT,
+  MOVES_ROOT,
   addConnector,
   addFrame,
   addLane,
@@ -113,6 +117,7 @@ const STICKIES = "/api/v1/canvases/{canvasId}/stickies";
 const STICKY = "/api/v1/canvases/{canvasId}/stickies/{stickyId}";
 const STICKY_BATCHES = "/api/v1/canvases/{canvasId}/sticky-batches";
 const ARRANGE = "/api/v1/canvases/{canvasId}/arrange";
+const PIVOTAL_EVENTS = "/api/v1/canvases/{canvasId}/pivotal-events";
 const EXPORT = "/api/v1/canvases/{canvasId}/export";
 const IMPORT = "/api/v1/canvases/{canvasId}/import";
 const PRESENCE = "/api/v1/canvases/{canvasId}/presence";
@@ -189,6 +194,8 @@ export const CANVAS_API_ROUTES = [
   { method: "POST", path: STICKY_BATCHES, operation: "addStickyBatch", write: true },
   // Tidy up places the whole board on the grid in one write (ADR-0197).
   { method: "POST", path: ARRANGE, operation: "arrangeBoard", write: true },
+  // A pivotal event in a free column, with the moves that make room, in one write (ADR-0202).
+  { method: "POST", path: PIVOTAL_EVENTS, operation: "addPivotalEvent", write: true },
   { method: "GET", path: STICKY, operation: "getSticky", write: false },
   { method: "PATCH", path: STICKY, operation: "updateSticky", write: true },
   { method: "DELETE", path: STICKY, operation: "deleteSticky", write: true },
@@ -311,6 +318,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   if (collection === "stickies") template = rawStickyId === undefined ? STICKIES : STICKY;
   else if (collection === "sticky-batches" && rawStickyId === undefined) template = STICKY_BATCHES;
   else if (collection === "arrange" && rawStickyId === undefined) template = ARRANGE;
+  else if (collection === "pivotal-events" && rawStickyId === undefined) template = PIVOTAL_EVENTS;
   else if (collection === "export" && rawStickyId === undefined) template = EXPORT;
   else if (collection === "import" && rawStickyId === undefined) template = IMPORT;
   else if (collection === "presence" && rawStickyId === undefined) template = PRESENCE;
@@ -690,6 +698,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       replica.getMap(LANES_ROOT);
       replica.getMap(FRAMES_ROOT);
       replica.getMap(CONNECTORS_ROOT);
+      replica.getMap(MOVES_ROOT);
       for (const root of WORKSHOP_ROOTS) replica.getMap(root);
       Y.applyUpdate(replica, Y.encodeStateAsUpdate(live));
       // Set the id after the load. A remote update that holds the doc's own id makes Yjs pick a new one.
@@ -832,10 +841,27 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         );
         return { status: 201, body: { batch: id, ...added } };
       }
+      case "addPivotalEvent": {
+        const input = parseSticky(parsePivotalInput, await readStickyBody(request));
+        const id = randomUUID();
+        const added = await write(canvasId, context, recheck, "invalid-sticky", (doc) => {
+          try {
+            return addPivotalEvent(doc, input, { author: context.subject, batch: id });
+          } catch (error) {
+            if (error instanceof PivotalPlaceError) throw new ApiError(error.code === "sticky-not-found" ? 404 : 400, error.code);
+            throw error;
+          }
+        });
+        return { status: 201, body: { batch: id, ...added } };
+      }
       case "arrangeBoard": {
         await readArrangeBody(request);
         // The tidy runs on the replica, so every client gets the whole layout in one update (ADR-0197).
-        const counts = await write(canvasId, context, recheck, "invalid-body", (doc) => arrangeBoard(doc));
+        // Its moves join one batch, so a person undoes the tidy as one step (ADR-0202).
+        const id = randomUUID();
+        const counts = await write(canvasId, context, recheck, "invalid-body", (doc) =>
+          arrangeBoard(doc, { author: context.subject, batch: id }),
+        );
         return { status: 200, body: counts };
       }
       case "updateSticky": {

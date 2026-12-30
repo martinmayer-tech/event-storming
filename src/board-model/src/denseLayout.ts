@@ -78,3 +78,18 @@ export function seededOffset(seed: string, index: number): { dx: number; dy: num
   // Adding 0 turns a rounded -0 into 0.
   return { dx: Math.round((a * 2 - 1) * BATCH_JITTER_X) + 0, dy: Math.round((b * 2 - 1) * BATCH_JITTER_Y) + 0 };
 }
+
+/**
+ * True while a linked sticky still sits in its event's column (ADR-0202). Its left edge lies from
+ * 2 × BATCH_JITTER_X before the event to the event's right edge. A pivotal event's column also holds
+ * the start of its clear column, where its stickies below go. A sticky that a person drags to another
+ * column reads as unlinked, so readers fall back to the nearest event.
+ */
+export function eventLinkHolds(
+  sticky: { x: number },
+  event: { kind?: StickyKind; pivotal?: boolean; x: number },
+): boolean {
+  const width = stickySize(event).width;
+  const reach = event.pivotal === true ? width + TIDY_GAP + 2 * BATCH_JITTER_X + 1 : width;
+  return sticky.x >= event.x - 2 * BATCH_JITTER_X && sticky.x < event.x + reach;
+}

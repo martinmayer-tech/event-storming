@@ -931,10 +931,14 @@ export function CanvasPage({
 
   /** Removes a whole agent batch as one undo step, so one Ctrl+Z brings it all back (ADR-0197). */
   function undoAgentBatch(info: AgentBatchInfo, label: string): void {
-    deletes.step("delete", info.stickyIds, () => {
+    const moved = (info.moved?.stickies ?? 0) + (info.moved?.lanes ?? 0) + (info.moved?.frames ?? 0);
+    const added = info.stickies + info.lanes + info.frames + info.connectors;
+    // Ctrl+Z after undoing a tidy reapplies the tidy, so the step takes that name.
+    deletes.step(added === 0 && moved > 0 ? "tidy up" : "delete", info.stickyIds, () => {
       undoBatch(session.doc, info.batch);
     });
-    setLiveMessage(`Removed ${label}`);
+    // A batch that moved objects, such as an agent's tidy, also puts them back (ADR-0202).
+    setLiveMessage(moved > 0 ? `Undid ${label}` : `Removed ${label}`);
   }
 
   /**

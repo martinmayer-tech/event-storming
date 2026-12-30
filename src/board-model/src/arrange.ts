@@ -1,5 +1,6 @@
 import * as Y from "yjs";
-import { BATCH_FRAME_PADDING, BATCH_LANE_GAP, BATCH_LANE_PADDING, STICKY_SIZES, TIDY_GAP, stickySize } from "./denseLayout";
+import { recordMoves, type MovePlace } from "./batchMoves";
+import { BATCH_FRAME_PADDING, BATCH_LANE_GAP, BATCH_LANE_PADDING, STICKY_SIZES, TIDY_GAP, eventLinkHolds, stickySize } from "./denseLayout";
 import {
   DEFAULT_LANE_HEIGHT,
   framesOf,
@@ -34,9 +35,13 @@ const FITTED_LANE_HEIGHT = 2 * BATCH_LANE_PADDING + STICKY_SIZES["domain-event"]
 /** Kinds that stack above their event: the people and systems that take part. */
 const ABOVE_KINDS: ReadonlySet<StickyKind> = new Set<StickyKind>(["actor", "external-system"]);
 /** Kinds that join an event only when they sit near one. */
-const LOOSE_KINDS: ReadonlySet<StickyKind> = new Set<StickyKind>(["label", "glossary"]);
+const LOOSE_KINDS: ReadonlySet<StickyKind> = new Set<StickyKind>(["label"]);
+/** A term joins an event only by a connector or a batch link. Else it goes below the flow (ADR-0202). */
+const TERM_KIND: StickyKind = "glossary";
+/** The band id of the glossary row below the lowest lane. */
+const FOOT_BAND = -2;
 
-type PlanSticky = Pick<Sticky, "id" | "kind" | "x" | "y" | "createdAt"> & Partial<Pick<Sticky, "pivotal">>;
+type PlanSticky = Pick<Sticky, "id" | "kind" | "x" | "y" | "createdAt"> & Partial<Pick<Sticky, "pivotal" | "event">>;
 
 export type ArrangeInput = {
   stickies: readonly PlanSticky[];
@@ -70,7 +75,7 @@ type Band = { events: PlanSticky[]; loose: PlanSticky[] };
 /**
  * Plans the tidy of a board (ADR-0197). Each sticky belongs to the lane that holds its centre, or to the
  * main row above the lanes. A sticky that is not an event joins the event it shares a connector with,
- * else the nearest event of its band. A pivotal event's stickies below go into a clear column after it.
+ * else the event its batch linked it to while it stays in that column, else the nearest event of its band. A pivotal event's stickies below go into a clear column after it.
  * Frames fit the stickies whose centres they held. The plan is pure and deterministic (ADR-0200).
  */
 export function planArrangement(input: ArrangeInput): ArrangePlan {
@@ -104,6 +109,7 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
   }
 
   const eventIds = new Set(events.map((event) => event.id));
+  const eventById = new Map(events.map((event) => [event.id, event] as const));
   const linked = new Map<string, Set<string>>();
   for (const connector of input.connectors) {
     for (const [a, b] of [[connector.from, connector.to], [connector.to, connector.from]] as const) {
@@ -132,18 +138,24 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
 
   const above = new Map<string, PlanSticky[]>();
   const below = new Map<string, PlanSticky[]>();
+  const foot: PlanSticky[] = [];
   for (const sticky of stickies) {
     if (sticky.kind === "domain-event") continue;
     const ownBand = bandIndex(sticky);
     const partners = events.filter((event) => linked.get(sticky.id)?.has(event.id));
+    // A batch link counts while the sticky stays in its event's column (ADR-0202).
+    const link = sticky.event === undefined ? undefined : eventById.get(sticky.event);
     let anchor: PlanSticky | null = null;
     if (partners.length > 0) anchor = nearest(sticky, partners)!.event;
-    else {
+    else if (link !== undefined && eventLinkHolds(sticky, link)) anchor = link;
+    else if (sticky.kind !== TERM_KIND) {
       const found = nearest(sticky, bandOf(ownBand).events);
       if (found && !(LOOSE_KINDS.has(sticky.kind) && found.distance > FAR)) anchor = found.event;
     }
     if (anchor === null) {
-      bandOf(ownBand).loose.push(sticky);
+      // With lanes, a loose term of the main row goes below the lowest lane (ADR-0202).
+      if (sticky.kind === TERM_KIND && ownBand === -1 && lanes.length > 0) foot.push(sticky);
+      else bandOf(ownBand).loose.push(sticky);
       continue;
     }
     const side = ABOVE_KINDS.has(sticky.kind) ? above : below;
@@ -196,9 +208,15 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
       looseX += sizeOf(sticky).width + TIDY_GAP;
     }
   }
+  let footX = startX;
+  for (const sticky of foot) {
+    relative.set(sticky.id, { x: footX, y: 0, band: FOOT_BAND });
+    footX += sizeOf(sticky).width + TIDY_GAP;
+  }
   const extent = new Map<number, { top: number; bottom: number }>();
   for (const sticky of stickies) {
     const spot = relative.get(sticky.id)!;
+    if (spot.band === FOOT_BAND) continue;
     const span = extent.get(spot.band) ?? { top: 0, bottom: 0 };
     span.top = Math.min(span.top, spot.y);
     span.bottom = Math.max(span.bottom, spot.y + sizeOf(sticky).height);
@@ -216,6 +234,8 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
     lanePlan.push({ id: lane.id, y: top, height });
     top += height + BATCH_LANE_GAP;
   });
+  // The glossary row sits below the lowest lane, outside every lane.
+  eventY.set(FOOT_BAND, top - BATCH_LANE_GAP + TIDY_GAP);
   const main = bands.get(-1);
   if (main) {
     const span = extent.get(-1) ?? { top: 0, bottom: 0 };
@@ -277,9 +297,13 @@ function setChanged(entry: Y.Map<unknown> | undefined, values: Record<string, nu
 
 /**
  * Tidies the board in one transaction (ADR-0197). It writes only the values that change, and answers
- * how many stickies, lanes, and frames it changed. A tidy board takes no write at all.
+ * how many stickies, lanes, and frames it changed. A tidy board takes no write at all. With marks, it
+ * also records each move under the batch id, so the History panel can undo the tidy (ADR-0202).
  */
-export function arrangeBoard(doc: Y.Doc): { moved: number; lanes: number; frames: number } {
+export function arrangeBoard(
+  doc: Y.Doc,
+  marks?: { author: string; batch: string },
+): { moved: number; lanes: number; frames: number; batch?: string } {
   const plan = planArrangement({
     stickies: listStickies(doc),
     lanes: listLanes(doc),
@@ -294,9 +318,27 @@ export function arrangeBoard(doc: Y.Doc): { moved: number; lanes: number; frames
   const stickyChanges = plan.stickies.filter(({ id, x, y }) => differs(stickyRoot.get(id), { x, y }));
   const laneChanges = plan.lanes.filter(({ id, y, height }) => differs(laneRoot.get(id), { y, height }));
   const frameChanges = plan.frames.filter(({ id, x, y, width, height }) => differs(frameRoot.get(id), { x, y, width, height }));
-  const result = { moved: stickyChanges.length, lanes: laneChanges.length, frames: frameChanges.length };
+  const result: { moved: number; lanes: number; frames: number; batch?: string } = {
+    moved: stickyChanges.length,
+    lanes: laneChanges.length,
+    frames: frameChanges.length,
+  };
   if (result.moved + result.lanes + result.frames === 0) return result;
+  const pick = (entry: Y.Map<unknown> | undefined, fields: readonly string[]) =>
+    Object.fromEntries(fields.map((field) => [field, entry?.get(field) as number]));
+  const places: MovePlace[] = [
+    ...stickyChanges.map(({ id, x, y }) => ({ root: "stickies" as const, id, from: pick(stickyRoot.get(id), ["x", "y"]), to: { x, y } })),
+    ...laneChanges.map(({ id, y, height }) => ({ root: "lanes" as const, id, from: pick(laneRoot.get(id), ["y", "height"]), to: { y, height } })),
+    ...frameChanges.map(({ id, x, y, width, height }) => ({
+      root: "frames" as const,
+      id,
+      from: pick(frameRoot.get(id), ["x", "y", "width", "height"]),
+      to: { x, y, width, height },
+    })),
+  ];
+  if (marks) result.batch = marks.batch;
   doc.transact(() => {
+    if (marks) recordMoves(doc, marks, places);
     for (const { id, x, y } of stickyChanges) setChanged(stickyRoot.get(id), { x, y });
     for (const { id, y, height } of laneChanges) setChanged(laneRoot.get(id), { y, height });
     for (const { id, x, y, width, height } of frameChanges) setChanged(frameRoot.get(id), { x, y, width, height });

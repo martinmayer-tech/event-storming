@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "7 backlog entries across 4 themes."
+summary: "6 backlog entries across 3 themes."
 ---
 # Backlog index
 
@@ -20,12 +20,6 @@ summary: "7 backlog entries across 4 themes."
 | 0000195 | Print a board as a PDF poster | medium | open | 2026-12-28 |
 | 0000196 | Export a wrap-up report of the board | medium | open | 2026-12-28 |
 | 0000198 | Board snapshots at points in time | low | open | 2026-12-28 |
-
-## mcp
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000192 | MCP gaps from bundle 7 | medium | open | 2026-12-28 |
 
 ## ui
 
