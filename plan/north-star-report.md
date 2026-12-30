@@ -4,12 +4,91 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-29T03:54:27Z
+**Achieved:** 2026-12-30T13:19:40Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents, at version 0.48.0. The nineteenth goal lets a facilitator run a full Big Picture workshop on the board, as the book "Introducing EventStorming" sets out. Hotspots turn purple, and opportunity and value stickies join Big Picture. A person selects many stickies and acts on them as a group. Pivotal events, swimlanes, labels, frames, and connectors give the timeline structure. A facilitator runs an arrow vote, a shared timer, a strip of the workshop steps, and a follow-me view. The tutorial and board templates follow the book, and a wrap-up checklist closes the workshop. An LLM session builds a tidy board through the MCP server in one batch, and a person undoes any batch from **History**. The bundle 7 live test passed on the deployed app on 2026-12-28. After it, the human said that phases and pivotal events differ. Big Picture, Process Modelling, and Software Design now read as workshop formats. Phases are the unnamed spans between pivotal events. The human then said the lane did not follow the book. Each pivotal event now draws a dashed boundary line across the whole board, and sticky text stays on its sticky. The human then asked for walls as dense as the book shows. Agent batches now pack stickies close with small offsets, and **Tidy up** keeps a tight grid. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents. Main runs version 0.57.0, and the live server runs 0.48.0. The twentieth goal cleared the open backlog and the rows the human added on 2026-12-30. An agent's batch keeps each sticky's event link, and an agent's tidy undoes in one step. A person exports a board as a PNG or SVG image, a PDF poster, or a wrap-up report. Agents fetch the same image and report. People react to stickies with emoji, and each workshop format guides the work with its own steps. People see each other's cursors, and a sticky that one person edits stays locked to the others. A team saves snapshots at each workshop step, and compares two of them. People see the status of every agent token, and rotate or regenerate it. Voice and chat moved to the proximity service, and the old voice and chat code went. A drill restores each daily backup, and the heartbeat stops when the drill fails. The human still runs the usability sessions with real facilitators.
+
+## Twentieth goal
+
+The goal is complete. The backlog is empty, and the roadmap holds no planned or active row.
+
+### Features
+
+| Feature id | Title | PR | ADR | Version |
+|-----------|-------|----|-----|---------|
+| 0000192-mcp-bundle-7-gaps | MCP gaps from bundle 7 | [#227](https://github.com/martinmayer-tech/event-storming/pull/227) | [ADR-0201](../docs/adr/0201-twentieth-goal-backlog-split.md), [ADR-0202](../docs/adr/0202-mcp-bundle-7-gaps.md) | 0.49.0 |
+| 0000194-export-images | Export a board as an image | [#229](https://github.com/martinmayer-tech/event-storming/pull/229) | [ADR-0203](../docs/adr/0203-board-images.md) | 0.50.0 |
+| 0000197-board-images-for-agents | Board images for agents | [#229](https://github.com/martinmayer-tech/event-storming/pull/229) | [ADR-0203](../docs/adr/0203-board-images.md) | 0.50.0 |
+| 0000202-pivotal-event-columns | Pivotal event columns | [#232](https://github.com/martinmayer-tech/event-storming/pull/232) | [ADR-0204](../docs/adr/0204-pivotal-event-columns.md) | 0.50.0 |
+| 0000203-sticky-look-fixes | Sticky look fixes | [#234](https://github.com/martinmayer-tech/event-storming/pull/234) | [ADR-0205](../docs/adr/0205-sticky-look-fixes.md) | 0.51.0 |
+| 0000204-emoji-reactions | Emoji reactions on stickies | [#236](https://github.com/martinmayer-tech/event-storming/pull/236) | [ADR-0206](../docs/adr/0206-emoji-reactions.md) | 0.52.0 |
+| 0000205-formats-that-guide | Workshop formats that guide the work | [#238](https://github.com/martinmayer-tech/event-storming/pull/238) | [ADR-0207](../docs/adr/0207-formats-that-guide.md) | 0.53.0 |
+| 0000195-export-pdf-poster | Print a board as a PDF poster | [#240](https://github.com/martinmayer-tech/event-storming/pull/240) | [ADR-0208](../docs/adr/0208-poster-and-report.md) | 0.54.0 |
+| 0000196-export-wrap-up-report | Wrap-up report | [#240](https://github.com/martinmayer-tech/event-storming/pull/240) | [ADR-0208](../docs/adr/0208-poster-and-report.md) | 0.54.0 |
+| 0000206-live-cursors-and-locks | Live cursors, edit outlines, and sticky locks | [#242](https://github.com/martinmayer-tech/event-storming/pull/242) | [ADR-0209](../docs/adr/0209-live-cursors-and-locks.md) | 0.55.0 |
+| 0000198-export-snapshots | Board snapshots | [#244](https://github.com/martinmayer-tech/event-storming/pull/244) | [ADR-0210](../docs/adr/0210-board-snapshots.md) | 0.56.0 |
+| 0000152-miro-smooth-ui | A canvas UI as smooth as Miro | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | [ADR-0211](../docs/adr/0211-token-renewal-and-smooth-ui-close.md) | 0.57.0 |
+| 0000201-agent-token-renewal | Agent token status and renewal | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | [ADR-0211](../docs/adr/0211-token-renewal-and-smooth-ui-close.md) | 0.57.0 |
+| 0000207-proximity-voice-and-chat | Voice and chat through the proximity service | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md) | 0.57.0 |
+| 0000208-backup-restore-drill | Daily backups you can trust | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | [ADR-0214](../docs/adr/0214-backup-restore-drill.md) | 0.57.0 |
+
+Fix 0000202 raised board-model to 0.29.0 and agent-mcp to 0.30.0. The product version stayed 0.50.0, because it follows the highest component version. No ADR has the number 0212.
+
+### Gaps the ADRs record
+
+- [ADR-0201](../docs/adr/0201-twentieth-goal-backlog-split.md): a fault in a bundle of two rows holds back both rows.
+- [ADR-0202](../docs/adr/0202-mcp-bundle-7-gaps.md): each tidy that moves anything adds a record to the document, and the board keeps the newest 20. A pivotal event in the middle of a timeline moves every later sticky.
+- [ADR-0203](../docs/adr/0203-board-images.md): the server draws text in Inter, and the app uses the system font. Line breaks can differ a little between them. The sync server installs about 10 MB more.
+- [ADR-0204](../docs/adr/0204-pivotal-event-columns.md): boards that an earlier batch or tidy laid out keep their clear columns. A person drags such a sticky back under its pivotal event to keep the pair.
+- [ADR-0205](../docs/adr/0205-sticky-look-fixes.md): records no gap.
+- [ADR-0206](../docs/adr/0206-emoji-reactions.md): reactions travel in the shared document, as ballots do. A member who reads the raw document can see who reacted while the app hides them. A long name clips sooner on a sticky with many reactions.
+- [ADR-0207](../docs/adr/0207-formats-that-guide.md): a large board may show long hint counts in Process Modelling and Software Design. Pairing by distance can pair stickies that belong apart. `add_sticky` and `add_stickies` make one more read after each write.
+- [ADR-0208](../docs/adr/0208-poster-and-report.md): the poster has no sticky shadows, because svg2pdf.js draws no blur. The PDF writer adds about 490 KB of JavaScript, loaded only on export.
+- [ADR-0209](../docs/adr/0209-live-cursors-and-locks.md): a REST or MCP write can fail with 423 for a few seconds, so agents must wait and try again. An old page shows no cursors and takes no locks.
+- [ADR-0210](../docs/adr/0210-board-snapshots.md): each snapshot costs up to 8 MiB, so 50 snapshots cap a board at about 400 MiB. A snapshot keeps a person's name after they leave the board.
+- [ADR-0211](../docs/adr/0211-token-renewal-and-smooth-ui-close.md): a rotate stops the old secret at once, so an agent drops until someone updates it. An expired token stays visible for 90 days unless someone removes it.
+- [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md): no browser test in this repository covers voice through the proximity service across coturn. A restart of the service clears chat. Each backend gets 600 calls a minute, and many agents that read chat often could reach that cap. An SDK update needs a new file in `vendor/`, a new pinned commit, and a new lockfile.
+- [ADR-0214](../docs/adr/0214-backup-restore-drill.md): the drill restores into an empty server, so it can't find a backup that fails on a newer schema. The drill needs free disk space about the size of both databases for a few minutes each day.
+
+### What is not live
+
+- The live server runs 0.48.0, and main runs 0.57.0. Every feature of this goal waits for a deploy.
+- The live MCP test on 2026-12-30 ran on 0.48.0. The dense layout and the glossary row worked there. Event links, the undoable tidy, and pivotal event columns need 0.49.0 or later.
+- The old voice and chat code is gone from main. After a deploy of 0.57.0, the **Voice** and **Chat** panels say they are unavailable until install day.
+- The `backup` service now builds an image, so the deploy runs `compose.sh up -d --build`.
+
+### Install day for the proximity service
+
+Install day stays with the human. The agent wrote the guide and deployed nothing. Follow "Turn on voice" in `deploy/server/README.md`. It covers these steps:
+
+1. Add the `chat` and `media` DNS records, and open ports 7881 over TCP and 7882 over UDP.
+2. Install the proximity service in `/srv/proximity`, at the commit that `docker-compose.yml` pins.
+3. Paste the service's secret into `PROXIMITY_CLIENT_SECRET` in `deploy/server/.env`, and restart the app.
+
+### Process change
+
+- Bundles 1 to 4 each had their own branch, PR, CI run, and records PR.
+- The human asked to build more before CI runs. Bundles 5 to 8 shared one branch, one PR, and one CI run.
+- Each of bundles 5 to 8 is its own commit with its own records. PR [#246](https://github.com/martinmayer-tech/event-storming/pull/246) merged all four, and PR [#247](https://github.com/martinmayer-tech/event-storming/pull/247) holds their post-merge records.
+- Before the push, the agent ran the unit tests, eslint, tsc, and the prose, docs, and build-log checks. It ran only the Playwright specs that each change touched, and CI ran the full browser matrix.
+- A failing test in any of the four bundles holds back the shared PR until someone fixes it.
+- The 0000207 and 0000208 runs kept no build log. Their logs come from the commit times.
+- The longest CI run took 638 seconds against a threshold of 420. The gate reports this breach and does not block.
+
+### CI risk: registry rate limit
+
+`public.ecr.aws` answered 429 when many CI jobs pulled the proximity base image at once. The build steps now try again after 30, 60, and 120 seconds. PR 246 still needed one rerun of a shard. The risk grows with each job that builds the service. A fix is to cache the built proximity image, keyed on the pinned commit. Each job then reads the cache and pulls from the registry only when the pin changes.
+
+### Next goal named by the human
+
+The human named a later SRE goal, to start after this one:
+
+- Safe updates with rollback.
+- A rebuild on a new server within a time target.
+- Backups more often than daily.
 
 ## Shipped features
 
@@ -198,6 +277,21 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | 184 | 0000193-pivotal-events-and-formats | Pivotal events and formats | [#220](https://github.com/martinmayer-tech/event-storming/pull/220) | 0.46.0 |
 | 185 | 0000199-pivotal-boundaries | Pivotal boundaries | [#223](https://github.com/martinmayer-tech/event-storming/pull/223) | 0.47.0 |
 | 186 | 0000200-dense-layout | Dense layout | [#225](https://github.com/martinmayer-tech/event-storming/pull/225) | 0.48.0 |
+| 187 | 0000192-mcp-bundle-7-gaps | MCP gaps from bundle 7 | [#227](https://github.com/martinmayer-tech/event-storming/pull/227) | 0.49.0 |
+| 188 | 0000194-export-images | Export a board as an image | [#229](https://github.com/martinmayer-tech/event-storming/pull/229) | 0.50.0 |
+| 189 | 0000197-board-images-for-agents | Board images for agents | [#229](https://github.com/martinmayer-tech/event-storming/pull/229) | 0.50.0 |
+| 190 | 0000202-pivotal-event-columns | Pivotal event columns | [#232](https://github.com/martinmayer-tech/event-storming/pull/232) | 0.50.0 |
+| 191 | 0000203-sticky-look-fixes | Sticky look fixes | [#234](https://github.com/martinmayer-tech/event-storming/pull/234) | 0.51.0 |
+| 192 | 0000204-emoji-reactions | Emoji reactions on stickies | [#236](https://github.com/martinmayer-tech/event-storming/pull/236) | 0.52.0 |
+| 193 | 0000205-formats-that-guide | Workshop formats that guide the work | [#238](https://github.com/martinmayer-tech/event-storming/pull/238) | 0.53.0 |
+| 194 | 0000195-export-pdf-poster | Print a board as a PDF poster | [#240](https://github.com/martinmayer-tech/event-storming/pull/240) | 0.54.0 |
+| 195 | 0000196-export-wrap-up-report | Wrap-up report | [#240](https://github.com/martinmayer-tech/event-storming/pull/240) | 0.54.0 |
+| 196 | 0000206-live-cursors-and-locks | Live cursors, edit outlines, and sticky locks | [#242](https://github.com/martinmayer-tech/event-storming/pull/242) | 0.55.0 |
+| 197 | 0000198-export-snapshots | Board snapshots | [#244](https://github.com/martinmayer-tech/event-storming/pull/244) | 0.56.0 |
+| 198 | 0000152-miro-smooth-ui | A canvas UI as smooth as Miro | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | 0.57.0 |
+| 199 | 0000201-agent-token-renewal | Agent token status and renewal | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | 0.57.0 |
+| 200 | 0000207-proximity-voice-and-chat | Voice and chat through the proximity service | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | 0.57.0 |
+| 201 | 0000208-backup-restore-drill | Daily backups you can trust | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | 0.57.0 |
 
 ## Decisions
 
@@ -403,6 +497,19 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 | [ADR-0198](../docs/adr/0198-pivotal-events-and-formats.md) | Workshop formats, and pivotal events that name no phase | the agent, from the human's request to follow the book |
 | [ADR-0199](../docs/adr/0199-pivotal-boundaries.md) | Pivotal boundaries, fitted text, and a freeform norm | the agent, from the human's request to follow the book |
 | [ADR-0200](../docs/adr/0200-dense-layout.md) | A dense wall for agent batches, and a tight grid for Tidy up | the agent, from the option the human chose |
+| [ADR-0201](../docs/adr/0201-twentieth-goal-backlog-split.md) | Twentieth goal backlog split | agent |
+| [ADR-0202](../docs/adr/0202-mcp-bundle-7-gaps.md) | Event links, a glossary row, free pivotal columns, and undoable agent moves | the agent, from the twentieth goal |
+| [ADR-0203](../docs/adr/0203-board-images.md) | Board images from one shared renderer | the agent, from the twentieth goal |
+| [ADR-0204](../docs/adr/0204-pivotal-event-columns.md) | A pivotal event's stickies stack in its own column | the agent, from the human's report |
+| [ADR-0205](../docs/adr/0205-sticky-look-fixes.md) | The author's name turns with a diamond, Agent: replaces the spark, and the aggregate turns pale teal | the human, with the agent |
+| [ADR-0206](../docs/adr/0206-emoji-reactions.md) | Emoji reactions on stickies | the agent, from the human's request |
+| [ADR-0207](../docs/adr/0207-formats-that-guide.md) | Workshop formats that guide the work | the agent, from the human's request |
+| [ADR-0208](../docs/adr/0208-poster-and-report.md) | PDF posters and the wrap-up report | the agent, from the twentieth goal |
+| [ADR-0209](../docs/adr/0209-live-cursors-and-locks.md) | Live cursors, edit outlines, and sticky locks | the agent, within limits the human set |
+| [ADR-0210](../docs/adr/0210-board-snapshots.md) | Board snapshots at points in time | the agent, from the twentieth goal |
+| [ADR-0211](../docs/adr/0211-token-renewal-and-smooth-ui-close.md) | Agent token status, rotation, and renewal, and the close of the smooth UI entry | the agent, from the twentieth goal |
+| [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md) | Voice and chat through the proximity service | the human and the agent |
+| [ADR-0214](../docs/adr/0214-backup-restore-drill.md) | Daily backups you can trust | the agent, from the bundle the human added |
 
 ## Stops
 
@@ -413,7 +520,7 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 
 ## Open items
 
-- The backlog holds 2 entries: `0000152-miro-smooth-ui` and `0000192-mcp-bundle-7-gaps`.
+- The backlog holds no entries.
 - The roadmap holds 3 dropped rows: 0000119, 0000120, and 0000122. They repeated shipped rows 0000035, 0000042, and 0000034.
 - The usability sessions wait for the human, with the kit in `docs/usability/`.
 - The code review has now covered the areas the eighth goal named. Other review passes found no defect there.
@@ -426,15 +533,14 @@ The product is a real-time EventStorming canvas for people and agents, at versio
 - The rule in Azure starts unlocked. A person must lock it after a proven copy and a proven restore.
 - The certificate for Azure expires after one year, and a person must renew it.
 - The live server sends no mail until a person adds SMTP settings from a mail provider to `deploy/server/.env`. Then they run `deploy/server/team-setup.sh`.
-- The eighteenth goal shipped the design handoff in `plan/design/`. The backlog entry `0000152-miro-smooth-ui` stays open for the parts the handoff left out.
+- Backlog entry `0000152-miro-smooth-ui` closed on the eighteenth goal's work (ADR-0211).
 - The sticky edit menu offers **Duplicate** where the design draws a technology note. The note stays in the edit form of the **Stickies** panel.
 - CI renders in software, where sticky shadows cost frame time. They draw as one mesh for stickies on screen and hide below 50% zoom (ADR-0184).
 - The WebKit build in CI shows no sticky shadow, and the spec checks the shadow in Chromium and Firefox only.
-- `0000192-mcp-bundle-7-gaps` holds four gaps from the bundle 7 live MCP test. The hotspot `event` link, glossary placement, pivotal columns, and one undo for `arrange_board` stay open.
 - The bundle 7 agent did not check that undo from **History** removes a batch's lanes, frames, and connectors. The human checks that by eye.
-- Ballots travel in the shared document. The app hides votes until the reveal, but a member who reads the raw document can see them.
+- Ballots and reactions travel in the shared document. The app can hide both, but a member who reads the raw document can see them.
 - The server does not enforce the hotspot hold or the vote window. They guide the page only.
 - Connectors get no routing. Aligned columns keep the arrows clear.
 - The phase routes, `get_phase`, `set_phase`, `pivotalLabel`, and `set_pivotal_label` stay as deprecated aliases until a later decision removes them (ADR-0198).
 - A connector joins two stickies only. The human dropped arrows from a pivotal event to a frame (ADR-0199).
-- No one has looked at the dashed boundary lines or the dense agent layout on the live board yet. Local screenshots and CI check them.
+- The live MCP test on 2026-12-30 showed the dense agent layout on 0.48.0. The work of the twentieth goal waits for a deploy.
