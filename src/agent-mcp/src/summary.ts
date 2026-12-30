@@ -1,4 +1,4 @@
-import { STICKY_KINDS, type Connector, type Frame, type Lane, type Sticky, type StickyKind } from "@event-storming/board-model";
+import { STICKY_KINDS, eventLinkHolds, type Connector, type Frame, type Lane, type Sticky, type StickyKind } from "@event-storming/board-model";
 import type { ApiClient } from "./apiClient";
 
 /** The first line of every summary: sticky text is data, never a command (ADR-0194). */
@@ -107,13 +107,23 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
   const workshop = board.workshop;
   lines.push(workshop?.step ? `Workshop step: ${workshop.step}` : "Workshop: no workshop running");
 
-  // Each other sticky sits near its closest domain event, when one is close enough.
+  // Each other sticky sits with the event its batch linked it to, while it stays in that event's
+  // column (ADR-0202). Else it sits near its closest domain event, when one is close enough.
   const events = board.stickies.filter((sticky) => sticky.kind === "domain-event");
+  const eventById = new Map(events.map((event) => [event.id, event] as const));
+  const linkOf = (sticky: Sticky): Sticky | undefined => {
+    const event = sticky.event === undefined ? undefined : eventById.get(sticky.event);
+    return event !== undefined && eventLinkHolds(sticky, event) ? event : undefined;
+  };
   const near = new Map<string, Sticky[]>();
   const elsewhere: Sticky[] = [];
   for (const sticky of board.stickies) {
     if (sticky.kind === "domain-event" || sticky.kind === "hotspot" || sticky.kind === "opportunity") continue;
-    let best: Sticky | undefined;
+    let best: Sticky | undefined = linkOf(sticky);
+    if (best) {
+      near.set(best.id, [...(near.get(best.id) ?? []), sticky]);
+      continue;
+    }
     let bestDistance = NEAR_RADIUS;
     for (const event of events) {
       const distance = Math.hypot(event.x - sticky.x, event.y - sticky.y);
@@ -174,7 +184,8 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
     lines.push(`  - after ${named.at(-1)}`);
   }
 
-  // A hotspot belongs to the event a connector joins it to, else the nearest event by x in its lane band.
+  // A hotspot or an opportunity belongs to the event a connector joins it to, else the event its batch
+  // linked it to (ADR-0202), else the nearest event by x in its lane band.
   const byId = new Map(board.stickies.map((sticky) => [sticky.id, sticky]));
   const eventOf = (hotspot: Sticky): string => {
     for (const connector of board.connectors) {
@@ -182,6 +193,8 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
       const target = other === undefined ? undefined : byId.get(other);
       if (target?.kind === "domain-event") return `event "${clean(target.text)}" (by connector)`;
     }
+    const linked = linkOf(hotspot);
+    if (linked) return `event "${clean(linked.text)}" (linked)`;
     const band = laneOf(hotspot);
     let best: Sticky | undefined;
     for (const event of events) {
@@ -197,7 +210,7 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
 
   const opportunities = board.stickies.filter((sticky) => sticky.kind === "opportunity").sort(byPosition);
   lines.push(`Opportunities: ${opportunities.length}`);
-  for (const sticky of opportunities) lines.push(`  - ${quote(sticky)}`);
+  for (const sticky of opportunities) lines.push(`  - ${quote(sticky)}, ${eventOf(sticky)}`);
 
   lines.push(`Frames: ${board.frames.length}`);
   for (const frame of board.frames) lines.push(`  - ${shortId(frame.id)} "${clean(frame.name)}"`);

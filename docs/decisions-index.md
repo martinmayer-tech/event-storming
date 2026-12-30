@@ -205,7 +205,9 @@
 | [ADR-0197](adr/0197-mcp-feedback-fixes.md) | Agent batches as finished work (partly superseded) |
 | [ADR-0198](adr/0198-pivotal-events-and-formats.md) | Workshop formats, and pivotal events that name no phase (partly superseded) |
 | [ADR-0199](adr/0199-pivotal-boundaries.md) | Pivotal boundaries, fitted text, and a freeform norm |
-| [ADR-0200](adr/0200-dense-layout.md) | Dense layout |
+| [ADR-0200](adr/0200-dense-layout.md) | Dense layout (partly superseded) |
+| [ADR-0201](adr/0201-twentieth-goal-backlog-split.md) | Twentieth goal backlog split |
+| [ADR-0202](adr/0202-mcp-bundle-7-gaps.md) | Event links, a glossary row, free pivotal columns, and undoable agent moves |
 
 ## Status key
 

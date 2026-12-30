@@ -45,6 +45,28 @@ describe("0000191 REQ-005 AC-2: pivotal event tools on a real sync server", () =
     expect(stored).not.toHaveProperty("pivotalLabel");
   });
 
+  it("0000192 (ADR-0202): takes a column no lane uses, moves later stickies right, and lands as one batch", async () => {
+    const mcp = await editor("pivotal-free-column");
+    const added = (await mcp.call("add_stickies", {
+      lanes: [
+        { key: "a", name: "Customer" },
+        { key: "b", name: "Shop" },
+      ],
+      stickies: [
+        { key: "placed", text: "Order placed", lane: "a" },
+        { key: "paid", text: "Payment taken", lane: "b" },
+      ],
+    })).structuredContent as { stickies: { key: string; id: string; x: number }[] };
+    const [placed, paid] = added.stickies;
+    const result = await mcp.call("add_pivotal_event", { text: "Order confirmed", after: placed!.id });
+    const pivotal = stickyOf(result) as Sticky & { moved: { stickies: number; frames: number } };
+    expect(pivotal.moved).toEqual({ stickies: 1, frames: 0 });
+    expect(pivotal.batch).toMatch(/^[0-9a-f-]{36}$/);
+    const movedPaid = stickyOf(await mcp.call("get_sticky", { id: paid!.id }));
+    // The other lane's later event now starts past the new event's column.
+    expect(movedPaid.x).toBeGreaterThanOrEqual(pivotal.x + 208 + 8);
+  });
+
   it("adds a pivotal event at a given x and y, and with no place after the rightmost event", async () => {
     const mcp = await editor("pivotal-place");
     const placed = stickyOf(await mcp.call("add_pivotal_event", { text: "Order paid", x: 700, y: 30 }));

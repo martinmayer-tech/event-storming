@@ -70,7 +70,8 @@ version: "0.24.0"
 | `src/sync-server/test/team-token-required.test.ts` | 5 | Nothing. 4 call the routes on the memory store, and 1 reads `openapi.yaml` (ADR-0197). |
 | `src/sync-server/test/token-expiry.test.ts` | 31 | Nothing. 29 check the choices and the memory token store, and 2 call the token routes (ADR-0197). |
 | `src/sync-server/test/format-api.test.ts` | 5 | Nothing. The format routes, the deprecated phase routes, and the canvas list run on the memory store (ADR-0198). |
-| Total | 690 | 108 need PostgreSQL, and 7 need Keycloak |
+| `src/sync-server/test/batch-moves.test.ts` | 4 | Nothing. 2 run the update check alone, and 2 call the routes on the memory store (ADR-0202). |
+| Total | 694 | 108 need PostgreSQL, and 7 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -82,11 +83,11 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 167 |
-| Integration | 523 |
+| Unit | 169 |
+| Integration | 525 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). Every other case counts as integration (ADR-0075).
+The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -237,6 +238,7 @@ The unit cases are the 14 token verifier cases, the 23 memory store cases, the c
 | REQ-007 (0000191) | integration | `test/arrange-api.test.ts`: `POST /arrange` answers 200 with the counts and leaves no overlaps. A viewer gets 403 `read-only`, a bad body gets 400 `invalid-body`, and a Yjs client gets the tidy in one update (ADR-0197). |
 | REQ-008 (0000191) | unit and integration | `test/token-expiry.test.ts`: the eleven choices run from 6 hours to 12 months with 7 days as the default. The store maps hours, a named choice, and days to an end time, and refuses a bad expiry. Both token routes take each field and answer 400 `invalid-body` to a bad one (ADR-0197). |
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
+| REQ-003 and REQ-004 (0000192) | integration | `test/batch-moves.test.ts`: the update check lets the server record moves and lets a live connection only delete a record. `POST /arrange` answers a batch id that the History panel lists, and a person's undo puts the board back. `POST /pivotal-events` makes room across lanes, and one undo takes the event and its moves back (ADR-0202). |
 
 ## Gaps
 

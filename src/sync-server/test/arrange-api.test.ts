@@ -114,8 +114,9 @@ describe("0000191 POST /api/v1/canvases/{canvasId}/arrange (ADR-0197)", () => {
     const agent = await issue(canvasId, "editor");
     const response = await call(agent.token, "POST", arrangePath(canvasId), {});
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { moved: number; lanes: number; frames: number };
-    expect(Object.keys(body).sort()).toEqual(["frames", "lanes", "moved"]);
+    const body = (await response.json()) as { moved: number; lanes: number; frames: number; batch: string };
+    // 0000192 (ADR-0202): a tidy that moves anything names its batch.
+    expect(Object.keys(body).sort()).toEqual(["batch", "frames", "lanes", "moved"]);
     expect(body.moved).toBeGreaterThan(0);
     expect(body.lanes).toBe(1);
     expect(body.frames).toBe(0);

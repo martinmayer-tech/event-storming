@@ -1,6 +1,6 @@
 import type { AgentBatchInfo } from "@event-storming/board-model";
 import { useId } from "react";
-import { batchSummary } from "./agentBatches";
+import { batchWords } from "./agentBatches";
 import { IconButton } from "./IconButton";
 import "./agent-batch.css";
 
@@ -12,11 +12,11 @@ type AgentBatchListProps = {
   canEdit: boolean;
   /** Frames the batch's stickies in view. */
   onShow(info: AgentBatchInfo): void;
-  /** Removes the whole batch as one step of the page's own undo. */
+  /** Removes the whole batch, and puts back what it moved, as one step of the page's own undo. */
   onUndo(info: AgentBatchInfo, label: string): void;
 };
 
-/** The agent batches of the History panel, newest first, each with Show and Undo (ADR-0197). */
+/** The agent batches of the History panel, newest first, each with Show and Undo (ADR-0197, ADR-0202). */
 export function AgentBatchList({ batches, nameOf, canEdit, onShow, onUndo }: AgentBatchListProps) {
   const headingId = useId();
   if (batches.length === 0) return null;
@@ -28,14 +28,14 @@ export function AgentBatchList({ batches, nameOf, canEdit, onShow, onUndo }: Age
       <ul aria-labelledby={headingId} className="agent-batch-list">
         {batches.map((info) => {
           const name = nameOf(info.author) ?? "An agent";
-          const summary = batchSummary(info);
-          const source = `${summary} from ${nameOf(info.author) ?? "an agent"}`;
+          const words = batchWords(info);
+          const source = `${words.phrase} from ${nameOf(info.author) ?? "an agent"}`;
           return (
             <li key={info.batch} className="agent-batch-row">
               <p className="agent-batch-text">
-                {name} added {summary}
+                {name} {words.action}
               </p>
-              {info.stickies > 0 && <IconButton icon="fit" label={`Show ${source}`} onClick={() => onShow(info)} />}
+              {info.stickyIds.length > 0 && <IconButton icon="fit" label={`Show ${source}`} onClick={() => onShow(info)} />}
               {canEdit && (
                 <button
                   type="button"

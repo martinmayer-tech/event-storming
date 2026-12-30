@@ -132,21 +132,21 @@ The body takes `stickies`, `lanes`, `frames`, and `connectors`, each optional, a
 - A connector takes `from` and `to`. Each end is a sticky key of the call or the id of a sticky on the board.
 - `pivotal: true` marks a domain event pivotal. The deprecated `pivotalLabel` does the same, and its text goes nowhere (ADR-0198).
 
-With the default `timeline` layout, each lane is a row. Events take one column each in the order given, across every lane, after the rightmost event on the board. The layout packs the wall with 8 pixel gaps and small seeded offsets, so neighbours may overlap at an edge (ADR-0200). A sticky with `event` set to the index of an earlier event sits in that event's column. Actors and external systems stack above their event. Hotspots, opportunities, and every other kind stack below it. A pivotal event's stickies below go into a clear column after it, so its dashed line runs clear. Give `layout: "none"` and an `x` and `y` for each sticky to place them yourself.
+With the default `timeline` layout, each lane is a row. Events take one column each in the order given, across every lane, after the rightmost event on the board. The layout packs the wall with 8 pixel gaps and small seeded offsets, so neighbours may overlap at an edge (ADR-0200). A sticky with `event` set to the index of an earlier event sits in that event's column. Actors and external systems stack above their event. Hotspots, opportunities, and every other kind stack below it. A pivotal event's stickies below go into a clear column after it, so its dashed line runs clear. The stored sticky keeps the link as its event's id, and the summary and `arrange_board` read it (ADR-0202). A glossary sticky with no lane and no event goes in a row below the whole flow. Give `layout: "none"` and an `x` and `y` for each sticky to place them yourself.
 
 The result is `{ batch, count, stickies, lanes, frames, connectors }`. Each sticky, lane, and frame gives back its `key`.
 
 Each 20 stickies of a batch count as one write against the rate limit, and the board's sticky cap holds.
 
-`arrange_board` tidies the whole board on a strict grid with 16 pixel gaps and no overlap, as **Tidy up** does in the app. Call it only when people ask for a tidy board. It sends `POST` to `/api/v1/canvases/{canvasId}/arrange` and returns `{ moved, lanes, frames }`.
+`arrange_board` tidies the whole board on a strict grid with 16 pixel gaps and no overlap, as **Tidy up** does in the app. Call it only when people ask for a tidy board. It sends `POST` to `/api/v1/canvases/{canvasId}/arrange` and returns `{ moved, lanes, frames, batch }`. The tidy lands as one batch, so a person undoes it as one step from the **History** panel (ADR-0202). With nothing to move, it returns no `batch`.
 
 ## Pivotal events and phases
 
-A pivotal event is one of the 4 or 5 most significant domain events. It marks where the business moves to its next phase. A phase is the unnamed span between two pivotal events (ADR-0198). The **Pivotal events** lane shows each event's own text. For named groupings, use lanes, labels, or frames.
+A pivotal event is one of the 4 or 5 most significant domain events. It marks where the business moves to its next phase. A phase is the unnamed span between two pivotal events (ADR-0198). Each pivotal event draws a dashed dark grey line across the whole board, and the **Pivotal events** panel lists them by their own text (ADR-0199). For named groupings, use lanes, labels, or frames.
 
 - Mark a real event the group named. Never invent an event only to mark a phase.
 - `update_sticky` with `pivotal: true` marks an event, and `pivotal: false` clears the mark.
-- `add_pivotal_event` adds a pivotal event the board lacks, `after` an event id, at an `x`, or after the rightmost event.
+- `add_pivotal_event` adds a pivotal event the board lacks, `after` an event id, at an `x`, or after the rightmost event. After an event, it takes a free column that no lane uses, and later stickies move right to make room. The event and the moves land as one batch (ADR-0202).
 - Deprecated: `set_pivotal_label`, and the `label` and `pivotalLabel` fields. A string marks the event pivotal, and the board stores no text. A `null` changes nothing.
 
 The summary lists the pivotal events, then the phases between them:
@@ -258,9 +258,9 @@ The server lists 38 tools. Each tool input holds a JSON Schema that the host sho
 | `open_board` | `{ canvasId }` | `{ canvasId, name }`, and the board opens | `GET /api/v1/canvases/{canvasId}/name` |
 | `add_stickies` | `{ stickies?, lanes?, frames?, connectors?, layout? }`, as [Agent batches](#agent-batches) explains | `{ batch, count, stickies, lanes, frames, connectors }` | `POST /api/v1/canvases/{canvasId}/sticky-batches` |
 | `get_board_summary` | `{ ids? }` | `{ summary }`, compact text for the model's context | Several read routes of the open board |
-| `add_pivotal_event` | `{ text, label?, after?, x?, y? }`. Deprecated: `label`. | The pivotal domain event it added | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `add_pivotal_event` | `{ text, label?, after?, x?, y? }`. Deprecated: `label`. | The pivotal domain event it added, with its `batch` and `moved` counts | `POST /api/v1/canvases/{canvasId}/pivotal-events` |
 | `set_pivotal_label` | `{ id, label }`. Deprecated: use `update_sticky` with `pivotal: true`. | The sticky, marked pivotal | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
-| `arrange_board` | none | `{ moved, lanes, frames }` | `POST /api/v1/canvases/{canvasId}/arrange` |
+| `arrange_board` | none | `{ moved, lanes, frames, batch? }` | `POST /api/v1/canvases/{canvasId}/arrange` |
 
 The input rules mirror the sticky rules of the sync server:
 

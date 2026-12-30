@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 431 |
+| Unit | 454 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -39,7 +39,10 @@ version: "0.16.11"
 | `src/board-model/test/arrange.test.ts` | 17 |
 | `src/board-model/test/formats-pivotal.test.ts` | 13 |
 | `src/board-model/test/dense-layout.test.ts` | 15 |
-| Total | 431 |
+| `src/board-model/test/mcp-gaps.test.ts` | 23 |
+| Total | 454 |
+
+`mcp-gaps.test.ts` covers 0000192 (ADR-0202). A batch sticky keeps its event link through the schema, export, import, and Tidy up. Batch and tidy terms go below the flow. A pivotal event takes a free column across lanes. A tidy and a pivotal event record their moves, and one undo puts them back. `agent-batch.test.ts` now expects a term in its own row below the loose row.
 
 ## Cases: phases.test.ts (0000010 REQ-001)
 

@@ -125,6 +125,7 @@ const STICKY_FIELDS: ReadonlySet<string> = new Set([
   "resolved",
   "rephrase",
   "batch",
+  "event",
 ]);
 
 /**
@@ -194,6 +195,9 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   if (value.has("batch") && !isBatchId(value.get("batch"))) {
     return "batch is not a UUID";
   }
+  if (value.has("event") && !(typeof value.get("event") === "string" && UUID_PATTERN.test(value.get("event") as string))) {
+    return "event is not a sticky id";
+  }
   if (value.has("pivotalLabel") && !isObjectName(value.get("pivotalLabel"))) {
     return "pivotalLabel is not a valid name";
   }
@@ -213,7 +217,8 @@ export function checkStickyValue(key: string, value: unknown): string | null {
 }
 
 /** The roots of ADR-0190. A function reads them, since index.ts loads this module first. */
-const OBJECT_ROOTS: ReadonlySet<string> = new Set(["lanes", "frames", "connectors", "workshop", "votes", "pins", "people"]);
+// The moves root of ADR-0202 holds the places an agent batch changed.
+const OBJECT_ROOTS: ReadonlySet<string> = new Set(["lanes", "frames", "connectors", "workshop", "votes", "pins", "people", "moves"]);
 
 /** Refuses any root name other than stickies, canvas, the board object roots, and the workshop roots of ADR-0191. Reads every root of the document by default. */
 export function checkRoots(

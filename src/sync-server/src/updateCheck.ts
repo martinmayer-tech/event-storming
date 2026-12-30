@@ -8,12 +8,15 @@ import {
   MAX_CANVAS_FRAMES,
   MAX_CANVAS_LANES,
   MAX_CANVAS_PEOPLE,
+  MAX_MOVE_RECORDS,
+  MOVES_ROOT,
   PEOPLE_ROOT,
   PINS_ROOT,
   STICKIES_ROOT,
   VOTES_ROOT,
   WORKSHOP_ROOT,
   WORKSHOP_ROOTS,
+  checkChangedMoves,
   checkChangedWorkshop,
   checkChangedObjects,
   checkChangedStickies,
@@ -40,7 +43,20 @@ const OBJECT_ROOTS: ReadonlyArray<{ name: string; cap: number; what: string }> =
   { name: VOTES_ROOT, cap: MAX_CANVAS_PEOPLE, what: "ballots" },
   { name: PINS_ROOT, cap: MAX_CANVAS_PEOPLE, what: "pin lists" },
   { name: PEOPLE_ROOT, cap: MAX_CANVAS_PEOPLE, what: "people" },
+  // The move records of ADR-0202. Only the server writes one, and a person's undo deletes it.
+  { name: MOVES_ROOT, cap: MAX_MOVE_RECORDS, what: "move records" },
 ];
+
+/**
+ * Who may change a move record (ADR-0202). The server's REST writes carry no writer and may write
+ * one. A live connection may only delete one, which the History panel's undo does.
+ */
+function movesWriterRule(doc: Y.Doc, keys: ReadonlySet<string>, writer: Writer | undefined): string | null {
+  if (!writer) return null;
+  const moves = doc.getMap(MOVES_ROOT);
+  for (const key of keys) if (moves.has(key)) return "only the server writes move records";
+  return null;
+}
 
 const WORKSHOP_ROOT_NAMES: ReadonlySet<string> = new Set(WORKSHOP_ROOTS);
 
@@ -236,6 +252,8 @@ class Shadow {
           if (rule !== null) break;
           if (WORKSHOP_ROOT_NAMES.has(root)) {
             rule = checkChangedWorkshop(this.doc, root, keys) ?? writerRule(this.doc, root, keys, writer);
+          } else if (root === MOVES_ROOT) {
+            rule = checkChangedMoves(this.doc, keys) ?? movesWriterRule(this.doc, keys, writer);
           } else {
             rule = checkChangedObjects(this.doc, root, keys);
           }

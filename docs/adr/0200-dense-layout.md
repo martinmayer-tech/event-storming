@@ -1,7 +1,7 @@
 ---
 title: "ADR 0200: A dense wall for agent batches, and a tight grid for Tidy up"
 summary: "Agent batches place stickies close together along the timeline, each moved by a small seeded offset, so neighbours may overlap at an edge. Tidy up keeps a strict grid with small gaps and no overlap, and runs only on request. New pivotal events and the add form use the same small steps."
-status: "accepted"
+status: "partly superseded"
 component: "board-model"
 version: "0.1.0"
 ---
@@ -9,6 +9,7 @@ version: "0.1.0"
 
 **Decided by:** the human compared our boards with the pictures in "Introducing EventStorming" on 2026-12-29 and chose a looser agent layout. The agent chose the numbers below.
 **Date:** 2026-12-29
+**Status note:** ADR-0202 supersedes the reach of a term in Tidy up. A term joins an event only by a connector or a batch link, and else goes below the flow. The rest of this decision stands.
 
 ## Context
 

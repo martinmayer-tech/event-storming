@@ -33,12 +33,14 @@ import {
   BATCH_FRAME_PADDING,
   BATCH_GAP,
   BATCH_LANE_GAP,
+  BATCH_JITTER_Y,
   BATCH_LANE_PADDING,
   STICKY_SIZES,
   seededOffset,
   stickySize,
 } from "./denseLayout";
 import { parseStickyInput } from "./schema";
+import { listMoveRecords, restoreMoves } from "./batchMoves";
 
 /**
  * Agent batches (ADR-0194, ADR-0197). An agent adds stickies, lanes, frames, and connectors in one
@@ -327,7 +329,8 @@ type Existing = {
  * is as wide as its widest sticky plus BATCH_GAP. Each lane is a row: its events sit on one line, with
  * people and systems stacked above and every other linked kind below, each by its own height plus
  * BATCH_GAP. A pivotal event's stickies below go into a clear column after it, so its line runs clear.
- * Unlinked stickies that are not events run in a loose row at the bottom of their band. New lanes fit
+ * Unlinked stickies that are not events run in a loose row at the bottom of their band. A glossary
+ * sticky with no lane and no event runs in a row below the whole flow (ADR-0202). New lanes fit
  * their stickies and stack below the lanes and stickies on the board. A given x and y stay as they
  * are. With a seed, every other sticky then moves by its seeded offset, so the wall looks hand-placed.
  */
@@ -363,16 +366,24 @@ export function layoutBatch(
     | { place: "fixed" }
     | { place: "event"; band: string }
     | { place: "stacked"; band: string; anchor: number; side: "above" | "below"; offset: number }
-    | { place: "loose"; band: string; offset: number };
+    | { place: "loose"; band: string; offset: number }
+    | { place: "glossary"; offset: number };
   const plans: Plan[] = [];
   const sizes = batch.stickies.map((item) => stickySize(item));
   /** Per event index: the room its stacks fill so far, and the widest sticky of each stack. */
   const stacks = new Map<number, { above: number; below: number; aboveWidth: number; belowWidth: number }>();
   const looseX = new Map<string, number>();
+  let glossaryX = 0;
   batch.stickies.forEach((item, index) => {
     const size = sizes[index]!;
     if (item.x !== undefined && item.y !== undefined) {
       plans.push({ place: "fixed" });
+      return;
+    }
+    // A term with no lane and no event goes below the whole flow (ADR-0202).
+    if (kindOf(item) === "glossary" && item.lane === undefined && item.event === undefined) {
+      plans.push({ place: "glossary", offset: glossaryX });
+      glossaryX += size.width + BATCH_GAP;
       return;
     }
     if (kindOf(item) === "domain-event") {
@@ -457,6 +468,15 @@ export function layoutBatch(
     lanes.push({ y: top, height });
   });
 
+  // The glossary row runs below every lane and sticky, past the tidy's reach of the event row. Its
+  // margin covers the largest offset up, so a term never moves into a lane.
+  let foot = bottom;
+  for (const lane of lanes) foot = Math.max(foot, lane.y + lane.height);
+  const glossaryY = Math.max(
+    Number.isFinite(foot) ? foot + BATCH_GAP + BATCH_JITTER_Y : Number.NEGATIVE_INFINITY,
+    mainY + MAIN_LOOSE_OFFSET + BATCH_JITTER_Y,
+  );
+
   // Third pass: place each sticky in its band, then move it by its seeded offset.
   const spots: { x: number; y: number }[] = [];
   batch.stickies.forEach((item, index) => {
@@ -476,6 +496,10 @@ export function layoutBatch(
       const clear = plan.side === "below" && anchorItem.pivotal === true;
       const x = clear ? anchor.x + sizes[plan.anchor]!.width + BATCH_GAP : anchor.x;
       spots.push({ x, y: anchor.y + plan.offset });
+      return;
+    }
+    if (plan.place === "glossary") {
+      spots.push({ x: startX + plan.offset, y: glossaryY });
       return;
     }
     const band = bands.get(plan.band)!;
@@ -546,12 +570,19 @@ export function applyStickyBatch(doc: Y.Doc, batch: StickyBatch, marks: { author
     const byKey = new Map<string, Sticky>();
     batch.stickies.forEach((input, index) => {
       const { event, key, lane, ...fields } = input;
-      void event;
       void lane;
       const spot = spots.stickies[index]!;
       const sticky = addSticky(doc, { ...fields, x: spot.x, y: spot.y, author: marks.author });
       stickies.get(sticky.id)?.set("batch", marks.batch);
-      const written = { ...sticky, batch: marks.batch, ...(key === undefined ? {} : { key }) };
+      // The link to an earlier event of the batch stays on the sticky, so readers need not guess it (ADR-0202).
+      const linked = event === undefined ? undefined : result.stickies[event]?.id;
+      if (linked !== undefined) stickies.get(sticky.id)?.set("event", linked);
+      const written = {
+        ...sticky,
+        batch: marks.batch,
+        ...(linked === undefined ? {} : { event: linked }),
+        ...(key === undefined ? {} : { key }),
+      };
       if (key !== undefined) byKey.set(key, written);
       result.stickies.push(written);
     });
@@ -602,7 +633,9 @@ export type AgentBatchInfo = {
   lanes: number;
   frames: number;
   connectors: number;
-  /** The ids of the batch's stickies, in creation order, so Show can frame them. */
+  /** What the batch moved that it did not add, such as an agent's tidy (ADR-0202). */
+  moved: { stickies: number; lanes: number; frames: number };
+  /** The ids of the batch's stickies and the stickies it moved, so Show can frame them. */
   stickyIds: string[];
 };
 
@@ -631,13 +664,47 @@ export function listAgentBatches(doc: Y.Doc): AgentBatchInfo[] {
     for (const entry of batchEntries(root)) {
       let info = byId.get(entry.batch);
       if (!info) {
-        info = { batch: entry.batch, author: undefined, newest: 0, stickies: 0, lanes: 0, frames: 0, connectors: 0, stickyIds: [] };
+        info = {
+          batch: entry.batch,
+          author: undefined,
+          newest: 0,
+          stickies: 0,
+          lanes: 0,
+          frames: 0,
+          connectors: 0,
+          moved: { stickies: 0, lanes: 0, frames: 0 },
+          stickyIds: [],
+        };
         byId.set(entry.batch, info);
       }
       info[field] += 1;
       info.newest = Math.max(info.newest, entry.createdAt);
       if (info.author === undefined && typeof entry.author === "string") info.author = entry.author;
       if (field === "stickies") info.stickyIds.push(entry.id);
+    }
+  }
+  // A batch that moved objects, such as an agent's tidy, lists with what it moved (ADR-0202).
+  for (const record of listMoveRecords(doc)) {
+    let info = byId.get(record.batch);
+    if (!info) {
+      info = {
+        batch: record.batch,
+        author: record.author,
+        newest: 0,
+        stickies: 0,
+        lanes: 0,
+        frames: 0,
+        connectors: 0,
+        moved: { stickies: 0, lanes: 0, frames: 0 },
+        stickyIds: [],
+      };
+      byId.set(record.batch, info);
+    }
+    info.newest = Math.max(info.newest, record.createdAt);
+    if (info.author === undefined) info.author = record.author;
+    for (const place of record.places) {
+      info.moved[place.root] += 1;
+      if (place.root === "stickies" && !info.stickyIds.includes(place.id)) info.stickyIds.push(place.id);
     }
   }
   return Array.from(byId.values()).sort((a, b) => b.newest - a.newest || (a.batch < b.batch ? -1 : 1));
@@ -656,15 +723,18 @@ export function batchesOf(doc: Y.Doc): Map<string, string[]> {
 }
 
 /**
- * Undoes a batch: deletes its stickies, lanes, frames, and connectors, and every connector that
- * touches its stickies, in one transaction. Returns how many batch objects it deleted.
+ * Undoes a batch: puts back what it moved, deletes its stickies, lanes, frames, and connectors, and
+ * every connector that touches its stickies, in one transaction. Returns how many objects it touched.
  */
 export function undoBatch(doc: Y.Doc, batch: string): number {
   const roots = [stickiesOf(doc), lanesOf(doc), framesOf(doc), connectorsOf(doc)];
   const doomed = roots.map((root) => batchEntries(root).filter((entry) => entry.batch === batch).map((entry) => entry.id));
-  const count = doomed.reduce((sum, ids) => sum + ids.length, 0);
-  if (count === 0) return 0;
+  const moves = listMoveRecords(doc).find((record) => record.batch === batch);
+  const count = doomed.reduce((sum, ids) => sum + ids.length, 0) + (moves?.places.length ?? 0);
+  if (count === 0 && !moves) return 0;
   doc.transact(() => {
+    // The moves go back first, so a sticky the batch both moved and added still goes (ADR-0202).
+    if (moves) restoreMoves(doc, batch);
     const [stickyIds, laneIds, frameIds, connectorIds] = doomed;
     for (const id of connectorIds!) connectorsOf(doc).delete(id);
     for (const id of laneIds!) lanesOf(doc).delete(id);

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import {
   BATCH_GAP,
+  BATCH_JITTER_Y,
   MAX_BATCH_STICKIES,
   MAX_CANVAS_STICKIES,
   CanvasFullError,
@@ -127,8 +128,9 @@ describe("REQ-001 AC-3: layoutTimeline", () => {
 
   it("puts unlinked stickies in a row below the timeline, after the events", () => {
     const spots = layoutTimeline([], [{ text: "a" }, { text: "Glossary term", kind: "glossary" }, { text: "Ops", kind: "actor" }]);
-    expect(spots[1]).toEqual({ x: 0, y: 4 * (100 + BATCH_GAP) });
-    expect(spots[2]).toEqual({ x: 240 + BATCH_GAP, y: 4 * (100 + BATCH_GAP) });
+    // 0000192 (ADR-0202): the term runs in its own row below the loose row, clear of the offsets.
+    expect(spots[2]).toEqual({ x: 0, y: 4 * (100 + BATCH_GAP) });
+    expect(spots[1]).toEqual({ x: 0, y: 4 * (100 + BATCH_GAP) + 80 + BATCH_GAP + BATCH_JITTER_Y });
   });
 
   it("keeps a given x and y", () => {

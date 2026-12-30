@@ -113,6 +113,8 @@ describe("0000191 REQ-005 AC-6: the bundle 7 path over stdio with a board token"
 
     const arranged = await call("arrange_board");
     expect(arranged).toMatchObject({ moved: expect.any(Number), lanes: expect.any(Number), frames: expect.any(Number) });
+    // 0000192 (ADR-0202): a tidy that moves anything names its batch, so a person can undo it as one step.
+    if ((arranged as { moved: number }).moved > 0) expect(arranged).toMatchObject({ batch: expect.any(String) });
 
     const { summary } = (await call("get_board_summary")) as { summary: string };
     expect(summary).toMatch(/"Board created" -> .*"Sticky added"/);
@@ -129,7 +131,8 @@ describe("0000191 REQ-005 AC-6: the bundle 7 path over stdio with a board token"
     expect(pivotalPart).toMatch(/^ {2}- before "Board created"$/m);
     expect(pivotalPart).toMatch(/^ {2}- after "Vote revealed"$/m);
     expect(summary).toMatch(/\(format: big-picture\)/);
-    expect(summary).toMatch(/^Agent batches: 1$/m);
+    // 0000192 (ADR-0202): the pivotal event lands as a batch of its own.
+    expect(summary).toMatch(/^Agent batches: 2$/m);
     expect(summary).not.toMatch(/Pending/);
 
     const refused = await raw("list_boards");

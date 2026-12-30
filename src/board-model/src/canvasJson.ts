@@ -137,7 +137,7 @@ export function exportCanvas(
     canvasId,
     exportedAt: now.toISOString(),
     stickies: stickies.map(
-      ({ id, kind, text, x, y, createdAt, note, pivotal, validated, resolved, rephrase }): Sticky => ({
+      ({ id, kind, text, x, y, createdAt, note, pivotal, validated, resolved, rephrase, event }): Sticky => ({
         id,
         kind,
         text,
@@ -150,6 +150,8 @@ export function exportCanvas(
         ...(validated === true ? { validated } : {}),
         ...(resolved === true ? { resolved } : {}),
         ...(rephrase === true ? { rephrase } : {}),
+        // The event link names a sticky id, which an import keeps (ADR-0202).
+        ...(event === undefined ? {} : { event }),
       }),
     ),
     ...(lanes.length > 0 ? { lanes } : {}),
@@ -224,6 +226,10 @@ function parseSticky(
     if (!readsNote || !(flag in entry)) continue;
     if (typeof entry[flag] !== "boolean") throw new CanvasJsonError(`${label} has an invalid ${flag} flag`);
     if (entry[flag]) sticky[flag] = true;
+  }
+  if (readsNote && "event" in entry) {
+    if (typeof entry.event !== "string" || !UUID_PATTERN.test(entry.event)) throw new CanvasJsonError(`${label} has an invalid event link`);
+    sticky.event = entry.event.toLowerCase();
   }
   return sticky;
 }

@@ -33,12 +33,16 @@ version: "0.16.18"
 | `src/agent-mcp/test/address.test.ts` | 18 | Nothing. It parses each address form (ADR-0196). |
 | `src/agent-mcp/test/resolve.test.ts` | 18 | Nothing. A fake `fetch` answers from a table and records each request (ADR-0196). |
 | `src/agent-mcp/test/batch-v2-tools.test.ts` | 6 | A sync server and a Yjs client (ADR-0197) |
-| `src/agent-mcp/test/pivotal-tools.test.ts` | 10 | A sync server and a Yjs client (ADR-0197, ADR-0198) |
+| `src/agent-mcp/test/pivotal-tools.test.ts` | 11 | A sync server and a Yjs client (ADR-0197, ADR-0198) |
 | `src/agent-mcp/test/summary-links.test.ts` | 11 | Nothing. A fake client answers the routes (ADR-0197, ADR-0198). |
 | `src/agent-mcp/test/team-token-error.test.ts` | 3 | A sync server (ADR-0197) |
 | `src/agent-mcp/test/bundle7-path.test.ts` | 1 | A sync server and a small web server with the discovery file. The SDK `StdioClientTransport` starts the bin with a board token (ADR-0197). |
 | `src/agent-mcp/test/freeform-guidance.test.ts` | 8 | Nothing. An in-memory link to a server with no board (ADR-0199). |
-| Total | 285 | 213 unit, 72 integration |
+| `src/agent-mcp/test/summary-event-links.test.ts` | 4 | Nothing. The summary reads a fixed board (ADR-0202). |
+| `src/agent-mcp/test/stale-lane-text.test.ts` | 3 | Nothing. An in-memory link to a server with no board, and the two doc pages (ADR-0202). |
+| Total | 293 | 220 unit, 73 integration |
+
+`summary-event-links.test.ts` and `stale-lane-text.test.ts` cover 0000192 (ADR-0202). The summary names a hotspot's and an opportunity's event by the batch link while the sticky stays in that column. No tool or doc names the removed lane, and the deprecated fields stay. `pivotal-tools.test.ts` now checks a free column across lanes, and `bundle7-path.test.ts` counts the pivotal event as a batch of its own.
 
 `address.test.ts` and `resolve.test.ts` cover 0000186 (ADR-0196). The four forms of a domain address resolve to its sync server, and the four local forms resolve too. The resolver refuses a discovery file that names another domain, a lookalike suffix, plain http, or another API version. No health or discovery request carries an Authorization header or a cookie. `config.test.ts` now expects a closed port to stop the start and name the address.
 
