@@ -95,7 +95,7 @@ export const registerPivotalTools: RegisterTools = (server, ctx) => {
         "Call it only when people ask for a tidy board, since a dense, slightly messy wall is normal. " +
         "Events take one column each in time order, each as wide as its widest sticky plus a small gap, and each lane is a row. " +
         "Actors and external systems sit above their event, and hotspots and other kinds below. " +
-        "A pivotal event's stickies below get a clear column, and frames grow to fit what they hold. Terms with no event go in a row below the lanes. " +
+        "A pivotal event's stickies stack in its own column, and frames grow to fit what they hold. Terms with no event go in a row below the lanes. " +
         "It moves stickies that people placed. The tidy lands as one batch, which a person can undo as one step from the History panel. " +
         "Returns { moved, lanes, frames, batch }, with no batch when nothing moved.",
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },

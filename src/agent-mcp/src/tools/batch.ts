@@ -208,7 +208,7 @@ export const registerBatchTools: RegisterTools = (server, ctx) => {
         "A glossary sticky with no lane and no event goes in a row below the whole flow. " +
         "Pivotal true marks a domain event pivotal. Mark only the 4 or 5 events where the business moves to its next phase. " +
         "pivotalLabel is deprecated: a string marks a domain event pivotal, and the text goes nowhere. " +
-        "A pivotal event's stickies below go into a clear column after it. A sticky with x and y stays there. " +
+        "A pivotal event's stickies stack in its own column, as any event's do. A sticky with x and y stays there. " +
         "Returns { batch, count, stickies, lanes, frames, connectors }. Each sticky gives its id, key, kind, text, x, and y. " +
         UNTRUSTED,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

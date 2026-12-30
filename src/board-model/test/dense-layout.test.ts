@@ -118,13 +118,13 @@ describe("REQ-001: agent batches place stickies close together", () => {
     expect(spots[4]).toEqual({ x: 0, y: 100 + BATCH_GAP + 120 + BATCH_GAP });
   });
 
-  it("AC-3: puts a pivotal event's stickies below in a clear column after it", () => {
+  it("AC-3: puts a pivotal event's stickies below in its own column (ADR-0204)", () => {
     const spots = layoutTimeline(
       [],
       [{ text: "Signed in", pivotal: true }, { text: "Who?", kind: "hotspot", event: 0 }, { text: "Opened" }],
     );
-    expect(spots[1]).toEqual({ x: 208 + BATCH_GAP, y: 130 + BATCH_GAP });
-    expect(spots[2]).toEqual({ x: 208 + BATCH_GAP + 120 + BATCH_GAP, y: 0 });
+    expect(spots[1]).toEqual({ x: 0, y: 130 + BATCH_GAP });
+    expect(spots[2]).toEqual({ x: 208 + BATCH_GAP, y: 0 });
   });
 
   it("AC-4: pads lanes and frames by 16 and stacks lanes 8 apart", () => {
@@ -214,13 +214,13 @@ describe("REQ-002: agent stickies take small seeded offsets", () => {
     }
   });
 
-  it("AC-3: the stickies of a wall sit close, with no step wider than a pivotal event and its clear column", () => {
+  it("AC-3: the stickies of a wall sit close, with no step wider than the widest sticky of a column", () => {
     const items = wall();
     const spots = layoutBatch({ stickies: [], lanes: [] }, { stickies: items, lanes: [] }, { seed: BATCH }).stickies;
     const events = items.flatMap((item, i) => (item.kind === undefined || item.kind === "domain-event" ? [i] : []));
     for (let k = 1; k < events.length; k += 1) {
       const step = spots[events[k]!]!.x - spots[events[k - 1]!]!.x;
-      expect(step).toBeLessThanOrEqual(208 + 220 + 2 * BATCH_GAP + 2 * BATCH_JITTER_X);
+      expect(step).toBeLessThanOrEqual(240 + BATCH_GAP + 2 * BATCH_JITTER_X);
     }
     const right = Math.max(...events.map((i) => spots[i]!.x));
     // Fifteen events with two pivotal ones fit in well under the old 240 pixel columns.

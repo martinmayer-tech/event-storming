@@ -66,16 +66,13 @@ function byPlace(a: PlanSticky, b: PlanSticky): number {
   return a.x - b.x || a.y - b.y || a.createdAt - b.createdAt || byId(a, b);
 }
 
-function isPivotal(sticky: PlanSticky): boolean {
-  return sticky.pivotal === true;
-}
-
 type Band = { events: PlanSticky[]; loose: PlanSticky[] };
 
 /**
  * Plans the tidy of a board (ADR-0197). Each sticky belongs to the lane that holds its centre, or to the
  * main row above the lanes. A sticky that is not an event joins the event it shares a connector with,
- * else the event its batch linked it to while it stays in that column, else the nearest event of its band. A pivotal event's stickies below go into a clear column after it.
+ * else the event its batch linked it to while it stays in that column, else the nearest event of its band. A pivotal event's
+ * stickies stack in its own column, as any event's do (ADR-0204).
  * Frames fit the stickies whose centres they held. The plan is pure and deterministic (ADR-0200).
  */
 export function planArrangement(input: ArrangeInput): ArrangePlan {
@@ -119,16 +116,11 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
       linked.set(a, set);
     }
   }
-  /**
-   * The nearest event by top-left distance. A pivotal event reaches across to the start of its clear
-   * column, so its stickies below stay with it on a second tidy (ADR-0200). A tie goes to the event on the left.
-   */
+  /** The nearest event by top-left distance. A tie goes to the event on the left. */
   const nearest = (sticky: PlanSticky, among: readonly PlanSticky[]): { event: PlanSticky; distance: number } | null => {
     let best: { event: PlanSticky; distance: number } | null = null;
     for (const event of among) {
-      const reach = isPivotal(event) ? sizeOf(event).width + TIDY_GAP : 0;
-      const dx = sticky.x < event.x ? event.x - sticky.x : Math.max(0, sticky.x - event.x - reach);
-      const distance = Math.hypot(dx, event.y - sticky.y);
+      const distance = Math.hypot(event.x - sticky.x, event.y - sticky.y);
       if (best === null || distance < best.distance || (distance === best.distance && byPlace(event, best.event) < 0)) {
         best = { event, distance };
       }
@@ -166,17 +158,14 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
   // The sticky nearest its event takes the first row on each side.
   for (const list of above.values()) list.sort((a, b) => b.y - a.y || a.x - b.x || a.createdAt - b.createdAt || byId(a, b));
   for (const list of below.values()) list.sort(byPlace);
-  // Columns: each event takes the width of its widest sticky. A pivotal event with stickies below
-  // takes a clear column for them after its own, so its line runs clear.
+  // Columns: each event takes the width of its widest sticky, a pivotal event included (ADR-0204).
   const startX = events[0]!.x;
   const eventX = new Map<string, number>();
   let cursor = startX;
   for (const event of events) {
     const widest = (list: PlanSticky[] | undefined) => Math.max(0, ...(list ?? []).map((sticky) => sizeOf(sticky).width));
     eventX.set(event.id, cursor);
-    const belowWidth = widest(below.get(event.id));
-    cursor += Math.max(sizeOf(event).width, widest(above.get(event.id)), isPivotal(event) ? 0 : belowWidth) + TIDY_GAP;
-    if (isPivotal(event) && belowWidth > 0) cursor += belowWidth + TIDY_GAP;
+    cursor += Math.max(sizeOf(event).width, widest(above.get(event.id)), widest(below.get(event.id))) + TIDY_GAP;
   }
 
   // Place every sticky relative to its band's event row, then stack the bands.
@@ -193,10 +182,9 @@ export function planArrangement(input: ArrangeInput): ArrangePlan {
         up += sizeOf(sticky).height + TIDY_GAP;
         relative.set(sticky.id, { x, y: -up, band: index });
       }
-      const belowX = isPivotal(event) ? x + size.width + TIDY_GAP : x;
       let down = size.height + TIDY_GAP;
       for (const sticky of below.get(event.id) ?? []) {
-        relative.set(sticky.id, { x: belowX, y: down, band: index });
+        relative.set(sticky.id, { x, y: down, band: index });
         foot = Math.max(foot, down + sizeOf(sticky).height);
         down += sizeOf(sticky).height + TIDY_GAP;
       }

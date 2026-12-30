@@ -328,7 +328,7 @@ type Existing = {
  * order, after the rightmost event on the board, so time runs across every lane. Each event's column
  * is as wide as its widest sticky plus BATCH_GAP. Each lane is a row: its events sit on one line, with
  * people and systems stacked above and every other linked kind below, each by its own height plus
- * BATCH_GAP. A pivotal event's stickies below go into a clear column after it, so its line runs clear.
+ * BATCH_GAP. A pivotal event's stickies stack in its own column too, and its line runs behind them (ADR-0204).
  * Unlinked stickies that are not events run in a loose row at the bottom of their band. A glossary
  * sticky with no lane and no event runs in a row below the whole flow (ADR-0202). New lanes fit
  * their stickies and stack below the lanes and stickies on the board. A given x and y stay as they
@@ -427,18 +427,14 @@ export function layoutBatch(
     plans.push({ place: "loose", band: id, offset });
   });
 
-  // Columns: each event takes the width of its widest sticky. A pivotal event with stickies below
-  // takes a clear column for them after its own.
+  // Columns: each event takes the width of its widest sticky, a pivotal event included (ADR-0204).
   const columnX = new Map<number, number>();
   let cursor = startX;
   plans.forEach((plan, index) => {
     if (plan.place !== "event") return;
-    const item = batch.stickies[index]!;
     const stack = stacks.get(index)!;
-    const pivotal = item.pivotal === true;
     columnX.set(index, cursor);
-    cursor += Math.max(sizes[index]!.width, stack.aboveWidth, pivotal ? 0 : stack.belowWidth) + BATCH_GAP;
-    if (pivotal && stack.belowWidth > 0) cursor += stack.belowWidth + BATCH_GAP;
+    cursor += Math.max(sizes[index]!.width, stack.aboveWidth, stack.belowWidth) + BATCH_GAP;
   });
 
   // Second pass: place the bands. The main row stays on the board's event row.
@@ -490,12 +486,8 @@ export function layoutBatch(
       return;
     }
     if (plan.place === "stacked") {
-      const anchorItem = batch.stickies[plan.anchor]!;
       const anchor = spots[plan.anchor]!;
-      // A pivotal event's line runs down from its sticky, so its stickies below take the clear column.
-      const clear = plan.side === "below" && anchorItem.pivotal === true;
-      const x = clear ? anchor.x + sizes[plan.anchor]!.width + BATCH_GAP : anchor.x;
-      spots.push({ x, y: anchor.y + plan.offset });
+      spots.push({ x: anchor.x, y: anchor.y + plan.offset });
       return;
     }
     if (plan.place === "glossary") {

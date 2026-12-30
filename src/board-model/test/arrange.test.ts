@@ -250,7 +250,7 @@ describe("REQ-007 AC-1: the arrangement", () => {
     expectNoOverlap(listStickies(doc));
   });
 
-  it("leaves a clear column after a pivotal event, and puts its stickies below into that column", () => {
+  it("puts a pivotal event's stickies below into its own column", () => {
     const doc = new Y.Doc();
     addSticky(doc, { text: "Signed in", x: 0, y: 0, pivotal: true });
     addSticky(doc, { text: "Board opened", x: 200, y: 0 });
@@ -259,9 +259,9 @@ describe("REQ-007 AC-1: the arrangement", () => {
     arrangeBoard(doc);
     const s = byText(doc);
     const pivotal = s.get("Signed in")!;
-    // 0000200 (ADR-0200): the pivotal event is 208 wide, and the clear column fits the 120 pixel hotspot.
-    expect(s.get("Board opened")!.x).toBe(pivotal.x + 208 + TIDY_GAP + 120 + TIDY_GAP);
-    expect(s.get("Who?")!.x).toBe(pivotal.x + 208 + TIDY_GAP);
+    // 0000202 (ADR-0204): the pivotal event is 208 wide, and its 120 pixel hotspot stacks under it.
+    expect(s.get("Board opened")!.x).toBe(pivotal.x + 208 + TIDY_GAP);
+    expect(s.get("Who?")!.x).toBe(pivotal.x);
     expect(s.get("Who?")!.y).toBeGreaterThan(pivotal.y);
     expect(s.get("Person")!.x).toBe(pivotal.x);
   });

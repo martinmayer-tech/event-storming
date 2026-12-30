@@ -235,15 +235,15 @@ describe("REQ-001 AC-3 to AC-5: the lane layout", () => {
     expect(Math.abs(stickies[7]!.x - e6.x)).toBeLessThanOrEqual(2 * BATCH_JITTER_X);
   });
 
-  it("leaves a clear column after a pivotal event, and puts its own stickies below into that column", () => {
+  it("puts a pivotal event's own stickies below into its own column", () => {
     const parsed = parseStickyBatch(body);
     const { stickies } = layoutBatch({ stickies: [], lanes: [] }, parsed);
     const e3 = stickies[3]!;
     const e6 = stickies[6]!;
-    // 0000200 (ADR-0200): the pivotal event is 208 wide, and its clear column fits the 120 pixel hotspot.
-    expect(e6.x - e3.x).toBe(208 + BATCH_GAP + 120 + BATCH_GAP);
+    // 0000202 (ADR-0204): the pivotal event is 208 wide, and its 120 pixel hotspot stacks under it.
+    expect(e6.x - e3.x).toBe(208 + BATCH_GAP);
     const hotspot = stickies[4]!;
-    expect(hotspot.x).toBe(e3.x + 208 + BATCH_GAP);
+    expect(hotspot.x).toBe(e3.x);
     expect(hotspot.y).toBeGreaterThan(e3.y);
     // The person above a pivotal event stays on its column.
     expect(stickies[5]!.x).toBe(e3.x);
