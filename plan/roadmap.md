@@ -220,7 +220,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 206 | 0000213-show-version | Show the product version | Every board page and the home page show the product version and commit. The sync server answers them at a public route, and agents read them in the board summary. | shipped | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) |
 | 207 | 0000214-direct-and-group-chat | Direct and group chat and voice | People chat with one person or a fixed group of a board, as well as with the people nearby. Messages wait for people who are offline, and each conversation has its own private voice. | shipped | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) |
 | 208 | 0000215-group-spec-load-race | A steady direct and group chat spec | The group step of the direct and group chat spec waits for the groups to load and for each save, so it passes on every try in CI. | shipped | [#257](https://github.com/martinmayer-tech/event-storming/pull/257) |
-| 209 | 0000216-snapshot-compare-defaults | Snapshot compare choices on the first paint | The snapshots list shows the two newest snapshots as its compare choices from the first paint, and its unit test passes on every try. | active | pending |
+| 209 | 0000216-snapshot-compare-defaults | Snapshot compare choices on the first paint | The snapshots list shows the two newest snapshots as its compare choices from the first paint, and its unit test passes on every try. | shipped | [#259](https://github.com/martinmayer-tech/event-storming/pull/259) |
 
 ## Change log
 
@@ -738,3 +738,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T18:01:29Z: main CI run 52803719541 failed in direct-group-chat.spec.ts at two steps. Added row 0000215 as active at order 208. The spec's group helper raced the load of the groups.
 - 2026-12-30T18:16:00Z: 0000215-group-spec-load-race set to shipped (PR 257 squashed into main as 38701137).
 - 2026-12-30T18:38:14Z: main CI run 52811602776 failed in snapshots.test.tsx, as a full local run for 0000211 had. Added row 0000216 as active at order 209. The compare choices came one render after the list.
+- 2026-12-30T19:02:21Z: 0000216-snapshot-compare-defaults set to shipped (PR 259 squashed into main as def5f63b).
