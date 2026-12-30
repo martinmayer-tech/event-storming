@@ -48,12 +48,23 @@ Event Storming shows each person in the **Voice** panel by the name of its prese
 - The service picks the nearest 20 voices within 1,000 canvas units, fades each with distance, and ends it past 1,200 units. The old limits were 6 links and 50 people per canvas.
 - The tutorial voice step completes once this browser plays the voice of another person nearby. The old check read WebRTC stats to learn that someone heard the learner, and the SDK hides those links.
 - If the ticket route answers 503, or the SDK can't reach the service, the panel says that voice is unavailable and turns **Join voice** off. The page tries again after 5 seconds, doubling the wait to a minute. A 401, 403, or 404 ends the tries.
-- The old voice code goes: the roster and signalling of the sync server, the ICE route, `TURN_URLS`, the WebRTC peer manager, and the voice types of `board-model`.
+- The old voice code goes. That covers the roster and signalling of the sync server, the ICE route, and `TURN_URLS`. It also covers the WebRTC peer manager and the voice types of `board-model`.
 - coturn, `coturn-cert-reload`, `turn-cert`, the `turn` host, and `TURN_SECRET` stay. The proximity service hands coturn names to browsers on strict networks.
 
 ### Chat
 
-Chat still runs in the memory of the sync server (ADR-0035). The page already joins the space that chat shares with voice.
+- The page sends and reads chat through the SDK, in the space it shares with voice. The **Chat** panel shows the messages within 1,000 canvas units of the view centre, as before. It sends from the view centre, clamped to 1e9, the reach of the service.
+- The SDK keeps the messages of the space, and a rejoin brings those it missed. The panel's own catch-up and restart checks go (ADR-0070, ADR-0076, ADR-0096).
+- If the service is down, the panel says that chat is unavailable and turns **Send** off. The rest of the page works.
+- Agents keep `GET` and `POST /api/v1/canvases/{canvasId}/chat`, and the MCP tools `send_chat` and `read_chat`, with the same bodies. The sync server passes them to the service's message routes with the backend token.
+- Agents read with a number, `seq`, and the service names messages by id. The sync server numbers each new id in memory, from one counter for all canvases, so `cursor` never goes back while it runs (ADR-0054, ADR-0132).
+- A read takes the latest 200 messages of the space, and drops the numbers of ids that the service no longer lists. A canvas idle for 24 hours drops its numbers. A canvas keeps at most 400.
+- A restart of the sync server numbers the kept messages again from 1. An `after` above every number counts as 0, as before, so the reader reads them all again.
+- The service takes posts from agents only. A person's token gets 403 `forbidden` from `POST /chat`, because people send from the page.
+- The limits match the service at the pinned commit: 200 messages, 24 hours, 500 characters, and 10 messages in 10 seconds. The app list overrides none of them.
+- The send limit now counts per sender across all canvases, where it counted per canvas. This changes only team tokens, which reach more than one board.
+- Without the service, or while it is down, both chat routes answer 503 `proximity-unavailable`.
+- The old store `src/sync-server/src/chat.ts`, the chat push, and `chatApi.ts` of `canvas-web` go.
 
 ### The server
 
@@ -80,3 +91,5 @@ The test realm gives `canvas-web` tokens the audience `proximity-chat`, and hold
 - Voice needs one more service and two more host names. Install day stays with the human.
 - Voice through the proximity service has no browser test across coturn in this repository.
 - An update of the SDK means a new file in `vendor/`, a new pinned commit, and a new lockfile.
+- Chat survives a restart of the sync server, and a restart of the service clears it.
+- Each agent chat call is one call of the backend client, and the service allows each backend 600 calls a minute. Many agents that read chat often could reach that cap.

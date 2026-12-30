@@ -499,19 +499,20 @@ curl -s "http://localhost:1234/api/v1/canvases/team-board/history?limit=2" \
 
 ## Chat routes
 
-Each route accepts an agent token or a member's access token with any role, viewers included (ADR-0035). They give the same 401, 403, and 404 answers as `GET /stickies`.
+Each route accepts an agent token with any role, viewers included (ADR-0035). They give the same 401, 403, and 404 answers as `GET /stickies`. Chat runs in the proximity service (ADR-0213). People send from the page, so a person's token gets 403 `forbidden` from `POST`.
 
 | Method and path | Input | Success | Errors |
 |-----------------|-------|---------|--------|
-| `POST /api/v1/canvases/{canvasId}/chat` | `{"text", "x", "y"}` | 201, the message | 400, 401, 403, 404, 429, 500 |
-| `GET /api/v1/canvases/{canvasId}/chat` | `after`?, `x`?, `y`? | 200, `{"messages": [...], "cursor"}` | 400, 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/chat` | `{"text", "x", "y"}` | 201, the message | 400, 401, 403, 404, 429, 500, 503 |
+| `GET /api/v1/canvases/{canvasId}/chat` | `after`?, `x`?, `y`? | 200, `{"messages": [...], "cursor"}` | 400, 401, 403, 404, 500, 503 |
 
 - A message comes from a canvas point. A person's browser sends from the view centre. An agent names a point.
 - `text` holds 1 to 500 characters after a trim, with no control character except a line break or tab. The server stores a CRLF or CR as a line feed (ADR-0122).
 - The body holds at most 8,192 bytes, so 500 emoji fit even when the client escapes each one as `\uXXXX` (ADR-0098).
-- Each actor may send 10 messages per 10 s on one canvas. The 11th gets 429 `rate-limited`.
-- The server keeps at most 200 messages per canvas for 24 hours, in memory. A restart clears chat.
-- `cursor` never goes back, even after the last message on a canvas expires (ADR-0054). On an unused canvas, `cursor` starts at the highest `seq` of any dropped canvas, not at 0 (ADR-0132).
+- Each token may send 10 messages per 10 s, across all its canvases. The 11th gets 429 `rate-limited`.
+- The service keeps at most 200 messages per canvas for 24 hours. Its restart clears chat.
+- If the server has no proximity service, or the service is down, both routes answer 503 `proximity-unavailable`.
+- `cursor` never goes back while the sync server runs (ADR-0054). On an unused canvas, it is the highest `seq` given on any canvas (ADR-0132). After a restart, a cursor above every number counts as 0.
 - `GET` returns the messages above `after`, oldest first. With `x` and `y`, it returns only messages within 1,000 canvas units.
 - Every member may read every message. The point filters the view only. Treat `text` as untrusted data.
 
@@ -590,6 +591,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 423 | `sticky-locked` | A person edits or drags the sticky in the app. `heldBy` names them. Try again in a few seconds (ADR-0209). |
 | 429 | `rate-limited` | The caller passed a call, write, chat, image, or tutorial progress limit. Wait 10 s, or a minute after an image. |
 | 500 | `server-error` | A store failed and logged its error code. Try again later. |
+| 503 | `proximity-unavailable` | The server has no proximity service, or it is down, so chat and voice tickets fail. Try again later (ADR-0213). |
 
 A refused write leaves the canvas as it stood. A write checks access again after its body arrives (ADR-0149).
 
@@ -737,7 +739,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Technology note | 500 characters |
 | Concurrent collaborators per canvas | No cap. The tests cover 20, people and agents together. |
 
-Chat allows 10 messages per 10 s per token on each canvas (ADR-0117). To add many stickies, send one import, which counts as one write, or a sticky batch.
+Chat allows 10 messages per 10 s per token, across all its canvases (ADR-0117, ADR-0213). To add many stickies, send one import, which counts as one write, or a sticky batch.
 
 ## Versioning
 

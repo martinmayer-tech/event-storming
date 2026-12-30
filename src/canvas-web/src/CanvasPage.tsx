@@ -70,7 +70,6 @@ import { isTextField, isUndoKey, useDeleteUndo, type UndoStepName } from "./dele
 import { HistoryPanel } from "./HistoryPanel";
 import { IconButton } from "./IconButton";
 import type { HistoryApi } from "./historyApi";
-import type { ChatApi } from "./chatApi";
 import type { SnapshotApi } from "./snapshotApi";
 import { SnapshotSection } from "./Snapshots";
 import { ChatPanel } from "./ChatPanel";
@@ -132,13 +131,11 @@ type CanvasPageProps = {
   shareApi?: ShareApi;
   /** The history API for this canvas. Without it the page shows no History button. */
   historyApi?: HistoryApi;
-  /** The chat API for this canvas. Without it the page shows no Chat button. */
-  chatApi?: ChatApi;
   /** The board snapshot routes (ADR-0210). */
   snapshotApi?: SnapshotApi;
   /**
    * The ticket route of the proximity service and the person's token, for voice and chat (ADR-0213).
-   * Without it the page shows no Voice button.
+   * Without it the page shows no Voice or Chat button.
    */
   proximity?: { api: ProximityApi; accessToken: BearerSource };
   /** Saves tutorial progress between reloads. Without it, progress lives in memory only (0000026). */
@@ -273,7 +270,6 @@ export function CanvasPage({
   session,
   shareApi,
   historyApi,
-  chatApi,
   snapshotApi,
   proximity,
   tutorialProgress,
@@ -1594,8 +1590,13 @@ export function CanvasPage({
               }
             />
           )}
-          {chatApi && granted && (
-            <ChatPanel api={chatApi} onChat={session.onChat} onStatus={session.onStatus} viewCentre={() => controls?.viewCentre() ?? null} onSend={recordChat} />
+          {proximitySpace && granted && (
+            <ChatPanel
+              space={proximitySpace}
+              viewCentre={() => controls?.viewCentre() ?? null}
+              nameOf={(userId) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name}
+              onSend={recordChat}
+            />
           )}
           {voice && granted && <VoicePanel manager={voice} />}
           <TutorialPanel

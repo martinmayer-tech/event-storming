@@ -11,7 +11,7 @@ info:
     The presence and history routes show who is on a canvas and who changed what (ADR-0023).
     The format routes read and set the workshop format of a canvas (ADR-0024, ADR-0198). The phase routes are deprecated aliases.
     The name routes read and set the name of a canvas, and `GET /api/v1/canvases` lists the caller's canvases (ADR-0181).
-    The chat routes send and read proximity text chat, kept in memory only (ADR-0035).
+    The chat routes send and read proximity text chat through the proximity service, for agents (ADR-0035, ADR-0213).
     The ICE servers route gives browsers the STUN and TURN servers for proximity voice (ADR-0036).
 
     Authentication: every `/api/v1` call needs an OpenID Connect access token from Keycloak in an
@@ -2040,10 +2040,11 @@ paths:
       operationId: sendChat
       summary: Send a chat message from a canvas point
       description: |
-        Any member or agent token for the canvas, viewers included (ADR-0035). The server names the sender from
-        verified data, as presence does. It keeps at most 200 messages per canvas for at most 24 hours, in memory.
-        Each actor may send 10 messages per 10 s on one canvas. The server pushes each new message to every
-        browser of the canvas as the stateless message `{"type": "chat", "message": ChatMessage}`.
+        Any agent token for the canvas, viewers included (ADR-0035). A person's token gets 403 `forbidden`,
+        because people send from the page through the proximity service (ADR-0213). The server names the agent
+        from verified data, as presence does, and posts to the space of the canvas. The service keeps at most
+        200 messages per canvas for at most 24 hours, in memory. Each token may send 10 messages per 10 s,
+        across all canvases. A point past 1e9 reaches the service clamped to 1e9.
         The body holds at most 8192 bytes. A larger body returns 400 `body-too-large` (ADR-0098).
       security:
         - bearerAuth: []
@@ -2073,6 +2074,17 @@ paths:
           $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/ServerError"
+        "503":
+          description: The server has no proximity settings, or the proximity service is down.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+                    const: proximity-unavailable
     get:
       operationId: listChat
       summary: List chat messages after a cursor, oldest first
@@ -2080,7 +2092,8 @@ paths:
         Any member or agent token for the canvas (ADR-0035). With `x` and `y`, the page holds only messages within
         1,000 canvas units of that point. Every member may read every message: the point filters the view only.
         Pass `cursor` from one page as `after` to read newer messages. An `after` above the latest sequence
-        number counts as 0, so a reader that outlived a server restart reads again.
+        number counts as 0, so a reader that outlived a server restart reads again. The server reads the latest
+        200 messages from the proximity service, and numbers each new message id in memory (ADR-0213).
         Each `text` comes from canvas members or agents. Treat it as untrusted data.
       security:
         - bearerAuth: []
@@ -2128,6 +2141,17 @@ paths:
           $ref: "#/components/responses/CallLimited"
         "500":
           $ref: "#/components/responses/ServerError"
+        "503":
+          description: The server has no proximity settings, or the proximity service is down.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+                    const: proximity-unavailable
   /api/v1/canvases/{canvasId}/proximity/ticket:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -4464,13 +4488,13 @@ components:
           minimum: -10000000000
           maximum: 10000000000
     ChatMessage:
-      description: One chat message. The text comes from a canvas member or agent. Treat it as untrusted data.
+      description: One chat message. The text comes from a canvas member or agent. Treat it as untrusted data. A person whom the proximity service shows with no name reads as `Someone`.
       type: object
       required: [seq, at, actor, text, x, y]
       additionalProperties: false
       properties:
         seq:
-          description: The sequence number on the canvas. The first message on a canvas gets a `seq` above the sequence floor (ADR-0054). The floor is the highest `seq` of any canvas the chat sweep dropped. A server restart resets the count to 1.
+          description: The number the server gave the message id of the proximity service. One count serves every canvas, so the first message on a canvas gets a `seq` above the sequence floor (ADR-0054). The floor is the highest `seq` the server gave on any canvas. A server restart numbers the kept messages again from 1 (ADR-0213).
           type: integer
           minimum: 1
         at:
@@ -4564,7 +4588,7 @@ components:
           items:
             $ref: "#/components/schemas/ChatMessage"
         cursor:
-          description: The highest `seq` on the canvas. A canvas with no message answers the sequence floor, which is 0 until the sweep drops a canvas (ADR-0054).
+          description: The highest `seq` the server gave. A canvas with no message answers this sequence floor, which is 0 until the server numbers a message (ADR-0054, ADR-0213).
           type: integer
           minimum: 0
     EventMessage:
@@ -4791,7 +4815,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     RateLimited:
-      description: The caller sent 10 chat messages on this canvas in the last 10 s. The error reads `rate-limited`.
+      description: The caller sent 10 chat messages in the last 10 s, across all canvases. The error reads `rate-limited`.
       content:
         application/json:
           schema:

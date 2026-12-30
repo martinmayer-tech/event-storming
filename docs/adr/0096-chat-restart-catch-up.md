@@ -1,7 +1,7 @@
 ---
 title: "ADR 0096: Chat restart catch-up"
 summary: "The Chat catch-up lists with no after cursor, so the reset check sees a restart."
-status: "accepted"
+status: "superseded"
 component: "canvas-web"
 version: "0.24.28"
 ---
@@ -10,6 +10,7 @@ version: "0.24.28"
 **Feature:** 0000080-chat-restart-catch-up
 **Decided by:** agent
 **Date:** 2026-12-12T20:11:17Z
+**Status note:** ADR-0213 supersedes this decision. The proximity SDK brings the missed messages when it rejoins.
 
 ## Context
 

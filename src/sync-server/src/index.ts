@@ -40,7 +40,7 @@ import {
   PROGRESS_RATE_LIMIT,
   PROGRESS_RATE_WINDOW_MS,
 } from "./tutorialProgress";
-import { createChatStore, type ChatMessage } from "./chat";
+import { createProximityChat } from "./proximityChat";
 import { spaceOf, type ProximityClient } from "./proximity";
 import { createEventStreams, scheduleExpiry } from "./events";
 import {
@@ -433,14 +433,6 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       }
     },
   });
-  /** Proximity chat in memory (ADR-0035). Each new message goes to each connection of the canvas. */
-  const chatStore = createChatStore();
-  const pushChat = (canvasId: string, message: ChatMessage) => {
-    const payload = JSON.stringify({ type: "chat", message });
-    for (const target of tracked) {
-      if (target.canvasId === canvasId) target.connection.sendStateless(payload);
-    }
-  };
   /** The detach function of each loaded document's history observer. */
   const detachHistory = new Map<string, () => void>();
   /** A new snapshot goes to each connection of the canvas, so an open list shows it (ADR-0210). */
@@ -573,12 +565,11 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       historyStore,
       snapshotStore,
       onSnapshot: pushSnapshot,
-      chatStore,
       tutorialProgressStore,
       progressLimiter: createRateLimiter({ limit: PROGRESS_RATE_LIMIT, windowMs: PROGRESS_RATE_WINDOW_MS }),
       imageLimiter: createRateLimiter({ limit: IMAGE_RATE_LIMIT, windowMs: IMAGE_RATE_WINDOW_MS }),
-      onChat: pushChat,
-      ...(proximity ? { proximity } : {}),
+      // The agent chat routes pass to the proximity service, which carries chat for people too (ADR-0213).
+      ...(proximity ? { proximity, chat: createProximityChat({ client: proximity, log }) } : {}),
       ...(options.now ? { now: options.now } : {}),
       log,
     }),

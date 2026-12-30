@@ -1,4 +1,5 @@
 // 0000024 REQ-002: proximity chat between two near browsers, a far browser, and an agent (ADR-0035).
+// Chat runs in the proximity service of `docker compose up proximity-server` (ADR-0213).
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
@@ -7,7 +8,7 @@ import { signIn, type TestUser } from "../auth/signIn";
 
 const SYNC_HTTP = "http://127.0.0.1:1234";
 const AGENT_SECRET = /^esa_[A-Za-z0-9_-]{43}$/;
-/** NFR-001: a chat push reaches a near browser within this time on a local run. */
+/** NFR-001: a message reaches a near browser within this time on a local run. */
 const PUSH_TO_BROWSER_MS = 2000;
 /** Six Shift+ArrowRight presses of 200 screen pixels each, at zoom 1. */
 const FAR_PAN_UNITS = 1200;

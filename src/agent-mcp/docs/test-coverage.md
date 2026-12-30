@@ -70,7 +70,7 @@ version: "0.16.18"
 
 `freeform-guidance.test.ts` also covers 0000200 (ADR-0200). Every prompt, the method guide, and `add_stickies` call a dense, slightly messy wall normal. `arrange_board` says it keeps no overlap and runs only when people ask for a tidy board. `pivotal-tools.test.ts` checks that a new pivotal event steps by the drawn width plus 8. `batch-v2-tools.test.ts` and `board-tools.test.ts` allow for the seeded offsets.
 
-`test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
+`test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`. It gives the sync server a fake proximity service, so the chat tools reach it (ADR-0213).
 
 `activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 45 tools.
 

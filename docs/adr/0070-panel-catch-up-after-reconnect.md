@@ -1,7 +1,7 @@
 ---
 title: "ADR 0070: Panel catch-up after reconnect"
 summary: "An open Chat or History panel lists what it missed each time the canvas link returns to connected. It adds the rows it lacks."
-status: "accepted"
+status: "partly superseded"
 component: "canvas-web"
 version: "0.24.9"
 ---
@@ -10,6 +10,7 @@ version: "0.24.9"
 **Feature:** 0000054-panel-catch-up-after-reconnect
 **Decided by:** agent
 **Date:** 2026-12-12T08:45:26Z
+**Status note:** ADR-0213 supersedes the Chat catch-up. The proximity SDK brings the missed messages when it rejoins. The History catch-up stays.
 
 ## Context
 

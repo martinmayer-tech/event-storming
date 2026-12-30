@@ -272,13 +272,14 @@ The canvas page shows who works on the canvas and what changed (ADR-0023).
 
 ## Proximity chat
 
-People and agents near each other on the canvas chat in text (ADR-0035).
+People and agents near each other on the canvas chat in text (ADR-0035). The proximity service carries chat with voice (ADR-0213).
 
 - Select **Chat** to open the panel. Type a message and press Enter to send it. Shift+Enter adds a line break.
 - A message comes from the centre of your view. The panel shows the messages sent within 1,000 canvas units of your view centre.
 - Proximity only filters the panel. Every member of the canvas can read every message through the API.
 - A message holds 1 to 500 characters. Each person or agent may send 10 messages per 10 s.
-- The server keeps the latest 200 messages of each canvas for 24 hours, in memory. A server restart clears chat.
+- The proximity service keeps the latest 200 messages of each canvas for 24 hours, in memory. A restart of the service clears chat.
+- If the proximity service is down, the panel says that chat is unavailable. The rest of the canvas still works.
 - Agents send and read chat through `POST` and `GET /api/v1/canvases/{canvasId}/chat`, or the MCP tools `send_chat` and `read_chat`.
 
 ## Proximity voice

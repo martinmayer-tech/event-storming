@@ -6,7 +6,6 @@ import {
 import type { LiveCursor, LiveEditing } from "@event-storming/board-model";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
-import { cleanChatMessage, isChatMessage, type ChatMessage } from "./chatApi";
 import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
 import { cleanSnapshot, isSnapshot, type Snapshot } from "./snapshotApi";
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
@@ -119,7 +118,6 @@ export type StatelessMessage =
   | { type: "self"; self: SelfInfo }
   | { type: "follow-view"; view: FollowView }
   | { type: "history"; entry: HistoryEntry }
-  | { type: "chat"; message: ChatMessage }
   | { type: "edit-start"; since: number }
   | { type: "snapshot"; snapshot: Snapshot };
 
@@ -141,8 +139,6 @@ function isPresenceActor(value: unknown): value is PresenceActor {
 
 /** The server writes `type` first, so a history push starts with this text. */
 const HISTORY_PUSH_PREFIX = '{"type":"history"';
-/** The server writes `type` first, so a chat push starts with this text. */
-const CHAT_PUSH_PREFIX = '{"type":"chat"';
 
 /**
  * Reads a stateless push. A message of an unknown type or a bad shape gives null, so the page ignores it.
@@ -175,9 +171,6 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
       type: "history",
       entry: { id, at, actor: { kind: actor.kind, id: actor.id, name: actor.name }, action, stickyId, stickyKind, excerpt },
     };
-  }
-  if (message.type === "chat" && isChatMessage(message.message)) {
-    return { type: "chat", message: cleanChatMessage(message.message) };
   }
   if (message.type === "self") {
     const { id, name, role } = message;
@@ -217,8 +210,6 @@ export type CanvasSession = {
   onPresence?(listener: (actors: PresenceActor[]) => void): () => void;
   /** Receives each new or merged history entry the server pushes (REQ-002). */
   onHistory?(listener: (entry: HistoryEntry) => void): () => void;
-  /** Receives each chat message the server pushes (0000024 REQ-002). */
-  onChat?(listener: (message: ChatMessage) => void): () => void;
   /** Receives each snapshot that a workshop step change saved (ADR-0210). */
   onSnapshot?(listener: (snapshot: Snapshot) => void): () => void;
   /** Who this connection is, once the server's self message arrives (ADR-0191). */
@@ -378,7 +369,6 @@ export function connectCanvas(
   const countListeners = new Set<(count: number) => void>();
   const presenceListeners = new Set<(actors: PresenceActor[]) => void>();
   const historyListeners = new Set<(entry: HistoryEntry) => void>();
-  const chatListeners = new Set<(message: ChatMessage) => void>();
   const snapshotListeners = new Set<(snapshot: Snapshot) => void>();
   const selfListeners = new Set<(self: SelfInfo) => void>();
   const followListeners = new Set<(view: FollowView) => void>();
@@ -453,12 +443,6 @@ export function connectCanvas(
         historyListeners.delete(listener);
       };
     },
-    onChat(listener) {
-      chatListeners.add(listener);
-      return () => {
-        chatListeners.delete(listener);
-      };
-    },
     onSnapshot(listener) {
       snapshotListeners.add(listener);
       return () => {
@@ -522,7 +506,6 @@ export function connectCanvas(
       countListeners.clear();
       presenceListeners.clear();
       historyListeners.clear();
-      chatListeners.clear();
       snapshotListeners.clear();
       selfListeners.clear();
       followListeners.clear();
@@ -588,7 +571,6 @@ export function connectCanvas(
     // A bulk import pushes one history entry per sticky. With no open panel, skip the parse,
     // so thousands of pushes cost the page no parsing or garbage (CI Performance gate).
     if (historyListeners.size === 0 && payload.startsWith(HISTORY_PUSH_PREFIX)) return;
-    if (chatListeners.size === 0 && payload.startsWith(CHAT_PUSH_PREFIX)) return;
     const message = parseStatelessMessage(payload);
     if (message?.type === "presence") {
       session.presence = message.actors;
@@ -598,10 +580,6 @@ export function connectCanvas(
     } else if (message?.type === "history") {
       for (const listener of historyListeners) {
         listener(message.entry);
-      }
-    } else if (message?.type === "chat") {
-      for (const listener of chatListeners) {
-        listener(message.message);
       }
     } else if (message?.type === "self") {
       session.self = message.self;

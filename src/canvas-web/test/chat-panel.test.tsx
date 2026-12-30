@@ -1,220 +1,187 @@
-// 0000024 REQ-002: the chat panel, the chat client, and the chat push (ADR-0035).
+// 0000024 REQ-002 and 0000207 row 3: the chat panel on the proximity service (ADR-0035, ADR-0213).
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { SpaceMessage } from "proximity-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatPanel } from "../src/ChatPanel";
-import { ChatApiError, createChatApi, type ChatApi, type ChatMessage, type ChatPage } from "../src/chatApi";
-import { parseStatelessMessage, type ConnectionStatus } from "../src/session";
+import { createProximitySpace, ProximityApiError, type ProximityApi } from "../src/proximity";
+import { chatError, fakeJoinSpace, type FakeChat } from "./fakeProximity";
 
 afterEach(cleanup);
 
 const AT = "2026-12-11T10:00:00.000Z";
-const ADA = { kind: "human" as const, id: "sub-ada", name: "ada" };
-const BOT = { kind: "agent" as const, id: "7d6f1c1e-2b3a-4c5d-8e9f-0a1b2c3d4e5f", name: "Helper" };
+const TICKET = { url: "https://chat.example.test", space: "canvas:abc", ticket: "t", expiresAt: "2026-12-30T12:00:00Z" };
+const NOTE = "Everyone on this canvas can read chat. This panel shows messages sent near your view.";
 
-function message(seq: number, overrides: Partial<ChatMessage> = {}): ChatMessage {
-  return { seq, at: AT, actor: ADA, text: `message ${seq}`, x: 0, y: 0, ...overrides };
+function message(id: string, overrides: Partial<SpaceMessage> = {}): SpaceMessage {
+  return { id, at: AT, from: { kind: "person", id: "sub-ada", name: "ada" }, text: `message ${id}`, position: { x: 0, y: 0 }, ...overrides };
 }
 
-function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
-
-/** A fake chat route. `page` answers each GET. `post` answers each POST. */
-function fakeRoute(page: ChatPage, post: (body: { text: string; x: number; y: number }) => Response) {
-  const requests: { method: string; url: URL; auth: string | null; body?: unknown }[] = [];
-  const doFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input));
-    const method = init?.method ?? "GET";
-    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as { text: string; x: number; y: number }) : undefined;
-    requests.push({ method, url, auth: new Headers(init?.headers).get("Authorization"), body });
-    if (method === "POST" && body) return post(body);
-    return jsonResponse(200, page);
+async function setup(
+  options: { api?: ProximityApi; centre?: () => { x: number; y: number } | null; onSend?: () => void; nameOf?: (id: string) => string | undefined; connect?: boolean } = {},
+) {
+  const fake = fakeJoinSpace();
+  const centre = options.centre ?? (() => ({ x: 0, y: 0 }));
+  const space = createProximitySpace({
+    api: options.api ?? { ticket: async () => TICKET },
+    accessToken: () => "token",
+    viewCentre: centre,
+    joinSpace: fake.joinSpace,
+    retryMs: 60_000,
   });
-  return { api: createChatApi("http://sync.test", "canvas-a", () => "token-a", doFetch), requests };
-}
-
-/** A fake push channel, as `session.onChat` gives it. */
-function fakePush() {
-  const listeners = new Set<(message: ChatMessage) => void>();
-  return {
-    onChat: (listener: (message: ChatMessage) => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    push: (value: ChatMessage) => {
-      for (const listener of listeners) listener(value);
-    },
-    size: () => listeners.size,
-  };
-}
-
-function openPanel(): HTMLElement {
+  if (options.connect !== false) await act(async () => void (await space.connect()));
+  render(<ChatPanel space={space} viewCentre={centre} {...(options.onSend ? { onSend: options.onSend } : {})} {...(options.nameOf ? { nameOf: options.nameOf } : {})} />);
   fireEvent.click(screen.getByRole("button", { name: "Chat" }));
-  return screen.getByRole("region", { name: "Chat" });
+  const panel = screen.getByRole("region", { name: "Chat" });
+  return { fake, space, panel, chat: (): FakeChat => fake.chats[0] as FakeChat, close: () => act(() => space.close()) };
 }
 
-describe("0000024 REQ-002 chat push parsing", () => {
-  it("keeps a valid chat push and drops bad ones", () => {
-    const valid = message(3, { actor: BOT, x: 300, y: 400 });
-    expect(parseStatelessMessage(JSON.stringify({ type: "chat", message: valid }))).toEqual({ type: "chat", message: valid });
-    const bad = [
-      { ...valid, text: "" },
-      { ...valid, text: "a".repeat(501) },
-      { ...valid, text: "nul\u0000" },
-      { ...valid, x: 1e11 },
-      { ...valid, seq: 0 },
-      { ...valid, at: "not a time" },
-      { ...valid, actor: { kind: "robot", id: "x", name: "x" } },
-      { ...valid, actor: { ...ADA, name: "n".repeat(65) } },
-    ];
-    for (const value of bad) {
-      expect(parseStatelessMessage(JSON.stringify({ type: "chat", message: value })), JSON.stringify(value)).toBeNull();
-    }
-    // Extra fields drop out.
-    const extra = { ...valid, html: "<b>x</b>" };
-    expect(parseStatelessMessage(JSON.stringify({ type: "chat", message: extra }))).toEqual({ type: "chat", message: valid });
-  });
-});
-
-describe("0000024 REQ-002 chat panel (ADR-0035)", () => {
-  it("AC-1: an empty canvas shows the empty log and the note", async () => {
-    const { api, requests } = fakeRoute({ messages: [], cursor: 0 }, () => jsonResponse(500, {}));
-    render(<ChatPanel api={api} viewCentre={() => ({ x: 12.4, y: -7.6 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("No messages nearby")).toBeTruthy());
-    expect(within(panel).getByText("Everyone on this canvas can read chat. This panel shows messages sent near your view.")).toBeTruthy();
-    const log = within(panel).getByRole("log", { name: "Chat messages" });
-    expect(log.getAttribute("aria-live")).toBe("polite");
-    expect(requests[0]?.url.pathname).toBe("/api/v1/canvases/canvas-a/chat");
-    expect(requests[0]?.url.searchParams.get("x")).toBe("12.4");
-    expect(requests[0]?.url.searchParams.get("y")).toBe("-7.6");
-    expect(requests[0]?.auth).toBe("Bearer token-a");
+describe("0000024 REQ-002 chat panel (ADR-0213)", () => {
+  it("AC-1: an empty space shows the empty log and the note", async () => {
+    const { panel } = await setup();
+    expect(within(panel).getByText("No messages nearby")).toBeTruthy();
+    expect(within(panel).getByText(NOTE)).toBeTruthy();
+    expect(within(panel).getByRole("log", { name: "Chat messages" }).getAttribute("aria-live")).toBe("polite");
   });
 
-  it("AC-2: near pushes show, far and malformed ones do not, and agents carry a label", async () => {
-    const { api } = fakeRoute({ messages: [message(1, { text: "earlier" })], cursor: 1 }, () => jsonResponse(500, {}));
-    const channel = fakePush();
-    render(<ChatPanel api={api} onChat={channel.onChat} viewCentre={() => ({ x: 0, y: 0 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("earlier")).toBeTruthy());
-    expect(channel.size()).toBe(1);
+  it("AC-2: near messages show, far ones do not, agents carry a label, and people show their presence name", async () => {
+    const fake = fakeJoinSpace();
+    const space = createProximitySpace({ api: { ticket: async () => TICKET }, accessToken: () => "t", viewCentre: () => ({ x: 0, y: 0 }), joinSpace: fake.joinSpace });
+    await act(async () => void (await space.connect()));
+    const chat = fake.chats[0] as FakeChat;
+    // The SDK holds the messages that the welcome brought.
+    chat.messages = [message("r1", { text: "earlier" })];
+    render(<ChatPanel space={space} viewCentre={() => ({ x: 0, y: 0 })} nameOf={(id) => (id === "sub-ada" ? "Ada Lovelace" : undefined)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    const panel = screen.getByRole("region", { name: "Chat" });
+    expect(within(panel).getByText("earlier")).toBeTruthy();
 
     act(() => {
-      channel.push(message(2, { actor: BOT, text: "near by", x: 300, y: 400 }));
-      channel.push(message(3, { text: "far off", x: 5000, y: 0 }));
-      // A repeat of a shown message keeps one row.
-      channel.push(message(2, { actor: BOT, text: "near by", x: 300, y: 400 }));
+      chat.receive(message("r2", { from: { kind: "agent", id: "token-1", name: "Helper" }, text: "near by", position: { x: 300, y: 400 } }));
+      chat.receive(message("r3", { text: "far off", position: { x: 5000, y: 0 } }));
+      chat.receive(message("r4", { from: { kind: "person", id: "sub-eve", name: "" }, text: "no name" }));
     });
     const rows = within(panel).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining("earlier"),
       expect.stringContaining("near by"),
+      expect.stringContaining("no name"),
     ]);
+    expect(within(rows[0] as HTMLElement).getByText("Ada Lovelace")).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).queryByText("Agent")).toBeNull();
     expect(within(rows[1] as HTMLElement).getByText("Helper")).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText("Agent")).toBeTruthy();
-    expect(within(rows[0] as HTMLElement).queryByText("Agent")).toBeNull();
+    // The service hides a name that may be an email, so the row shows Someone.
+    expect(within(rows[2] as HTMLElement).getByText("Someone")).toBeTruthy();
     expect(within(panel).queryByText("far off")).toBeNull();
 
+    // A closed panel stops listening.
     fireEvent.click(screen.getByRole("button", { name: "Chat" }));
-    expect(channel.size()).toBe(0);
+    act(() => chat.receive(message("r5", { text: "while closed" })));
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    expect(within(screen.getByRole("region", { name: "Chat" })).getByText("while closed")).toBeTruthy();
   });
 
-  it("AC-3: Enter sends from the view centre, Shift+Enter adds a line, and a 429 keeps the text", async () => {
-    let answer: (body: { text: string; x: number; y: number }) => Response = (body) =>
-      jsonResponse(201, message(1, { text: body.text, x: body.x, y: body.y }));
-    const { api, requests } = fakeRoute({ messages: [], cursor: 0 }, (body) => answer(body));
-    render(<ChatPanel api={api} viewCentre={() => ({ x: 120, y: -40 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("No messages nearby")).toBeTruthy());
-
+  it("AC-3: Enter sends from the view centre, Shift+Enter adds a line, and a refusal keeps the text", async () => {
+    const { panel, chat } = await setup({ centre: () => ({ x: 120, y: -40 }) });
     const box = within(panel).getByLabelText("Message") as HTMLTextAreaElement;
+
     fireEvent.change(box, { target: { value: "first line" } });
     fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
-    expect(requests.filter((r) => r.method === "POST")).toHaveLength(0);
+    expect(chat().sends).toEqual([]);
 
-    fireEvent.change(box, { target: { value: "  hello there  " } });
-    fireEvent.keyDown(box, { key: "Enter" });
-    await waitFor(() => expect(within(panel).getByText("hello there")).toBeTruthy());
-    const post = requests.find((r) => r.method === "POST");
-    expect(post?.body).toEqual({ text: "hello there", x: 120, y: -40 });
-    expect(post?.auth).toBe("Bearer token-a");
-    expect(box.value).toBe("");
-
-    answer = () => jsonResponse(429, { error: "rate-limited" });
+    chat().sendError = chatError("rate-limited");
     fireEvent.change(box, { target: { value: "too fast" } });
-    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    await act(async () => void fireEvent.keyDown(box, { key: "Enter" }));
     await waitFor(() => expect(within(panel).getByRole("alert").textContent).toBe("Too many messages. Wait a moment."));
     expect(box.value).toBe("too fast");
 
-    answer = () => jsonResponse(400, { error: "invalid-body" });
-    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(within(panel).getByRole("alert").textContent).toBe("Message is empty or too long"));
-
-    answer = () => jsonResponse(503, {});
-    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(within(panel).getByRole("alert").textContent).toBe("Chat is unavailable"));
+    await act(async () => void fireEvent.keyDown(box, { key: "Enter" }));
+    await waitFor(() => expect(box.value).toBe(""));
+    expect(chat().sends.at(-1)).toEqual({ text: "too fast", position: { x: 120, y: -40 } });
+    expect(within(panel).getByText("too fast")).toBeTruthy();
+    expect(within(panel).queryByRole("alert")).toBeNull();
   });
 
-  it("refuses an empty text without a request, and reads a failed load", async () => {
-    const failing = vi.fn(async () => jsonResponse(500, { error: "server-error" }));
-    const api = createChatApi("http://sync.test", "canvas-a", () => "token-a", failing);
-    render(<ChatPanel api={api} viewCentre={() => ({ x: 0, y: 0 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByRole("alert").textContent).toBe("Chat is unavailable"));
-    failing.mockClear();
-    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+  it("a far view centre goes to the service clamped, and the sender still sees the message", async () => {
+    const { panel, chat } = await setup({ centre: () => ({ x: 5e9, y: -5e9 }) });
+    const box = within(panel).getByLabelText("Message") as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "edge" } });
+    await act(async () => void fireEvent.click(within(panel).getByRole("button", { name: "Send" })));
+    expect(chat().sends).toEqual([{ text: "edge", position: { x: 1e9, y: -1e9 } }]);
+    expect(within(panel).getByText("edge")).toBeTruthy();
+  });
+
+  it("maps a refused text and a lost link to their messages", async () => {
+    const { panel, chat } = await setup();
+    const box = within(panel).getByLabelText("Message") as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "x" } });
+    chat().sendError = chatError("invalid-text");
+    await act(async () => void fireEvent.click(within(panel).getByRole("button", { name: "Send" })));
     expect(within(panel).getByRole("alert").textContent).toBe("Message is empty or too long");
-    expect(failing).not.toHaveBeenCalled();
+    chat().sendError = chatError("connection-lost");
+    await act(async () => void fireEvent.click(within(panel).getByRole("button", { name: "Send" })));
+    expect(within(panel).getByRole("alert").textContent).toBe("Chat is unavailable");
   });
 
-  it("the client checks the shapes it reads", async () => {
-    const bad = createChatApi("http://sync.test", "c", () => "t", async () => jsonResponse(200, { messages: [{ seq: "1" }], cursor: 0 }));
-    await expect(bad.listChat({})).rejects.toEqual(new ChatApiError(0, "bad-shape"));
-    const refused = createChatApi("http://sync.test", "c", () => "t", async () => jsonResponse(429, { error: "rate-limited" }));
-    await expect(refused.sendChat("hi", { x: 0, y: 0 })).rejects.toEqual(new ChatApiError(429, "rate-limited"));
+  it("without the service, the panel says chat is unavailable and sends nothing", async () => {
+    const { panel, fake, close } = await setup({
+      api: {
+        ticket: async () => {
+          throw new ProximityApiError(503);
+        },
+      },
+    });
+    expect(within(panel).getByRole("alert").textContent).toBe("Chat is unavailable");
+    expect((within(panel).getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(fake.chats).toEqual([]);
+    close();
+  });
+
+  it("says it is connecting before the join, and shows the space once it joins", async () => {
+    const { panel, space } = await setup({ connect: false });
+    expect(within(panel).getByText("Connecting to chat")).toBeTruthy();
+    expect(within(panel).queryByRole("alert")).toBeNull();
+    await act(async () => void (await space.connect()));
+    expect(within(panel).getByText("No messages nearby")).toBeTruthy();
+  });
+
+  it("a person removed from the canvas sees chat as unavailable", async () => {
+    const { panel, close } = await setup();
+    close();
+    expect(within(panel).getByRole("alert").textContent).toBe("Chat is unavailable");
   });
 });
 
 describe("0000029 req-002-chat-step: the send event", () => {
   it("AC-1 and AC-2: an accepted message calls onSend with no argument, and a refused one does not", async () => {
-    let status = 201;
-    const { api } = fakeRoute({ messages: [], cursor: 0 }, (body) =>
-      status === 201 ? jsonResponse(201, message(1, { text: body.text })) : jsonResponse(status, { error: "rate-limited" }),
-    );
     const onSend = vi.fn();
-    render(<ChatPanel api={api} viewCentre={() => ({ x: 0, y: 0 })} onSend={onSend} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("No messages nearby")).toBeTruthy());
+    const { panel, chat } = await setup({ onSend });
     const box = within(panel).getByLabelText("Message") as HTMLTextAreaElement;
-
-    status = 429;
+    chat().sendError = chatError("rate-limited");
     fireEvent.change(box, { target: { value: "too fast" } });
-    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(within(panel).getByRole("alert")).toBeTruthy());
+    await act(async () => void fireEvent.click(within(panel).getByRole("button", { name: "Send" })));
+    expect(within(panel).getByRole("alert")).toBeTruthy();
     expect(onSend).not.toHaveBeenCalled();
 
-    status = 201;
-    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    await act(async () => void fireEvent.click(within(panel).getByRole("button", { name: "Send" })));
+    expect(onSend).toHaveBeenCalledTimes(1);
     expect(onSend).toHaveBeenCalledWith();
   });
 });
 
 describe("0000039 REQ-001 chat length counter (ADR-0053)", () => {
-  function setUp() {
-    const { api, requests } = fakeRoute({ messages: [], cursor: 0 }, () => jsonResponse(500, {}));
-    render(<ChatPanel api={api} viewCentre={() => ({ x: 0, y: 0 })} />);
-    const panel = openPanel();
+  async function setUp() {
+    const { panel, chat } = await setup();
     const box = within(panel).getByLabelText("Message") as HTMLTextAreaElement;
     const describedBy = () =>
       (box.getAttribute("aria-describedby") ?? "")
         .split(" ")
         .map((id) => document.getElementById(id)?.textContent ?? "");
-    return { panel, box, describedBy, requests };
+    return { panel, box, describedBy, chat };
   }
 
-  it("AC-1: counts code points of the trimmed draft", () => {
-    const { panel, box, describedBy } = setUp();
+  it("AC-1: counts code points of the trimmed draft", async () => {
+    const { panel, box, describedBy } = await setUp();
     expect(within(panel).getByText("500 characters left")).toBeTruthy();
     // 496 letters, two emoji of two code units each, and outer spaces: 498 code points after the trim.
     fireEvent.change(box, { target: { value: `  ${"a".repeat(496)}😀🎉  ` } });
@@ -224,8 +191,8 @@ describe("0000039 REQ-001 chat length counter (ADR-0053)", () => {
     expect(describedBy()).toContain("2 characters left");
   });
 
-  it("AC-2: a draft over the limit reads invalid", () => {
-    const { panel, box } = setUp();
+  it("AC-2: a draft over the limit reads invalid", async () => {
+    const { panel, box } = await setUp();
     fireEvent.change(box, { target: { value: "b".repeat(501) } });
     expect(within(panel).getByText("1 character over")).toBeTruthy();
     expect(box.getAttribute("aria-invalid")).toBe("true");
@@ -234,235 +201,12 @@ describe("0000039 REQ-001 chat length counter (ADR-0053)", () => {
     expect(box.getAttribute("aria-invalid")).toBe("false");
   });
 
-  it("AC-3: the error links to the field, and Send makes no request", () => {
-    const { panel, box, describedBy, requests } = setUp();
+  it("AC-3: the error links to the field, and Send sends nothing", async () => {
+    const { panel, box, describedBy, chat } = await setUp();
     fireEvent.change(box, { target: { value: "c".repeat(510) } });
     fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
     expect(within(panel).getByRole("alert").textContent).toBe("Message is empty or too long");
-    expect(describedBy()).toEqual([
-      "Everyone on this canvas can read chat. This panel shows messages sent near your view.",
-      "10 characters over",
-      "Message is empty or too long",
-    ]);
-    expect(requests.filter((r) => r.method === "POST")).toHaveLength(0);
-  });
-});
-
-/** A fake link status channel, as `session.onStatus` gives it. */
-function fakeStatus() {
-  const listeners = new Set<(status: ConnectionStatus) => void>();
-  return {
-    onStatus: (listener: (status: ConnectionStatus) => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    set: (status: ConnectionStatus) => {
-      for (const listener of [...listeners]) listener(status);
-    },
-  };
-}
-
-describe("0000054 REQ-001 chat catch-up after a reconnect (ADR-0070)", () => {
-  it("AC-1: an open panel lists near the view centre again, and adds the missed messages", async () => {
-    const pages: ChatPage[] = [
-      { messages: [message(1, { text: "before the gap" })], cursor: 1 },
-      { messages: [message(2, { text: "in the gap" }), message(3, { text: "also in the gap" })], cursor: 3 },
-    ];
-    const listChat = vi.fn(async () => pages.shift() ?? { messages: [], cursor: 0 });
-    const api: ChatApi = { listChat, sendChat: vi.fn() };
-    const status = fakeStatus();
-    render(<ChatPanel api={api} onStatus={status.onStatus} viewCentre={() => ({ x: 5, y: 6 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("before the gap")).toBeTruthy());
-
-    act(() => status.set("reconnecting"));
-    expect(listChat).toHaveBeenCalledTimes(1);
-    act(() => status.set("connected"));
-    await waitFor(() => expect(within(panel).getByText("also in the gap")).toBeTruthy());
-    // ADR-0096: the catch-up lists with no after cursor, so the reset check can see a restart.
-    expect(listChat).toHaveBeenLastCalledWith({ near: { x: 5, y: 6 } });
-    expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      expect.stringContaining("before the gap"),
-      expect.stringContaining("in the gap"),
-      expect.stringContaining("also in the gap"),
-    ]);
-  });
-
-  it("AC-2: a closed panel sends no list request on a reconnect", () => {
-    const listChat = vi.fn(async () => ({ messages: [], cursor: 0 }));
-    const status = fakeStatus();
-    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onStatus={status.onStatus} viewCentre={() => null} />);
-    act(() => status.set("connected"));
-    expect(listChat).not.toHaveBeenCalled();
-  });
-});
-
-describe("0000060 REQ-001 chat reset after a server restart (ADR-0076)", () => {
-  const LATER = "2026-12-11T11:00:00.000Z";
-  const shownBefore = [message(1, { text: "old one" }), message(2, { text: "old two" }), message(3, { text: "old three" })];
-
-  it("AC-1: a reset push replaces the old rows and lists chat again", async () => {
-    const pages: ChatPage[] = [
-      { messages: shownBefore, cursor: 3 },
-      { messages: [message(1, { at: LATER, text: "new one" }), message(2, { at: LATER, text: "new two" })], cursor: 2 },
-    ];
-    const listChat = vi.fn(async () => pages.shift() ?? { messages: [], cursor: 0 });
-    const channel = fakePush();
-    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onChat={channel.onChat} viewCentre={() => ({ x: 7, y: 8 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("old three")).toBeTruthy());
-
-    act(() => channel.push(message(2, { at: LATER, text: "new two" })));
-    await waitFor(() => expect(within(panel).getByText("new one")).toBeTruthy());
-    expect(listChat).toHaveBeenLastCalledWith({ near: { x: 7, y: 8 } });
-    expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      expect.stringContaining("new one"),
-      expect.stringContaining("new two"),
-    ]);
-  });
-
-  it("AC-1: a push with a lower seq and a later time marks a reset", async () => {
-    const shown = [message(4, { text: "old four" }), message(5, { text: "old three" })];
-    const pages: ChatPage[] = [{ messages: shown, cursor: 5 }, { messages: [], cursor: 0 }];
-    const listChat = vi.fn(async () => pages.shift() ?? { messages: [], cursor: 0 });
-    const channel = fakePush();
-    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onChat={channel.onChat} viewCentre={() => ({ x: 0, y: 0 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("old three")).toBeTruthy());
-
-    // A canvas whose old rows ran past the new numbers: seq 1 is free, but the time is later.
-    act(() => channel.push(message(1, { at: LATER, actor: BOT, text: "after restart" })));
-    await waitFor(() => expect(listChat).toHaveBeenCalledTimes(2));
-    await waitFor(() =>
-      expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([expect.stringContaining("after restart")]),
-    );
-  });
-
-  it("AC-2: a reset catch-up page replaces the rows, in order", async () => {
-    const pages: ChatPage[] = [
-      { messages: shownBefore, cursor: 3 },
-      { messages: [message(1, { at: LATER, text: "new one" }), message(2, { at: LATER, text: "new two" })], cursor: 2 },
-    ];
-    const listChat = vi.fn(async () => pages.shift() ?? { messages: [], cursor: 0 });
-    const status = fakeStatus();
-    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onStatus={status.onStatus} viewCentre={() => ({ x: 0, y: 0 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("old three")).toBeTruthy());
-
-    act(() => status.set("connected"));
-    await waitFor(() => expect(within(panel).getByText("new two")).toBeTruthy());
-    expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      expect.stringContaining("new one"),
-      expect.stringContaining("new two"),
-    ]);
-  });
-
-  it("a repeat of a shown message, and an older message from the same run, keep their rows", async () => {
-    const pages: ChatPage[] = [{ messages: [message(1), message(3, { at: LATER })], cursor: 3 }];
-    const listChat = vi.fn(async () => pages.shift() ?? { messages: [], cursor: 0 });
-    const channel = fakePush();
-    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onChat={channel.onChat} viewCentre={() => ({ x: 0, y: 0 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("message 3")).toBeTruthy());
-
-    act(() => {
-      channel.push(message(3, { at: LATER }));
-      channel.push(message(2));
-    });
-    expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      expect.stringContaining("message 1"),
-      expect.stringContaining("message 2"),
-      expect.stringContaining("message 3"),
-    ]);
-    expect(listChat).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("0000076 REQ-001 AC-2: chat catch-up after the token expires (ADR-0092)", () => {
-  it("the catch-up awaits the renewed token, and the panel shows the missed message", async () => {
-    // The server refuses the expired token, as the sync server does after a long outage.
-    let valid = "token-1";
-    // The route holds the outage message once the outage starts. Each list reads from the start (ADR-0096).
-    let outage = false;
-    const doFetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      if (new Headers(init?.headers).get("Authorization") !== `Bearer ${valid}`) {
-        return jsonResponse(401, { error: "invalid-token" });
-      }
-      const before = message(1, { text: "before the outage" });
-      return outage
-        ? jsonResponse(200, { messages: [before, message(2, { text: "sent during the outage" })], cursor: 2 })
-        : jsonResponse(200, { messages: [before], cursor: 1 });
-    });
-    let current = "token-1";
-    // As getAccessToken does: the source renews an expired token before it answers.
-    const source = async () => {
-      if (current !== valid) current = valid;
-      return current;
-    };
-    const api = createChatApi("http://sync.test", "canvas-a", source, doFetch);
-    const status = fakeStatus();
-    render(<ChatPanel api={api} onStatus={status.onStatus} viewCentre={() => ({ x: 0, y: 0 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("before the outage")).toBeTruthy());
-
-    act(() => status.set("reconnecting"));
-    outage = true;
-    valid = "token-2";
-    act(() => status.set("connected"));
-    await waitFor(() => expect(within(panel).getByText("sent during the outage")).toBeTruthy());
-    expect(new Headers(doFetch.mock.calls.at(-1)?.[1]?.headers).get("Authorization")).toBe("Bearer token-2");
-  });
-});
-
-
-describe("0000080 REQ-001 chat catch-up after a server restart (ADR-0096)", () => {
-  const LATER = "2026-12-11T11:00:00.000Z";
-
-  /** A chat route with server semantics: `after` above the last seq reads from the start. */
-  function route(state: { messages: ChatMessage[] }) {
-    return vi.fn(async ({ after }: { after?: number; near?: { x: number; y: number } }) => {
-      const last = state.messages.at(-1)?.seq ?? 0;
-      const from = after === undefined || after > last ? 0 : after;
-      return { messages: state.messages.filter((row) => row.seq > from), cursor: last };
-    });
-  }
-
-  it("AC-1: after a restart whose run passes the shown seq, the panel shows only the new run", async () => {
-    const state = { messages: [message(1, { text: "old one" }), message(2, { text: "old two" })] };
-    const listChat = route(state);
-    const status = fakeStatus();
-    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onStatus={status.onStatus} viewCentre={() => ({ x: 0, y: 0 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("old two")).toBeTruthy());
-
-    act(() => status.set("reconnecting"));
-    state.messages = [
-      message(1, { at: LATER, text: "new one" }),
-      message(2, { at: LATER, text: "new two" }),
-      message(3, { at: LATER, text: "new three" }),
-    ];
-    act(() => status.set("connected"));
-    await waitFor(() => expect(within(panel).getByText("new one")).toBeTruthy());
-    expect(within(panel).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      expect.stringContaining("new one"),
-      expect.stringContaining("new two"),
-      expect.stringContaining("new three"),
-    ]);
-  });
-
-  it("AC-2: within one run, the catch-up adds the missed messages with one request and no after", async () => {
-    const state = { messages: [message(1, { text: "first" })] };
-    const listChat = route(state);
-    const status = fakeStatus();
-    render(<ChatPanel api={{ listChat, sendChat: vi.fn() }} onStatus={status.onStatus} viewCentre={() => ({ x: 0, y: 0 })} />);
-    const panel = openPanel();
-    await waitFor(() => expect(within(panel).getByText("first")).toBeTruthy());
-
-    state.messages = [...state.messages, message(2, { text: "second" }), message(3, { text: "third" })];
-    act(() => status.set("connected"));
-    await waitFor(() => expect(within(panel).getByText("third")).toBeTruthy());
-    expect(listChat).toHaveBeenCalledTimes(2);
-    expect(listChat).toHaveBeenLastCalledWith({ near: { x: 0, y: 0 } });
-    expect(within(panel).getAllByRole("listitem")).toHaveLength(3);
+    expect(describedBy()).toEqual([NOTE, "10 characters over", "Message is empty or too long"]);
+    expect(chat().sends).toEqual([]);
   });
 });

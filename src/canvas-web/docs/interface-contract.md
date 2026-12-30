@@ -455,20 +455,20 @@ The Workshop dock panel and the step strip run a Big Picture workshop (ADR-0191)
 
 ## Chat
 
-The **Chat** button opens the chat panel (ADR-0035).
+The **Chat** button opens the chat panel (ADR-0035). Chat runs in the space of the proximity service that voice shares, through `proximity-client` (ADR-0213).
 
 - The panel notes that everyone on the canvas can read chat.
-- It lists the messages within 1,000 canvas units of the view centre, oldest first, in a log region.
+- It lists the messages of the space within 1,000 canvas units of the view centre, oldest first, in a log region. It shows at most 200.
+- A person shows by their presence name. An agent shows its name and the "Agent" badge. A person whom the service shows with no name reads as "Someone".
 - Enter sends the message from the view centre. Shift+Enter adds a line.
-- The view centre clamps each coordinate to 1e10, so a far pan at minimum zoom still sends a valid point (ADR-0101).
+- The view centre clamps each coordinate to 1e10, so a far pan at minimum zoom still sends a valid point (ADR-0101). The panel sends it clamped to 1e9, the reach of the service.
 - Under the field, a counter shows "N characters left" of 500 code points, counted after a trim (ADR-0053).
 - Past 500, the counter shows "N characters over", and the field sets `aria-invalid`.
 - The field's `aria-describedby` names the note, the counter, and any error.
 - A refusal shows "Message is empty or too long", "Too many messages. Wait a moment.", or "Chat is unavailable".
 - The panel renders text as text, never as HTML.
-- While the panel is open, each return of the link to `connected` lists chat near the view centre again (ADR-0070). The request carries no `after` cursor. After a restart, the new run's low `seq` values then reveal the reset (ADR-0096). The panel adds each missed message in order.
-- A restart of the sync server empties chat and starts `seq` at 1 again. The panel spots a new-run message by a shown `seq` with a different `at` or sender. A lower `seq` with a later `at` than the newest row also counts (ADR-0076).
-- A list page with such a message replaces the shown rows. A push or a sent message from the new run shows alone, and the panel lists chat again.
+- The SDK keeps the messages of the space, and a rejoin brings those the page missed. The panel reads that list again on each new message.
+- Before the first join, the panel reads "Connecting to chat". Without the service, or after the person loses access, it reads "Chat is unavailable" and turns **Send** off. The rest of the page still works.
 
 ## Voice
 
@@ -486,22 +486,21 @@ The **Voice** button opens the voice panel (ADR-0213).
 
 `connectCanvas` opens one Hocuspocus provider per page on an explicit `HocuspocusProviderWebsocket` that holds the reconnect settings. The document name is the canvas id. The provider calls the token function after each socket opens, so a renewal runs only when the sync server is reachable.
 
-The sharing, agent token, history, chat, and proximity ticket routes run on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`. The presence, history, and chat pushes arrive over the provider as stateless messages. Voice runs in the proximity service, through `proximity-client` (ADR-0213).
+The sharing, agent token, history, and proximity ticket routes run on the sync server at `VITE_API_URL`, under `/api/v1/canvases/{canvasId}`. The presence and history pushes arrive over the provider as stateless messages. Voice and chat run in the proximity service, through `proximity-client` (ADR-0213).
 
 ## Modules
 
 | Export | File | Contract |
 |--------|------|----------|
-| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, optional `chatApi`, and optional `proximity` with `api` and `accessToken`. Without `proximity` it shows no "Voice" button. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
+| `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, and optional `proximity` with `api` and `accessToken`. Without `proximity` it shows no "Voice" or "Chat" button. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
 | `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Prop `actors` (`PresenceActor[]`). Renders the "People on this canvas" list. `AgentBadge` renders the "Agent" text badge. |
 | `HistoryPanel`, `relativeTime(iso, now)`, `MAX_CATCH_UP_PAGES` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, optional `now` clock, optional `onOpen()`, called on each opening (ADR-0040), optional `onStatus(listener)` (ADR-0070), and optional `agentBatches`, a node shown above the entries (ADR-0197). Renders the "History" button and panel. `relativeTime` words the age of an ISO time. `MAX_CATCH_UP_PAGES` caps the pages of one catch-up (ADR-0095). |
-| `ChatPanel` | `src/ChatPanel.tsx` | Props `api` (`ChatApi`), `onChat(listener)`, `viewCentre()`, optional `now` clock, optional `onSend()`, called with no text after an accepted message (ADR-0041), and optional `onStatus(listener)` (ADR-0070). Renders the "Chat" button and panel. |
+| `ChatPanel` | `src/ChatPanel.tsx` | Props `space` (`ProximitySpace`), `viewCentre()`, optional `nameOf(userId)`, optional `now` clock, and optional `onSend()`, called with no text after an accepted message (ADR-0041). Renders the "Chat" button and panel (ADR-0213). |
 | `VoicePanel` | `src/VoicePanel.tsx` | Prop `manager` (`VoiceManager`). Renders the "Voice" button and panel. The SDK plays the audio, so the page renders no `audio` element. |
 | `createVoiceManager(space)` | `src/voice.ts` | Takes a `ProximitySpace`. Returns `join()`, `setMuted(muted)`, `leave()`, `state()`, and `subscribe(listener)`. The phases are `idle`, `joining`, `joined`, `error`, and `unavailable`. The joined state holds `muted`, `talking`, and `heard`. `talking` lists the people whose voices this browser plays now, and `heard` holds true when that list is not empty. `isVoiceHeard(state)` reads `heard`. `onceVoiceHeard(manager, listener)` calls the listener the first time `heard` holds true, and returns the unsubscribe (ADR-0213). |
 | `createProximityApi(baseUrl, canvasId, getToken, doFetch?)` | `src/proximity.ts` | Returns a `ProximityApi` with `ticket()`, which posts to `/proximity/ticket`. Throws `ProximityApiError` with the status of a refusal, or status 0 for a failed call or a body of a bad shape. |
 | `createProximitySpace(options)` | `src/proximity.ts` | Takes `api`, `accessToken`, `viewCentre()`, and optional `joinSpace` and `retryMs`. Returns `status()`, `chat()`, `subscribe(listener)`, `connect()`, `move(point)`, and `close()`. The status is `off`, `joining`, `on`, `unavailable`, or `closed`. Voice and chat share the one space. While in it, the page sends the view centre every `PROXIMITY_MOVE_INTERVAL_MS`, 250 ms, when it moved, clamped to 1e9. A failed join tries again after 5 s, doubling to a minute. A 401, 403, or 404 of the ticket route, or a removal by the service, closes it for good (ADR-0213). |
 | `createTutorialProgressApi(baseUrl, canvasId, getToken, doFetch?)` | `src/tutorialProgressApi.ts` | Returns a `TutorialProgressApi` with `load()` and `save(record)` on `/tutorial-progress`. `load()` resolves null on 204. Throws `TutorialProgressApiError` with the status of a refusal, or status 0 for a body that is not JSON. |
-| `createChatApi(baseUrl, canvasId, getToken, doFetch?)` | `src/chatApi.ts` | Returns a `ChatApi` with `sendChat(text, point)` and `listChat({ after?, near? })`. Throws `ChatApiError` with the status and code of a refusal. `isChatMessage` checks a push. |
 | `createHistoryApi(baseUrl, canvasId, getToken, doFetch?)` | `src/historyApi.ts` | Returns a `HistoryApi` with `listHistory({ before?, limit? })`. The limit defaults to `HISTORY_PAGE_SIZE` (50). Throws `HistoryApiError` with the status and code of a refusal, or status 0 and `bad-shape` for a body that fails the schema check. |
 | `isHistoryEntry(value)`, `isActorKind(value)` | `src/historyApi.ts` | Check an entry against the `HistoryEntry` schema, and an actor kind against `human` and `agent` |
 | `HistoryEntry`, `HistoryPage`, `HistoryActor`, `HistoryAction`, `HistoryQuery`, `ActorKind` | `src/historyApi.ts` | The history shapes of the OpenAPI file |

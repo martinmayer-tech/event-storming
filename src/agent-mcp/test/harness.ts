@@ -7,6 +7,7 @@ import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { CallToolResult, JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
 import { createSyncServer, type Person, type SyncServer, type TeamDirectory } from "@event-storming/sync-server";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "@event-storming/sync-server/testing";
+import { startFakeProximityService } from "@event-storming/sync-server/testing/proximity";
 import { createApiClient } from "../src/apiClient";
 import type { Config } from "../src/config";
 import type { LogEvent } from "../src/log";
@@ -107,8 +108,11 @@ export interface Harness {
 /** Starts a sync server with memory stores on port 0. */
 export async function startHarness(): Promise<Harness> {
   const keys: TestKeys = await createTestKeys();
+  // Chat runs in the proximity service, so the chat tools reach a fake one (ADR-0213).
+  const proximity = await startFakeProximityService();
   const server = await createSyncServer({
     port: 0,
+    proximity: proximity.client(),
     auth: { verifier: keys.verifier },
     allowedOrigins: [TEST_ORIGIN],
     logger: () => {},
@@ -208,6 +212,7 @@ export async function startHarness(): Promise<Harness> {
       for (const entry of links.splice(0)) await entry.close();
       while (providers.length > 0) providers.pop()?.destroy();
       await server.stop();
+      await proximity.stop();
     },
   };
 }

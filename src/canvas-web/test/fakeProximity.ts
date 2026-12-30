@@ -17,6 +17,10 @@ export class FakeChat {
   left = false;
   /** The next joinVoice or unmute rejects with this error. */
   voiceError: Error | null = null;
+  /** The next send rejects with this error. */
+  sendError: Error | null = null;
+  /** The text and the point of each send. */
+  readonly sends: { text: string; position: Point | undefined }[] = [];
   readonly joins: { muted: boolean }[] = [];
   private readonly handlers: Handlers = {
     people: new Set(),
@@ -57,6 +61,12 @@ export class FakeChat {
   }
 
   async send(text: string, position?: Point): Promise<SpaceMessage> {
+    this.sends.push({ text, position });
+    if (this.sendError) {
+      const error = this.sendError;
+      this.sendError = null;
+      throw error;
+    }
     const message: SpaceMessage = {
       id: `m${this.messages.length + 1}`,
       at: new Date(0).toISOString(),
@@ -81,6 +91,12 @@ export class FakeChat {
 
   emit<E extends keyof ChatEvents>(event: E, value: ChatEvents[E]): void {
     for (const handler of [...(this.handlers[event] as Set<(value: ChatEvents[E]) => void>)]) handler(value);
+  }
+
+  /** A message from someone else, as the service sends it. */
+  receive(message: SpaceMessage): void {
+    this.messages = [...this.messages, message];
+    this.emit("message", message);
   }
 
   setVoice(voice: VoiceInfo): void {

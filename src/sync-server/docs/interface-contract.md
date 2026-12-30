@@ -20,7 +20,7 @@ version: "0.18.28"
 | Sharing API | REST under `/api/v1` on the same port. See "Sharing API" below and `openapi.yaml`. |
 | Agent API | Agent token, sticky, format, export, and import routes under `/api/v1`. See "Agent tokens" and "Canvas routes" below, `openapi.yaml`, and `docs/agent-api.md`. |
 | Presence and history | `GET /presence` and `GET /history` under each canvas, and stateless pushes over the Yjs WebSocket. See "Presence and history" below. |
-| Chat | `POST /chat` and `GET /chat` under each canvas, and a stateless push over the Yjs WebSocket. See "Chat" below. |
+| Chat | `POST /chat` and `GET /chat` under each canvas. Chat runs in the proximity service. See "Chat" below. |
 | Voice | `POST /proximity/ticket` under each canvas. Voice runs in the proximity service. See "Proximity tickets" below. |
 | Tutorial progress | `GET` and `PUT /tutorial-progress` under each canvas. See "Tutorial progress" below. |
 | Workshop | `GET /workshop` under each canvas, the `self` push, and the `follow-view` relay over the Yjs WebSocket. See "Workshop" below. |
@@ -240,7 +240,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | `GET /api/v1/canvases/{canvasId}/workshop` | Any member or token | 200 with `{"step", "holdHotspots", "timer", "narrator", "vote", "progress", "reactionsHidden", "guideDone"}`. The vote holds ranked `results` only after the reveal (ADR-0191). `guideDone` lists the guide steps the owner ticked (ADR-0207). |
 | `GET /api/v1/canvases/{canvasId}/presence` | Any member or token | 200 with `{"actors"}` |
 | `GET /api/v1/canvases/{canvasId}/history` | Any member or token | 200 with `{"entries", "next"}` |
-| `POST /api/v1/canvases/{canvasId}/chat` | Any member or token | 201 with the message |
+| `POST /api/v1/canvases/{canvasId}/chat` | Any agent token. A person's token gets 403 `forbidden`. | 201 with the message |
 | `GET /api/v1/canvases/{canvasId}/chat` | Any member or token | 200 with `{"messages", "cursor"}` |
 | `POST /api/v1/canvases/{canvasId}/proximity/ticket` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 201 with `{"url", "space", "ticket", "expiresAt"}` |
 | `GET /api/v1/canvases/{canvasId}/tutorial-progress` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 200 with the caller's record, or 204 |
@@ -400,7 +400,6 @@ The server sends JSON messages over each Hocuspocus connection of the canvas wit
 |---------|------|
 | `{"type": "presence", "actors": [...]}` | The presence list of the canvas changes. A new connection gets the current list at once. |
 | `{"type": "history", "entry": {...}}` | The recorder writes or merges an entry |
-| `{"type": "chat", "message": {...}}` | A member or agent sends a chat message |
 | `{"type": "snapshot", "snapshot": {...}}` | A save or a step change stores a snapshot. The saver shows as `{kind, name}` with no subject (ADR-0210). |
 | `{"type": "self", "id", "name", "role"}` | Once, when a connection connects. It tells the page its own subject, verified name, and role (ADR-0191). |
 | `{"type": "epoch", "epoch"}` | Once, when a connection connects. It tells the page the restore epoch, which the page names in its sync URL from then on (ADR-0214). |
@@ -408,18 +407,22 @@ The server sends JSON messages over each Hocuspocus connection of the canvas wit
 
 ## Chat
 
-`src/chat.ts` keeps the chat store in memory (ADR-0035).
+`src/proximityChat.ts` passes the chat routes to the message routes of the proximity service (ADR-0035, ADR-0213). People chat from the page through the SDK, in the same space as voice.
 
 - `POST /chat` takes `{"text", "x", "y"}` with no other key, at most 8,192 bytes, so 500 escaped emoji fit (ADR-0098). Text holds 1 to 500 code points after a trim.
-- A control character other than a line feed or tab, a bad point, an extra key, or bad JSON gets 400 `invalid-body`.
-- Each actor may send 10 messages in 10 s per canvas. The next one gets 429 `rate-limited`.
-- A message holds `seq`, `at`, `actor`, `text`, `x`, and `y`. `actor` holds `kind`, `id`, and `name`, never an email.
-- `GET /chat` answers `{"messages": [...], "cursor"}`, oldest first, above `after`. `after` takes 1 to 15 digits.
+- A control character other than a line feed or tab, a bad point, an extra key, or bad JSON gets 400 `invalid-body`. A refused body never reaches the service.
+- Only an agent token may post. A person's token gets 403 `forbidden` before the server reads the body. The service posts as the agent, with the token id and name.
+- The service refuses a point past 1e9, so the route clamps it to 1e9. The answer holds the point the agent sent.
+- The service allows each sender 10 messages in 10 s, across all canvases. The next one gets 429 `rate-limited`.
+- A message holds `seq`, `at`, `actor`, `text`, `x`, and `y`. `actor` holds `kind`, `id`, and `name`, never an email. A person the service shows with no name reads as `Someone`.
+- `GET /chat` reads the latest 200 messages of the space, and answers `{"messages": [...], "cursor"}`, oldest first, above `after`. `after` takes 1 to 15 digits.
 - `x` and `y` come together. With them, the route keeps the messages within `CHAT_RADIUS` (1,000 canvas units). One alone gets 400 `invalid-query`.
-- The store keeps at most 200 messages and 24 hours per canvas. A restart clears it.
-- At most once a minute, a chat send or read sweeps every canvas. A canvas with no message left leaves memory (ADR-0054).
-- A sender idle for 10 s leaves memory at a later send on any canvas, within about 20 s of its last send.
-- A dropped canvas keeps its cursor. On a canvas with no entry, `GET /chat` answers the highest `cursor` of any dropped canvas. The next message gets a higher `seq`. The OpenAPI spec calls this cursor the sequence floor (ADR-0132).
+- The service keeps at most 200 messages and 24 hours per canvas. A restart of the service clears them.
+- The service names each message by an id. The route numbers each new id in memory, from one counter for all canvases, so `seq` and `cursor` never go back while the server runs.
+- A read drops the numbers of ids that the service no longer lists. A canvas untouched for 24 hours drops its numbers, and so does a canvas with no message left. A canvas keeps at most 400 numbers.
+- On a canvas with no message, `cursor` is the highest `seq` of any canvas. The OpenAPI spec calls this cursor the sequence floor (ADR-0132).
+- A restart of the sync server numbers the kept messages again from 1. An `after` above every number counts as 0.
+- Without the proximity service, or while it is down, both routes answer 503 `proximity-unavailable` after the access checks.
 - Chat never enters the canvas document, the history, the event stream, or a log line.
 
 ## Proximity tickets

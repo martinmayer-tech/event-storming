@@ -7,7 +7,7 @@
 | Method | Path | Component | Description | Auth |
 |--------|------|-----------|-------------|------|
 | GET | `/health` | `sync-server` | Answers 200 `{"status":"ok"}` (ADR-0128) | none |
-| WebSocket | `/` | `sync-server` | Syncs canvases (ADR-0103, ADR-0150, ADR-0151, ADR-0161), read-only for viewers. A refused update closes it with `invalid-update`. Pushes presence, history, and chat. | OIDC token and membership, or agent token |
+| WebSocket | `/` | `sync-server` | Syncs canvases (ADR-0103, ADR-0150, ADR-0151, ADR-0161), read-only for viewers. A refused update closes it with `invalid-update`. Pushes presence and history. | OIDC token and membership, or agent token |
 | GET | `/api/v1/canvases/{canvasId}/members` | `sync-server` | Lists members and invites (ADR-0110) | OIDC token, any member |
 | PUT | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Invites emails or sets roles (ADR-0084, ADR-0085, ADR-0099) | OIDC token, owner |
 | DELETE | `/api/v1/canvases/{canvasId}/invites/{email}` | `sync-server` | Withdraws invites | OIDC token, owner |
@@ -33,8 +33,8 @@
 | GET | `/api/v1/canvases/{canvasId}/presence` | `sync-server` | Lists presence (ADR-0114, ADR-0134) | any token, any role |
 | GET | `/api/v1/canvases/{canvasId}/history` | `sync-server` | Reads history pages (ADR-0028, ADR-0052, ADR-0081, ADR-0088, ADR-0105) | any token, any role |
 | GET, POST, DELETE | `/api/v1/canvases/{canvasId}/snapshots/...` | `sync-server` | Saves, reads, draws, exports, and compares board snapshots (ADR-0210) | any token. Editors save. |
-| POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat (ADR-0035, ADR-0098) | any token, any role |
-| GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat (ADR-0054, ADR-0132) | any token, any role |
+| POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat through the proximity service (ADR-0035, ADR-0098, ADR-0213) | agent token, any role |
+| GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat from the proximity service (ADR-0054, ADR-0132, ADR-0213) | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/proximity/ticket` | `sync-server` | Gets a one-time ticket into the proximity space, for voice (ADR-0213) | OIDC token, any role |
 | GET, POST, PATCH | `/api/v1/team/...` | `sync-server` | Team roles, people, removal, and your own account (ADR-0169, ADR-0182) | OIDC token |
 | GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Own tutorial progress, 20 writes/10 s (ADR-0049, ADR-0081, ADR-0100, ADR-0108, ADR-0109) | OIDC token, any role |
