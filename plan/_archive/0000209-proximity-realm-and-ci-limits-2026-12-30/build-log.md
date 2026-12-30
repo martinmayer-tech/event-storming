@@ -127,9 +127,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-30T14:53:15Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-30T15:17:32Z` |
+| Wall clock | `24` |
+| Wall clock (s) | `1457` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -138,3 +138,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Second review: proximity-setup.sh makes the client in one call, and each run fixes the scope, the mapper, and the roles. A real Keycloak passed a halfway rerun. (2026-12-30T15:00:43Z)
 - The guide stops the service before each down, uses sudo for /srv/proximity, and empties the 0.57.0 address. It adds the missing checks and the service undo. (2026-12-30T15:00:43Z)
+- Merged as 6b8be3a3 in PR 249. The proximity session reviewed it twice, and CI passed on the final head in 7 minutes. (2026-12-30T15:18:28Z)
+- Complete: P4 (2026-12-30T15:18:28Z)
+
+- P4 closed: 2026-12-30T15:17:32Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `49` |
+| Total wall clock (s) | `2973` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `4` |
+| Phases skipped | `none` |
+- CI duration: 26s (run 52776668437, 2026-12-30T15:18:34Z)
+- Merged: PR #249 (2026-12-30T15:17:32Z)
