@@ -67,10 +67,10 @@ async function openCanvas(
   const context = await browser.newContext();
   const page = await context.newPage();
   if (gate) {
-    // The sync server listens apart from the page origin; Vite HMR stays direct.
-    const pagePort = new URL(test.info().project.use.baseURL ?? "").port;
+    // Only the sync socket goes through the gate. The proximity service and LiveKit stay direct (ADR-0213).
+    const syncPort = new URL(process.env.E2E_SYNC_HTTP ?? "http://127.0.0.1:1234").port;
     await page.routeWebSocket(
-      (url) => url.port !== pagePort,
+      (url) => url.port === syncPort,
       (route) => gate.attach(route),
     );
   }

@@ -127,7 +127,8 @@ test.describe("0000201 agent token status, rotation, and renewal", () => {
     await stale.getByRole("button", { name: `Regenerate ${name}` }).click();
     await page.getByRole("form", { name: `Regenerate ${name}` }).getByRole("button", { name: "Regenerate token" }).click();
     await expect(page.getByText(`Regenerated ${name}.`)).toBeVisible();
-    await page.unroute("**/api/v1/team/agent-tokens");
+    // The list reloads after the regenerate, so the rewrite may still run. Wait for it before the route goes.
+    await page.unrouteAll({ behavior: "wait" });
 
     // Remove the token, so the next run starts with a clean list.
     await page.getByRole("button", { name: "Done" }).click();
