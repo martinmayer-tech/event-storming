@@ -203,6 +203,40 @@ The three summary columns copy the Yjs state at each store, so the canvas list r
 - No log line holds a record. A refusal logs the route, the canvas id, and the code.
 - Data classification: internal.
 
+### canvas_snapshots
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| snapshot_id | `uuid` | no | none | Primary key |
+| canvas_id | `text` | no | none | References `canvases (canvas_id)` with `on delete cascade` |
+| name | `text` | no | none | Check `char_length(name) between 1 and 80` |
+| step | `text` | yes | none | The workshop step at the save, or null with no step |
+| format | `text` | no | none | The workshop format at the save |
+| automatic | `boolean` | no | `false` | True for a snapshot that a step change saved |
+| created_at | `timestamptz` | no | `now()` | Time of the save |
+| created_by | `text` | no | none | The `sub` claim of a person or the token id of an agent |
+| created_by_kind | `text` | no | none | Check `created_by_kind in ('human', 'agent')` |
+| created_by_name | `text` | no | none | Check `char_length(created_by_name) between 1 and 64` |
+| sticky_count | `integer` | no | none | Check `sticky_count >= 0` |
+| board_hash | `text` | no | none | SHA-256 of the stickies, lanes, frames, and connectors. An automatic save skips a board that matches the newest snapshot. |
+| state | `bytea` | no | none | Check `octet_length(state) <= 8388608`. The Yjs state of the board document. |
+
+**Indexes:**
+- The primary key on `snapshot_id`.
+- `canvas_snapshots_canvas_created_idx` on `(canvas_id, created_at desc)`. The list, the count, and the replace of the oldest automatic snapshot use it.
+
+**Relationships:**
+- At most 50 rows per canvas. A save runs under a transaction advisory lock per canvas, so two saves never pass the cap together (ADR-0210).
+
+**Ownership and retention:**
+- `sync-server` owns the table. Only `createPostgresSnapshotStore` reads or writes it, for the snapshot routes and the step recorder.
+- A snapshot stays until a person or token deletes it, or until an automatic save at the cap replaces the oldest automatic one. The cascade deletes the rows when their canvas goes.
+- `state` holds the board document with no ballot of an unrevealed vote and no hidden reaction. It never holds awareness state: no cursor, outline, or lock.
+- Personal data: `created_by_name` holds a display name, and `state` holds the `people` root of the board. The routes send no `created_by` subject.
+- `name` and `state` hold text that people and agents wrote. Readers treat it as untrusted data.
+- A failed automatic save logs `snapshot-save-failed` with the canvas id and the error code only.
+- Data classification: internal, with personal data.
+
 ### Presence registry
 
 The presence registry lives in sync-server memory only. It keeps one map per canvas, with one entry per present actor. Each entry holds `kind`, `id`, `name`, and `lastSeenAt`. No table stores it, so a restart clears it. It holds the same display names as `canvas_history`.
@@ -303,7 +337,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 - `board-model` rejects an unknown kind with a `RangeError` and writes nothing.
 - A delete wins over a concurrent field update of the same sticky.
 - A canvas id matches `^[a-z0-9-]{1,64}$`. The table check repeats the rule.
-- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, `canvas_invites`, `agent_tokens`, `agent_token_canvases`, `canvas_history`, and `tutorial_progress`. No other component reads or writes them.
+- `sync-server` owns `canvas_documents`, `schema_migrations`, `canvases`, `canvas_members`, `canvas_invites`, `agent_tokens`, `agent_token_canvases`, `canvas_history`, `tutorial_progress`, and `canvas_snapshots`. No other component reads or writes them.
 - A display name comes from verified token data only, never from client awareness state or an email.
 - The history recorder records every writer, with or without an open event stream. It skips a transaction with no known actor.
 - The server checks every Yjs update and every REST write against the sticky rules before the live document changes (ADR-0020). It checks only the stickies that an update touches, so old stored data still loads.
@@ -338,6 +372,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | M-014 | 0.17.0 | Add the agent token scope and `agent_token_canvases` | proposed | no |
 | M-015 | 0.18.0 | Add the sticky batch field | proposed | no |
 | M-016 | 0.19.0 | Add the sticky event link and the moves root | proposed | no |
+| M-017 | 0.20.0 | Create `canvas_snapshots` | proposed | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -357,7 +392,9 @@ M-009 is additive (ADR-0181). The file `src/sync-server/migrations/008_canvas_su
 
 M-010 is additive (ADR-0182). The file `src/sync-server/migrations/009_email_change_confirm.sql` adds two nullable columns to `pending_email_changes`: `confirm_token_hash`, unique, and `confirmed_at`. A row from before them needs no confirmation. The proposal is `migrations/proposed-email-change-confirm.md`.
 
-With `SYNC_STORAGE=memory`, `createMemoryAccessStore`, `createMemoryAgentTokenStore`, `createMemoryHistoryStore`, and `createMemoryTutorialProgressStore` keep the same data in memory under the same rules. A restart loses it.
+M-017 is additive (ADR-0210). The file `src/sync-server/migrations/011_canvas_snapshots.sql` creates `canvas_snapshots` and its index, and changes no existing table. The proposal is `migrations/proposed-board-snapshots.md`.
+
+With `SYNC_STORAGE=memory`, `createMemorySnapshotStore` keeps snapshots in memory under the same caps. With `SYNC_STORAGE=memory`, `createMemoryAccessStore`, `createMemoryAgentTokenStore`, `createMemoryHistoryStore`, and `createMemoryTutorialProgressStore` keep the same data in memory under the same rules. A restart loses it.
 
 M-011 is additive (ADR-0190). It changes no table. The `board-model` code adds the optional sticky `pivotal` flag and three new document roots. A canvas without them reads as one with no lanes, frames, or connectors. No step rewrites stored data. The proposal is `migrations/proposed-board-objects.md`.
 

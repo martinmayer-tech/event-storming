@@ -1,7 +1,7 @@
 id: "board-model"
 name: "Board Model"
-feature: "0000206-live-cursors-and-locks"
-version: "0.34.0"
+feature: "0000198-export-snapshots"
+version: "0.35.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -30,6 +30,7 @@ responsibilities:
   - "Hold the format guides: the steps, grammar, checks, and hints of each workshop format, the next format, the kind-in-format rule, and the guideDone workshop key with its check (ADR-0207)"
   - "Plan a PDF poster as one sheet or tiles with an overlap, and write each page as an SVG in millimetres from the shared renderer, with a cover, crop marks, and cut lines. Read the Inter font metrics. Build the wrap-up report from the board, and write it as Markdown or CSV with formulas defused (ADR-0208)"
   - "Hold the live awareness shapes, the 40 in 10 s cap, and the lock rule: the earliest edit holds a sticky, and 12 s of quiet ends a lock (ADR-0209)"
+  - "Copy a board into a snapshot with no unrevealed ballot and no hidden reaction, load one back, and name an automatic one after its step. Diff two boards' stickies, and draw the later board with a mark on each change (ADR-0210)"
 
 exceptions:
   - "Network transport"

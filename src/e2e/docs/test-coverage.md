@@ -87,7 +87,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/format-guide.spec.ts` | 1 | 0000205 REQ-001 and REQ-002: alice opens the Big Picture guide by keyboard, ticks every step, and presses **Switch to Process Modelling**. The Process Modelling guide counts an event with no command, and the Software Design legend reads actor, command, aggregate, event, and policy. Escape gives focus back to the Guide button. axe-core finds no serious or critical violation (ADR-0207). |
 | `src/e2e/tests/export-poster-report.spec.ts` | 2 | 0000195 and 0000196: alice seeds a long timeline and prints it from **Export PDF** as tiled pages at 100%. The PDF holds the page count the dialog showed, with Inter and a ToUnicode map. A second test exports the Markdown report, with its lanes, stretches, hotspot, and board picture, and the CSV of every sticky. axe-core finds no serious or critical violation in either dialog (ADR-0208). |
 | `src/e2e/tests/live-cursors.spec.ts` | 1 | 0000206 REQ-002 and REQ-003: alice shares a board with bob as an editor. Alice sees bob's cursor with his name. While bob types on a sticky, alice sees its outline with his name and the lock words in her list. Her edit, delete, and list edit change nothing. When bob stops, the outline goes and his text lands. axe-core finds no serious or critical violation (ADR-0209). |
-| Total | 80 | |
+| `src/e2e/tests/snapshots.spec.ts` | 1 | 0000198: alice saves a snapshot by keyboard, adds a sticky, and saves a second. She opens the first read-only, sees its two stickies, and exports its canvas file. Compare lists the added sticky under its heading. Escape closes each dialog and gives focus back. axe-core finds no serious or critical violation in the list or either dialog (ADR-0210). |
+| Total | 81 | |
 
 ## Restart check (CI Compose job)
 

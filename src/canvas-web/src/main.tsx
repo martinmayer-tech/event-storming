@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createHistoryApi } from "./historyApi";
 import { createChatApi } from "./chatApi";
+import { createSnapshotApi } from "./snapshotApi";
 import { createVoiceApi } from "./voiceApi";
 import { actionStatusOf, CALLBACK_PATH, SignInError, startAuth, type AuthSession } from "./auth";
 import { clearLocalCopies, createLocalStore, signOutInOrder, subjectFromToken } from "./localStore";
@@ -241,6 +242,11 @@ async function boot(): Promise<void> {
     canvasId,
     () => auth.getAccessToken(),
   );
+  const snapshotApi = createSnapshotApi(
+    apiBase,
+    canvasId,
+    () => auth.getAccessToken(),
+  );
   const voiceApi = createVoiceApi(
     apiBase,
     canvasId,
@@ -254,6 +260,7 @@ async function boot(): Promise<void> {
         shareApi={shareApi}
         historyApi={historyApi}
         chatApi={chatApi}
+        snapshotApi={snapshotApi}
         voiceApi={voiceApi}
         tutorialProgress={localProgress ? createSyncedTutorialProgress(localProgress, progressApi) : undefined}
         account={account}

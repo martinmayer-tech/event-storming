@@ -215,6 +215,7 @@
 | [ADR-0207](adr/0207-formats-that-guide.md) | Workshop formats that guide the work |
 | [ADR-0208](adr/0208-poster-and-report.md) | PDF posters and the wrap-up report |
 | [ADR-0209](adr/0209-live-cursors-and-locks.md) | Live cursors, edit outlines, and sticky locks |
+| [ADR-0210](adr/0210-board-snapshots.md) | Board snapshots at points in time |
 
 ## Status key
 

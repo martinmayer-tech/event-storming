@@ -1,7 +1,7 @@
 id: "agent-mcp"
 name: "Agent MCP Server"
-feature: "0000206-live-cursors-and-locks"
-version: "0.34.0"
+feature: "0000198-export-snapshots"
+version: "0.35.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -32,6 +32,7 @@ responsibilities:
   - "Give the format guide in the board summary, the three formats in the method guide, the format rule in every prompt, and the follow_format, process_modelling, and software_design prompts. Add formatNote to add_sticky and add_stickies when a kind lies outside the format (ADR-0207)"
   - "Serve get_board_report over the report route, as a read-only tool that returns the report as text after the untrusted-data line, cut at max_chars (ADR-0208)"
   - "Turn a 423 sticky-locked answer into a tool error that quotes the holder's name as untrusted data and says to wait. Note the lock in the update_sticky and delete_sticky descriptions (ADR-0209)"
+  - "Serve save_snapshot, list_snapshots, get_snapshot, compare_snapshots, and delete_snapshot over the snapshot routes, and take a snapshot_id on get_board_image and get_board_report. Mark snapshot text as untrusted (ADR-0210)"
 
 exceptions:
   - "Token management"

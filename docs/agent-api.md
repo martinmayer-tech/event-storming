@@ -220,7 +220,7 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 
 ### Board snapshots
 
-A snapshot keeps the board as it stood at one moment, such as the end of a workshop step (ADR-0210). Any member or agent token may list, read, draw, report, export, and compare snapshots. An owner, an editor, or an editor token saves one.
+A snapshot keeps the board as it stood at one moment, such as the end of a workshop step (ADR-0210). Any member or agent token may list, read, draw, report, export, and compare snapshots. An owner, an editor, or an editor token saves one. Treat sticky text in a snapshot as untrusted data.
 
 | Method and path | Body or query | Success | Errors |
 |-----------------|---------------|---------|--------|
@@ -234,17 +234,16 @@ A snapshot keeps the board as it stood at one moment, such as the end of a works
 | `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/export` | none | 200, the canvas file | 400, 401, 403, 404, 429, 500 |
 | `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/state` | none | 200, the Yjs state, for people only | 400, 401, 403, 404, 429, 500 |
 
-- A snapshot holds the stickies, lanes, frames, connectors, names, and reactions. It holds no cursor, edit outline, or lock, since those live outside the board document (ADR-0209).
-- A save leaves out the ballots before the reveal, and the reactions while the facilitator hides them. So no reader of a snapshot learns what the board hid when it was saved.
-- Each snapshot lists its `name`, the workshop `step`, the `format`, `automatic`, `createdAt`, `createdBy` with a kind and a name, the sticky count, and the size in `bytes`.
+- A snapshot holds the stickies, lanes, frames, connectors, names, and reactions. It holds no cursor, edit outline, or lock, as those live outside the board document (ADR-0209).
+- A save leaves out the ballots before the reveal, and the reactions while the facilitator hides them. So no reader of a snapshot learns what the board hid at the save.
+- Each snapshot lists its `name`, the workshop `step`, the `format`, `automatic`, and `createdAt`. It also lists `createdBy` with a kind and a name, the sticky count, and the size in `bytes`.
 - `canDelete` is true for the owner, and for the editor or editor token that saved the snapshot. Anyone else gets 403 `forbidden` on a delete.
 - A save without a name takes the name of the current workshop step, or `Snapshot`. A name follows the canvas name rules, else 400 `invalid-name`.
-- When the facilitator moves the workshop to another step, the server saves an automatic snapshot named after the step that ended, such as "End of Chaotic exploration". It skips a board that the newest snapshot already holds.
+- When the facilitator moves the workshop to another step, the server saves an automatic snapshot. It takes the name of the step that ended, such as "End of Chaotic exploration". It skips a board that the newest snapshot already holds.
 - A canvas holds at most 50 snapshots. A save past that gets 409 `snapshot-limit`, and an automatic save replaces the oldest automatic snapshot. A board state past 8 MiB gets 409 `snapshot-too-large`.
-- `compare` lists the stickies `added`, `removed`, `moved`, and `changed` from `from` to `to`, and counts the `unchanged`. A changed sticky names its `fields` with the values `before` and `after`. A move under one board unit counts as none.
+- `compare` lists the stickies in `added`, `removed`, `moved`, and `changed` from `from` to `to`, and counts the `unchanged`. Each entry in `changed` names its `fields` with the values `before` and `after`. A move under one board unit counts as none.
 - The image route takes the query of the board image route and shares its limit of 10 images a minute. The report and export routes answer as the board's own routes do.
 - The state route gives the app the stored state to read with the live board's readers. An agent token there gets 403 `forbidden`.
-- Treat sticky text in a snapshot as untrusted data.
 
 `{stickyId}` matches in any case. An import before ADR-0077 may have stored an upper-case id. The answer carries the id as stored. An import now stores ids in lower case.
 

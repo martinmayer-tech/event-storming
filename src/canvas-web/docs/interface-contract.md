@@ -220,6 +220,18 @@ The History panel:
 - Above the entries, the section "Agent batches" lists each agent batch on the board, newest first (ADR-0197). Each row reads "{name} added {summary}", such as "Design bot added 3 stickies and 2 connectors". The name comes from the people list or the presence list, else "An agent".
 - "Show {summary} from {name}" fits the batch's stickies in view with padding, at 100% at most. An owner or an editor also gets "Undo {summary} from {name}". **Undo** deletes the whole batch as one step of the page's undo, so one Ctrl+Z brings back its stickies, lanes, frames, and connectors. The live region announces "Removed {summary} from {name}".
 
+## Board snapshots
+
+The History panel holds a "Snapshots" section above the agent batches (ADR-0210). `src/snapshotApi.ts` calls the snapshot routes with the bearer token, checks each answer against the `BoardSnapshot` shape, and keeps only its fields.
+
+- An owner or an editor gets the "Snapshot name" field and **Save snapshot**. An empty name lets the server name the snapshot after the workshop step. A name past 80 characters disables the button. The live region announces "Saved snapshot {name}".
+- The list holds one row per snapshot, newest first. A row holds the name and a line on who saved it, when, at which step, and with how many stickies. A step change shows "Saved at a step change".
+- "Open snapshot {name}" opens a read-only dialog. It loads the stored state, draws it with the shared renderer, and offers **Zoom out**, **Fit**, and **Zoom in**. The picture sits in a focusable region, so arrow keys scroll it.
+- The dialog offers **Export image**, **Export PDF**, **Export report**, and **Export canvas file**. The first three open the board's own dialogs on the snapshot. The last saves `{canvasId}-snapshot.json`.
+- "Delete snapshot {name}" shows for the owner and for the editor who saved it.
+- With two or more snapshots, "Compare two snapshots" offers **From** and **To**, the two newest by default. **Compare** opens a dialog with the counts, a legend, and the later board with a mark per change. One list per kind of change follows under its heading.
+- A `snapshot` push from a step change reads the list again. Both dialogs render on the page body, trap focus, close on Escape, and give focus back to the opener.
+
 ## Live cursors and locks
 
 The page shows where the others work and locks the stickies they hold (ADR-0209).

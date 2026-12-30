@@ -8,6 +8,7 @@ import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
 import { cleanChatMessage, isChatMessage, type ChatMessage } from "./chatApi";
 import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
+import { cleanSnapshot, isSnapshot, type Snapshot } from "./snapshotApi";
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
 import { createAwarenessPacer } from "./awarenessPacer";
 import { readPeers, type AwarenessView, type OwnEdit, type RemotePeer } from "./livePeers";
@@ -119,6 +120,7 @@ export type StatelessMessage =
   | { type: "history"; entry: HistoryEntry }
   | { type: "chat"; message: ChatMessage }
   | { type: "edit-start"; since: number }
+  | { type: "snapshot"; snapshot: Snapshot }
   | VoicePush;
 
 /** A person in voice, as the roster push gives them (0000025, ADR-0036). */
@@ -248,6 +250,10 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
     if (role !== "owner" && role !== "editor" && role !== "viewer") return null;
     return { type: "self", self: { id, name, role } };
   }
+  if (message.type === "snapshot") {
+    // A step change saved a snapshot on its own (ADR-0210). The push holds no canDelete, so the list reads it again.
+    return isSnapshot(message.snapshot, true) ? { type: "snapshot", snapshot: cleanSnapshot(message.snapshot) } : null;
+  }
   if (message.type === "edit-start") {
     // The server time this page's edit began, which the lock rule compares (ADR-0209).
     const { since } = message;
@@ -277,6 +283,8 @@ export type CanvasSession = {
   onHistory?(listener: (entry: HistoryEntry) => void): () => void;
   /** Receives each chat message the server pushes (0000024 REQ-002). */
   onChat?(listener: (message: ChatMessage) => void): () => void;
+  /** Receives each snapshot that a workshop step change saved (ADR-0210). */
+  onSnapshot?(listener: (snapshot: Snapshot) => void): () => void;
   /** Receives each voice push (0000025 REQ-004). */
   onVoice?(listener: (push: VoicePush) => void): () => void;
   /** Sends a voice message as a stateless message (0000025 REQ-004). */
@@ -425,6 +433,7 @@ export function connectCanvas(
   const presenceListeners = new Set<(actors: PresenceActor[]) => void>();
   const historyListeners = new Set<(entry: HistoryEntry) => void>();
   const chatListeners = new Set<(message: ChatMessage) => void>();
+  const snapshotListeners = new Set<(snapshot: Snapshot) => void>();
   const voiceListeners = new Set<(push: VoicePush) => void>();
   const selfListeners = new Set<(self: SelfInfo) => void>();
   const followListeners = new Set<(view: FollowView) => void>();
@@ -505,6 +514,12 @@ export function connectCanvas(
         chatListeners.delete(listener);
       };
     },
+    onSnapshot(listener) {
+      snapshotListeners.add(listener);
+      return () => {
+        snapshotListeners.delete(listener);
+      };
+    },
     onVoice(listener) {
       voiceListeners.add(listener);
       return () => {
@@ -572,6 +587,7 @@ export function connectCanvas(
       presenceListeners.clear();
       historyListeners.clear();
       chatListeners.clear();
+      snapshotListeners.clear();
       voiceListeners.clear();
       selfListeners.clear();
       followListeners.clear();
@@ -651,6 +667,8 @@ export function connectCanvas(
       for (const listener of selfListeners) listener(message.self);
     } else if (message?.type === "follow-view") {
       for (const listener of followListeners) listener(message.view);
+    } else if (message?.type === "snapshot") {
+      for (const listener of snapshotListeners) listener(message.snapshot);
     } else if (message?.type === "edit-start") {
       if (ownEdit) {
         ownEdit = { ...ownEdit, since: message.since };
