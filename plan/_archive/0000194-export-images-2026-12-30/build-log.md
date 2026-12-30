@@ -127,9 +127,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-30T02:42:11Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-30T03:20:19Z` |
+| Wall clock | `38` |
+| Wall clock (s) | `2288` |
 | Model tier | primary |
 | Skills loaded | ravintio-orchestrator,ravintio-north-star |
 | Agents spawned | `0` |
@@ -137,3 +137,24 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - P4 fix: CI axe found the taller menu over the History close button. Menu rows now take 32 px, so the menu keeps its old height. (2026-12-30T02:59:40Z)
+- Complete: P4 (2026-12-30T03:23:32Z)
+
+- P4 closed: 2026-12-30T03:20:19Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `66` |
+| Total wall clock (s) | `3963` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |
+- CI duration: 26s (run 52668676041, 2026-12-30T03:23:41Z)
+- Merged: PR #229 (2026-12-30T03:20:19Z)

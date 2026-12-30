@@ -199,8 +199,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 185 | 0000199-pivotal-boundaries | Pivotal boundaries | Each pivotal event draws a dashed dark grey boundary line through every swimlane, in place of the book's tape. The header strip goes. | shipped | [#223](https://github.com/martinmayer-tech/event-storming/pull/223) |
 | 186 | 0000200-dense-layout | Dense layout | Agent batches place stickies close together along the timeline, with small seeded offsets and slight overlaps, as on a real wall. Tidy up keeps a tight grid with no overlap. | shipped | [#225](https://github.com/martinmayer-tech/event-storming/pull/225) |
 | 187 | 0000192-mcp-bundle-7-gaps | MCP gaps from bundle 7 | An agent's batch keeps each sticky's link to its event, puts glossary stickies below the flow, gives a new pivotal event a free column, and a tidy lands as one batch that a person can undo. | shipped | [#227](https://github.com/martinmayer-tech/event-storming/pull/227) |
-| 188 | 0000194-export-images | Export a board as an image | A person exports a board, a frame, a selection, or the view as a PNG or SVG picture that looks as the app draws it. | active | - |
-| 189 | 0000197-board-images-for-agents | Board images for agents | An agent fetches the same board picture through the API and the MCP server, so it sees what people see. | planned | - |
+| 188 | 0000194-export-images | Export a board as an image | A person exports a board, a frame, a selection, or the view as a PNG or SVG picture that looks as the app draws it. | shipped | [#229](https://github.com/martinmayer-tech/event-storming/pull/229) |
+| 189 | 0000197-board-images-for-agents | Board images for agents | An agent fetches the same board picture through the API and the MCP server, so it sees what people see. | shipped | [#229](https://github.com/martinmayer-tech/event-storming/pull/229) |
 | 190 | 0000195-export-pdf-poster | Print a board as a PDF poster | A person prints the board as a PDF that tiles a long timeline across pages or fits it on one poster sheet, with a legend. | planned | - |
 | 191 | 0000196-export-wrap-up-report | Wrap-up report | A team exports the timeline, pivotal events, hotspots, opportunities, and vote results as Markdown and CSV. | planned | - |
 | 192 | 0000198-export-snapshots | Board snapshots | A team saves the board as it stood at a workshop step, exports that snapshot, and compares two snapshots. | planned | - |
@@ -680,3 +680,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T02:01:21Z: 0000192-mcp-bundle-7-gaps set to shipped (PR 227 squashed into main).
 - 2026-12-30T02:01:31Z: rows 0000192 to 0000152 at orders 187 to 193 now read `-` in the PR column, as every row does before it ships.
 - 2026-12-30T02:14:16Z: 0000194-export-images set to active (first planned row).
+- 2026-12-30T03:23:41Z: 0000194-export-images set to shipped (PR 229 squashed into main).
+- 2026-12-30T03:23:41Z: 0000197-board-images-for-agents set to shipped (bundled into PR 229 with 0000194).
