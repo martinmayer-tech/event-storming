@@ -59,7 +59,7 @@ test.describe("0000025 proximity voice in the browser", () => {
 
     // The panel before join shows the note and Join voice.
     await alice.getByRole("button", { name: "Voice", exact: true }).click();
-    await expect(voicePanel(alice).getByText(/Voice carries your audio through the voice server/)).toBeVisible();
+    await expect(voicePanel(alice).getByText(/Voice carries your audio to the people in voice near your view on this board/)).toBeVisible();
     await expect(voicePanel(alice).getByRole("button", { name: "Join voice" })).toBeVisible();
     await alice.getByRole("button", { name: "Voice", exact: true }).click();
 
