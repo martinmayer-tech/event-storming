@@ -61,6 +61,6 @@ Nothing depends on `canvas-web` or `e2e`. The graph is acyclic. Dev-only edges a
 |-----------|------------------|
 | `board-model` | `yjs` |
 | `sync-server` | `@hocuspocus/server`, `@hocuspocus/extension-database`, `pg`, `jose`, `ws`, `yjs`, `y-protocols`, `tsx`, `@resvg/resvg-wasm`, `@expo-google-fonts/inter` (ADR-0203) |
-| `canvas-web` | `react`, `react-dom`, `pixi.js`, `@hocuspocus/provider`, `oidc-client-ts`, `yjs`, `y-indexeddb` |
+| `canvas-web` | `react`, `react-dom`, `pixi.js`, `@hocuspocus/provider`, `oidc-client-ts`, `yjs`, `y-indexeddb`, `jspdf`, `svg2pdf.js`, `@expo-google-fonts/inter` (ADR-0208) |
 | `e2e` | `@hocuspocus/provider`, `yjs`, `@playwright/test` (dev), `vitest` (dev), `@modelcontextprotocol/sdk` (dev), `@axe-core/playwright` (dev) |
 | `agent-mcp` | `@modelcontextprotocol/sdk`, `zod`, `ws`, `tsx` |

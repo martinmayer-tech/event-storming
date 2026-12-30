@@ -85,7 +85,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/export-image.spec.ts` | 2 | 0000194 REQ-002: alice seeds a board with a lane and a pivotal event, then exports an SVG and a 1x PNG from **Export image**. The SVG holds the dashed pivotal line and the lane name. The PNG size matches the size the dialog showed. axe-core finds no serious or critical violation in the dialog. A second test checks that Escape closes it and gives focus back to the menu button (ADR-0203). |
 | `src/e2e/tests/emoji-reactions.spec.ts` | 1 | 0000204 REQ-002, REQ-003, and REQ-005: alice reacts to a domain event from the picker and reads the pill by its name, such as "👍 1, you reacted". A press takes the reaction back. A hotspot's pill button turns by 45 degrees. The owner hides the reactions and starts a vote, and the pills and the picker go until the reveal. axe-core finds no serious or critical violation (ADR-0206). |
 | `src/e2e/tests/format-guide.spec.ts` | 1 | 0000205 REQ-001 and REQ-002: alice opens the Big Picture guide by keyboard, ticks every step, and presses **Switch to Process Modelling**. The Process Modelling guide counts an event with no command, and the Software Design legend reads actor, command, aggregate, event, and policy. Escape gives focus back to the Guide button. axe-core finds no serious or critical violation (ADR-0207). |
-| Total | 77 | |
+| `src/e2e/tests/export-poster-report.spec.ts` | 2 | 0000195 and 0000196: alice seeds a long timeline and prints it from **Export PDF** as tiled pages at 100%. The PDF holds the page count the dialog showed, with Inter and a ToUnicode map. A second test exports the Markdown report, with its lanes, stretches, hotspot, and board picture, and the CSV of every sticky. axe-core finds no serious or critical violation in either dialog (ADR-0208). |
+| Total | 79 | |
 
 ## Restart check (CI Compose job)
 

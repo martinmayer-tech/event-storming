@@ -1,7 +1,7 @@
 id: "agent-mcp"
 name: "Agent MCP Server"
-feature: "0000205-formats-that-guide"
-version: "0.32.0"
+feature: "0000195-export-pdf-poster"
+version: "0.33.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -30,6 +30,7 @@ responsibilities:
   - "Serve get_board_image over the image route, as a read-only tool that returns a PNG image item at 1,568 pixels on its longest side by default (ADR-0203)"
   - "Report each sticky's emoji reaction counts through get_sticky, list_stickies, and the board summary, and take the reactions include part of get_board_image. Give no tool that reacts (ADR-0206)"
   - "Give the format guide in the board summary, the three formats in the method guide, the format rule in every prompt, and the follow_format, process_modelling, and software_design prompts. Add formatNote to add_sticky and add_stickies when a kind lies outside the format (ADR-0207)"
+  - "Serve get_board_report over the report route, as a read-only tool that returns the report as text after the untrusted-data line, cut at max_chars (ADR-0208)"
 
 exceptions:
   - "Token management"

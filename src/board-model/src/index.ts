@@ -517,3 +517,4 @@ export * from "./denseLayout";
 export * from "./batchMoves";
 export * from "./pivotalEvent";
 export * from "./formatGuide";
+export * from "./report";

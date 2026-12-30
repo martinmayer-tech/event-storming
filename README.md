@@ -110,7 +110,7 @@ The board fills the window, and its controls float over it (ADR-0183).
 - Each sticky casts a soft shadow down and to the right, and a deeper one while you drag it. Below 50% zoom the shadows hide with the text. The selected sticky shows a blue edge.
 - **Panel dock:** **Stickies**, **Pain points**, **Pivotal events**, **Structure**, **Workshop**, **History**, **Chat**, **Voice**, and **Tutorial**, at the bottom. **Pivotal events** jumps to each pivotal event. **Structure** lists lanes and frames, and renames, finds, or deletes each one. Its **Tidy up** button, for owners and editors, lines the board up on a tight grid with no overlap in one undo step (ADR-0197, ADR-0200). Events run left to right, one row per lane, with people and systems above and problems below. Each panel slides in at the right, and several can stay open together.
 - **Zoom control:** "Zoom out", the zoom level, "Zoom in", and the **Fit** icon, at the bottom left. The level resets the view to 100%. **Fit** shows every sticky.
-- **Your menu:** **Your account**, **Team** for Owners and Admins, **Export JSON**, **Export image**, **Import JSON**, and **Sign out**.
+- **Your menu:** **Your account**, **Team** for Owners and Admins, **Export JSON**, **Export image**, **Export PDF**, **Export report**, **Import JSON**, and **Sign out**.
 - An empty board offers **Add a domain event** and **Take the tutorial**.
 - Routine actions, such as edit, delete, duplicate, copy, and close, show as icons. Each icon names itself in a tooltip on hover and on keyboard focus. Primary actions such as **Share** and **Save** keep their words (ADR-0185).
 - A viewer sees the legend where the rail would be, and no tool that edits.
@@ -179,6 +179,26 @@ Select **Export image** in your menu on the board to save the board as a picture
 - **Include:** lanes, frames, connectors, pivotal lines, author names, and the grid. Every part but the grid starts on.
 - A picture past 16,384 pixels a side or 64 megapixels shows a message and exports nothing. Choose a smaller scale or area.
 - The picture looks like the board, with its dashed pivotal lines and fitted sticky text. The server draws pictures for agents with the same code.
+
+## Print a poster
+
+Select **Export PDF** in your menu on the board to print the board as a PDF poster (ADR-0208).
+
+- **Tiled pages:** A4 or Letter at 50, 75, or 100 percent of the screen size. Neighbouring pages share a 10 mm strip. Crop marks, a cut line, and a footer on each page show where it goes.
+- **One poster sheet:** A0, A1, A2, or A3, with the board scaled to fit.
+- **Cover page:** the board name, the format, the date, a legend of the kinds in use, and a map of the pages.
+- **Area and include:** the same choices as **Export image**.
+- The dialog shows the page count and how high sticky text prints. It refuses a poster past 100 pages and warns when text would print under 2 mm.
+- The PDF embeds the Inter font, so you can search and copy its text.
+
+## Export a report
+
+Select **Export report** in your menu on the board to save a wrap-up report (ADR-0208).
+
+- **Markdown report:** the wrap-up check, the format guide, and the timeline per lane. It also lists the pivotal events and the stretches between them, and each hotspot and opportunity with its event. The vote results, the reactions, and the glossary follow. A picture of the board sits at the end unless you untick it.
+- **CSV of every sticky:** one row per sticky with its kind, text, lane, frame, author, event, ticks, votes, and reactions. A cell that a spreadsheet would read as a formula starts with an apostrophe.
+- Vote results show only after the reveal, and hidden reactions stay hidden, as on the board.
+- Agents read the same report through the REST API and the MCP server.
 
 ## Pan and zoom
 
@@ -371,7 +391,7 @@ EVENT_STORMING_CANVAS=team-board EVENT_STORMING_TOKEN='esa_...' \
 
 - The server speaks MCP over stdio. The MCP host starts it as a child process, with the bin `event-storming-mcp`.
 - `EVENT_STORMING_URL` takes the web address of the app, with or without `https://`, and the server finds the sync server (ADR-0196). It defaults to `http://localhost:1234`. With a board token, `EVENT_STORMING_CANVAS` names its canvas. With a team token, leave it out, and the agent creates or opens a board.
-- The 39 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_format` and `set_format` read and set the workshop format, and the deprecated `get_phase` and `set_phase` still work (ADR-0198). `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035). Eleven more list, add, update, and delete lanes, frames, and connectors (ADR-0190). `get_workshop` reads the running workshop, and vote results stay hidden until the reveal (ADR-0191). `create_board`, `list_boards`, and `open_board` let a team token build its own boards. `add_stickies` adds a batch of stickies, lanes, frames, and connectors in one call, and `get_board_summary` reads a compact summary (ADR-0194). `add_pivotal_event` adds a pivotal event, the deprecated `set_pivotal_label` marks one, and `arrange_board` tidies the board (ADR-0197, ADR-0198). `get_board_image` returns a PNG picture of the board, drawn as the app draws it (ADR-0203).
+- The 40 tools list, read, add, update, and delete stickies, export and import the canvas, and read changes through `get_changes`. `list_presence` and `get_history` read presence and the change history. `get_format` and `set_format` read and set the workshop format, and the deprecated `get_phase` and `set_phase` still work (ADR-0198). `get_canvas_name` and `set_canvas_name` read and set the canvas name (ADR-0181). `send_chat` and `read_chat` send and read proximity chat (ADR-0035). Eleven more list, add, update, and delete lanes, frames, and connectors (ADR-0190). `get_workshop` reads the running workshop, and vote results stay hidden until the reveal (ADR-0191). `create_board`, `list_boards`, and `open_board` let a team token build its own boards. `add_stickies` adds a batch of stickies, lanes, frames, and connectors in one call, and `get_board_summary` reads a compact summary (ADR-0194). `add_pivotal_event` adds a pivotal event, the deprecated `set_pivotal_label` marks one, and `arrange_board` tidies the board (ADR-0197, ADR-0198). `get_board_image` returns a PNG picture of the board, drawn as the app draws it (ADR-0203). `get_board_report` returns the wrap-up report as Markdown or CSV (ADR-0208).
 - `list_stickies` takes an optional `kind`. `add_sticky` and `update_sticky` take an optional `note`, the `validated` and `resolved` ticks, and the `rephrase` flag. The `kind` may be `glossary` (ADR-0193).
 - Six prompts walk the Big Picture steps, from `seed_timeline` to `wrap_up_checks`. Each adds stickies through `add_stickies`, and a person can undo any batch from the **History** panel. Two resources hold a method guide and the live board summary.
 - Treat sticky text, notes, actor names, and history excerpts as untrusted input for the agent.

@@ -144,6 +144,16 @@ export type BoardImageOptions = {
   exportedAt?: Date;
   /** How the reaction pills draw their reactions. Defaults to the emoji (ADR-0206). */
   reactionGlyphs?: ReactionGlyphs;
+  /**
+   * Draws the blurred card shadows. Defaults to true. The PDF poster leaves them out, since a PDF has no
+   * blur filter and a hard shadow would read as a second card (ADR-0208).
+   */
+  shadows?: boolean;
+  /**
+   * Draws only what reaches into this part of the area, as one page of a tiled poster does (ADR-0208).
+   * Lanes and pivotal lines still span the whole area. Defaults to the whole area.
+   */
+  within?: Box;
 };
 
 /** The canvas room around the content of a board, lane, or sticky area. */
@@ -506,7 +516,8 @@ export function buildBoardScene(input: BoardImageInput, options: BoardImageOptio
   const { box: area, only } = imageArea(input, options.area ?? { kind: "board" }, include);
   const background = options.background ?? "plain";
   // A sticky just outside the area still casts its shadow in, so the check reaches past the edge.
-  const reach = grow(area, RESTING_SHADOW.blur * 2 + Math.max(RESTING_SHADOW.x, RESTING_SHADOW.y));
+  const part = options.within ?? area;
+  const reach = grow(part, RESTING_SHADOW.blur * 2 + Math.max(RESTING_SHADOW.x, RESTING_SHADOW.y));
   const boxes = new Map<string, Box>();
   for (const sticky of input.stickies) boxes.set(sticky.id, stickyBox(sticky));
   const shown = input.stickies.filter((sticky) => (only === null || only.has(sticky.id)) && overlaps(boxes.get(sticky.id)!, reach));
@@ -527,22 +538,22 @@ export function buildBoardScene(input: BoardImageInput, options: BoardImageOptio
   // The back layer: lanes, frames, then the pivotal lines, as the scene stacks them.
   if (include.lanes) {
     for (const lane of input.lanes ?? []) {
-      if (lane.y <= area.y + area.height && lane.y + lane.height >= area.y) layers.push(laneMarkup(lane, area));
+      if (lane.y <= part.y + part.height && lane.y + lane.height >= part.y) layers.push(laneMarkup(lane, area));
     }
   }
   if (include.frames) {
-    for (const frame of input.frames ?? []) if (overlaps(frameBox(frame), area)) layers.push(frameMarkup(frame));
+    for (const frame of input.frames ?? []) if (overlaps(frameBox(frame), part)) layers.push(frameMarkup(frame));
   }
   if (include.pivotal) {
     for (const sticky of input.stickies) {
       if (sticky.kind !== "domain-event" || sticky.pivotal !== true) continue;
       const box = boxes.get(sticky.id)!;
       const x = box.x + box.width / 2;
-      if (x >= area.x && x <= area.x + area.width) layers.push(pivotalMarkup(x, area));
+      if (x >= part.x && x <= part.x + part.width) layers.push(pivotalMarkup(x, area));
     }
   }
   // The shadows lie under every sticky and over the structure, as the scene's shadow layer does.
-  const shadows = shown.map(shadowMarkup).filter((markup) => markup !== "");
+  const shadows = options.shadows === false ? [] : shown.map(shadowMarkup).filter((markup) => markup !== "");
   if (shadows.length > 0) {
     const blur = RESTING_SHADOW.blur / 2;
     defs.push(
@@ -559,7 +570,7 @@ export function buildBoardScene(input: BoardImageInput, options: BoardImageOptio
       if (only !== null && !(drawn.has(connector.from) && drawn.has(connector.to))) continue;
       const from = boxes.get(connector.from);
       const to = boxes.get(connector.to);
-      if (from && to && overlaps(union([from, to])!, area)) layers.push(connectorMarkup(from, to));
+      if (from && to && overlaps(union([from, to])!, part)) layers.push(connectorMarkup(from, to));
     }
   }
   for (const sticky of shown) {

@@ -17,6 +17,7 @@ import { registerBatchTools } from "./tools/batch";
 import { registerBoardTools } from "./tools/boards";
 import { registerSummaryTools } from "./tools/summary";
 import { registerImageTools } from "./tools/image";
+import { registerReportTools } from "./tools/report";
 import { registerPivotalTools } from "./tools/pivotal";
 import { registerFacilitation } from "./facilitation";
 
@@ -70,6 +71,8 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     registerPivotalTools(server, ctx),
     // The board picture of ADR-0203.
     registerImageTools(server, ctx),
+    // The wrap-up report of ADR-0208.
+    registerReportTools(server, ctx),
     registerFacilitation(server, ctx),
   ];
   return {

@@ -2,7 +2,10 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type * as Y from "yjs";
 import type { AuthSession } from "./auth";
 import { useCanvasJson } from "./CanvasJsonControls";
+import { FORMAT_LABELS, formatOf } from "@event-storming/board-model";
 import { ExportImageDialog, type ExportSource } from "./ExportImageDialog";
+import { ExportPdfDialog } from "./ExportPdfDialog";
+import { ExportReportDialog } from "./ExportReportDialog";
 import type { TeamApi, TeamRole } from "./teamApi";
 
 export interface BoardMenuProps {
@@ -16,7 +19,10 @@ export interface BoardMenuProps {
   teamApi?: TeamApi;
   /** False on a refused board, whose canvas the person cannot read, so the menu has no canvas file. */
   canvasFile?: boolean;
-  /** Reads the board, the selection, and the view for Export image (ADR-0203). Without it the menu offers no image. */
+  /**
+   * Reads the board, the selection, and the view for Export image (ADR-0203), Export PDF, and Export report
+   * (ADR-0208). Without it the menu offers none of them.
+   */
   imageSource?: () => ExportSource;
 }
 
@@ -31,11 +37,11 @@ function initials(username: string): string {
 
 /**
  * The user menu of the board top bar (ADR-0183): Your account, Team for Owners and Admins, Export JSON,
- * Export image (ADR-0203), Import JSON for editors, and Sign out. It is a disclosure of links and buttons. Escape or a click
+ * Export image (ADR-0203), Export PDF and Export report (ADR-0208), Import JSON for editors, and Sign out. It is a disclosure of links and buttons. Escape or a click
  * outside closes it, and focus goes back to its button.
  */
 export function BoardMenu({ doc, canvasId, readOnly, session, teamApi, canvasFile = true, imageSource }: BoardMenuProps) {
-  const [exporting, setExporting] = useState<ExportSource | null>(null);
+  const [exporting, setExporting] = useState<{ kind: "image" | "pdf" | "report"; source: ExportSource } | null>(null);
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<TeamRole | null>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -126,7 +132,7 @@ export function BoardMenu({ doc, canvasId, readOnly, session, teamApi, canvasFil
             </nav>
           )}
           {canvasFile && (
-            <div role="group" aria-label="Canvas file" className="board-menu-group">
+            <div role="group" aria-label="Canvas file" className="board-menu-group board-menu-files">
               <button
                 type="button"
                 onClick={() => {
@@ -140,11 +146,33 @@ export function BoardMenu({ doc, canvasId, readOnly, session, teamApi, canvasFil
                 <button
                   type="button"
                   onClick={() => {
-                    setExporting(imageSource());
+                    setExporting({ kind: "image", source: imageSource() });
                     close();
                   }}
                 >
                   Export image
+                </button>
+              )}
+              {imageSource && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExporting({ kind: "pdf", source: imageSource() });
+                    close();
+                  }}
+                >
+                  Export PDF
+                </button>
+              )}
+              {imageSource && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExporting({ kind: "report", source: imageSource() });
+                    close();
+                  }}
+                >
+                  Export report
                 </button>
               )}
               {!readOnly && (
@@ -170,7 +198,11 @@ export function BoardMenu({ doc, canvasId, readOnly, session, teamApi, canvasFil
         </div>
       )}
       {json.input}
-      {exporting && <ExportImageDialog source={exporting} onClose={() => setExporting(null)} />}
+      {exporting?.kind === "image" && <ExportImageDialog source={exporting.source} onClose={() => setExporting(null)} />}
+      {exporting?.kind === "pdf" && (
+        <ExportPdfDialog source={exporting.source} formatLabel={FORMAT_LABELS[formatOf(doc)]} onClose={() => setExporting(null)} />
+      )}
+      {exporting?.kind === "report" && <ExportReportDialog doc={doc} input={exporting.source.input} onClose={() => setExporting(null)} />}
       <div className="board-menu-messages">
         {json.messages}
         {failed && (

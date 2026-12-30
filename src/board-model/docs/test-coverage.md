@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 536 |
+| Unit | 556 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -46,7 +46,13 @@ version: "0.16.11"
 | `src/board-model/test/reactions.test.ts` | 13 |
 | `src/board-model/test/reaction-pills.test.ts` | 10 |
 | `src/board-model/test/format-guide.test.ts` | 25 |
-| Total | 536 |
+| `src/board-model/test/poster.test.ts` | 10 |
+| `src/board-model/test/report.test.ts` | 10 |
+| Total | 556 |
+
+`poster.test.ts` covers 0000195 (ADR-0208). The planner fits an area on one sheet or tiles it across pages that share a 10 mm strip. It refuses past 100 pages and warns when text prints under 2 mm. The cover holds the name, format, date, legend, and page map. Each tile draws from the shared renderer in Inter with no shadows, with crop marks, cut lines, and a footer. A tile draws only what reaches into it. Text measures with the Inter font file, as the server image does.
+
+`report.test.ts` covers 0000196 (ADR-0208). The report lists the events per lane in time order and splits the flow at each pivotal event. It pairs each hotspot and opportunity with its event, open hotspots first. Vote results show only after the reveal, and reactions hide while the facilitator hides them. The Markdown holds every section and escapes sticky text. The CSV holds one row per sticky and defuses formulas.
 
 `reactions.test.ts` covers 0000204 (ADR-0206). A person toggles each of the seven reactions once per sticky, under their own subject. The check refuses a bad entry, and the tally counts live stickies only, most first. The canvas file leaves reactions out. The hide rule holds only while the setting holds and a vote is open. `reaction-pills.test.ts` checks the pill row: right-aligned against the pins, turned and inside a diamond, and folded into "+N". It also checks the pills in board images, the `reactions` include part, and the vector marks.
 

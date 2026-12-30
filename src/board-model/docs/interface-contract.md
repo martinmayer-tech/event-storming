@@ -162,6 +162,21 @@ The `./image` subpath export holds the board renderer that the app and the serve
 | `reactionRow`, `PillInput`, `ReactionPill`, `PILL_HEIGHT`, `PILL_COUNT_X`, `REACTION_MARKS` | function, type, constant | The emoji reaction pills on a sticky's bottom line: their widths, places, and turn, the "+N" fold, and the room left for the name. The scene and board images share it. `REACTION_MARKS` holds the vector marks that a PNG draws in place of the emoji (ADR-0206). |
 | `STICKY_STYLES`, `fitText`, `textFrame`, `connectorPath`, `authorLine` | constant, function | The sticky styles, the text fit rule, and the connector and author row look, shared with the board scene. A style may carry an `edge` colour, as the aggregate's teal (ADR-0205). `authorLine` writes "Agent: " in front of an agent's token name and keeps it when the name clips. |
 | `shapePoint`, `nameSpot`, `pinSpots` | function | The place and turn of the author's name and the pin avatars, along the bottom edge of the shape's own frame. They turn with a hotspot or opportunity diamond (ADR-0205). |
+| `fontMetrics(buffer)`, `measureWith(metrics, size)`, `FontMetrics` | function, type | Read a TrueType file's advance widths and measure text with them. The server image and the poster measure with Inter (ADR-0208). |
+| `BoardImageOptions.shadows`, `BoardImageOptions.within` | option | `shadows: false` leaves the shadows out. `within` draws only what reaches into a part of the area, while lanes and pivotal lines still span the area (ADR-0208). |
+| `planPoster(input, options)`, `posterProblem(plan)`, `posterDocument(input, options, measures)`, `paperSize(paper, orientation)` | function | Plan a poster as one sheet or tiles with a 10 mm overlap, refuse one past 100 pages, warn when text prints under 2 mm, and write each page as an SVG in millimetres. The cover holds the name, format, date, legend, and page map (ADR-0208). |
+| `PosterOptions`, `PosterPlan`, `PAPER_SIZES`, `POSTER_PAPERS`, `TILE_PAPERS`, `TILE_SCALES`, `DEFAULT_TILE_SCALE`, `MAX_POSTER_PAGES`, `MIN_READABLE_TEXT_MM`, `POSTER_FONT` | type, constant | The poster choices, the plan, A0 to A4 and Letter in millimetres, the print sizes 50, 75, and 100 percent, and the limits |
+
+## Wrap-up report
+
+The root export builds the wrap-up report that the app, the report route, and the MCP tool share (ADR-0208).
+
+| Export | Kind | Contract |
+|--------|------|----------|
+| `buildBoardReport(doc, { exportedAt? })` | function | Reads the board into a `BoardReport`: events per lane in time order, the stretches between pivotal events, hotspots and opportunities with their events, revealed vote results, reactions unless hidden, the glossary, the format guide, and the wrap-up checks |
+| `reportMarkdown(report, { image? })` | function | Writes the Markdown report. Sticky text goes through `markdownText`, so it can't add a heading, a link, or HTML. An `image` data URL adds a **Board image** section. |
+| `reportCsv(report)`, `csvField(value)`, `REPORT_CSV_COLUMNS` | function, constant | Writes one CRLF row per sticky. A cell that starts with `=`, `+`, `-`, `@`, a tab, or a carriage return gets a leading apostrophe, unless it is a plain number. |
+| `BoardReport`, `ReportSticky`, `ReportVote` | type | The report and its rows |
 
 ## Validation
 

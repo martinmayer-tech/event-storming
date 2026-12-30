@@ -54,6 +54,9 @@ import {
   reactionTally,
   reactionsHidden,
   tallyVotes,
+  buildBoardReport,
+  reportCsv,
+  reportMarkdown,
   voterCount,
   workshopProgress,
   parseStickyPatch,
@@ -126,6 +129,7 @@ const ARRANGE = "/api/v1/canvases/{canvasId}/arrange";
 const PIVOTAL_EVENTS = "/api/v1/canvases/{canvasId}/pivotal-events";
 const EXPORT = "/api/v1/canvases/{canvasId}/export";
 const IMAGE = "/api/v1/canvases/{canvasId}/image";
+const REPORT = "/api/v1/canvases/{canvasId}/report";
 const IMPORT = "/api/v1/canvases/{canvasId}/import";
 const PRESENCE = "/api/v1/canvases/{canvasId}/presence";
 const HISTORY = "/api/v1/canvases/{canvasId}/history";
@@ -229,6 +233,8 @@ export const CANVAS_API_ROUTES = [
   { method: "GET", path: EXPORT, operation: "exportCanvas", write: false },
   // The board picture from the shared renderer, for agents (ADR-0203). It has its own limit as well.
   { method: "GET", path: IMAGE, operation: "getBoardImage", write: false },
+  // The wrap-up report as Markdown or CSV, from the same builder as the app (ADR-0208).
+  { method: "GET", path: REPORT, operation: "getBoardReport", write: false },
   { method: "POST", path: IMPORT, operation: "importCanvas", write: true },
   { method: "GET", path: PRESENCE, operation: "listPresence", write: false },
   { method: "GET", path: HISTORY, operation: "listHistory", write: false },
@@ -352,6 +358,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "pivotal-events" && rawStickyId === undefined) template = PIVOTAL_EVENTS;
   else if (collection === "export" && rawStickyId === undefined) template = EXPORT;
   else if (collection === "image" && rawStickyId === undefined) template = IMAGE;
+  else if (collection === "report" && rawStickyId === undefined) template = REPORT;
   else if (collection === "import" && rawStickyId === undefined) template = IMPORT;
   else if (collection === "presence" && rawStickyId === undefined) template = PRESENCE;
   else if (collection === "history" && rawStickyId === undefined) template = HISTORY;
@@ -371,6 +378,20 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   const isItem = template === STICKY || template === LANE || template === FRAME || template === CONNECTOR;
   const stickyPart = isItem ? rawStickyId : undefined;
   return { route, rawCanvasId: rawCanvasId ?? "", ...(stickyPart !== undefined ? { rawStickyId: stickyPart } : {}) };
+}
+
+/** The formats of `GET /report` (ADR-0208). */
+export type ReportFormat = "markdown" | "csv";
+
+/** Reads `format`, markdown by default. A bad or repeated value gets 400 `invalid-query`. */
+export function parseReportQuery(url: string): ReportFormat {
+  const query = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
+  const params = new URLSearchParams(query);
+  const formats = params.getAll("format");
+  if (formats.length > 1) throw new ApiError(400, "invalid-query");
+  const format = formats[0] ?? "markdown";
+  if (format !== "markdown" && format !== "csv") throw new ApiError(400, "invalid-query");
+  return format;
 }
 
 /** The checked query of `GET /history`. */
@@ -772,6 +793,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     kind: StickyKind | undefined,
     chatQuery: ChatQuery | undefined,
     imageQuery: ServerImageRequest | undefined,
+    reportFormat: ReportFormat | undefined,
   ): Promise<Reply> {
     const id = stickyId ?? "";
     switch (operation) {
@@ -998,6 +1020,13 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
           throw error;
         }
       }
+      case "getBoardReport": {
+        if (!reportFormat) throw new Error("report format missing");
+        const report = await read(canvasId, context, (doc) => buildBoardReport(doc));
+        return reportFormat === "csv"
+          ? { status: 200, body: reportCsv(report), contentType: "text/csv; charset=utf-8" }
+          : { status: 200, body: reportMarkdown(report), contentType: "text/markdown; charset=utf-8" };
+      }
       case "exportCanvas":
         return {
           status: 200,
@@ -1073,6 +1102,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       const kind = route.operation === "listStickies" ? parseKindQuery(request.url ?? "") : undefined;
       const chatQuery = route.operation === "listChat" ? parseChatQuery(request.url ?? "") : undefined;
       const imageQuery = route.operation === "getBoardImage" ? parseImageQuery(request.url ?? "") : undefined;
+      const reportFormat = route.operation === "getBoardReport" ? parseReportQuery(request.url ?? "") : undefined;
 
       const checkedId = canvasId;
       // Every 403 check runs before presence, so a refused call marks no presence (ADR-0134).
@@ -1092,7 +1122,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       };
       send(
         response,
-        await run(request, route.operation, canvasId, stickyId, context, recheck, historyQuery, kind, chatQuery, imageQuery),
+        await run(request, route.operation, canvasId, stickyId, context, recheck, historyQuery, kind, chatQuery, imageQuery, reportFormat),
         cors,
       );
     } catch (error) {

@@ -43,9 +43,12 @@ version: "0.16.18"
 | `src/agent-mcp/test/board-image-tool.test.ts` | 4 | 2 need nothing. 2 start a sync server and call the tool over an in-memory link (ADR-0203). |
 | `src/agent-mcp/test/summary-reactions.test.ts` | 4 | Nothing. The summary reads a fixed board (ADR-0206). |
 | `src/agent-mcp/test/format-guide.test.ts` | 10 | Nothing. The summary reads a fixed board, and the tools call a fake API (ADR-0207). |
-| Total | 313 | 238 unit, 75 integration |
+| `src/agent-mcp/test/board-report-tool.test.ts` | 2 | 1 needs nothing. 1 starts a sync server and calls the tool over an in-memory link (ADR-0208). |
+| Total | 315 | 239 unit, 76 integration |
 
-`board-image-tool.test.ts` covers 0000197 (ADR-0203). The tool asks for a PNG at 1,568 pixels by default and passes each option. A viewer token gets an image item and its size. A frame area with no `id`, or a frame the board lacks, gets a tool error. The tool count tests now expect 39 tools.
+`board-image-tool.test.ts` covers 0000197 (ADR-0203). The tool asks for a PNG at 1,568 pixels by default and passes each option. A viewer token gets an image item and its size. A frame area with no `id`, or a frame the board lacks, gets a tool error. The tool count tests counted the new tool.
+
+`board-report-tool.test.ts` covers 0000196 (ADR-0208). A viewer token gets the Markdown report and the CSV after the untrusted-data line. A long report ends at a line end with a note. The tool count tests now expect 40 tools.
 
 `summary-reactions.test.ts` covers 0000204 (ADR-0206). The summary lists the stickies with reactions, most reacted first, says when none has one, and says when the facilitator hides them. `get_board_image` passes the `reactions` include part.
 
@@ -63,7 +66,7 @@ version: "0.16.18"
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
-`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 39 tools.
+`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 40 tools.
 
 `sticky-tools.test.ts` covers 0000064. `add_sticky` and `update_sticky` show the coordinate range in their schemas and refuse a far coordinate before any call to the sync server (ADR-0080).
 

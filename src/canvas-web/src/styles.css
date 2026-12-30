@@ -1774,6 +1774,13 @@ button {
   padding: 4px 0;
 }
 
+/* The canvas file group runs in two columns, so the export and import rows keep the menu short (ADR-0208). */
+.board-menu-files {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+
 .board-menu-group + .board-menu-group {
   border-top: 1px solid var(--es-divider);
 }
