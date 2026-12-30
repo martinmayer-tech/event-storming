@@ -220,6 +220,7 @@
 | [ADR-0213](adr/0213-proximity-voice-and-chat.md) | Voice and chat through the proximity service |
 | [ADR-0214](adr/0214-backup-restore-drill.md) | Daily backups you can trust |
 | [ADR-0215](adr/0215-token-rename-short-names-panels-and-version.md) | Rename agent tokens, clip long names on stickies, fix the unavailable Chat panel, and show the version |
+| [ADR-0216](adr/0216-direct-and-group-chat.md) | Direct and group chat and voice |
 
 ## Status key
 
