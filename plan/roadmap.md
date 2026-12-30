@@ -205,6 +205,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 191 | 0000196-export-wrap-up-report | Wrap-up report | A team exports the timeline, pivotal events, hotspots, opportunities, and vote results as Markdown and CSV. | planned | - |
 | 192 | 0000198-export-snapshots | Board snapshots | A team saves the board as it stood at a workshop step, exports that snapshot, and compares two snapshots. | planned | - |
 | 193 | 0000152-miro-smooth-ui | A canvas UI as smooth as Miro | The board feels as smooth as Miro, and the backlog entry closes with the evidence. | planned | - |
+| 194 | 0000201-agent-token-renewal | Agent token status and renewal | People see the status and expiry date of every board and team token. They regenerate an expired token, and revoke or rotate an active one. | planned | - |
 
 ## Change log
 
@@ -682,3 +683,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T02:14:16Z: 0000194-export-images set to active (first planned row).
 - 2026-12-30T03:23:41Z: 0000194-export-images set to shipped (PR 229 squashed into main).
 - 2026-12-30T03:23:41Z: 0000197-board-images-for-agents set to shipped (bundled into PR 229 with 0000194).
+- 2026-12-30T03:29:58Z: the human asked to see expired agent tokens and to renew or rotate them. Added row 0000201 as planned at order 194, as bundle 6 of the twentieth goal.
