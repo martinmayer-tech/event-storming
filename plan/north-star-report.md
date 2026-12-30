@@ -9,7 +9,7 @@ summary: "What the agent built towards the north star, and what remains open."
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents. Main runs version 0.57.0, and the live server runs 0.48.0. The twentieth goal cleared the open backlog and the rows the human added on 2026-12-30. An agent's batch keeps each sticky's event link, and an agent's tidy undoes in one step. A person exports a board as a PNG or SVG image, a PDF poster, or a wrap-up report. Agents fetch the same image and report. People react to stickies with emoji, and each workshop format guides the work with its own steps. People see each other's cursors, and a sticky that one person edits stays locked to the others. A team saves snapshots at each workshop step, and compares two of them. People see the status of every agent token, and rotate or regenerate it. Voice and chat moved to the proximity service, and the old voice and chat code went. A drill restores each daily backup, and the heartbeat stops when the drill fails. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents. Main runs version 0.58.0, and the live server runs 0.48.0. The twentieth goal cleared the open backlog and the rows the human added on 2026-12-30. An agent's batch keeps each sticky's event link, and an agent's tidy undoes in one step. A person exports a board as a PNG or SVG image, a PDF poster, or a wrap-up report. Agents fetch the same image and report. People react to stickies with emoji, and each workshop format guides the work with its own steps. People see each other's cursors, and a sticky that one person edits stays locked to the others. A team saves snapshots at each workshop step, and compares two of them. People see the status of every agent token, and rotate or regenerate it. Voice and chat moved to the proximity service, and the old voice and chat code went. A drill restores each daily backup, and the heartbeat stops when the drill fails. After the goal report, the fix 0000209 gave the server realm the backend's proximity client. It also put a time limit on every CI job, and CI now caches the proximity image. The human still runs the usability sessions with real facilitators.
 
 ## Twentieth goal
 
@@ -34,6 +34,7 @@ The goal is complete. The backlog is empty, and the roadmap holds no planned or 
 | 0000201-agent-token-renewal | Agent token status and renewal | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | [ADR-0211](../docs/adr/0211-token-renewal-and-smooth-ui-close.md) | 0.57.0 |
 | 0000207-proximity-voice-and-chat | Voice and chat through the proximity service | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md) | 0.57.0 |
 | 0000208-backup-restore-drill | Daily backups you can trust | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | [ADR-0214](../docs/adr/0214-backup-restore-drill.md) | 0.57.0 |
+| 0000209-proximity-realm-and-ci-limits | Proximity realm and CI time limits | [#249](https://github.com/martinmayer-tech/event-storming/pull/249) | [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md) | 0.58.0 |
 
 Fix 0000202 raised board-model to 0.29.0 and agent-mcp to 0.30.0. The product version stayed 0.50.0, because it follows the highest component version. No ADR has the number 0212.
 
@@ -50,14 +51,14 @@ Fix 0000202 raised board-model to 0.29.0 and agent-mcp to 0.30.0. The product ve
 - [ADR-0209](../docs/adr/0209-live-cursors-and-locks.md): a REST or MCP write can fail with 423 for a few seconds, so agents must wait and try again. An old page shows no cursors and takes no locks.
 - [ADR-0210](../docs/adr/0210-board-snapshots.md): each snapshot costs up to 8 MiB, so 50 snapshots cap a board at about 400 MiB. A snapshot keeps a person's name after they leave the board.
 - [ADR-0211](../docs/adr/0211-token-renewal-and-smooth-ui-close.md): a rotate stops the old secret at once, so an agent drops until someone updates it. An expired token stays visible for 90 days unless someone removes it.
-- [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md): no browser test in this repository covers voice through the proximity service across coturn. A restart of the service clears chat. Each backend gets 600 calls a minute, and many agents that read chat often could reach that cap. An SDK update needs a new file in `vendor/`, a new pinned commit, and a new lockfile.
+- [ADR-0213](../docs/adr/0213-proximity-voice-and-chat.md): no browser test in this repository covers voice through the proximity service across coturn. A restart of the service clears chat. Each backend gets 600 calls a minute, and many agents that read chat often could reach that cap. An SDK update needs a new file in `vendor/`, a new pinned commit, and a new lockfile. A cache made on a pull request branch can't serve main. So the first main run after a pin change builds the proximity image in each job, and those jobs can meet 429 answers from `public.ecr.aws`. On 2026-12-30, the Chromium job of the first main run of 0000209 failed that way.
 - [ADR-0214](../docs/adr/0214-backup-restore-drill.md): the drill restores into an empty server, so it can't find a backup that fails on a newer schema. The drill needs free disk space about the size of both databases for a few minutes each day.
 
 ### What is not live
 
-- The live server runs 0.48.0, and main runs 0.57.0. Every feature of this goal waits for a deploy.
+- The live server runs 0.48.0, and main runs 0.58.0. Every feature of this goal waits for a deploy.
 - The live MCP test on 2026-12-30 ran on 0.48.0. The dense layout and the glossary row worked there. Event links, the undoable tidy, and pivotal event columns need 0.49.0 or later.
-- The old voice and chat code is gone from main. After a deploy of 0.57.0, the **Voice** and **Chat** panels say they are unavailable until install day.
+- The old voice and chat code is gone from main. After a deploy of 0.58.0, the **Voice** and **Chat** panels say they are unavailable. "Turn on voice and chat" in `deploy/server/README.md` turns them on.
 - The `backup` service now builds an image, so the deploy runs `compose.sh up -d --build`.
 
 ### Install day for the proximity service
@@ -292,6 +293,7 @@ The human named a later SRE goal, to start after this one:
 | 199 | 0000201-agent-token-renewal | Agent token status and renewal | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | 0.57.0 |
 | 200 | 0000207-proximity-voice-and-chat | Voice and chat through the proximity service | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | 0.57.0 |
 | 201 | 0000208-backup-restore-drill | Daily backups you can trust | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) | 0.57.0 |
+| 202 | 0000209-proximity-realm-and-ci-limits | Proximity realm and CI time limits | [#249](https://github.com/martinmayer-tech/event-storming/pull/249) | 0.58.0 |
 
 ## Decisions
 
