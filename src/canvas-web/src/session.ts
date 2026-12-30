@@ -8,6 +8,7 @@ import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
 import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
 import { cleanSnapshot, isSnapshot, type Snapshot } from "./snapshotApi";
+import { parseConversationPush, type ConversationPush } from "./conversations";
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
 import { createAwarenessPacer } from "./awarenessPacer";
 import { markRestored, parseEpochPush, presentedEpoch, RESTORED_REASON, withEpoch } from "./restoreEpoch";
@@ -212,6 +213,8 @@ export type CanvasSession = {
   onHistory?(listener: (entry: HistoryEntry) => void): () => void;
   /** Receives each snapshot that a workshop step change saved (ADR-0210). */
   onSnapshot?(listener: (snapshot: Snapshot) => void): () => void;
+  /** Receives each push about this person's direct and group chat (ADR-0216). */
+  onConversation?(listener: (push: ConversationPush) => void): () => void;
   /** Who this connection is, once the server's self message arrives (ADR-0191). */
   self?: SelfInfo;
   /** Receives each self message, as after a reconnect with a new role. */
@@ -370,6 +373,7 @@ export function connectCanvas(
   const presenceListeners = new Set<(actors: PresenceActor[]) => void>();
   const historyListeners = new Set<(entry: HistoryEntry) => void>();
   const snapshotListeners = new Set<(snapshot: Snapshot) => void>();
+  const conversationListeners = new Set<(push: ConversationPush) => void>();
   const selfListeners = new Set<(self: SelfInfo) => void>();
   const followListeners = new Set<(view: FollowView) => void>();
 
@@ -449,6 +453,12 @@ export function connectCanvas(
         snapshotListeners.delete(listener);
       };
     },
+    onConversation(listener) {
+      conversationListeners.add(listener);
+      return () => {
+        conversationListeners.delete(listener);
+      };
+    },
     onSelf(listener) {
       selfListeners.add(listener);
       return () => {
@@ -507,6 +517,7 @@ export function connectCanvas(
       presenceListeners.clear();
       historyListeners.clear();
       snapshotListeners.clear();
+      conversationListeners.clear();
       selfListeners.clear();
       followListeners.clear();
       peerListeners.clear();
@@ -571,6 +582,11 @@ export function connectCanvas(
     // A bulk import pushes one history entry per sticky. With no open panel, skip the parse,
     // so thousands of pushes cost the page no parsing or garbage (CI Performance gate).
     if (historyListeners.size === 0 && payload.startsWith(HISTORY_PUSH_PREFIX)) return;
+    const conversationPush = parseConversationPush(payload);
+    if (conversationPush) {
+      for (const listener of conversationListeners) listener(conversationPush);
+      return;
+    }
     const message = parseStatelessMessage(payload);
     if (message?.type === "presence") {
       session.presence = message.actors;

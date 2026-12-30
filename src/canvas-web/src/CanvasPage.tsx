@@ -77,6 +77,9 @@ import { ChatPanel } from "./ChatPanel";
 import { createProximitySpace, type ProximityApi } from "./proximity";
 import { createVoiceManager, onceVoiceHeard } from "./voice";
 import { VoicePanel } from "./VoicePanel";
+import type { ConversationApi } from "./conversationApi";
+import { createConversationHub } from "./conversations";
+import { createVoiceSwitch } from "./voiceSwitch";
 import { EmptyBoard } from "./EmptyBoard";
 import { KindLegend } from "./KindLegend";
 import { KindPicker } from "./KindPicker";
@@ -135,6 +138,8 @@ type CanvasPageProps = {
   historyApi?: HistoryApi;
   /** The board snapshot routes (ADR-0210). */
   snapshotApi?: SnapshotApi;
+  /** Direct and group chat, and the board's groups (ADR-0216). Without it Chat shows nearby chat only. */
+  conversationApi?: ConversationApi;
   /**
    * The ticket route of the proximity service and the person's token, for voice and chat (ADR-0213).
    * Without it the page shows no Voice or Chat button.
@@ -267,12 +272,16 @@ function moveTarget(current: number, proposed: number): number {
   return Math.sign(target - current) === Math.sign(proposed - current) ? target : current;
 }
 
+const noSubscribe = () => () => {};
+const noConversationState = () => null;
+
 export function CanvasPage({
   canvasId,
   session,
   shareApi,
   historyApi,
   snapshotApi,
+  conversationApi,
   proximity,
   tutorialProgress,
   account,
@@ -459,6 +468,44 @@ export function CanvasPage({
         ? createVoiceManager(proximitySpace, (userId) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name)
         : null,
     [proximitySpace, session],
+  );
+
+  // Direct and group chat (ADR-0216). The stored list loads when Chat opens, and pushes keep it current.
+  const selfRef = useRef(self);
+  selfRef.current = self;
+  const conversations = useMemo(
+    () => (conversationApi ? createConversationHub(conversationApi, () => selfRef.current?.id ?? null) : null),
+    [conversationApi],
+  );
+  useEffect(() => {
+    if (!conversations) return;
+    const stop = session.onConversation?.((push) => conversations.receive(push));
+    // A reconnect may have missed pushes, so the list reads again.
+    const stopStatus = session.onStatus((next) => {
+      if (next === "connected") void conversations.refresh();
+    });
+    return () => {
+      stop?.();
+      stopStatus();
+    };
+  }, [conversations, session]);
+  useEffect(() => () => conversations?.stop(), [conversations]);
+  const conversationState = useSyncExternalStore(
+    conversations?.subscribe ?? noSubscribe,
+    conversations?.state ?? noConversationState,
+  );
+  // One voice at a time: nearby, or one conversation in its own side space (ADR-0216).
+  const voiceSwitch = useMemo(
+    () =>
+      voice && conversationApi && proximity
+        ? createVoiceSwitch({
+            nearby: voice,
+            ticketsFor: (id) => conversationApi.voice(id),
+            accessToken: proximity.accessToken,
+            nameOf: (userId) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name,
+          })
+        : null,
+    [voice, conversationApi, proximity, session],
   );
 
   // Hearing a second person completes the voice step. The page keeps the result, so leaving voice
@@ -1348,7 +1395,7 @@ export function CanvasPage({
             {unsyncedLabel(unsynced)}
           </p>
           {granted && access.readOnly && <p className="view-only-badge">View only</p>}
-          {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} canvasId={canvasId} onInvite={recordInvite} teamApi={teamApi} />}
+          {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} canvasId={canvasId} onInvite={recordInvite} teamApi={teamApi} {...(conversationApi ? { groupsApi: conversationApi } : {})} me={self ? { id: self.id, name: self.name } : null} />}
           <BoardMenu
             doc={session.doc}
             canvasId={canvasId}
@@ -1623,9 +1670,17 @@ export function CanvasPage({
               viewCentre={() => controls?.viewCentre() ?? null}
               nameOf={(userId) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name}
               onSend={recordChat}
+              {...(conversations ? { hub: conversations } : {})}
+              me={() => self?.id ?? null}
             />
           )}
-          {voice && granted && <VoicePanel manager={voice} />}
+          {voice && granted && (
+            <VoicePanel
+              manager={voice}
+              {...(voiceSwitch ? { switcher: voiceSwitch } : {})}
+              conversations={(conversationState?.list ?? []).map(({ id, name, kind }) => ({ id, name: kind === "group" ? name : `${name} (direct)` }))}
+            />
+          )}
           <TutorialPanel
             doc={session.doc}
             readOnly={readOnly}

@@ -172,7 +172,10 @@ export function createMemoryConversationStore(now: () => number = Date.now): Con
     return entry;
   }
 
-  const strip = ({ pair: _pair, ...entry }: Conversation & { pair: string | null }): Conversation => copy(entry);
+  const strip = (entry: Conversation & { pair: string | null }): Conversation => {
+    const { id, canvasId, kind, name, createdBy, createdAt, members } = entry;
+    return copy({ id, canvasId, kind, name, createdBy, createdAt, members });
+  };
 
   return {
     async listFor(canvasId, subject) {

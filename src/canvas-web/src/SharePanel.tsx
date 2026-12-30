@@ -1,3 +1,5 @@
+import { GroupsSection } from "./GroupsSection";
+import type { ConversationApi } from "./conversationApi";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   ShareApiError,
@@ -26,7 +28,13 @@ export interface SharePanelProps {
   onInvite?: () => void;
   /** Tells whether the person is a team Owner or Admin, who get a link to the Agent tokens page (ADR-0195). */
   teamApi?: Pick<TeamApi, "me">;
+  /** The group routes, for the owner's Groups section (ADR-0216). */
+  groupsApi?: GroupsApi;
+  /** This person, so the owner can join their own groups. */
+  me?: { id: string; name: string } | null;
 }
+
+type GroupsApi = Pick<ConversationApi, "groups" | "people" | "createGroup" | "updateGroup" | "deleteGroup">;
 
 /** Plain text for the sharing refusals a person can act on (ADR-0170). */
 const SHARE_ERRORS: Record<string, string> = {
@@ -407,7 +415,7 @@ const TABBABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="radio"]), input[type="radio"]:checked:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
 /** Lists who can open the canvas. The owner and editors invite. Only the owner withdraws and removes. */
-export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi }: SharePanelProps) {
+export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi, groupsApi, me }: SharePanelProps) {
   const [open, setOpen] = useState(false);
   const focus = usePanelFocus(open, () => setOpen(false));
   const [access, setAccess] = useState<CanvasAccessList | null>(null);
@@ -648,6 +656,7 @@ export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi }: Sha
                 )}
               </>
             )}
+            {isOwner && groupsApi && <GroupsSection api={groupsApi} me={me?.id ?? null} {...(me ? { myName: me.name } : {})} />}
             {isOwner && <AgentsSection api={api} />}
             <TeamTokensSection api={api} teamApi={teamApi} />
             <p className="share-footnote">

@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createHistoryApi } from "./historyApi";
 import { createSnapshotApi } from "./snapshotApi";
+import { createConversationApi } from "./conversationApi";
 import { createProximityApi } from "./proximity";
 import { actionStatusOf, CALLBACK_PATH, SignInError, startAuth, type AuthSession } from "./auth";
 import { clearLocalCopies, createLocalStore, signOutInOrder, subjectFromToken } from "./localStore";
@@ -241,6 +242,7 @@ async function boot(): Promise<void> {
     canvasId,
     () => auth.getAccessToken(),
   );
+  const conversationApi = createConversationApi(apiBase, canvasId, () => auth.getAccessToken());
   const proximity = {
     api: createProximityApi(apiBase, canvasId, () => auth.getAccessToken()),
     accessToken: () => auth.getAccessToken(),
@@ -253,6 +255,7 @@ async function boot(): Promise<void> {
         shareApi={shareApi}
         historyApi={historyApi}
         snapshotApi={snapshotApi}
+        conversationApi={conversationApi}
         proximity={proximity}
         tutorialProgress={localProgress ? createSyncedTutorialProgress(localProgress, progressApi) : undefined}
         account={account}

@@ -11,7 +11,7 @@ export interface VoiceTalker {
   name: string;
 }
 
-export type VoiceError = "microphone-blocked" | "voice-full" | "unavailable";
+export type VoiceError = "microphone-blocked" | "microphone-lost" | "voice-full" | "unavailable";
 
 export type VoiceState =
   | { phase: "idle" }
@@ -68,7 +68,8 @@ export function onceVoiceHeard(manager: VoiceManager, listener: () => void): () 
 const ERRORS: Record<string, VoiceError> = {
   "microphone-blocked": "microphone-blocked",
   "microphone-missing": "microphone-blocked",
-  "microphone-lost": "microphone-blocked",
+  // The browser or the phone ended the microphone, such as after a call or a lock (0000214).
+  "microphone-lost": "microphone-lost",
   "voice-full": "voice-full",
 };
 
@@ -152,7 +153,19 @@ export function createVoiceManager(space: ProximitySpace, nameOf: NameOf = () =>
     if (chat !== watched) {
       for (const stop of unwatch) stop();
       watched = chat;
-      unwatch = chat ? [chat.on("voice", derive), chat.on("people", derive), chat.on("hearing", derive)] : [];
+      unwatch = chat
+        ? [
+            chat.on("voice", derive),
+            chat.on("people", derive),
+            chat.on("hearing", derive),
+            // A microphone that ends during a call ends voice, and the panel says why.
+            chat.on("error", (error) => {
+              if (errorCode(error) !== "microphone-lost") return;
+              failure = "microphone-lost";
+              derive();
+            }),
+          ]
+        : [];
     }
     derive();
   }
