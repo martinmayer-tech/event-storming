@@ -96,3 +96,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3 (docs, inline, none, 2026-12-30T15:53:24Z)
 - Self-correction: the setting list check counted the development defaults of docker-compose.yml, which the server files replace. (2026-12-30T15:53:24Z)
 - Complete: P2 (2026-12-30T15:53:24Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-30T15:53:33Z` |
+| End | `2026-12-30T15:53:33Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- P3 checks: e2e vitest 229 of 229, eslint, and tsc pass. The rehearsal passed locally. Only e2e files, deploy/server, and the CI workflow changed, so the other suites run in CI. (2026-12-30T15:53:33Z)
+- Not tested: Compose 2.40 itself, whose warning Compose 5.8 here never prints. The stand-in shows that Compose gets a value for each missing setting, and no bare reference stays optional. (2026-12-30T15:53:33Z)
+- P3 accepted: docs-check, prose-check, and version-files pass. (2026-12-30T15:53:33Z)
+- Complete: P3 (2026-12-30T15:53:33Z)
