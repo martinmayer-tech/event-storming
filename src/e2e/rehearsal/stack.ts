@@ -6,9 +6,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
-const PORT = 8543;
+export const PORT = 8543;
 const TURN_PORT = 15349;
-const DOMAIN = "rehearsal.test";
+export const DOMAIN = "rehearsal.test";
 const at = (host: string) => `https://${host}:${PORT}`;
 export const CANVAS_ORIGIN = at(DOMAIN);
 export const SYNC_ORIGIN = at(`sync.${DOMAIN}`);

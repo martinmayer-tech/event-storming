@@ -7,7 +7,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { closeShare, openAgentForm } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
-import { joinVoice, share, talkingWith, voicePanel } from "../voice/panel";
+import { chatPanel, chatRows, joinVoice, openChat, sendChat, share, talkingWith, voicePanel } from "../voice/panel";
 
 const SYNC_HTTP = process.env.E2E_SYNC_HTTP ?? "http://127.0.0.1:1234";
 const AGENT_SECRET = /^esa_[A-Za-z0-9_-]{43}$/;
@@ -24,26 +24,6 @@ const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
 
 function newCanvasId(): string {
   return `proximity-${randomBytes(5).toString("hex")}`;
-}
-
-function chatPanel(page: Page) {
-  return page.getByRole("region", { name: "Chat" });
-}
-
-function chatRows(page: Page) {
-  return chatPanel(page).getByRole("log", { name: "Chat messages" }).getByRole("listitem");
-}
-
-async function openChat(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Chat", exact: true }).click();
-  await expect(chatPanel(page)).toBeVisible();
-}
-
-async function sendChat(page: Page, text: string): Promise<void> {
-  const box = chatPanel(page).getByLabel("Message", { exact: true });
-  await box.fill(text);
-  await box.press("Enter");
-  await expect(box).toHaveValue("");
 }
 
 async function issueAgentToken(owner: Page, name: string): Promise<string> {
