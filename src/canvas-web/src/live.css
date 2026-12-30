@@ -1,0 +1,85 @@
+/*
+ * The other people on the board (ADR-0209): their cursors, and the outline of each sticky they hold.
+ * The layer sits over the canvas and under the overlay, and it takes no press.
+ */
+.live-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.live-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.live-cursor-arrow {
+  display: block;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 30%));
+}
+
+/* The name sits by the arrow tip. White text on each palette colour passes 4.5:1 (ADR-0191). */
+.live-cursor-name,
+.live-outline-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 180px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: #ffffff;
+  font: 600 12px/1.4 system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-cursor-name {
+  position: absolute;
+  top: 18px;
+  left: 12px;
+}
+
+/* The outline keeps the person's colour, and the tag adds a lock and the name, so colour never stands alone. */
+.live-outline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 3px solid;
+  border-radius: 6px;
+  outline: 1px solid #ffffff;
+}
+
+/* The tag sits beside the top right corner, clear of the edit menu above the sticky. */
+.live-outline-tag {
+  position: absolute;
+  top: -3px;
+  left: calc(100% + 4px);
+}
+
+.sticky-menu-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  color: var(--es-text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The lock words take a line of their own under the row. */
+.sticky-held {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--es-text);
+  font-size: 12px;
+  font-weight: 600;
+}

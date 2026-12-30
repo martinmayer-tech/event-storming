@@ -264,6 +264,8 @@ The server lists 40 tools. Each tool input holds a JSON Schema that the host sho
 | `get_board_image` | `{ area?, id?, ids?, include?, max_size? }` | A PNG image item and a text item `{ area, width, height }` | `GET /api/v1/canvases/{canvasId}/image` |
 | `get_board_report` | `{ format?, max_chars? }` | One text item: the wrap-up report as Markdown or CSV, after a line that marks sticky text as untrusted | `GET /api/v1/canvases/{canvasId}/report` |
 
+While a person edits, adds, or drags a sticky in the app, `update_sticky` and `delete_sticky` on it fail with `423 sticky-locked` and the holder's name. The lock ends when they stop, and after 12 s at most if their page goes quiet (ADR-0209).
+
 The input rules mirror the sticky rules of the sync server:
 
 - `id` is a UUID in upper or lower case (ADR-0106).
@@ -427,6 +429,7 @@ The server adds these codes of its own:
 | `{status} invalid-response` | A success answer held no valid JSON |
 | `401 access-lost` | `get_changes` after the token lost access to the canvas |
 | `403 team-token-required. This tool needs a team agent token. ...` | A board token called `list_boards` or `create_board`. The hint names the **Agent tokens** page, where a team Owner or Admin creates a team token (ADR-0197). |
+| `423 sticky-locked. The person named "Ana" is editing or moving this sticky in the app ...` | `update_sticky` or `delete_sticky` on a sticky that a person holds in the app. The text quotes the holder's name and says to wait a few seconds and try again (ADR-0209). |
 
 An input that breaks a rule above gets `isError: true` from the MCP SDK, with a text that starts `MCP error -32602: Input validation error`. The server sends no request for it.
 

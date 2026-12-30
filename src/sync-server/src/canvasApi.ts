@@ -315,6 +315,11 @@ export interface CanvasApiHandlerOptions {
   openDirectConnection: OpenDirectConnection;
   /** Hears each authorised call, so the presence registry keeps its caller for 60 s. */
   onCall?: (canvasId: string, caller: Caller) => void;
+  /**
+   * The person who holds a sticky in a live edit, or null (ADR-0209). A write on a sticky that
+   * someone else holds answers 423.
+   */
+  lockOf?: (canvasId: string, stickyId: string) => { id: string; name: string } | null;
   /** Lists the present actors of a canvas for `GET /presence`. */
   listPresence?: (canvasId: string) => PresenceEntry[];
   /** Serves `GET /history`. */
@@ -338,6 +343,13 @@ export interface CanvasApiHandlerOptions {
 
 /** A write that the update check refused. The check has logged it already. */
 class RefusedWrite extends ApiError {}
+
+/** A write on a sticky that another person holds in a live edit (ADR-0209). The answer names them. */
+class LockedSticky extends ApiError {
+  constructor(readonly heldBy: string) {
+    super(423, "sticky-locked");
+  }
+}
 
 interface MatchedRoute {
   route: CanvasRoute;
@@ -782,6 +794,12 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     }
   }
 
+  /** Refuses a change to a sticky that another person holds. It runs after the last await of a write. */
+  function refuseHeld(canvasId: string, stickyId: string, context: RestContext): void {
+    const holder = options.lockOf?.(canvasId, stickyId);
+    if (holder && holder.id !== context.subject) throw new LockedSticky(holder.name);
+  }
+
   async function run(
     request: IncomingMessage,
     operation: Operation,
@@ -928,6 +946,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         const patch = parseSticky(parseStickyPatch, await readStickyBody(request));
         const sticky = await write(canvasId, context, recheck, "invalid-sticky", (doc) => {
           const key = findSticky(doc, id)?.id;
+          if (key !== undefined) refuseHeld(canvasId, key, context);
           if (key === undefined || !updateSticky(doc, key, patch)) throw new ApiError(404, "sticky-not-found");
           return findSticky(doc, id);
         });
@@ -936,6 +955,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       case "deleteSticky":
         await write(canvasId, context, recheck, "invalid-sticky", (doc) => {
           const key = findSticky(doc, id)?.id;
+          if (key !== undefined) refuseHeld(canvasId, key, context);
           if (key === undefined || !deleteSticky(doc, key)) throw new ApiError(404, "sticky-not-found");
         });
         return { status: 204 };
@@ -1136,7 +1156,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
             reason: error.code,
           });
         }
-        const answer = { error: error.code };
+        const answer = error instanceof LockedSticky ? { error: error.code, heldBy: error.heldBy } : { error: error.code };
         if (error.code === "body-too-large") await refuseUpload(request, response, error.status, answer, cors);
         else send(response, { status: error.status, body: answer }, cors);
       } else {

@@ -116,6 +116,9 @@ import { WorkshopPanel } from "./WorkshopPanel";
 import type { FollowState, WorkshopSectionProps } from "./workshopSection";
 import { WorkshopStrip } from "./WorkshopStrip";
 import { useSelf, useWorkshop } from "./workshopStore";
+import { Icon } from "./Icon";
+import { createCursorFeed, holdMessage, type RemoteHold } from "./livePeers";
+import { useLiveHolds } from "./useLiveHolds";
 
 /** The factor of one press of "Zoom in". The "+" key in StickyScene matches it. */
 const ZOOM_STEP = 1.25;
@@ -304,6 +307,13 @@ export function CanvasPage({
   // The workshop state, and who this page is, as the server's self message tells it (ADR-0191).
   const self = useSelf(session);
   const workshop = useWorkshop(session.doc);
+  // The stickies other people hold, and their cursors over the board (ADR-0209).
+  const holds = useLiveHolds(session, self);
+  const holdsRef = useRef(holds);
+  holdsRef.current = holds;
+  const cursorSource = useMemo(() => createCursorFeed(session), [session]);
+  // The stickies this page's running drag holds, which the others see as held.
+  const [dragIds, setDragIds] = useState<string[] | null>(null);
   // The agents this page has seen keep their names after they leave, so their stickies stay named (ADR-0197).
   const agentNames = useRef(new Map<string, string>());
   const authorNames = useMemo(() => {
@@ -379,7 +389,8 @@ export function CanvasPage({
   selectedRef.current = selectedIds;
   // The last checkbox row a click changed, where Shift with a click starts its range (ADR-0189).
   const rangeAnchor = useRef<string | null>(null);
-  const [inPlace, setInPlace] = useState<{ id: string; draft: string } | null>(null);
+  // A sticky this page has just added reads as "adding" to the others while its text is open (ADR-0209).
+  const [inPlace, setInPlace] = useState<{ id: string; draft: string; adding?: boolean } | null>(null);
   // The ref moves at once, so a blur or a key in the same event sees the latest edit.
   const inPlaceRef = useRef(inPlace);
   const regionRef = useRef<HTMLDivElement>(null);
@@ -426,9 +437,22 @@ export function CanvasPage({
   // The server refuses a sticky past the cap and ends the sync, so the page never adds one (ADR-0151).
   const full = exceedsCanvasCap(session.doc);
 
+  /** The hold of another person on a sticky, or undefined (ADR-0209). */
+  function holdOf(id: string): RemoteHold | undefined {
+    return holdsRef.current.size === 0 ? undefined : holdsRef.current.get(id.toLowerCase());
+  }
+
+  /** True when another person holds the sticky. The page then names them and changes nothing. */
+  function refuseHeld(id: string): boolean {
+    const hold = holdOf(id);
+    if (!hold) return false;
+    setLiveMessage(`${holdMessage(hold)}.`);
+    return true;
+  }
+
   /** Opens a sticky's text on the board with a draft, and selects it. */
-  function openInPlace(id: string, draft: string): void {
-    const open = { id, draft };
+  function openInPlace(id: string, draft: string, adding = false): void {
+    const open = { id, draft, ...(adding ? { adding } : {}) };
     inPlaceRef.current = open;
     setInPlace(open);
     setSelection(new Set([id]));
@@ -518,6 +542,8 @@ export function CanvasPage({
   /** Moves every sticky and frame of a group drag by its own end position, as one undo step (ADR-0189, ADR-0190). */
   function moveGroup(moves: DragPosition[]): void {
     if (readOnly) return;
+    // A sticky another person holds stays where it is (ADR-0209).
+    moves = moves.filter(({ id }) => holdOf(id) === undefined);
     const frameChanges = frameMoves(moves);
     const changes = moves.flatMap(({ id, x, y }) => {
       const current = getSticky(session.doc, id);
@@ -544,6 +570,8 @@ export function CanvasPage({
     const group = selectedStickies();
     const chosenFrames = [...selectedRef.current].filter(isFrame);
     if (readOnly || group.length + chosenFrames.length === 0) return;
+    const held = group.find((sticky) => holdOf(sticky.id) !== undefined);
+    if (held && refuseHeld(held.id)) return;
     const [only] = group;
     if (group.length === 1 && only && chosenFrames.length === 0) {
       deleteSelected(only.id);
@@ -687,7 +715,7 @@ export function CanvasPage({
   /** Gives every selected sticky one kind, as one undo step (ADR-0189). */
   function changeGroupKind(next: StickyKind): void {
     commitInPlace();
-    const group = selectedStickies().filter((sticky) => sticky.kind !== next);
+    const group = selectedStickies().filter((sticky) => sticky.kind !== next && holdOf(sticky.id) === undefined);
     if (readOnly || group.length === 0) return;
     deletes.step("kind change", group.map(({ id }) => id), () => {
       for (const { id } of group) updateSticky(session.doc, id, { kind: next });
@@ -697,7 +725,7 @@ export function CanvasPage({
 
   /** Opens a sticky's text on the board: a double-click on it, or Enter with it selected. */
   function editInPlace(id: string): void {
-    if (readOnly || inPlaceRef.current?.id === id) return;
+    if (readOnly || inPlaceRef.current?.id === id || refuseHeld(id)) return;
     commitInPlace();
     const sticky = getSticky(session.doc, id);
     if (sticky) openInPlace(id, sticky.text);
@@ -727,7 +755,7 @@ export function CanvasPage({
       x: clampCoordinate(Math.round(position.x)),
       y: clampCoordinate(Math.round(position.y)),
     });
-    openInPlace(next.id, "");
+    openInPlace(next.id, "", true);
     revealSticky(next);
     setLiveMessage(`Added ${styleForKind(current.kind).name} ${direction === "below" ? "below" : `to the ${direction}`}.`);
   }
@@ -752,6 +780,7 @@ export function CanvasPage({
 
   /** The edit menu's Delete. Undo delete and Ctrl+Z bring it back, as for the list (ADR-0056). */
   function deleteSelected(id: string): void {
+    if (refuseHeld(id)) return;
     commitInPlace();
     const sticky = getSticky(session.doc, id);
     if (deletes.remove(id) && sticky) setLiveMessage(`Deleted ${stickyLabel(sticky)}`);
@@ -776,7 +805,7 @@ export function CanvasPage({
       y: clampCoordinate(Math.round(centre.y - style.height / 2)),
     });
     if (controls) {
-      openInPlace(sticky.id, "");
+      openInPlace(sticky.id, "", true);
       revealSticky(sticky);
       setLiveMessage(`Added ${style.name}. Type its text, then press Escape.`);
       return;
@@ -819,6 +848,7 @@ export function CanvasPage({
   }
 
   function handleDelete(id: string): void {
+    if (refuseHeld(id)) return;
     const index = stickies.findIndex((sticky) => sticky.id === id);
     const sticky = stickies[index];
     const next = stickies[index + 1];
@@ -883,6 +913,7 @@ export function CanvasPage({
     }
     const current = getSticky(session.doc, id);
     if (!current) return position;
+    if (refuseHeld(id)) return { x: current.x, y: current.y };
     // A drag or nudge stops at the edge of the range the view can centre (ADR-0080, ADR-0083).
     const target = { x: moveTarget(current.x, position.x), y: moveTarget(current.y, position.y) };
     updateSticky(session.doc, id, {
@@ -895,10 +926,15 @@ export function CanvasPage({
   // The list rows take one stable set of actions, so a row renders again only when its own props change.
   const rowActionsRef = useRef<RowActions | null>(null);
   rowActionsRef.current = {
-    toggleMove: (id) => setMovingId((current) => (current === id ? null : id)),
+    toggleMove: (id) => {
+      if (movingId !== id && refuseHeld(id)) return;
+      setMovingId((current) => (current === id ? null : id));
+    },
     moveKey: (sticky, event) => handleMoveKey(sticky, event),
     blurMove: (id) => setMovingId((current) => (current === id ? null : current)),
-    edit: (id) => setEditingId(id),
+    edit: (id) => {
+      if (!refuseHeld(id)) setEditingId(id);
+    },
     remove: (id) => handleDelete(id),
     save: (id, patch) => handleSave(id, patch),
     cancel: (id) => closeEditForm(id),
@@ -1049,6 +1085,53 @@ export function CanvasPage({
   const readOnly = access.state !== "granted" || access.readOnly || status === "stopped";
   useTemplateSeed(session.doc, template, !readOnly);
 
+  // What this page holds goes to the others: a drag, the open text, the edit form, or move mode (ADR-0209).
+  const inPlaceId = inPlace?.id ?? null;
+  const inPlaceAdding = inPlace?.adding === true;
+  useEffect(() => {
+    if (readOnly) {
+      session.setEditing?.(null);
+      return;
+    }
+    const held: string | null = inPlaceId ?? editingId ?? movingId;
+    if (dragIds) session.setEditing?.({ ids: dragIds, mode: "drag" });
+    else if (held === null) session.setEditing?.(null);
+    else if (held === inPlaceId) session.setEditing?.({ ids: [held], mode: inPlaceAdding ? "add" : "edit" });
+    else session.setEditing?.({ ids: [held], mode: held === editingId ? "edit" : "drag" });
+  }, [session, readOnly, dragIds, inPlaceId, inPlaceAdding, editingId, movingId]);
+  useEffect(() => () => session.setEditing?.(null), [session]);
+
+  // A screen reader hears when the selected sticky is locked, and by whom, as the selection or the hold changes.
+  // It runs before the check below, so a page that lets go says why instead.
+  const announcedHold = useRef("");
+  useEffect(() => {
+    const only = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
+    const hold = only === null ? undefined : holds.get(only.toLowerCase());
+    const key = hold && only !== null ? `${only}:${hold.name}:${hold.mode}` : "";
+    if (hold && key !== announcedHold.current) setLiveMessage(`${holdMessage(hold)}.`);
+    announcedHold.current = key;
+  }, [selectedIds, holds]);
+
+  // Two people took one sticky at once: the earlier edit keeps it, and this page lets go (ADR-0209).
+  useEffect(() => {
+    if (holds.size === 0) return;
+    const open = inPlaceRef.current;
+    const lost = (id: string | null) => (id === null ? undefined : holds.get(id.toLowerCase()));
+    const textHold = lost(open?.id ?? null);
+    if (open && textHold) {
+      inPlaceRef.current = null;
+      setInPlace(null);
+      setLiveMessage(`${textHold.name} started on this sticky first, so your text was not saved.`);
+    }
+    const formHold = lost(editingId);
+    if (formHold) {
+      setEditingId(null);
+      setLiveMessage(`${formHold.name} started on this sticky first, so the edit form closed.`);
+    }
+    if (lost(movingId)) setMovingId(null);
+  }, [holds, editingId, movingId]);
+
+
   // Follow-me (ADR-0191): every page but the narrator's follows the narrator's view until its person stops.
   const narrator = workshop.state.narrator;
   const isNarrator = narrator !== null && self?.id === narrator;
@@ -1167,6 +1250,7 @@ export function CanvasPage({
   const empty = stickies.length === 0;
   const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
   const selected = readOnly || selectedId === null ? undefined : stickies.find((sticky) => sticky.id === selectedId);
+  const selectedHold = selected ? holds.get(selected.id.toLowerCase()) : undefined;
   // The reaction picker belongs to one selected sticky, so a new selection starts with it closed (ADR-0206).
   const pickerOpen = reactionPickerFor !== null && reactionPickerFor === selected?.id;
   const setPickerOpen = (open: boolean) => setReactionPickerFor(open && selected ? selected.id : null);
@@ -1276,6 +1360,11 @@ export function CanvasPage({
           onViewChange={() => {
             if (isNarrator) handleViewChange();
           }}
+          cursorSource={cursorSource}
+          holds={holds}
+          onPointer={(point) => session.setCursor?.(point)}
+          onDragChange={readOnly ? undefined : setDragIds}
+          onHeldPress={(id) => refuseHeld(id)}
           overlay={
             selected && (
               <StickyOverlay
@@ -1283,8 +1372,9 @@ export function CanvasPage({
                 formatKinds={formatKinds}
                 outsideFormat={kindInFormat(selected.kind, format) ? undefined : FORMAT_LABELS[format]}
                 draft={inPlace?.id === selected.id ? inPlace.draft : null}
+                locked={selectedHold ? holdMessage(selectedHold) : undefined}
                 onDraft={(draft) => {
-                  const open = { id: selected.id, draft };
+                  const open = { ...(inPlaceRef.current?.id === selected.id ? inPlaceRef.current : {}), id: selected.id, draft };
                   inPlaceRef.current = open;
                   setInPlace(open);
                 }}
@@ -1515,6 +1605,7 @@ export function CanvasPage({
             formatKinds={formatKinds}
             actions={rowActions}
             reactions={reactionsText(decorations.get(sticky.id)?.reactions)}
+            held={heldText(holds, sticky.id)}
           />
         ))}
       </ul>
@@ -1561,16 +1652,26 @@ type StickyRowProps = {
   actions: RowActions;
   /** The sticky's reactions as text, so a viewer and a screen reader can read them (ADR-0206). */
   reactions?: string;
+  /** The words for a sticky another person holds, so the list names them in text (ADR-0209). */
+  held?: string;
 };
+
+/** The lock words of a sticky in the list, or undefined when nobody else holds it. */
+function heldText(holds: ReadonlyMap<string, RemoteHold>, id: string): string | undefined {
+  const hold = holds.size === 0 ? undefined : holds.get(id.toLowerCase());
+  return hold ? holdMessage(hold) : undefined;
+}
 
 /**
  * One row of the Stickies list. It renders again only when its sticky or its own state changes, so a
  * remote edit of one sticky renders one row and not the whole list (ADR-0186).
  */
-const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, formatKinds, actions, reactions }: StickyRowProps) {
+const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, formatKinds, actions, reactions, held }: StickyRowProps) {
   const style = styleForKind(sticky.kind);
   const label = `${style.name}: ${sticky.text}`;
   const { id } = sticky;
+  const heldId = `held-${id}`;
+  const describedBy = held === undefined ? undefined : heldId;
   return (
     <li style={{ borderLeftColor: style.fill }}>
       {!readOnly && (
@@ -1595,6 +1696,7 @@ const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, 
           <IconButton
             icon="move"
             label={`Move ${label}`}
+            aria-describedby={describedBy}
             aria-pressed={moving}
             onClick={() => actions.toggleMove(id)}
             onKeyDown={(event) => actions.moveKey(sticky, event)}
@@ -1603,6 +1705,7 @@ const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, 
           <IconButton
             icon="pencil"
             label={`Edit ${label}`}
+            aria-describedby={describedBy}
             aria-expanded={editing}
             ref={(button) => actions.editButton(id, button)}
             onClick={() => actions.edit(id)}
@@ -1611,9 +1714,16 @@ const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, 
             icon="bin"
             tone="danger"
             label={`Delete ${label}`}
+            aria-describedby={describedBy}
             onClick={() => actions.remove(id)}
           />
         </>
+      )}
+      {held !== undefined && (
+        <span id={heldId} className="sticky-held">
+          <Icon name="lock" size={14} />
+          {held}
+        </span>
       )}
       {editing && !readOnly && (
         <StickyEditForm

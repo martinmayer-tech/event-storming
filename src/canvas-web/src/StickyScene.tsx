@@ -76,6 +76,9 @@ import {
   type StickyStyle,
 } from "./stickyStyles";
 import { fitText, lineHeightOf, type TextMeasure } from "./stickyText";
+import { createPresenceLayer, type LayerCursor, type PresenceLayer } from "./presenceLayer";
+import "./live.css";
+import type { RemoteHold } from "./livePeers";
 import { sceneMeasures } from "./boardImageExport";
 import {
   DEFAULT_VIEWPORT,
@@ -230,7 +233,22 @@ type StickySceneProps = {
   authorNames?: ReadonlyMap<string, string>;
   /** Hears each finished view change, as follow-me needs for the narrator (ADR-0191). */
   onViewChange?: (view: Viewport) => void;
+  /** The other people's cursors, which the scene draws without a React render (ADR-0209). */
+  cursorSource?: CursorSource;
+  /** The stickies that other people hold, by lower-case id. The scene outlines them and refuses a drag of one. */
+  holds?: ReadonlyMap<string, RemoteHold>;
+  /** Hears the pointer over the board in board units, and null once it leaves (ADR-0209). */
+  onPointer?: (point: Point | null) => void;
+  /** Hears the stickies a drag holds when it starts, and null when it ends. */
+  onDragChange?: (ids: string[] | null) => void;
+  /** Hears a press on a sticky that another person holds, which starts no drag. */
+  onHeldPress?: (id: string) => void;
 };
+
+/** A feed of the other people's cursors, in board units (ADR-0209). */
+export interface CursorSource {
+  subscribe(listener: (cursors: readonly LayerCursor[]) => void): () => void;
+}
 
 /** The view controls that the scene gives to the page. */
 export type SceneControls = {
@@ -459,6 +477,14 @@ type Scene = {
   authorNames: ReadonlyMap<string, string>;
   /** Hears each finished view change, for follow-me (ADR-0191). */
   onViewChange: (view: Viewport) => void;
+  /** The cursors and outlines of other people over the board, or null where the page has no DOM layer. */
+  live: PresenceLayer | null;
+  /** The stickies that other people hold, by lower-case id (ADR-0209). */
+  holds: ReadonlyMap<string, RemoteHold>;
+  /** The sticky ids the running drag holds, with the place each started. */
+  dragOrigins: Map<string, Point> | null;
+  onDragChange: (ids: string[] | null) => void;
+  onHeldPress: (id: string) => void;
 };
 
 // The note marker geometry lives with the sticky styles in board-model (ADR-0203).
@@ -854,7 +880,14 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
     const group = scene.selectedIds.size > 1 && scene.selectedIds.has(entry.id);
     if (!group) scene.select(entry.id);
     const others = group ? groupMembers(scene, entry.id) : [];
+    // Another person holds the sticky, or one of the group: the press selects and starts no drag (ADR-0209).
+    const held = [entry.id, ...others.map((member) => member.id)].find((id) => isHeld(scene, id));
+    if (held !== undefined) {
+      scene.onHeldPress(held);
+      return;
+    }
     drag.start(entry.id, { x: node.x, y: node.y }, layer.toLocal(event.global), others);
+    beginHold(scene, entry.id, { x: node.x, y: node.y }, others);
     scene.groupPress = group ? entry.id : null;
     scene.dragMoved = false;
     node.cursor = "grabbing";
@@ -865,6 +898,12 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
 }
 
 const NO_LANES: readonly Lane[] = [];
+const NO_HOLDS: ReadonlyMap<string, RemoteHold> = new Map();
+
+/** True when the person asks for reduced motion, read at each move so a change applies at once. */
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 const NO_DECORATIONS: ReadonlyMap<string, StickyDecoration> = new Map();
 const NO_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_CONNECTORS: readonly Connector[] = [];
@@ -1168,7 +1207,13 @@ function structurePresses(scene: () => Scene | null): StructurePresses {
       const group = current.selectedIds.size > 1 && current.selectedIds.has(id);
       if (!group) current.select(id);
       const others = groupMembers(current, id, group ? current.selectedIds : [id]);
+      const held = others.map((member) => member.id).find((member) => isHeld(current, member));
+      if (held !== undefined) {
+        current.onHeldPress(held);
+        return;
+      }
       current.drag.start(id, { x: entry.node.x, y: entry.node.y }, current.layer.toLocal(event.global), others);
+      beginHold(current, id, { x: entry.node.x, y: entry.node.y }, others);
       current.groupPress = group ? id : null;
       current.dragMoved = false;
       liftDragged(current, true);
@@ -1341,6 +1386,7 @@ function setView(scene: Scene, next: Viewport, defer = false): void {
   scene.view = next;
   scene.layer.position.set(next.x, next.y);
   scene.layer.scale.set(next.scale);
+  scene.live?.setView(next);
   requestRender(scene);
   if (defer) {
     scene.viewPending = true;
@@ -1617,30 +1663,7 @@ function listenForDrag(scene: Scene): void {
   app.stage.on("pointermove", (event: FederatedPointerEvent) => {
     if (moveStructure(scene, layer.toLocal(event.global))) return;
     // A group drag moves only the selected stickies, so its cost follows the selection, not the board.
-    const positions = drag.positions(layer.toLocal(event.global));
-    for (const position of positions) {
-      const frame = scene.board.frameNodes.get(position.id);
-      if (frame) {
-        if (frame.node.x !== position.x || frame.node.y !== position.y) scene.dragMoved = true;
-        frame.node.position.set(position.x, position.y);
-        cullFrame(frame, scene.culled);
-        continue;
-      }
-      const entry = nodes.get(position.id);
-      if (!entry) continue;
-      if (entry.node.x !== position.x || entry.node.y !== position.y) scene.dragMoved = true;
-      entry.node.position.set(position.x, position.y);
-      const pivot = scene.board.pivotNodes.get(position.id);
-      if (pivot) {
-        drawPivot(pivot, stickyBox(entry), scene.culled, scene.view.scale);
-      }
-      redrawConnectorsAt(scene, position.id);
-    }
-    if (positions.length > 0) {
-      placeShadow(scene);
-      requestRender(scene);
-      scene.onFrame();
-    }
+    placeDragged(scene, drag.positions(layer.toLocal(event.global)));
   });
   const endDrag = (event: FederatedPointerEvent) => {
     if (endStructure(scene)) {
@@ -1657,6 +1680,15 @@ function listenForDrag(scene: Scene): void {
     requestRender(scene);
     const pressed = scene.groupPress;
     scene.groupPress = null;
+    const origins = scene.dragOrigins;
+    endHold(scene);
+    // Another person took a dragged sticky while it moved: the earlier edit wins, so this drop writes nothing.
+    if (origins && [...origins.keys()].some((dragged) => isHeld(scene, dragged))) {
+      drag.cancel();
+      placeDragged(scene, [...origins].map(([dragged, origin]) => ({ id: dragged, ...origin })));
+      scene.onHeldPress([...origins.keys()].find((dragged) => isHeld(scene, dragged)) ?? id);
+      return;
+    }
     // A press with no move on one sticky of a group selects that sticky alone (ADR-0189).
     if (pressed !== null && !scene.dragMoved) {
       drag.cancel();
@@ -1667,6 +1699,54 @@ function listenForDrag(scene: Scene): void {
   };
   app.stage.on("pointerup", endDrag);
   app.stage.on("pointerupoutside", endDrag);
+}
+
+/** True when another person holds the sticky (ADR-0209). */
+function isHeld(scene: Scene, id: string): boolean {
+  return scene.holds.size > 0 && scene.holds.has(id.toLowerCase());
+}
+
+/** Records the stickies a drag holds and tells the page, so the others see the drag (ADR-0209). */
+function beginHold(scene: Scene, id: string, origin: Point, others: readonly { id: string; origin: Point }[]): void {
+  const origins = new Map<string, Point>([[id, origin]]);
+  for (const member of others) origins.set(member.id, member.origin);
+  scene.dragOrigins = origins;
+  const stickies = [...origins.keys()].filter((member) => scene.nodes.has(member));
+  if (stickies.length > 0) scene.onDragChange(stickies);
+}
+
+function endHold(scene: Scene): void {
+  if (!scene.dragOrigins) return;
+  scene.dragOrigins = null;
+  scene.onDragChange(null);
+}
+
+/** Puts the dragged stickies and frames at their positions, with their lines and arrows. */
+function placeDragged(scene: Scene, positions: readonly DragPosition[]): void {
+  const { nodes } = scene;
+  for (const position of positions) {
+    const frame = scene.board.frameNodes.get(position.id);
+    if (frame) {
+      if (frame.node.x !== position.x || frame.node.y !== position.y) scene.dragMoved = true;
+      frame.node.position.set(position.x, position.y);
+      cullFrame(frame, scene.culled);
+      continue;
+    }
+    const entry = nodes.get(position.id);
+    if (!entry) continue;
+    if (entry.node.x !== position.x || entry.node.y !== position.y) scene.dragMoved = true;
+    entry.node.position.set(position.x, position.y);
+    const pivot = scene.board.pivotNodes.get(position.id);
+    if (pivot) {
+      drawPivot(pivot, stickyBox(entry), scene.culled, scene.view.scale);
+    }
+    redrawConnectorsAt(scene, position.id);
+  }
+  if (positions.length > 0) {
+    placeShadow(scene);
+    requestRender(scene);
+    scene.onFrame();
+  }
 }
 
 /** Draws the stickies with PixiJS. Renders nothing if WebGL is unavailable. */
@@ -1697,6 +1777,11 @@ export function StickyScene({
   showAuthors = false,
   authorNames = NO_NAMES,
   onViewChange,
+  cursorSource,
+  holds = NO_HOLDS,
+  onPointer,
+  onDragChange,
+  onHeldPress,
 }: StickySceneProps) {
   // One selected sticky carries the overlay and takes Enter. A group carries the selection bar instead.
   const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
@@ -1717,6 +1802,8 @@ export function StickyScene({
   const onEditRef = useRef(onEdit);
   const onViewChangeRef = useRef(onViewChange);
   onViewChangeRef.current = onViewChange;
+  const liveRef = useRef({ onPointer, onDragChange, onHeldPress });
+  liveRef.current = { onPointer, onDragChange, onHeldPress };
   const structureRef = useRef({ onMoveLane, onResizeLane, onResizeFrame });
   structureRef.current = { onMoveLane, onResizeLane, onResizeFrame };
 
@@ -1827,6 +1914,12 @@ export function StickyScene({
           showAuthors: false,
           authorNames: NO_NAMES,
           onViewChange: (view) => onViewChangeRef.current?.(view),
+          // The layer sits over the canvas and under the overlay. It takes no press (ADR-0209).
+          live: createPresenceLayer(container, { reducedMotion: prefersReducedMotion }),
+          holds: NO_HOLDS,
+          dragOrigins: null,
+          onDragChange: (ids) => liveRef.current.onDragChange?.(ids),
+          onHeldPress: (id) => liveRef.current.onHeldPress?.(id),
         };
         current = started;
         listenForDrag(started);
@@ -1863,7 +1956,26 @@ export function StickyScene({
           onCreateAtRef.current?.(point);
         };
         pixi.canvas.addEventListener("dblclick", onDoubleClick);
-        stopDoubleClick = () => pixi.canvas.removeEventListener("dblclick", onDoubleClick);
+        // The pointer in board units goes to the others as a cursor, and stops once it leaves (ADR-0209).
+        // The overlay of a sticky lies over the canvas, so a pointer on it still counts as on the board.
+        // A pointer on a panel, the rail, or a bar counts as gone.
+        const area = container.closest(".board") ?? pixi.canvas;
+        const onPointerMove = (event: Event) => {
+          const { clientX, clientY, target } = event as PointerEvent;
+          const onBoard = target === pixi.canvas || (target instanceof Element && target.closest(".sticky-overlay") !== null);
+          const point = onBoard ? canvasPointAt(started, clientX, clientY) : null;
+          liveRef.current.onPointer?.(point);
+        };
+        const onPointerLeave = () => liveRef.current.onPointer?.(null);
+        area.addEventListener("pointermove", onPointerMove);
+        area.addEventListener("pointerleave", onPointerLeave);
+        started.live?.setView(started.view);
+        stopDoubleClick = () => {
+          pixi.canvas.removeEventListener("dblclick", onDoubleClick);
+          area.removeEventListener("pointermove", onPointerMove);
+          area.removeEventListener("pointerleave", onPointerLeave);
+          started.live?.destroy();
+        };
         if (perf) {
           measureRenders(pixi);
         }
@@ -1923,6 +2035,33 @@ export function StickyScene({
     if (!scene) return;
     markStickies(scene, selectedIds, editingId);
   }, [scene, stickies, selectedIds, editingId]);
+
+  // The other people's cursors reach the layer straight from their feed (ADR-0209).
+  useEffect(() => {
+    const live = scene?.live;
+    if (!live || !cursorSource) return;
+    const stop = cursorSource.subscribe((cursors) => live.setCursors(cursors));
+    return () => {
+      stop();
+      live.setCursors([]);
+    };
+  }, [scene, cursorSource]);
+
+  // Each held sticky shows an outline in its holder's colour, with their name and a lock (ADR-0209).
+  useEffect(() => {
+    if (!scene) return;
+    scene.holds = holds;
+    const outlines = [];
+    if (holds.size > 0) {
+      for (const sticky of stickies) {
+        const hold = holds.get(sticky.id.toLowerCase());
+        const entry = hold && scene.nodes.get(sticky.id);
+        if (!hold || !entry) continue;
+        outlines.push({ stickyId: sticky.id, name: hold.name, colour: hold.colour, ...stickyBox(entry) });
+      }
+    }
+    scene.live?.setOutlines(outlines);
+  }, [scene, stickies, holds]);
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>): void {
     // Keys from the overlay's own controls bubble through the region, so only the region's own keys count.

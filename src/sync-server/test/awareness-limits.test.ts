@@ -8,8 +8,11 @@ import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tok
 
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 
-const owner: TestUser = { sub: "owner-sub", email: "owner@example.com", emailVerified: true };
-const viewer: TestUser = { sub: "viewer-sub", email: "viewer@example.com", emailVerified: true };
+const owner: TestUser = { sub: "owner-sub", email: "owner@example.com", emailVerified: true, username: "Olive" };
+const viewer: TestUser = { sub: "viewer-sub", email: "viewer@example.com", emailVerified: true, username: "Vic" };
+/** The user field the server stamps on each state from the viewer (ADR-0209). */
+const VIC = { id: "viewer-sub", name: "Vic" };
+const OLIVE = { id: "owner-sub", name: "Olive" };
 
 /** The hook bounds what each connection can put in the awareness of a canvas (ADR-0150). */
 describe("req-001-awareness-message-limits (0000134)", () => {
@@ -56,7 +59,7 @@ describe("req-001-awareness-message-limits (0000134)", () => {
     // The protocol ignores a first state with clock 0, so each client sends one heartbeat.
     peer.setAwarenessField("heartbeat", 0);
     sender.setAwarenessField("heartbeat", 0);
-    await expect.poll(() => states(peer).get(sender.document.clientID)).toEqual({ heartbeat: 0 });
+    await expect.poll(() => states(peer).get(sender.document.clientID)).toEqual({ heartbeat: 0, user: VIC });
     return { canvasId, peer, sender };
   }
 
@@ -73,10 +76,10 @@ describe("req-001-awareness-message-limits (0000134)", () => {
     if (sender.awareness) applyAwarenessUpdate(sender.awareness, update, "forged");
   }
 
-  it("AC-1: peers get the heartbeat number and no other field", async () => {
+  it("AC-1: peers get the heartbeat number and the stamped user, and no other field", async () => {
     const { peer, sender } = await pair();
-    sender.awareness?.setLocalState({ heartbeat: 42, blob: "x".repeat(100_000), name: "Mallory" });
-    await expect.poll(() => states(peer).get(sender.document.clientID)).toEqual({ heartbeat: 42 });
+    sender.awareness?.setLocalState({ heartbeat: 42, blob: "x".repeat(100_000), name: "Mallory", user: { id: "x", name: "Mallory" } });
+    await expect.poll(() => states(peer).get(sender.document.clientID)).toEqual({ heartbeat: 42, user: VIC });
   });
 
   it.each([{ heartbeat: "x".repeat(1000) }, { heartbeat: { deep: true } }, { heartbeat: null }])(
@@ -85,7 +88,7 @@ describe("req-001-awareness-message-limits (0000134)", () => {
       const { peer, sender } = await pair();
       sender.awareness?.setLocalState(state);
       await settle();
-      expect(states(peer).get(sender.document.clientID)).toEqual({});
+      expect(states(peer).get(sender.document.clientID)).toEqual({ user: VIC });
     },
   );
 
@@ -104,10 +107,10 @@ describe("req-001-awareness-message-limits (0000134)", () => {
     expect([...states(third).keys()].sort()).toEqual(
       [peerId, sender.document.clientID, third.document.clientID].sort(),
     );
-    expect(states(third).get(peerId)).toEqual({ heartbeat: 0 });
+    expect(states(third).get(peerId)).toEqual({ heartbeat: 0, user: OLIVE });
   });
 
-  it("AC-3: a flood reaches peers at most 20 times and logs once, and the echo returns after the window", async () => {
+  it("AC-3: a flood reaches peers at most 40 times and logs once, and the echo returns after the window", async () => {
     const { canvasId, peer, sender } = await pair();
     let relayed = 0;
     peer.awareness?.on("update", ({ updated }: { updated: number[] }) => {
@@ -116,7 +119,7 @@ describe("req-001-awareness-message-limits (0000134)", () => {
     for (let beat = 1; beat <= 200; beat += 1) sender.setAwarenessField("heartbeat", beat);
     await settle();
     expect(relayed).toBeGreaterThan(0);
-    expect(relayed).toBeLessThanOrEqual(20);
+    expect(relayed).toBeLessThanOrEqual(40);
     expect(logs.filter((line) => line.event === "awareness-dropped" && line.canvasId === canvasId)).toEqual([
       { event: "awareness-dropped", canvasId, reason: "rate-limited" },
     ]);
@@ -124,10 +127,10 @@ describe("req-001-awareness-message-limits (0000134)", () => {
 
     clock += 10_001;
     sender.setAwarenessField("heartbeat", 999);
-    await expect.poll(() => states(peer).get(sender.document.clientID)).toEqual({ heartbeat: 999 });
+    await expect.poll(() => states(peer).get(sender.document.clientID)).toEqual({ heartbeat: 999, user: VIC });
   });
 
-  it("AC-3: the filter passes 20 updates in 10 s and reports a steady flood once per window", () => {
+  it("AC-3: the filter passes 40 updates in 10 s and reports a steady flood once per window", () => {
     let at = 0;
     const floods: number[] = [];
     const filter = createAwarenessFilter({ now: () => at, onFlood: () => floods.push(at) });
@@ -135,11 +138,11 @@ describe("req-001-awareness-message-limits (0000134)", () => {
     let passed = 0;
     for (; at < 20_000; at += 100) {
       const states = new Map<number, Record<string, unknown>>([[7, { heartbeat: at }]]);
-      filter({ canvasId: "c", connection, subject: "s", connections: [connection], states, removedClients: new Set() });
+      filter({ canvasId: "c", connection, subject: "s", name: "S", connections: [connection], states, removedClients: new Set() });
       passed += states.size;
     }
-    expect(passed).toBe(40);
-    expect(floods).toEqual([2000, 12_000]);
+    expect(passed).toBe(80);
+    expect(floods).toEqual([4000, 14_000]);
   });
 
   it("AC-2: the same person keeps a client id on a second connection, as after a lost link", async () => {
@@ -148,6 +151,6 @@ describe("req-001-awareness-message-limits (0000134)", () => {
     again.clientID = sender.document.clientID;
     const second = await connect(canvasId, viewer, again);
     for (let beat = 1; beat <= 5; beat += 1) second.setAwarenessField("heartbeat", beat);
-    await expect.poll(() => states(peer).get(again.clientID)).toEqual({ heartbeat: 5 });
+    await expect.poll(() => states(peer).get(again.clientID)).toEqual({ heartbeat: 5, user: VIC });
   });
 });

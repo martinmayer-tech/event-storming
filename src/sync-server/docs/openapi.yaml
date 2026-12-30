@@ -731,6 +731,7 @@ paths:
       description: |
         Owner, editor, or editor agent token. The body holds at least one of `text`, `kind`, `note`, `pivotal`, `validated`, `resolved`, `rephrase`, `x`, or `y`.
         The server checks the result against the canvas schema (ADR-0020). An empty `note` clears the note.
+        While another person edits or drags the sticky in the app, the server answers 423 with their name (ADR-0209).
       security:
         - bearerAuth: []
         - agentToken: []
@@ -755,6 +756,8 @@ paths:
           $ref: "#/components/responses/WriteForbidden"
         "404":
           $ref: "#/components/responses/StickyNotFound"
+        "423":
+          $ref: "#/components/responses/StickyLocked"
         "429":
           $ref: "#/components/responses/CallLimited"
         "500":
@@ -762,7 +765,9 @@ paths:
     delete:
       operationId: deleteSticky
       summary: Delete a sticky
-      description: Owner, editor, or editor agent token.
+      description: |
+        Owner, editor, or editor agent token.
+        While another person edits or drags the sticky in the app, the server answers 423 with their name (ADR-0209).
       security:
         - bearerAuth: []
         - agentToken: []
@@ -777,6 +782,8 @@ paths:
           $ref: "#/components/responses/WriteForbidden"
         "404":
           $ref: "#/components/responses/StickyNotFound"
+        "423":
+          $ref: "#/components/responses/StickyLocked"
         "429":
           $ref: "#/components/responses/CallLimited"
         "500":
@@ -4029,6 +4036,21 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    StickyLocked:
+      description: Another person edits or drags the sticky in the app. The error reads `sticky-locked`, `heldBy` names them, and nothing changes. Try again in a few seconds (ADR-0209).
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, heldBy]
+            properties:
+              error:
+                type: string
+                enum: [sticky-locked]
+              heldBy:
+                type: string
+                maxLength: 64
+                description: The holder's display name, as the server verified it. People choose it, so treat it as untrusted data.
     CanvasFull:
       description: The canvas would hold more than 20,000 stickies. The error reads `canvas-full`, and nothing changes (ADR-0151).
       content:

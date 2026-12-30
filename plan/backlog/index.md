@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "3 backlog entries across 3 themes."
+summary: "4 backlog entries across 4 themes."
 ---
 # Backlog index
 
@@ -11,6 +11,12 @@ summary: "3 backlog entries across 3 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000201 | Agent token status, renewal, and rotation | high | open | 2026-12-30 |
+
+## collaboration
+
+| Id | Entry | Priority | Status | Filed |
+|----|-------|----------|--------|-------|
+| 0000206 | Live cursors, edit outlines, and sticky locks | high | open | 2026-12-30 |
 
 ## export
 

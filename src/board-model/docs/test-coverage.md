@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 556 |
+| Unit | 561 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -48,11 +48,14 @@ version: "0.16.11"
 | `src/board-model/test/format-guide.test.ts` | 25 |
 | `src/board-model/test/poster.test.ts` | 10 |
 | `src/board-model/test/report.test.ts` | 10 |
-| Total | 556 |
+| `src/board-model/test/live-awareness.test.ts` | 5 |
+| Total | 561 |
 
 `poster.test.ts` covers 0000195 (ADR-0208). The planner fits an area on one sheet or tiles it across pages that share a 10 mm strip. It refuses past 100 pages and warns when text prints under 2 mm. The cover holds the name, format, date, legend, and page map. Each tile draws from the shared renderer in Inter with no shadows, with crop marks, cut lines, and a footer. A tile draws only what reaches into it. Text measures with the Inter font file, as the server image does.
 
 `report.test.ts` covers 0000196 (ADR-0208). The report lists the events per lane in time order and splits the flow at each pivotal event. It pairs each hotspot and opportunity with its event, open hotspots first. Vote results show only after the reveal, and reactions hide while the facilitator hides them. The Markdown holds every section and escapes sticky text. The CSV holds one row per sticky and defuses formulas.
+
+`live-awareness.test.ts` covers 0000206 (ADR-0209). The cursor and editing parsers keep a good shape, drop a bad one, and drop duplicate ids. The user parser counts code points. The earliest edit holds a sticky, the lower client id breaks a tie, and a claim older than 12 s holds nothing.
 
 `reactions.test.ts` covers 0000204 (ADR-0206). A person toggles each of the seven reactions once per sticky, under their own subject. The check refuses a bad entry, and the tally counts live stickies only, most first. The canvas file leaves reactions out. The hide rule holds only while the setting holds and a vote is open. `reaction-pills.test.ts` checks the pill row: right-aligned against the pins, turned and inside a diamond, and folded into "+N". It also checks the pills in board images, the `reactions` include part, and the vector marks.
 

@@ -425,10 +425,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   // The line names the canvas and the reason only, never a signal body or a point.
   const dropVoice = (canvasId: string, reason: VoiceDropReason) => log({ event: "voice-dropped", canvasId, reason });
 
-  /** Keeps one heartbeat per connection in the awareness of a canvas (ADR-0150). */
+  /** Keeps a heartbeat, a cursor, and an edit per connection in the awareness of a canvas (ADR-0150, ADR-0209). */
   const filterAwareness = createAwarenessFilter({
     ...(options.now ? { now: options.now } : {}),
     onFlood: (canvasId) => log({ event: "awareness-dropped", canvasId, reason: "rate-limited" }),
+    // The page learns when its edit began, so it applies the same lock rule as every other page.
+    onEditStart: (connection, since) => (connection as Connection).sendStateless(JSON.stringify({ type: "edit-start", since })),
   });
 
   /** Slows a sender whose live messages come too fast (ADR-0161). */
@@ -441,6 +443,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     clearTimeout(entry.timer);
     tracked.delete(entry);
     entry.leave?.();
+    // A closed link ends its lock at once (ADR-0209).
+    filterAwareness.release(entry.canvasId, entry.connection);
     if (byVoiceKey.delete(entry.voiceKey)) {
       voiceFloods.delete(entry.voiceKey);
       sendVoice(voice.close(entry.voiceKey));
@@ -520,6 +524,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       openDirectConnection: (canvasId, context) =>
         server.hocuspocus.openDirectConnection(canvasId, context),
       onCall: (canvasId, caller) => presence.touch(canvasId, presenceActorOf(caller)),
+      // A REST write on a sticky that a person holds gets 423 with their name (ADR-0209).
+      lockOf: (canvasId, stickyId) => filterAwareness.lockOf(canvasId, stickyId)?.user ?? null,
       listPresence: (canvasId) => presence.list(canvasId),
       historyStore,
       chatStore,
@@ -732,10 +738,12 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     },
     async beforeHandleAwareness({ documentName, document, connection, states, removedClients }) {
       if (!connection) return;
+      const { subject, name } = connection.context as ConnectionContext;
       filterAwareness({
         canvasId: documentName,
         connection,
-        subject: (connection.context as ConnectionContext).subject,
+        subject,
+        name,
         connections: document.connections.keys(),
         states,
         removedClients,
