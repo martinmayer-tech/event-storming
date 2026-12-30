@@ -132,9 +132,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-30T10:26:45Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-30T10:36:52Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `607` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -151,3 +151,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-correction: an input drops line breaks, so the bad name test typed a good name. It now types 90 characters. (2026-12-30T10:26:46Z)
 - Self-correction: Escape on a loading snapshot closed the History panel. The dialog now takes focus itself. (2026-12-30T10:26:46Z)
 - Self-correction: the panel's button styles hid the Close label. Both dialogs now render on the page body. (2026-12-30T10:26:46Z)
+- P4: every check passed on the first PR run in three browsers, and the close run on the head passed. (2026-12-30T10:37:18Z)
+- Complete: P4 (2026-12-30T10:37:18Z)
+
+- P4 closed: 2026-12-30T10:36:52Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `47` |
+| Total wall clock (s) | `2848` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `9` |
+| Phases skipped | `none` |
+- CI duration: 25s (run 52731043922, 2026-12-30T10:37:25Z)
+- Merged: PR #244 (2026-12-30T10:36:52Z)
