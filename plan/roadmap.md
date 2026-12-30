@@ -715,3 +715,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T11:23:58Z: 0000152-miro-smooth-ui set to shipped. The eighteenth goal built it, and ADR-0211 records the evidence. The PR is pending, as bundles 5 to 8 share one PR.
 - 2026-12-30T11:23:58Z: 0000201-agent-token-renewal set to shipped (bundled with 0000152). The PR is pending, as bundles 5 to 8 share one PR.
 - 2026-12-30T12:08:29Z: the human added rows 0000207 and 0000208 as bundles 7 and 8 of the twentieth goal. Both read shipped at orders 200 and 201, in the PR that bundles 5 to 8 share.
+- 2026-12-30T12:52:18Z: rows 0000152, 0000201, 0000207, and 0000208 shipped in PR 246, squashed into main as 4f77ad9.
