@@ -3,6 +3,12 @@ description: >-
   Loads the proximity-server image from the CI cache, or builds it from the commit that docker-compose.yml pins
   and saves it. public.ecr.aws answers 429 when many jobs pull its base image at once, so a cache hit pulls nothing
   (ADR-0213). A set PROXIMITY_CONTEXT builds another checkout of the service, and skips the cache.
+inputs:
+  load:
+    description: >-
+      "false" only looks the image up, and builds and saves it on a miss. The job that fills the cache for the
+      run uses it, so a hit downloads nothing (0000210).
+    default: "true"
 runs:
   using: composite
   steps:
@@ -21,8 +27,9 @@ runs:
       with:
         path: ${{ runner.temp }}/proximity-server.tar
         key: ${{ steps.pin.outputs.key }}
+        lookup-only: ${{ inputs.load != 'true' }}
     - name: Load the proximity image from the cache
-      if: steps.cache.outputs.cache-hit == 'true'
+      if: steps.cache.outputs.cache-hit == 'true' && inputs.load == 'true'
       shell: bash
       env:
         IMAGE: ${{ steps.pin.outputs.image }}

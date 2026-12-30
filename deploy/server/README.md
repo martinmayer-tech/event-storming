@@ -374,6 +374,8 @@ Both decisions email the Owner who asked, with your note. Approval checks the re
 
 ## Update the app
 
+> **Warning:** 0.57.0 moved the stack to a network on a fixed subnet. On the first update from an older version, Compose makes the network again but leaves healthy containers on the old one. Keycloak then can't find `identity-db`, and the stack stops. Before step 6 of that update, run `deploy/server/compose.sh down`, with no `-v`, so the volumes and their data stay. `compose.sh up` refuses to start while any container runs on an older network, and names the down.
+
 1. Save a backup, and write down the name that it prints. Also write down the running version with `git rev-parse HEAD`, and the commit of the service with `git -C /srv/proximity rev-parse HEAD`.
 2. Run `git fetch`.
 3. If voice and chat are on, update the proximity service first. `docker-compose.yml` pins its commit, and that pin is its only version. If the pin moved, check out the new pin and start the service.
@@ -388,6 +390,13 @@ Both decisions email the Owner who asked, with your note. Approval checks the re
 4. Run `git pull`.
 5. If the server ran before the team features, run `deploy/server/team-setup.sh` with your user name once. Until then, `compose.sh` stops and names the script.
 6. Run `deploy/server/compose.sh up -d --build --wait`.
+
+A settings file from an older version lacks the newer optional settings. `compose.sh` gives each missing one an empty value, so that feature stays off with no warning.
+
+Compose builds without buildx, so its warning that buildx isn't installed does no harm. To silence the warning, install buildx:
+
+- With Ubuntu's own Docker packages, run `sudo apt-get install docker-buildx`.
+- With Docker's apt repository, run `sudo apt-get install docker-buildx-plugin`.
 
 To undo an update, restore the backup of step 1 and check out the version of step 1. The restore loses every board edit made since the backup, so undo only before people edit boards. If step 3 moved the service, also put it back to its commit of step 1.
 

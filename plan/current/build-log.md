@@ -59,3 +59,40 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Two requirements live in plan/current/requirements. The lead builds every unit inline, test first, with no helper. (2026-12-30T15:44:10Z)
 - U1 is the quiet compose.sh, U2 the cache warm-up job, and U3 the docs and the records. (2026-12-30T15:44:10Z)
 - Complete: P1 (2026-12-30T15:44:10Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-30T15:44:27Z` |
+| End | `2026-12-30T15:53:24Z` |
+| Wall clock | `8` |
+| Wall clock (s) | `537` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (code, 2026-12-30T15:45:31Z)
+- RED: U2 (config, 2026-12-30T15:45:31Z)
+- U1 and U2 RED: server.test.ts fails 4 of 62 and ci-limits.test.ts 5 of 9. compose.sh fills no setting, and no job warms the cache. Compose 5.8 here gives no warning before the fix, so the stand-in for docker shows what compose.sh hands over. (2026-12-30T15:45:31Z)
+- Scope change: the live update from 0.48.0 left identity-db and postgres on the old network, so Keycloak stopped. REQ-003 adds a check in compose.sh, a README warning, and a rehearsal step. (2026-12-30T15:49:42Z)
+- GREEN: U1 (code, 2026-12-30T15:52:33Z)
+- GREEN: U2 (config, 2026-12-30T15:52:33Z)
+- U1 and U2 GREEN: server.test.ts passes 67 of 67, and ci-limits.test.ts 9 of 9. The script fills each missing optional setting, and one CI job fills the proximity cache. (2026-12-30T15:53:22Z)
+- Done: U1 (code, inline, none, 2026-12-30T15:53:22Z)
+- Done: U2 (config, inline, none, 2026-12-30T15:53:22Z)
+- RED: U4 (code, 2026-12-30T15:53:22Z)
+- U4 RED: the live update from 0.48.0 left identity-db on the old network, and compose.sh had no check. (2026-12-30T15:53:22Z)
+- GREEN: U4 (code, 2026-12-30T15:53:23Z)
+- U4 GREEN: against real Docker, compose.sh up stops with exit 4 on another subnet, and on a container left on another network. (2026-12-30T15:53:23Z)
+- The rehearsal passed in 2.3 minutes, with the databases first on an older network. (2026-12-30T15:53:23Z)
+- Done: U4 (code, inline, none, 2026-12-30T15:53:23Z)
+- RED: U3 (docs, 2026-12-30T15:53:23Z)
+- U3 RED: the guide named no down for the first update to 0.57.0, and no buildx package. (2026-12-30T15:53:23Z)
+- GREEN: U3 (docs, 2026-12-30T15:53:24Z)
+- U3 GREEN: Update the app warns about the network and gives both buildx packages. The coverage page, the manifest, and the roadmap row match. (2026-12-30T15:53:24Z)
+- Done: U3 (docs, inline, none, 2026-12-30T15:53:24Z)
+- Self-correction: the setting list check counted the development defaults of docker-compose.yml, which the server files replace. (2026-12-30T15:53:24Z)
+- Complete: P2 (2026-12-30T15:53:24Z)

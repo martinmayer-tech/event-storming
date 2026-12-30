@@ -61,7 +61,8 @@ describe("0000123 req-001 three browser engines", () => {
     const ci = read(".github/workflows/ci.yml");
     expect(ci).toContain('if [ "$EVENT" != "pull_request" ]; then echo "app=true"');
     expect(ci).toContain("grep -qvE '^(plan/|docs/)|\\.md$'");
-    const gated = ci.match(/needs: changes\n {4}if: needs\.changes\.outputs\.app == 'true'/g) ?? [];
+    // The e2e and compose jobs also wait for the proximity image cache (0000210).
+    const gated = ci.match(/needs: (?:changes|\[changes, proximity-image\])\n {4}if: needs\.changes\.outputs\.app == 'true'/g) ?? [];
     expect(gated.length).toBe(6);
   });
 });
