@@ -92,6 +92,7 @@ The end-to-end suite and assistive technology rely on these elements.
 | Palette | kind picker, a `combobox` button with label "Sticky kind" | The kind icons and names of the current workshop format, in legend order. It starts on "Domain event". When the format drops the chosen kind, it offers the first kind of the format. |
 | Text box | label "Sticky text" | Up to 500 characters (`maxLength`) |
 | Button | "Add sticky" | Adds a sticky of the selected kind with the text box value, then clears the box |
+| Restored notice | text and a button "Dismiss", under the top bar | Shows on the first load of a canvas after a restore refusal reloaded it: "This board was restored from a backup. Edits made since that backup may be gone." The polite live region reads it. It stays until **Dismiss** (ADR-0214). |
 | Full canvas message | role `status` | Shows to an editor while the canvas holds 20,000 stickies. "Add sticky" and "Undo delete" then do nothing (ADR-0151). |
 | Legend | role `list`, label "Legend" | One item per kind of the current workshop format, in legend order: a hidden SVG swatch of its fill and outline, then its name. The swatch holds no text. |
 | Zoom group | role `group`, label "Zoom" | The three buttons below, then the zoom readout |

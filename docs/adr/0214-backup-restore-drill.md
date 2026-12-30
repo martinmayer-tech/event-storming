@@ -51,6 +51,7 @@ A restore had a second gap. A browser that still holds a canvas sends its copy b
 - The server refuses a named epoch that is not its own, with the reason `restored`. It refuses in `onConnect`, before Hocuspocus reads any sync message, so none of the old board reaches the server.
 - On that refusal the page stops, deletes its local copy, and reloads. The reload opens the restored board.
 - People lose the edits they made after the backup. A restore exists to remove those, so the page does not ask.
+- Before the reload, the page sets a flag in sessionStorage. The next load of that canvas reads it once and shows a notice under the top bar. The notice says the board came from a backup and recent edits may be gone. The polite live region reads it, and it stays until **Dismiss**.
 
 ### Why one epoch for the server
 

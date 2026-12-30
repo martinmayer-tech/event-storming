@@ -87,6 +87,7 @@ import { NO_SELECTION, rangeBetween, toggled, withAll } from "./selection";
 import { SelectionBar } from "./SelectionBar";
 import { AgentBatchList } from "./AgentBatchList";
 import { AgentNotice } from "./AgentNotice";
+import { RestoredNotice } from "./RestoredNotice";
 import { useAgentBatches } from "./agentBatches";
 import { SharePanel } from "./SharePanel";
 import type { ShareApi } from "./shareApi";
@@ -1460,6 +1461,7 @@ export function CanvasPage({
           />
         )}
         <AgentNotice batches={agentBatches} nameOf={authorName} announce={setLiveMessage} />
+        <RestoredNotice canvasId={canvasId} announce={setLiveMessage} />
         {empty && granted && (
           <EmptyBoard
             canEdit={!readOnly}

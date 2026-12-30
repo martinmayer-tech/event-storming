@@ -39,3 +39,40 @@ export function withEpoch(url: string, epoch: string | null): string {
   next.searchParams.set("epoch", epoch);
   return next.toString();
 }
+
+/** The sessionStorage key that carries a restore across the reload (ADR-0214). */
+export const RESTORED_NOTICE_KEY = "event-storming:restored";
+/** The notice the page shows after it reloads for a restore. */
+export const RESTORED_NOTICE =
+  "This board was restored from a backup. Edits made since that backup may be gone.";
+
+type NoticeStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+function sessionStore(): NoticeStorage | null {
+  try {
+    return typeof window === "undefined" ? null : window.sessionStorage;
+  } catch {
+    // A browser that blocks storage still reloads. It shows no notice.
+    return null;
+  }
+}
+
+/** Notes, for the page after the reload, that this canvas reloaded for a restore. */
+export function markRestored(canvasId: string, storage: NoticeStorage | null = sessionStore()): void {
+  try {
+    storage?.setItem(RESTORED_NOTICE_KEY, canvasId);
+  } catch {
+    // A full or blocked store only loses the notice.
+  }
+}
+
+/** True once, on the first load of a canvas after its restore reload. The flag goes as it is read. */
+export function takeRestored(canvasId: string, storage: NoticeStorage | null = sessionStore()): boolean {
+  try {
+    if (storage?.getItem(RESTORED_NOTICE_KEY) !== canvasId) return false;
+    storage.removeItem(RESTORED_NOTICE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}

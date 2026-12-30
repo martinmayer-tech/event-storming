@@ -4,7 +4,7 @@ import { WebSocketStatus } from "@hocuspocus/provider";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { createLocalStore, type CreatePersistence, type IdbFactoryLike, type LocalStore, type PersistenceLike } from "../src/localStore";
-import { FIRST_EPOCH, parseEpochPush, presentedEpoch, RESTORED_REASON, withEpoch } from "../src/restoreEpoch";
+import { FIRST_EPOCH, parseEpochPush, presentedEpoch, RESTORED_NOTICE_KEY, RESTORED_REASON, withEpoch } from "../src/restoreEpoch";
 import { openCanvas, type CanvasSession, type ProviderConfig, type ProviderLike } from "../src/session";
 
 const SUBJECT = "alice@example.com/1";
@@ -164,6 +164,16 @@ describe("0000208 the restore epoch on the page", () => {
     const { provider, onRestored } = await open(null);
     provider.config.onAuthenticationFailed({ reason: RESTORED_REASON });
     await vi.waitFor(() => expect(onRestored).toHaveBeenCalledTimes(1));
+  });
+
+  it("flags the restore in sessionStorage before the reload, so the next load shows the notice", async () => {
+    window.sessionStorage.clear();
+    const onRestored = vi.fn(() => expect(window.sessionStorage.getItem(RESTORED_NOTICE_KEY)).toBe("canvas-a"));
+    const { provider } = await open(null, onRestored);
+    expect(window.sessionStorage.getItem(RESTORED_NOTICE_KEY)).toBeNull();
+    provider.config.onAuthenticationFailed({ reason: RESTORED_REASON });
+    await vi.waitFor(() => expect(onRestored).toHaveBeenCalledTimes(1));
+    window.sessionStorage.clear();
   });
 
   it("reads only a well-formed epoch push", () => {

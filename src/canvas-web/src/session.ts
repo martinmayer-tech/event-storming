@@ -10,7 +10,7 @@ import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type Hist
 import { cleanSnapshot, isSnapshot, type Snapshot } from "./snapshotApi";
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
 import { createAwarenessPacer } from "./awarenessPacer";
-import { parseEpochPush, presentedEpoch, RESTORED_REASON, withEpoch } from "./restoreEpoch";
+import { markRestored, parseEpochPush, presentedEpoch, RESTORED_REASON, withEpoch } from "./restoreEpoch";
 import { readPeers, type AwarenessView, type OwnEdit, type RemotePeer } from "./livePeers";
 
 /** The link state the page shows (ADR-0016). */
@@ -648,6 +648,8 @@ export function connectCanvas(
     stopHeartbeat();
     provider.disconnect();
     localCopy = null;
+    // The page after the reload says that the board came from a backup.
+    markRestored(canvasId);
     const reload = options.onRestored ?? (() => window.location.reload());
     void (local ? local.clear() : Promise.resolve()).then(reload);
   }
