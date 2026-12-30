@@ -20,6 +20,7 @@ version: "0.16.18"
 | `src/agent-mcp/test/activity-tools.test.ts` | 10 | Nothing. A stub HTTP server answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/phase-tools.test.ts` | 7 | Nothing. A stub HTTP server keeps one canvas and answers in the `openapi.yaml` shapes. |
 | `src/agent-mcp/test/chat-tools.test.ts` | 19 | Nothing. A stub HTTP server keeps the messages and answers in the `openapi.yaml` shapes. |
+| `src/agent-mcp/test/conversation-tools.test.ts` | 3 | Nothing. A stub HTTP server answers the conversation routes in the `openapi.yaml` shapes (ADR-0216). |
 | `src/agent-mcp/test/bin.test.ts` | 2 | A sync server. The SDK `StdioClientTransport` starts the bin with `node`. |
 | `src/agent-mcp/test/docs.test.ts` | 16 | Nothing. It reads `docs/agent-mcp.md`, `docs/api-index.md`, `docs/agent-api.md`, `README.md`, `openapi.yaml`, `interface-contract.md`, and this file. |
 | `src/agent-mcp/test/token-renewal.test.ts` | 9 | Nothing. A fake `fetch` and a fake stream answer. |
@@ -47,13 +48,13 @@ version: "0.16.18"
 | `src/agent-mcp/test/sticky-lock-error.test.ts` | 2 | Nothing. The tools call a fake API (ADR-0209). |
 | `src/agent-mcp/test/snapshot-tools.test.ts` | 3 | 1 needs nothing. 2 start a sync server (ADR-0210). |
 | `src/agent-mcp/test/server-version.test.ts` | 2 | Nothing. They read the version through a fake `fetch` (0000213). |
-| Total | 322 | 244 unit, 78 integration |
+| Total | 325 | 247 unit, 78 integration |
 
 `board-image-tool.test.ts` covers 0000197 (ADR-0203). The tool asks for a PNG at 1,568 pixels by default and passes each option. A viewer token gets an image item and its size. A frame area with no `id`, or a frame the board lacks, gets a tool error. The tool count tests counted the new tool.
 
 `board-report-tool.test.ts` covers 0000196 (ADR-0208). A viewer token gets the Markdown report and the CSV after the untrusted-data line. A long report ends at a line end with a note. The tool count tests counted the new tool.
 
-`snapshot-tools.test.ts` covers 0000198 (ADR-0210). An editor token saves two snapshots, and a viewer token lists, reads, and compares them. `get_board_image` and `get_board_report` take a `snapshot_id`. A viewer token can't save or delete, and a deleted snapshot gets `404 snapshot-not-found`. The read tools mark their text as untrusted. The tool count tests now expect 45 tools.
+`snapshot-tools.test.ts` covers 0000198 (ADR-0210). An editor token saves two snapshots, and a viewer token lists, reads, and compares them. `get_board_image` and `get_board_report` take a `snapshot_id`. A viewer token can't save or delete, and a deleted snapshot gets `404 snapshot-not-found`. The read tools mark their text as untrusted.
 
 `sticky-lock-error.test.ts` covers 0000206 (ADR-0209). The API client reads `heldBy` from a 423 body and caps it at 64 code points. `update_sticky` and `delete_sticky` get a tool error that quotes the holder, marks the name as untrusted, and says to wait.
 
@@ -73,7 +74,7 @@ version: "0.16.18"
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`. It gives the sync server a fake proximity service, so the chat tools reach it (ADR-0213).
 
-`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 45 tools.
+`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 51 tools.
 
 `sticky-tools.test.ts` covers 0000064. `add_sticky` and `update_sticky` show the coordinate range in their schemas and refuse a far coordinate before any call to the sync server (ADR-0080).
 
@@ -138,3 +139,5 @@ The same file covers U2 of 0000176 (ADR-0193). `add_sticky` takes the `glossary`
 `batch-v2-tools.test.ts`, `pivotal-tools.test.ts`, `summary-links.test.ts`, and `team-token-error.test.ts` cover REQ-005 of 0000191 (ADR-0197). `add_stickies` builds lanes, keyed stickies, connectors, a frame, and a pivotal label in one batch. It refuses bad keys, ends, frames, and labels with no request. `add_pivotal_event`, `set_pivotal_label`, and `arrange_board` work, and `pivotal: false` clears the label. The summary lists connector ends, each hotspot's event, pivotal labels in order, and agent batches. A board token on `list_boards` and `create_board` gets the team token hint.
 
 `bundle7-path.test.ts` covers AC-6 of REQ-005. The bin starts over stdio with a board token and a web address with no scheme. It builds a flow in one batch, adds and renames pivotal events, tidies the board, reads the links back, and meets the team token error.
+
+`conversation-tools.test.ts` covers the direct and group chat tools (ADR-0216). Each tool calls its route, and the read tools mark their text as untrusted. A conversation that the token is not in answers as an error. An empty message or a bad id sends no request. The tool count tests expect 51 tools.

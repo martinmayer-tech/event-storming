@@ -24,6 +24,7 @@ sections:
   - "Prompts and resources"
   - "Presence and history"
   - "Chat"
+  - "Direct and group chat"
   - "Workshop formats"
   - "Canvas name"
   - "Errors"
@@ -31,7 +32,7 @@ sections:
   - "Logs"
   - "Security"
 limits:
-  words: 5300
+  words: 5700
   list_items: 10
 owner: ravintio-implement
 update_when:

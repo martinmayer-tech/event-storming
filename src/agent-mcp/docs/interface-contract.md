@@ -94,7 +94,7 @@ Each request carries no Authorization header and no cookie, follows no redirect,
 | `list_boards` | none | `{ boards }`, each with `canvasId`, `name`, `role`, `format`, and the deprecated copy `phase` | `GET /api/v1/canvases` |
 | `open_board` | `{ canvasId }` | `{ canvasId, name }` | `GET /api/v1/canvases/{canvasId}/name` |
 
-The server registers 45 tools.
+The server registers 51 tools.
 
 Input schemas in `src/schemas.ts`:
 

@@ -59,6 +59,13 @@ const TOOLS = [
   "get_snapshot",
   "compare_snapshots",
   "delete_snapshot",
+  // Direct and group chat of ADR-0216.
+  "list_conversations",
+  "list_chat_people",
+  "open_direct_conversation",
+  "read_conversation",
+  "send_conversation_message",
+  "mark_conversation_read",
 ];
 const PROMPTS = [
   "seed_timeline",
@@ -84,7 +91,7 @@ function openapiRoutes(): Set<string> {
 describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   const page = read("docs/agent-mcp.md");
 
-  it("names all 45 tools and all 3 env vars", () => {
+  it("names all 51 tools and all 3 env vars", () => {
     for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
     for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
   });

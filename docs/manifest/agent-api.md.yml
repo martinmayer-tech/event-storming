@@ -28,6 +28,7 @@ sections:
   - "Team agent tokens"
   - "Presence and history routes"
   - "Chat routes"
+  - "Direct and group chat routes"
   - "Routes for people only"
   - "Errors"
   - "Event stream"
@@ -36,7 +37,7 @@ sections:
   - "Limits"
   - "Versioning"
 limits:
-  words: 7200
+  words: 7800
   list_items: 10
 owner: ravintio-implement
 update_when:

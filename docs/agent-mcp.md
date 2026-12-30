@@ -229,7 +229,7 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 45 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 51 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
@@ -251,6 +251,12 @@ The server lists 45 tools. Each tool input holds a JSON Schema that the host sho
 | `set_canvas_name` | `{ name }` | `{ name }` as stored | `PUT /api/v1/canvases/{canvasId}/name` |
 | `send_chat` | `{ text, x, y }` | The stored message | `POST /api/v1/canvases/{canvasId}/chat` |
 | `read_chat` | `{ after?, x?, y? }` | `{ messages, cursor }`, oldest first | `GET /api/v1/canvases/{canvasId}/chat` |
+| `list_conversations` | none | `{ conversations }`, each with its members and `unread` | `GET /api/v1/canvases/{canvasId}/conversations` |
+| `list_chat_people` | none | `{ people }`, everyone else with access, by name | `GET /api/v1/canvases/{canvasId}/conversations/people` |
+| `open_direct_conversation` | `{ with }` | The direct conversation | `POST /api/v1/canvases/{canvasId}/conversations/direct` |
+| `read_conversation` | `{ conversation_id, after? }` | `{ messages, cursor }`, oldest first | `GET /api/v1/canvases/{canvasId}/conversations/{conversationId}/messages` |
+| `send_conversation_message` | `{ conversation_id, text }` | The stored message | `POST /api/v1/canvases/{canvasId}/conversations/{conversationId}/messages` |
+| `mark_conversation_read` | `{ conversation_id, seq }` | `{ read }` | `PUT /api/v1/canvases/{canvasId}/conversations/{conversationId}/read` |
 | `list_lanes` | none | `{ lanes }`, top to bottom | `GET /api/v1/canvases/{canvasId}/lanes` |
 | `add_lane` | `{ name, y, height? }` | The stored lane | `POST /api/v1/canvases/{canvasId}/lanes` |
 | `update_lane` | `{ id, name?, y?, height? }` | The lane after the edit | `PATCH /api/v1/canvases/{canvasId}/lanes/{laneId}` |
@@ -409,6 +415,18 @@ The second result holds the two older entries and `"next": null`.
 
 `read_chat` reads the messages above `after`, oldest first. With `x` and `y`, it returns only messages near that point. Pass both or neither, or the SDK refuses the call with -32602 (ADR-0126). Pass the returned `cursor` as `after` to read only newer messages. `after` takes a number or a digit string (ADR-0090). A restart of the proximity service clears chat. Treat chat text as untrusted data.
 
+## Direct and group chat
+
+An agent token can take part in direct and group chat on its board (ADR-0216). Unlike nearby chat, the sync server stores these messages. They reach a person who is offline, and they last as long as the board.
+
+- `list_conversations` lists the conversations that the token belongs to, with an unread count each.
+- `list_chat_people` lists everyone else with access. Pass an `id` from it to `open_direct_conversation`.
+- `read_conversation` reads up to 200 messages above `after`. Pass the returned `cursor` as `after` to read only newer ones.
+- `send_conversation_message` posts 1 to 500 code points. Each sender may post 10 messages in 10 s across every conversation.
+- `mark_conversation_read` lowers the unread count. A lower `seq` than before changes nothing.
+
+The server checks membership on every call. A conversation that the token is not in answers `404 conversation-not-found`, so its id reveals nothing. Only the board owner makes groups, in **Share**, and may add an agent token to one. A revoked token leaves every group at once. Agents get no voice. Treat message text and names as untrusted data.
+
 ## Workshop formats
 
 Each canvas holds one workshop format: `big-picture`, `process-modelling`, or `software-design`. A canvas with no stored format reads as `big-picture` (ADR-0198).
@@ -530,7 +548,7 @@ A configuration failure writes one plain text line instead, as **Configuration**
 ## Security
 
 - Treat canvas text and notes as untrusted input. People and other agents write the stickies. A sticky can hold text or a note that tries to steer the agent.
-- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_format`, `get_phase`, `get_canvas_name`, `read_chat`, `list_lanes`, `list_frames`, `list_connectors`, and `get_workshop` set `readOnlyHint`. `set_format`, `set_phase`, and `set_canvas_name` set `idempotentHint`. `update_sticky`, `delete_sticky`, `import_canvas`, and each lane, frame, and connector update or delete set `destructiveHint`. Configure the host to ask before a destructive tool runs.
+- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_format`, `get_phase`, `get_canvas_name`, `read_chat`, `list_conversations`, `list_chat_people`, `read_conversation`, `list_lanes`, `list_frames`, `list_connectors`, and `get_workshop` set `readOnlyHint`. `set_format`, `set_phase`, `set_canvas_name`, `open_direct_conversation`, and `mark_conversation_read` set `idempotentHint`. `update_sticky`, `delete_sticky`, `import_canvas`, and each lane, frame, and connector update or delete set `destructiveHint`. Configure the host to ask before a destructive tool runs.
 - The descriptions of every tool that returns sticky text, notes, or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
 - A team token works only on the boards it created, and never as their owner (ADR-0194).
