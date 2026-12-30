@@ -2,7 +2,7 @@
 
 **Feature:** Proximity realm and CI time limits
 **Version:** 0.58.0
-**PR:** pending
+**PR:** [#249](https://github.com/martinmayer-tech/event-storming/pull/249)
 
 ## What changed
 
