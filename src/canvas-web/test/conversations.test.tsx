@@ -129,14 +129,14 @@ describe("0000214 Chat panel with people and groups (ADR-0216)", () => {
 
   it("shows the unread total on the button, and a group's thread while nearby chat is down", async () => {
     const { reads } = renderPanel();
-    const toggle = await screen.findByRole("button", { name: "Chat, 1 unread message" });
+    const toggle = await screen.findByRole("button", { name: /^Chat\s*1\s*unread message$/ });
     fireEvent.click(toggle);
     const panel = screen.getByRole("region", { name: "Chat" });
-    fireEvent.click(within(panel).getByRole("button", { name: "Groups, 1 unread message" }));
+    fireEvent.click(within(panel).getByRole("button", { name: /^Groups\s*1\s*unread message$/ }));
     fireEvent.click(await within(panel).findByRole("button", { name: /Facilitators/ }));
     const log = await within(panel).findByRole("log", { name: "Messages with Facilitators" });
     await within(log).findByText("Welcome to the group");
-    expect(within(panel).getByText("Only the members of this group read it: Bo.")).toBeTruthy();
+    expect(within(panel).getByText("Only the members of this group read it: you and Bo.")).toBeTruthy();
     await waitFor(() => expect(reads).toContainEqual([GROUP, 1]));
     fireEvent.change(within(panel).getByLabelText("Message to Facilitators"), { target: { value: "Hello all" } });
     fireEvent.click(within(panel).getByRole("button", { name: "Send" }));

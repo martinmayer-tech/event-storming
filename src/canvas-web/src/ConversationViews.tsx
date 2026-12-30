@@ -19,17 +19,14 @@ function sendError(error: unknown): string {
   return NOT_SENT;
 }
 
-function unreadLabel(count: number): string {
-  return count === 1 ? "1 unread message" : `${count} unread messages`;
-}
-
 /** The unread count of a row or a button, read out in words. */
 export function UnreadBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
     <span className="chat-unread">
-      <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
-      <span className="visually-hidden">{`, ${unreadLabel(count)}`}</span>
+      {/* The name reads as the label, the number, and the words, such as "Chat 1 unread message". */}
+      <span>{count > 99 ? "99+" : count}</span>
+      <span className="visually-hidden">{count === 1 ? " unread message" : " unread messages"}</span>
     </span>
   );
 }
@@ -187,7 +184,7 @@ export function ConversationThread({ hub, conversation, me, onBack, now = Date.n
       <h3>{current.name}</h3>
       <p className="chat-note">
         {current.kind === "group"
-          ? `Only the members of this group read it: ${others.length > 0 ? others.join(", ") : "nobody else yet"}.`
+          ? others.length > 0 ? `Only the members of this group read it: you and ${others.join(", ")}.` : "Only the members of this group read it, and nobody else is in it yet."
           : `Only you and ${current.name} read this conversation.`}
       </p>
       {notice && <p role="status">{notice}</p>}

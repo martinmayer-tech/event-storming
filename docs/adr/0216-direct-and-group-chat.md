@@ -7,7 +7,7 @@ version: "0.1.0"
 ---
 # ADR-0216 - Direct and group chat and voice
 
-**Decided by:** human and agent. On 2026-12-30 the human asked for chat with one person or a fixed group, as well as by proximity, and for voice to a person or group. The human chose side spaces in the proximity service, stored messages, and groups that the board owner makes. The agent chose the design below.
+**Decided by:** human and agent. On 2026-12-30 the human asked for chat with one person or a fixed group, as well as by proximity. The human also asked for voice to a person or group. The human chose side spaces in the proximity service, stored messages, and groups that the board owner makes. The agent chose the design below.
 **Date:** 2026-12-30
 
 ## Context
@@ -32,7 +32,7 @@ The proximity session tested two spaces in one page in Chromium with LiveKit 1.1
 - The sync server's PostgreSQL holds the text of every direct and group message. That store is the source of truth. A message reaches a person who is offline, and it lasts as long as the board.
 - A conversation keeps its newest 2,000 messages. Deleting a group deletes its messages. Deleting a board deletes all its conversations.
 - Text follows the rules of nearby chat: 1 to 500 code points after a trim. Each sender may post 10 messages in 10 s across every conversation.
-- Each message takes a `seq` that rises across the whole server. The page merges the messages it reads and the messages it is sent by `seq`, so a message never shows twice.
+- Each message takes a `seq` that rises across the whole server. The page merges the messages it reads with the messages the server pushes by `seq`, so a message never shows twice.
 - Each member row holds a read number. A conversation's unread count is the number of messages from others above it. Raising the number to a lower value changes nothing.
 
 ### Live delivery
@@ -78,4 +78,4 @@ The ADR-0213 code paths stay as they were. Nearby chat and voice keep the board'
 - People reach someone who is elsewhere on the board, or offline, and the message waits for them.
 - A person in voice with a group no longer hears the people nearby. The **Voice** panel says where they are.
 - Messages now live in this app's database for the life of the board, so backups hold private text.
-- Safari and Firefox are untested with two spaces in one page.
+- Nobody has tested Safari or Firefox with two spaces in one page.

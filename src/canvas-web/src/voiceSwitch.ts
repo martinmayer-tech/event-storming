@@ -101,10 +101,12 @@ export function createVoiceSwitch(options: VoiceSwitchOptions): VoiceSwitch {
     });
     const manager = createVoiceManager(space, options.nameOf);
     // A removal from the group, or a lost board, closes the side space. The person is then in no voice.
+    // A drop to `unavailable` waits instead: the SDK can close before it names the removal, and the space
+    // tries again, so its next ticket either brings voice back or ends in `closed`.
     const stopStatus = space.subscribe(() => {
       if (side?.space !== space) return;
       const status = space.status();
-      if (status === "closed" || status === "unavailable" || status === "too-many" || status === "full") {
+      if (status === "closed" || status === "too-many" || status === "full") {
         closeSide();
         set({ active: null, notice: { target, reason: status === "closed" ? "removed" : "unavailable" } });
       }
