@@ -70,6 +70,37 @@ paths:
                   status:
                     type: string
                     const: ok
+  /api/v1/version:
+    get:
+      operationId: getVersion
+      summary: The product version and commit of the server
+      description: |
+        No sign-in (0000213, ADR-0215). Names the product version from `product.yml` and the short commit of the
+        build, so an operator checks a deploy with curl and an agent learns which server it talks to. Another
+        method answers 404 `not-found`.
+      security: []
+      responses:
+        "200":
+          description: The version of the server.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [product, commit]
+                additionalProperties: false
+                properties:
+                  product:
+                    type: string
+                    description: The product version, such as `0.59.0`, or `unknown`.
+                  commit:
+                    type: [string, "null"]
+                    pattern: "^[0-9a-f]{7,12}$"
+                    description: The short commit of the build, or null when the build named none.
   /api/v1/canvases:
     get:
       operationId: listCanvases
@@ -401,6 +432,46 @@ paths:
       responses:
         "204":
           description: The server revoked the token.
+        "400":
+          $ref: "#/components/responses/TokenRouteBadRequest"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/OwnerOnly"
+        "404":
+          description: The canvas has no owner yet (`canvas-not-found`), or the canvas holds no token with that id that nobody revoked (`token-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    patch:
+      operationId: renameAgentToken
+      summary: Rename an agent token
+      description: |
+        Owner only, with an OIDC access token (0000211, ADR-0215). Changes only the name of an active or expired
+        token that nobody revoked. The secret, role, expiry, and board stay. The name keeps the rules of a new token:
+        1 to 64 characters, a visible character, and no control character or `@`. Presence and the people map of the
+        board take the new name at once, and the agent's open sync connections close and reconnect under it. The
+        response holds no secret.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentTokenRename"
+      responses:
+        "200":
+          description: The renamed token, with no secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentToken"
         "400":
           $ref: "#/components/responses/TokenRouteBadRequest"
         "401":
@@ -2910,6 +2981,44 @@ paths:
           $ref: "#/components/responses/DirectoryError"
         "503":
           $ref: "#/components/responses/TeamUnavailable"
+    patch:
+      operationId: renameTeamAgentToken
+      summary: Rename any agent token
+      description: |
+        Owners and Admins only (0000211, ADR-0215). Changes only the name of a canvas token or a team token that
+        nobody revoked, under the rules of a new name. Each board of the token takes the new name at once. A
+        malformed id answers 400 `invalid-token-id`, and a bad name 400 `invalid-body`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentTokenRename"
+      responses:
+        "200":
+          description: The renamed token, with no secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamAgentToken"
+        "400":
+          $ref: "#/components/responses/TeamBadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/TeamForbidden"
+        "404":
+          description: No token that nobody revoked holds that id (`token-not-found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
   /api/v1/team/agent-tokens/{tokenId}/rotate:
     parameters:
       - name: tokenId
@@ -3559,6 +3668,16 @@ components:
           type: integer
           minimum: 1
           maximum: 365
+    AgentTokenRename:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: The new name, 1 to 64 characters with a visible character, and no control character or `@`.
     AgentToken:
       type: object
       required: [id, name, role, createdBy, createdAt, expiresAt, status]

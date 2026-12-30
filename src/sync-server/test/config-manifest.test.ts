@@ -42,9 +42,10 @@ function contractTableNames(): string[] {
 }
 
 describe("0000048 REQ-001 sync-server configuration in its manifest (ADR-0064)", () => {
-  it("reads the twenty-three settings the docs name", () => {
+  it("reads the twenty-four settings the docs name", () => {
     expect(namesReadInSource()).toEqual([
       "ALLOWED_ORIGINS",
+      "APP_COMMIT",
       "DATABASE_URL",
       "KEYCLOAK_URL",
       "OIDC_AUDIENCE",
