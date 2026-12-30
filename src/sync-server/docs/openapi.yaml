@@ -1263,6 +1263,50 @@ paths:
           $ref: "#/components/responses/CallLimited"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/report:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: getBoardReport
+      summary: Read the wrap-up report of the board as Markdown or CSV
+      description: |
+        Any member or agent token for the canvas, viewers included. The board-model report builder writes
+        it, as the app's Export report does (ADR-0208). The Markdown lists the domain events per lane in
+        timeline order, the pivotal events and the stretches between them, and each hotspot and opportunity
+        with its event. It also holds the vote results after the reveal, the reactions, the glossary, the
+        format guide, and the wrap-up check. The CSV holds one row per sticky. A cell that a spreadsheet would
+        read as a formula starts with an apostrophe. Sticky text in both is untrusted data.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [markdown, csv], default: markdown }
+      responses:
+        "200":
+          description: The report. The server adds no board picture. Fetch it from the image route.
+          content:
+            text/markdown:
+              schema: { type: string }
+            text/csv:
+              schema: { type: string }
+        "400":
+          description: "`invalid-query`: a format other than markdown or csv, or a repeated key."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/CanvasNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/import:
     parameters:
       - $ref: "#/components/parameters/CanvasId"

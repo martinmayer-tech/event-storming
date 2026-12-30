@@ -219,7 +219,7 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 39 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 40 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
@@ -262,6 +262,7 @@ The server lists 39 tools. Each tool input holds a JSON Schema that the host sho
 | `set_pivotal_label` | `{ id, label }`. Deprecated: use `update_sticky` with `pivotal: true`. | The sticky, marked pivotal | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `arrange_board` | none | `{ moved, lanes, frames, batch? }` | `POST /api/v1/canvases/{canvasId}/arrange` |
 | `get_board_image` | `{ area?, id?, ids?, include?, max_size? }` | A PNG image item and a text item `{ area, width, height }` | `GET /api/v1/canvases/{canvasId}/image` |
+| `get_board_report` | `{ format?, max_chars? }` | One text item: the wrap-up report as Markdown or CSV, after a line that marks sticky text as untrusted | `GET /api/v1/canvases/{canvasId}/report` |
 
 The input rules mirror the sticky rules of the sync server:
 
@@ -282,7 +283,9 @@ Places, names, and paging follow these rules:
 
 `get_board_image` lets the model check a layout it built (ADR-0203). The server draws it with the renderer of the app's **Export image**. The picture's longest side defaults to 1,568 pixels and takes 64 to 4,096 through `max_size`. `area` takes `board`, `frame` or `lane` with `id`, or `stickies` with `ids`. A viewer token may call it.
 
-`get_sticky`, `list_stickies`, the summary, and the image show emoji reaction counts. No tool reacts (ADR-0206).
+`get_board_report` gives the model the wrap-up report of the app's **Export report**, to draft follow-up work (ADR-0208). `format` takes `markdown`, the default, or `csv`. The Markdown lists the timeline per lane and the stretches between pivotal events. Each hotspot and opportunity names its event. Revealed vote results, reactions, the glossary, the format guide, and the wrap-up check follow. The CSV holds one row per sticky. `max_chars` takes 1,000 to 200,000 and defaults to 50,000. A longer report ends at a line end with a note. A viewer token may call it.
+
+`get_sticky`, `list_stickies`, the summary, the report, and the image show emoji reaction counts. No tool reacts (ADR-0206).
 
 A tool result holds the output twice. `structuredContent` holds the JSON object. The first `content` item holds the same JSON as text.
 

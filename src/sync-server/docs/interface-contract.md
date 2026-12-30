@@ -212,6 +212,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | Owner, editor, editor token | 204 |
 | `GET /api/v1/canvases/{canvasId}/export` | Any member or token | 200 with the version 2 canvas file |
 | `GET /api/v1/canvases/{canvasId}/image` | Any member or token | 200 with a PNG or an SVG of the board, drawn by the shared renderer (ADR-0203). The query takes `format`, `background`, `scale`, `maxSide`, `include`, and `area` with `id`, `ids`, or `x`, `y`, `width`, and `height`. |
+| `GET /api/v1/canvases/{canvasId}/report` | Any member or token | 200 with the wrap-up report as `text/markdown`, or as `text/csv` with `format=csv`, built by the shared board-model builder (ADR-0208) |
 | `POST /api/v1/canvases/{canvasId}/import` | Owner, editor, editor token | 200 with `{"imported", "skipped"}` |
 | `GET /api/v1/canvases/{canvasId}/format` | Any member or token | 200 with `{"format"}` |
 | `PUT /api/v1/canvases/{canvasId}/format` | Owner, editor, editor token | 200 with `{"format"}` after the change |
@@ -254,7 +255,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 
 | Status | Codes |
 |--------|-------|
-| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-batch`, `invalid-name`, `invalid-sticky`, `invalid-lane`, `invalid-frame`, `invalid-connector`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history, the `kind` filter, and image options) |
+| 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-batch`, `invalid-name`, `invalid-sticky`, `invalid-lane`, `invalid-frame`, `invalid-connector`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history, the `kind` filter, image options, and the report `format`) |
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
 | 404 | `canvas-not-found`, `sticky-not-found`, `lane-not-found`, `frame-not-found`, `connector-not-found`, `stickies-not-found` (an image of stickies the board lacks) |
@@ -263,6 +264,8 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | 500 | `server-error` |
 
 `src/boardImage.ts` draws the image route (ADR-0203). It builds the SVG with `@event-storming/board-model/image`, measures text with the Inter font files, and turns the SVG into a PNG with `@resvg/resvg-wasm`. A PNG stays within 4,096 pixels on its longest side, and `maxSide` takes 64 to 4,096. Each caller gets 10 images a minute. The PNG holds the board name, the export time, and the program name as text chunks. Every image reply carries `Cache-Control: no-store`.
+
+`GET /report` reads the board document and answers `buildBoardReport` as Markdown or CSV (ADR-0208). Votes show only after the reveal, and reactions hide while the owner hides them. `format` takes `markdown`, the default, or `csv`. Another value or a repeated key gets 400 `invalid-query`. The Inter font reader now lives in board-model, and `src/boardImage.ts` re-exports it.
 
 A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-file` for an import. The canvas stays unchanged.
 

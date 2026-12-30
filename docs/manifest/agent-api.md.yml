@@ -16,6 +16,7 @@ sections:
   - "Tidy up"
   - "Pivotal events"
   - "Board image"
+  - "Board report"
   - "Lane, frame, and connector routes"
   - "Workshop route"
   - "Format routes"
@@ -32,7 +33,7 @@ sections:
   - "Limits"
   - "Versioning"
 limits:
-  words: 5800
+  words: 6100
   list_items: 10
 owner: ravintio-implement
 update_when:

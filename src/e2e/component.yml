@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000205-formats-that-guide"
-version: "0.44.0"
+feature: "0000195-export-pdf-poster"
+version: "0.45.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -60,6 +60,7 @@ responsibilities:
   - "Run the agent tokens and batches spec: a team token issued on the Agent tokens page builds a board, the Owner keeps one batch and undoes another, and a revoke ends the token at once, with axe-core. A Member sees no token table. Use the Agent token name and Token permission labels in the shared board steps (ADR-0194)"
   - "Share the board steps in auth/board.ts: open the Stickies panel and the user menu, pick a phase or an invite role, and close the share dialog (ADR-0183)"
   - "Move a board through the three workshop formats from the Guide panel in a browser, with axe-core (ADR-0207)"
+  - "Print a PDF poster and export the Markdown report and the CSV in a browser, with axe-core on both dialogs (ADR-0208)"
 
 exceptions:
   - "Shipping code to any runtime image"

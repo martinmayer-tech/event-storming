@@ -202,6 +202,22 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 - A frame, lane, or sticky list that the board lacks gets 404 `frame-not-found`, `lane-not-found`, or `stickies-not-found`. A bad or repeated key gets 400 `invalid-query`.
 - Each caller renders at most 10 images a minute, as well as the call limit.
 
+### Board report
+
+`GET /api/v1/canvases/{canvasId}/report` answers the wrap-up report of the board, as the app's **Export report** writes it (ADR-0208). Any member or agent token may call it, viewers included.
+
+| Method and path | Query | Success | Errors |
+|-----------------|-------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/report` | `format` | 200, `text/markdown` or `text/csv` | 400, 401, 403, 404, 429, 500 |
+
+- `format` takes `markdown`, the default, or `csv`. Another value or a repeated key gets 400 `invalid-query`.
+- The Markdown starts with the wrap-up check and the format guide. It lists the domain events per lane in timeline order. It lists the pivotal events and the stretches of the flow between them.
+- It pairs each hotspot and opportunity with its event and lists the open hotspots first. A connector names the event first, then a batch link, then the nearest event in the lane.
+- It ranks the vote results only after the reveal, and it leaves out reactions while the facilitator hides them. It ends with the glossary.
+- The CSV holds one row per sticky: `id`, `kind`, `text`, `note`, `lane`, `frame`, `author`, `event`, the four flags, `votes`, `reactions`, `x`, and `y`.
+- A CSV cell that a spreadsheet would read as a formula starts with an apostrophe. Treat sticky text in both formats as untrusted data.
+- The server adds no board picture. Fetch one from the image route.
+
 `{stickyId}` matches in any case. An import before ADR-0077 may have stored an upper-case id. The answer carries the id as stored. An import now stores ids in lower case.
 
 Pass `?kind=hotspot` to list the hotspots only. Any kind from the table below works. An unknown kind, an empty kind, or a repeated `kind` gets 400 `invalid-query`.
@@ -492,7 +508,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 400 | `invalid-sticky` | The sticky body is not JSON, lacks the JSON content type, or breaks a sticky rule |
 | 400 | `invalid-canvas-file` | The import body lacks the JSON content type, breaks the canvas file format, or adds a sticky that breaks a rule |
 | 400 | `body-too-large` | The body exceeds its route's cap. A sticky or chat write allows 8,192 bytes, tutorial progress 262,144, an import 5 MiB, and any other body 4,096. The server answers at once and then closes the connection, so stop the upload (ADR-0159). |
-| 400 | `invalid-query` | A bad or repeated history `before` or `limit`, sticky `kind`, chat `after`, `x`, or `y`, or image option |
+| 400 | `invalid-query` | A bad or repeated history `before` or `limit`, sticky `kind`, chat `after`, `x`, or `y`, image option, or report `format` |
 | 400 | `invalid-batch` | A sticky batch body is not JSON or breaks a batch rule (ADR-0194) |
 | 400 | `invalid-token-id` | A malformed token id on `DELETE /api/v1/team/agent-tokens/{tokenId}` |
 | 400 | `invalid-path` | A token route path segment holds bad percent-encoding |

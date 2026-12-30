@@ -84,11 +84,12 @@ Each request carries no Authorization header and no cookie, follows no redirect,
 | `set_pivotal_label` | `{ id, label }`. Deprecated. `label` is any string or null. | The sticky, marked pivotal | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` with `{ pivotal: true }`, or `GET` the sticky when `label` is null |
 | `arrange_board` | none | `{ moved, lanes, frames, batch? }` | `POST /api/v1/canvases/{canvasId}/arrange` |
 | `get_board_image` | `{ area?, id?, ids?, include?, max_size? }`. `area` is `board`, `frame`, `lane`, or `stickies`. `max_size` takes 64 to 4,096 and defaults to 1,568. | An image item, a base64 PNG, and a text item `{ area, width, height }` | `GET /api/v1/canvases/{canvasId}/image` (ADR-0203) |
+| `get_board_report` | `{ format?, max_chars? }`. `format` is `markdown` or `csv`. `max_chars` takes 1,000 to 200,000 and defaults to 50,000. | One text item: the untrusted-data line, then the report, cut at a line end with a note past `max_chars` | `GET /api/v1/canvases/{canvasId}/report` (ADR-0208) |
 | `create_board` | `{ name? }` | `{ canvasId, name, role }` | `POST /api/v1/canvases`, then `PUT /api/v1/canvases/{canvasId}/name` when `name` is given |
 | `list_boards` | none | `{ boards }`, each with `canvasId`, `name`, `role`, `format`, and the deprecated copy `phase` | `GET /api/v1/canvases` |
 | `open_board` | `{ canvasId }` | `{ canvasId, name }` | `GET /api/v1/canvases/{canvasId}/name` |
 
-The server registers 39 tools.
+The server registers 40 tools.
 
 Input schemas in `src/schemas.ts`:
 
@@ -149,6 +150,7 @@ Board tools in `src/tools/boards.ts`, `src/tools/batch.ts`, and `src/tools/summa
 - The summary starts with `SUMMARY_UNTRUSTED`, cuts sticky text to 80 characters, and folds line breaks. It stays under `DEFAULT_SUMMARY_CHARS`, 12,000 characters.
 - The descriptions of `add_stickies`, `get_board_summary`, `list_boards`, and `open_board` mark sticky text and board names as untrusted data.
 - `get_board_image` carries `readOnlyHint: true`, and its description marks the text in the picture as untrusted data. A frame or lane area without `id` gets `400 id-required`, and a stickies area without `ids` gets `400 ids-required` (ADR-0203).
+- `get_board_report` carries `readOnlyHint: true`, and its description marks sticky text in the report as untrusted data. A reply with the wrong content type gets an `invalid-response` tool error (ADR-0208).
 
 A success result holds `structuredContent` with the JSON object and one text item with the same JSON.
 
@@ -241,6 +243,7 @@ Each stderr line holds `time`, `event`, and `canvas`. With no open board, `canva
 | `BoardRef`, `openBoard`, `onBoardChange`, `boardLabel`, `NO_BOARD`, `NO_BOARD_LOG` | `src/apiClient.ts` | The open board reference, its change listeners, its log label, and the `no-board` code (ADR-0194). The client reads the reference at each request and also offers `requestRoot`, `requestOn`, and `requestBytes`, which returns the reply body and its content type. |
 | `registerBoardTools`, `registerBatchTools`, `registerSummaryTools` | `src/tools/boards.ts`, `src/tools/batch.ts`, `src/tools/summary.ts` | Register the board tools, `add_stickies`, and `get_board_summary` |
 | `registerImageTools`, `imageQuery`, `DEFAULT_IMAGE_SIDE` | `src/tools/image.ts` | Registers `get_board_image`, its query string, and the default longest side of 1,568 pixels (ADR-0203) |
+| `registerReportTools`, `fitReport(text, max)`, `DEFAULT_REPORT_CHARS`, `MAX_REPORT_CHARS` | `src/tools/report.ts` | Registers `get_board_report`, cuts a long report at a line end, and holds the default of 50,000 and the cap of 200,000 characters (ADR-0208) |
 | `registerPivotalTools` | `src/tools/pivotal.ts` | Registers `add_pivotal_event`, the deprecated `set_pivotal_label`, and `arrange_board` (ADR-0197, ADR-0198) |
 | `readBoard`, `summariseBoard`, `SUMMARY_UNTRUSTED`, `DEFAULT_SUMMARY_CHARS`, `SUMMARY_TEXT_CHARS`, `NEAR_RADIUS` | `src/summary.ts` | Read the open board and write its plain-text summary |
 | `registerFacilitation`, `GUIDE_URI`, `SUMMARY_URI` | `src/facilitation.ts` | Registers the six prompts and the two resources |
