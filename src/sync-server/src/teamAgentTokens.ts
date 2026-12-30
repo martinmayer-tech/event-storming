@@ -7,7 +7,16 @@ import {
   type AgentTokenStatus,
   type AgentTokenStore,
 } from "./agentTokens";
-import { agentSubject, ApiError, expiryFields, expiryShapeValid, readJsonBody, readRotateBody } from "./api";
+import {
+  agentSubject,
+  ApiError,
+  expiryFields,
+  expiryShapeValid,
+  readJsonBody,
+  readRenameBody,
+  readRotateBody,
+  type AgentRenamedListener,
+} from "./api";
 import type { CloseCause, Logger } from "./index";
 import type { CanvasSummaryReader } from "./storage";
 import type { Person, TeamDirectory } from "./team";
@@ -29,6 +38,8 @@ export interface TeamAgentTokenDeps {
   /** Reads the board names. Without it every board shows the default name. */
   summaries?: CanvasSummaryReader;
   closeConnections: (canvasId: string, subject: string, cause?: CloseCause) => number;
+  /** Shows the new name on each board of a renamed token (ADR-0215). */
+  onAgentRenamed?: AgentRenamedListener;
   log: Logger;
 }
 
@@ -180,4 +191,30 @@ export async function rotateTeamAgentToken(
   const people = new Map((await deps.directory.list()).map((person) => [person.id, person]));
   const names = await boardNames(deps, renewed.token.canvases);
   return { ...record(renewed.token, names, people.get(renewed.token.createdBy)), token: renewed.secret };
+}
+
+/**
+ * Renames a token of either scope (ADR-0215). The secret, role, expiry, and boards stay, so the answer
+ * holds no secret. Each board of the token then shows the new name.
+ */
+export async function renameTeamAgentToken(
+  deps: TeamAgentTokenDeps,
+  request: IncomingMessage,
+  tokenId: string,
+  actor: Person,
+): Promise<TeamTokenRecord> {
+  const name = await readRenameBody(request);
+  let renamed;
+  try {
+    renamed = await deps.agentTokens.rename(tokenId, name);
+  } catch (error) {
+    if (!(error instanceof AgentTokenError)) throw error;
+    throw new ApiError(400, "invalid-body");
+  }
+  if (!renamed) throw new ApiError(404, "token-not-found");
+  await deps.onAgentRenamed?.(tokenId, renamed.name, renamed.canvases);
+  deps.log({ event: "team-agent-token-renamed", actor: actor.id, tokenId });
+  const people = new Map((await deps.directory.list()).map((person) => [person.id, person]));
+  const names = await boardNames(deps, renamed.canvases);
+  return record(renamed, names, people.get(renamed.createdBy));
 }

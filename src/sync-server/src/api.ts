@@ -135,8 +135,13 @@ export interface ApiHandlerOptions {
   isAllowedOrigin: (origin: string | undefined, allowed: readonly string[]) => boolean;
   /** Closes a member's open connections after a role change or a removal. */
   closeConnections: (canvasId: string, subject: string, cause?: CloseCause) => number;
+  /** Shows an agent's new name on each of its boards after a rename (ADR-0215). Without it, the name shows at the next connection. */
+  onAgentRenamed?: AgentRenamedListener;
   log: Logger;
 }
+
+/** Hears a rename of an agent token, with the token's boards, after the store took it (ADR-0215). */
+export type AgentRenamedListener = (tokenId: string, name: string, canvasIds: readonly string[]) => Promise<void>;
 
 /** A refusal that ends the request with a status and a JSON `{ error }` body. */
 export class ApiError extends Error {
@@ -152,6 +157,7 @@ type Route =
   | { kind: "agent-tokens"; canvasId: string }
   | { kind: "agent-token"; canvasId: string; tokenId: string }
   | { kind: "agent-token-rotate"; canvasId: string; tokenId: string }
+  | { kind: "agent-token-rename"; canvasId: string; tokenId: string }
   | { kind: "list-members"; canvasId: string }
   | { kind: "team-tokens"; canvasId: string }
   | { kind: "invite"; canvasId: string; email: string }
@@ -176,13 +182,16 @@ function matchAgentTokenRoute(
   const revoke = rawTokenId !== undefined && action === undefined && method === "DELETE";
   // Rotate gives a token a new secret, and regenerates an expired one (ADR-0211).
   const rotate = rawTokenId !== undefined && action === "rotate" && method === "POST";
-  if (!list && !revoke && !rotate) return null;
+  // Rename changes only the name (ADR-0215).
+  const rename = rawTokenId !== undefined && action === undefined && method === "PATCH";
+  if (!list && !revoke && !rotate && !rename) return null;
   const canvasId = decode(rawCanvasId ?? "");
   if (!CANVAS_ID_PATTERN.test(canvasId)) throw new ApiError(400, "invalid-body");
   if (list) return { kind: "agent-tokens", canvasId };
   const tokenId = decode(rawTokenId ?? "");
   if (!UUID_PATTERN.test(tokenId)) throw new ApiError(400, "invalid-body");
-  return { kind: rotate ? "agent-token-rotate" : "agent-token", canvasId, tokenId: tokenId.toLowerCase() };
+  const kind = rotate ? "agent-token-rotate" : rename ? "agent-token-rename" : "agent-token";
+  return { kind, canvasId, tokenId: tokenId.toLowerCase() };
 }
 
 /** Matches the path against the sharing and agent token routes. Returns null for any other path. */
@@ -335,6 +344,22 @@ function agentTokenBody(token: AgentToken & { status?: AgentTokenStatus }): Reco
 }
 
 /** Reads a rotate body: an object with at most one expiry field (ADR-0211). The store checks the range. */
+/** Reads a rename body: `{ name }` and nothing else. The store checks the name itself (ADR-0215). */
+export async function readRenameBody(request: IncomingMessage): Promise<string> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") throw new ApiError(400, "invalid-body");
+    throw error;
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new ApiError(400, "invalid-body");
+  const fields = body as Record<string, unknown>;
+  const keys = Object.keys(fields);
+  if (keys.length !== 1 || keys[0] !== "name" || typeof fields.name !== "string") throw new ApiError(400, "invalid-body");
+  return fields.name;
+}
+
 export async function readRotateBody(request: IncomingMessage): Promise<ExpiryFields> {
   let body: unknown;
   try {
@@ -357,7 +382,7 @@ export function bearerToken(request: IncomingMessage): string {
 
 /** Serves the sharing and agent token API under `/api` (ADR-0015, ADR-0019). */
 export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
-  const { accessStore, agentTokens, resolveCaller, allowedOrigins, closeConnections, log } =
+  const { accessStore, agentTokens, resolveCaller, allowedOrigins, closeConnections, onAgentRenamed, log } =
     options;
 
   function send(
@@ -399,7 +424,7 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
   /** The owner routes for agent tokens. OIDC owner only (ADR-0019). */
   async function handleAgentTokens(
     request: IncomingMessage,
-    route: Extract<Route, { kind: "agent-tokens" | "agent-token" | "agent-token-rotate" }>,
+    route: Extract<Route, { kind: "agent-tokens" | "agent-token" | "agent-token-rotate" | "agent-token-rename" }>,
     caller: Caller,
   ): Promise<{ status: number; body?: unknown }> {
     if (caller.kind === "agent") throw new ApiError(403, "human-only");
@@ -420,6 +445,21 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
       // The old secret has stopped, so its open connections close. The secret leaves only in this body.
       closeConnections(canvasId, agentSubject(route.tokenId));
       return { status: 200, body: { ...agentTokenBody(renewed.token), token: renewed.secret } };
+    }
+
+    if (route.kind === "agent-token-rename") {
+      const name = await readRenameBody(request);
+      let renamed;
+      try {
+        renamed = await agentTokens.rename(route.tokenId, name, canvasId);
+      } catch (error) {
+        if (!(error instanceof AgentTokenError)) throw error;
+        throw new ApiError(400, "invalid-body");
+      }
+      if (!renamed) throw new ApiError(404, "token-not-found");
+      // The secret stays, so the body holds none. Each board shows the new name (ADR-0215).
+      await onAgentRenamed?.(route.tokenId, renamed.name, renamed.canvases);
+      return { status: 200, body: agentTokenBody(renamed) };
     }
 
     if (route.kind === "agent-token") {
@@ -475,7 +515,12 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
     if (!options.callLimiter.take(caller.subject, request.method !== "GET")) {
       throw new ApiError(429, "rate-limited");
     }
-    if (route.kind === "agent-tokens" || route.kind === "agent-token" || route.kind === "agent-token-rotate") {
+    if (
+      route.kind === "agent-tokens" ||
+      route.kind === "agent-token" ||
+      route.kind === "agent-token-rotate" ||
+      route.kind === "agent-token-rename"
+    ) {
       return handleAgentTokens(request, route, caller);
     }
     if (route.kind === "team-tokens" && caller.kind === "agent") throw new ApiError(403, "human-only");

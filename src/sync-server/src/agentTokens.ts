@@ -138,6 +138,12 @@ export interface AgentTokenStore {
    */
   renew: (tokenId: string, input: RenewAgentTokenInput, canvasId?: string) => Promise<RenewedAgentToken | null>;
   /**
+   * Gives a token that nobody revoked a new name (ADR-0215). The secret, role, expiry, scope, issuer, and
+   * boards stay. A canvas id limits the call to the tokens of that board. Returns the renamed token, or
+   * null for no such token. Throws `invalid-input` for a name that breaks the rules of a new token.
+   */
+  rename: (tokenId: string, name: string, canvasId?: string) => Promise<ListedAgentToken | null>;
+  /**
    * Records a board that an active team token created, so the token may work on it. Returns false
    * for a canvas token, an inactive token, or a token at MAX_TEAM_TOKEN_BOARDS.
    */
@@ -226,17 +232,22 @@ export function expiryHours(input: Pick<IssueTeamAgentTokenInput, "expiresInHour
   throw new AgentTokenError("invalid-input");
 }
 
+/** True for a token name that a panel can show: 1 to 64 code points, visible, and with no `@`. */
+export function isAgentTokenName(name: unknown): name is string {
+  return (
+    typeof name === "string" &&
+    NAME_PATTERN.test(name) &&
+    VISIBLE_CHARACTER.test(name) &&
+    !LONE_SURROGATE.test(name) &&
+    // A name never holds an email address, which every member would see (ADR-0130).
+    !name.includes("@")
+  );
+}
+
 /** Checks the input and returns the expiry in hours. Throws `invalid-input` on any breach. */
 function checkInput(input: IssueTeamAgentTokenInput): number {
   const hours = expiryHours(input);
-  const valid =
-    typeof input.name === "string" &&
-    NAME_PATTERN.test(input.name) &&
-    VISIBLE_CHARACTER.test(input.name) &&
-    !LONE_SURROGATE.test(input.name) &&
-    // A name never holds an email address, which every member would see (ADR-0130).
-    !input.name.includes("@") &&
-    ROLES.includes(input.role);
+  const valid = isAgentTokenName(input.name) && ROLES.includes(input.role);
   if (!valid) throw new AgentTokenError("invalid-input");
   return hours;
 }
@@ -374,6 +385,15 @@ export function createMemoryAgentTokenStore(options: AgentTokenStoreOptions): Ag
       entry.token.expiresAt = new Date(now.getTime() + hours * HOUR_MS);
       log({ event: "agent-token-renewed", canvasId: entry.token.canvasId ?? "team", tokenId, expired: wasExpired });
       return { token: copy(entry.token), secret, wasExpired };
+    },
+    async rename(tokenId, name, canvasId) {
+      if (!isAgentTokenName(name)) throw new AgentTokenError("invalid-input");
+      const entry = byId.get(tokenId);
+      if (!entry || entry.revokedAt !== null) return null;
+      if (canvasId !== undefined && entry.token.canvasId !== canvasId) return null;
+      entry.token.name = name;
+      log({ event: "agent-token-renamed", canvasId: entry.token.canvasId ?? "team", tokenId });
+      return listed(entry.token, clock());
     },
     async revokeCreatedBy(subject) {
       const now = clock();
@@ -635,6 +655,28 @@ export function createPostgresAgentTokenStore(options: PostgresAgentTokenStoreOp
       if (!renewed) return null;
       log({ event: "agent-token-renewed", canvasId: renewed.token.canvasId ?? "team", tokenId, expired: renewed.wasExpired });
       return { ...renewed, secret };
+    },
+    async rename(tokenId, name, canvasId) {
+      if (!isAgentTokenName(name)) throw new AgentTokenError("invalid-input");
+      if (!UUID_PATTERN.test(tokenId)) return null;
+      const now = clock();
+      // A board's call reaches only that board's tokens. The name alone changes, so no limit applies.
+      const result = await query<TokenRow>(
+        canvasId ?? "team",
+        `with changed as (
+           update agent_tokens set name = $2
+           where token_id = $1 and revoked_at is null and ($3::text is null or canvas_id = $3)
+           returning token_id, canvas_id, scope, name, role, created_by, created_at, expires_at
+         )
+         select ch.*, (select array_agg(c.canvas_id order by c.canvas_id)
+           from agent_token_canvases c where c.token_id = ch.token_id) as canvases
+         from changed ch`,
+        [tokenId, name, canvasId ?? null],
+      );
+      const row = result.rows[0];
+      if (!row) return null;
+      log({ event: "agent-token-renamed", canvasId: row.canvas_id ?? "team", tokenId });
+      return toListed(row, now);
     },
     async revoke(canvasId, tokenId) {
       if (!UUID_PATTERN.test(tokenId)) return false;

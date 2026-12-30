@@ -1,7 +1,16 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AccessStore } from "./access";
 import { AGENT_TOKEN_PATTERN, type AgentTokenStore } from "./agentTokens";
-import { agentSubject, ApiError, bearerToken, EMAIL_PATTERN, PREFLIGHT_HEADERS, readJsonBody, UUID_PATTERN } from "./api";
+import {
+  agentSubject,
+  ApiError,
+  bearerToken,
+  EMAIL_PATTERN,
+  PREFLIGHT_HEADERS,
+  readJsonBody,
+  UUID_PATTERN,
+  type AgentRenamedListener,
+} from "./api";
 import { InvalidTokenError, type TokenVerifier } from "./auth";
 import type { CloseCause, Logger, RequestHandler } from "./index";
 import {
@@ -15,7 +24,13 @@ import {
 import type { Mailer } from "./mailer";
 import type { CallLimiter } from "./rateLimit";
 import type { CanvasSummaryReader } from "./storage";
-import { issueTeamAgentToken, listTeamAgentTokens, revokeTeamAgentToken, rotateTeamAgentToken } from "./teamAgentTokens";
+import {
+  issueTeamAgentToken,
+  listTeamAgentTokens,
+  renameTeamAgentToken,
+  revokeTeamAgentToken,
+  rotateTeamAgentToken,
+} from "./teamAgentTokens";
 import { REASONS_MAX, REASONS_MIN, type SupportRequest, type SupportRequestKind, type SupportRequestStore } from "./supportRequests";
 
 /** The team role of a person (ADR-0169). Every enabled person without a team realm role is a Member. */
@@ -516,7 +531,8 @@ type Route =
   | { kind: "withdraw"; id: string }
   | { kind: "agent-tokens" }
   | { kind: "agent-token"; id: string }
-  | { kind: "agent-token-rotate"; id: string };
+  | { kind: "agent-token-rotate"; id: string }
+  | { kind: "agent-token-rename"; id: string };
 
 // Nobody restores a removed person (0000159). They come back through a new invitation.
 const ACTIONS: readonly string[] = ["remove", "setup-email", "support-request"];
@@ -545,9 +561,12 @@ function matchRoute(method: string, path: string): Route | null {
     if (rawId === undefined) return method === "GET" || method === "POST" ? { kind: "agent-tokens" } : null;
     // Rotate gives a token a new secret, and regenerates an expired one (ADR-0211).
     const rotate = action === "rotate" && method === "POST";
-    if (!rotate && (action !== undefined || method !== "DELETE")) return null;
+    // Rename changes only the name (ADR-0215).
+    const rename = action === undefined && method === "PATCH";
+    if (!rotate && !rename && (action !== undefined || method !== "DELETE")) return null;
     if (!UUID_PATTERN.test(rawId)) throw new ApiError(400, "invalid-token-id");
-    return { kind: rotate ? "agent-token-rotate" : "agent-token", id: rawId.toLowerCase() };
+    const kind = rotate ? "agent-token-rotate" : rename ? "agent-token-rename" : "agent-token";
+    return { kind, id: rawId.toLowerCase() };
   }
   if (collection !== "people") return null;
   if (rawId === undefined) return method === "GET" || method === "POST" ? { kind: "people" } : null;
@@ -570,6 +589,8 @@ export interface TeamHandlerOptions {
   allowedOrigins: readonly string[];
   isAllowedOrigin: (origin: string | undefined, allowed: readonly string[]) => boolean;
   closeConnections: (canvasId: string, subject: string, cause?: CloseCause) => number;
+  /** Shows an agent's new name on each of its boards after a rename (ADR-0215). */
+  onAgentRenamed?: AgentRenamedListener;
   /** Refuses the person's tokens until they expire, or lets them in again. */
   blockSubject: (subject: string, blocked: boolean) => void;
   /** Reads the board names for the agent token list (ADR-0194). Without it boards show the default name. */
@@ -825,12 +846,18 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       };
     }
 
-    if (route.kind === "agent-tokens" || route.kind === "agent-token" || route.kind === "agent-token-rotate") {
+    if (
+      route.kind === "agent-tokens" ||
+      route.kind === "agent-token" ||
+      route.kind === "agent-token-rotate" ||
+      route.kind === "agent-token-rename"
+    ) {
       const deps = {
         directory: team,
         agentTokens,
         closeConnections,
         log,
+        ...(options.onAgentRenamed ? { onAgentRenamed: options.onAgentRenamed } : {}),
         ...(options.summaries ? { summaries: options.summaries } : {}),
       };
       if (route.kind === "agent-token") {
@@ -839,6 +866,9 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       }
       if (route.kind === "agent-token-rotate") {
         return { status: 200, body: await rotateTeamAgentToken(deps, request, route.id, actor) };
+      }
+      if (route.kind === "agent-token-rename") {
+        return { status: 200, body: await renameTeamAgentToken(deps, request, route.id, actor) };
       }
       if (request.method === "GET") return { status: 200, body: await listTeamAgentTokens(deps) };
       return { status: 201, body: await issueTeamAgentToken(deps, request, actor) };

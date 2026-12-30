@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import { addSticky, listStickies } from "@event-storming/board-model";
+import { addSticky, listStickies, peopleOf } from "@event-storming/board-model";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
@@ -300,6 +300,73 @@ describe("req-001-agent-tokens: owner routes and token checks (U4)", () => {
       expect((await call("GET", path)).status).toBe(404);
       expect((await call("DELETE", `${tokensPath(canvasId)}/${created.id}`)).status).toBe(204);
       expect(await errorOf(await call("POST", path, { body: {} }))).toEqual([404, "token-not-found"]);
+    });
+
+    it("0000211 REQ-001 AC-1: the owner renames a token: 200 with no secret, and the secret keeps working", async () => {
+      const canvasId = fresh("rename");
+      await claim(canvasId);
+      const created = await issue(canvasId);
+      const response = await call("PATCH", `${tokensPath(canvasId)}/${created.id}`, { body: { name: "Board scribe" } });
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as Record<string, unknown>;
+      const record: Record<string, unknown> = { ...created };
+      delete record.token;
+      expect(body).toEqual({ ...record, name: "Board scribe" });
+      expect(body).not.toHaveProperty("token");
+      expect(await (await call("GET", tokensPath(canvasId))).json()).toEqual([{ ...record, name: "Board scribe" }]);
+      expect((await call("GET", `/api/v1/canvases/${canvasId}/stickies`, { token: created.token })).status).toBe(200);
+    });
+
+    it("0000211 REQ-001 AC-3: rename refuses a bad name or body, an editor, an agent, and a revoked or foreign token", async () => {
+      const canvasId = await withEditor("rename-refuse");
+      const other = fresh("rename-other");
+      await claim(other);
+      const created = await issue(canvasId);
+      const path = `${tokensPath(canvasId)}/${created.id}`;
+      const errorOf = async (response: Response) => [response.status, ((await response.json()) as { error: string }).error];
+
+      for (const body of [{ name: "" }, { name: "a".repeat(65) }, { name: "bot@example.com" }, { name: 7 }, {}, { name: "A", role: "viewer" }, []]) {
+        expect(await errorOf(await call("PATCH", path, { body }))).toEqual([400, "invalid-body"]);
+      }
+      expect(await errorOf(await call("PATCH", path, { rawBody: "{" }))).toEqual([400, "invalid-body"]);
+      expect(await errorOf(await call("PATCH", path, { body: { name: "B" }, user: editor }))).toEqual([403, "not-owner"]);
+      expect(await errorOf(await call("PATCH", path, { body: { name: "B" }, token: created.token }))).toEqual([403, "human-only"]);
+      expect(await errorOf(await call("PATCH", `${tokensPath(other)}/${created.id}`, { body: { name: "B" } }))).toEqual([
+        404,
+        "token-not-found",
+      ]);
+      expect(await errorOf(await call("PATCH", `${tokensPath(canvasId)}/not-a-uuid`, { body: { name: "B" } }))).toEqual([
+        400,
+        "invalid-body",
+      ]);
+      expect((await call("DELETE", path)).status).toBe(204);
+      expect(await errorOf(await call("PATCH", path, { body: { name: "B" } }))).toEqual([404, "token-not-found"]);
+    });
+
+    it("0000211 REQ-002 AC-1, AC-2: a rename shows in presence and the people map, and the agent's socket comes back", async () => {
+      const canvasId = fresh("rename-live");
+      const ownerView = await claim(canvasId);
+      const created = await issue(canvasId, { name: "Old bot", role: "editor" });
+      const agentView = connect(canvasId, created.token);
+      await waitForSynced(agentView);
+      expect(await waitFor(() => peopleOf(ownerView.document).get(`agent:${created.id}`) === "Old bot")).toBe(true);
+      const presence = async () =>
+        ((await (await call("GET", `/api/v1/canvases/${canvasId}/presence`)).json()) as { actors: { id: string; name: string }[] }).actors;
+      expect((await presence()).find((actor) => actor.id === created.id)?.name).toBe("Old bot");
+      const closedBefore = closedSubjects.length;
+
+      expect((await call("PATCH", `${tokensPath(canvasId)}/${created.id}`, { body: { name: "New bot" } })).status).toBe(200);
+
+      // The socket closed, so the agent may be away until it connects again. It never shows the old name.
+      expect((await presence()).find((actor) => actor.id === created.id)?.name).not.toBe("Old bot");
+      expect(await waitFor(() => peopleOf(ownerView.document).get(`agent:${created.id}`) === "New bot")).toBe(true);
+      expect(closedSubjects.slice(closedBefore)).toContainEqual([canvasId, `agent:${created.id}`]);
+      expect(logs).toContainEqual({ event: "agent-token-renamed", canvasId, tokenId: created.id });
+      // The agent's provider connects again with the same secret, under the new name.
+      const pushes: string[] = [];
+      agentView.on("stateless", ({ payload }: { payload: string }) => pushes.push(payload));
+      expect(await waitFor(() => pushes.some((payload) => payload.includes('"type":"self"') && payload.includes("New bot")))).toBe(true);
+      expect((await presence()).find((actor) => actor.id === created.id)?.name).toBe("New bot");
     });
 
     it("AC-1: an unknown canvas gets 404 canvas-not-found on all three routes", async () => {

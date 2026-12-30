@@ -14,7 +14,7 @@ import {
   createPostgresAgentTokenStore,
   type AgentTokenStore,
 } from "./agentTokens";
-import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
+import { agentName, agentSubject, createApiHandler, createCallerResolver, type CallerResolver } from "./api";
 import { applyDueEmailChanges, createTeamHandler, type TeamDirectory } from "./team";
 import {
   createMemoryEmailChangeStore,
@@ -61,7 +61,7 @@ import {
   type SnapshotStore,
 } from "./snapshots";
 import { createUpdateCheck } from "./updateCheck";
-import { setPersonName } from "@event-storming/board-model";
+import { renamePerson, setPersonName } from "@event-storming/board-model";
 import { createFollowLimiter, mayNarrate, parseFollowView, peopleName, selfMessage } from "./workshopRelay";
 
 export {
@@ -201,9 +201,10 @@ export interface SyncServerOptions {
 
 /**
  * Why closeConnections runs (ADR-0084). `access-lost` follows a revocation or a removal.
- * `role-changed` follows a new role, which leaves stream access as it was.
+ * `role-changed` follows a new role, which leaves stream access as it was. `renamed` follows a token
+ * rename (ADR-0215), so the sockets come back under the new name. Streams stay open for both.
  */
-export type CloseCause = "access-lost" | "role-changed";
+export type CloseCause = "access-lost" | "role-changed" | "renamed";
 
 /** Hears every closeConnections call, such as a token revocation or a member removal. */
 export type ConnectionsClosedListener = (canvasId: string, subject: string, cause: CloseCause) => void;
@@ -513,6 +514,33 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     return closed;
   }
 
+  /**
+   * Shows a renamed agent under its new name on each of its boards (ADR-0215). Presence takes the name at
+   * once. The open sockets close, so they come back under it. The people map, which stickies, the report,
+   * and board images read, takes it too, on a board that already names the agent. A board that fails
+   * keeps the old name until the agent's next write, and the others go on.
+   */
+  async function refreshAgentName(tokenId: string, name: string, canvasIds: readonly string[]): Promise<void> {
+    const subject = agentSubject(tokenId);
+    const shown = agentName(tokenId, name);
+    for (const canvasId of canvasIds) {
+      presence.rename(canvasId, { kind: "agent", id: tokenId, name: shown });
+      closeConnections(canvasId, subject, "renamed");
+      try {
+        const connection = await server.hocuspocus.openDirectConnection(canvasId, { source: "rename" });
+        try {
+          await connection.transact((doc) => {
+            renamePerson(doc, subject, peopleName(shown));
+          });
+        } finally {
+          await connection.disconnect();
+        }
+      } catch {
+        log({ event: "agent-rename-board-failed", canvasId, tokenId });
+      }
+    }
+  }
+
   function onConnectionsClosed(listener: ConnectionsClosedListener): () => void {
     closeListeners.add(listener);
     return () => closeListeners.delete(listener);
@@ -583,6 +611,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       allowedOrigins,
       isAllowedOrigin,
       closeConnections,
+      onAgentRenamed: refreshAgentName,
       blockSubject,
       summaries: documentStore.summaries,
       supportRequests,
@@ -602,6 +631,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       allowedOrigins,
       isAllowedOrigin,
       closeConnections,
+      onAgentRenamed: refreshAgentName,
       log,
     }),
   ];
