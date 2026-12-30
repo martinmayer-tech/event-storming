@@ -1,5 +1,6 @@
 // 0000209 REQ-002 and REQ-003: every CI job stops at a time limit, and CI keeps the proximity image in its cache.
 // 0000210 REQ-002: one job fills the cache, so a run builds the proximity image at most once.
+// 0000217: the browsers and their system packages come from the CI cache, and a retry waits for the package lock.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -36,13 +37,13 @@ describe("0000209 REQ-002 CI time limits", () => {
     });
   });
 
-  it("AC-2: each browser install stops after 5 minutes, and tries once more", () => {
-    const installs = [...byId.values()].flatMap(steps).filter((step) => step.includes("playwright install"));
+  it("AC-2: each browser install goes through the cached action and stops after 8 minutes", () => {
+    const installs = [...byId.values()].flatMap(steps).filter((step) => step.includes("playwright-browsers"));
     expect(installs).toHaveLength(3);
     for (const step of installs) {
-      expect(step).toContain("timeout-minutes: 5\n");
-      // Two tries of at most 140 seconds each fit inside the step's own limit.
-      expect(step).toMatch(/for attempt in 1 2; do timeout 140 pnpm --filter @event-storming\/e2e exec playwright install --with-deps [^&]+ && break; \[ "\$attempt" -lt 2 \] \|\| exit 1; done/);
+      expect(step).toContain("timeout-minutes: 8\n");
+      expect(step).toContain("uses: ./.github/actions/playwright-browsers\n");
+      expect(step).not.toContain("playwright install");
     }
   });
 });
@@ -114,5 +115,36 @@ describe("0000210 REQ-002 the proximity image builds once per run", () => {
     expect(action).toMatch(/\n {2}load:\n[^]*?default: "true"\n/);
     expect(step("Restore the proximity image from the cache")).toContain("lookup-only: ${{ inputs.load != 'true' }}");
     expect(step("Load the proximity image from the cache")).toContain("if: steps.cache.outputs.cache-hit == 'true' && inputs.load == 'true'");
+  });
+});
+
+describe("0000217 the browser install", () => {
+  const action = read(".github/actions/playwright-browsers/action.yml");
+  const parts = steps(action.replace(/\n {4}- /g, "\n      - "));
+  const step = (name: string) => parts.find((part) => part.includes(`name: ${name}\n`)) ?? "";
+
+  it("keys the cache on the Playwright version, the runner image, and the browsers", () => {
+    expect(step("Name the cache from the Playwright version, the runner image, and the browsers")).toContain(
+      'echo "key=playwright-$ImageOS-$version-${BROWSERS// /-}"',
+    );
+    expect(action.match(/key: \$\{\{ steps\.key\.outputs\.key \}\}/g)).toHaveLength(2);
+    expect(action.match(/~\/\.cache\/ms-playwright\n {10}\$\{\{ runner\.temp \}\}\/playwright-debs\n/g)).toHaveLength(2);
+    expect(step("Save the browsers and their packages to the cache")).toContain("if: steps.cache.outputs.cache-hit != 'true'");
+  });
+
+  it("lets apt retry a stalled download, and makes a second try wait for the package lock", () => {
+    const deps = step("Install the system packages, with one retry");
+    for (const setting of ['Acquire::Retries "5";', 'Acquire::http::Timeout "30";', 'DPkg::Lock::Timeout "120";', 'Keep-Downloaded-Packages "true";']) {
+      expect(deps).toContain(setting);
+    }
+    expect(deps).toContain("timeout --kill-after=15 140 pnpm --filter @event-storming/e2e exec playwright install-deps $BROWSERS && break;");
+    expect(deps).toContain('sudo cp "$RUNNER_TEMP"/playwright-debs/*.deb /var/cache/apt/archives/');
+  });
+
+  it("keeps every try inside the step's 8 minutes", () => {
+    // Two tries of the packages and two of the browsers, each with its grace period, fit in 480 seconds.
+    const tries = [...action.matchAll(/timeout --kill-after=(\d+) (\d+) /g)].map((match) => Number(match[1]) + Number(match[2]));
+    expect(tries).toHaveLength(2);
+    expect(2 * tries.reduce((sum, seconds) => sum + seconds, 0)).toBeLessThanOrEqual(8 * 60);
   });
 });

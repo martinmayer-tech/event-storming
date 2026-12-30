@@ -121,10 +121,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # A browser install once sat for 38 minutes, so each try stops after 140 seconds and the step tries once more.
-      - name: Install the browser, with one retry
-        timeout-minutes: 5
-        run: for attempt in 1 2; do timeout 140 pnpm --filter @event-storming/e2e exec playwright install --with-deps ${{ matrix.browser }} && break; [ "$attempt" -lt 2 ] || exit 1; done
+      # A browser install once sat for 38 minutes, and a slow package mirror once beat a 140-second try (0000217).
+      # The cache skips both downloads on a hit. Each try has its own limit, and the step stops after 8 minutes.
+      - name: Install the browser and its system packages
+        timeout-minutes: 8
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: ${{ matrix.browser }}
       # The image comes from the CI cache, or a build from the pinned commit that tries again after a 429 (0000209).
       - name: Load or build the proximity service
         uses: ./.github/actions/proximity-image
@@ -183,10 +186,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # A browser install once sat for 38 minutes, so each try stops after 140 seconds and the step tries once more.
-      - name: Install the browsers, with one retry
-        timeout-minutes: 5
-        run: for attempt in 1 2; do timeout 140 pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium firefox webkit && break; [ "$attempt" -lt 2 ] || exit 1; done
+      # A browser install once sat for 38 minutes, and a slow package mirror once beat a 140-second try (0000217).
+      # The cache skips both downloads on a hit. Each try has its own limit, and the step stops after 8 minutes.
+      - name: Install the browsers and their system packages
+        timeout-minutes: 8
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium firefox webkit
       - name: Wait for Keycloak
         run: docker compose up -d --wait keycloak
       # ADR-0027: build the base commit beside the head, so the frame-time gate compares one runner.
@@ -252,10 +258,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # A browser install once sat for 38 minutes, so each try stops after 140 seconds and the step tries once more.
-      - name: Install the browsers, with one retry
-        timeout-minutes: 5
-        run: for attempt in 1 2; do timeout 140 pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium firefox webkit && break; [ "$attempt" -lt 2 ] || exit 1; done
+      # A browser install once sat for 38 minutes, and a slow package mirror once beat a 140-second try (0000217).
+      # The cache skips both downloads on a hit. Each try has its own limit, and the step stops after 8 minutes.
+      - name: Install the browsers and their system packages
+        timeout-minutes: 8
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium firefox webkit
       # The production Compose files, a TLS proxy, and two browsers that may use the relay only (ADR-0164).
       - run: pnpm rehearse
 

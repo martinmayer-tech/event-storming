@@ -38,15 +38,15 @@ describe("0000123 req-001 three browser engines", () => {
     ]) {
       expect(e2e).toContain(entry);
     }
-    expect(e2e).toContain("playwright install --with-deps ${{ matrix.browser }}");
+    expect(e2e).toContain("uses: ./.github/actions/playwright-browsers\n        with:\n          browsers: ${{ matrix.browser }}\n");
     // WebKit runs as two shards, so it takes about as long as the other browsers (ADR-0193).
     expect(e2e).toContain("playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}");
     expect(e2e).toContain("name: playwright-report-${{ matrix.browser }}-${{ strategy.job-index }}");
     const rest = ci.replace(e2e, "");
-    // Each install tries twice, so the browsers end at the && of the retry loop (0000209).
-    const installs = rest.match(/playwright install --with-deps [^&\n]*/g) ?? [];
+    // Each install goes through the cached action (0000217).
+    const installs = rest.match(/uses: \.\/\.github\/actions\/playwright-browsers\n {8}with:\n {10}browsers: [^\n]*/g) ?? [];
     expect(installs.length).toBeGreaterThan(0);
-    for (const line of installs) expect(line).toBe("playwright install --with-deps chromium firefox webkit ");
+    for (const line of installs) expect(line).toMatch(/browsers: chromium firefox webkit$/);
   });
 
   it("AC-1: a summary check keeps the End-to-end tests name and fails when a browser fails (ADR-0192)", () => {
