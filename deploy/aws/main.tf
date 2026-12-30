@@ -1,6 +1,6 @@
 # One Lightsail server for the app (ADR-0166). It installs Docker and leaves the app to deploy/server.
 locals {
-  name  = "event-storming"
+  name = "event-storming"
   # chat and media are the public hosts of the proximity service (ADR-0213).
   hosts = toset([var.domain, "sync.${var.domain}", "auth.${var.domain}", "turn.${var.domain}", "chat.${var.domain}", "media.${var.domain}"])
 
