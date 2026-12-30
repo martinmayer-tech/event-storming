@@ -337,8 +337,8 @@ describe("ADR-0194: add_stickies on a real sync server", () => {
     // 0000191 REQ-005: people and systems stack above their event, hotspots and the rest below (ADR-0197).
     expectNear(hotspot.x, placed.x);
     expect(hotspot.y).toBeGreaterThan(placed.y);
-    // A pivotal event's stickies below go into a clear column after it, so its line runs clear.
-    expect(command.x).toBeGreaterThan(paid.x);
+    // 0000202 (ADR-0204): a pivotal event's stickies below stack in its own column.
+    expectNear(command.x, paid.x);
     expect(command.y).toBeGreaterThan(paid.y);
     expectNear(policy.x, command.x);
     expect(policy.y).toBeGreaterThan(command.y);

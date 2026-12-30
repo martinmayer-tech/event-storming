@@ -89,9 +89,9 @@ describe("REQ-001: a batch sticky keeps its link to its event", () => {
     expect(eventLinkHolds({ x: 975 }, event)).toBe(false);
     // The next plain column starts 168 to the right, past the event's own width.
     expect(eventLinkHolds({ x: 1168 }, event)).toBe(false);
-    // A pivotal event's clear column holds its stickies below.
-    expect(eventLinkHolds({ x: 1000 + 208 + 16 }, pivotal)).toBe(true);
-    expect(eventLinkHolds({ x: 1000 + 208 + 8 + 12 }, pivotal)).toBe(true);
+    // 0000202 (ADR-0204): a pivotal event's column is its own drawn width, with no clear column.
+    expect(eventLinkHolds({ x: 1000 + 207 }, pivotal)).toBe(true);
+    expect(eventLinkHolds({ x: 1000 + 208 }, pivotal)).toBe(false);
   });
 
   it("AC-4: Tidy up keeps a linked sticky with its event, though another event sits nearer", () => {
@@ -341,7 +341,7 @@ describe("REQ-003: a new pivotal event takes a free column", () => {
     expect(model.listMoveRecords(doc)).toEqual([]);
   });
 
-  it("AC-1: keeps a pivotal event's clear column with it", () => {
+  it("AC-1: keeps a pivotal event's own stickies in its column", () => {
     const doc = new Y.Doc();
     const result = applyStickyBatch(
       doc,

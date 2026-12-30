@@ -57,7 +57,7 @@ type Plan = { x: number; y: number; shift: number; from: number };
 
 /**
  * Plans the place of the new event. After an event, the column starts past that event's own column:
- * its stacks and, for a pivotal event, its clear column. Stickies that start at or past that point,
+ * its stacks, which a pivotal event holds in its own column too. Stickies that start at or past that point,
  * less two offsets, count as later in time. They move right just enough to free a pivotal event's
  * width plus BATCH_GAP. A sticky of another lane that reaches into the column pushes the column past it.
  */

@@ -9,7 +9,7 @@ version: "0.1.0"
 
 **Decided by:** the human compared our boards with the pictures in "Introducing EventStorming" on 2026-12-29 and chose a looser agent layout. The agent chose the numbers below.
 **Date:** 2026-12-29
-**Status note:** ADR-0202 supersedes the reach of a term in Tidy up. A term joins an event only by a connector or a batch link, and else goes below the flow. The rest of this decision stands.
+**Status note:** ADR-0202 supersedes the reach of a term in Tidy up. A term joins an event only by a connector or a batch link, and else goes below the flow. ADR-0204 supersedes the clear column after a pivotal event and its reach in Tidy up. A pivotal event's stickies now stack in its own column. The rest of this decision stands.
 
 ## Context
 

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0202: Event links, a glossary row, free pivotal columns, and undoable agent moves"
 summary: "A batch sticky keeps its link to its event, glossary stickies sit below the flow, a new pivotal event takes a free column across lanes, and an agent's tidy lands as one batch that a person undoes from the History panel."
-status: "accepted"
+status: "partly superseded"
 component: "board-model"
 version: "0.1.0"
 ---
@@ -9,6 +9,8 @@ version: "0.1.0"
 
 **Decided by:** agent. The human set the twentieth goal on 2026-12-30: clear the full backlog. The agent chose the design.
 **Date:** 2026-12-30
+
+**Status note:** ADR-0204 supersedes the reach of a pivotal event's link into its clear column. A pivotal event's column is now its own drawn width, as any event's is. The rest of this decision stands.
 
 ## Context
 

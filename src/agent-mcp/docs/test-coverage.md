@@ -38,12 +38,14 @@ version: "0.16.18"
 | `src/agent-mcp/test/team-token-error.test.ts` | 3 | A sync server (ADR-0197) |
 | `src/agent-mcp/test/bundle7-path.test.ts` | 1 | A sync server and a small web server with the discovery file. The SDK `StdioClientTransport` starts the bin with a board token (ADR-0197). |
 | `src/agent-mcp/test/freeform-guidance.test.ts` | 8 | Nothing. An in-memory link to a server with no board (ADR-0199). |
-| `src/agent-mcp/test/summary-event-links.test.ts` | 4 | Nothing. The summary reads a fixed board (ADR-0202). |
+| `src/agent-mcp/test/summary-event-links.test.ts` | 6 | Nothing. The summary reads a fixed board (ADR-0202). |
 | `src/agent-mcp/test/stale-lane-text.test.ts` | 3 | Nothing. An in-memory link to a server with no board, and the two doc pages (ADR-0202). |
 | `src/agent-mcp/test/board-image-tool.test.ts` | 4 | 2 need nothing. 2 start a sync server and call the tool over an in-memory link (ADR-0203). |
-| Total | 297 | 222 unit, 75 integration |
+| Total | 299 | 224 unit, 75 integration |
 
 `board-image-tool.test.ts` covers 0000197 (ADR-0203). The tool asks for a PNG at 1,568 pixels by default and passes each option. A viewer token gets an image item and its size. A frame area with no `id`, or a frame the board lacks, gets a tool error. The tool count tests now expect 39 tools.
+
+`summary-event-links.test.ts` also covers 0000202 (ADR-0204). The summary names a pivotal event for a hotspot in its own column, and the next event for one in the next column. `board-tools.test.ts` now expects a pivotal event's stickies below in its own column.
 
 `summary-event-links.test.ts` and `stale-lane-text.test.ts` cover 0000192 (ADR-0202). The summary names a hotspot's and an opportunity's event by the batch link while the sticky stays in that column. No tool or doc names the removed lane, and the deprecated fields stay. `pivotal-tools.test.ts` now checks a free column across lanes, and `bundle7-path.test.ts` counts the pivotal event as a batch of its own.
 

@@ -207,8 +207,9 @@
 | [ADR-0199](adr/0199-pivotal-boundaries.md) | Pivotal boundaries, fitted text, and a freeform norm |
 | [ADR-0200](adr/0200-dense-layout.md) | Dense layout (partly superseded) |
 | [ADR-0201](adr/0201-twentieth-goal-backlog-split.md) | Twentieth goal backlog split |
-| [ADR-0202](adr/0202-mcp-bundle-7-gaps.md) | Event links, a glossary row, free pivotal columns, and undoable agent moves |
+| [ADR-0202](adr/0202-mcp-bundle-7-gaps.md) | Event links, a glossary row, free pivotal columns, and undoable agent moves (partly superseded) |
 | [ADR-0203](adr/0203-board-images.md) | Board images from one shared renderer |
+| [ADR-0204](adr/0204-pivotal-event-columns.md) | A pivotal event's stickies stack in its own column |
 
 ## Status key
 

@@ -164,7 +164,7 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 - Each lane is a row. Actors and external systems stack above their event, and every other kind stacks below.
 - A sticky joins the event it shares a connector with. Else it joins the event its batch linked it to, while it stays in that column. Else it joins the nearest event in its lane.
 - A glossary sticky joins an event only by a connector or a link. Else it goes in a row below the lowest lane (ADR-0202).
-- A pivotal event's stickies below go into a clear column after it.
+- A pivotal event's stickies stack in its own column, as any event's do (ADR-0204).
 - Lanes keep their order and fit their rows. Frames fit the stickies they held.
 - Any field in the body gets 400 `invalid-body`. The call takes one write from the call limit.
 - The answer counts the stickies, lanes, and frames that moved or grew. A tidy board answers zeros and writes nothing.

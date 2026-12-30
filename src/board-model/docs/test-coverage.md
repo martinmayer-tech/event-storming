@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 467 |
+| Unit | 478 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -41,7 +41,10 @@ version: "0.16.11"
 | `src/board-model/test/dense-layout.test.ts` | 15 |
 | `src/board-model/test/mcp-gaps.test.ts` | 23 |
 | `src/board-model/test/board-image.test.ts` | 13 |
-| Total | 467 |
+| `src/board-model/test/pivotal-columns.test.ts` | 11 |
+| Total | 478 |
+
+`pivotal-columns.test.ts` covers 0000202 (ADR-0204). An agent batch and Tidy up stack a pivotal event's stickies in its own column, as on the live board case of 38 events. The next event starts after that column, and a second tidy writes nothing. A link to a pivotal event holds only in its own drawn width. `agent-batch-v2.test.ts`, `arrange.test.ts`, `dense-layout.test.ts`, and `mcp-gaps.test.ts` now expect no clear column.
 
 `board-image.test.ts` covers the shared renderer of ADR-0203. It checks the layer order, the dashed pivotal lines, and the fitted and turned text. It also checks every area, bad input, and the PNG text chunks.
 
@@ -172,7 +175,7 @@ A canvas with no name reads `Untitled canvas` and writes no root. A name holds 1
 |------|--------|
 | AC-1 | The batch body reads stickies with a key and a lane, plus lanes, frames, and connectors. It takes connectors alone. It refuses an empty batch, a repeated or bad key, an unknown field, an unknown connector end, and a frame around an unknown key. It takes the deprecated `pivotalLabel` only on a domain event, marks the event pivotal, and keeps no text (ADR-0198). It caps lanes, frames, and connectors. |
 | AC-2 | `applyStickyBatch` writes every object in one transaction with the batch id and gives back the keys. It places a sticky in a lane already on the board by name. An unknown lane name or sticky id writes nothing. |
-| AC-3 to AC-5 | `layoutBatch` gives each lane its own row and keeps one time order across lanes. People and systems sit above their event, and problems and chances below. A pivotal event's stickies below take a clear column after it. Neighbours overlap by an edge at most (ADR-0200), and new lanes start below the lanes already on the board. |
+| AC-3 to AC-5 | `layoutBatch` gives each lane its own row and keeps one time order across lanes. People and systems sit above their event, and problems and chances below. A pivotal event's stickies stack in its own column (ADR-0204). Neighbours overlap by an edge at most (ADR-0200), and new lanes start below the lanes already on the board. |
 | AC-6 | `undoBatch` deletes the stickies, lanes, frames, and connectors of the batch in one transaction. `listAgentBatches` lists each batch newest first with its author and counts. The model has no keep step, and the batch and author marks pass the lane, frame, and connector checks. |
 
 ## Cases: formats-pivotal.test.ts (0000193 REQ-001 and REQ-002)
@@ -190,7 +193,7 @@ A canvas with no name reads `Untitled canvas` and writes no root. A name holds 1
 
 | Case | Covers |
 |------|--------|
-| AC-1 | `planArrangement` knows the drawn size of every kind from `STICKY_SIZES`. Events run left to right in x order on one row per lane, with one time order across lanes. Lanes fit their rows. Linked stickies attach through a connector, then to the nearest event in their lane. Labels and terms far from any event go in a loose row. A pivotal event's stickies below take a clear column after it. Seeded messy boards end with no overlaps, pivotal events at their drawn size included. |
+| AC-1 | `planArrangement` knows the drawn size of every kind from `STICKY_SIZES`. Events run left to right in x order on one row per lane, with one time order across lanes. Lanes fit their rows. Linked stickies attach through a connector, then to the nearest event in their lane. Labels and terms far from any event go in a loose row. A pivotal event's stickies stack in its own column (ADR-0204). Seeded messy boards end with no overlaps, pivotal events at their drawn size included. |
 | AC-2 | Each frame grows to fit the stickies it held, with padding, and keeps its name. |
 | AC-3 | `arrangeBoard` writes the whole tidy in one transaction and answers what changed. A tidy or empty board gets no write. The count covers only objects whose values changed, and the plan stays the same in any object order. |
 
@@ -199,7 +202,7 @@ A canvas with no name reads `Untitled canvas` and writes no root. A name holds 1
 | Case | Covers |
 |------|--------|
 | Spacing numbers | The gaps, offsets, padding, and the 208 by 130 pivotal size hold their ADR-0200 values, and the vertical offset stays under the lane padding. |
-| REQ-001 | Each event steps by its column's widest sticky plus 8, a pivotal event by its drawn width. Stacks step by each sticky's height plus 8. A pivotal event's stickies below take a clear column. Lanes get 16 of padding, stacked lanes 8 apart, and frames 16 of room. |
+| REQ-001 | Each event steps by its column's widest sticky plus 8, a pivotal event by its drawn width. Stacks step by each sticky's height plus 8. A pivotal event's stickies stack in its own column. Lanes get 16 of padding, stacked lanes 8 apart, and frames 16 of room. |
 | REQ-002 | `seededOffset` stays within 12 across and 10 down, in whole pixels. The same seed gives the same wall, and another seed another. `applyStickyBatch` seeds with the batch id. Neighbours overlap by an edge at most, a wall of 15 events stays dense, and a given place stays. |
 | REQ-003 | Tidy up steps by width plus 16 with no offsets, leaves no overlap on an agent wall, and a second tidy writes nothing. |
 
