@@ -1,0 +1,156 @@
+/* Board snapshots in the History panel and their dialogs (ADR-0210). */
+.snapshots {
+  margin: 0 0 0.75rem;
+}
+
+.snapshots-heading {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+}
+
+.snapshot-save {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 0.5rem;
+}
+
+.snapshot-save-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.snapshot-save-row .es-input {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.snapshot-list {
+  max-height: 14rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.snapshot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--es-divider);
+}
+
+.snapshot-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.snapshot-name {
+  margin: 0;
+  color: var(--es-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.snapshot-meta {
+  margin: 0;
+  color: var(--es-text-muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.snapshot-compare {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem;
+  border: 1px solid var(--es-divider);
+  border-radius: var(--es-radius-md, 8px);
+}
+
+.snapshot-compare legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.snapshot-compare .es-select {
+  min-width: 0;
+}
+
+.snapshot-compare button,
+.snapshot-compare .es-help {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.es-dialog.snapshot-dialog {
+  top: 48px;
+  width: min(960px, calc(100% - 32px));
+  max-height: calc(100vh - 96px);
+}
+
+.snapshot-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.snapshot-picture {
+  max-height: 55vh;
+  overflow: auto;
+  border: 1px solid var(--es-divider);
+  border-radius: var(--es-radius-md, 8px);
+  background: #f7f6f2;
+}
+
+.snapshot-picture:focus-visible {
+  outline: 2px solid var(--es-focus, #1f5fbf);
+  outline-offset: 2px;
+}
+
+.snapshot-picture img {
+  display: block;
+  max-width: none;
+}
+
+.snapshot-picture img.snapshot-picture-fit {
+  width: 100%;
+  height: auto;
+}
+
+.snapshot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.snapshot-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.snapshot-changes h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.snapshot-changes ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* The dialog takes focus only while its controls wait for the snapshot. Its heading names it. */
+.es-dialog.snapshot-dialog:focus {
+  outline: none;
+}

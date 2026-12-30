@@ -20,7 +20,7 @@ sections:
   - "Runtime"
   - "Key Architectural Decisions"
 limits:
-  words: 800
+  words: 830
   list_items: 10
 owner: ravintio-implement
 update_when:

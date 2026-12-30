@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000206-live-cursors-and-locks"
-version: "0.55.0"
+feature: "0000198-export-snapshots"
+version: "0.56.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -74,6 +74,7 @@ responsibilities:
   - "Show the Guide dock panel with the current format's grammar legend, steps, and hints, let the owner tick a step done, and offer the next format once every step is done. Note a selected sticky's kind outside the format in its edit menu (ADR-0207)"
   - "Export the board as a PDF poster, one sheet or tiles with a cover, through jsPDF and svg2pdf.js loaded on demand, with Inter embedded as searchable text. Export the wrap-up report as Markdown with a board picture, or as CSV (ADR-0208)"
   - "Stream the pointer and the held stickies through one awareness pacer. Draw the others' cursors eased over 300 ms, and outline the stickies they hold with a lock mark and their name. Refuse changes to a held sticky and say who holds it (ADR-0209)"
+  - "Show the Snapshots section of the History panel: save a named snapshot, list them, open one read-only with zoom and the board's exports, delete one, and compare two with a marked picture and lists (ADR-0210)"
 
 exceptions:
   - "Owning canonical canvas data"

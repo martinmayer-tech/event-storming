@@ -71,6 +71,8 @@ import { HistoryPanel } from "./HistoryPanel";
 import { IconButton } from "./IconButton";
 import type { HistoryApi } from "./historyApi";
 import type { ChatApi } from "./chatApi";
+import type { SnapshotApi } from "./snapshotApi";
+import { SnapshotSection } from "./Snapshots";
 import { ChatPanel } from "./ChatPanel";
 import { createVoiceManager, onceVoiceHeard } from "./voice";
 import type { VoiceApi } from "./voiceApi";
@@ -132,6 +134,8 @@ type CanvasPageProps = {
   historyApi?: HistoryApi;
   /** The chat API for this canvas. Without it the page shows no Chat button. */
   chatApi?: ChatApi;
+  /** The board snapshot routes (ADR-0210). */
+  snapshotApi?: SnapshotApi;
   /** The ICE client for this canvas. Without it the page shows no Voice button (0000025). */
   voiceApi?: VoiceApi;
   /** Saves tutorial progress between reloads. Without it, progress lives in memory only (0000026). */
@@ -267,6 +271,7 @@ export function CanvasPage({
   shareApi,
   historyApi,
   chatApi,
+  snapshotApi,
   voiceApi,
   tutorialProgress,
   account,
@@ -1547,6 +1552,17 @@ export function CanvasPage({
               onHistory={session.onHistory}
               onStatus={session.onStatus}
               onOpen={recordHistoryOpen}
+              snapshots={
+                snapshotApi && (
+                  <SnapshotSection
+                    api={snapshotApi}
+                    canvasId={canvasId}
+                    canSave={!readOnly}
+                    onSnapshot={session.onSnapshot}
+                    announce={setLiveMessage}
+                  />
+                )
+              }
               agentBatches={
                 <AgentBatchList
                   batches={agentBatches}

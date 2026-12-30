@@ -9,7 +9,7 @@ sections:
   - "Components"
   - "Test suites"
 limits:
-  words: 400
+  words: 420
   list_items: 10
 owner: ravintio-implement
 update_when:

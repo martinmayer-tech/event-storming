@@ -51,7 +51,6 @@ import {
   WORKSHOP_ROOTS,
   readWorkshop,
   reactionCounts,
-  reactionTally,
   reactionsHidden,
   tallyVotes,
   buildBoardReport,
@@ -61,18 +60,23 @@ import {
   workshopProgress,
   parseStickyPatch,
   formatOf,
-  peopleOf,
   serialiseCanvas,
   setCanvasName,
   setPersonName,
   setFormat,
   updateSticky,
+  boardImageInputOf,
+  diffStickies,
+  loadSnapshot,
+  MAX_SNAPSHOT_BYTES,
+  normaliseSnapshotName,
+  stepName,
   type ChatPoint,
   type Format,
   type Sticky,
   type StickyKind,
 } from "@event-storming/board-model";
-import { ImageAreaError } from "@event-storming/board-model/image";
+import { ImageAreaError, type BoardImageInput } from "@event-storming/board-model/image";
 import type { AccessStore, Role } from "./access";
 import {
   ApiError,
@@ -95,6 +99,7 @@ import {
   type TutorialProgressStore,
 } from "./tutorialProgress";
 import type { HistoryStore } from "./history";
+import { snapshotOf, type SnapshotMeta, type SnapshotStore, type StoredSnapshot } from "./snapshots";
 import type { Logger, RequestHandler } from "./index";
 import { callerName, type PresenceEntry } from "./presence";
 import { peopleName } from "./workshopRelay";
@@ -121,7 +126,7 @@ const CANVAS_ID_PATTERN = /^[a-z0-9-]{1,64}$/;
  * Routes that refuse an agent with 403 `forbidden`. Agents hold no audio device and never join voice
  * (ADR-0036), and they follow no tutorial (ADR-0045).
  */
-const PERSON_ONLY_OPERATIONS: ReadonlySet<string> = new Set(["getIceServers", "getTutorialProgress", "putTutorialProgress"]);
+const PERSON_ONLY_OPERATIONS: ReadonlySet<string> = new Set(["getIceServers", "getTutorialProgress", "putTutorialProgress", "getSnapshotState"]);
 const STICKIES = "/api/v1/canvases/{canvasId}/stickies";
 const STICKY = "/api/v1/canvases/{canvasId}/stickies/{stickyId}";
 const STICKY_BATCHES = "/api/v1/canvases/{canvasId}/sticky-batches";
@@ -147,6 +152,22 @@ const FRAME = "/api/v1/canvases/{canvasId}/frames/{frameId}";
 const CONNECTORS = "/api/v1/canvases/{canvasId}/connectors";
 const WORKSHOP = "/api/v1/canvases/{canvasId}/workshop";
 const CONNECTOR = "/api/v1/canvases/{canvasId}/connectors/{connectorId}";
+const SNAPSHOTS = "/api/v1/canvases/{canvasId}/snapshots";
+const SNAPSHOT_COMPARE = "/api/v1/canvases/{canvasId}/snapshots/compare";
+const SNAPSHOT = "/api/v1/canvases/{canvasId}/snapshots/{snapshotId}";
+const SNAPSHOT_IMAGE = "/api/v1/canvases/{canvasId}/snapshots/{snapshotId}/image";
+const SNAPSHOT_REPORT = "/api/v1/canvases/{canvasId}/snapshots/{snapshotId}/report";
+const SNAPSHOT_EXPORT = "/api/v1/canvases/{canvasId}/snapshots/{snapshotId}/export";
+const SNAPSHOT_STATE = "/api/v1/canvases/{canvasId}/snapshots/{snapshotId}/state";
+/** The parts under one snapshot, with the template of each (ADR-0210). */
+const SNAPSHOT_PARTS: Readonly<Record<string, string>> = {
+  image: SNAPSHOT_IMAGE,
+  report: SNAPSHOT_REPORT,
+  export: SNAPSHOT_EXPORT,
+  state: SNAPSHOT_STATE,
+};
+/** A snapshot save body holds at most this many bytes. */
+export const MAX_SNAPSHOT_BODY_BYTES = 1024;
 /** The board object collections of ADR-0190, with the template of each list and each entry. */
 const OBJECT_COLLECTIONS: Readonly<Record<string, { list: string; item: string }>> = {
   lanes: { list: LANES, item: LANE },
@@ -211,12 +232,6 @@ function withReactions(doc: Y.Doc, stickies: readonly Sticky[]): (Sticky & { rea
   });
 }
 
-/** The reactions a board image draws: none while they are hidden, and no reader's own mark (ADR-0206). */
-function imageReactions(doc: Y.Doc) {
-  if (reactionsHidden(readWorkshop(doc))) return new Map();
-  return new Map([...reactionTally(doc)].map(([id, rows]) => [id, rows.map(({ reaction, emoji, count }) => ({ reaction, emoji, count }))]));
-}
-
 /** The route table of this handler. The OpenAPI file lists each method and path. */
 export const CANVAS_API_ROUTES = [
   { method: "GET", path: STICKIES, operation: "listStickies", write: false },
@@ -265,6 +280,17 @@ export const CANVAS_API_ROUTES = [
   { method: "DELETE", path: CONNECTOR, operation: "deleteConnector", write: true },
   // The workshop state of ADR-0191. Agents read it. Only a live connection changes it.
   { method: "GET", path: WORKSHOP, operation: "getWorkshop", write: false },
+  // Board snapshots (ADR-0210). A save stores a copy and leaves the board as it is, but a viewer can't save one.
+  { method: "GET", path: SNAPSHOTS, operation: "listSnapshots", write: false },
+  { method: "POST", path: SNAPSHOTS, operation: "saveSnapshot", write: true },
+  { method: "GET", path: SNAPSHOT_COMPARE, operation: "compareSnapshots", write: false },
+  { method: "GET", path: SNAPSHOT, operation: "getSnapshot", write: false },
+  { method: "DELETE", path: SNAPSHOT, operation: "deleteSnapshot", write: true },
+  { method: "GET", path: SNAPSHOT_IMAGE, operation: "getSnapshotImage", write: false },
+  { method: "GET", path: SNAPSHOT_REPORT, operation: "getSnapshotReport", write: false },
+  { method: "GET", path: SNAPSHOT_EXPORT, operation: "exportSnapshot", write: false },
+  // The stored state for the app, which opens the snapshot with the live board's own readers.
+  { method: "GET", path: SNAPSHOT_STATE, operation: "getSnapshotState", write: false },
 ] as const;
 
 type CanvasRoute = (typeof CANVAS_API_ROUTES)[number];
@@ -324,6 +350,10 @@ export interface CanvasApiHandlerOptions {
   listPresence?: (canvasId: string) => PresenceEntry[];
   /** Serves `GET /history`. */
   historyStore?: Pick<HistoryStore, "page">;
+  /** Serves the snapshot routes (ADR-0210). */
+  snapshotStore?: SnapshotStore;
+  /** Hears each saved snapshot, so the server tells the pages of the canvas. */
+  onSnapshot?: (canvasId: string, snapshot: SnapshotMeta) => void;
   /** Serves the chat routes (ADR-0035). */
   chatStore?: ChatStore;
   /** Hears each stored chat message, so the server pushes it to the browsers of the canvas. */
@@ -360,11 +390,18 @@ interface MatchedRoute {
 /** Matches a path and method against the route table. Returns null for any other request. */
 function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   const parts = path.split("/").slice(1);
-  if (parts.length < 5 || parts.length > 6) return null;
-  const [api, version, canvases, rawCanvasId, collection, rawStickyId] = parts;
+  if (parts.length < 5 || parts.length > 7) return null;
+  const [api, version, canvases, rawCanvasId, collection, rawStickyId, part] = parts;
   if (api !== "api" || version !== "v1" || canvases !== "canvases") return null;
+  if (part !== undefined && collection !== "snapshots") return null;
   let template: string;
-  if (collection === "stickies") template = rawStickyId === undefined ? STICKIES : STICKY;
+  if (collection === "snapshots") {
+    if (rawStickyId === undefined) template = SNAPSHOTS;
+    else if (rawStickyId === "compare" && part === undefined) template = SNAPSHOT_COMPARE;
+    else if (part === undefined) template = SNAPSHOT;
+    else if (part in SNAPSHOT_PARTS) template = SNAPSHOT_PARTS[part]!;
+    else return null;
+  } else if (collection === "stickies") template = rawStickyId === undefined ? STICKIES : STICKY;
   else if (collection === "sticky-batches" && rawStickyId === undefined) template = STICKY_BATCHES;
   else if (collection === "arrange" && rawStickyId === undefined) template = ARRANGE;
   else if (collection === "pivotal-events" && rawStickyId === undefined) template = PIVOTAL_EVENTS;
@@ -387,7 +424,13 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   } else return null;
   const route = CANVAS_API_ROUTES.find((r) => r.method === method && r.path === template);
   if (!route) return null;
-  const isItem = template === STICKY || template === LANE || template === FRAME || template === CONNECTOR;
+  const isItem =
+    template === STICKY ||
+    template === LANE ||
+    template === FRAME ||
+    template === CONNECTOR ||
+    template === SNAPSHOT ||
+    Object.values(SNAPSHOT_PARTS).includes(template);
   const stickyPart = isItem ? rawStickyId : undefined;
   return { route, rawCanvasId: rawCanvasId ?? "", ...(stickyPart !== undefined ? { rawStickyId: stickyPart } : {}) };
 }
@@ -404,6 +447,44 @@ export function parseReportQuery(url: string): ReportFormat {
   const format = formats[0] ?? "markdown";
   if (format !== "markdown" && format !== "csv") throw new ApiError(400, "invalid-query");
   return format;
+}
+
+/** Reads `from` and `to` of `GET /snapshots/compare`: one snapshot id each, else 400 `invalid-query`. */
+export function parseCompareQuery(url: string): { from: string; to: string } {
+  const query = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
+  const params = new URLSearchParams(query);
+  const froms = params.getAll("from");
+  const tos = params.getAll("to");
+  if (froms.length !== 1 || tos.length !== 1) throw new ApiError(400, "invalid-query");
+  const [from, to] = [froms[0]!.toLowerCase(), tos[0]!.toLowerCase()];
+  if (!UUID_PATTERN.test(from) || !UUID_PATTERN.test(to)) throw new ApiError(400, "invalid-query");
+  return { from, to };
+}
+
+/** Reads a `POST /snapshots` body: an empty object or `{ name }`, else 400 `invalid-body` or `invalid-name`. */
+async function readSnapshotBody(request: IncomingMessage): Promise<string | undefined> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request, MAX_SNAPSHOT_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") throw new ApiError(400, "invalid-body");
+    throw error;
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new ApiError(400, "invalid-body");
+  const keys = Object.keys(body);
+  if (keys.some((key) => key !== "name")) throw new ApiError(400, "invalid-body");
+  const { name } = body as { name?: unknown };
+  if (name === undefined) return undefined;
+  const trimmed = normaliseSnapshotName(name);
+  if (trimmed === null) throw new ApiError(400, "invalid-name");
+  return trimmed;
+}
+
+/** A snapshot as a caller reads it: no subject, and whether this caller may delete it (ADR-0210). */
+function snapshotView(snapshot: SnapshotMeta, context: RestContext) {
+  const { subject, ...createdBy } = snapshot.createdBy;
+  const canDelete = context.role === "owner" || (context.role !== "viewer" && subject === context.subject);
+  return { ...snapshot, createdBy, canDelete };
 }
 
 /** The checked query of `GET /history`. */
@@ -684,6 +765,24 @@ interface Reply {
   contentType?: string;
 }
 
+/** Renders a board picture. An area that names a missing frame, lane, or sticky gets 404. */
+async function imageReply(input: BoardImageInput, query: ServerImageRequest): Promise<Reply> {
+  try {
+    const image = await renderServerImage(input, query);
+    return { status: 200, body: image.body, contentType: image.contentType };
+  } catch (error) {
+    if (error instanceof ImageAreaError) throw new ApiError(404, error.code);
+    throw error;
+  }
+}
+
+/** Writes a wrap-up report as Markdown or CSV (ADR-0208). */
+function reportReply(report: ReturnType<typeof buildBoardReport>, format: ReportFormat): Reply {
+  return format === "csv"
+    ? { status: 200, body: reportCsv(report), contentType: "text/csv; charset=utf-8" }
+    : { status: 200, body: reportMarkdown(report), contentType: "text/markdown; charset=utf-8" };
+}
+
 /** Serves the sticky, export, and import routes (REQ-002, ADR-0021). */
 export function createCanvasApiHandler(options: CanvasApiHandlerOptions): RequestHandler {
   const { accessStore, resolveCaller, allowedOrigins, updateCheck, openDirectConnection, log } =
@@ -812,9 +911,99 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     chatQuery: ChatQuery | undefined,
     imageQuery: ServerImageRequest | undefined,
     reportFormat: ReportFormat | undefined,
+    compareQuery: { from: string; to: string } | undefined,
   ): Promise<Reply> {
     const id = stickyId ?? "";
+    /** Reads a stored snapshot of this canvas, or answers 404. */
+    async function storedSnapshot(snapshotId: string): Promise<StoredSnapshot> {
+      if (!options.snapshotStore) throw new Error("snapshot store missing");
+      const found = await options.snapshotStore.get(canvasId, snapshotId);
+      if (!found) throw new ApiError(404, "snapshot-not-found");
+      return found;
+    }
+    /** Opens a stored snapshot as a board document for one view, then lets it go. */
+    async function withSnapshot<T>(snapshot: StoredSnapshot, view: (doc: Y.Doc) => T | Promise<T>): Promise<T> {
+      const doc = loadSnapshot(snapshot.state);
+      try {
+        return await view(doc);
+      } finally {
+        doc.destroy();
+      }
+    }
     switch (operation) {
+      case "listSnapshots": {
+        if (!options.snapshotStore) throw new Error("snapshot store missing");
+        const snapshots = await options.snapshotStore.list(canvasId);
+        return { status: 200, body: { snapshots: snapshots.map((snapshot) => snapshotView(snapshot, context)) } };
+      }
+      case "saveSnapshot": {
+        const store = options.snapshotStore;
+        if (!store) throw new Error("snapshot store missing");
+        const named = await readSnapshotBody(request);
+        await recheck();
+        const saver = { kind: context.kind, subject: context.subject, name: context.name };
+        const snapshot = await read(canvasId, context, (doc) => {
+          const step = readWorkshop(doc).step;
+          const name = named ?? (step === null ? "Snapshot" : stepName(step));
+          return snapshotOf(doc, { canvasId, name, automatic: false, createdBy: saver });
+        });
+        if (snapshot.state.length > MAX_SNAPSHOT_BYTES) throw new ApiError(409, "snapshot-too-large");
+        const result = await store.create(snapshot);
+        if (!result.ok) throw new ApiError(409, "snapshot-limit");
+        options.onSnapshot?.(canvasId, result.snapshot);
+        return { status: 201, body: snapshotView(result.snapshot, context) };
+      }
+      case "getSnapshot": {
+        const snapshot = await storedSnapshot(id);
+        const board = await withSnapshot(snapshot, (doc) => ({
+          name: nameOf(doc),
+          stickies: withReactions(doc, listStickies(doc)),
+          lanes: listLanes(doc),
+          frames: listFrames(doc),
+          connectors: listConnectors(doc),
+        }));
+        return { status: 200, body: { snapshot: snapshotView(snapshot, context), board } };
+      }
+      case "deleteSnapshot": {
+        if (!options.snapshotStore) throw new Error("snapshot store missing");
+        const snapshot = await storedSnapshot(id);
+        if (!snapshotView(snapshot, context).canDelete) throw new ApiError(403, "forbidden");
+        await recheck();
+        await options.snapshotStore.remove(canvasId, id);
+        return { status: 204 };
+      }
+      case "compareSnapshots": {
+        if (!compareQuery) throw new Error("compare query missing");
+        const from = await storedSnapshot(compareQuery.from);
+        const to = await storedSnapshot(compareQuery.to);
+        const before = await withSnapshot(from, listStickies);
+        const after = await withSnapshot(to, listStickies);
+        return {
+          status: 200,
+          body: { from: snapshotView(from, context), to: snapshotView(to, context), changes: diffStickies(before, after) },
+        };
+      }
+      case "getSnapshotImage": {
+        if (!imageQuery) throw new Error("image query missing");
+        if (options.imageLimiter && !options.imageLimiter.take(context.subject)) throw new ApiError(429, "rate-limited");
+        const snapshot = await storedSnapshot(id);
+        const input = await withSnapshot(snapshot, boardImageInputOf);
+        return await imageReply(input, imageQuery);
+      }
+      case "getSnapshotReport": {
+        if (!reportFormat) throw new Error("report format missing");
+        const snapshot = await storedSnapshot(id);
+        const report = await withSnapshot(snapshot, (doc) => buildBoardReport(doc, { exportedAt: new Date(snapshot.createdAt) }));
+        return reportReply(report, reportFormat);
+      }
+      case "exportSnapshot": {
+        const snapshot = await storedSnapshot(id);
+        return { status: 200, body: await withSnapshot(snapshot, (doc) => serialiseCanvas(exportCanvas(doc, canvasId))) };
+      }
+      case "getSnapshotState": {
+        const snapshot = await storedSnapshot(id);
+        return { status: 200, body: snapshot.state, contentType: "application/octet-stream" };
+      }
       case "listPresence": {
         if (!options.listPresence) throw new Error("presence registry missing");
         return { status: 200, body: { actors: options.listPresence(canvasId) } };
@@ -1023,29 +1212,14 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       case "getBoardImage": {
         if (!imageQuery) throw new Error("image query missing");
         if (options.imageLimiter && !options.imageLimiter.take(context.subject)) throw new ApiError(429, "rate-limited");
-        const input = await read(canvasId, context, (doc) => ({
-          name: nameOf(doc),
-          stickies: listStickies(doc),
-          lanes: listLanes(doc),
-          frames: listFrames(doc),
-          connectors: listConnectors(doc),
-          authorNames: peopleOf(doc),
-          reactions: imageReactions(doc),
-        }));
-        try {
-          const image = await renderServerImage(input, imageQuery);
-          return { status: 200, body: image.body, contentType: image.contentType };
-        } catch (error) {
-          if (error instanceof ImageAreaError) throw new ApiError(404, error.code);
-          throw error;
-        }
+        // The live board and a snapshot share one input builder, so both draw alike (ADR-0210).
+        const input = await read(canvasId, context, boardImageInputOf);
+        return await imageReply(input, imageQuery);
       }
       case "getBoardReport": {
         if (!reportFormat) throw new Error("report format missing");
         const report = await read(canvasId, context, (doc) => buildBoardReport(doc));
-        return reportFormat === "csv"
-          ? { status: 200, body: reportCsv(report), contentType: "text/csv; charset=utf-8" }
-          : { status: 200, body: reportMarkdown(report), contentType: "text/markdown; charset=utf-8" };
+        return reportReply(report, reportFormat);
       }
       case "exportCanvas":
         return {
@@ -1121,8 +1295,11 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         route.operation === "listHistory" ? parseHistoryQuery(request.url ?? "") : undefined;
       const kind = route.operation === "listStickies" ? parseKindQuery(request.url ?? "") : undefined;
       const chatQuery = route.operation === "listChat" ? parseChatQuery(request.url ?? "") : undefined;
-      const imageQuery = route.operation === "getBoardImage" ? parseImageQuery(request.url ?? "") : undefined;
-      const reportFormat = route.operation === "getBoardReport" ? parseReportQuery(request.url ?? "") : undefined;
+      const imageQuery =
+        route.operation === "getBoardImage" || route.operation === "getSnapshotImage" ? parseImageQuery(request.url ?? "") : undefined;
+      const reportFormat =
+        route.operation === "getBoardReport" || route.operation === "getSnapshotReport" ? parseReportQuery(request.url ?? "") : undefined;
+      const compareQuery = route.operation === "compareSnapshots" ? parseCompareQuery(request.url ?? "") : undefined;
 
       const checkedId = canvasId;
       // Every 403 check runs before presence, so a refused call marks no presence (ADR-0134).
@@ -1142,7 +1319,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       };
       send(
         response,
-        await run(request, route.operation, canvasId, stickyId, context, recheck, historyQuery, kind, chatQuery, imageQuery, reportFormat),
+        await run(request, route.operation, canvasId, stickyId, context, recheck, historyQuery, kind, chatQuery, imageQuery, reportFormat, compareQuery),
         cors,
       );
     } catch (error) {

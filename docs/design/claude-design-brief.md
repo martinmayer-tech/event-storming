@@ -101,7 +101,7 @@ The app must keep every feature it has now:
 - the connection state, and the count of changes that wait to sync while offline
 - viewers, who can look but not edit
 - technology notes on any sticky
-- history, pain points, chat, proximity voice, and the tutorial
+- history with board snapshots, pain points, chat, proximity voice, and the tutorial
 
 ### Quality
 

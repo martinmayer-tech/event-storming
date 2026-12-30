@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000206-live-cursors-and-locks"
-version: "0.42.0"
+feature: "0000198-export-snapshots"
+version: "0.43.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -51,6 +51,7 @@ responsibilities:
   - "Let a person change only their own emoji reactions and refuse a viewer's. Give each sticky's reaction counts on the sticky routes and draw the pills in board images, unless the owner hides them during an open vote (ADR-0206)"
   - "Accept the owner's guideDone workshop key, and give it on the workshop route (ADR-0207)"
   - "Serve GET /report, the wrap-up report as Markdown or CSV from the shared board-model builder, to any member or token (ADR-0208)"
+  - "Store up to 50 board snapshots of at most 8 MiB per canvas in PostgreSQL or memory, save one at each workshop step change, and serve the snapshot routes with a picture, a report, a canvas file, and a comparison (ADR-0210)"
 
 exceptions:
   - "Rendering the live board, apart from the board image of ADR-0203"
@@ -141,6 +142,9 @@ contract:
     - name: "GET /api/v1/canvases/{canvasId}/report"
       type: "http"
       description: "Any member or agent token reads the wrap-up report as text/markdown, or as text/csv with format=csv. Votes show only after the reveal, and reactions hide while the owner hides them. Another format or a repeated key answers 400 invalid-query (ADR-0208)."
+    - name: "Snapshot routes under /api/v1/canvases/{canvasId}/snapshots"
+      type: "http"
+      description: "Any member or agent token lists, reads, compares, and draws snapshots, and reads a snapshot's report and canvas file. An owner, an editor, or an editor token saves one with an optional name. The owner, or the editor who saved it, deletes it. Only a person reads the raw Yjs state. A viewer save answers 403 read-only, the 51st snapshot 409 snapshot-limit, a state past 8 MiB 409 snapshot-too-large, and a missing snapshot 404 snapshot-not-found (ADR-0210)."
     - name: "GET /api/v1/canvases/{canvasId}/events"
       type: "http"
       description: "WebSocket upgrade served by ws in noServer mode. Token in the Authorization header or in the subprotocol bearer.{token}, never in the URL (ADR-0157). Sends a snapshot, then sticky.added, sticky.updated, and sticky.deleted with the actor. An added sticky holds a note only when it is not empty (ADR-0102). Answers a JSON ping with pong. Closes with 4401 on revocation, expiry, or role loss, and 1009 on a message over 1 MiB."
@@ -172,6 +176,9 @@ contract:
     - name: "History push"
       type: "event"
       description: "Stateless message {type: history, entry} to each Hocuspocus connection of the canvas when the recorder writes or merges an entry. A merge sets the time, kind, and excerpt (ADR-0105)."
+    - name: "Snapshot push"
+      type: "event"
+      description: "Stateless message {type: snapshot, snapshot} to each Hocuspocus connection of the canvas when a save or a step change stores a snapshot. It holds the saver's kind and name, never their subject (ADR-0210)."
     - name: "Chat push"
       type: "event"
       description: "Stateless message {type: chat, message} to each Hocuspocus connection of the canvas when a member or agent sends a message. No log line holds chat text (ADR-0035)."
@@ -211,6 +218,9 @@ contract:
     - name: "canvas_history rows"
       type: "event"
       description: "One row per sticky change with actor, action, sticky id, kind, and an 80-character excerpt. Updates by one actor to one sticky within 5 s merge, never into a delete. Each insert deletes rows past the newest 10,000 of the canvas."
+    - name: "canvas_snapshots rows"
+      type: "event"
+      description: "One row per saved snapshot with the Yjs state of the board, at most 50 per canvas. A step change from a live connection saves one, unless the board matches the newest snapshot. At the cap, an automatic save replaces the oldest automatic row, and a person's save answers 409 (ADR-0210)."
   consumedBy: []
   consumes:
     - "board-model"
@@ -229,6 +239,7 @@ data:
     - "agent_token_canvases"
     - "canvas_history"
     - "tutorial_progress"
+    - "canvas_snapshots"
   schemaVersion: "0.9.0"
   migrationPath: "src/sync-server/docs/migrations/"
 

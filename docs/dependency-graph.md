@@ -39,7 +39,7 @@ flowchart LR
 | `sync-server` | `board-model` | import | The update check calls `checkChangedStickies` (ADR-0127, ADR-0129) and reads `CANVAS_ROOT`. REST (ADR-0077) calls body parsers (ADR-0107), sticky operations (ADR-0160), JSON functions (ADR-0104, ADR-0112), `phaseOf`, `setPhase`, and `isPhase`. The event stream calls `listStickies`. The history recorder reads `STICKIES_ROOT` and `isStickyKind`. Chat calls checks (ADR-0035, ADR-0122, ADR-0132). |
 | `e2e` | Compose files | file | Reads `docker-compose.yml`, `deploy/`, and `product.yml` (ADR-0046, ADR-0057, ADR-0136, ADR-0143, ADR-0152, ADR-0153, ADR-0164 to ADR-0168) |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
-| `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085, ADR-0099, ADR-0100, ADR-0115) |
+| `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085, ADR-0099, ADR-0100, ADR-0115, ADR-0210) |
 | `e2e` | `sync-server` | network | Seed, latency, load, and restart tests open Hocuspocus providers (ADR-0103). Playwright polls `/health` (ADR-0128). |
 | `e2e` | `canvas-web` | process | Playwright drives three engines (ADR-0137, ADR-0138, ADR-0155). CI starts the base-commit page on 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts `createSyncServer` (ADR-0121). `sync-server/testing` signs tokens. Guards: `docs/usability/` (ADR-0140), `Dockerfile` (ADR-0154). |

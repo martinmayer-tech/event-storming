@@ -75,7 +75,9 @@ version: "0.24.0"
 | `src/sync-server/test/reactions-api.test.ts` | 10 | Nothing. 7 run the update check and the renderer alone. 3 call the sticky, workshop, and image routes on the memory store (ADR-0206). |
 | `src/sync-server/test/board-report-api.test.ts` | 5 | Nothing. 3 parse the query and read the route table. 2 call the report route on the memory store (ADR-0208). |
 | `src/sync-server/test/live-awareness.test.ts` | 6 | Nothing. 3 run the awareness filter alone. 3 start a server on the memory store with two members (ADR-0209). |
-| Total | 724 | 108 need PostgreSQL, and 7 need Keycloak |
+| `src/sync-server/test/snapshots-api.test.ts` | 12 | Nothing. 5 run the memory store, the compare query, and the route table. 7 call the snapshot routes on the memory store (ADR-0210). |
+| `src/sync-server/test/snapshot-store.test.ts` | 2 | PostgreSQL (ADR-0210) |
+| Total | 738 | 110 need PostgreSQL, and 7 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -87,11 +89,11 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 187 |
-| Integration | 537 |
+| Unit | 192 |
+| Integration | 546 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
-The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). Every other case counts as integration (ADR-0075).
+The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -247,6 +249,7 @@ The unit cases are the 14 token verifier cases, the 23 memory store cases, the c
 | E2E | end-to-end | `src/e2e/tests/*.spec.ts` sign in through Keycloak and drive the server through `canvas-web` |
 | REQ-003 (0000197) | unit and integration | `test/board-image-api.test.ts`: the image query takes each option and refuses a bad value with 400 `invalid-query`. The Inter metrics measure text. A PNG holds the board name and shrinks to the largest side. The route answers a PNG, an SVG with the dashed pivotal line, a frame, a lane, and chosen stickies, and 404 for one the board lacks. A viewer token reads it, a stranger gets 403, and the 11th render in a minute gets 429 (ADR-0203). |
 | REQ-002 (0000196) | unit and integration | `test/board-report-api.test.ts`: the report query defaults to Markdown, reads CSV, and refuses another format or a repeated key with 400 `invalid-query`. The route answers the Markdown report and the CSV with a defused formula. A viewer token reads it, a stranger gets 403, and a bad format gets 400 (ADR-0208). |
+| REQ-002 and REQ-003 (0000198) | unit and integration | `test/snapshots-api.test.ts` and `test/snapshot-store.test.ts`: the stores list newest first, refuse a save past 50, and let an automatic save replace the oldest automatic one. An owner and an editor save, and a viewer gets 403 `read-only`. A snapshot reads back as JSON, an image, a report, and a canvas file. Compare lists the changes. The saver or the owner deletes. A step change saves one automatic snapshot, and a snapshot holds no ballot of an open vote (ADR-0210). |
 | U1, U4, and U5 (0000204) | unit and integration | `test/reactions-api.test.ts`: a person changes only their own reactions, and an owner can't clear another's. The check refuses a viewer, a bad entry, and a REST change, and only an owner hides the reactions. The sticky routes give the counts by emoji, and the image draws the pills unless the include list leaves them out. While the owner hides them during an open vote, the routes and the image show none. A PNG draws vector marks, and an SVG writes the emoji (ADR-0206). |
 | REQ-003 and REQ-004 (0000192) | integration | `test/batch-moves.test.ts`: the update check lets the server record moves and lets a live connection only delete a record. `POST /arrange` answers a batch id that the History panel lists, and a person's undo puts the board back. `POST /pivotal-events` makes room across lanes, and one undo takes the event and its moves back (ADR-0202). |
 

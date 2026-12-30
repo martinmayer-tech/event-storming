@@ -45,11 +45,14 @@ version: "0.16.18"
 | `src/agent-mcp/test/format-guide.test.ts` | 10 | Nothing. The summary reads a fixed board, and the tools call a fake API (ADR-0207). |
 | `src/agent-mcp/test/board-report-tool.test.ts` | 2 | 1 needs nothing. 1 starts a sync server and calls the tool over an in-memory link (ADR-0208). |
 | `src/agent-mcp/test/sticky-lock-error.test.ts` | 2 | Nothing. The tools call a fake API (ADR-0209). |
-| Total | 317 | 241 unit, 76 integration |
+| `src/agent-mcp/test/snapshot-tools.test.ts` | 3 | 1 needs nothing. 2 start a sync server (ADR-0210). |
+| Total | 320 | 242 unit, 78 integration |
 
 `board-image-tool.test.ts` covers 0000197 (ADR-0203). The tool asks for a PNG at 1,568 pixels by default and passes each option. A viewer token gets an image item and its size. A frame area with no `id`, or a frame the board lacks, gets a tool error. The tool count tests counted the new tool.
 
-`board-report-tool.test.ts` covers 0000196 (ADR-0208). A viewer token gets the Markdown report and the CSV after the untrusted-data line. A long report ends at a line end with a note. The tool count tests now expect 40 tools.
+`board-report-tool.test.ts` covers 0000196 (ADR-0208). A viewer token gets the Markdown report and the CSV after the untrusted-data line. A long report ends at a line end with a note. The tool count tests counted the new tool.
+
+`snapshot-tools.test.ts` covers 0000198 (ADR-0210). An editor token saves two snapshots, and a viewer token lists, reads, and compares them. `get_board_image` and `get_board_report` take a `snapshot_id`. A viewer token can't save or delete, and a deleted snapshot gets `404 snapshot-not-found`. The read tools mark their text as untrusted. The tool count tests now expect 45 tools.
 
 `sticky-lock-error.test.ts` covers 0000206 (ADR-0209). The API client reads `heldBy` from a 423 body and caps it at 64 code points. `update_sticky` and `delete_sticky` get a tool error that quotes the holder, marks the name as untrusted, and says to wait.
 
@@ -69,7 +72,7 @@ version: "0.16.18"
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`.
 
-`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 40 tools.
+`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 45 tools.
 
 `sticky-tools.test.ts` covers 0000064. `add_sticky` and `update_sticky` show the coordinate range in their schemas and refuse a far coordinate before any call to the sync server (ADR-0080).
 

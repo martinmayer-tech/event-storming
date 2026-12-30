@@ -519,3 +519,4 @@ export * from "./pivotalEvent";
 export * from "./formatGuide";
 export * from "./report";
 export * from "./liveAwareness";
+export * from "./snapshots";

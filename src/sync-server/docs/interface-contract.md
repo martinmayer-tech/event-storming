@@ -213,6 +213,13 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | `GET /api/v1/canvases/{canvasId}/export` | Any member or token | 200 with the version 2 canvas file |
 | `GET /api/v1/canvases/{canvasId}/image` | Any member or token | 200 with a PNG or an SVG of the board, drawn by the shared renderer (ADR-0203). The query takes `format`, `background`, `scale`, `maxSide`, `include`, and `area` with `id`, `ids`, or `x`, `y`, `width`, and `height`. |
 | `GET /api/v1/canvases/{canvasId}/report` | Any member or token | 200 with the wrap-up report as `text/markdown`, or as `text/csv` with `format=csv`, built by the shared board-model builder (ADR-0208) |
+| `GET /api/v1/canvases/{canvasId}/snapshots` | Any member or token | 200 with `{"snapshots"}`, newest first. Each holds `canDelete` for the caller (ADR-0210). |
+| `POST /api/v1/canvases/{canvasId}/snapshots` | Owner, editor, editor token | 201 with the snapshot. The body is `{}` or `{"name"}`. |
+| `GET /api/v1/canvases/{canvasId}/snapshots/compare` | Any member or token | 200 with `{"from", "to", "changes"}` for the `from` and `to` query ids |
+| `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}` | Any member or token | 200 with `{"snapshot", "board"}` |
+| `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/image`, `/report`, and `/export` | Any member or token | 200 with the snapshot's picture, report, or canvas file, with the same query as the live route |
+| `GET /api/v1/canvases/{canvasId}/snapshots/{snapshotId}/state` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 200 with the Yjs state as `application/octet-stream` |
+| `DELETE /api/v1/canvases/{canvasId}/snapshots/{snapshotId}` | The owner, or the editor or editor token that saved it | 204 |
 | `POST /api/v1/canvases/{canvasId}/import` | Owner, editor, editor token | 200 with `{"imported", "skipped"}` |
 | `GET /api/v1/canvases/{canvasId}/format` | Any member or token | 200 with `{"format"}` |
 | `PUT /api/v1/canvases/{canvasId}/format` | Owner, editor, editor token | 200 with `{"format"}` after the change |
@@ -258,15 +265,24 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | 400 | `invalid-body` (malformed canvas id or sticky id), `invalid-batch`, `invalid-name`, `invalid-sticky`, `invalid-lane`, `invalid-frame`, `invalid-connector`, `invalid-canvas-file`, `body-too-large`, `invalid-query` (history, the `kind` filter, image options, and the report `format`) |
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
-| 404 | `canvas-not-found`, `sticky-not-found`, `lane-not-found`, `frame-not-found`, `connector-not-found`, `stickies-not-found` (an image of stickies the board lacks) |
+| 404 | `canvas-not-found`, `sticky-not-found`, `lane-not-found`, `frame-not-found`, `connector-not-found`, `stickies-not-found` (an image of stickies the board lacks), `snapshot-not-found` |
 | 423 | `sticky-locked`, with `heldBy`, for a `PATCH` or `DELETE` on a sticky that another person holds in the app (ADR-0209) |
-| 409 | `canvas-full`, for an add, a batch, or an import past 20,000 stickies, 50 lanes, 500 frames, or 20,000 connectors |
+| 409 | `canvas-full`, for an add, a batch, or an import past 20,000 stickies, 50 lanes, 500 frames, or 20,000 connectors. `snapshot-limit` for a 51st snapshot, and `snapshot-too-large` for a board past 8 MiB (ADR-0210). |
 | 429 | `rate-limited` (every route, with lower limits for chat, tutorial progress, and images) |
 | 500 | `server-error` |
 
 `src/boardImage.ts` draws the image route (ADR-0203). It builds the SVG with `@event-storming/board-model/image`, measures text with the Inter font files, and turns the SVG into a PNG with `@resvg/resvg-wasm`. A PNG stays within 4,096 pixels on its longest side, and `maxSide` takes 64 to 4,096. Each caller gets 10 images a minute. The PNG holds the board name, the export time, and the program name as text chunks. Every image reply carries `Cache-Control: no-store`.
 
 `GET /report` reads the board document and answers `buildBoardReport` as Markdown or CSV (ADR-0208). Votes show only after the reveal, and reactions hide while the owner hides them. `format` takes `markdown`, the default, or `csv`. Another value or a repeated key gets 400 `invalid-query`. The Inter font reader now lives in board-model, and `src/boardImage.ts` re-exports it.
+
+`src/snapshots.ts` keeps the board snapshots of ADR-0210:
+
+- A snapshot holds the board document from `snapshotState`. It leaves out the ballots of an unrevealed vote and the reactions while they hide, and it never holds awareness state.
+- `createPostgresSnapshotStore` writes `canvas_snapshots` under a transaction advisory lock per canvas. `createMemorySnapshotStore` keeps the same caps in memory.
+- A canvas holds at most 50 snapshots (`MAX_SNAPSHOTS`) of at most 8 MiB each (`MAX_SNAPSHOT_BYTES`). A save body holds at most 1 KiB.
+- `createSnapshotRecorder` watches the workshop `step`. A change from a live connection saves an automatic snapshot named after the step that ended. It skips a board that matches the newest snapshot, and at the cap it replaces the oldest automatic one.
+- Each save sends the `snapshot` push. The image, report, and export routes of a snapshot read its stored document with the live route's code.
+- A bad snapshot id or compare query gets 400 `invalid-query`. A body other than `{}` or `{"name"}` gets 400 `invalid-body`.
 
 A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-file` for an import. The canvas stays unchanged.
 
@@ -379,6 +395,7 @@ The server sends JSON messages over each Hocuspocus connection of the canvas wit
 | `{"type": "presence", "actors": [...]}` | The presence list of the canvas changes. A new connection gets the current list at once. |
 | `{"type": "history", "entry": {...}}` | The recorder writes or merges an entry |
 | `{"type": "chat", "message": {...}}` | A member or agent sends a chat message |
+| `{"type": "snapshot", "snapshot": {...}}` | A save or a step change stores a snapshot. The saver shows as `{kind, name}` with no subject (ADR-0210). |
 | `{"type": "self", "id", "name", "role"}` | Once, when a connection connects. It tells the page its own subject, verified name, and role (ADR-0191). |
 | `{"type": "follow-view", "x", "y", "scale"}` | The narrator's page sends its view. See "Workshop" below. |
 | `{"type": "voice-roster", ...}`, `voice-signal`, or `voice-error` | See "Voice" below. Each goes only to connections in voice. |
@@ -488,6 +505,9 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `events-actor-unknown` | `canvasId` | A change arrives with no known writer. The stream names the actor `{kind: "human", id: "unknown"}`. |
 | `close-listener-error` | `canvasId` | A `closeConnections` listener throws |
 | `history-write-failed` | `canvasId`, `code` | The history store fails to write an entry. The line never holds a name or an excerpt. |
+| `snapshot-saved` | `canvasId`, `automatic`, `bytes` | A step change saves an automatic snapshot (ADR-0210) |
+| `snapshot-skipped` | `canvasId`, `reason` (`too-large`, or `full` when 50 snapshots hold no automatic one) | A step change saves no snapshot. A board that matches the newest snapshot skips with no line. |
+| `snapshot-save-failed` | `canvasId`, `code` | An automatic save fails. The line never holds a name or sticky text. |
 | `history-dropped` | `canvasId`, `dropped` | A canvas queue is full, so the recorder drops an entry. The first drop logs `dropped: 1`. When the queue empties, a second line gives the total of that burst. |
 | `history-push-failed` | `canvasId` | The `history` push fails |
 | `voice-dropped` | `canvasId`, `reason` | The server refuses a voice message: `bad-message`, `too-large`, `rate-limited`, `not-in-voice`, `unknown-peer`, `voice-full`, or `agent`. A flood logs once. |

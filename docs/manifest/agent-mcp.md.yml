@@ -30,7 +30,7 @@ sections:
   - "Logs"
   - "Security"
 limits:
-  words: 4850
+  words: 5100
   list_items: 10
 owner: ravintio-implement
 update_when:

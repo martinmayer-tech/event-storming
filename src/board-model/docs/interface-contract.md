@@ -333,6 +333,20 @@ N counts stickies from 1. The count check runs before the sticky checks.
 | `parseLiveUser(value)` | The server's `{id, name}` stamp. The id holds at most 200 characters and the name at most 64 code points. |
 | `lockHolders(claims, now)` | A map from lower-case sticky id to its holder. The earliest `since` wins, then the lower client id. A claim older than `LOCK_TIMEOUT_MS` holds nothing. |
 
+## Board snapshots
+
+`src/snapshots.ts` and `src/image/compareSvg.ts` hold the snapshot rules that the app and the server share (ADR-0210).
+
+| Export | Meaning |
+|--------|---------|
+| `MAX_SNAPSHOTS`, `MAX_SNAPSHOT_BYTES` | 50 snapshots per canvas, of at most 8 MiB each |
+| `snapshotState(doc)` | The Yjs state of a copy of the board. It leaves out the ballots of an unrevealed vote and the reactions while they hide. The live board stays the same. |
+| `loadSnapshot(state)` | A new document from stored bytes. Bytes that are no Yjs update throw. |
+| `normaliseSnapshotName(raw)`, `automaticSnapshotName(step)`, `stepName(step)` | A trimmed name of 1 to 80 code points or null. An automatic name reads "End of" and the step that ended. |
+| `boardImageInputOf(doc)`, `imageReactionsOf(doc)` | What the shared renderer draws from a document, with no reaction pill while reactions hide |
+| `diffStickies(before, after)` | `{added, removed, moved, changed, unchanged}`. A move under 1 board unit (`MOVE_TOLERANCE`) is no move. `changed` names the fields in `DIFF_FIELDS` with their old and new values. |
+| `compareSvg(earlier, later, diff, options)` | The later board over the area of both boards, with a mark per change. `COMPARE_MARKS` gives each mark a colour, a dash, and a letter, so colour never carries the meaning alone. |
+
 ## Merge rules
 
 Yjs merges concurrent changes from any number of documents. Every copy that has received the same updates lists the same stickies. Delivery order does not matter. A state-vector exchange repairs dropped updates, and Yjs ignores duplicates (ADR-0018).

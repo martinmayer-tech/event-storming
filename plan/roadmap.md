@@ -208,7 +208,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 194 | 0000195-export-pdf-poster | Print a board as a PDF poster | A person prints the board as a PDF that tiles a long timeline across pages or fits it on one poster sheet, with a legend. | shipped | [#240](https://github.com/martinmayer-tech/event-storming/pull/240) |
 | 195 | 0000196-export-wrap-up-report | Wrap-up report | A team exports the timeline, pivotal events, hotspots, opportunities, and vote results as Markdown and CSV. | shipped | [#240](https://github.com/martinmayer-tech/event-storming/pull/240) |
 | 196 | 0000206-live-cursors-and-locks | Live cursors, edit outlines, and sticky locks | People see each other's cursors move smoothly, see an outline in a person's colour on the sticky they edit or drag, and can't change a sticky someone else holds. Agents get a refusal that names the holder. | shipped | [#242](https://github.com/martinmayer-tech/event-storming/pull/242) |
-| 197 | 0000198-export-snapshots | Board snapshots | A team saves the board as it stood at a workshop step, exports that snapshot, and compares two snapshots. | planned | - |
+| 197 | 0000198-export-snapshots | Board snapshots | A team saves the board as it stood at a workshop step, exports that snapshot, and compares two snapshots. | active | - |
 | 198 | 0000152-miro-smooth-ui | A canvas UI as smooth as Miro | The board feels as smooth as Miro, and the backlog entry closes with the evidence. | planned | - |
 | 199 | 0000201-agent-token-renewal | Agent token status and renewal | People see the status and expiry date of every board and team token. They regenerate an expired token, and revoke or rotate an active one. | planned | - |
 
@@ -707,3 +707,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T08:28:45Z: the human asked for live cursors, edit outlines, and sticky locks after bundle 3. Added row 0000206 as planned at order 196. Rows 0000198, 0000152, and 0000201 move to orders 197 to 199.
 - 2026-12-30T08:28:50Z: 0000206-live-cursors-and-locks set to active (first planned row).
 - 2026-12-30T09:32:53Z: 0000206-live-cursors-and-locks set to shipped (PR 242 squashed into main).
+- 2026-12-30T09:49:24Z: 0000198-export-snapshots set to active (first planned row).
