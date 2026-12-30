@@ -2,7 +2,7 @@
 
 **Feature:** Workshop formats that guide the work
 **Version:** board-model 0.32.0, canvas-web 0.53.0, sync-server 0.40.0, agent-mcp 0.32.0, e2e 0.44.0, product 0.53.0
-**PR:** pending
+**PR:** [#238](https://github.com/martinmayer-tech/event-storming/pull/238)
 
 ## What changed
 
