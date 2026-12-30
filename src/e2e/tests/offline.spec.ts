@@ -74,10 +74,10 @@ async function addSticky(page: Page, text: string): Promise<void> {
   await page.getByRole("button", { name: "Add sticky" }).click();
 }
 
-async function openEditForm(page: Page, label: string) {
+async function openEditForm(page: Page, label: string, timeout?: number) {
   await page.getByRole("button", { name: `Edit ${label}`, exact: true }).click();
   const form = page.getByRole("form", { name: "Edit sticky" });
-  await expect(form).toBeVisible();
+  await expect(form).toBeVisible({ timeout });
   return form;
 }
 
@@ -258,10 +258,17 @@ test.describe("0000006 sync resilience in the browser", () => {
     expect(Date.now() - restoredAt).toBeLessThanOrEqual(CONVERGE_MS);
     expect(await statusHistory()).toContain("Reconnecting");
 
+    // An open edit form locks the sticky for the other person (ADR-0209). Each page closes its form,
+    // and the next page tries again until the lock ends.
     for (const page of [a, b]) {
-      const form = await openEditForm(page, "Domain event: Seed three by B");
+      await expect(async () => {
+        await openEditForm(page, "Domain event: Seed three by B", 1000);
+      }).toPass({ timeout: 10_000 });
+      const form = page.getByRole("form", { name: "Edit sticky" });
       await expect(form.getByLabel("X", { exact: true })).toHaveValue("600");
       await expect(form.getByLabel("Y", { exact: true })).toHaveValue("400");
+      await form.getByRole("button", { name: "Cancel" }).click();
+      await expect(form).toHaveCount(0);
     }
   });
 

@@ -180,7 +180,8 @@ After `invalid-token`, the canvas stays mounted and editable. The session forces
 
 - The socket waits at most 5 s between reconnect attempts (`MAX_RECONNECT_DELAY_MS`).
 - The socket treats a link with no message for 10 s as dead (`DEAD_LINK_TIMEOUT_MS`).
-- While connected, the session writes an awareness field `heartbeat` every 4 s (`HEARTBEAT_INTERVAL_MS`). The server echo keeps a healthy idle link under the dead-link timeout.
+- While connected, the session writes an awareness field `heartbeat` after 4 s with no other awareness update (`HEARTBEAT_INTERVAL_MS`). The server echo keeps a healthy idle link under the dead-link timeout.
+- One pacer in `src/awarenessPacer.ts` sends every awareness field. It sends at most one update per 300 ms and at most 36 in 10 s, under the server cap of 40 (ADR-0209).
 - The window `online` event connects and authenticates at once, unless a refusal stopped the session.
 - `unsyncedChanges` counts local Yjs transactions. It falls to 0 when the provider reports no unacknowledged changes.
 
@@ -218,6 +219,19 @@ The History panel:
 - A late answer for a closed panel changes nothing.
 - Above the entries, the section "Agent batches" lists each agent batch on the board, newest first (ADR-0197). Each row reads "{name} added {summary}", such as "Design bot added 3 stickies and 2 connectors". The name comes from the people list or the presence list, else "An agent".
 - "Show {summary} from {name}" fits the batch's stickies in view with padding, at 100% at most. An owner or an editor also gets "Undo {summary} from {name}". **Undo** deletes the whole batch as one step of the page's undo, so one Ctrl+Z brings back its stickies, lanes, frames, and connectors. The live region announces "Removed {summary} from {name}".
+
+## Live cursors and locks
+
+The page shows where the others work and locks the stickies they hold (ADR-0209).
+
+- The session sends the pointer as `cursor` in whole board units. It sends null when the pointer leaves the board or rests on a panel, the rail, or a bar.
+- The session sends `editing` as `{ids, mode}` while the person works on a sticky. That covers its text, its edit form, a move from the list, and a drag. It sends null when they stop, and always null for a viewer.
+- `src/livePeers.ts` reads the others' states. It needs the server's `user` stamp, and takes the colour from `authorColour(user.id)`.
+- `src/presenceLayer.ts` draws each cursor with a name label in a DOM layer over the board, marked `aria-hidden`. It eases each cursor in a straight line over 300 ms, and places it at once with reduced motion on. A cursor hides after 5 s with no move.
+- A held sticky gets an outline in the holder's colour with a lock mark and their name. Outlines never reach board images.
+- The page refuses to open, drag, delete, or move a sticky that another person holds. Another tab of the same person holds nothing. Its edit menu reads "Locked: Ana is editing this sticky" and offers only **Duplicate**. Its row in the Stickies list shows the same words, and the row's Move, Edit, and Delete buttons point to them with `aria-describedby`.
+- A live region announces the lock when the person selects a held sticky, and when the page refuses a change.
+- When two people start on one sticky at once, the earlier server stamp wins. The other page closes its text form without saving and names the person who started first.
 
 ## Share panel
 

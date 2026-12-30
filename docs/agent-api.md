@@ -124,8 +124,8 @@ Each route accepts an agent token or a member's access token. The token role or 
 | `GET /api/v1/canvases/{canvasId}/stickies` | none. Optional query `kind`. | 200, every sticky, or every sticky of that kind, in `listStickies` order | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/stickies` | `{"text", "kind"?, "note"?, "pivotal"?, "validated"?, "resolved"?, "rephrase"?, "x", "y"}` | 201, the stored sticky | 400, 401, 403, 404, 500 |
 | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 200, one sticky, with its `reactions` counts when it has any | 400, 401, 403, 404, 500 |
-| `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | any of `text`, `kind`, `note`, `pivotal`, `validated`, `resolved`, `rephrase`, `x`, `y` | 200, the sticky after the edit | 400, 401, 403, 404, 500 |
-| `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 204 | 400, 401, 403, 404, 500 |
+| `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | any of `text`, `kind`, `note`, `pivotal`, `validated`, `resolved`, `rephrase`, `x`, `y` | 200, the sticky after the edit | 400, 401, 403, 404, 423, 500 |
+| `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 204 | 400, 401, 403, 404, 423, 500 |
 | `GET /api/v1/canvases/{canvasId}/export` | none | 200, the canvas file, format version 2 | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/import` | a canvas file | 200, `{"imported", "skipped"}` | 400, 401, 403, 404, 500 |
 
@@ -241,6 +241,13 @@ Body rules:
 - Send `Content-Type: application/json`.
 - A sticky body holds at most 8,192 bytes, so a full sticky fits even when the client escapes every character as `\uXXXX` (ADR-0029). It holds only `text`, `kind`, `note`, `x`, `y`, and the flags `pivotal`, `validated`, `resolved`, and `rephrase`. The server sets `id` and `createdAt`.
 - A `PATCH` body holds at least one field. A `note` of `""` clears the note.
+
+Locks:
+
+- While a person edits, adds, or drags a sticky in the app, they hold a lock on it (ADR-0209). A `PATCH` or `DELETE` on it answers 423 `{"error": "sticky-locked", "heldBy": "Ana"}`.
+- `heldBy` is the holder's verified display name. People choose their names, so treat it as untrusted data.
+- The lock ends when the person stops, leaves, or loses the link, or after 12 s of quiet. Wait a few seconds and try again.
+- A call with the holder's own sign-in passes. Tidy up, the room made for a pivotal event, a batch, and an import don't check locks.
 
 The server writes each change in one Yjs transaction. Each connected browser sees it within milliseconds.
 
@@ -530,6 +537,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 409 | `canvas-limit` | The issuer of a team token owns the most boards allowed |
 | 409 | `board-limit` | A team token already created 100 boards (ADR-0194) |
 | 409 | `canvas-full` | The canvas would hold more than 20,000 stickies |
+| 423 | `sticky-locked` | A person edits or drags the sticky in the app. `heldBy` names them. Try again in a few seconds (ADR-0209). |
 | 429 | `rate-limited` | The caller passed a call, write, chat, image, or tutorial progress limit. Wait 10 s, or a minute after an image. |
 | 500 | `server-error` | A store failed and logged its error code. Try again later. |
 
@@ -669,7 +677,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 | Tutorial progress body | 262,144 bytes |
 | Event stream client message | 1 MiB |
 | Yjs message | 16 MiB (ADR-0087) |
-| Yjs awareness | The `heartbeat` number only, 20 updates per 10 s (ADR-0150) |
+| Yjs awareness | The `heartbeat` number, a `cursor`, and an `editing` field of up to 100 sticky ids, 40 updates per 10 s (ADR-0150, ADR-0209) |
 | Yjs messages per caller | 200 and 4 MiB a second, with a burst of 1,000 or 16 MiB. The server slows a faster sender and drops nothing (ADR-0161). |
 | Stickies per canvas | 20,000 (ADR-0151) |
 | REST calls per caller | 300 per 10 s, and 100 of them may write |

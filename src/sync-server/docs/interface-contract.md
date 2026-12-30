@@ -259,6 +259,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | 401 | `invalid-token` |
 | 403 | `origin`, `forbidden`, `read-only` |
 | 404 | `canvas-not-found`, `sticky-not-found`, `lane-not-found`, `frame-not-found`, `connector-not-found`, `stickies-not-found` (an image of stickies the board lacks) |
+| 423 | `sticky-locked`, with `heldBy`, for a `PATCH` or `DELETE` on a sticky that another person holds in the app (ADR-0209) |
 | 409 | `canvas-full`, for an add, a batch, or an import past 20,000 stickies, 50 lanes, 500 frames, or 20,000 connectors |
 | 429 | `rate-limited` (every route, with lower limits for chat, tutorial progress, and images) |
 | 500 | `server-error` |
@@ -314,9 +315,21 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 
 `src/awarenessFilter.ts` filters each awareness update before Hocuspocus relays it (ADR-0150).
 
-- A state keeps its `heartbeat` number. Every other field goes.
+- A state keeps its `heartbeat` number, a checked `cursor`, and a checked `editing`. Every other field goes (ADR-0209).
+- `cursor` holds `{x, y}` within the board bounds, or null. `editing` holds `{ids, mode}` with 1 to 100 sticky ids and a mode of `add`, `edit`, or `drag`, or null. A field of the wrong shape goes.
+- The filter stamps each state with `user: {id, name}` from the verified token, and stamps `editing.since` with the server clock. The stamp stays while the ids stay the same.
+- When a connection starts to hold a new set of ids, the server sends it a stateless `{"type":"edit-start","since":n}` message.
 - A connection speaks for the first client id it sends. An id that another person's live connection holds stays theirs.
-- Each connection may send 20 updates in 10 s. The server drops the rest and keeps the connection open.
+- Each connection may send 40 updates in 10 s. The server drops the rest and keeps the connection open.
+
+### Sticky locks
+
+The filter keeps one claim per connection that holds stickies (ADR-0209).
+
+- `lockOf(canvasId, stickyId)` gives the holder. The earliest `since` wins, and the lower client id breaks a tie.
+- A claim ends when its state holds null `editing`, when the state goes, or when the connection closes. A claim with no update for 12 s (`LOCK_TIMEOUT_MS`) ends too.
+- `PATCH` and `DELETE` on a held sticky answer 423 `sticky-locked` with `heldBy`, the holder's name. A call with the holder's own subject passes.
+- The server refuses no live Yjs update for a lock. A refusal would close the link with `invalid-update`.
 
 ### Message pace
 
@@ -478,7 +491,7 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `history-dropped` | `canvasId`, `dropped` | A canvas queue is full, so the recorder drops an entry. The first drop logs `dropped: 1`. When the queue empties, a second line gives the total of that burst. |
 | `history-push-failed` | `canvasId` | The `history` push fails |
 | `voice-dropped` | `canvasId`, `reason` | The server refuses a voice message: `bad-message`, `too-large`, `rate-limited`, `not-in-voice`, `unknown-peer`, `voice-full`, or `agent`. A flood logs once. |
-| `awareness-dropped` | `canvasId`, `reason: "rate-limited"` | A connection sends more than 20 awareness updates in 10 s. Each connection logs it at most once in 10 s (ADR-0150). |
+| `awareness-dropped` | `canvasId`, `reason: "rate-limited"` | A connection sends more than 40 awareness updates in 10 s. Each connection logs it at most once in 10 s (ADR-0150). |
 | `messages-slowed` | `canvasId`, `subject` | A sender passes the pace of live messages. Each connection logs it at most once in 10 s (ADR-0161). |
 | `auth-error` | `canvasId` and `socketId` on a connection, none on an API call | The verifier failed with an error other than `InvalidTokenError`. A `rejected` line follows. |
 | `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires. A token that has already expired gets `rejected` instead. |

@@ -214,6 +214,7 @@
 | [ADR-0206](adr/0206-emoji-reactions.md) | Emoji reactions on stickies |
 | [ADR-0207](adr/0207-formats-that-guide.md) | Workshop formats that guide the work |
 | [ADR-0208](adr/0208-poster-and-report.md) | PDF posters and the wrap-up report |
+| [ADR-0209](adr/0209-live-cursors-and-locks.md) | Live cursors, edit outlines, and sticky locks |
 
 ## Status key
 

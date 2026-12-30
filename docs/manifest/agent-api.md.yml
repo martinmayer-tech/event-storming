@@ -33,7 +33,7 @@ sections:
   - "Limits"
   - "Versioning"
 limits:
-  words: 6100
+  words: 6200
   list_items: 10
 owner: ravintio-implement
 update_when:

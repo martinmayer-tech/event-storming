@@ -24,6 +24,8 @@ const PATHS = {
   flag: ["M5 21V4", "M5 4h12l-3 4 3 4H5"],
   // The long-lived token warning of ADR-0197.
   warning: ["M12 3L2 20h20z", "M12 9v5", "M12 17h.01"],
+  // The mark of a sticky that another person holds (ADR-0209).
+  lock: ["M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 8 0v4"],
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -44,11 +44,14 @@ version: "0.16.18"
 | `src/agent-mcp/test/summary-reactions.test.ts` | 4 | Nothing. The summary reads a fixed board (ADR-0206). |
 | `src/agent-mcp/test/format-guide.test.ts` | 10 | Nothing. The summary reads a fixed board, and the tools call a fake API (ADR-0207). |
 | `src/agent-mcp/test/board-report-tool.test.ts` | 2 | 1 needs nothing. 1 starts a sync server and calls the tool over an in-memory link (ADR-0208). |
-| Total | 315 | 239 unit, 76 integration |
+| `src/agent-mcp/test/sticky-lock-error.test.ts` | 2 | Nothing. The tools call a fake API (ADR-0209). |
+| Total | 317 | 241 unit, 76 integration |
 
 `board-image-tool.test.ts` covers 0000197 (ADR-0203). The tool asks for a PNG at 1,568 pixels by default and passes each option. A viewer token gets an image item and its size. A frame area with no `id`, or a frame the board lacks, gets a tool error. The tool count tests counted the new tool.
 
 `board-report-tool.test.ts` covers 0000196 (ADR-0208). A viewer token gets the Markdown report and the CSV after the untrusted-data line. A long report ends at a line end with a note. The tool count tests now expect 40 tools.
+
+`sticky-lock-error.test.ts` covers 0000206 (ADR-0209). The API client reads `heldBy` from a 423 body and caps it at 64 code points. `update_sticky` and `delete_sticky` get a tool error that quotes the holder, marks the name as untrusted, and says to wait.
 
 `summary-reactions.test.ts` covers 0000204 (ADR-0206). The summary lists the stickies with reactions, most reacted first, says when none has one, and says when the facilitator hides them. `get_board_image` passes the `reactions` include part.
 

@@ -3,12 +3,14 @@ import {
   HocuspocusProviderWebsocket,
   WebSocketStatus,
 } from "@hocuspocus/provider";
-import { isChatPoint } from "@event-storming/board-model";
+import { isChatPoint, type LiveCursor, type LiveEditing } from "@event-storming/board-model";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
 import { cleanChatMessage, isChatMessage, type ChatMessage } from "./chatApi";
 import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
+import { createAwarenessPacer } from "./awarenessPacer";
+import { readPeers, type AwarenessView, type OwnEdit, type RemotePeer } from "./livePeers";
 
 /** The link state the page shows (ADR-0016). */
 /** `stopped` follows `destroy`. The canvas no longer syncs until a reload (ADR-0066). */
@@ -116,6 +118,7 @@ export type StatelessMessage =
   | { type: "follow-view"; view: FollowView }
   | { type: "history"; entry: HistoryEntry }
   | { type: "chat"; message: ChatMessage }
+  | { type: "edit-start"; since: number }
   | VoicePush;
 
 /** A person in voice, as the roster push gives them (0000025, ADR-0036). */
@@ -245,6 +248,11 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
     if (role !== "owner" && role !== "editor" && role !== "viewer") return null;
     return { type: "self", self: { id, name, role } };
   }
+  if (message.type === "edit-start") {
+    // The server time this page's edit began, which the lock rule compares (ADR-0209).
+    const { since } = message;
+    return typeof since === "number" && Number.isFinite(since) ? { type: "edit-start", since } : null;
+  }
   if (message.type === "follow-view") {
     if (!isFollowView(message)) return null;
     return { type: "follow-view", view: { x: message.x as number, y: message.y as number, scale: message.scale as number } };
@@ -281,6 +289,16 @@ export type CanvasSession = {
   onFollowView?(listener: (view: FollowView) => void): () => void;
   /** Sends this narrator's view. The server relays it only from the narrator the workshop names. */
   sendFollowView?(view: FollowView): void;
+  /** Sends the pointer in board units, or null once it leaves the board (ADR-0209). */
+  setCursor?(cursor: LiveCursor | null): void;
+  /** Sends the stickies this page adds, edits, or drags, or null once it lets them go (ADR-0209). */
+  setEditing?(editing: LiveEditing | null): void;
+  /** This page's own edit, with the server time it began once known. */
+  ownEdit?(): OwnEdit | null;
+  /** The other pages on the board. Absent on a session with no awareness. */
+  peers?(): ReadonlyMap<number, RemotePeer>;
+  /** Hears each change of the other pages, a cursor move included, and of this page's own edit. */
+  onPeers?(listener: () => void): () => void;
   destroy(): void;
 };
 
@@ -316,6 +334,13 @@ export interface ProviderLike {
   disconnect(): unknown;
   authenticate(): Promise<void>;
   setAwarenessField(key: string, value: unknown): void;
+  /** Sets several awareness fields in one update (ADR-0209). A stub without it gets one call per field. */
+  setAwarenessFields?(fields: Record<string, unknown>): void;
+  /** The awareness of the document, which shows the other pages (ADR-0209). */
+  awareness?: AwarenessView & {
+    on(event: "change" | "update", listener: () => void): void;
+    off(event: "change" | "update", listener: () => void): void;
+  };
   /** Sends a stateless message on the document. Absent on a stub with no stateless channel. */
   sendStateless?(payload: string): void;
   destroy(): void;
@@ -354,6 +379,13 @@ export function createLinkProvider(config: ProviderConfig): LinkProvider {
     disconnect: () => socket.disconnect(),
     authenticate: () => provider.authenticate(),
     setAwarenessField: (key, value) => provider.setAwarenessField(key, value),
+    setAwarenessFields(fields) {
+      const awareness = provider.awareness;
+      if (!awareness) return;
+      // One local state change gives one update, so the fields share one slot of the pace.
+      awareness.setLocalState({ ...(awareness.getLocalState() ?? {}), ...fields });
+    },
+    ...(provider.awareness ? { awareness: provider.awareness as unknown as NonNullable<ProviderLike["awareness"]> } : {}),
     sendStateless: (payload) => provider.sendStateless(payload),
     destroy() {
       provider.destroy();
@@ -411,7 +443,25 @@ export function connectCanvas(
   let forceRenewal = false;
   let tokenRetries = 0;
   let tokenError: unknown = null;
-  let heartbeat: ReturnType<typeof setInterval> | null = null;
+  const peerListeners = new Set<() => void>();
+  let peers: ReadonlyMap<number, RemotePeer> = new Map();
+  let ownEdit: OwnEdit | null = null;
+  // The last cursor the page queued, as "x,y", or "" for none.
+  let lastCursor = "";
+  // One pace for every awareness field: the heartbeat, the edit, and the cursor (ADR-0209).
+  const pacer = createAwarenessPacer({
+    heartbeatMs: HEARTBEAT_INTERVAL_MS,
+    send(fields) {
+      if (provider.setAwarenessFields) {
+        provider.setAwarenessFields(fields);
+        return;
+      }
+      for (const [key, value] of Object.entries(fields)) provider.setAwarenessField(key, value);
+    },
+  });
+  function notifyPeers(): void {
+    for (const listener of peerListeners) listener();
+  }
 
   const session: CanvasSession = {
     doc,
@@ -479,6 +529,34 @@ export function connectCanvas(
     sendFollowView(view) {
       if (!destroyed && !stopped) provider.sendStateless?.(JSON.stringify({ type: "follow-view", ...view }));
     },
+    setCursor(cursor) {
+      if (destroyed || stopped) return;
+      // Whole board units keep each update short, and a point already sent goes out once.
+      const next = cursor === null ? null : { x: Math.round(cursor.x), y: Math.round(cursor.y) };
+      const key = next === null ? "" : `${next.x},${next.y}`;
+      if (key === lastCursor) return;
+      lastCursor = key;
+      pacer.set("cursor", next);
+    },
+    setEditing(editing) {
+      if (destroyed || stopped) return;
+      const same =
+        (ownEdit === null && editing === null) ||
+        (ownEdit !== null && editing !== null && ownEdit.editing.mode === editing.mode && ownEdit.editing.ids.join(" ") === editing.ids.join(" "));
+      if (same) return;
+      const keepSince = ownEdit !== null && editing !== null && [...ownEdit.editing.ids].sort().join(" ") === [...editing.ids].sort().join(" ");
+      ownEdit = editing === null ? null : { clientId: doc.clientID, editing, since: keepSince ? (ownEdit?.since ?? null) : null };
+      pacer.set("editing", editing);
+      notifyPeers();
+    },
+    ownEdit: () => ownEdit,
+    peers: () => peers,
+    onPeers(listener) {
+      peerListeners.add(listener);
+      return () => {
+        peerListeners.delete(listener);
+      };
+    },
     destroy() {
       destroyed = true;
       clearRenewalRetry();
@@ -497,6 +575,8 @@ export function connectCanvas(
       voiceListeners.clear();
       selfListeners.clear();
       followListeners.clear();
+      peerListeners.clear();
+      provider.awareness?.off("update", readAwareness);
       provider.destroy();
       void local?.close();
       doc.destroy();
@@ -571,6 +651,11 @@ export function connectCanvas(
       for (const listener of selfListeners) listener(message.self);
     } else if (message?.type === "follow-view") {
       for (const listener of followListeners) listener(message.view);
+    } else if (message?.type === "edit-start") {
+      if (ownEdit) {
+        ownEdit = { ...ownEdit, since: message.since };
+        notifyPeers();
+      }
     } else if (message) {
       for (const listener of voiceListeners) {
         listener(message);
@@ -578,19 +663,31 @@ export function connectCanvas(
     }
   }
 
+  let heartbeat = false;
+
   function startHeartbeat(): void {
     if (heartbeat || destroyed || stopped) {
       return;
     }
-    // The server echoes the awareness update to its sender, so the link never goes quiet for 10 s.
-    heartbeat = setInterval(() => provider.setAwarenessField("heartbeat", Date.now()), HEARTBEAT_INTERVAL_MS);
+    heartbeat = true;
+    // The server echoes each awareness update to its sender, so the link never goes quiet for 10 s.
+    // The pacer sends the heartbeat only when no other field went out for 4 s.
+    pacer.start();
   }
 
   function stopHeartbeat(): void {
     if (heartbeat) {
-      clearInterval(heartbeat);
-      heartbeat = null;
+      pacer.stop();
+      heartbeat = false;
     }
+  }
+
+  /** Reads the other pages after any awareness change or heartbeat (ADR-0209). */
+  function readAwareness(): void {
+    const awareness = provider.awareness;
+    if (!awareness || destroyed) return;
+    peers = readPeers(awareness, peers, Date.now());
+    notifyPeers();
   }
 
   /** Keeps the refusal on screen and stops reconnecting until the page reloads. */
@@ -758,6 +855,8 @@ export function connectCanvas(
   });
   target?.addEventListener("online", handleOnline);
   target?.addEventListener("offline", handleOffline);
+  // A heartbeat changes no field, so only "update" shows that a holder is still there.
+  provider.awareness?.on("update", readAwareness);
   session.status = linkStatus();
 
   return session;

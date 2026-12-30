@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000195-export-pdf-poster"
-version: "0.45.0"
+feature: "0000206-live-cursors-and-locks"
+version: "0.46.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -61,6 +61,7 @@ responsibilities:
   - "Share the board steps in auth/board.ts: open the Stickies panel and the user menu, pick a phase or an invite role, and close the share dialog (ADR-0183)"
   - "Move a board through the three workshop formats from the Guide panel in a browser, with axe-core (ADR-0207)"
   - "Print a PDF poster and export the Markdown report and the CSV in a browser, with axe-core on both dialogs (ADR-0208)"
+  - "Show a second person's cursor and edit outline, and refuse an edit of their sticky, across two browser contexts with axe-core (ADR-0209)"
 
 exceptions:
   - "Shipping code to any runtime image"

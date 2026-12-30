@@ -190,6 +190,7 @@ With no open board, each prompt says so and names `list_boards`, `open_board`, a
 | `0 file-too-large` | `import_canvas` with a file over 5 MiB as JSON text. No request goes out. |
 | `0 internal-error` | Any other exception in a tool |
 | `400 no-board` | A board tool, `get_changes`, or the summary with no open board (ADR-0194). No request goes out. |
+| `423 sticky-locked. The person named "..." is editing or moving this sticky in the app ...` | An API 423 answer with `heldBy`. The text quotes the name, capped at 64 characters, marks it as untrusted data, and says to wait a few seconds (ADR-0209). |
 | `401 access-lost` | `get_changes` after a 4401 close, a 401 `invalid-token` refusal, or a 403 `forbidden` refusal |
 
 The MCP SDK checks each input against its schema before the tool runs. A bad input gets `isError: true` with the SDK text `MCP error -32602: Input validation error: ...`, and no request goes out.

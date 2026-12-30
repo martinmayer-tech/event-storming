@@ -5,6 +5,7 @@ import {
   type StickyKind,
 } from "@event-storming/board-model";
 import { useId, type KeyboardEvent, type ReactNode } from "react";
+import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
 import { KindSelect } from "./KindSelect";
 import { KIND_LABEL_HEIGHT, boundingBox, labelArea, styleForKind } from "./stickyStyles";
@@ -65,6 +66,11 @@ type StickyOverlayProps = {
   actions?: ReactNode;
   /** Controls that sit on the sticky itself at canvas size, such as the reaction pills (ADR-0206). */
   marks?: ReactNode;
+  /**
+   * The words for a sticky that another person holds, such as "Locked: Ana is editing this sticky"
+   * (ADR-0209). The menu then offers only Duplicate, and the text stays closed.
+   */
+  locked?: string;
 };
 
 /**
@@ -86,6 +92,7 @@ export function StickyOverlay({
   actions,
   marks,
   onDelete,
+  locked,
 }: StickyOverlayProps) {
   const id = useId();
   const style = styleForKind(sticky.kind);
@@ -111,6 +118,21 @@ export function StickyOverlay({
       event.preventDefault();
       onNext(direction);
     }
+  }
+
+  if (locked !== undefined) {
+    return (
+      <>
+        <div role="group" aria-label={`Edit menu for ${label}`} aria-describedby={`${id}-locked`} className="sticky-menu sticky-menu-locked">
+          <span id={`${id}-locked`} className="sticky-menu-lock">
+            <Icon name="lock" size={16} />
+            {locked}
+          </span>
+          <IconButton icon="copy" label="Duplicate" onClick={onDuplicate} />
+        </div>
+        {marks}
+      </>
+    );
   }
 
   return (

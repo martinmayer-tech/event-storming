@@ -319,6 +319,20 @@ N counts stickies from 1. The count check runs before the sticky checks.
 | `chooseVoiceLinks(self, peers, linked)` | Returns the nearest 6 peer ids, by distance and then peer id. A linked peer counts up to 1,200 units, any other up to 1,000. A bad point or an empty id never counts. |
 | `isVoiceOfferer(selfId, peerId)` | True when `selfId` sorts first. That side sends the offer. |
 
+## Live awareness
+
+`src/liveAwareness.ts` holds the shapes and the lock rule that the app and the server share (ADR-0209).
+
+| Export | Meaning |
+|--------|---------|
+| `AWARENESS_RATE_LIMIT`, `AWARENESS_RATE_WINDOW_MS` | 40 updates in 10,000 ms per connection |
+| `LOCK_TIMEOUT_MS` | 12,000 ms with no update ends a lock |
+| `MAX_EDITING_IDS`, `EDIT_MODES` | 100 ids, and the modes `add`, `edit`, and `drag` |
+| `parseCursor(value)` | `{x, y}` within the board bounds, null, or undefined for a bad shape |
+| `parseEditing(value)`, `parseStampedEditing(value)` | The editing field without and with a finite `since`. Ids lose duplicates. |
+| `parseLiveUser(value)` | The server's `{id, name}` stamp. The id holds at most 200 characters and the name at most 64 code points. |
+| `lockHolders(claims, now)` | A map from lower-case sticky id to its holder. The earliest `since` wins, then the lower client id. A claim older than `LOCK_TIMEOUT_MS` holds nothing. |
+
 ## Merge rules
 
 Yjs merges concurrent changes from any number of documents. Every copy that has received the same updates lists the same stickies. Delivery order does not matter. A state-vector exchange repairs dropped updates, and Yjs ignores duplicates (ADR-0018).

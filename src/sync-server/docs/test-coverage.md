@@ -74,7 +74,8 @@ version: "0.24.0"
 | `src/sync-server/test/board-image-api.test.ts` | 9 | Nothing. 5 parse the query, read the font, and render alone. 4 call the image route on the memory store (ADR-0203). |
 | `src/sync-server/test/reactions-api.test.ts` | 10 | Nothing. 7 run the update check and the renderer alone. 3 call the sticky, workshop, and image routes on the memory store (ADR-0206). |
 | `src/sync-server/test/board-report-api.test.ts` | 5 | Nothing. 3 parse the query and read the route table. 2 call the report route on the memory store (ADR-0208). |
-| Total | 718 | 108 need PostgreSQL, and 7 need Keycloak |
+| `src/sync-server/test/live-awareness.test.ts` | 6 | Nothing. 3 run the awareness filter alone. 3 start a server on the memory store with two members (ADR-0209). |
+| Total | 724 | 108 need PostgreSQL, and 7 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`.
 
@@ -86,8 +87,8 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 184 |
-| Integration | 534 |
+| Unit | 187 |
+| Integration | 537 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice. |
 
 The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 5 chat store cases. The 5 voice roster cases and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). Every other case counts as integration (ADR-0075).
@@ -221,10 +222,13 @@ The unit cases are the 14 token verifier cases, the 23 memory store cases, the c
 | REQ-001 AC-1 (0000135) | integration | `test/user-limits.test.ts`: a canvas of 20,000 stickies refuses REST adds, imports, and a Yjs update. Edits and deletes pass (ADR-0151). |
 | REQ-001 AC-2 (0000135) | unit and integration | `test/user-limits.test.ts`: both access stores refuse a claim past the owner cap, also when claims run together |
 | REQ-001 AC-3 (0000135) | unit and integration | `test/user-limits.test.ts`: the call limit spans both API handlers, and writes have a lower limit |
-| REQ-001 AC-1 (0000134) | integration | `test/awareness-limits.test.ts`: peers get the `heartbeat` number and no other field (ADR-0150). |
+| REQ-001 AC-1 (0000134) | integration | `test/awareness-limits.test.ts`: peers get the `heartbeat` number and the server's `user` stamp, and no unknown field (ADR-0150, ADR-0209). |
 | REQ-001 AC-2 (0000134) | integration | `test/awareness-limits.test.ts`: a member cannot add, change, or remove another client, and a reconnect keeps its id (ADR-0150). |
 | REQ-001 AC-1 to AC-3 (0000144) | unit and integration | `test/message-pace.test.ts`: a flood runs at the set pace and loses no edit, while another person stays fast. The socket pauses. A server stop, a close, and a removed member each end the waits (ADR-0161). |
-| REQ-001 AC-3 (0000134) | unit and integration | `test/awareness-limits.test.ts`: a flood passes 20 updates in 10 s and logs once per window. The echo then returns (ADR-0150). |
+| REQ-001 AC-3 (0000134) | unit and integration | `test/awareness-limits.test.ts`: a flood passes 40 updates in 10 s and logs once per window. The echo then returns (ADR-0150). |
+| REQ-001 AC-1 and AC-2 (0000206) | unit and integration | `test/live-awareness.test.ts`: the filter keeps a checked cursor and edit, drops a bad field alone, and stamps the verified name and the edit start. A peer gets them over a real server, and the sender gets the `edit-start` push (ADR-0209). |
+| REQ-001 AC-4 (0000206) | unit and integration | `test/live-awareness.test.ts`: a lock ends with the edit, a removed state, a closed link, or 12 s of quiet (ADR-0209). |
+| REQ-004 AC-1 (0000206) | integration | `test/live-awareness.test.ts`: another member's `PATCH` and `DELETE` on a held sticky answer 423 `sticky-locked` with the holder's name, and the holder's own `PATCH` passes (ADR-0209). |
 | REQ-001 AC-1 (0000142) | integration | `test/oversized-body.test.ts`: the import and invite routes answer 400 to an oversized body, declared or chunked, ten times each (ADR-0159). |
 | REQ-001 AC-2 (0000142) | integration | `test/oversized-body.test.ts`: the drain stops at its byte limit, at its time limit, and when the client leaves (ADR-0159). |
 | REQ-001 AC-1 and AC-2 (0000154) | unit, integration | `test/access.test.ts`: on both stores, a new-only invite creates an invite for a new email, and answers `already-shared` for a member or a pending invite. `test/api.test.ts`: an editor invites a new email, and gets 409 `already-shared` for anyone on the board (ADR-0170). |

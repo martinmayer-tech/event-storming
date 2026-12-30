@@ -1,6 +1,6 @@
 ---
-version: "0.54.0"
-feature: "0000195-export-pdf-poster"
+version: "0.55.0"
+feature: "0000206-live-cursors-and-locks"
 updated: "30 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "30 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.54.0` |
-| Last feature | `0000195-export-pdf-poster` |
+| Version | `0.55.0` |
+| Last feature | `0000206-live-cursors-and-locks` |
 | Updated | `30 DEC 2026` |

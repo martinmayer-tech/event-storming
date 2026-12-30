@@ -9,6 +9,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** The person who holds a sticky, from a 423 `sticky-locked` answer (ADR-0209). */
+    readonly heldBy?: string,
   ) {
     super(`${status} ${code}`);
     this.name = "ApiError";
@@ -90,6 +92,23 @@ export interface ApiClientOptions extends Config {
 /** A call to the sync server ends after this long (ADR-0051). 30 s leaves room for a 5 MiB import. */
 export const API_REQUEST_TIMEOUT_MS = 30_000;
 
+/** The longest holder name the client keeps, as the server stamps at most 64 characters. */
+const MAX_HELD_BY_LENGTH = 64;
+
+/** Reads the holder's name from a 423 `sticky-locked` body, or undefined (ADR-0209). */
+export function errorHeldBy(text: string): string | undefined {
+  try {
+    const body: unknown = JSON.parse(text);
+    if (typeof body === "object" && body !== null && "heldBy" in body && typeof body.heldBy === "string") {
+      const name = Array.from(body.heldBy).slice(0, MAX_HELD_BY_LENGTH).join("");
+      return name.length > 0 ? name : undefined;
+    }
+  } catch {
+    // A body that is not JSON names nobody.
+  }
+  return undefined;
+}
+
 /** Reads the API error code from an error body, or `unknown-error` when it holds none. */
 export function errorCode(text: string): string {
   try {
@@ -131,7 +150,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       // Drop the cause: a network error names no token, but it adds nothing for the agent.
       throw new ApiError(0, signal.aborted ? "timeout" : "unreachable");
     }
-    if (!response.ok) throw new ApiError(response.status, errorCode(new TextDecoder().decode(bytes)));
+    if (!response.ok) {
+      const text = new TextDecoder().decode(bytes);
+      throw new ApiError(response.status, errorCode(text), errorHeldBy(text));
+    }
     return { response, bytes };
   }
 
