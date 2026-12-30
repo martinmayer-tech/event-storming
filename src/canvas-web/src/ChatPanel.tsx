@@ -28,6 +28,8 @@ const ORIGIN: ChatPoint = { x: 0, y: 0 };
 const EMPTY_OR_LONG = "Message is empty or too long";
 const TOO_MANY = "Too many messages. Wait a moment.";
 const UNAVAILABLE = "Chat is unavailable";
+/** The status while the proximity service is missing, in the words of the Voice panel (0000212). */
+const DOWN = "Chat is unavailable right now. Everything else on the board still works.";
 const CONNECTING = "Connecting to chat";
 
 /** The messages of the space near the view centre, oldest first. */
@@ -128,8 +130,11 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
   const clock = now();
   const counter = lengthCounter(draft);
   const down = isProximityDown(status);
-  const downText = status === "full" ? SPACE_FULL : status === "too-many" ? TOO_MANY_TABS : UNAVAILABLE;
-  const shownError = error ?? (down ? downText : null);
+  const downText = status === "full" ? SPACE_FULL : status === "too-many" ? TOO_MANY_TABS : DOWN;
+  // A send that failed shows an alert. A service that is down shows a status, as Voice does (0000212).
+  const shownError = error;
+  const statusId = `${panelId}-status`;
+  const described = [noteId, down ? statusId : counterId, shownError === null ? null : errorId].filter(Boolean).join(" ");
   return (
     <div className="chat">
       <button
@@ -149,7 +154,7 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
             Chat
           </h2>
           <p id={noteId} className="chat-note">
-            Everyone on this canvas can read chat. This panel shows messages sent near your view.
+            Chat carries your messages to everyone on this board. This panel shows the messages sent near your view.
           </p>
           <div role="log" aria-live="polite" aria-label="Chat messages" className="chat-list">
             <ul>
@@ -169,6 +174,11 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
           </div>
           {chat && messages.length === 0 && <p>No messages nearby</p>}
           {!chat && !down && <p>{CONNECTING}</p>}
+          {down && (
+            <p id={statusId} role="status">
+              {downText}
+            </p>
+          )}
           {shownError !== null && (
             <p id={errorId} role="alert">
               {shownError}
@@ -186,15 +196,18 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
               id={`${panelId}-message`}
               value={draft}
               rows={2}
-              aria-describedby={shownError === null ? `${noteId} ${counterId}` : `${noteId} ${counterId} ${errorId}`}
+              aria-describedby={described}
               aria-invalid={counter.over}
+              disabled={down}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={handleKeyDown}
             />
-            <p id={counterId} className={counter.over ? "chat-counter chat-counter-over" : "chat-counter"}>
-              {counter.text}
-            </p>
-            <button type="submit" disabled={sending || !chat}>
+            {!down && (
+              <p id={counterId} className={counter.over ? "chat-counter chat-counter-over" : "chat-counter"}>
+                {counter.text}
+              </p>
+            )}
+            <button type="submit" disabled={sending || !chat || down}>
               Send
             </button>
           </form>

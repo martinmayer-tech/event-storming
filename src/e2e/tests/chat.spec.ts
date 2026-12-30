@@ -106,7 +106,7 @@ test.describe("0000024 proximity chat in the browser", () => {
     for (const page of [alice, bob, carol]) await openChat(page);
     // AC-1: an empty canvas shows the empty log and the note.
     await expect(chatPanel(alice).getByText("No messages nearby")).toBeVisible();
-    await expect(chatPanel(alice).getByText(/Everyone on this canvas can read chat/)).toBeVisible();
+    await expect(chatPanel(alice).getByText(/Chat carries your messages to everyone on this board/)).toBeVisible();
     expect(await blockingViolations(alice)).toEqual([]);
 
     // AC-3: Alice sends by keyboard. Bob sees it. Carol does not.

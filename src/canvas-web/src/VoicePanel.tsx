@@ -49,7 +49,7 @@ export function VoicePanel({ manager }: VoicePanelProps) {
             Voice
           </h2>
           <p className="voice-note">
-            Voice carries your audio through the voice server to the people in voice near your view. Nobody records it.
+            Voice carries your audio to the people in voice near your view on this board. Nobody records it.
           </p>
           {state.phase === "error" && <p role="alert">{ERRORS[state.error]}</p>}
           {state.phase === "unavailable" && (

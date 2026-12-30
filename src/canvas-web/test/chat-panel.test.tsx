@@ -10,7 +10,8 @@ afterEach(cleanup);
 
 const AT = "2026-12-11T10:00:00.000Z";
 const TICKET = { url: "https://chat.example.test", space: "canvas:abc", ticket: "t", expiresAt: "2026-12-30T12:00:00Z" };
-const NOTE = "Everyone on this canvas can read chat. This panel shows messages sent near your view.";
+const NOTE = "Chat carries your messages to everyone on this board. This panel shows the messages sent near your view.";
+const DOWN = "Chat is unavailable right now. Everything else on the board still works.";
 
 function message(id: string, overrides: Partial<SpaceMessage> = {}): SpaceMessage {
   return { id, at: AT, from: { kind: "person", id: "sub-ada", name: "ada" }, text: `message ${id}`, position: { x: 0, y: 0 }, ...overrides };
@@ -131,7 +132,13 @@ describe("0000024 REQ-002 chat panel (ADR-0213)", () => {
         },
       },
     });
-    expect(within(panel).getByRole("alert").textContent).toBe("Chat is unavailable");
+    // 0000212: the panel reads as Voice does, and the message box, Send, and the counter are off.
+    expect(within(panel).getByRole("status").textContent).toBe(DOWN);
+    expect(within(panel).queryByRole("alert")).toBeNull();
+    const box = within(panel).getByLabelText("Message") as HTMLTextAreaElement;
+    expect(box.disabled).toBe(true);
+    expect(box.getAttribute("aria-describedby")).toContain(within(panel).getByRole("status").id);
+    expect(within(panel).queryByText(/characters left/)).toBeNull();
     expect((within(panel).getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
     expect(fake.chats).toEqual([]);
     close();
@@ -145,7 +152,7 @@ describe("0000024 REQ-002 chat panel (ADR-0213)", () => {
       const { panel, fake, space, close } = await setup({ connect: false });
       fake.failNext(chatError(code));
       await act(async () => void (await space.connect()));
-      expect(within(panel).getByRole("alert").textContent).toBe(text);
+      expect(within(panel).getByRole("status").textContent).toBe(text);
       expect((within(panel).getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
       close();
       cleanup();
@@ -163,7 +170,7 @@ describe("0000024 REQ-002 chat panel (ADR-0213)", () => {
   it("a person removed from the canvas sees chat as unavailable", async () => {
     const { panel, close } = await setup();
     close();
-    expect(within(panel).getByRole("alert").textContent).toBe("Chat is unavailable");
+    expect(within(panel).getByRole("status").textContent).toBe(DOWN);
   });
 });
 

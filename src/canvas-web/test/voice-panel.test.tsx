@@ -23,7 +23,7 @@ describe("0000207 voice panel (ADR-0213)", () => {
     const { fake, region } = setup();
     expect(
       within(region).getByText(
-        "Voice carries your audio through the voice server to the people in voice near your view. Nobody records it.",
+        "Voice carries your audio to the people in voice near your view on this board. Nobody records it.",
       ),
     ).toBeTruthy();
     expect(within(region).getByRole("button", { name: "Join voice" })).toBeTruthy();
