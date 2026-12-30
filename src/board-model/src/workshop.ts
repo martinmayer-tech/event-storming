@@ -446,6 +446,19 @@ export function setPersonName(doc: Y.Doc, subject: string, name: string): void {
   if (people.get(subject) !== name) people.set(subject, name);
 }
 
+/**
+ * Gives a subject that the people map already names a new display name (ADR-0215). Returns true when it
+ * wrote. A subject the board never named stays out, so a rename adds no one. The server alone calls it.
+ */
+export function renamePerson(doc: Y.Doc, subject: string, name: string): boolean {
+  if (!isSubject(subject) || !doc.share.has(PEOPLE_ROOT)) return false;
+  const people = listRoot(doc, PEOPLE_ROOT);
+  const known = people.get(subject);
+  if (typeof known !== "string" || known === name) return false;
+  people.set(subject, name);
+  return true;
+}
+
 /** The fewest events the wrap-up check expects of a two-hour Big Picture session (ADR-0193). */
 export const WRAP_UP_EVENTS_MIN = 100;
 /** The most events the wrap-up check expects of a two-hour Big Picture session (ADR-0193). */

@@ -173,6 +173,45 @@ function agentTokenContract(harness: Harness): void {
       expect(await store.verify(issued.secret)).toBeNull();
     });
 
+    it("0000211 REQ-001 AC-4: rename changes only the name, of an active or an expired token", async () => {
+      await harness.canvas("rename");
+      const store = harness.store();
+      const issued = await store.issue({ canvasId: "rename", name: "Old name", role: "viewer", createdBy: OWNER, expiresInDays: 1 });
+      const renamed = await store.rename(issued.token.id, "Summariser", "rename");
+      expect(renamed).toEqual({ ...issued.token, name: "Summariser", status: "active" });
+      expect(await store.verify(issued.secret)).toMatchObject({ tokenId: issued.token.id, name: "Summariser", role: "viewer" });
+      expect(await store.list("rename")).toEqual([{ ...issued.token, name: "Summariser", status: "active" }]);
+      harness.setNow(new Date(T0.getTime() + 3 * DAY_MS));
+      expect(await store.rename(issued.token.id, "Expired agent")).toMatchObject({ name: "Expired agent", status: "expired" });
+      expect(harness.logs).toContainEqual({ event: "agent-token-renamed", canvasId: "rename", tokenId: issued.token.id });
+      expect(JSON.stringify(harness.logs)).not.toContain(issued.secret);
+    });
+
+    it("0000211 REQ-001 AC-3: rename keeps the rules of a new name, and refuses a revoked or other board's token", async () => {
+      await harness.canvas("rename-refuse");
+      const store = harness.store();
+      const issued = await store.issue({ canvasId: "rename-refuse", name: "R", role: "editor", createdBy: OWNER });
+      for (const bad of ["", "   ", "a".repeat(65), "bot@example.com", "line\nbreak", "\u200b"]) {
+        await expect(store.rename(issued.token.id, bad)).rejects.toMatchObject({ reason: "invalid-input" });
+      }
+      expect(await store.rename(issued.token.id, "a".repeat(64))).toMatchObject({ name: "a".repeat(64) });
+      expect(await store.rename(issued.token.id, "X", "elsewhere")).toBeNull();
+      expect(await store.rename("00000000-0000-4000-8000-000000000000", "X")).toBeNull();
+      expect(await store.rename("not-a-uuid", "X")).toBeNull();
+      expect(await store.revoke("rename-refuse", issued.token.id)).toBe(true);
+      expect(await store.rename(issued.token.id, "X")).toBeNull();
+    });
+
+    it("0000211 REQ-001 AC-4: rename of a team token keeps its boards", async () => {
+      await harness.canvas("rename-team-a");
+      const store = harness.store();
+      const issued = await store.issueTeam({ name: "Team bot", role: "editor", createdBy: OWNER });
+      expect(await store.addCanvas(issued.token.id, "rename-team-a")).toBe(true);
+      const renamed = await store.rename(issued.token.id, "Facilitator bot");
+      expect(renamed).toMatchObject({ name: "Facilitator bot", scope: "team", canvases: ["rename-team-a"] });
+      expect(await store.rename(issued.token.id, "X", "rename-team-a")).toBeNull();
+    });
+
     it("0000201 AC-4: regenerating an expired token counts against the limit, and rotating does not", async () => {
       await harness.canvas("full-renew");
       const store = harness.store();

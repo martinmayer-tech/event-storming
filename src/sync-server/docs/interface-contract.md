@@ -54,6 +54,7 @@ version: "0.18.28"
 | `SMTP_USER` | `src/mailer.ts` | The mail account. Empty for a relay that knows the server by its address. |
 | `SMTP_PASSWORD` | `src/mailer.ts` | The password of the mail account. The server never logs it. |
 | `SMTP_STARTTLS` | `src/mailer.ts` | `false` turns off STARTTLS. Default `true`. |
+| `APP_COMMIT` | `src/version.ts` | Optional. The commit of the build, which `GET /api/v1/version` names (0000213). The image passes it in, since it holds no git. A value that is not a hex hash reads as none. |
 | `SUPPORT_EMAIL` | `src/main.ts` | Where requests about Owners go (0000160). Default `event-storming@martinmayer.tech`. |
 
 `src/main.ts` checks its settings in this order and exits 1 on the first failure (ADR-0115). Each failure writes one JSON line to stderr.

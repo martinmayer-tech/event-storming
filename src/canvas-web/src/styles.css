@@ -310,6 +310,14 @@ button {
   overflow-wrap: anywhere;
 }
 
+/* The whole author line of a sticky, which the sticky itself may clip (ADR-0215). */
+.sticky-author {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--es-text-muted, #5b616b);
+  overflow-wrap: anywhere;
+}
+
 .voice-note {
   margin: 0 0 0.5rem;
   color: #444;
@@ -1699,6 +1707,14 @@ button {
   font-weight: 600;
 }
 
+/* A long agent name ends in an ellipsis, and the chip's title and text keep the whole name (ADR-0215). */
+.presence-agent .presence-name {
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .agent-badge {
   padding: 0 4px;
   border: 1px dashed var(--es-text);
@@ -2012,7 +2028,8 @@ button {
 /* The side column stops above the dock, so an open panel never covers a dock button, even when the dock wraps. */
 .side-panels {
   position: absolute;
-  top: 76px;
+  /* The page measures the top bar, which wraps on a narrow window, so no panel starts under it (0000212). */
+  top: max(76px, calc(var(--top-clearance, 0px) + 8px));
   right: 12px;
   bottom: max(76px, calc(var(--dock-clearance, 0px) + 12px));
   z-index: 20;
@@ -2554,6 +2571,17 @@ button {
   outline: none;
 }
 
+/* A long token name wraps inside the rename form and the token lists (ADR-0215). */
+.token-renewal .share-heading,
+.share-agents .share-name,
+.agent-tokens-table .team-person-name {
+  overflow-wrap: anywhere;
+}
+
+.token-rename-error {
+  color: var(--es-danger);
+}
+
 .token-status-line {
   display: inline-flex;
   flex-wrap: wrap;
@@ -2605,7 +2633,7 @@ button {
   }
 
   .side-panels {
-    top: 12px;
+    top: max(12px, calc(var(--top-clearance, 0px) + 8px));
     bottom: max(152px, calc(var(--dock-clearance, 0px) + 12px));
   }
 
@@ -2831,4 +2859,23 @@ button {
   height: 18px;
   margin: 0;
   accent-color: var(--es-accent);
+}
+
+/* The product version and commit of the page, in the board menu and at the foot of the home page (0000213). */
+.board-menu-version,
+.app-version {
+  margin: 0;
+  color: var(--es-text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.board-menu-version {
+  padding: 8px 12px 4px;
+  border-top: 1px solid var(--es-divider);
+}
+
+.app-version {
+  padding: 16px 24px 24px;
+  text-align: center;
 }

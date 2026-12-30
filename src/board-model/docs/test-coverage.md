@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 570 |
+| Unit | 576 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -31,7 +31,7 @@ version: "0.16.11"
 | `src/board-model/test/canvas-name.test.ts` | 10 |
 | `src/board-model/test/book-notation.test.ts` | 4 |
 | `src/board-model/test/board-objects.test.ts` | 19 |
-| `src/board-model/test/workshop.test.ts` | 25 |
+| `src/board-model/test/workshop.test.ts` | 26 |
 | `src/board-model/test/guided-content.test.ts` | 16 |
 | `src/board-model/test/agent-batch.test.ts` | 13 |
 | `src/board-model/test/agent-batch-v2.test.ts` | 21 |
@@ -49,7 +49,8 @@ version: "0.16.11"
 | `src/board-model/test/report.test.ts` | 10 |
 | `src/board-model/test/live-awareness.test.ts` | 5 |
 | `src/board-model/test/snapshots.test.ts` | 13 |
-| Total | 570 |
+| `src/board-model/test/author-clip.test.ts` | 5 |
+| Total | 576 |
 
 `poster.test.ts` covers 0000195 (ADR-0208). The planner fits an area on one sheet or tiles it across pages that share a 10 mm strip. It refuses past 100 pages and warns when text prints under 2 mm. The cover holds the name, format, date, legend, and page map. Each tile draws from the shared renderer in Inter with no shadows, with crop marks, cut lines, and a footer. A tile draws only what reaches into it. Text measures with the Inter font file, as the server image does.
 

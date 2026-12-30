@@ -10,6 +10,10 @@ COPY src/sync-server/package.json src/sync-server/
 RUN pnpm install --frozen-lockfile --filter @event-storming/sync-server...
 COPY src/board-model src/board-model
 COPY src/sync-server src/sync-server
+# GET /api/v1/version answers the product version and the commit of the build (0000213, ADR-0215).
+COPY product.yml ./
+ARG APP_COMMIT=""
+ENV APP_COMMIT=${APP_COMMIT}
 ENV NODE_ENV=production PORT=1234
 EXPOSE 1234
 WORKDIR /app/src/sync-server

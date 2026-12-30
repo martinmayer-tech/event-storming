@@ -62,6 +62,8 @@ export interface ShareApi {
   revokeAgentToken(tokenId: string): Promise<void>;
   /** Gives a token a new secret and a new expiry, and regenerates an expired one (ADR-0211). */
   rotateAgentToken(tokenId: string, expiresIn: ExpiryChoiceId): Promise<IssuedAgentToken>;
+  /** Gives a token a new name, and keeps its secret (ADR-0215). */
+  renameAgentToken(tokenId: string, name: string): Promise<AgentToken>;
   /** The team tokens that work on the board. A client without it shows no team token list. */
   listTeamTokens?(): Promise<BoardTeamToken[]>;
 }
@@ -159,6 +161,10 @@ export function createShareApi(
     async rotateAgentToken(tokenId, expiresIn) {
       const response = await call("POST", `/agent-tokens/${encodeURIComponent(tokenId)}/rotate`, { expiresIn });
       return (await response.json()) as IssuedAgentToken;
+    },
+    async renameAgentToken(tokenId, name) {
+      const response = await call("PATCH", `/agent-tokens/${encodeURIComponent(tokenId)}`, { name });
+      return (await response.json()) as AgentToken;
     },
     async listTeamTokens() {
       const response = await call("GET", "/team-tokens");

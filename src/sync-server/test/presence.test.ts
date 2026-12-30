@@ -64,6 +64,20 @@ describe("req-001-presence-list: presence registry (U2)", () => {
     registry.stop();
   });
 
+  it("0000211 REQ-002 AC-2: rename gives a present agent its new name and tells the board, and adds no one", () => {
+    const changes: PresenceEntry[][] = [];
+    const registry = createPresenceRegistry({ onChange: (_canvasId, actors) => changes.push(actors) });
+    registry.hold("c", agent("t1", "Old bot"));
+    registry.rename("c", agent("t1", "New bot"));
+    expect(names(registry.list("c"))).toEqual(["New bot"]);
+    expect(changes).toHaveLength(2);
+    registry.rename("c", agent("t1", "New bot"));
+    registry.rename("c", agent("t2", "Away bot"));
+    registry.rename("other", agent("t1", "New bot"));
+    expect(changes).toHaveLength(2);
+    expect(registry.list("other")).toEqual([]);
+  });
+
   it("AC-2: persons come first, then agents, each sorted by name and then by id", () => {
     const registry = createPresenceRegistry({ onChange: () => {} });
     registry.hold("c", agent("t2", "Summariser"));

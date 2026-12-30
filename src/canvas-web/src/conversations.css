@@ -1,0 +1,162 @@
+/* Direct and group chat, the voice switch, and the owner's groups (0000214, ADR-0216). */
+.chat-views {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+.chat-views button {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+  background: var(--es-surface);
+  color: var(--es-text);
+}
+
+.chat-views button[aria-pressed="true"] {
+  border-color: var(--es-accent);
+  background: var(--es-accent-tint);
+  font-weight: 600;
+}
+
+/* The count of unread messages. The words stay in hidden text for screen readers. */
+.chat-unread {
+  display: inline-block;
+  min-width: 1.25rem;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--es-accent);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.conversation-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.conversation-start label {
+  flex-basis: 100%;
+}
+
+.conversation-start select {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.conversation-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conversation-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+  background: var(--es-surface);
+  color: var(--es-text);
+  text-align: left;
+}
+
+.conversation-name {
+  flex: 1 1 auto;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.conversation-voice {
+  flex-basis: 100%;
+  color: var(--es-text-muted);
+  font-size: 13px;
+}
+
+.conversation-thread h3 {
+  margin: 8px 0 4px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.conversation-back {
+  border: 0;
+  background: none;
+  color: var(--es-accent);
+  padding-left: 0;
+  text-decoration: underline;
+}
+
+.voice-where {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.voice-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 8px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+}
+
+.voice-choice-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.share-group-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.share-group-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+}
+
+.share-group-member {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.share-group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.share-group-confirm {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--es-danger);
+}

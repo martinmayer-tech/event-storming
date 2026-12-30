@@ -3,6 +3,12 @@ import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import { discoveryPlugin } from "./discovery.ts";
 import { securityHeaders } from "./securityHeaders.ts";
+import { buildVersion } from "./version.ts";
+
+// The product version and the commit go into the page at build time (0000213, ADR-0215).
+const version = buildVersion();
+process.env.VITE_APP_VERSION = version.product;
+process.env.VITE_APP_COMMIT = version.commit ?? "";
 
 export default defineConfig(({ mode }) => ({
   // The discovery file tells an agent where the sync server is (ADR-0196).

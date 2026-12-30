@@ -114,7 +114,7 @@ describeWithDatabase("storage", () => {
         // A restore of a 0.48.0 backup puts back its migration list, and keeps the tables it never held.
         await pool.query("delete from schema_migrations where version >= '011'");
         expect(await applyMigrations(pool, old, log)).toEqual([]);
-        expect(await applyMigrations(pool, all, log)).toEqual(["011_canvas_snapshots", "012_restore_epoch"]);
+        expect(await applyMigrations(pool, all, log)).toEqual(["011_canvas_snapshots", "012_restore_epoch", "013_conversations"]);
       } finally {
         rmSync(old, { recursive: true, force: true });
       }
@@ -140,6 +140,7 @@ describeWithDatabase("storage", () => {
           "010_team_agent_tokens",
           "011_canvas_snapshots",
           "012_restore_epoch",
+          "013_conversations",
         ],
         [],
       ]);
@@ -157,6 +158,7 @@ describeWithDatabase("storage", () => {
         { version: "010_team_agent_tokens" },
         { version: "011_canvas_snapshots" },
         { version: "012_restore_epoch" },
+        { version: "013_conversations" },
       ]);
     });
 
@@ -180,6 +182,7 @@ describeWithDatabase("storage", () => {
           "010_team_agent_tokens",
         "011_canvas_snapshots",
         "012_restore_epoch",
+        "013_conversations",
       ]);
     });
   });

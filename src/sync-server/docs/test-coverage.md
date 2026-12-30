@@ -25,13 +25,13 @@ version: "0.24.0"
 | `src/sync-server/test/message-pace.test.ts` | 8 | Nothing. 4 use a fake clock, and 4 flood a real server. |
 | `src/sync-server/test/access-race.test.ts` | 1 | Nothing. It delays the role lookup and removes the member during it. |
 | `src/sync-server/test/offline.test.ts` | 3 | Nothing. A TCP relay in the test cuts and restores the link between providers and the server. |
-| `src/sync-server/test/agent-tokens.test.ts` | 47 | 22 run on the memory store or need nothing. 25 run on PostgreSQL, and 1 of them skips by design. |
-| `src/sync-server/test/agent-api.test.ts` | 23 | 21 run on the memory store. 2 run on PostgreSQL. |
+| `src/sync-server/test/agent-tokens.test.ts` | 53 | 25 run on the memory store or need nothing. 28 run on PostgreSQL, and 1 of them skips by design. |
+| `src/sync-server/test/agent-api.test.ts` | 26 | 24 run on the memory store. 2 run on PostgreSQL. |
 | `src/sync-server/test/update-check.test.ts` | 35 | 24 need nothing. 11 run on PostgreSQL. |
 | `src/sync-server/test/canvas-api.test.ts` | 23 | 22 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/events.test.ts` | 23 | Nothing. Each test opens streams with `ws`. |
 | `src/sync-server/test/events-stop.test.ts` | 1 | Nothing. It holds one admission until `stop()` starts. |
-| `src/sync-server/test/presence.test.ts` | 16 | Nothing. 9 test the registry and the names with fake timers. 7 start a server. |
+| `src/sync-server/test/presence.test.ts` | 17 | Nothing. 10 test the registry and the names with fake timers. 7 start a server. |
 | `src/sync-server/test/history.test.ts` | 19 | Nothing. The recorder runs on Yjs documents and the memory store. |
 | `src/sync-server/test/history-store.test.ts` | 5 | PostgreSQL |
 | `src/sync-server/test/history-wiring.test.ts` | 4 | 3 run on the memory store. 1 runs on PostgreSQL. |
@@ -41,6 +41,8 @@ version: "0.24.0"
 | `src/sync-server/test/chat-api.test.ts` | 9 | Nothing. A fake proximity service runs on a local port, and each server runs on the memory store (ADR-0213). |
 | `src/sync-server/test/history-bounded.test.ts` | 5 | Nothing. A gated memory store holds each write. |
 | `src/sync-server/test/proximity.test.ts` | 7 | Nothing. A fake proximity service and token endpoint run on a local port, and each server runs on the memory store (ADR-0213). |
+| `src/sync-server/test/conversation-store.test.ts` | 12 | 6 need nothing. 6 need PostgreSQL, and run one contract on the PostgreSQL store with migration 013 (ADR-0216). |
+| `src/sync-server/test/conversations-api.test.ts` | 9 | Nothing. A recording proximity client stands in for the service, and each server runs on the memory store (ADR-0216). |
 | `src/sync-server/test/tutorial-progress-store.test.ts` | 17 | PostgreSQL for the 1 table case. The rest need nothing. |
 | `src/sync-server/test/tutorial-progress-api.test.ts` | 9 | Nothing. Each test runs on the memory store. |
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
@@ -60,7 +62,7 @@ version: "0.24.0"
 | `src/sync-server/test/board-objects-api.test.ts` | 6 | Nothing. The lane, frame, and connector routes run on the memory store (ADR-0190). |
 | `src/sync-server/test/workshop-api.test.ts` | 8 | Nothing. The writer rules, the self message, the follow relay, and the workshop route run on the memory store (ADR-0191). The sticky routes take the `glossary` kind and the `rephrase` flag and refuse a bad flag (ADR-0193). |
 | `src/sync-server/test/team-agent-tokens-store.test.ts` | 23 | 11 run on the memory store. 12 run on PostgreSQL (ADR-0194, ADR-0211). |
-| `src/sync-server/test/team-agent-tokens-api.test.ts` | 29 | 27 run on the memory store. 2 run on PostgreSQL (ADR-0194, ADR-0195, ADR-0211). |
+| `src/sync-server/test/team-agent-tokens-api.test.ts` | 31 | 29 run on the memory store. 2 run on PostgreSQL (ADR-0194, ADR-0195, ADR-0211). |
 | `src/sync-server/test/sticky-batches-api.test.ts` | 10 | Nothing. The batch route runs on the memory store (ADR-0194). |
 | `src/sync-server/test/sticky-batches-v2-api.test.ts` | 4 | Nothing. The batch route runs on the memory store (ADR-0197). |
 | `src/sync-server/test/agent-names.test.ts` | 4 | Nothing. Agent REST writes run on the memory store (ADR-0197). |
@@ -75,8 +77,9 @@ version: "0.24.0"
 | `src/sync-server/test/live-awareness.test.ts` | 6 | Nothing. 3 run the awareness filter alone. 3 start a server on the memory store with two members (ADR-0209). |
 | `src/sync-server/test/snapshots-api.test.ts` | 12 | Nothing. 5 run the memory store, the compare query, and the route table. 7 call the snapshot routes on the memory store (ADR-0210). |
 | `src/sync-server/test/snapshot-store.test.ts` | 2 | PostgreSQL (ADR-0210) |
+| `src/sync-server/test/version.test.ts` | 4 | Nothing. 2 read `product.yml` and `APP_COMMIT`. 2 start a server (0000213). |
 | `src/sync-server/test/restore-epoch.test.ts` | 5 | 1 checks the epoch rule alone. 3 start a server on the memory store, and 1 runs on PostgreSQL (ADR-0214). |
-| Total | 760 | 119 need PostgreSQL, and 7 need Keycloak |
+| Total | 797 | 128 need PostgreSQL, and 7 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`. It exports the fake proximity service of `test/fakeProximityService.ts` as `@event-storming/sync-server/testing/proximity`.
 
@@ -88,11 +91,11 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 198 |
-| Integration | 562 |
+| Unit | 210 |
+| Integration | 587 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice through the proximity service. |
 
-The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 9 chat number cases of `proximity-chat.test.ts`. The settings case of `proximity.test.ts` and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). So does the epoch rule case of `restore-epoch.test.ts` (ADR-0214). Every other case counts as integration (ADR-0075).
+The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 9 chat number cases of `proximity-chat.test.ts`. The settings case of `proximity.test.ts` and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). So does the epoch rule case of `restore-epoch.test.ts` (ADR-0214). The 3 memory store rename cases, the registry rename case, and the 2 version reading cases count as unit cases too (ADR-0215). So do the 6 memory store cases of `conversation-store.test.ts` (ADR-0216). Every other case counts as integration (ADR-0075).
 
 ## Cases
 

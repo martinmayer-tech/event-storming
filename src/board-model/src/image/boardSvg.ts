@@ -353,9 +353,10 @@ function marks(
 ): string {
   const parts: string[] = [];
   const row = reactionRow(style, reactions, 0, author !== null);
-  if (author !== null) {
+  const clipped = author === null ? "" : authorLine(author, style.width, isAgentAuthor(sticky.author), 0, row.room);
+  if (clipped !== "") {
     const spot = nameSpot(style);
-    const line = [authorLine(author, style.width, isAgentAuthor(sticky.author), 0, row.room)];
+    const line = [clipped];
     const look = `font-family="${NAME_FONT_FAMILY}" font-weight="500" fill="${NAME_COLOUR}" fill-opacity="${NAME_ALPHA}"`;
     parts.push(
       spot.angle === 0

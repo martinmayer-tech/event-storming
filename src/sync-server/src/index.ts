@@ -14,7 +14,7 @@ import {
   createPostgresAgentTokenStore,
   type AgentTokenStore,
 } from "./agentTokens";
-import { createApiHandler, createCallerResolver, type CallerResolver } from "./api";
+import { agentName, agentSubject, createApiHandler, createCallerResolver, type CallerResolver } from "./api";
 import { applyDueEmailChanges, createTeamHandler, type TeamDirectory } from "./team";
 import {
   createMemoryEmailChangeStore,
@@ -41,6 +41,15 @@ import {
   PROGRESS_RATE_WINDOW_MS,
 } from "./tutorialProgress";
 import { createProximityChat } from "./proximityChat";
+import { createMemoryConversationStore, createPostgresConversationStore, type ConversationStore } from "./conversations";
+import {
+  CONVERSATION_RATE_LIMIT,
+  CONVERSATION_RATE_WINDOW_MS,
+  conversationSpace,
+  createConversationApiHandler,
+  type ConversationPush,
+  type Participant,
+} from "./conversationsApi";
 import { spaceOf, type ProximityClient } from "./proximity";
 import { createEventStreams, scheduleExpiry } from "./events";
 import {
@@ -61,7 +70,8 @@ import {
   type SnapshotStore,
 } from "./snapshots";
 import { createUpdateCheck } from "./updateCheck";
-import { setPersonName } from "@event-storming/board-model";
+import { createVersionHandler, readServerVersion } from "./version";
+import { peopleOf, renamePerson, setPersonName } from "@event-storming/board-model";
 import { createFollowLimiter, mayNarrate, parseFollowView, peopleName, selfMessage } from "./workshopRelay";
 
 export {
@@ -181,6 +191,8 @@ export interface SyncServerOptions {
   historyStore?: HistoryStore;
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store (ADR-0210). */
   snapshotStore?: SnapshotStore;
+  /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store (ADR-0216). */
+  conversationStore?: ConversationStore;
   /** The server clock, for limits and stores. Defaults to `Date.now`. */
   now?: () => number;
   /** The proximity service for voice and chat (ADR-0213). Without it the ticket route answers 503. */
@@ -201,9 +213,10 @@ export interface SyncServerOptions {
 
 /**
  * Why closeConnections runs (ADR-0084). `access-lost` follows a revocation or a removal.
- * `role-changed` follows a new role, which leaves stream access as it was.
+ * `role-changed` follows a new role, which leaves stream access as it was. `renamed` follows a token
+ * rename (ADR-0215), so the sockets come back under the new name. Streams stay open for both.
  */
-export type CloseCause = "access-lost" | "role-changed";
+export type CloseCause = "access-lost" | "role-changed" | "renamed";
 
 /** Hears every closeConnections call, such as a token revocation or a member removal. */
 export type ConnectionsClosedListener = (canvasId: string, subject: string, cause: CloseCause) => void;
@@ -359,6 +372,9 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   const snapshotStore =
     options.snapshotStore ??
     (storage ? createPostgresSnapshotStore({ pool: storage.pool, log }) : createMemorySnapshotStore(options.now));
+  const conversations =
+    options.conversationStore ??
+    (storage ? createPostgresConversationStore({ pool: storage.pool, log }) : createMemoryConversationStore(options.now));
   const supportRequests =
     options.supportRequestStore ??
     (storage ? createPostgresSupportRequestStore({ pool: storage.pool, log }) : createMemorySupportRequestStore());
@@ -513,6 +529,33 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     return closed;
   }
 
+  /**
+   * Shows a renamed agent under its new name on each of its boards (ADR-0215). Presence takes the name at
+   * once. The open sockets close, so they come back under it. The people map, which stickies, the report,
+   * and board images read, takes it too, on a board that already names the agent. A board that fails
+   * keeps the old name until the agent's next write, and the others go on.
+   */
+  async function refreshAgentName(tokenId: string, name: string, canvasIds: readonly string[]): Promise<void> {
+    const subject = agentSubject(tokenId);
+    const shown = agentName(tokenId, name);
+    for (const canvasId of canvasIds) {
+      presence.rename(canvasId, { kind: "agent", id: tokenId, name: shown });
+      closeConnections(canvasId, subject, "renamed");
+      try {
+        const connection = await server.hocuspocus.openDirectConnection(canvasId, { source: "rename" });
+        try {
+          await connection.transact((doc) => {
+            renamePerson(doc, subject, peopleName(shown));
+          });
+        } finally {
+          await connection.disconnect();
+        }
+      } catch {
+        log({ event: "agent-rename-board-failed", canvasId, tokenId });
+      }
+    }
+  }
+
   function onConnectionsClosed(listener: ConnectionsClosedListener): () => void {
     closeListeners.add(listener);
     return () => closeListeners.delete(listener);
@@ -531,11 +574,98 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     });
   }
 
+  /** Sends a conversation push to each open page of the given subjects on the board (ADR-0216). */
+  function notifyMembers(canvasId: string, subjects: readonly string[], push: ConversationPush): void {
+    const wanted = new Set(subjects);
+    const payload = JSON.stringify(push);
+    for (const entry of tracked) {
+      if (entry.canvasId === canvasId && wanted.has(entry.subject)) entry.connection.sendStateless(payload);
+    }
+  }
+
+  /** True while the subject holds the board and the conversation. A removal stops once both hold again. */
+  async function holdsConversation(canvasId: string, conversationId: string, subject: string): Promise<boolean> {
+    if (isBlocked(subject)) return false;
+    const access = await accessStore.listAccess(canvasId);
+    if (!access.members.some((member) => member.subject === subject)) return false;
+    const conversation = await conversations.get(canvasId, conversationId);
+    return conversation?.members.some((member) => member.subject === subject) ?? false;
+  }
+
+  const removeFromConversationSpace = proximity
+    ? (canvasId: string, conversationId: string, subject: string) =>
+        proximity.remove(conversationSpace(conversationId), subject, () => holdsConversation(canvasId, conversationId, subject))
+    : undefined;
+
+  // Someone who loses access to a board leaves its groups, and the voice of every conversation there (ADR-0216).
+  onConnectionsClosed((canvasId, subject, cause) => {
+    if (cause !== "access-lost") return;
+    conversations.leaveBoard(canvasId, subject).then(
+      (held) => {
+        if (held.length === 0) return;
+        if (!subject.startsWith("agent:")) for (const id of held) removeFromConversationSpace?.(canvasId, id, subject);
+        notifyMembers(canvasId, [subject], { type: "conversations-changed" });
+      },
+      () => log({ event: "conversation-leave-failed", canvasId }),
+    );
+  });
+
+  /**
+   * Everyone who may take part in the chat of a board: its members, and its active agent tokens. A
+   * person's name comes from the board's people map, which holds verified names only (ADR-0023).
+   */
+  async function participantsOf(canvasId: string): Promise<Participant[]> {
+    const [access, tokens, names] = await Promise.all([
+      accessStore.listAccess(canvasId),
+      agentTokens.list(canvasId),
+      (async () => {
+        const connection = await server.hocuspocus.openDirectConnection(canvasId, { source: "conversations" });
+        try {
+          return connection.document ? peopleOf(connection.document) : new Map<string, string>();
+        } finally {
+          await connection.disconnect();
+        }
+      })().catch(() => new Map<string, string>()),
+    ]);
+    const live = new Map(presence.list(canvasId).map((entry) => [entry.id, entry.name]));
+    const people: Participant[] = access.members.map((member) => ({
+      id: member.subject,
+      kind: "human",
+      name: names.get(member.subject) ?? live.get(member.subject) ?? personName(member.subject, undefined),
+    }));
+    const agents: Participant[] = tokens
+      .filter((token) => token.status === "active")
+      .map((token) => ({ id: agentSubject(token.id), kind: "agent", name: agentName(token.id, token.name) }));
+    return [...people, ...agents].sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
+  }
+
   // One limiter for both API handlers, so a caller has one budget (ADR-0151).
   const callLimiter = createCallLimiter(options.now ? { now: options.now } : {});
   // Handlers run in order; the first that answers ends the request.
   const requestHandlers: RequestHandler[] = [
     healthHandler,
+    // Direct and group chat, and the groups of a board (ADR-0216). It claims only its own paths.
+    createConversationApiHandler({
+      callLimiter,
+      accessStore,
+      resolveCaller,
+      allowedOrigins,
+      isAllowedOrigin,
+      store: conversations,
+      participants: participantsOf,
+      notify: notifyMembers,
+      ...(removeFromConversationSpace ? { removeFromSpace: removeFromConversationSpace } : {}),
+      ...(proximity ? { proximity } : {}),
+      sendLimiter: createRateLimiter({
+        limit: CONVERSATION_RATE_LIMIT,
+        windowMs: CONVERSATION_RATE_WINDOW_MS,
+        ...(options.now ? { now: options.now } : {}),
+      }),
+      onCall: (canvasId, caller) => presence.touch(canvasId, presenceActorOf(caller)),
+      log,
+    }),
+    // The product version and commit, with no sign-in (0000213, ADR-0215).
+    createVersionHandler(readServerVersion()),
     // The list of the caller's canvases for the home page (ADR-0181).
     createCanvasListHandler({
       callLimiter,
@@ -583,6 +713,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       allowedOrigins,
       isAllowedOrigin,
       closeConnections,
+      onAgentRenamed: refreshAgentName,
       blockSubject,
       summaries: documentStore.summaries,
       supportRequests,
@@ -602,6 +733,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       allowedOrigins,
       isAllowedOrigin,
       closeConnections,
+      onAgentRenamed: refreshAgentName,
       log,
     }),
   ];

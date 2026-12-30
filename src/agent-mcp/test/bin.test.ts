@@ -36,16 +36,22 @@ const TOOL_NAMES = [
   "get_workshop",
   "import_canvas",
   "list_boards",
+  "list_chat_people",
   "list_connectors",
+  "list_conversations",
   "list_frames",
   "list_lanes",
   "list_presence",
   "list_snapshots",
   "list_stickies",
+  "mark_conversation_read",
   "open_board",
+  "open_direct_conversation",
   "read_chat",
+  "read_conversation",
   "save_snapshot",
   "send_chat",
+  "send_conversation_message",
   "set_canvas_name",
   "set_format",
   "set_phase",
@@ -80,7 +86,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 45 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 51 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");
@@ -105,7 +111,7 @@ describe("event-storming-mcp bin", () => {
     await client.connect(transport);
 
     try {
-      expect(client.getServerVersion()).toMatchObject({ name: "event-storming", version: "0.11.0" });
+      expect(client.getServerVersion()).toMatchObject({ name: "event-storming", version: "0.12.0" });
 
       const { tools } = await client.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOL_NAMES);

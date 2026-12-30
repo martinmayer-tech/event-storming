@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type * as Y from "yjs";
+import { versionText } from "./appVersion";
 import type { AuthSession } from "./auth";
 import { useCanvasJson } from "./CanvasJsonControls";
 import { FORMAT_LABELS, formatOf } from "@event-storming/board-model";
@@ -195,6 +196,8 @@ export function BoardMenu({ doc, canvasId, readOnly, session, teamApi, canvasFil
               </button>
             </div>
           )}
+          {/* The product version and commit of this page, one click from every board (0000213). */}
+          <p className="board-menu-version">{versionText()}</p>
         </div>
       )}
       {json.input}

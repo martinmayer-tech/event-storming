@@ -586,6 +586,50 @@ describe("0000201 team agent tokens: rotate and regenerate (ADR-0211)", () => {
   });
 });
 
+describe("0000211 team agent tokens: rename (ADR-0215)", () => {
+  const h = teamHarness();
+  const { people, call, errorOf } = h;
+
+  it("an Admin renames a team token and a board token: 200 with no secret, and both secrets keep working", async () => {
+    await h.start();
+    const board = h.fresh("rename");
+    await h.claim(board);
+    const canvasToken = await h.issueCanvasToken(board, people.owner, { name: "Reader", role: "viewer" });
+    const teamToken = await h.issueTeam(people.owner, { name: "Builder", role: "editor" });
+    const created = await h.createBoard(teamToken.token);
+
+    for (const [token, scope] of [[canvasToken, "canvas"], [teamToken, "team"]] as const) {
+      const response = await call(people.admin, "PATCH", `${TEAM_TOKENS}/${token.id}`, { name: `${token.name} two` });
+      expect(response.status).toBe(200);
+      const renamed = (await response.json()) as Record<string, unknown>;
+      expect(renamed).toMatchObject({ id: token.id, name: `${token.name} two`, scope, status: "active", expiresAt: token.expiresAt });
+      expect(renamed).not.toHaveProperty("token");
+    }
+    const listed = await h.listTokens();
+    expect(listed.find((t) => t.id === teamToken.id)).toMatchObject({ name: "Builder two", boards: [{ canvasId: created }] });
+    expect(listed.find((t) => t.id === canvasToken.id)?.name).toBe("Reader two");
+    expect((await call(teamToken.token, "GET", `/api/v1/canvases/${created}/stickies`)).status).toBe(200);
+    expect((await call(canvasToken.token, "GET", `/api/v1/canvases/${board}/stickies`)).status).toBe(200);
+  });
+
+  it("refuses Members, agents, a bad name, a malformed id, and a revoked token", async () => {
+    await h.start();
+    const teamToken = await h.issueTeam(people.owner);
+    const path = `${TEAM_TOKENS}/${teamToken.id}`;
+    expect(await errorOf(await call(people.member, "PATCH", path, { name: "B" }))).toEqual([403, "not-allowed"]);
+    expect(await errorOf(await call(teamToken.token, "PATCH", path, { name: "B" }))).toEqual([403, "human-only"]);
+    for (const body of [{ name: "" }, { name: "x".repeat(65) }, { name: "a@b.c" }, { name: "B", role: "viewer" }, {}]) {
+      expect(await errorOf(await call(people.admin, "PATCH", path, body))).toEqual([400, "invalid-body"]);
+    }
+    expect(await errorOf(await call(people.admin, "PATCH", `${TEAM_TOKENS}/not-a-uuid`, { name: "B" }))).toEqual([
+      400,
+      "invalid-token-id",
+    ]);
+    expect((await call(people.admin, "DELETE", path)).status).toBe(204);
+    expect(await errorOf(await call(people.admin, "PATCH", path, { name: "B" }))).toEqual([404, "token-not-found"]);
+  });
+});
+
 describe("0000183 boards of a team token (ADR-0194)", () => {
   const h = teamHarness();
   const { people, call, errorOf } = h;

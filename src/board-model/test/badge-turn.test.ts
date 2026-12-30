@@ -117,8 +117,11 @@ describe("0000203 U2: an agent's line reads Agent: and its token name", () => {
     const turned = authorLine("A very long agent token name for the whole board", hotspot.width, true);
     expect(turned.startsWith("Agent: A")).toBe(true);
     expect(turned.length).toBeLessThan(line.length);
-    // Even a tight line keeps the prefix and one letter of the name.
-    expect(authorLine("Planner", 40, true)).toBe("Agent: P…");
+    // A tight line keeps the prefix and a letter of the name. A line with less room reads "Agent" (ADR-0215).
+    const tight = authorLine("Planner", 70, true);
+    expect(tight.startsWith("Agent: P")).toBe(true);
+    expect(tight.endsWith("…")).toBe(true);
+    expect(authorLine("Planner", 40, true)).toBe("Agent");
   });
 
   it("draws the bare fallback name with no second prefix", () => {

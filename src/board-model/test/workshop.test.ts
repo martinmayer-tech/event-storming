@@ -32,6 +32,7 @@ import {
   revealVote,
   setHoldHotspots,
   setNarrator,
+  renamePerson,
   setPersonName,
   setStep,
   startTimer,
@@ -239,6 +240,17 @@ describe("authors, pins, and people", () => {
     setPersonName(doc, ALICE, "Alice");
     expect(peopleOf(doc).get(ALICE)).toBe("Alice");
     expect(doc.share.has(PEOPLE_ROOT)).toBe(true);
+  });
+
+  it("0000211 REQ-002 AC-1: renames a subject the people map names, and adds no other", () => {
+    const doc = new Y.Doc();
+    expect(renamePerson(doc, "agent:t1", "New bot")).toBe(false);
+    expect(doc.share.has(PEOPLE_ROOT)).toBe(false);
+    setPersonName(doc, "agent:t1", "Old bot");
+    expect(renamePerson(doc, "agent:t1", "New bot")).toBe(true);
+    expect(renamePerson(doc, "agent:t1", "New bot")).toBe(false);
+    expect(renamePerson(doc, "agent:t2", "Other")).toBe(false);
+    expect([...peopleOf(doc)]).toEqual([["agent:t1", "New bot"]]);
   });
 
   it("accepts a subject of 1 to 200 characters with no control character", () => {

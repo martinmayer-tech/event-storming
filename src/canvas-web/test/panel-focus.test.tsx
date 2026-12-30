@@ -43,6 +43,7 @@ const shareApi: ShareApi = {
   issueAgentToken: vi.fn(),
   revokeAgentToken: vi.fn(async () => {}),
   rotateAgentToken: vi.fn(async () => Promise.reject(new Error("unused"))),
+    renameAgentToken: vi.fn(async () => Promise.reject(new Error("unused"))),
 };
 
 const historyApi: HistoryApi = {

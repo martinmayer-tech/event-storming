@@ -4,6 +4,9 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type Keyboard
 import { relativeTime } from "./HistoryPanel";
 import { AgentBadge } from "./PresenceList";
 import { clampPoint, isProximityDown, SPACE_FULL, TOO_MANY_TABS, type ProximitySpace } from "./proximity";
+import type { ConversationSummary } from "./conversationApi";
+import type { ConversationHub } from "./conversations";
+import { ConversationList, ConversationThread, UnreadBadge } from "./ConversationViews";
 import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 
@@ -18,6 +21,21 @@ type ChatPanelProps = {
   now?: () => number;
   /** Hears each message the service accepts. It receives no text (ADR-0041). */
   onSend?: () => void;
+  /** Direct and group chat (ADR-0216). Without it the panel shows nearby chat only. */
+  hub?: ConversationHub;
+  /** This person's id, for their own direct and group messages. */
+  me?: () => string | null;
+};
+
+type View = "nearby" | "direct" | "group";
+const VIEWS: readonly { view: View; label: string }[] = [
+  { view: "nearby", label: "Nearby" },
+  { view: "direct", label: "People" },
+  { view: "group", label: "Groups" },
+];
+const noHub = {
+  subscribe: () => () => {},
+  state: () => null,
 };
 
 /** The panel shows at most this many messages, as the service keeps. */
@@ -28,6 +46,8 @@ const ORIGIN: ChatPoint = { x: 0, y: 0 };
 const EMPTY_OR_LONG = "Message is empty or too long";
 const TOO_MANY = "Too many messages. Wait a moment.";
 const UNAVAILABLE = "Chat is unavailable";
+/** The status while the proximity service is missing, in the words of the Voice panel (0000212). */
+const DOWN = "Chat is unavailable right now. Everything else on the board still works.";
 const CONNECTING = "Connecting to chat";
 
 /** The messages of the space near the view centre, oldest first. */
@@ -57,7 +77,7 @@ function sendError(error: unknown): string {
  * The Chat button and the panel it opens (0000024 REQ-002, ADR-0213). It sends from the view centre
  * through the proximity service, and shows messages sent near it. Text renders as text, never as HTML.
  */
-export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = Date.now, onSend }: ChatPanelProps) {
+export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = Date.now, onSend, hub, me = () => null }: ChatPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const noteId = useId();
@@ -74,6 +94,16 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
   const generation = useRef(0);
   const status = useSyncExternalStore(space.subscribe, space.status);
   const chat = useSyncExternalStore(space.subscribe, space.chat);
+  const [view, setView] = useState<View>("nearby");
+  const [thread, setThread] = useState<ConversationSummary | null>(null);
+  const hubState = useSyncExternalStore((hub ?? noHub).subscribe, (hub ?? noHub).state);
+  const unreadOf = (kind: "direct" | "group") =>
+    (hubState?.list ?? []).filter((entry) => entry.kind === kind).reduce((total, entry) => total + entry.unread, 0);
+
+  // The list loads once the panel opens, and again on each push about it.
+  useEffect(() => {
+    if (hub) void hub.refresh();
+  }, [hub]);
 
   useEffect(() => {
     if (!open) return;
@@ -128,8 +158,11 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
   const clock = now();
   const counter = lengthCounter(draft);
   const down = isProximityDown(status);
-  const downText = status === "full" ? SPACE_FULL : status === "too-many" ? TOO_MANY_TABS : UNAVAILABLE;
-  const shownError = error ?? (down ? downText : null);
+  const downText = status === "full" ? SPACE_FULL : status === "too-many" ? TOO_MANY_TABS : DOWN;
+  // A send that failed shows an alert. A service that is down shows a status, as Voice does (0000212).
+  const shownError = error;
+  const statusId = `${panelId}-status`;
+  const described = [noteId, down ? statusId : counterId, shownError === null ? null : errorId].filter(Boolean).join(" ");
   return (
     <div className="chat">
       <button
@@ -141,6 +174,7 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
         onClick={() => setOpen((shown) => !shown)}
       >
         Chat
+        {hubState && <UnreadBadge count={hubState.unread} />}
       </button>
       {open && (
         <SidePanel onClose={focus.dismiss}>
@@ -148,8 +182,32 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
           <h2 id={headingId} ref={focus.heading} tabIndex={-1}>
             Chat
           </h2>
+          {hub && (
+            <div className="chat-views" role="group" aria-label="Chat with">
+              {VIEWS.map((entry) => (
+                <button
+                  key={entry.view}
+                  type="button"
+                  aria-pressed={view === entry.view}
+                  onClick={() => {
+                    setView(entry.view);
+                    setThread(null);
+                  }}
+                >
+                  {entry.label}
+                  {entry.view !== "nearby" && <UnreadBadge count={unreadOf(entry.view)} />}
+                </button>
+              ))}
+            </div>
+          )}
+          {hub && view !== "nearby" && thread && (
+            <ConversationThread hub={hub} conversation={thread} me={me()} onBack={() => setThread(null)} now={now} />
+          )}
+          {hub && view !== "nearby" && !thread && <ConversationList hub={hub} kind={view} onOpen={setThread} />}
+          {view === "nearby" && (
+          <>
           <p id={noteId} className="chat-note">
-            Everyone on this canvas can read chat. This panel shows messages sent near your view.
+            Chat carries your messages to everyone on this board. This panel shows the messages sent near your view.
           </p>
           <div role="log" aria-live="polite" aria-label="Chat messages" className="chat-list">
             <ul>
@@ -169,6 +227,11 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
           </div>
           {chat && messages.length === 0 && <p>No messages nearby</p>}
           {!chat && !down && <p>{CONNECTING}</p>}
+          {down && (
+            <p id={statusId} role="status">
+              {downText}
+            </p>
+          )}
           {shownError !== null && (
             <p id={errorId} role="alert">
               {shownError}
@@ -186,18 +249,23 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
               id={`${panelId}-message`}
               value={draft}
               rows={2}
-              aria-describedby={shownError === null ? `${noteId} ${counterId}` : `${noteId} ${counterId} ${errorId}`}
+              aria-describedby={described}
               aria-invalid={counter.over}
+              disabled={down}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={handleKeyDown}
             />
-            <p id={counterId} className={counter.over ? "chat-counter chat-counter-over" : "chat-counter"}>
-              {counter.text}
-            </p>
-            <button type="submit" disabled={sending || !chat}>
+            {!down && (
+              <p id={counterId} className={counter.over ? "chat-counter chat-counter-over" : "chat-counter"}>
+                {counter.text}
+              </p>
+            )}
+            <button type="submit" disabled={sending || !chat || down}>
               Send
             </button>
           </form>
+          </>
+          )}
         </section>
         </SidePanel>
       )}

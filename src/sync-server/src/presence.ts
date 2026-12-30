@@ -44,6 +44,8 @@ export interface PresenceRegistry {
   hold: (canvasId: string, actor: PresenceActor) => () => void;
   /** Marks the actor present for 60 s after a REST call. */
   touch: (canvasId: string, actor: PresenceActor) => void;
+  /** Gives a present actor a new name and tells the board (ADR-0215). An absent actor stays absent. */
+  rename: (canvasId: string, actor: PresenceActor) => void;
   /** The present actors of a canvas: persons first, then agents, each by name and then by id. */
   list: (canvasId: string) => PresenceEntry[];
   /** Clears every REST timer and every entry. */
@@ -172,6 +174,13 @@ export function createPresenceRegistry(options: PresenceRegistryOptions): Presen
     if (changed) notify(canvasId);
   }
 
+  function rename(canvasId: string, actor: PresenceActor): void {
+    const known = canvases.get(canvasId)?.get(actorKey(actor));
+    if (!known || known.name === actor.name) return;
+    known.name = actor.name;
+    notify(canvasId);
+  }
+
   function stop(): void {
     for (const actors of canvases.values()) {
       for (const presence of actors.values()) clearTimeout(presence.restTimer);
@@ -179,5 +188,5 @@ export function createPresenceRegistry(options: PresenceRegistryOptions): Presen
     canvases.clear();
   }
 
-  return { hold, touch, list, stop };
+  return { hold, touch, rename, list, stop };
 }

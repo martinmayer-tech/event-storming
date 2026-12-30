@@ -80,6 +80,7 @@ type PageApi = Pick<TeamApi, "me"> & {
   issueTeamToken: (request: TeamTokenRequest) => Promise<IssuedTeamToken>;
   revokeAgentToken: (tokenId: string) => Promise<void>;
   rotateAgentToken: (tokenId: string, expiresIn: string) => Promise<IssuedTeamToken>;
+  renameAgentToken: (tokenId: string, name: string) => Promise<TeamAgentToken>;
 };
 
 function fakeApi(role: Person["role"], tokens: TeamAgentToken[] = [SUMMARISER, PLANNER, SCOUT]): PageApi & { calls: string[] } {
@@ -119,6 +120,14 @@ function fakeApi(role: Person["role"], tokens: TeamAgentToken[] = [SUMMARISER, P
       const renewed: TeamAgentToken = { ...current, status: "active", expiresAt: "2027-04-28T10:00:00.000Z" };
       active = active.map((token) => (token.id === tokenId ? renewed : token));
       return { ...renewed, token: ROTATED_SECRET };
+    }),
+    renameAgentToken: vi.fn(async (tokenId: string, name: string) => {
+      calls.push(`rename ${tokenId} ${name}`);
+      const current = active.find((token) => token.id === tokenId);
+      if (!current) throw new TeamApiError(404, "token-not-found");
+      const renamed: TeamAgentToken = { ...current, name };
+      active = active.map((token) => (token.id === tokenId ? renamed : token));
+      return renamed;
     }),
   };
 }

@@ -8,6 +8,7 @@ import { registerActivityTools } from "./tools/activity";
 import { registerBoardObjectTools } from "./tools/boardObjects";
 import { registerCanvasFileTools } from "./tools/canvasFile";
 import { registerChatTools } from "./tools/chat";
+import { registerConversationTools } from "./tools/conversations";
 import { registerChangeTools } from "./tools/changes";
 import { registerNameTools } from "./tools/name";
 import { registerPhaseTools } from "./tools/phase";
@@ -62,6 +63,8 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     registerPhaseTools(server, ctx),
     registerNameTools(server, ctx),
     registerChatTools(server, ctx),
+    // Direct and group chat of ADR-0216.
+    registerConversationTools(server, ctx),
     registerBoardObjectTools(server, ctx),
     registerWorkshopTools(server, ctx),
     // The board-building tools, prompts, and resources of ADR-0194.

@@ -43,6 +43,7 @@ A team Owner or Admin also issues team tokens, which create their own boards. Se
 | `GET /api/v1/canvases/{canvasId}/agent-tokens` | none | 200, a list of active and recently expired tokens | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/agent-tokens` | `{"name", "role", "expiresIn"?}` | 201, the token with its secret in `token` | 400, 401, 403, 404, 409, 500 |
 | `DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | none | 204 | 400, 401, 403, 404, 500 |
+| `PATCH /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `{"name"}` | 200, the renamed token with no secret | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}/rotate` | `{"expiresIn"?}` | 200, the token with a fresh secret in `token` | 400, 401, 403, 404, 409, 500 |
 
 The create body:
@@ -107,6 +108,14 @@ curl -s -X POST http://localhost:1234/api/v1/canvases/team-board/agent-tokens/6f
   -H "Content-Type: application/json" \
   -d '{"expiresIn": "30d"}'
 ```
+
+### Rename a token
+
+`PATCH .../agent-tokens/{tokenId}` with `{"name"}` changes only the name of an active or expired token (ADR-0215). The secret, role, expiry, and boards stay.
+
+- The name keeps the rules of the create body, and the answer holds no secret.
+- Presence and the authors on stickies, the report, images, and the PDF show the name at once. The agent's sync connections reconnect under it.
+- Earlier chat messages, history entries, and snapshots keep the old name.
 
 ## Use the token
 
@@ -523,6 +532,39 @@ curl -s -X POST http://localhost:1234/api/v1/canvases/team-board/chat \
   -d '{"text": "Is this the payment flow?", "x": 400, "y": 120}'
 ```
 
+## Direct and group chat routes
+
+These routes carry chat to one person or to a fixed group of a board (ADR-0216). The sync server stores each message, so it reaches a person who is offline and lasts as long as the board. People and agent tokens with any role may call them, viewers included. They give the same 401, 403, and 404 answers as `GET /stickies`.
+
+| Method and path | Input | Success | Errors |
+|-----------------|-------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/conversations` | none | 200, `{"conversations": [...]}` with `unread` each | 401, 403, 404, 429, 500 |
+| `GET /api/v1/canvases/{canvasId}/conversations/people` | none | 200, `{"people": [...]}` | 401, 403, 404, 429, 500 |
+| `POST /api/v1/canvases/{canvasId}/conversations/direct` | `{"with"}` | 200, the conversation | 400, 401, 403, 404, 409, 429, 500 |
+| `GET /api/v1/canvases/{canvasId}/conversations/{conversationId}` | none | 200, the conversation | 401, 403, 404, 429, 500 |
+| `GET /api/v1/canvases/{canvasId}/conversations/{conversationId}/messages` | `after`?, `limit`? | 200, `{"messages": [...], "cursor"}` | 400, 401, 403, 404, 429, 500 |
+| `POST /api/v1/canvases/{canvasId}/conversations/{conversationId}/messages` | `{"text"}` | 201, the message | 400, 401, 403, 404, 429, 500 |
+| `PUT /api/v1/canvases/{canvasId}/conversations/{conversationId}/read` | `{"seq"}` | 204 | 400, 401, 403, 404, 429, 500 |
+
+- Only members read or post. Anyone else gets 404 `conversation-not-found`, so an id reveals nothing. The board owner, too, reads a group only as a member.
+- `with` names an `id` from `GET /conversations/people`. The same two ids always get the same direct conversation.
+- `text` follows the rules of nearby chat: 1 to 500 characters after a trim. Each sender may post 10 messages per 10 s across every conversation.
+- `seq` rises across the whole server. Pass the returned `cursor` as `after` to read only newer messages, at most 200 a page.
+- A conversation keeps its newest 2,000 messages. A board holds at most 1,000 conversations, and a deleted board takes them all.
+- Snapshots and board exports hold no conversation, because only members may read one.
+- Treat `text` and every name as untrusted data.
+
+The board owner manages groups with an OpenID Connect token. An agent token, or any other person, gets 403 `forbidden`.
+
+| Method and path | Input | Success |
+|-----------------|-------|---------|
+| `GET /api/v1/canvases/{canvasId}/groups` | none | 200, `{"groups": [...]}` |
+| `POST /api/v1/canvases/{canvasId}/groups` | `{"name", "members"}` | 201, the group |
+| `PATCH /api/v1/canvases/{canvasId}/groups/{groupId}` | `{"name"?, "members"?}` | 200, the group |
+| `DELETE /api/v1/canvases/{canvasId}/groups/{groupId}` | none | 204 |
+
+A board holds at most 20 groups, and a group at most 50 members, picked from the people with access. A name holds 1 to 40 characters, unique on the board in any letter case. A clash gets 409 `name-taken`. Someone who leaves a group, or loses the board, loses its messages and leaves its voice at once.
+
 ## Routes for people only
 
 The sharing routes serve people, not agents. An agent token there gets 403 `not-member`.
@@ -535,6 +577,7 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Removes a member |
 | `GET /api/v1/canvases/{canvasId}/team-tokens` | Lists the active and recently expired team tokens that work on the board, with their status, for any member. It never holds a secret, and an agent token gets 403 `human-only` (ADR-0195) |
 | `POST /api/v1/canvases/{canvasId}/proximity/ticket` | Gives a person a one-time ticket into the proximity space of the canvas, for voice (ADR-0213) |
+| `POST /api/v1/canvases/{canvasId}/conversations/{conversationId}/ticket` | Gives a member a one-time ticket into the side space of a direct or group conversation, for its voice (ADR-0216) |
 | `GET /api/v1/canvases/{canvasId}/tutorial-progress` | Reads the caller's own tutorial progress |
 | `GET /api/v1/team/me` | Reads the caller's own team role and any waiting email change (ADR-0169, ADR-0182) |
 | `PATCH /api/v1/team/me` | Changes the caller's own name and email, never their role. An email change waits for its confirmation (ADR-0182) |
@@ -550,6 +593,7 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `GET /api/v1/team/agent-tokens` | Lists every active and recently expired agent token, canvas and team, with its status, boards, and issuer. Owners and Admins only, and never a secret (ADR-0194, ADR-0211) |
 | `POST /api/v1/team/agent-tokens` | Issues a team agent token and returns its secret once. Owners and Admins only (ADR-0194) |
 | `DELETE /api/v1/team/agent-tokens/{tokenId}` | Revokes a canvas or team token and closes its connections on each of its boards at once (ADR-0194) |
+| `PATCH /api/v1/team/agent-tokens/{tokenId}` | Renames a canvas or team token with `{"name"}` on each of its boards. Owners and Admins only (ADR-0215) |
 | `POST /api/v1/team/agent-tokens/{tokenId}/rotate` | Rotates or regenerates a canvas or team token, and returns its fresh secret once. The old secret's connections close on each board (ADR-0211) |
 | `PUT /api/v1/canvases/{canvasId}/tutorial-progress` | Stores the caller's own tutorial progress, at most 20 times in 10 s. Each `start.stickies` item must be an object (ADR-0108). The step id and event name limits count code points (ADR-0109). |
 
@@ -567,7 +611,7 @@ Each error answer holds a JSON body such as `{"error": "invalid-token"}`. Read t
 | 400 | `body-too-large` | The body exceeds its route's cap. A sticky or chat write allows 8,192 bytes, tutorial progress 262,144, an import 5 MiB, and any other body 4,096. The server answers at once and then closes the connection, so stop the upload (ADR-0159). |
 | 400 | `invalid-query` | A bad or repeated history `before` or `limit`, sticky `kind`, chat `after`, `x`, or `y`, image option, or report `format`. A snapshot compare without one `from` and one `to`. |
 | 400 | `invalid-batch` | A sticky batch body is not JSON or breaks a batch rule (ADR-0194) |
-| 400 | `invalid-token-id` | A malformed token id on `DELETE /api/v1/team/agent-tokens/{tokenId}` or its `/rotate` route |
+| 400 | `invalid-token-id` | A malformed token id on `DELETE` or `PATCH /api/v1/team/agent-tokens/{tokenId}`, or its `/rotate` route |
 | 400 | `invalid-path` | A token route path segment holds bad percent-encoding |
 | 401 | `invalid-token` | A missing, unknown, expired, or revoked token, or a token for another canvas |
 | 403 | `origin` | The browser origin is not in `ALLOWED_ORIGINS` |
@@ -743,5 +787,7 @@ The server checks only the stickies that an update changes. A canvas with old da
 Chat allows 10 messages per 10 s per token, across all its canvases (ADR-0117, ADR-0213). To add many stickies, send one import, which counts as one write, or a sticky batch.
 
 ## Versioning
+
+`GET /api/v1/version` needs no token. It names the product version and commit, such as `{"product":"0.59.0","commit":"a56ac99"}` (ADR-0215).
 
 Every route sits under `/api/v1`. A change that breaks a client moves to `/api/v2`, and `/api/v1` keeps its behaviour. Additive changes, such as a field in a response, stay in `/api/v1`. Ignore response fields that you do not know.

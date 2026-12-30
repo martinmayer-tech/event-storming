@@ -4,7 +4,7 @@ import { AgentTokensPage } from "../src/AgentTokensPage";
 import { SharePanel } from "../src/SharePanel";
 import { ShareApiError, createShareApi, type AgentToken, type CanvasAccessList, type ShareApi } from "../src/shareApi";
 import { TeamApiError, createTeamApi, type Person, type TeamAgentToken, type TeamAgentTokenApi, type TeamApi } from "../src/teamApi";
-import { EXPIRING_SOON_HOURS, expiryLine, tokenStatus } from "../src/TokenRenewal";
+import { EXPIRING_SOON_HOURS, expiryLine, tokenNameProblem, tokenStatus } from "../src/TokenRenewal";
 
 /** 0000201 (ADR-0211): token status, expiry dates, Rotate, Regenerate, and Remove. */
 
@@ -101,6 +101,14 @@ function shareApi(tokens: AgentToken[]): ShareApi & { calls: string[] } {
       const renewed: AgentToken = { ...current, status: "active", expiresAt: at(30 * DAY_MS) };
       list = list.map((token) => (token.id === tokenId ? renewed : token));
       return { ...renewed, token: SECRET };
+    }),
+    renameAgentToken: vi.fn(async (tokenId: string, name: string) => {
+      calls.push(`rename ${tokenId} ${name}`);
+      const current = list.find((token) => token.id === tokenId);
+      if (!current) throw new ShareApiError(404, "token-not-found");
+      const renamed: AgentToken = { ...current, name };
+      list = list.map((token) => (token.id === tokenId ? renamed : token));
+      return renamed;
     }),
   };
 }
@@ -248,6 +256,14 @@ function pageApi(tokens: TeamAgentToken[]): Pick<TeamApi, "me"> & TeamAgentToken
       list = list.map((token) => (token.id === tokenId ? renewed : token));
       return { ...renewed, token: SECRET };
     }),
+    renameAgentToken: vi.fn(async (tokenId: string, name: string) => {
+      calls.push(`rename ${tokenId} ${name}`);
+      const current = list.find((token) => token.id === tokenId);
+      if (!current) throw new TeamApiError(404, "token-not-found");
+      const renamed: TeamAgentToken = { ...current, name };
+      list = list.map((token) => (token.id === tokenId ? renamed : token));
+      return renamed;
+    }),
   };
 }
 
@@ -304,5 +320,115 @@ describe("0000201 REQ-004 the Agent tokens page", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(api.calls).toEqual(["revoke b2"]));
     await screen.findByText("Removed Builder.");
+  });
+});
+
+/** 0000211 (ADR-0215): Rename on each token, in both lists. */
+describe("0000211 REQ-001 rename clients", () => {
+  function json(status: number, body: unknown): Response {
+    return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  }
+
+  it("the Share panel client patches the board token route with the name only", async () => {
+    const fetchMock = vi.fn(async () => json(200, { id: "t1", name: "Scribe" }));
+    const api = createShareApi("http://127.0.0.1:1234", "c1", () => "person", fetchMock as unknown as typeof fetch);
+    expect((await api.renameAgentToken("t1", "Scribe")).name).toBe("Scribe");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:1234/api/v1/canvases/c1/agent-tokens/t1");
+    expect(init.method).toBe("PATCH");
+    expect(init.body).toBe(JSON.stringify({ name: "Scribe" }));
+  });
+
+  it("the team client patches the team token route, and reads a refusal", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, { id: "t2", name: "Builder two" }))
+      .mockResolvedValueOnce(json(400, { error: "invalid-body" }));
+    const api = createTeamApi("http://127.0.0.1:1234", () => "person", fetchMock as unknown as typeof fetch);
+    expect((await api.renameAgentToken("t2", "Builder two")).name).toBe("Builder two");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:1234/api/v1/team/agent-tokens/t2");
+    expect(init.method).toBe("PATCH");
+    await expect(api.renameAgentToken("t2", "x")).rejects.toMatchObject({ status: 400, code: "invalid-body" });
+  });
+
+  it("names the rule a new name breaks", () => {
+    expect(tokenNameProblem("Scribe")).toBeNull();
+    expect(tokenNameProblem("  ")).toBe("Enter a name for the agent token.");
+    expect(tokenNameProblem("x".repeat(65))).toBe("Use at most 64 characters for the agent token name.");
+    expect(tokenNameProblem("😀".repeat(64))).toBeNull();
+    expect(tokenNameProblem("bot@example.com")).toMatch(/@ sign/);
+  });
+});
+
+describe("0000211 REQ-003 Rename in the Share panel", () => {
+  it("AC-1, AC-2: an active and an expired token offer Rename, the form takes focus, and the list shows the new name", async () => {
+    const api = shareApi([
+      boardToken("a1", "Summariser", at(20 * DAY_MS), "active"),
+      boardToken("a3", "Stale", at(-2 * DAY_MS), "expired"),
+    ]);
+    const agents = await openAgents(api);
+    await within(agents).findByText("Summariser");
+    expect(within(rowNamed(agents, "Stale")).getByRole("button", { name: "Rename Stale" })).toBeTruthy();
+    const button = within(rowNamed(agents, "Summariser")).getByRole("button", { name: "Rename Summariser" });
+    button.focus();
+    fireEvent.click(button);
+    const form = within(agents).getByRole("form", { name: "Rename Summariser" });
+    const field = within(form).getByLabelText("New agent token name");
+    expect(document.activeElement).toBe(field);
+    expect(field).toHaveProperty("value", "Summariser");
+    expect(form.textContent).toContain("The secret stays the same.");
+    fireEvent.change(field, { target: { value: "  Board scribe  " } });
+    fireEvent.click(within(form).getByRole("button", { name: "Rename token" }));
+    await within(agents).findByText("Renamed Summariser to Board scribe.");
+    expect(api.calls).toEqual(["rename a1 Board scribe"]);
+    expect(within(agents).getByText("Board scribe")).toBeTruthy();
+    expect(within(agents).queryByRole("form", { name: "Rename Summariser" })).toBeNull();
+    // No secret shows, because the secret stays.
+    expect(within(agents).queryByLabelText("New agent token")).toBeNull();
+  });
+
+  it("AC-2: a long or empty name stays on the page with a reason, and Escape cancels the form", async () => {
+    const api = shareApi([boardToken("a1", "Summariser", at(20 * DAY_MS), "active")]);
+    const agents = await openAgents(api);
+    await within(agents).findByText("Summariser");
+    const button = within(rowNamed(agents, "Summariser")).getByRole("button", { name: "Rename Summariser" });
+    button.focus();
+    fireEvent.click(button);
+    const form = within(agents).getByRole("form", { name: "Rename Summariser" });
+    const field = within(form).getByLabelText("New agent token name");
+    fireEvent.change(field, { target: { value: "x".repeat(65) } });
+    fireEvent.click(within(form).getByRole("button", { name: "Rename token" }));
+    expect(within(form).getByRole("alert").textContent).toBe("Use at most 64 characters for the agent token name.");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")).toContain("share-agent-rename-error");
+    expect(api.calls).toEqual([]);
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(within(agents).queryByRole("form", { name: "Rename Summariser" })).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+});
+
+describe("0000211 REQ-003 Rename on the Agent tokens page", () => {
+  it("AC-1: renames a board token and an expired team token, and keeps each secret hidden", async () => {
+    const api = pageApi([
+      teamToken("b1", "Board bot", "canvas", at(20 * DAY_MS), "active"),
+      teamToken("b2", "Builder", "team", at(-3 * DAY_MS), "expired"),
+    ]);
+    render(<AgentTokensPage api={api} />);
+    fireEvent.click(within(await tableRow("Builder")).getByRole("button", { name: "Rename Builder" }));
+    const form = screen.getByRole("form", { name: "Rename Builder" });
+    fireEvent.change(within(form).getByLabelText("New agent token name"), { target: { value: "Night builder" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Rename token" }));
+    await screen.findByText("Renamed Builder to Night builder.");
+    expect((await tableRow("Night builder")).textContent).toContain("Expired");
+
+    fireEvent.click(within(await tableRow("Board bot")).getByRole("button", { name: "Rename Board bot" }));
+    const second = screen.getByRole("form", { name: "Rename Board bot" });
+    fireEvent.change(within(second).getByLabelText("New agent token name"), { target: { value: "Reviewer" } });
+    fireEvent.click(within(second).getByRole("button", { name: "Rename token" }));
+    await screen.findByText("Renamed Board bot to Reviewer.");
+    expect(api.calls).toEqual(["rename b2 Night builder", "rename b1 Reviewer"]);
+    expect(screen.queryByLabelText("New team token")).toBeNull();
   });
 });

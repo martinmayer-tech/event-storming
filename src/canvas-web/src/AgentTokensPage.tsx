@@ -13,7 +13,7 @@ import {
   type TeamApi,
 } from "./teamApi";
 import { DEFAULT_EXPIRY, isLongLived, timeLeftText, type ExpiryChoiceId } from "./tokenExpiry";
-import { RenewalForm, TokenStatusBadge, dateText, tokenStatus, type RenewalMode } from "./TokenRenewal";
+import { RenameForm, RenewalForm, TokenStatusBadge, dateText, tokenStatus, type RenewalMode } from "./TokenRenewal";
 import "./agent-tokens-page.css";
 
 export interface AgentTokensPageProps {
@@ -135,6 +135,7 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
   const [notice, setNotice] = useState("");
   const [confirming, setConfirming] = useState<TeamAgentToken | null>(null);
   const [renewing, setRenewing] = useState<{ token: TeamAgentToken; mode: RenewalMode } | null>(null);
+  const [renaming, setRenaming] = useState<TeamAgentToken | null>(null);
   const [issued, setIssued] = useState<IssuedTeamToken | null>(null);
   const [name, setName] = useState("");
   const [role, setRole] = useState<TokenRole>("editor");
@@ -216,6 +217,14 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
     });
   }
 
+  function handleRename(token: TeamAgentToken, newName: string): void {
+    void change(async () => {
+      await api.renameAgentToken(token.id, newName);
+      setRenaming(null);
+      setNotice(`Renamed ${token.name} to ${newName}.`);
+    });
+  }
+
   async function handleCopy(secret: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(secret);
@@ -280,6 +289,16 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
                 </button>
               </div>
             </div>
+          )}
+          {manager && renaming && (
+            <RenameForm
+              key={renaming.id}
+              id="agent-tokens-rename"
+              name={renaming.name}
+              busy={busy}
+              onCancel={() => setRenaming(null)}
+              onConfirm={(newName) => handleRename(renaming, newName)}
+            />
           )}
           {manager && renewing && (
             <RenewalForm
@@ -348,9 +367,20 @@ export function AgentTokensPage({ api, account }: AgentTokensPageProps) {
                         </td>
                         <td className="team-actions agent-tokens-actions">
                           <IconButton
+                            icon="pencil"
+                            label={`Rename ${token.name}`}
+                            onClick={() => {
+                              setRenewing(null);
+                              setRenaming(token);
+                            }}
+                          />
+                          <IconButton
                             icon="rotate"
                             label={`${expired ? "Regenerate" : "Rotate"} ${token.name}`}
-                            onClick={() => setRenewing({ token, mode: expired ? "regenerate" : "rotate" })}
+                            onClick={() => {
+                              setRenaming(null);
+                              setRenewing({ token, mode: expired ? "regenerate" : "rotate" });
+                            }}
                           />
                           <IconButton
                             icon="bin"

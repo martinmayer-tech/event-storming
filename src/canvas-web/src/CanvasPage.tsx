@@ -39,7 +39,8 @@ import {
   type StickyKind,
   type StickyPatch,
 } from "@event-storming/board-model";
-import { shownAuthor, type PillInput } from "@event-storming/board-model/image/badgeLook";
+import { AuthorTag } from "./AuthorTag";
+import { fullAuthorLine, isAgentAuthor, shownAuthor, type PillInput } from "@event-storming/board-model/image/badgeLook";
 import {
   memo,
   useCallback,
@@ -76,6 +77,9 @@ import { ChatPanel } from "./ChatPanel";
 import { createProximitySpace, type ProximityApi } from "./proximity";
 import { createVoiceManager, onceVoiceHeard } from "./voice";
 import { VoicePanel } from "./VoicePanel";
+import type { ConversationApi } from "./conversationApi";
+import { createConversationHub } from "./conversations";
+import { createVoiceSwitch } from "./voiceSwitch";
 import { EmptyBoard } from "./EmptyBoard";
 import { KindLegend } from "./KindLegend";
 import { KindPicker } from "./KindPicker";
@@ -134,6 +138,8 @@ type CanvasPageProps = {
   historyApi?: HistoryApi;
   /** The board snapshot routes (ADR-0210). */
   snapshotApi?: SnapshotApi;
+  /** Direct and group chat, and the board's groups (ADR-0216). Without it Chat shows nearby chat only. */
+  conversationApi?: ConversationApi;
   /**
    * The ticket route of the proximity service and the person's token, for voice and chat (ADR-0213).
    * Without it the page shows no Voice or Chat button.
@@ -266,12 +272,16 @@ function moveTarget(current: number, proposed: number): number {
   return Math.sign(target - current) === Math.sign(proposed - current) ? target : current;
 }
 
+const noSubscribe = () => () => {};
+const noConversationState = () => null;
+
 export function CanvasPage({
   canvasId,
   session,
   shareApi,
   historyApi,
   snapshotApi,
+  conversationApi,
   proximity,
   tutorialProgress,
   account,
@@ -383,6 +393,23 @@ export function CanvasPage({
     place();
     return () => observer.disconnect();
   }, [dock, sideHost]);
+  // The top bar wraps on a narrow window too, so the side column starts below it and no panel slides under it (0000212).
+  const [topBar, setTopBar] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!topBar || !sideHost || typeof ResizeObserver === "undefined") return;
+    const place = () => {
+      const offset = sideHost.offsetParent?.getBoundingClientRect().top ?? 0;
+      sideHost.style.setProperty("--top-clearance", `${Math.max(0, topBar.getBoundingClientRect().bottom - offset)}px`);
+    };
+    const observer = new ResizeObserver(place);
+    observer.observe(topBar);
+    window.addEventListener("resize", place);
+    place();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [topBar, sideHost]);
   // Set when a new sticky opens its edit form, so the form's Text field keeps focus over the panel heading.
   const focusEditText = useRef(false);
   // The sticky whose Edit button takes focus once an undo has rendered it (ADR-0056).
@@ -441,6 +468,44 @@ export function CanvasPage({
         ? createVoiceManager(proximitySpace, (userId) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name)
         : null,
     [proximitySpace, session],
+  );
+
+  // Direct and group chat (ADR-0216). The stored list loads when Chat opens, and pushes keep it current.
+  const selfRef = useRef(self);
+  selfRef.current = self;
+  const conversations = useMemo(
+    () => (conversationApi ? createConversationHub(conversationApi, () => selfRef.current?.id ?? null) : null),
+    [conversationApi],
+  );
+  useEffect(() => {
+    if (!conversations) return;
+    const stop = session.onConversation?.((push) => conversations.receive(push));
+    // A reconnect may have missed pushes, so the list reads again.
+    const stopStatus = session.onStatus((next) => {
+      if (next === "connected") void conversations.refresh();
+    });
+    return () => {
+      stop?.();
+      stopStatus();
+    };
+  }, [conversations, session]);
+  useEffect(() => () => conversations?.stop(), [conversations]);
+  const conversationState = useSyncExternalStore(
+    conversations?.subscribe ?? noSubscribe,
+    conversations?.state ?? noConversationState,
+  );
+  // One voice at a time: nearby, or one conversation in its own side space (ADR-0216).
+  const voiceSwitch = useMemo(
+    () =>
+      voice && conversationApi && proximity
+        ? createVoiceSwitch({
+            nearby: voice,
+            ticketsFor: (id) => conversationApi.voice(id),
+            accessToken: proximity.accessToken,
+            nameOf: (userId) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name,
+          })
+        : null,
+    [voice, conversationApi, proximity, session],
   );
 
   // Hearing a second person completes the voice step. The page keeps the result, so leaving voice
@@ -1247,7 +1312,7 @@ export function CanvasPage({
   if (access.state === "denied") {
     return (
       <main className="canvas-page board">
-        <header className="board-top-bar board-float">
+        <header ref={setTopBar} className="board-top-bar board-float">
           <BoardHome />
           {/* The name lives in the canvas, which a refused person cannot read (ADR-0181). */}
           <h1>Canvas</h1>
@@ -1307,7 +1372,7 @@ export function CanvasPage({
   return (
     <SidePanelHost.Provider value={sideHost}>
       <main className="canvas-page board">
-        <header className="board-top-bar board-float">
+        <header ref={setTopBar} className="board-top-bar board-float">
           <BoardHome />
           <CanvasName doc={session.doc} readOnly={readOnly} />
           <FormatSelect
@@ -1330,7 +1395,7 @@ export function CanvasPage({
             {unsyncedLabel(unsynced)}
           </p>
           {granted && access.readOnly && <p className="view-only-badge">View only</p>}
-          {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} canvasId={canvasId} onInvite={recordInvite} teamApi={teamApi} />}
+          {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} canvasId={canvasId} onInvite={recordInvite} teamApi={teamApi} {...(conversationApi ? { groupsApi: conversationApi } : {})} me={self ? { id: self.id, name: self.name } : null} />}
           <BoardMenu
             doc={session.doc}
             canvasId={canvasId}
@@ -1431,6 +1496,12 @@ export function CanvasPage({
                   </>
                 }
                 marks={
+                  <>
+                  <AuthorTag
+                    sticky={selected}
+                    name={showAuthors ? shownAuthor(selected.author, authorNames) : null}
+                    decoration={decorations.get(selected.id)}
+                  />
                   <ReactionPills
                     doc={session.doc}
                     sticky={selected}
@@ -1441,6 +1512,7 @@ export function CanvasPage({
                     announce={setLiveMessage}
                     onMore={() => setPickerOpen(true)}
                   />
+                  </>
                 }
               />
             )
@@ -1598,9 +1670,17 @@ export function CanvasPage({
               viewCentre={() => controls?.viewCentre() ?? null}
               nameOf={(userId) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name}
               onSend={recordChat}
+              {...(conversations ? { hub: conversations } : {})}
+              me={() => self?.id ?? null}
             />
           )}
-          {voice && granted && <VoicePanel manager={voice} />}
+          {voice && granted && (
+            <VoicePanel
+              manager={voice}
+              {...(voiceSwitch ? { switcher: voiceSwitch } : {})}
+              conversations={(conversationState?.list ?? []).map(({ id, name, kind }) => ({ id, name: kind === "group" ? name : `${name} (direct)` }))}
+            />
+          )}
           <TutorialPanel
             doc={session.doc}
             readOnly={readOnly}
@@ -1644,6 +1724,7 @@ export function CanvasPage({
             formatKinds={formatKinds}
             actions={rowActions}
             reactions={reactionsText(decorations.get(sticky.id)?.reactions)}
+            author={authorText(sticky, showAuthors, authorNames)}
             held={heldText(holds, sticky.id)}
           />
         ))}
@@ -1691,9 +1772,21 @@ type StickyRowProps = {
   actions: RowActions;
   /** The sticky's reactions as text, so a viewer and a screen reader can read them (ADR-0206). */
   reactions?: string;
+  /** The whole author line, such as "By Agent: Planner", which the sticky may clip (ADR-0215). */
+  author?: string;
   /** The words for a sticky another person holds, so the list names them in text (ADR-0209). */
   held?: string;
 };
+
+/**
+ * The whole author line of a sticky in the list, such as "By Agent: Planner", or undefined while names
+ * hide. A sticky clips a long name, so the list keeps the full one for screen readers (ADR-0215).
+ */
+export function authorText(sticky: Sticky, showAuthors: boolean, names: ReadonlyMap<string, string>): string | undefined {
+  if (!showAuthors) return undefined;
+  const name = shownAuthor(sticky.author, names);
+  return name === null ? undefined : `By ${fullAuthorLine(name, isAgentAuthor(sticky.author))}`;
+}
 
 /** The lock words of a sticky in the list, or undefined when nobody else holds it. */
 function heldText(holds: ReadonlyMap<string, RemoteHold>, id: string): string | undefined {
@@ -1705,7 +1798,7 @@ function heldText(holds: ReadonlyMap<string, RemoteHold>, id: string): string | 
  * One row of the Stickies list. It renders again only when its sticky or its own state changes, so a
  * remote edit of one sticky renders one row and not the whole list (ADR-0186).
  */
-const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, formatKinds, actions, reactions, held }: StickyRowProps) {
+const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, formatKinds, actions, reactions, author, held }: StickyRowProps) {
   const style = styleForKind(sticky.kind);
   const label = `${style.name}: ${sticky.text}`;
   const { id } = sticky;
@@ -1729,6 +1822,7 @@ const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, 
       {sticky.note && (
         <span className="sticky-note">Technology note: {sticky.note}</span>
       )}
+      {author && <span className="sticky-author">{author}</span>}
       {reactions && <span className="sticky-reactions">{reactions}</span>}
       {!readOnly && (
         <>
