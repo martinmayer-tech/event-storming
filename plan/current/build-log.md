@@ -115,3 +115,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Not tested: Compose 2.40 itself, whose warning Compose 5.8 here never prints. The stand-in shows that Compose gets a value for each missing setting, and no bare reference stays optional. (2026-12-30T15:53:33Z)
 - P3 accepted: docs-check, prose-check, and version-files pass. (2026-12-30T15:53:33Z)
 - Complete: P3 (2026-12-30T15:53:33Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-30T15:54:01Z` |
+| End | `2026-12-30T15:54:01Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 1 (2026-12-30T15:54:01Z)
+- Complete: P4 (2026-12-30T15:54:01Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `10` |
+| Total wall clock (s) | `622` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
