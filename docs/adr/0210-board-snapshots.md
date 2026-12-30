@@ -19,7 +19,7 @@ A workshop changes the board at every step. Teams wanted to look back at the boa
 ### What a snapshot holds
 
 - A snapshot holds the Yjs state of a copy of the board document. It keeps the stickies, lanes, frames, connectors, workshop roots, and people.
-- It leaves out the ballots of a vote that is not revealed, and the reactions while the facilitator hides them (ADR-0206). A snapshot never shows what the board hid when someone saved it.
+- It leaves out the ballots of a vote before its reveal, and the reactions while the facilitator hides them (ADR-0206). A snapshot never shows what the board hid when someone saved it.
 - It never holds awareness state, so no cursor, outline, or lock of ADR-0209 goes in.
 - `board-model` holds `snapshotState`, `loadSnapshot`, the names, `diffStickies`, and `compareSvg`, so the app and the server share one set of rules.
 
@@ -31,7 +31,7 @@ A workshop changes the board at every step. Teams wanted to look back at the boa
 
 ### Automatic snapshots
 
-- When the facilitator moves the workshop to another step, the server saves an automatic snapshot named after the step that ended, such as "End of Chaotic exploration".
+- When the facilitator moves the workshop to another step, the server saves an automatic snapshot. It takes the name of the step that ended, such as "End of Chaotic exploration".
 - The server reads the board in the same turn as the step change, so later edits stay out of it.
 - It skips a board that matches the newest snapshot, by a hash of its stickies, lanes, frames, and connectors.
 - At the cap, an automatic save replaces the oldest automatic snapshot. A person's own save at the cap gets 409 `snapshot-limit`, so no named snapshot goes without a person's choice.
