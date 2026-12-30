@@ -124,12 +124,35 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-30T07:01:51Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-30T07:09:28Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `457` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- P4: every PR check passed on the first run, with no stalled browser install. (2026-12-30T07:12:49Z)
+- Note: one test run showed the U1 to U3 results, so their Done markers share a second, as do the U4 GREEN and Done markers. (2026-12-30T07:12:49Z)
+- Complete: P4 (2026-12-30T07:12:49Z)
+
+- P4 closed: 2026-12-30T07:09:28Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `36` |
+| Total wall clock (s) | `2171` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |
+- CI duration: 27s (run 52699515069, 2026-12-30T07:16:42Z)
+- Merged: PR #238 (2026-12-30T07:09:28Z)
