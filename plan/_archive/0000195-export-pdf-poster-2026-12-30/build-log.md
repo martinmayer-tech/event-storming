@@ -137,9 +137,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-30T08:09:32Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-30T08:18:37Z` |
+| Wall clock | `9` |
+| Wall clock (s) | `545` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -153,3 +153,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-correction: the report counts read 2 domain event. The count line now uses plurals. (2026-12-30T08:10:36Z)
 - Self-correction: two build log lines ran past 25 words, and the script refused them. Shorter lines replaced them. (2026-12-30T08:10:36Z)
 - Self-correction: the first GREEN marks fell in the RED second, and the script refused them. Each unit's check ran again before its GREEN mark. (2026-12-30T08:10:36Z)
+- P4: every PR check passed on the first run, with no stalled browser install. (2026-12-30T08:25:07Z)
+- Complete: P4 (2026-12-30T08:25:21Z)
+
+- P4 closed: 2026-12-30T08:18:37Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `47` |
+| Total wall clock (s) | `2829` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `6` |
+| Phases skipped | `none` |
+- CI duration: 25s (run 52709362589, 2026-12-30T08:25:35Z)
+- Merged: PR #240 (2026-12-30T08:18:37Z)
