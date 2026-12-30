@@ -201,7 +201,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 187 | 0000192-mcp-bundle-7-gaps | MCP gaps from bundle 7 | An agent's batch keeps each sticky's link to its event, puts glossary stickies below the flow, gives a new pivotal event a free column, and a tidy lands as one batch that a person can undo. | shipped | [#227](https://github.com/martinmayer-tech/event-storming/pull/227) |
 | 188 | 0000194-export-images | Export a board as an image | A person exports a board, a frame, a selection, or the view as a PNG or SVG picture that looks as the app draws it. | shipped | [#229](https://github.com/martinmayer-tech/event-storming/pull/229) |
 | 189 | 0000197-board-images-for-agents | Board images for agents | An agent fetches the same board picture through the API and the MCP server, so it sees what people see. | shipped | [#229](https://github.com/martinmayer-tech/event-storming/pull/229) |
-| 190 | 0000202-pivotal-event-columns | Pivotal event columns | An agent batch and Tidy up stack a pivotal event's own stickies in its column, so each hotspot lines up with its pivotal event. | active | - |
+| 190 | 0000202-pivotal-event-columns | Pivotal event columns | An agent batch and Tidy up stack a pivotal event's own stickies in its column, so each hotspot lines up with its pivotal event. | shipped | [#232](https://github.com/martinmayer-tech/event-storming/pull/232) |
 | 191 | 0000195-export-pdf-poster | Print a board as a PDF poster | A person prints the board as a PDF that tiles a long timeline across pages or fits it on one poster sheet, with a legend. | planned | - |
 | 192 | 0000196-export-wrap-up-report | Wrap-up report | A team exports the timeline, pivotal events, hotspots, opportunities, and vote results as Markdown and CSV. | planned | - |
 | 193 | 0000198-export-snapshots | Board snapshots | A team saves the board as it stood at a workshop step, exports that snapshot, and compares two snapshots. | planned | - |
@@ -687,3 +687,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T03:29:58Z: the human asked to see expired agent tokens and to renew or rotate them. Added row 0000201 as planned at order 194, as bundle 6 of the twentieth goal.
 - 2026-12-30T03:35:45Z: the human saw a hotspot land one column right of its pivotal event on the live board. Added row 0000202 as planned at order 190, between bundles 2 and 3 of the twentieth goal. Rows 0000195, 0000196, 0000198, 0000152, and 0000201 move to orders 191 to 195.
 - 2026-12-30T03:35:50Z: 0000202-pivotal-event-columns set to active (first planned row).
+- 2026-12-30T04:29:08Z: 0000202-pivotal-event-columns set to shipped (PR 232 squashed into main).
