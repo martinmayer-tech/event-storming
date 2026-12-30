@@ -267,7 +267,7 @@ The server lists 45 tools. Each tool input holds a JSON Schema that the host sho
 | `list_boards` | none | `{ boards }`, the boards the team token created, each with its `format` | `GET /api/v1/canvases` |
 | `open_board` | `{ canvasId }` | `{ canvasId, name }`, and the board opens | `GET /api/v1/canvases/{canvasId}/name` |
 | `add_stickies` | `{ stickies?, lanes?, frames?, connectors?, layout? }`, as [Agent batches](#agent-batches) explains | `{ batch, count, stickies, lanes, frames, connectors }` | `POST /api/v1/canvases/{canvasId}/sticky-batches` |
-| `get_board_summary` | `{ ids? }` | `{ summary, server? }`, compact text for the model's context, and the sync server's `{ product, commit }` version when the server names it (0000213) | Several read routes of the open board |
+| `get_board_summary` | `{ ids? }` | `{ summary, server? }`, compact text for the model's context, and the sync server's `{ product, commit }` version when the server names it (ADR-0215) | Several read routes of the open board |
 | `add_pivotal_event` | `{ text, label?, after?, x?, y? }`. Deprecated: `label`. | The pivotal domain event it added, with its `batch` and `moved` counts | `POST /api/v1/canvases/{canvasId}/pivotal-events` |
 | `set_pivotal_label` | `{ id, label }`. Deprecated: use `update_sticky` with `pivotal: true`. | The sticky, marked pivotal | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `arrange_board` | none | `{ moved, lanes, frames, batch? }` | `POST /api/v1/canvases/{canvasId}/arrange` |

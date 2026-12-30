@@ -19,7 +19,7 @@ theme: "agents"
 
 ## Problem
 
-The human asked: "Allow tokens to be renamed. Abbreviate if too long on stickies." Today a token keeps the name it got at creation. The only way to change it is to revoke the token and issue a new one, which gives the agent a new secret and a new author id. A sticky's author line clips a name by an average character width, so a name of wide characters can still run past the sticky's edge.
+The human asked: "Allow tokens to be renamed. Abbreviate if too long on stickies." Today a token keeps the name it got at creation. The only way to change it is to revoke the token and issue a new one. That gives the agent a new secret and a new author id. A sticky's author line clips a name by an average character width, so a name of wide characters can still run past the sticky's edge.
 
 ## Suggested Action
 

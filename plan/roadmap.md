@@ -728,5 +728,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T15:43:39Z: 0000210-quiet-compose-and-cache-warm-up set to active (first planned row).
 - 2026-12-30T15:49:42Z: the live update from 0.48.0 left identity-db and postgres on the old network, so Keycloak stopped. Row 0000210 took the network check as REQ-003.
 - 2026-12-30T16:05:20Z: 0000210-quiet-compose-and-cache-warm-up set to shipped (PR 252 squashed into main).
-- 2026-12-30T16:16:30Z: the human asked to rename agent tokens and abbreviate long agent names on stickies, then reported the Chat panel faults and the missing version on the live server at 0.58.0. Added rows 0000211, 0000212, and 0000213 as planned at orders 204 to 206. One PR ships all three.
+- 2026-12-30T16:16:30Z: the human asked to rename agent tokens and abbreviate long agent names on stickies. The human then reported the Chat panel faults and the missing version on the live server at 0.58.0. Added rows 0000211, 0000212, and 0000213 as planned at orders 204 to 206. One PR ships all three.
 - 2026-12-30T16:16:40Z: 0000211-rename-agent-tokens set to active (first planned row).

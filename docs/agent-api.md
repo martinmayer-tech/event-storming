@@ -43,7 +43,7 @@ A team Owner or Admin also issues team tokens, which create their own boards. Se
 | `GET /api/v1/canvases/{canvasId}/agent-tokens` | none | 200, a list of active and recently expired tokens | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/agent-tokens` | `{"name", "role", "expiresIn"?}` | 201, the token with its secret in `token` | 400, 401, 403, 404, 409, 500 |
 | `DELETE /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | none | 204 | 400, 401, 403, 404, 500 |
-| `PATCH /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `{"name"}` | 200, the token with its new name and no secret | 400, 401, 403, 404, 500 |
+| `PATCH /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}` | `{"name"}` | 200, the renamed token with no secret | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/agent-tokens/{tokenId}/rotate` | `{"expiresIn"?}` | 200, the token with a fresh secret in `token` | 400, 401, 403, 404, 409, 500 |
 
 The create body:
@@ -111,21 +111,11 @@ curl -s -X POST http://localhost:1234/api/v1/canvases/team-board/agent-tokens/6f
 
 ### Rename a token
 
-`PATCH .../agent-tokens/{tokenId}` with `{"name"}` changes only the name of an active or expired token (0000211, ADR-0215). The secret, role, expiry, and boards stay, so the agent keeps working.
+`PATCH .../agent-tokens/{tokenId}` with `{"name"}` changes only the name of an active or expired token (ADR-0215). The secret, role, expiry, and boards stay.
 
-- The new name keeps the rules of a new token: 1 to 64 characters, a visible character, and no control character or `@`.
-- Presence, the authors on stickies, the report, board images, and the PDF show the new name at once.
-- The agent's open sync connections close and reconnect under the new name. Its event stream stays open.
-- Chat messages and history entries from before the rename keep the old name, and so do snapshots.
-- A revoked token, or a token of another board, gets 404 `token-not-found`.
-
-```sh
-# The owner renames the token.
-curl -s -X PATCH http://localhost:1234/api/v1/canvases/team-board/agent-tokens/6f1d3c1e-8a52-4b7e-9d0a-2f6c1b4e7a90 \
-  -H "Authorization: Bearer $OWNER_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "Planner"}'
-```
+- The name keeps the rules of the create body, and the answer holds no secret.
+- Presence and the authors on stickies, the report, images, and the PDF show the name at once. The agent's sync connections reconnect under it.
+- Earlier chat messages, history entries, and snapshots keep the old name.
 
 ## Use the token
 
@@ -569,7 +559,7 @@ The sharing routes serve people, not agents. An agent token there gets 403 `not-
 | `GET /api/v1/team/agent-tokens` | Lists every active and recently expired agent token, canvas and team, with its status, boards, and issuer. Owners and Admins only, and never a secret (ADR-0194, ADR-0211) |
 | `POST /api/v1/team/agent-tokens` | Issues a team agent token and returns its secret once. Owners and Admins only (ADR-0194) |
 | `DELETE /api/v1/team/agent-tokens/{tokenId}` | Revokes a canvas or team token and closes its connections on each of its boards at once (ADR-0194) |
-| `PATCH /api/v1/team/agent-tokens/{tokenId}` | Renames a canvas or team token with `{"name"}`, and each of its boards shows the new name. Owners and Admins only, and never a secret (0000211, ADR-0215) |
+| `PATCH /api/v1/team/agent-tokens/{tokenId}` | Renames a canvas or team token with `{"name"}` on each of its boards. Owners and Admins only (ADR-0215) |
 | `POST /api/v1/team/agent-tokens/{tokenId}/rotate` | Rotates or regenerates a canvas or team token, and returns its fresh secret once. The old secret's connections close on each board (ADR-0211) |
 | `PUT /api/v1/canvases/{canvasId}/tutorial-progress` | Stores the caller's own tutorial progress, at most 20 times in 10 s. Each `start.stickies` item must be an object (ADR-0108). The step id and event name limits count code points (ADR-0109). |
 
@@ -764,6 +754,6 @@ Chat allows 10 messages per 10 s per token, across all its canvases (ADR-0117, A
 
 ## Versioning
 
-`GET /api/v1/version` names the product version and the short commit of the server, such as `{"product":"0.59.0","commit":"a56ac99"}` (0000213). It needs no token. The commit is null when the build named none.
+`GET /api/v1/version` needs no token. It names the product version and commit, such as `{"product":"0.59.0","commit":"a56ac99"}` (ADR-0215).
 
 Every route sits under `/api/v1`. A change that breaks a client moves to `/api/v2`, and `/api/v1` keeps its behaviour. Additive changes, such as a field in a response, stay in `/api/v1`. Ignore response fields that you do not know.
