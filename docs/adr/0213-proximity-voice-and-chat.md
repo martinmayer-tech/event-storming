@@ -51,6 +51,10 @@ Event Storming shows each person in the **Voice** panel by the name of its prese
 - The old voice code goes: the roster and signalling of the sync server, the ICE route, `TURN_URLS`, the WebRTC peer manager, and the voice types of `board-model`.
 - coturn, `coturn-cert-reload`, `turn-cert`, the `turn` host, and `TURN_SECRET` stay. The proximity service hands coturn names to browsers on strict networks.
 
+### Chat
+
+Chat still runs in the memory of the sync server (ADR-0035). The page already joins the space that chat shares with voice.
+
 ### The server
 
 - The proximity service runs as a project of its own on the server, joined to the network of Event Storming. Its guide lives in the proximity repository, and `deploy/server/README.md` says how to turn it on.
