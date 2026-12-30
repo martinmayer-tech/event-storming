@@ -219,6 +219,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 205 | 0000212-unavailable-panels | Chat and Voice panels without the proximity service | No side panel slides under the top bar. While the proximity service is missing, Chat says what Voice says and turns off its message box. | shipped | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) |
 | 206 | 0000213-show-version | Show the product version | Every board page and the home page show the product version and commit. The sync server answers them at a public route, and agents read them in the board summary. | shipped | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) |
 | 207 | 0000214-direct-and-group-chat | Direct and group chat and voice | People chat with one person or a fixed group of a board, as well as with the people nearby. Messages wait for people who are offline, and each conversation has its own private voice. | shipped | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) |
+| 208 | 0000215-group-spec-load-race | A steady direct and group chat spec | The group step of the direct and group chat spec waits for the groups to load and for each save, so it passes on every try in CI. | active | pending |
 
 ## Change log
 
@@ -733,3 +734,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T16:16:40Z: 0000211-rename-agent-tokens set to active (first planned row).
 - 2026-12-30T17:03:00Z: the human asked for chat with one person or a fixed group, as well as by proximity, and for direct voice. Added row 0000214 as planned at order 207. It ships in the same PR as 0000211.
 - 2026-12-30T17:28:00Z: 0000211-rename-agent-tokens, 0000212-unavailable-panels, 0000213-show-version, and 0000214-direct-and-group-chat set to shipped (PR 254 squashed into main as d7206698).
+- 2026-12-30T18:01:29Z: main CI run 52803719541 failed in direct-group-chat.spec.ts at two steps. Added row 0000215 as active at order 208. The spec's group helper raced the load of the groups.
