@@ -11,6 +11,7 @@ import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type Hist
 import { cleanSnapshot, isSnapshot, type Snapshot } from "./snapshotApi";
 import type { LastKnownRole, LocalCopy, LocalStore } from "./localStore";
 import { createAwarenessPacer } from "./awarenessPacer";
+import { parseEpochPush, presentedEpoch, RESTORED_REASON, withEpoch } from "./restoreEpoch";
 import { readPeers, type AwarenessView, type OwnEdit, type RemotePeer } from "./livePeers";
 
 /** The link state the page shows (ADR-0016). */
@@ -351,6 +352,8 @@ export interface ProviderLike {
   };
   /** Sends a stateless message on the document. Absent on a stub with no stateless channel. */
   sendStateless?(payload: string): void;
+  /** Sets the sync URL of the next connection, which names the restore epoch (ADR-0214). */
+  setUrl?(url: string): void;
   destroy(): void;
 }
 
@@ -363,6 +366,11 @@ export interface ConnectOptions {
   doc?: Y.Doc;
   /** The local copy of the canvas. `copy` is the copy already loaded into `doc`, if any. */
   local?: { store: LocalStore; copy: LocalCopy | null };
+  /**
+   * Runs once the server refused the board for a restore and the local copy is gone (ADR-0214).
+   * Defaults to a reload, which opens the restored board.
+   */
+  onRestored?: () => void;
 }
 
 /** The provider and the socket it runs on. The reconnect settings live on the socket. */
@@ -395,6 +403,10 @@ export function createLinkProvider(config: ProviderConfig): LinkProvider {
     },
     ...(provider.awareness ? { awareness: provider.awareness as unknown as NonNullable<ProviderLike["awareness"]> } : {}),
     sendStateless: (payload) => provider.sendStateless(payload),
+    setUrl(next) {
+      // The socket reads its URL on each connect.
+      socket.configuration.url = next;
+    },
     destroy() {
       provider.destroy();
       socket.destroy();
@@ -426,6 +438,9 @@ export function connectCanvas(
   let creatingCopy = false;
   // A forbidden refusal clears the local copy, and no new copy may appear after it.
   let forbidden = false;
+  // The restore epoch of the board this page holds (ADR-0214). A restore refusal clears the copy as forbidden does.
+  let epoch = localCopy?.epoch ?? null;
+  let restored = false;
   let lastRole: LastKnownRole | null = null;
   const statusListeners = new Set<(status: ConnectionStatus) => void>();
   const accessListeners = new Set<(access: CanvasAccess) => void>();
@@ -643,6 +658,13 @@ export function connectCanvas(
 
   /** Passes a known stateless push to its listeners and drops any other message. */
   function handleStateless(payload: string): void {
+    const pushedEpoch = parseEpochPush(payload);
+    if (pushedEpoch !== null) {
+      epoch = pushedEpoch;
+      provider.setUrl?.(withEpoch(url, epoch));
+      void localCopy?.setEpoch(epoch);
+      return;
+    }
     // A bulk import pushes one history entry per sticky. With no open panel, skip the parse,
     // so thousands of pushes cost the page no parsing or garbage (CI Performance gate).
     if (historyListeners.size === 0 && payload.startsWith(HISTORY_PUSH_PREFIX)) return;
@@ -722,11 +744,26 @@ export function connectCanvas(
     }
   }
 
+  /**
+   * The server holds a restored board, and this page's board is older (ADR-0214). Sending it would
+   * bring back what the restore removed, so the page drops its copy and opens the restored board.
+   */
+  function discardForRestore(): void {
+    stopped = true;
+    restored = true;
+    clearRenewalRetry();
+    stopHeartbeat();
+    provider.disconnect();
+    localCopy = null;
+    const reload = options.onRestored ?? (() => window.location.reload());
+    void (local ? local.clear() : Promise.resolve()).then(reload);
+  }
+
   /** Writes the local copy once the server first acknowledges a sync. No copy exists before that. */
   async function createLocalCopy(store: LocalStore): Promise<void> {
     creatingCopy = true;
     const copy = await store.create(doc);
-    if (forbidden) {
+    if (forbidden || restored) {
       // A forbidden refusal arrived while the copy opened.
       await store.clear();
       return;
@@ -736,6 +773,9 @@ export function connectCanvas(
       return;
     }
     localCopy = copy;
+    if (copy && epoch !== null) {
+      await copy.setEpoch(epoch);
+    }
     if (copy && lastRole) {
       await copy.setRole(lastRole);
     }
@@ -790,6 +830,10 @@ export function connectCanvas(
   }
 
   function handleRefusal(reason: string): void {
+    if (reason === RESTORED_REASON) {
+      discardForRestore();
+      return;
+    }
     const failedToken = tokenError;
     tokenError = null;
     if (failedToken !== null) {
@@ -816,7 +860,7 @@ export function connectCanvas(
   }
 
   const provider = createProvider({
-    url,
+    url: withEpoch(url, presentedEpoch(doc, epoch)),
     name: canvasId,
     document: doc,
     token: tokenForConnect,
@@ -860,7 +904,9 @@ export function connectCanvas(
     },
     onStateless: ({ payload }) => handleStateless(payload),
     onSynced: ({ state }) => {
-      if (state && local && !localCopy && !creatingCopy && !forbidden && !destroyed) {
+      // A board without an epoch push yet still names one on its next connection.
+      if (state && epoch === null) provider.setUrl?.(withEpoch(url, presentedEpoch(doc, null)));
+      if (state && local && !localCopy && !creatingCopy && !forbidden && !restored && !destroyed) {
         void createLocalCopy(local);
       }
     },

@@ -4,7 +4,7 @@ These files put the whole app on one server that people can reach from anywhere 
 
 - a TLS proxy that gets and renews its own certificates
 - a Keycloak with no public admin pages
-- daily backups of both databases, with encrypted copies in Azure Storage if you turn them on
+- daily backups of both databases, each proved by a restore drill, with encrypted copies in Azure Storage if you turn them on
 - a regular call to an outside monitor, if you give it an address
 - the coturn relay for voice
 
@@ -164,17 +164,21 @@ Open the app, choose **Team** in the user menu, and add a person. The page says 
 
 The server saves both databases to `deploy/server/data/backups` once a day and keeps 14 days. To change that, set `BACKUP_KEEP_DAYS` in `deploy/server/.env`.
 
+After each save, a restore drill proves the backup (ADR-0214). It restores both files into a scratch database inside the `backup` container and loads every canvas. It writes the result to `<name>-drill.txt` beside the backup, with the number of canvases and people it found. The drill needs free disk space about the size of both databases.
+
 - **Turn on the copies in Azure Storage.** A lost disk takes the local backups with it. Follow [the guide to the copies](../azure-backup/README.md).
-- To save now, run `deploy/server/compose.sh exec backup sh /backup.sh now`. It prints the name of the backup.
-- To restore, run `deploy/server/restore.sh <name>`. It replaces everything saved since that backup.
-- A browser that still holds a canvas sends its copy back when it connects. Close open canvases before a restore.
+- To save now, run `deploy/server/compose.sh exec backup sh /backup.sh now`. It prints the name of the backup. If the drill fails, the command ends with code 3 and names the reason.
+- To restore, run `deploy/server/restore.sh <name>`. It replaces everything saved since that backup. It warns you if that backup did not pass its drill.
+- You don't need to close open canvases first. After a restore, each open page reloads and shows the restored board. Edits made after the backup are gone, also from each browser's local copy.
 
 ## Get an alert when something stops
 
 The server can call an address every five minutes while all is well. It stays silent when one of these is true:
 
 - The page, the sync server, or the sign-in service does not answer through the proxy with a valid certificate.
-- The last complete backup is over 26 hours old. With Azure on, its copies must be there too.
+- The newest complete backup is over 26 hours old.
+- The newest backup did not pass its restore drill.
+- Azure is on, and the container does not hold both copies of the newest backup. The next round sends a missing copy again.
 
 A monitor outside the server turns that silence into an alert.
 
@@ -209,8 +213,9 @@ The files pin the proxy and coturn. Watch their releases for security fixes, and
 - [ ] `https://auth.example.com/admin/` answers 404.
 - [ ] Two people on different networks see each other's stickies.
 - [ ] The same two people hear each other in voice, with one of them on a mobile network.
-- [ ] `deploy/server/data/backups` holds two files for today.
+- [ ] `deploy/server/data/backups` holds two files for today, and `<name>-drill.txt` for today starts with `result=passed`.
 - [ ] The Azure container holds two encrypted files for today, and one test restore worked.
+- [ ] A canvas left open during that test restore reloaded, and the board shows what the backup held.
 - [ ] The monitor shows a call, and alerts you after `deploy/server/compose.sh stop offsite`.
 - [ ] A copy of `deploy/server/.env` is in your password manager.
 

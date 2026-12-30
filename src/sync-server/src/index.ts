@@ -53,6 +53,7 @@ import {
 } from "./history";
 import { createPresenceRegistry, personName, presenceActorOf, type PresenceEntry } from "./presence";
 import { createMemoryDocumentStore, createPostgresStorage } from "./storage";
+import { EPOCH_PARAMETER, epochMatches, epochMessage, FIRST_EPOCH, readRestoreEpoch, RESTORED_REASON } from "./restoreEpoch";
 import {
   createMemorySnapshotStore,
   createPostgresSnapshotStore,
@@ -164,6 +165,8 @@ export interface SyncServerOptions {
   logger?: Logger;
   /** PostgreSQL connection string. Without it the server keeps canvases in memory. */
   databaseUrl?: string;
+  /** The restore epoch, for tests. Defaults to the database's, or the first epoch in memory mode (ADR-0214). */
+  restoreEpoch?: string;
   /** Checks the access token on every connection. */
   auth: { verifier: TokenVerifier };
   /**
@@ -325,6 +328,16 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     : undefined;
   // Fail fast: migrate before the server accepts any connection.
   await storage?.start();
+  // `restore.sh` restarts the server after a restore, so one read at start is enough (ADR-0214).
+  let restoreEpoch = options.restoreEpoch ?? FIRST_EPOCH;
+  if (storage && options.restoreEpoch === undefined) {
+    try {
+      restoreEpoch = await readRestoreEpoch(storage.pool);
+    } catch (error) {
+      await storage.stop().catch(() => undefined);
+      throw error;
+    }
+  }
   // Memory mode keeps each canvas state too, so a canvas survives its unload (ADR-0103).
   const documentStore = storage ?? createMemoryDocumentStore(log, options.now);
 
@@ -624,7 +637,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     quiet: true,
     stopOnSignals: false,
     websocketOptions: { maxPayload: MAX_MESSAGE_BYTES },
-    async onConnect({ documentName, socketId, requestHeaders }) {
+    async onConnect({ documentName, socketId, requestHeaders, requestParameters }) {
       if (!isValidCanvasId(documentName)) {
         log({
           event: "rejected",
@@ -640,6 +653,11 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         // Never log the header value: a foreign page chose it.
         log({ event: "rejected", canvasId: documentName, reason: "origin", socketId });
         throw { reason: "origin" };
+      }
+      // A page from before a restore must not send its old board back (ADR-0214). It reloads instead.
+      if (!epochMatches(requestParameters.get(EPOCH_PARAMETER), restoreEpoch)) {
+        log({ event: "rejected", canvasId: documentName, reason: RESTORED_REASON, socketId });
+        throw { reason: RESTORED_REASON };
       }
     },
     async onAuthenticate({
@@ -753,6 +771,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       }
       // The page learns who it is, and the board keeps the verified name for authors and pins (ADR-0191).
       connection.sendStateless(selfMessage(subject, name, context.role));
+      // The page keeps the epoch with its local copy and names it on each reconnect (ADR-0214).
+      connection.sendStateless(epochMessage(restoreEpoch));
       const document = (connection as { document?: import("yjs").Doc }).document;
       if (document && !connection.readOnly) setPersonName(document, subject, peopleName(name));
     },

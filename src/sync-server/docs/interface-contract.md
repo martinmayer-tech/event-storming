@@ -76,6 +76,7 @@ Each connection passes these checks in order. A refusal ends the document connec
 |-------|------|-------|----------------|
 | 1 | `onConnect` | The canvas id matches `^[a-z0-9-]{1,64}$` | `invalid-canvas-id` |
 | 2 | `onConnect` | `isAllowedOrigin` passes the `Origin` header | `origin` |
+| 2 | `onConnect` | The `epoch` query parameter of the URL is absent or equals the restore epoch (ADR-0214) | `restored` |
 | 3 | `onAuthenticate` | The token verifier accepts the token, or the agent token store finds an active token of this canvas | `invalid-token` |
 | 4 | `onAuthenticate` | The access store or the agent token store answers without an error | `storage-error` |
 | 5 | `onAuthenticate` | `resolveRole` returns a role. An agent token takes its own role. | `forbidden` |
@@ -399,6 +400,7 @@ The server sends JSON messages over each Hocuspocus connection of the canvas wit
 | `{"type": "chat", "message": {...}}` | A member or agent sends a chat message |
 | `{"type": "snapshot", "snapshot": {...}}` | A save or a step change stores a snapshot. The saver shows as `{kind, name}` with no subject (ADR-0210). |
 | `{"type": "self", "id", "name", "role"}` | Once, when a connection connects. It tells the page its own subject, verified name, and role (ADR-0191). |
+| `{"type": "epoch", "epoch"}` | Once, when a connection connects. It tells the page the restore epoch, which the page names in its sync URL from then on (ADR-0214). |
 | `{"type": "follow-view", "x", "y", "scale"}` | The narrator's page sends its view. See "Workshop" below. |
 | `{"type": "voice-roster", ...}`, `voice-signal`, or `voice-error` | See "Voice" below. Each goes only to connections in voice. |
 
@@ -492,7 +494,7 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `connected` | `canvasId`, `subject`, `role`, `socketId` | A client joins a canvas |
 | `disconnected` | `canvasId`, `socketId` | A client leaves a canvas. A REST direct connection logs `socketId: "server"` (Q-21). |
 | `rejected` | `canvasId` (first 64 characters), `reason: "invalid-canvas-id"`, `socketId` | The server refuses a canvas id |
-| `rejected` | `canvasId`, `reason` (`origin`, `invalid-token`, or `storage-error`), `socketId` | The server refuses a WebSocket connection |
+| `rejected` | `canvasId`, `reason` (`origin`, `restored`, `invalid-token`, or `storage-error`), `socketId` | The server refuses a WebSocket connection |
 | `rejected` | `canvasId`, `reason: "forbidden"`, `subject`, `socketId` | The server refuses a signed-in non-member |
 | `rejected` | `reason` (`origin` or `invalid-token`) | The sharing API refuses a call |
 | `rejected` | `route` (an operation id or `openEventStream`), `canvasId` when valid, `reason` (the error code) | A canvas route or the event stream refuses a call |

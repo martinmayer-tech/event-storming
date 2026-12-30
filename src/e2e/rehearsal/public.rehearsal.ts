@@ -186,6 +186,8 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
   // alice, bob, and dave.
   await expect.poll(storedCounts, { timeout: 20_000 }).toEqual(["1", "3"]);
   const backup = stack.script("compose.sh", "exec", "-T", "backup", "sh", "/backup.sh", "now").trim();
+  // 0000208: the restore drill loaded the backup into a scratch server, and the heartbeat below needs it to pass (ADR-0214).
+  expect(stack.script("compose.sh", "exec", "-T", "backup", "cat", `/backups/${backup}-drill.txt`)).toMatch(/^result=passed\nmigrations=\d+\ncanvases=1\nstickies=\d+\nusers=\d+\n/);
   const offsite = (...command: string[]) => stack.script("compose.sh", "exec", "-T", "offsite", ...command);
   // Terraform creates the container in Azure. Here the test does it, with a right that the server never has.
   stack.script("compose.sh", "exec", "-T", "-e", "RCLONE_CONFIG_AZURE_NO_CHECK_CONTAINER=false", "offsite", "rclone", "mkdir", "azure:backups");
@@ -202,6 +204,9 @@ test("REQ-001: two people sign in, edit, and talk through the relay of the produ
   expect(storedCounts()).toEqual(["0", "0"]);
   stack.script("restore.sh", backup);
   expect(storedCounts()).toEqual(["1", "3"]);
+  // 0000208: the restore starts a new epoch, so a page from before it reloads instead of merging (ADR-0214).
+  const epoch = stack.script("compose.sh", "exec", "-T", "postgres", "psql", "-U", "eventstorming", "-At", "-c", "select epoch from restore_epoch");
+  expect(epoch.trim()).toMatch(new RegExp(`^\\d{8}T\\d{6}Z-from-${backup}$`));
   stack.script("remove-user.sh", "bob");
   expect(storedCounts()).toEqual(["1", "2"]);
 });

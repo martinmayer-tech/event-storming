@@ -46,15 +46,28 @@ copy_all() {
   done
 }
 
-# A backup is complete with both of its files, and with Azure on, with both copies too.
+# The newest complete backup must be under 26 hours old and pass its restore drill (ADR-0214).
+# With Azure on, both of its copies must be in the container now, not only when they were sent.
 recent_backup() {
-  for file in $(find "$backups" -name '*-identity.dump' -mmin -1560); do
+  newest=
+  for file in $(find "$backups" -name '*-identity.dump' -mmin -1560 | sort); do
     stamp=$(basename "$file" -identity.dump)
-    [ -f "$backups/$stamp-canvas.dump" ] || continue
-    if [ -z "${OFFSITE_ACCOUNT:-}" ]; then return 0; fi
-    if [ -f "$state/sent/$stamp-canvas.dump" ] && [ -f "$state/sent/$stamp-identity.dump" ]; then return 0; fi
+    if [ -f "$backups/$stamp-canvas.dump" ]; then newest=$stamp; fi
   done
-  fail "no complete backup in the last 26 hours"
+  [ -n "$newest" ] || { fail "no complete backup in the last 26 hours"; return 1; }
+  grep -qx 'result=passed' "$backups/$newest-drill.txt" 2>/dev/null || { fail "the restore drill of $newest did not pass"; return 1; }
+  if [ -z "${OFFSITE_ACCOUNT:-}" ]; then return 0; fi
+  for name in "$newest-canvas.dump" "$newest-identity.dump"; do
+    [ -f "$state/sent/$name" ] || { fail "$name.age is not in Azure yet"; return 1; }
+    # A listing of the container tells a missing copy apart from a failed request.
+    listed=$(rclone lsf --timeout 60s --files-only --max-depth 1 --include "/$name.age" "azure:$container") || { fail "could not list the Azure container"; return 1; }
+    if [ -z "$listed" ]; then
+      # The next round sends it again.
+      rm "$state/sent/$name"
+      fail "$name.age is missing from Azure"
+      return 1
+    fi
+  done
 }
 
 # Asks for each public address through the proxy, so an expired certificate counts as a fault.

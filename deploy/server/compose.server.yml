@@ -124,8 +124,11 @@ services:
     restart: unless-stopped
 
   # Saves both databases once a day, and on demand with `backup.sh now`.
+  # A restore drill into a scratch server inside this container proves each backup (ADR-0214).
   backup:
-    image: postgres:16-alpine
+    build:
+      context: ./deploy/server
+      dockerfile: backup.Dockerfile
     environment:
       CANVAS_DB_PASSWORD: ${POSTGRES_PASSWORD:?run deploy/server/setup.sh}
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?run deploy/server/setup.sh}
@@ -133,6 +136,8 @@ services:
     entrypoint: ["sh", "/backup.sh"]
     volumes:
       - ./deploy/server/backup.sh:/backup.sh:ro
+      - ./deploy/server/drill.sh:/drill.sh:ro
+      - ./deploy/server/check-canvases.mjs:/drill/check-canvases.mjs:ro
       - ${BACKUP_DIR:?run deploy/server/setup.sh}:/backups
     depends_on:
       postgres:
