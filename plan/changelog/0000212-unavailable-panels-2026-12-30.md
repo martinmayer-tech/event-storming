@@ -2,7 +2,7 @@
 
 **Feature:** Chat says what Voice says while the proximity service is missing
 **Version:** 0.59.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#254](https://github.com/martinmayer-tech/event-storming/pull/254). The north-star skill sets the link in its post-merge commit.
 
 ## What changed
 
