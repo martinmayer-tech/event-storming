@@ -21,7 +21,10 @@ function scaledPoints(points: readonly number[], scale: number): string {
   return pairs.join(" ");
 }
 
-/** Draws a sticky kind in its colour and shape, with the thin outline, as a small picture. */
+/**
+ * Draws a sticky kind in its colour and shape, with the thin outline, as a small picture. A kind with its
+ * own edge colour, as the aggregate, draws that edge at full alpha, as the board does (ADR-0205).
+ */
 export function KindSwatch({ kind, scale, className, outlineOpacity }: KindSwatchProps) {
   const style = STICKY_STYLES[kind];
   const width = Number((style.width * scale).toFixed(2));
@@ -39,8 +42,8 @@ export function KindSwatch({ kind, scale, className, outlineOpacity }: KindSwatc
       <polygon
         points={scaledPoints(outlinePoints(style), scale)}
         fill={style.fill}
-        stroke={STICKY_TEXT_COLOUR}
-        strokeOpacity={outlineOpacity}
+        stroke={style.edge ?? STICKY_TEXT_COLOUR}
+        strokeOpacity={style.edge ? 1 : outlineOpacity}
         strokeWidth={1}
         strokeLinejoin="round"
       />

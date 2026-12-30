@@ -23,6 +23,8 @@ import {
   xmlText,
   type BoardImageInput,
 } from "../src/image";
+import { MARK_EDGE, MARK_INK, NAME_INSET, nameSpot } from "../src/image/badgeLook";
+import { STICKY_STYLES } from "../src/image/stickyStyles";
 
 const measures = { plain: approximateMeasure, bold: approximateMeasure };
 const at = new Date("2026-12-30T10:00:00.000Z");
@@ -81,8 +83,8 @@ describe("board image renderer (ADR-0203)", () => {
     expect(svg).toContain(">Refunds</tspan>");
     expect(svg).toContain('class="connector"');
     expect(svg).toContain('filter="url(#es-shadow)"');
-    expect(svg).toContain(">Planner bot</tspan>");
-    // The validated tick, the rephrase flag, the agent spark, and the note marker.
+    expect(svg).toContain(">Agent: Planner bot</tspan>");
+    // The validated tick, the rephrase flag, and the note marker.
     expect(svg).toContain('fill="#1f7a4d"');
     expect(svg).toContain(">T</text>");
     expect(svg.indexOf('class="lane"')).toBeLessThan(svg.indexOf('class="shadows"'));
@@ -153,6 +155,50 @@ describe("board image renderer (ADR-0203)", () => {
     const { svg, area } = renderBoardSvg({ stickies: [] }, { measures, exportedAt: at });
     expect(area).toEqual({ x: 0, y: 0, width: 640, height: 400 });
     expect(svg).toContain("<title>Board</title>");
+  });
+});
+
+describe("0000203: the sticky look in a board image (ADR-0205)", () => {
+  const looks: BoardImageInput = {
+    name: "Looks",
+    stickies: [
+      sticky("h1", "hotspot", "When does it expire?", 0, 0, { author: "u1" }),
+      sticky("o1", "opportunity", "Remind people", 300, 0, { author: "agent:t1" }),
+      sticky("e1", "domain-event", "Token issued", 0, 300, { author: "agent:t1" }),
+      sticky("a1", "aggregate", "Token", 300, 300),
+    ],
+    lanes: [],
+    frames: [],
+    connectors: [],
+    authorNames: new Map([
+      ["u1", "Alice"],
+      ["agent:t1", "Claude"],
+    ]),
+  };
+
+  it("turns the author's name with a diamond, inside its lower edge", () => {
+    const { svg } = renderBoardSvg(looks, { measures, exportedAt: at });
+    const spot = nameSpot(STICKY_STYLES.hotspot);
+    const hotspot = svg.slice(svg.indexOf('data-kind="hotspot"'), svg.indexOf('data-kind="opportunity"'));
+    expect(hotspot).toContain(`<g transform="translate(${Number(spot.x.toFixed(2))} ${Number(spot.y.toFixed(2))}) rotate(45)"><text`);
+    expect(hotspot).toMatch(/rotate\(45\)"><text[^>]*><tspan x="0" y="[\d.]+">Alice<\/tspan>/);
+    const opportunity = svg.slice(svg.indexOf('data-kind="opportunity"'));
+    expect(opportunity).toMatch(/rotate\(45\)"><text[^>]*><tspan x="0" y="[\d.]+">Agent: Claude<\/tspan>/);
+  });
+
+  it("draws no spark, and writes Agent: on an upright agent sticky at the normal inset", () => {
+    const { svg } = renderBoardSvg(looks, { measures, exportedAt: at });
+    expect(svg).not.toContain("<polygon points=\"8,2.5");
+    const event = svg.slice(svg.indexOf('data-kind="domain-event"'), svg.indexOf('data-kind="aggregate"'));
+    expect(event).toContain(`<tspan x="${NAME_INSET}"`);
+    expect(event).toContain(">Agent: Claude</tspan>");
+    expect(event).not.toContain(`fill="${MARK_INK}" stroke="${MARK_EDGE}"/><polygon`);
+  });
+
+  it("draws the aggregate in its pale teal with the darker teal edge", () => {
+    const { svg } = renderBoardSvg(looks, { measures, exportedAt: at });
+    const aggregate = svg.slice(svg.indexOf('data-kind="aggregate"'));
+    expect(aggregate).toContain(`fill="${STICKY_STYLES.aggregate.fill}" stroke="${STICKY_STYLES.aggregate.edge}" stroke-opacity="1"`);
   });
 });
 

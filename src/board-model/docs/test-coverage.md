@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 478 |
+| Unit | 488 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -40,9 +40,12 @@ version: "0.16.11"
 | `src/board-model/test/formats-pivotal.test.ts` | 13 |
 | `src/board-model/test/dense-layout.test.ts` | 15 |
 | `src/board-model/test/mcp-gaps.test.ts` | 23 |
-| `src/board-model/test/board-image.test.ts` | 13 |
+| `src/board-model/test/board-image.test.ts` | 16 |
 | `src/board-model/test/pivotal-columns.test.ts` | 11 |
-| Total | 478 |
+| `src/board-model/test/badge-turn.test.ts` | 7 |
+| Total | 488 |
+
+`badge-turn.test.ts` covers 0000203 (ADR-0205). The author's name and the pin avatars sit along the bottom edge of the shape's own frame. On a hotspot or opportunity they turn by 45 degrees and stay inside the diamond, and an upright sticky keeps them where they were. An agent's line reads "Agent: " and the token name, and keeps the prefix when it clips. `board-image.test.ts` checks the turned name, the missing spark, and the aggregate's pale teal and edge in the image.
 
 `pivotal-columns.test.ts` covers 0000202 (ADR-0204). An agent batch and Tidy up stack a pivotal event's stickies in its own column, as on the live board case of 38 events. The next event starts after that column, and a second tidy writes nothing. A link to a pivotal event holds only in its own drawn width. `agent-batch-v2.test.ts`, `arrange.test.ts`, `dense-layout.test.ts`, and `mcp-gaps.test.ts` now expect no clear column.
 

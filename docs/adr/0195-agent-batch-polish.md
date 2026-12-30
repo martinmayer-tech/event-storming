@@ -9,6 +9,7 @@ version: "0.1.0"
 
 **Decided by:** the human named four gaps that ADR-0194 left open on 2026-12-28. The agent chose the design.
 **Date:** 2026-12-28
+**Status note:** ADR-0205 supersedes the agent spark. An agent's sticky now reads "Agent: " and the token name, with no spark. The rest of this decision stands.
 
 ## Context
 

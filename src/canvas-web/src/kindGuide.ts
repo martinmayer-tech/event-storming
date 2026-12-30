@@ -39,7 +39,7 @@ export const KIND_GUIDES: Readonly<Record<StickyKind, string>> = {
   aggregate: [
     "Aggregate: the thing that takes commands and keeps rules true.",
     'Use a noun, such as "Order" or "Basket".',
-    "Teal octagon.",
+    "Pale teal octagon with a darker edge.",
   ].join("\n"),
   hotspot: [
     "Hotspot: a problem, question, risk, or disagreement.",

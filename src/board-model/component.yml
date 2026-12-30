@@ -1,7 +1,7 @@
 id: "board-model"
 name: "Board Model"
-feature: "0000202-pivotal-event-columns"
-version: "0.29.0"
+feature: "0000203-sticky-look-fixes"
+version: "0.30.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -25,7 +25,7 @@ responsibilities:
   - "Define the workshop, votes, pins, and people roots with their checks, the sticky author and walk-through ticks, the vote tally, and the walk-through progress. Keep the ticks in the canvas file and leave the author out (ADR-0191)"
   - "Define the glossary kind in every phase palette, the rephrase flag, the askedMissing workshop key, and the wrap-up checks. Define the board templates and write one in a single transaction (ADR-0193)"
   - "Define the sticky batch field, the batch body parser, the timeline layout, and the batch add, keep, and undo, each in one transaction. Leave the batch out of the canvas file (ADR-0194)"
-  - "Build the board image as an SVG with no DOM, and write a PNG from its rows, under the ./image export that the app and the server share. Hold the sticky styles and the text fit rule that the board scene reads (ADR-0203)"
+  - "Build the board image as an SVG with no DOM, and write a PNG from its rows, under the ./image export that the app and the server share. Hold the sticky styles, the text fit rule, and the badge geometry that the board scene reads (ADR-0203, ADR-0205)"
 
 exceptions:
   - "Network transport"

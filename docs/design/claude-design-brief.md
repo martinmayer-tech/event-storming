@@ -82,7 +82,7 @@ The sticky colours and shapes follow eventstorming.com. The text on every sticky
 | Policy | `#c9a7eb` | Rounded |
 | Read model | `#8fd694` | Cut top corners |
 | External system | `#f7a1c4` | Hexagon |
-| Aggregate | `#2ec4b6` | Large rectangle with its four corners cut |
+| Aggregate | `#c4ece6`, with a `#7cc9bf` edge | Large rectangle with its four corners cut |
 | Hotspot | `#ff3d9a` | Square turned 45 degrees |
 
 ### Phases

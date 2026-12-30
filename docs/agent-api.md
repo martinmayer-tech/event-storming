@@ -24,7 +24,7 @@ Only the canvas owner can issue an agent token. The owner must sign in through O
 
 The owner has two ways to issue a token:
 
-- **Share dialog.** Open the canvas, then open **Share**. The **AI agents** section lists each active token. Press **Add an AI agent**, type the **Agent token name**, pick the **Token permission**, and press **Add agent**. The agent appears under that name on the board. The page shows the secret once, with a **Copy** icon. Press **Done** to remove the secret from the page. Press the **Revoke** icon, an x next to a token, to revoke it.
+- **Share dialog.** Open the canvas, then open **Share**. The **AI agents** section lists each active token. Press **Add an AI agent**, type the **Agent token name**, pick the **Token permission**, and press **Add agent**. The agent's stickies read "Agent: " and that name on the board. The page shows the secret once, with a **Copy** icon. Press **Done** to remove the secret from the page. Press the **Revoke** icon, an x next to a token, to revoke it.
 - **API.** Call the token routes below with the owner's access token.
 
 A token binds to one canvas and one role:

@@ -10,6 +10,7 @@ version: "0.1.0"
 **Feature:** 0000162-right-drag-pan-and-aggregate
 **Decided by:** the human, with the agent
 **Date:** 2026-12-27T05:05:00Z
+**Status note:** ADR-0205 supersedes the teal fill. The aggregate is now a pale teal `#c4ece6` with a thin, darker teal edge `#7cc9bf`. The octagon and the right-drag pan stand.
 
 ## Context
 

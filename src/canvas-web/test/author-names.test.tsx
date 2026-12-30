@@ -51,16 +51,13 @@ describe("REQ-003 AC-1: the author's name on the sticky", () => {
     expect(name!.y).toBeLessThan(100);
   });
 
-  it("draws an agent's name beside its spark, and 'Agent' when the page does not know the token name", async () => {
+  it("draws 'Agent' with no spark when the page does not know the token name (ADR-0205)", async () => {
     const session = sessionAs({ id: ALICE, name: "Alice", role: "owner" });
     addSticky(session.doc, { text: "Board created", x: 0, y: 0, author: AGENT });
     await renderBoard(session);
     const container = badges(kit.node(0));
-    expect(container?.children.some((child) => child.label === "agent-badge")).toBe(true);
-    const name = nameOn(kit.node(0));
-    expect(name?.text).toBe("Agent");
-    const spark = container!.children.find((child) => child.label === "agent-badge")!;
-    expect(name!.x).toBeGreaterThan(spark.x);
+    expect(container?.children.some((child) => child.label === "agent-badge")).toBe(false);
+    expect(nameOn(kit.node(0))?.text).toBe("Agent");
   });
 
   it("draws the name again when the person renames themself", async () => {
@@ -78,9 +75,10 @@ describe("REQ-003 AC-1: the author's name on the sticky", () => {
     expect(line.endsWith("…")).toBe(true);
     expect(line.length).toBeLessThan(30);
     expect(authorLine("Ann", 160, false)).toBe("Ann");
-    // The spark takes room on the left, so an agent's line is shorter still.
+    // An agent's line keeps its "Agent: " prefix when the token name clips (ADR-0205).
     const agent = authorLine("A very long agent token name for the board", 160, true);
-    expect(agent.length).toBeLessThan(line.length);
+    expect(agent.startsWith("Agent: A")).toBe(true);
+    expect(agent.endsWith("…")).toBe(true);
   });
 });
 

@@ -123,6 +123,9 @@ describe("req-002-palette-legend", () => {
 
       const polygon = swatch.querySelector("polygon");
       expect(polygon?.getAttribute("fill")).toBe(style.fill);
+      // The aggregate draws its own darker teal edge at full alpha, and every other kind the grey outline (ADR-0205).
+      expect(polygon?.getAttribute("stroke"), kind).toBe(style.edge ?? "#1a1a1a");
+      if (style.edge) expect(polygon?.getAttribute("stroke-opacity"), kind).toBe("1");
       const drawn = (polygon?.getAttribute("points") ?? "")
         .trim()
         .split(/[\s,]+/)

@@ -20,7 +20,8 @@ const ADR_0006_LEGEND = [
   ["policy", "Policy", "#c9a7eb", 220, 100, 0, "rounded"],
   ["read-model", "Read model", "#8fd694", 160, 100, 0, "cut-top"],
   ["external-system", "External system", "#f7a1c4", 220, 100, 0, "hexagon"],
-  ["aggregate", "Aggregate", "#2ec4b6", 220, 160, 0, "octagon"],
+  // The pale teal of ADR-0205, with its darker teal edge.
+  ["aggregate", "Aggregate", "#c4ece6", 220, 160, 0, "octagon", "#7cc9bf"],
   // The book notation of ADR-0188: a purple hotspot, and the opportunity and value kinds.
   ["hotspot", "Hotspot", "#d65cff", 120, 120, 45, "rectangle"],
   ["opportunity", "Opportunity", "#4cd17a", 120, 120, 45, "rectangle"],
@@ -68,23 +69,11 @@ function contrastRatio(foreground: string, background: string): number {
 describe("req-002-palette-legend: style table", () => {
   it("AC-3: each kind has the name, fill, size, and rotation of ADR-0006", () => {
     expect(Object.keys(STICKY_STYLES)).toEqual([...STICKY_KINDS]);
-    for (const [
-      kind,
-      name,
-      fill,
-      width,
-      height,
-      rotation,
-      outline,
-    ] of ADR_0006_LEGEND) {
-      expect(STICKY_STYLES[kind]).toEqual({
-        name,
-        fill,
-        width,
-        height,
-        rotation,
-        outline,
-      });
+    for (const row of ADR_0006_LEGEND) {
+      const [kind, name, fill, width, height, rotation, outline] = row;
+      // Only the aggregate row carries an edge colour of its own (ADR-0205).
+      const edge = row.length > 7 ? { edge: (row as readonly unknown[])[7] } : {};
+      expect(STICKY_STYLES[kind]).toEqual({ name, fill, width, height, rotation, outline, ...edge });
     }
   });
 
@@ -94,6 +83,23 @@ describe("req-002-palette-legend: style table", () => {
       const ratio = contrastRatio(STICKY_TEXT_COLOUR, STICKY_STYLES[kind].fill);
       expect(ratio, kind).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it("0000203 U3: the aggregate is a pale, washed-out teal with a thin, darker teal edge", () => {
+    const { fill, edge } = STICKY_STYLES.aggregate;
+    expect(fill).toBe("#c4ece6");
+    expect(edge).toBe("#7cc9bf");
+    // WCAG 2.2 AA asks 4.5:1 for the sticky text. The pale fill reaches about 13.7:1.
+    expect(contrastRatio(STICKY_TEXT_COLOUR, fill)).toBeGreaterThanOrEqual(13);
+    // The fill is pale: close to white, but still apart from the white board and the glossary's blue-grey.
+    expect(relativeLuminance(fill)).toBeGreaterThan(0.7);
+    expect(contrastRatio("#ffffff", fill)).toBeGreaterThan(1.1);
+    expect(fill).not.toBe(STICKY_STYLES.glossary.fill);
+    // The edge is darker than the fill, so the octagon reads on the white board.
+    expect(relativeLuminance(edge!)).toBeLessThan(relativeLuminance(fill));
+    expect(contrastRatio("#ffffff", edge!)).toBeGreaterThan(contrastRatio("#ffffff", fill));
+    // Only the aggregate carries its own edge. Every other kind keeps the shared grey outline.
+    for (const kind of STICKY_KINDS) if (kind !== "aggregate") expect(STICKY_STYLES[kind].edge, kind).toBeUndefined();
   });
 
   it("a kind outside the eleven ids takes the domain-event style", () => {
