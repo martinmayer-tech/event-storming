@@ -3,7 +3,7 @@ import {
   HocuspocusProviderWebsocket,
   WebSocketStatus,
 } from "@hocuspocus/provider";
-import { isChatPoint, type LiveCursor, type LiveEditing } from "@event-storming/board-model";
+import type { LiveCursor, LiveEditing } from "@event-storming/board-model";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
 import { cleanChatMessage, isChatMessage, type ChatMessage } from "./chatApi";
@@ -121,70 +121,7 @@ export type StatelessMessage =
   | { type: "history"; entry: HistoryEntry }
   | { type: "chat"; message: ChatMessage }
   | { type: "edit-start"; since: number }
-  | { type: "snapshot"; snapshot: Snapshot }
-  | VoicePush;
-
-/** A person in voice, as the roster push gives them (0000025, ADR-0036). */
-export interface VoicePeer {
-  peerId: string;
-  name: string;
-  x: number;
-  y: number;
-}
-
-/** A voice push from the sync server (0000025 REQ-002). */
-export type VoicePush =
-  | { type: "voice-roster"; self: string; peers: VoicePeer[] }
-  | { type: "voice-signal"; from: string; signal: Record<string, unknown> }
-  | { type: "voice-error"; error: "voice-full" | "voice-refused" };
-
-/** A voice message the browser sends to the sync server (0000025 REQ-002). */
-export type VoiceClientMessage =
-  | { type: "voice-join"; x: number; y: number }
-  | { type: "voice-move"; x: number; y: number }
-  | { type: "voice-leave" }
-  | { type: "voice-signal"; to: string; signal: Record<string, unknown> };
-
-/** The longest peer id a voice push may name, as the server sets. */
-const MAX_VOICE_PEER_ID_LENGTH = 64;
-/** A roster holds at most this many peers, as the server caps voice at 50 people. */
-const MAX_VOICE_PEERS = 50;
-
-function isPeerId(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= MAX_VOICE_PEER_ID_LENGTH;
-}
-
-function isVoicePeer(value: unknown): value is VoicePeer {
-  if (typeof value !== "object" || value === null) return false;
-  const { peerId, name, x, y } = value as Record<string, unknown>;
-  return (
-    isPeerId(peerId) &&
-    typeof name === "string" &&
-    name.length > 0 &&
-    codePointLength(name) <= 64 &&
-    isChatPoint(x, y)
-  );
-}
-
-/** Reads a voice push. A bad shape gives null. The result keeps only the fields of the schema. */
-function parseVoicePush(message: Record<string, unknown>): VoicePush | null {
-  if (message.type === "voice-roster") {
-    const { self, peers } = message;
-    if (!isPeerId(self) || !Array.isArray(peers) || peers.length > MAX_VOICE_PEERS || !peers.every(isVoicePeer)) {
-      return null;
-    }
-    return { type: "voice-roster", self, peers: peers.map(({ peerId, name, x, y }) => ({ peerId, name, x, y })) };
-  }
-  if (message.type === "voice-signal") {
-    const { from, signal } = message;
-    if (!isPeerId(from) || typeof signal !== "object" || signal === null || Array.isArray(signal)) return null;
-    return { type: "voice-signal", from, signal: signal as Record<string, unknown> };
-  }
-  if (message.type === "voice-error" && (message.error === "voice-full" || message.error === "voice-refused")) {
-    return { type: "voice-error", error: message.error };
-  }
-  return null;
-}
+  | { type: "snapshot"; snapshot: Snapshot };
 
 function isPresenceActor(value: unknown): value is PresenceActor {
   if (typeof value !== "object" || value === null) {
@@ -206,8 +143,6 @@ function isPresenceActor(value: unknown): value is PresenceActor {
 const HISTORY_PUSH_PREFIX = '{"type":"history"';
 /** The server writes `type` first, so a chat push starts with this text. */
 const CHAT_PUSH_PREFIX = '{"type":"chat"';
-/** The server writes `type` first, so a voice push starts with this text. */
-const VOICE_PUSH_PREFIX = '{"type":"voice-';
 
 /**
  * Reads a stateless push. A message of an unknown type or a bad shape gives null, so the page ignores it.
@@ -264,7 +199,7 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
     if (!isFollowView(message)) return null;
     return { type: "follow-view", view: { x: message.x as number, y: message.y as number, scale: message.scale as number } };
   }
-  return parseVoicePush(message);
+  return null;
 }
 
 export type CanvasSession = {
@@ -286,10 +221,6 @@ export type CanvasSession = {
   onChat?(listener: (message: ChatMessage) => void): () => void;
   /** Receives each snapshot that a workshop step change saved (ADR-0210). */
   onSnapshot?(listener: (snapshot: Snapshot) => void): () => void;
-  /** Receives each voice push (0000025 REQ-004). */
-  onVoice?(listener: (push: VoicePush) => void): () => void;
-  /** Sends a voice message as a stateless message (0000025 REQ-004). */
-  sendVoice?(message: VoiceClientMessage): void;
   /** Who this connection is, once the server's self message arrives (ADR-0191). */
   self?: SelfInfo;
   /** Receives each self message, as after a reconnect with a new role. */
@@ -449,7 +380,6 @@ export function connectCanvas(
   const historyListeners = new Set<(entry: HistoryEntry) => void>();
   const chatListeners = new Set<(message: ChatMessage) => void>();
   const snapshotListeners = new Set<(snapshot: Snapshot) => void>();
-  const voiceListeners = new Set<(push: VoicePush) => void>();
   const selfListeners = new Set<(self: SelfInfo) => void>();
   const followListeners = new Set<(view: FollowView) => void>();
 
@@ -535,15 +465,6 @@ export function connectCanvas(
         snapshotListeners.delete(listener);
       };
     },
-    onVoice(listener) {
-      voiceListeners.add(listener);
-      return () => {
-        voiceListeners.delete(listener);
-      };
-    },
-    sendVoice(message) {
-      if (!destroyed && !stopped) provider.sendStateless?.(JSON.stringify(message));
-    },
     onSelf(listener) {
       selfListeners.add(listener);
       return () => {
@@ -603,7 +524,6 @@ export function connectCanvas(
       historyListeners.clear();
       chatListeners.clear();
       snapshotListeners.clear();
-      voiceListeners.clear();
       selfListeners.clear();
       followListeners.clear();
       peerListeners.clear();
@@ -669,7 +589,6 @@ export function connectCanvas(
     // so thousands of pushes cost the page no parsing or garbage (CI Performance gate).
     if (historyListeners.size === 0 && payload.startsWith(HISTORY_PUSH_PREFIX)) return;
     if (chatListeners.size === 0 && payload.startsWith(CHAT_PUSH_PREFIX)) return;
-    if (voiceListeners.size === 0 && payload.startsWith(VOICE_PUSH_PREFIX)) return;
     const message = parseStatelessMessage(payload);
     if (message?.type === "presence") {
       session.presence = message.actors;
@@ -695,10 +614,6 @@ export function connectCanvas(
       if (ownEdit) {
         ownEdit = { ...ownEdit, since: message.since };
         notifyPeers();
-      }
-    } else if (message) {
-      for (const listener of voiceListeners) {
-        listener(message);
       }
     }
   }

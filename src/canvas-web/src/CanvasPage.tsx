@@ -59,7 +59,7 @@ import type {
   PresenceActor,
 } from "./session";
 import type { DragPosition, Point } from "./dragHandler";
-import type { AuthSession } from "./auth";
+import type { AuthSession, BearerSource } from "./auth";
 import { BoardMenu } from "./BoardMenu";
 import { GuidePanel } from "./GuidePanel";
 import type { ExportSource } from "./ExportImageDialog";
@@ -74,8 +74,8 @@ import type { ChatApi } from "./chatApi";
 import type { SnapshotApi } from "./snapshotApi";
 import { SnapshotSection } from "./Snapshots";
 import { ChatPanel } from "./ChatPanel";
+import { createProximitySpace, type ProximityApi } from "./proximity";
 import { createVoiceManager, onceVoiceHeard } from "./voice";
-import type { VoiceApi } from "./voiceApi";
 import { VoicePanel } from "./VoicePanel";
 import { EmptyBoard } from "./EmptyBoard";
 import { KindLegend } from "./KindLegend";
@@ -136,8 +136,11 @@ type CanvasPageProps = {
   chatApi?: ChatApi;
   /** The board snapshot routes (ADR-0210). */
   snapshotApi?: SnapshotApi;
-  /** The ICE client for this canvas. Without it the page shows no Voice button (0000025). */
-  voiceApi?: VoiceApi;
+  /**
+   * The ticket route of the proximity service and the person's token, for voice and chat (ADR-0213).
+   * Without it the page shows no Voice button.
+   */
+  proximity?: { api: ProximityApi; accessToken: BearerSource };
   /** Saves tutorial progress between reloads. Without it, progress lives in memory only (0000026). */
   tutorialProgress?: TutorialProgressStore;
   /** The signed-in person, for the board user menu. Without it the menu offers the canvas file only. */
@@ -272,7 +275,7 @@ export function CanvasPage({
   historyApi,
   chatApi,
   snapshotApi,
-  voiceApi,
+  proximity,
   tutorialProgress,
   account,
   teamApi,
@@ -415,19 +418,36 @@ export function CanvasPage({
     return session.onAccess(setAccess);
   }, [session]);
 
-  // The voice manager opens no microphone until the person presses Join voice.
-  const voice = useMemo(() => {
-    const { onVoice, sendVoice } = session;
-    if (!voiceApi || !onVoice || !sendVoice) return null;
-    return createVoiceManager({
-      transport: { onVoice, sendVoice, onStatus: (listener) => session.onStatus(listener) },
-      iceServers: () => voiceApi.iceServers(),
-      viewCentre: () => controlsRef.current?.viewCentre() ?? null,
-    });
-  }, [session, voiceApi]);
+  // One space of the proximity service serves voice and chat (ADR-0213). It follows the centre of the view.
+  const proximitySpace = useMemo(
+    () =>
+      proximity
+        ? createProximitySpace({
+            api: proximity.api,
+            accessToken: proximity.accessToken,
+            viewCentre: () => controlsRef.current?.viewCentre() ?? null,
+          })
+        : null,
+    [proximity],
+  );
+  useEffect(() => () => proximitySpace?.close(), [proximitySpace]);
+  // The page joins the space once the canvas lets the person in, so the panels know whether the service answers.
+  useEffect(() => {
+    if (access.state === "granted") void proximitySpace?.connect();
+  }, [proximitySpace, access.state]);
 
-  // A nearby listener completes the voice step. The page keeps the result, so leaving voice
-  // never undoes the step. The tutorial only reads the state (ADR-0043).
+  // The voice manager asks for no microphone until the person presses Join voice.
+  // The panel shows each person by the name of the presence list, as every other panel does.
+  const voice = useMemo(
+    () =>
+      proximitySpace
+        ? createVoiceManager(proximitySpace, (userId) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name)
+        : null,
+    [proximitySpace, session],
+  );
+
+  // Hearing a second person completes the voice step. The page keeps the result, so leaving voice
+  // never undoes the step. The tutorial only reads the state (ADR-0213).
   const [voiceHeard, setVoiceHeard] = useState(false);
   useEffect(() => {
     if (!voice) return;

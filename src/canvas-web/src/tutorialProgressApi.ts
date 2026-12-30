@@ -16,7 +16,7 @@ export class TutorialProgressApiError extends Error {
   }
 }
 
-/** Builds the progress client. It calls the route with the bearer token, as `voiceApi.ts` does. */
+/** Builds the progress client. It calls the route with the bearer token, as `historyApi.ts` does. */
 export function createTutorialProgressApi(
   baseUrl: string,
   canvasId: string,

@@ -1,4 +1,4 @@
-// 0000025 REQ-004: proximity voice between two near browsers and a far browser (ADR-0036).
+// 0000207 row 2: proximity voice through the proximity service, for two near browsers and a far one (ADR-0213).
 // The Chromium project runs with fake media devices, so each browser sends a test tone and no person grants access.
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
@@ -42,7 +42,7 @@ test.describe("0000025 proximity voice in the browser", () => {
     while (contexts.length > 0) await contexts.pop()?.close();
   });
 
-  test("REQ-004: near browsers link in voice and a far browser talks with nobody", async ({ browser, browserName }) => {
+  test("near browsers hear each other in voice and a far browser hears nobody", async ({ browser, browserName }) => {
     // Only Chromium offers a fake microphone that sends a test tone (ADR-0137).
     test.skip(browserName !== "chromium", "needs the Chromium fake microphone");
     const canvasId = newCanvasId();
@@ -52,20 +52,20 @@ test.describe("0000025 proximity voice in the browser", () => {
     const bob = await open(browser, "bob", canvasId);
     const carol = await open(browser, "carol", canvasId);
 
-    // Carol pans 1,200 screen pixels at zoom 1, so her view centre lies past the 1,000-unit link radius.
+    // Carol pans 1,200 screen pixels at zoom 1, so her view centre lies past the 1,000 units where a voice falls silent.
     const region = carol.getByRole("region", { name: "Canvas view" });
     await region.focus();
     for (let i = 0; i < 6; i += 1) await carol.keyboard.press("Shift+ArrowRight");
 
-    // AC-1: the panel before join shows the note and Join voice.
+    // The panel before join shows the note and Join voice.
     await alice.getByRole("button", { name: "Voice", exact: true }).click();
-    await expect(voicePanel(alice).getByText(/Voice links your browser directly/)).toBeVisible();
+    await expect(voicePanel(alice).getByText(/Voice carries your audio through the voice server/)).toBeVisible();
     await expect(voicePanel(alice).getByRole("button", { name: "Join voice" })).toBeVisible();
     await alice.getByRole("button", { name: "Voice", exact: true }).click();
 
     for (const page of [alice, bob, carol]) await joinVoice(page);
 
-    // AC-2: Alice and Bob list each other. Carol reads the empty text.
+    // Alice and Bob hear each other. Carol reads the empty text..
     await expect(talkingWith(alice).getByRole("listitem")).toHaveText(["bob"], { timeout: LINK_WITHIN_MS });
     await expect(talkingWith(bob).getByRole("listitem")).toHaveText(["alice"], { timeout: LINK_WITHIN_MS });
     await expect(voicePanel(carol).getByText("Nobody nearby in voice")).toBeVisible();

@@ -283,14 +283,15 @@ People and agents near each other on the canvas chat in text (ADR-0035).
 
 ## Proximity voice
 
-People near each other on the canvas talk by voice (ADR-0036).
+People near each other on the canvas talk by voice. The proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard) carries it (ADR-0213).
 
 - Select **Voice**, then **Join voice**. The browser asks for the microphone only then.
-- Your browser links directly to at most 6 people in voice within 1,000 canvas units of your view centre. A link drops past 1,200 units.
-- The "Talking with" list names each linked person. **Mute** stops your microphone, and **Leave voice** closes every link.
-- Audio flows between browsers over WebRTC. The sync server relays only the set-up messages, and nobody records voice.
-- When no direct route exists, coturn relays the audio. The sync server gives each person a TURN credential that lasts 1 hour.
-- A canvas holds at most 50 people in voice. Agents cannot join voice.
+- You hear the nearest 20 people in voice within 1,000 canvas units of your view centre. A voice fades with distance and ends past 1,200 units.
+- The "Talking with" list names each person you hear. **Mute** stops your microphone, and **Leave voice** ends voice.
+- Audio passes through the voice server of the proximity service, and nobody records it. On strict networks, coturn relays it.
+- The sync server gives each person a one-time ticket into the space of the canvas. Agents get no ticket, so they cannot join voice.
+- A person who loses access to the canvas leaves voice at once.
+- If the proximity service is down, the **Voice** panel says so, and everything else on the board still works.
 
 ### Production deployment
 

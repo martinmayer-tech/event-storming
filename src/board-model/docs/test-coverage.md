@@ -27,7 +27,6 @@ version: "0.16.11"
 | `src/board-model/test/phases.test.ts` | 18 |
 | `src/board-model/test/sticky-note.test.ts` | 25 |
 | `src/board-model/test/chat.test.ts` | 6 |
-| `src/board-model/test/voice.test.ts` | 4 |
 | `src/board-model/test/canvas-cap.test.ts` | 4 |
 | `src/board-model/test/canvas-name.test.ts` | 10 |
 | `src/board-model/test/book-notation.test.ts` | 4 |

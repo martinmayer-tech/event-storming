@@ -1,7 +1,7 @@
 ---
 title: "ADR 0036: Proximity voice"
 summary: "People in voice link by WebRTC to near peers, with signalling over Hocuspocus stateless messages and coturn as the TURN relay."
-status: "accepted"
+status: "partly superseded"
 component: "sync-server"
 version: "0.16.0"
 ---
@@ -11,6 +11,7 @@ version: "0.16.0"
 **Component:** sync-server
 **Decided by:** agent
 **Date:** 2026-12-11T04:38:05Z
+**Status note:** ADR-0213 supersedes the voice links, the signalling, and the ICE route. Voice now runs in the proximity service. coturn stays as the relay for strict networks.
 
 ## Context
 

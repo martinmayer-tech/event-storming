@@ -306,19 +306,6 @@ N counts stickies from 1. The count check runs before the sticky checks.
 | `isChatPoint(x, y)` | True for finite numbers within 1e10 of zero |
 | `isNearChat(a, b, radius?)` | True when the distance is at most the radius, `CHAT_RADIUS` by default |
 
-## Voice
-
-`src/voice.ts` holds the voice link rules that `canvas-web` applies (ADR-0036).
-
-| Export | Contract |
-|--------|----------|
-| `VOICE_LINK_RADIUS` | 1,000 canvas units, equal to `CHAT_RADIUS` |
-| `VOICE_DROP_RADIUS` | 1,200 canvas units |
-| `MAX_VOICE_LINKS` | 6 |
-| `VoicePeerPoint` | `{ peerId, x, y }` |
-| `chooseVoiceLinks(self, peers, linked)` | Returns the nearest 6 peer ids, by distance and then peer id. A linked peer counts up to 1,200 units, any other up to 1,000. A bad point or an empty id never counts. |
-| `isVoiceOfferer(selfId, peerId)` | True when `selfId` sorts first. That side sends the offer. |
-
 ## Live awareness
 
 `src/liveAwareness.ts` holds the shapes and the lock rule that the app and the server share (ADR-0209).

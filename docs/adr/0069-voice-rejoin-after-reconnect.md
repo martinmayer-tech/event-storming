@@ -1,7 +1,7 @@
 ---
 title: "ADR 0069: Voice rejoin after reconnect"
 summary: "The voice manager reads each change of the link status. It joins again on each return to connected, rebuilds links on a new peer id, and ends voice on a stop."
-status: "accepted"
+status: "superseded"
 component: "canvas-web"
 version: "0.24.8"
 ---
@@ -10,6 +10,7 @@ version: "0.24.8"
 **Feature:** 0000053-voice-rejoin-after-reconnect
 **Decided by:** agent
 **Date:** 2026-12-12T08:24:31Z
+**Status note:** ADR-0213 supersedes this decision. The proximity SDK reconnects voice by itself.
 
 ## Context
 

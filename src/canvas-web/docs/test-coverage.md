@@ -38,8 +38,9 @@ version: "0.31.0"
 | `src/canvas-web/test/zoom-controls.test.tsx` | 4 |
 | `src/canvas-web/test/chat-panel.test.tsx` | 19 |
 | `src/canvas-web/test/rest-token.test.ts` | 6 |
-| `src/canvas-web/test/voice-manager.test.ts` | 18 |
-| `src/canvas-web/test/voice-panel.test.tsx` | 3 |
+| `src/canvas-web/test/voice-manager.test.ts` | 10 |
+| `src/canvas-web/test/voice-panel.test.tsx` | 4 |
+| `src/canvas-web/test/proximity-space.test.ts` | 9 |
 | `src/canvas-web/test/tutorial.test.ts` | 41 |
 | `src/canvas-web/test/tutorial-panel.test.tsx` | 13 |
 | `src/canvas-web/test/tutorial-progress.test.ts` | 16 |
@@ -100,7 +101,7 @@ version: "0.31.0"
 | `src/canvas-web/test/restore-epoch.test.ts` | 7 |
 | Total | 953 |
 
-No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
+No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice and proximity tests pass a fake `joinSpace` from `test/fakeProximity.ts`, so no test loads the SDK. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
 `sync-link.test.ts` runs in the Node environment against a real sync server from `@event-storming/sync-server`, on a free port with the memory store and locally signed tokens. It needs no database.
 
@@ -247,7 +248,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 and REQ-002 (0000057) | unit | `test/link-state.test.ts`: a renewal failure that does not end the session keeps the canvas and reads "Offline". Retries follow after 1 s, then 2 s, up to 30 s apart. `destroy` stops them. A refused renewal asks for a reload. `test/auth.test.tsx`: four OAuth codes end the session. A network error and `temporarily_unavailable` do not (ADR-0073). |
 | REQ-001 (0000073) | unit | `test/share-panel.test.tsx`: a refused **Withdraw** reloads the access list and lists the new member. A refused **Revoke** reloads the token list. Both show the refusal (ADR-0089). |
 | REQ-001 (0000075) | unit | `test/edit-move-delete.test.tsx`: a sticky at x 123.5 passes the form checks with no step mismatch. A text edit then saves with a new fractional X (ADR-0091). |
-| REQ-001 (0000076) | unit | `test/rest-token.test.ts`: the share, history, chat, voice, and tutorial progress clients await a renewing bearer source. A failed renewal sends no request. `test/chat-panel.test.tsx`: after the token changes during an outage, the catch-up shows the missed message (ADR-0092). |
+| REQ-001 (0000076) | unit | `test/rest-token.test.ts`: the share, history, chat, proximity ticket, and tutorial progress clients await a renewing bearer source. A failed renewal sends no request. `test/chat-panel.test.tsx`: after the token changes during an outage, the catch-up shows the missed message (ADR-0092). |
 | REQ-001 (0000077) | unit | `test/history-panel.test.tsx`: after a merge during an outage, the catch-up shows the server text of the known entry. Rows follow id order when a newer id holds an earlier time (ADR-0093). |
 | REQ-001 (0000079) | unit | `test/history-panel.test.tsx`: with 3 rows shown, 60 entries in an outage make the catch-up read 2 pages and show all 63. After 250, it shows the newest 200, and **Load older** reads the rest. An empty panel reads one page and offers **Load older** (ADR-0095). |
 | REQ-001 (0000080) | unit | `test/chat-panel.test.tsx`: after a restart whose run passes the shown `seq`, the catch-up shows only the new run. Within one run, it adds the missed messages with one request and no `after` (ADR-0096). |

@@ -3,7 +3,7 @@ import { createChatApi } from "../src/chatApi";
 import { createHistoryApi } from "../src/historyApi";
 import { createShareApi } from "../src/shareApi";
 import { createTutorialProgressApi } from "../src/tutorialProgressApi";
-import { createVoiceApi } from "../src/voiceApi";
+import { createProximityApi } from "../src/proximity";
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -41,9 +41,11 @@ describe("0000076 REQ-001 AC-1: REST clients await their bearer source (ADR-0092
     expect(bearers).toEqual(["Bearer fresh-token"]);
   });
 
-  it("the voice client sends the renewed token", async () => {
-    const { doFetch, bearers } = recording({ iceServers: [] });
-    await createVoiceApi("http://sync.test", "c1", renewing, doFetch).iceServers();
+  it("the proximity ticket client sends the renewed token", async () => {
+    const { doFetch, bearers } = recording({});
+    await createProximityApi("http://sync.test", "c1", renewing, doFetch)
+      .ticket()
+      .catch(() => undefined);
     expect(bearers).toEqual(["Bearer fresh-token"]);
   });
 

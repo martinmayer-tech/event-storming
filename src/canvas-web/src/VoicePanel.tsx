@@ -13,21 +13,9 @@ const ERRORS: Record<VoiceError, string> = {
   unavailable: "Voice is unavailable",
 };
 
-/** Plays one remote stream. The element has no controls. */
-function RemoteAudio({ stream }: { stream: MediaStream }) {
-  return (
-    <audio
-      autoPlay
-      ref={(element) => {
-        if (element && element.srcObject !== stream) element.srcObject = stream;
-      }}
-    />
-  );
-}
-
 /**
- * The Voice button and the panel it opens (0000025 REQ-004, ADR-0036). The microphone opens only on
- * **Join voice**. Audio keeps playing while the panel is closed, until the person leaves voice.
+ * The Voice button and the panel it opens (0000025 REQ-004, ADR-0213). The microphone opens only on
+ * **Join voice**. The SDK plays the audio, so it keeps playing while the panel is closed, until the person leaves voice.
  */
 export function VoicePanel({ manager }: VoicePanelProps) {
   const panelId = useId();
@@ -60,9 +48,12 @@ export function VoicePanel({ manager }: VoicePanelProps) {
             Voice
           </h2>
           <p className="voice-note">
-            Voice links your browser directly to people in voice near your view. Nobody records it.
+            Voice carries your audio through the voice server to the people in voice near your view. Nobody records it.
           </p>
           {state.phase === "error" && <p role="alert">{ERRORS[state.error]}</p>}
+          {state.phase === "unavailable" && (
+            <p role="status">Voice is unavailable right now. Everything else on the board still works.</p>
+          )}
           {joined ? (
             <>
               <div className="voice-actions">
@@ -82,14 +73,17 @@ export function VoicePanel({ manager }: VoicePanelProps) {
               {joined.talking.length === 0 && <p>Nobody nearby in voice</p>}
             </>
           ) : (
-            <button type="button" disabled={state.phase === "joining"} onClick={() => void manager.join()}>
+            <button
+              type="button"
+              disabled={state.phase === "joining" || state.phase === "unavailable"}
+              onClick={() => void manager.join()}
+            >
               Join voice
             </button>
           )}
         </section>
         </SidePanel>
       )}
-      {joined?.talking.map((talker) => talker.stream && <RemoteAudio key={talker.peerId} stream={talker.stream} />)}
     </div>
   );
 }

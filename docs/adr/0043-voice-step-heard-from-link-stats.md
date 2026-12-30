@@ -1,7 +1,7 @@
 ---
 title: "ADR 0043: Voice step completes when link stats show a listener"
 summary: "The voice manager reads WebRTC stats to learn that a nearby browser receives the learner's audio, and the voice step checks that state."
-status: "accepted"
+status: "superseded"
 component: "canvas-web"
 version: "0.21.0"
 ---
@@ -10,6 +10,7 @@ version: "0.21.0"
 **Feature:** 0000030-tutorial-voice-listener
 **Decided by:** agent
 **Date:** 2026-12-12T00:40:34Z
+**Status note:** ADR-0213 supersedes this decision. The voice step now completes once the browser plays the voice of another person nearby.
 
 ## Context
 
