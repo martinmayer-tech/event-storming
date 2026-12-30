@@ -2,7 +2,7 @@
 
 **Feature:** Voice and chat through the proximity service
 **Version:** 0.57.0
-**PR:** pending
+**PR:** [#246](https://github.com/martinmayer-tech/event-storming/pull/246)
 
 ## What changed
 
