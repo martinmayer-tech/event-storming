@@ -189,6 +189,25 @@ export function createProximityChat(options: {
     }
   }
 
+  /** Reads the messages of a space and numbers the new ids. Throws a `ChatFault`. */
+  async function numberSpace(canvasId: string): Promise<ChatMessage[]> {
+    const response = await call("GET", `${encodeURIComponent(spaceOf(canvasId))}/messages?limit=${MAX_CHAT_MESSAGES}`);
+    if (response.status !== 200) throw await faultOf(response);
+    const answer: unknown = await response.json().catch(() => undefined);
+    if (!isRecord(answer) || !Array.isArray(answer.messages) || !answer.messages.every(isServiceMessage)) {
+      throw new ChatFault("proximity-unavailable");
+    }
+    const live = answer.messages as ServiceMessage[];
+    const entry = numbers(canvasId);
+    // The service lists oldest first, so new messages get rising numbers in the order people sent them.
+    const numbered = live.map((message) => toMessage(message, number(entry, message.id)));
+    // The ids the service no longer keeps lose their numbers.
+    const kept = new Set(live.map(({ id }) => id));
+    for (const id of entry.seqs.keys()) if (!kept.has(id)) entry.seqs.delete(id);
+    if (entry.seqs.size === 0) canvases.delete(canvasId);
+    return numbered;
+  }
+
   return {
     async send(canvasId, actor, input) {
       const text = normaliseChatText(input.text);
@@ -202,26 +221,16 @@ export function createProximityChat(options: {
       if (response.status !== 201) throw await faultOf(response);
       const answer: unknown = await response.json().catch(() => undefined);
       if (!isServiceMessage(answer)) throw new ChatFault("proximity-unavailable");
+      // People send from the page, so the server may not have numbered their earlier messages yet.
+      // It numbers the space in the order of the service first, so a read lists the post after them.
+      await numberSpace(canvasId).catch(() => undefined);
       const sent = toMessage(answer, number(numbers(canvasId), answer.id));
       // The agent sees the point it sent, as before, even when the service holds a clamped one.
       return { ...sent, x: input.x as number, y: input.y as number };
     },
 
     async list(canvasId, after, near) {
-      const response = await call("GET", `${encodeURIComponent(spaceOf(canvasId))}/messages?limit=${MAX_CHAT_MESSAGES}`);
-      if (response.status !== 200) throw await faultOf(response);
-      const answer: unknown = await response.json().catch(() => undefined);
-      if (!isRecord(answer) || !Array.isArray(answer.messages) || !answer.messages.every(isServiceMessage)) {
-        throw new ChatFault("proximity-unavailable");
-      }
-      const live = answer.messages as ServiceMessage[];
-      const entry = numbers(canvasId);
-      // The service lists oldest first, so new messages get rising numbers in the order people sent them.
-      const numbered = live.map((message) => toMessage(message, number(entry, message.id)));
-      // The ids the service no longer keeps lose their numbers.
-      const kept = new Set(live.map(({ id }) => id));
-      for (const id of entry.seqs.keys()) if (!kept.has(id)) entry.seqs.delete(id);
-      if (entry.seqs.size === 0) canvases.delete(canvasId);
+      const numbered = await numberSpace(canvasId);
       const from = after > last ? 0 : after;
       const messages = numbered
         .filter((message) => message.seq > from && (near === undefined || isNearChat(message, near)))

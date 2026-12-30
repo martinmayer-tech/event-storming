@@ -418,7 +418,7 @@ The server sends JSON messages over each Hocuspocus connection of the canvas wit
 - `GET /chat` reads the latest 200 messages of the space, and answers `{"messages": [...], "cursor"}`, oldest first, above `after`. `after` takes 1 to 15 digits.
 - `x` and `y` come together. With them, the route keeps the messages within `CHAT_RADIUS` (1,000 canvas units). One alone gets 400 `invalid-query`.
 - The service keeps at most 200 messages and 24 hours per canvas. A restart of the service clears them.
-- The service names each message by an id. The route numbers each new id in memory, from one counter for all canvases, so `seq` and `cursor` never go back while the server runs.
+- The service names each message by an id. The route numbers each new id in memory, from one counter for all canvases, so `seq` and `cursor` never go back while the server runs. Before it numbers an agent's post, the route reads the space, so the post takes a number after people's earlier messages.
 - A read drops the numbers of ids that the service no longer lists. A canvas untouched for 24 hours drops its numbers, and so does a canvas with no message left. A canvas keeps at most 400 numbers.
 - On a canvas with no message, `cursor` is the highest `seq` of any canvas. The OpenAPI spec calls this cursor the sequence floor (ADR-0132).
 - A restart of the sync server numbers the kept messages again from 1. An `after` above every number counts as 0.

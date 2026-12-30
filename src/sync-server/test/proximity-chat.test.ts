@@ -59,20 +59,38 @@ describe("0000207 row 3: proximity chat numbers (ADR-0213)", () => {
     const chat = createProximityChat({ client: service });
     service.say("canvas:a", { kind: "person", id: "sub-1", name: "Ada" }, "first");
     const sent = await chat.send("a", AGENT, { text: "second", x: 1, y: 2 });
-    expect(sent).toMatchObject({ seq: 1, actor: AGENT, text: "second", x: 1, y: 2 });
+    // The post numbers the space first, so the person's earlier message takes number 1 and the post number 2.
+    expect(sent).toMatchObject({ seq: 2, actor: AGENT, text: "second", x: 1, y: 2 });
     const page = await chat.list("a", 0);
-    // The agent's post took number 1, and the person's earlier message number 2. The list follows the numbers.
     expect(page.messages.map(({ seq, text }) => [seq, text])).toEqual([
-      [1, "second"],
-      [2, "first"],
+      [1, "first"],
+      [2, "second"],
     ]);
-    expect(page.messages[1]?.actor).toEqual({ kind: "human", id: "sub-1", name: "Ada" });
+    expect(page.messages[0]?.actor).toEqual({ kind: "human", id: "sub-1", name: "Ada" });
     expect(page.cursor).toBe(2);
     expect((await chat.list("a", 2)).messages).toEqual([]);
     service.say("canvas:a", { kind: "person", id: "sub-1", name: "" }, "third");
     const later = await chat.list("a", 2);
     // A person without a name shown by the service, such as one whose name is an email, reads as Someone.
     expect(later.messages.map(({ seq, actor }) => [seq, actor.name])).toEqual([[3, "Someone"]]);
+  });
+
+  it("lists an agent's post after the earlier messages of people, and still posts when that read fails", async () => {
+    const service = fakeService();
+    let failReads = false;
+    const client = {
+      call: async (method: string, path: string, body?: unknown) => {
+        if (failReads && method === "GET") return new Response("{}", { status: 503 });
+        return service.call(method, path, body);
+      },
+    };
+    const chat = createProximityChat({ client });
+    service.say("canvas:a", { kind: "person", id: "sub-1", name: "Ada" }, "from the page");
+    await chat.send("a", AGENT, { text: "from the agent", x: 0, y: 0 });
+    expect((await chat.list("a", 0)).messages.map(({ text }) => text)).toEqual(["from the page", "from the agent"]);
+    failReads = true;
+    const sent = await chat.send("a", AGENT, { text: "while reads fail", x: 0, y: 0 });
+    expect(sent).toMatchObject({ seq: 3, text: "while reads fail" });
   });
 
   it("shares one counter between canvases, so a cursor never goes back", async () => {

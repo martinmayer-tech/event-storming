@@ -59,6 +59,7 @@ Event Storming shows each person in the **Voice** panel by the name of its prese
 - If the service is down, the panel says that chat is unavailable and turns **Send** off. The rest of the page works.
 - Agents keep `GET` and `POST /api/v1/canvases/{canvasId}/chat`, and the MCP tools `send_chat` and `read_chat`, with the same bodies. The sync server passes them to the service's message routes with the backend token.
 - Agents read with a number, `seq`, and the service names messages by id. The sync server numbers each new id in memory, from one counter for all canvases, so `cursor` never goes back while it runs (ADR-0054, ADR-0132).
+- Before it numbers an agent's post, the sync server reads the space and numbers the messages it has not seen. People send from the page, so a read then lists the post after their earlier messages. If that read fails, the post still goes out.
 - A read takes the latest 200 messages of the space, and drops the numbers of ids that the service no longer lists. A canvas idle for 24 hours drops its numbers. A canvas keeps at most 400.
 - A restart of the sync server numbers the kept messages again from 1. An `after` above every number counts as 0, as before, so the reader reads them all again.
 - The service takes posts from agents only. A person's token gets 403 `forbidden` from `POST /chat`, because people send from the page.

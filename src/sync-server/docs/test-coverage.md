@@ -37,7 +37,7 @@ version: "0.24.0"
 | `src/sync-server/test/history-wiring.test.ts` | 4 | 3 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/presence-history-api.test.ts` | 4 | Nothing |
 | `src/sync-server/test/phase-notes-api.test.ts` | 7 | Nothing. Each test runs on the memory store. |
-| `src/sync-server/test/proximity-chat.test.ts` | 8 | Nothing. A fake `call` stands in for the proximity service (ADR-0213). |
+| `src/sync-server/test/proximity-chat.test.ts` | 9 | Nothing. A fake `call` stands in for the proximity service (ADR-0213). |
 | `src/sync-server/test/chat-api.test.ts` | 9 | Nothing. A fake proximity service runs on a local port, and each server runs on the memory store (ADR-0213). |
 | `src/sync-server/test/history-bounded.test.ts` | 5 | Nothing. A gated memory store holds each write. |
 | `src/sync-server/test/proximity.test.ts` | 5 | Nothing. A fake proximity service and token endpoint run on a local port, and each server runs on the memory store (ADR-0213). |
@@ -76,7 +76,7 @@ version: "0.24.0"
 | `src/sync-server/test/snapshots-api.test.ts` | 12 | Nothing. 5 run the memory store, the compare query, and the route table. 7 call the snapshot routes on the memory store (ADR-0210). |
 | `src/sync-server/test/snapshot-store.test.ts` | 2 | PostgreSQL (ADR-0210) |
 | `src/sync-server/test/restore-epoch.test.ts` | 5 | 1 checks the epoch rule alone. 3 start a server on the memory store, and 1 runs on PostgreSQL (ADR-0214). |
-| Total | 755 | 118 need PostgreSQL, and 7 need Keycloak |
+| Total | 756 | 118 need PostgreSQL, and 7 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`. It exports the fake proximity service of `test/fakeProximityService.ts` as `@event-storming/sync-server/testing/proximity`.
 
@@ -88,11 +88,11 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 196 |
+| Unit | 197 |
 | Integration | 559 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice through the proximity service. |
 
-The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 8 chat number cases of `proximity-chat.test.ts`. The settings case of `proximity.test.ts` and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). So does the epoch rule case of `restore-epoch.test.ts` (ADR-0214). Every other case counts as integration (ADR-0075).
+The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 9 chat number cases of `proximity-chat.test.ts`. The settings case of `proximity.test.ts` and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). So does the epoch rule case of `restore-epoch.test.ts` (ADR-0214). Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -193,7 +193,7 @@ The unit cases are the 14 token verifier cases, the 23 memory store cases, the c
 | REQ-001 AC-1 (0000082) | integration | `test/chat-api.test.ts`: 500 emoji escaped as `\uXXXX` take over 6,000 bytes, and the route answers 201 (ADR-0098). |
 | REQ-001 AC-2 (0000082) | integration | `test/chat-api.test.ts`: a chat body over 8,192 bytes gets 400 `body-too-large` (ADR-0098). |
 | 0000207 row 3 | integration | `test/chat-api.test.ts`: agent posts reach the space of the canvas, a read numbers people's messages too, and a person's post gets `forbidden`. A point past 1e9 goes clamped. Without the service, or while it is down, both routes answer 503 (ADR-0213). |
-| 0000207 row 3 | unit | `test/proximity-chat.test.ts`: numbers keep their order and value, one counter serves every canvas, dropped messages and idle canvases lose their numbers, faults map to their codes, and the limits match the service (ADR-0213). |
+| 0000207 row 3 | unit | `test/proximity-chat.test.ts`: numbers keep their order and value, and an agent's post lists after people's earlier messages. One counter serves every canvas, dropped messages and idle canvases lose their numbers, faults map to their codes, and the limits match the service (ADR-0213). |
 | REQ-001 AC-1 (0000083) | integration | `test/api.test.ts`: an invite email of 254 characters that lower-cases to 264 gets 400 `invalid-email` (ADR-0099). |
 | REQ-001 AC-2 (0000083) | unit, integration | `test/access.test.ts`: on both stores, a verified email that lower-cases past 254 characters claims the canvas with no stored email (ADR-0099). |
 | REQ-001 AC-1 (0000084) | integration | `test/tutorial-progress-api.test.ts`: a lone surrogate in a string or key gets 400 `invalid-body` and stores nothing. An emoji saves (ADR-0100). |

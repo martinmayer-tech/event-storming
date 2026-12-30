@@ -6,7 +6,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 import { chooseRole, closeShare, openAgentForm } from "../auth/board";
 import { signIn, type TestUser } from "../auth/signIn";
 
-const SYNC_HTTP = "http://127.0.0.1:1234";
+const SYNC_HTTP = process.env.E2E_SYNC_HTTP ?? "http://127.0.0.1:1234";
 const AGENT_SECRET = /^esa_[A-Za-z0-9_-]{43}$/;
 /** NFR-001: a message reaches a near browser within this time on a local run. */
 const PUSH_TO_BROWSER_MS = 2000;
