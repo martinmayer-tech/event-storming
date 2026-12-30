@@ -1,6 +1,6 @@
 ---
 title: "Interface Contract: Sync Server"
-summary: "The network, sharing API, agent API, format routes, event stream, presence, history, chat, voice, tutorial progress, update check, and module interfaces of the sync server."
+summary: "The network, sharing API, agent API, format routes, event stream, presence, history, chat, proximity tickets, tutorial progress, update check, and module interfaces of the sync server."
 status: "active"
 version: "0.18.28"
 ---
@@ -21,7 +21,7 @@ version: "0.18.28"
 | Agent API | Agent token, sticky, format, export, and import routes under `/api/v1`. See "Agent tokens" and "Canvas routes" below, `openapi.yaml`, and `docs/agent-api.md`. |
 | Presence and history | `GET /presence` and `GET /history` under each canvas, and stateless pushes over the Yjs WebSocket. See "Presence and history" below. |
 | Chat | `POST /chat` and `GET /chat` under each canvas, and a stateless push over the Yjs WebSocket. See "Chat" below. |
-| Voice | `GET /voice/ice-servers` under each canvas, and stateless voice messages over the Yjs WebSocket. See "Voice" below. |
+| Voice | `POST /proximity/ticket` under each canvas. Voice runs in the proximity service. See "Proximity tickets" below. |
 | Tutorial progress | `GET` and `PUT /tutorial-progress` under each canvas. See "Tutorial progress" below. |
 | Workshop | `GET /workshop` under each canvas, the `self` push, and the `follow-view` relay over the Yjs WebSocket. See "Workshop" below. |
 | Port | `PORT` environment variable, default 1234 |
@@ -39,8 +39,11 @@ version: "0.18.28"
 | `OIDC_AUDIENCE` | `src/main.ts` | The required token audience. Default `sync-server`. |
 | `OIDC_JWKS_URL` | `src/main.ts` | The key set address. Default: the issuer plus `/protocol/openid-connect/certs`. |
 | `ALLOWED_ORIGINS` | `src/main.ts` | Required. A comma-separated list of exact web origins. `parseAllowedOrigins` trims each entry and drops empty ones. |
-| `TURN_URLS` | `src/iceServers.ts` | Optional. At most 10 comma-separated `stun:`, `turn:`, or `turns:` URLs for the ICE route. |
-| `TURN_SECRET` | `src/iceServers.ts` | Optional. The coturn shared secret, at least 16 characters. It needs `TURN_URLS`. |
+| `PROXIMITY_PUBLIC_URL` | `src/proximity.ts` | The address of the proximity service that pages use, such as `https://chat.example.com` (ADR-0213). The five `PROXIMITY_` settings go together, or none is set. |
+| `PROXIMITY_URL` | `src/proximity.ts` | The address of the service that this server uses, such as `http://proximity-server:1300`. |
+| `PROXIMITY_TOKEN_URL` | `src/proximity.ts` | The token endpoint of the realm for the backend client. |
+| `PROXIMITY_CLIENT_ID` | `src/proximity.ts` | The backend client, such as `event-storming-backend`. |
+| `PROXIMITY_CLIENT_SECRET` | `src/proximity.ts` | Its secret, 16 to 512 characters. The server never logs it. |
 | `TEAM_CLIENT_SECRET` | `src/teamConfig.ts` | Optional. The secret of the Keycloak client that manages people (ADR-0169). Without it the team API answers 503. |
 | `TEAM_CLIENT_ID` | `src/teamConfig.ts` | That client's id. Default `sync-server-team`. |
 | `TEAM_APP_CLIENT_ID` | `src/teamConfig.ts` | The client whose sign-in page the set-password email ends on. Default `canvas-web`. |
@@ -61,7 +64,7 @@ version: "0.18.28"
 | `ALLOWED_ORIGINS` with no entry | `{"event":"origin-config-missing","reason":"ALLOWED_ORIGINS is not set"}` |
 | `DATABASE_URL` unset, without `SYNC_STORAGE=memory` | `{"event":"storage-unavailable","reason":"DATABASE_URL is not set"}` |
 | `PORT` not an integer from 0 to 65535 | `{"event":"port-config-invalid","reason":"PORT must be an integer from 0 to 65535"}` (ADR-0121) |
-| A bad `TURN_URLS` entry, a short `TURN_SECRET`, or a secret without URLs | `{"event":"turn-config-invalid","reason":...}`. The reason never holds the secret. |
+| Some but not all `PROXIMITY_` settings, a URL that is not http or https, or a short secret | `{"event":"proximity-config-invalid","reason":...}`. The reason names the setting and never holds the secret. |
 | `TEAM_CLIENT_SECRET` set, with an issuer that has no `/realms/{realm}` or a bad `KEYCLOAK_URL` | `{"event":"team-config-invalid","reason":...}`. The reason never holds the secret. |
 | A bad `SMTP_HOST`, `SMTP_PORT`, or `SMTP_FROM` | `{"event":"mail-config-invalid","reason":...}`. The reason never holds the password. |
 | `SUPPORT_EMAIL` set to something that is not an email address | `{"event":"support-config-invalid","reason":"SUPPORT_EMAIL is not an email address"}` |
@@ -181,6 +184,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | `GET /api/v1/team/agent-tokens` | 200 with `{"tokens"}`, every active and recently expired token of the server, oldest first. Each holds `id`, `name`, `role`, `scope`, `canvasId`, `boards` (`canvasId`, `name`), `issuer` (`id`, `name`), `createdAt`, `expiresAt`, and `status` (ADR-0211). |
 | `POST /api/v1/team/agent-tokens` | 201 with a team token record and the secret `token`, once |
 | `DELETE /api/v1/team/agent-tokens/{tokenId}` | 204. Revokes a token of either scope and closes its Yjs connections and event streams on each of its boards at once. |
+| `POST /api/v1/team/agent-tokens/{tokenId}/rotate` | 200 with the team token record and its new secret `token`, once. Rotates or regenerates a token of either scope and closes the old secret's connections on each board (ADR-0211). |
 
 - The issue body follows the canvas token body: `{"name", "role"}` plus at most one expiry field, with no other key.
 - A team token has `scope: "team"` and `canvasId: null`. `boards` lists the boards it created. An issuer the team no longer knows reads `Removed person`.
@@ -188,7 +192,6 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 - Removing a person revokes every token they issued, team tokens included, and closes the connections on each board.
 - A Member gets 403 `not-allowed`, and an agent token gets 403 `human-only`.
 
-| `POST /api/v1/team/agent-tokens/{tokenId}/rotate` | 200 with the team token record and its new secret `token`, once. Rotates or regenerates a token of either scope and closes the old secret's connections on each board (ADR-0211). |
 | Status | Codes |
 |--------|-------|
 | 400 | `invalid-body`, `body-too-large`, `invalid-token-id` |
@@ -239,7 +242,7 @@ The owner routes list and revoke canvas tokens only. Team tokens live under the 
 | `GET /api/v1/canvases/{canvasId}/history` | Any member or token | 200 with `{"entries", "next"}` |
 | `POST /api/v1/canvases/{canvasId}/chat` | Any member or token | 201 with the message |
 | `GET /api/v1/canvases/{canvasId}/chat` | Any member or token | 200 with `{"messages", "cursor"}` |
-| `GET /api/v1/canvases/{canvasId}/voice/ice-servers` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 200 with `{"iceServers", "ttl"}` |
+| `POST /api/v1/canvases/{canvasId}/proximity/ticket` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 201 with `{"url", "space", "ticket", "expiresAt"}` |
 | `GET /api/v1/canvases/{canvasId}/tutorial-progress` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 200 with the caller's record, or 204 |
 | `PUT /api/v1/canvases/{canvasId}/tutorial-progress` | Any member with an OIDC token. An agent token gets 403 `forbidden`. | 204 |
 
@@ -402,7 +405,6 @@ The server sends JSON messages over each Hocuspocus connection of the canvas wit
 | `{"type": "self", "id", "name", "role"}` | Once, when a connection connects. It tells the page its own subject, verified name, and role (ADR-0191). |
 | `{"type": "epoch", "epoch"}` | Once, when a connection connects. It tells the page the restore epoch, which the page names in its sync URL from then on (ADR-0214). |
 | `{"type": "follow-view", "x", "y", "scale"}` | The narrator's page sends its view. See "Workshop" below. |
-| `{"type": "voice-roster", ...}`, `voice-signal`, or `voice-error` | See "Voice" below. Each goes only to connections in voice. |
 
 ## Chat
 
@@ -420,17 +422,14 @@ The server sends JSON messages over each Hocuspocus connection of the canvas wit
 - A dropped canvas keeps its cursor. On a canvas with no entry, `GET /chat` answers the highest `cursor` of any dropped canvas. The next message gets a higher `seq`. The OpenAPI spec calls this cursor the sequence floor (ADR-0132).
 - Chat never enters the canvas document, the history, the event stream, or a log line.
 
-## Voice
+## Proximity tickets
 
-`src/voice.ts` keeps the voice roster in memory and relays signals between browsers (ADR-0036). Audio never passes the server.
+`src/proximity.ts` is the client of the proximity service (ADR-0213).
 
-- A browser sends stateless JSON: `voice-join` and `voice-move` with `x` and `y`, `voice-leave`, and `voice-signal` with `to` and a `signal` object.
-- Each member in voice gets `{"type": "voice-roster", "self", "peers"}` after each join, move, or leave. Each peer holds `peerId`, `name`, `x`, and `y`. The peer id is a random UUID per join, never a subject.
-- A signal reaches its peer as `{"type": "voice-signal", "from", "signal"}`. The server never reads or changes the signal.
-- A canvas holds at most 50 people in voice. The 51st gets `voice-error` with `voice-full`. An agent connection gets `voice-refused`.
-- Each connection may send 100 voice messages per 10 s. A signal holds at most 16 KiB.
-- A refused message logs `voice-dropped` with `canvasId` and `reason` only. A closed connection leaves voice.
-- `GET /voice/ice-servers` answers `{"iceServers", "ttl"}` from `TURN_URLS`. With `TURN_SECRET`, each entry holds `username` `{expiry}:{subject}` and `credential`, the base64 HMAC-SHA1 of the username. The credential lasts 3,600 s.
+- `POST /proximity/ticket` answers 201 `{"url", "space", "ticket", "expiresAt"}` to a person with canvas access, viewers included. An agent token gets 403 `forbidden`. Without the settings, or when the service gives no ticket, it answers 503 `proximity-unavailable`. A 429 of the service gives 429 `rate-limited`.
+- The space is `canvas:{canvasId}`. The ticket names the subject of the checked token.
+- On `access-lost`, the server calls `DELETE /api/v1/spaces/{space}/people/{subject}` of the service. It tries again after a failure, from 1 s and doubling to 30 s, until it works or the person has access again.
+- A failed call logs `proximity-call-failed` with `step` and `reason`, a status or an error code. It never logs a token or the secret.
 
 ## Tutorial progress
 
@@ -501,6 +500,8 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `agent-token-issued` | `canvasId`, `tokenId`, `role` | The owner issues a token. A team token logs `canvasId: "team"`. |
 | `agent-token-revoked` | `canvasId`, `tokenId` | A token ends. A team token logs `canvasId: "team"`. |
 | `team-agent-token-revoked` | `actor`, `tokenId`, `boards` | An Owner or Admin revokes a token through the team route (ADR-0194) |
+| `agent-token-renewed` | `canvasId`, `tokenId`, `expired` | A token gets a new secret and expiry. `expired` tells a regenerate from a rotate (ADR-0211). |
+| `team-agent-token-rotated` | `actor`, `tokenId`, `expired` | An Owner or Admin rotates or regenerates a token through the team route (ADR-0211) |
 | `canvas-created` | `canvasId`, `tokenId`, `subject` | A team token creates a board. `subject` names the issuer. |
 | `update-refused` | `canvasId`, `subject` when known, `reason` (`invalid-update` or `invalid-sticky`), `rule` | The update check refuses an update |
 | `events-opened` | `canvasId`, `actorKind` | A stream opens |
@@ -514,12 +515,11 @@ Each line on stdout is one JSON object. `createSyncServer` adds a `time` field i
 | `snapshot-save-failed` | `canvasId`, `code` | An automatic save fails. The line never holds a name or sticky text. |
 | `history-dropped` | `canvasId`, `dropped` | A canvas queue is full, so the recorder drops an entry. The first drop logs `dropped: 1`. When the queue empties, a second line gives the total of that burst. |
 | `history-push-failed` | `canvasId` | The `history` push fails |
-| `voice-dropped` | `canvasId`, `reason` | The server refuses a voice message: `bad-message`, `too-large`, `rate-limited`, `not-in-voice`, `unknown-peer`, `voice-full`, or `agent`. A flood logs once. |
+| `proximity-call-failed` | `step`, `reason` | A call to Keycloak or the proximity service failed. The step is `token`, `ticket`, or `removal`. The reason is a status or an error code (ADR-0213). |
+| `proximity-removal-open` | `space` | A removal still fails after 10 minutes. It keeps trying. |
 | `awareness-dropped` | `canvasId`, `reason: "rate-limited"` | A connection sends more than 40 awareness updates in 10 s. Each connection logs it at most once in 10 s (ADR-0150). |
 | `messages-slowed` | `canvasId`, `subject` | A sender passes the pace of live messages. Each connection logs it at most once in 10 s (ADR-0161). |
 | `auth-error` | `canvasId` and `socketId` on a connection, none on an API call | The verifier failed with an error other than `InvalidTokenError`. A `rejected` line follows. |
-| `agent-token-renewed` | `canvasId`, `tokenId`, `expired` | A token gets a new secret and expiry. `expired` tells a regenerate from a rotate (ADR-0211). |
-| `team-agent-token-rotated` | `actor`, `tokenId`, `expired` | An Owner or Admin rotates or regenerates a token through the team route (ADR-0211) |
 | `token-expired` | `canvasId`, `subject`, `socketId` | The token of an open connection expires. A token that has already expired gets `rejected` instead. |
 | `connection-closed` | `canvasId`, `subject`, `reason: "access-changed"` | `closeConnections` closes a connection |
 | `canvas-claimed` | `canvasId`, `subject` | The first signed-in opener claims a canvas |

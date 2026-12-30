@@ -79,8 +79,7 @@ Owners and Admins choose **Team** in the user menu to open `/team`. The page lis
 | `VITE_OIDC_CLIENT_ID` | canvas-web build | OpenID Connect client. Default `canvas-web`. |
 | `VITE_CONNECT_ORIGINS` | canvas-web build | More origins that the page may call, separated by commas. Set it when your identity provider serves its endpoints from another origin (ADR-0155). |
 | `PORT` | Sync server | Listen port. Default 1234. |
-| `TURN_URLS` | Sync server | Comma-separated STUN and TURN URLs for voice. Compose sets the local coturn. Without it, voice links only on direct routes. |
-| `TURN_SECRET` | Sync server and coturn | Shared secret for TURN credentials, at least 16 characters. The default suits local use only. |
+| `PROXIMITY_PUBLIC_URL`, `PROXIMITY_URL`, `PROXIMITY_TOKEN_URL`, `PROXIMITY_CLIENT_ID`, `PROXIMITY_CLIENT_SECRET` | Sync server | The proximity service for voice and chat (ADR-0213). Set all five or none. Compose sets the local service. Without them, voice is unavailable and the rest works. |
 | `TEAM_CLIENT_SECRET` | Sync server | Secret of the Keycloak client that manages people (ADR-0169). Compose sets the one in the test realm. Without it the team API answers 503. |
 | `KEYCLOAK_URL` | Sync server | Keycloak address that the server reaches. Compose sets `http://keycloak:8080`. Default: the start of `OIDC_ISSUER`. |
 

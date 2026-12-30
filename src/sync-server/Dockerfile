@@ -3,6 +3,8 @@ FROM node:22-slim AS base
 RUN corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+# The lockfile names the proximity SDK file, so every install needs it (ADR-0213).
+COPY vendor vendor
 COPY src/board-model/package.json src/board-model/
 COPY src/sync-server/package.json src/sync-server/
 RUN pnpm install --frozen-lockfile --filter @event-storming/sync-server...

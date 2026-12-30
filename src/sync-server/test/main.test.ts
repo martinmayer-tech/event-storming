@@ -12,8 +12,11 @@ function run(env: Record<string, string>) {
   delete base.OIDC_AUDIENCE;
   delete base.OIDC_JWKS_URL;
   delete base.ALLOWED_ORIGINS;
-  delete base.TURN_URLS;
-  delete base.TURN_SECRET;
+  delete base.PROXIMITY_PUBLIC_URL;
+  delete base.PROXIMITY_URL;
+  delete base.PROXIMITY_TOKEN_URL;
+  delete base.PROXIMITY_CLIENT_ID;
+  delete base.PROXIMITY_CLIENT_SECRET;
   delete base.TEAM_CLIENT_SECRET;
   delete base.TEAM_CLIENT_ID;
   delete base.TEAM_APP_CLIENT_ID;
@@ -79,18 +82,18 @@ describe("req-006-origin-allowlist: main entry point", () => {
   }
 });
 
-describe("0000025 REQ-003: main entry point TURN settings (ADR-0036)", () => {
-  it("exits 1 with turn-config-invalid for a bad TURN_URLS, and never prints the secret", { timeout: 20000 }, async () => {
+describe("0000207 main entry point proximity settings (ADR-0213)", () => {
+  it("exits 1 with proximity-config-invalid for a partial set, and never prints the secret", { timeout: 20000 }, async () => {
     const proc = run({
       ...configured,
       SYNC_STORAGE: "memory",
-      TURN_URLS: "http://turn.example.test",
-      TURN_SECRET: "sentinel-turn-secret-main",
+      PROXIMITY_URL: "http://proximity.example.test",
+      PROXIMITY_CLIENT_SECRET: "sentinel-proximity-secret-main",
     });
     expect(await proc.exited).toBe(1);
-    expect(proc.out().stderr).toContain('"event":"turn-config-invalid"');
-    expect(proc.out().stderr).toContain("TURN_URLS");
-    expect(proc.out().stderr + proc.out().stdout).not.toContain("sentinel-turn-secret-main");
+    expect(proc.out().stderr).toContain('"event":"proximity-config-invalid"');
+    expect(proc.out().stderr).toContain("PROXIMITY_PUBLIC_URL");
+    expect(proc.out().stderr + proc.out().stdout).not.toContain("sentinel-proximity-secret-main");
     expect(proc.out().stdout).not.toContain('"listening"');
   });
 });
@@ -111,11 +114,11 @@ describe("0000153 REQ-001: main entry point team settings (ADR-0169)", () => {
 });
 
 describe("0000099 REQ-001 start-up check order (ADR-0115)", () => {
-  it("AC-1: reports storage-unavailable before a bad TURN_URLS", { timeout: 20000 }, async () => {
-    const proc = run({ ...configured, TURN_URLS: "bogus" });
+  it("AC-1: reports storage-unavailable before a bad proximity setting", { timeout: 20000 }, async () => {
+    const proc = run({ ...configured, PROXIMITY_URL: "bogus" });
     expect(await proc.exited).toBe(1);
     expect(proc.out().stderr).toContain('"event":"storage-unavailable"');
-    expect(proc.out().stderr).not.toContain('"event":"turn-config-invalid"');
+    expect(proc.out().stderr).not.toContain('"event":"proximity-config-invalid"');
   });
 });
 

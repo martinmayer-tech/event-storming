@@ -1,7 +1,7 @@
 import { createTokenVerifier } from "./auth";
 import { createSmtpMailer, MailConfigError, parseMailConfig } from "./mailer";
 import { parseTeamConfig, TeamConfigError } from "./teamConfig";
-import { parseTurnConfig, TurnConfigError, type TurnConfig } from "./iceServers";
+import { createProximityClient, parseProximityConfig, ProximityConfigError, type ProximityConfig } from "./proximity";
 import { createSyncServer, parseAllowedOrigins } from "./index";
 
 const portSetting = String(process.env.PORT ?? 1234);
@@ -26,7 +26,7 @@ if (allowedOrigins.length === 0) {
   fail({ event: "origin-config-missing", reason: "ALLOWED_ORIGINS is not set" });
 }
 
-// Required settings come before the optional TURN settings (ADR-0115).
+// Required settings come before the optional proximity settings (ADR-0115).
 if (!databaseUrl && !memoryOnly) {
   fail({ event: "storage-unavailable", reason: "DATABASE_URL is not set" });
 }
@@ -37,12 +37,13 @@ if (!/^[0-9]{1,5}$/.test(portSetting) || Number(portSetting) > 65535) {
 }
 const port = Number(portSetting);
 
-let turn: TurnConfig | undefined;
+let proximityConfig: ProximityConfig | undefined;
 try {
-  turn = parseTurnConfig(process.env);
+  // All five settings or none. With none, the server starts without voice and chat (ADR-0213).
+  proximityConfig = parseProximityConfig(process.env);
 } catch (error) {
-  // The message names the variable and never holds the secret (ADR-0036).
-  if (error instanceof TurnConfigError) fail({ event: "turn-config-invalid", reason: error.message });
+  // The message names the variable and never holds the secret.
+  if (error instanceof ProximityConfigError) fail({ event: "proximity-config-invalid", reason: error.message });
   throw error;
 }
 
@@ -77,7 +78,9 @@ const server = await createSyncServer({
   databaseUrl: memoryOnly ? undefined : databaseUrl,
   auth: { verifier: createTokenVerifier({ issuer, audience, jwksUrl }) },
   allowedOrigins,
-  ...(turn ? { turn } : {}),
+  ...(proximityConfig
+    ? { proximity: createProximityClient({ config: proximityConfig, log: (event) => console.log(JSON.stringify(event)) }) }
+    : {}),
   ...(teamDirectory ? { teamDirectory } : {}),
   ...(mailer ? { mailer } : {}),
   ...(supportEmail ? { supportEmail } : {}),

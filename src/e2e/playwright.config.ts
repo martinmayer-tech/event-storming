@@ -38,6 +38,12 @@ export default defineConfig({
         ALLOWED_ORIGINS: "http://127.0.0.1:5173",
         KEYCLOAK_URL: "http://127.0.0.1:8080",
         TEAM_CLIENT_SECRET: "eventstorming-team-secret",
+        // Voice and chat through the proximity service of `docker compose up proximity-server` (ADR-0213).
+        PROXIMITY_PUBLIC_URL: "http://localhost:1300",
+        PROXIMITY_URL: "http://127.0.0.1:1300",
+        PROXIMITY_TOKEN_URL: "http://127.0.0.1:8080/realms/eventstorming/protocol/openid-connect/token",
+        PROXIMITY_CLIENT_ID: "event-storming-backend",
+        PROXIMITY_CLIENT_SECRET: "event-storming-backend-secret",
       },
       url: "http://127.0.0.1:1234/health",
       reuseExistingServer,
@@ -51,6 +57,7 @@ export default defineConfig({
       env: {
         VITE_SYNC_URL: "ws://127.0.0.1:1234",
         VITE_OIDC_AUTHORITY: "http://localhost:8080/realms/eventstorming",
+        VITE_CONNECT_ORIGINS: "http://localhost:1300,ws://localhost:1300,http://localhost:7880,ws://localhost:7880",
       },
       url: "http://127.0.0.1:5173",
       reuseExistingServer,
