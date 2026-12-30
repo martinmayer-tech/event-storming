@@ -275,8 +275,8 @@ An agent batch lands as finished work, with no review bar and no keep step (ADR-
 - `AgentNotice` shows a short notice when a batch the page has not seen arrives. It reads "{name} added {summary}", or "An agent added {summary}". Batches already on the board when the page opens show no notice.
 - The polite live region announces the same text. The notice fades after 5 s (`AGENT_NOTICE_MS`) with no click. It holds no control and never takes focus. A viewer sees it too.
 - The History panel lists and undoes the batches. See "Presence and history".
-- Each sticky with an author draws the author's name in small text at the bottom, with no colour strip. An agent's name sits beside its spark, and reads "Agent" when the page lacks the token name. A long name ends in an ellipsis, and the name hides below the label scale.
-- On the board, an agent sticky draws a spark in its bottom-left corner. The spark and the name join the badge key of ADR-0191, so only stickies on screen draw them, and only on change (ADR-0195, ADR-0197).
+- Each sticky with an author draws the author's name in small text along the bottom edge of its shape, with no colour strip. On a hotspot or opportunity, the name and the pin avatars turn with the diamond (ADR-0205). An agent's name reads "Agent: " and the token name, or "Agent" when the page lacks the token name. A long name ends in an ellipsis and keeps the prefix, and the name hides below the label scale.
+- No sticky draws the agent spark (ADR-0205). The name joins the badge key of ADR-0191, so only stickies on screen draw it, and only on change (ADR-0197).
 
 ## Workshop formats and notes
 

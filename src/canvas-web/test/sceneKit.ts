@@ -11,6 +11,7 @@ export type FakeNode = {
   children: FakeNode[];
   x: number;
   y: number;
+  angle?: number;
   visible: boolean;
   label: string;
   text?: string;

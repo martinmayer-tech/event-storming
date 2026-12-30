@@ -1,6 +1,6 @@
 ---
-version: "0.50.0"
-feature: "0000194-export-images"
+version: "0.51.0"
+feature: "0000203-sticky-look-fixes"
 updated: "30 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "30 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.50.0` |
-| Last feature | `0000194-export-images` |
+| Version | `0.51.0` |
+| Last feature | `0000203-sticky-look-fixes` |
 | Updated | `30 DEC 2026` |

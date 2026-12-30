@@ -31,7 +31,7 @@ version: "0.31.0"
 | `src/canvas-web/test/scene-culling.test.ts` | 4 |
 | `src/canvas-web/test/session-access.test.ts` | 4 |
 | `src/canvas-web/test/share-panel.test.tsx` | 45 |
-| `src/canvas-web/test/sticky-styles.test.ts` | 9 |
+| `src/canvas-web/test/sticky-styles.test.ts` | 10 |
 | `src/canvas-web/test/sync-link.test.ts` | 4 |
 | `src/canvas-web/test/technology-note.test.tsx` | 6 |
 | `src/canvas-web/test/viewport.test.ts` | 17 |
@@ -77,7 +77,7 @@ version: "0.31.0"
 | `src/canvas-web/test/glossary-wrap-up.test.tsx` | 13 |
 | `src/canvas-web/test/book-tutorial.test.tsx` | 10 |
 | `src/canvas-web/test/agent-tokens-page.test.tsx` | 15 |
-| `src/canvas-web/test/agent-badge.test.tsx` | 5 |
+| `src/canvas-web/test/agent-author.test.tsx` | 7 |
 | `src/canvas-web/test/discovery.test.ts` | 12 |
 | `src/canvas-web/test/agent-notice.test.tsx` | 10 |
 | `src/canvas-web/test/agent-batches-history.test.tsx` | 12 |
@@ -90,7 +90,7 @@ version: "0.31.0"
 | `src/canvas-web/test/share-copy.test.tsx` | 4 |
 | `src/canvas-web/test/agent-tidy-history.test.tsx` | 1 |
 | `src/canvas-web/test/export-image.test.tsx` | 7 |
-| Total | 874 |
+| Total | 877 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice tests pass fake media and peer factories. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -100,7 +100,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 870 |
+| Unit | 873 |
 | Integration | 4, in `sync-link.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the workshop format, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page, the agent notice, and agent batches in the History panel with axe-core. `tidy-up.spec.ts` covers **Tidy up** on a messy board. `export-image.spec.ts` covers **Export image** with axe-core. |
 
@@ -258,7 +258,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | REQ-001 AC-1 to AC-4 (0000160) | unit | `test/team-api.test.ts` and `test/team-page.test.tsx`: an Owner asks support to remove another Owner or change their role, with reasons and an inheritor when needed. The row shows **Waiting for support**, and the Owner can withdraw the request (ADR-0175). |
 | REQ-001 AC-1 to AC-3 (0000163) | unit | `test/design-tokens.test.ts`: `tokens.css` declares exactly the shared names with the light values, and `main.tsx` imports it once. The fonts come from the app itself under `font-src 'self'`, with their Open Font License, and `styles.css` holds the base controls (ADR-0179). |
 | REQ-002 AC-1 to AC-6 (0000163) | unit | `test/team-page.test.tsx`: the app header, role badges, state marks, and reason text. Dialogs are modal, keep Tab inside, and give focus back. Add, remove, and ask-support run in dialogs, with radio cards for the inheritor and the request. `test/block-email-change-page.test.tsx`: the block page shows the app header (ADR-0179). |
-| REQ-001 AC-1 to AC-5 (0000162) | unit | `test/right-drag-pan.test.tsx`: a right or middle drag on the stage pans the view, for a viewer too. The canvas stops the browser menu and the middle-button autoscroll until the scene ends. `test/sticky-styles.test.ts`: the aggregate is a teal `octagon` with 28 px cuts at 45 degrees, and its labels clear the cuts (ADR-0177). |
+| REQ-001 AC-1 to AC-5 (0000162) | unit | `test/right-drag-pan.test.tsx`: a right or middle drag on the stage pans the view, for a viewer too. The canvas stops the browser menu and the middle-button autoscroll until the scene ends. `test/sticky-styles.test.ts`: the aggregate is an `octagon` with 28 px cuts at 45 degrees, and its labels clear the cuts (ADR-0177). |
 | REQ-001 AC-1 to AC-4 (0000161) | unit | `test/team-page.test.tsx`: an Owner edits another Owner's name and email, and the row shows when a new address applies. `test/block-email-change-page.test.tsx`: the link from the old address blocks the change, signed out (ADR-0176). |
 | U3 (0000176) | unit | `test/guided-hooks.test.tsx`: the glossary kind has a fill of its own and a kind guide. A flagged sticky changes its badge key. The Workshop panel holds a **Wrap-up check** section (ADR-0193). |
 | U4 (0000176) | unit | `test/book-tutorial.test.tsx`, `test/tutorial.test.ts`, `test/tutorial-progress.test.ts`, and `test/tutorial-progress-sync.test.ts`: the 27 steps start from milestones. **Add milestones** shows to an editor on the seed step only and completes it. The hotspot hold, pivotal events with a lane, the walk-through, problems and opportunities, the vote reveal, and the wrap-up tick each complete their step. A record for a removed step maps to its nearest new step, and an older start still parses (ADR-0193). |
@@ -267,12 +267,13 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 | E2E 0000176 | end-to-end | `src/e2e/tests/guided-content.spec.ts` opens a board from the remote template, adds a glossary sticky, flags it to rephrase, and ticks the wrap-up check, with axe-core. `src/e2e/tests/tutorial.spec.ts` starts the tutorial from the seeded milestones. |
 | U6 (0000183) | unit | The **Agent changes** bar and its test are gone. `test/agent-batches-history.test.tsx` now covers agent batches in the History panel (ADR-0194, ADR-0197). |
 | U7 (0000183) | unit | `test/agent-tokens-page.test.tsx`: the team client lists, issues, and revokes tokens. The **Agent tokens** page lists every token, confirms a revoke, and shows a new secret once. A Member sees a message, and only Owners and Admins see the link on the **Team** page. `test/share-panel.test.tsx`: the Share form says **Agent token name**, with its hint, and **Token permission** (ADR-0194). |
-| U1 (0000185) | unit | `test/agent-badge.test.tsx`: an agent sticky draws the spark, and a sticky of an agent batch draws no dashed outline. A move or a text edit draws nothing again, and an agent sticky off screen draws no badge (ADR-0195, ADR-0197). |
+| U1 (0000185) | unit | `test/agent-author.test.tsx`: a sticky of an agent batch draws no dashed outline. A move or a text edit draws nothing again, and an agent sticky off screen draws no badge (ADR-0195, ADR-0197). |
 | U2 (0000185) | unit | `test/agent-batches-history.test.tsx`: **Show** fits a wide batch on screen with padding (ADR-0195). |
 | U3 (0000185) | unit | `test/share-panel.test.tsx`: the share client reads the team tokens of the board. The Share panel lists them without actions, and team Owners and Admins get a link to the **Agent tokens** page (ADR-0195). |
 | U1 and U4 (0000186) | unit | `test/discovery.test.ts`: the discovery document names the API version and the sync server from the build settings, or the page host on port 1234. The nginx block sends JSON, the cache lifetime, and the policy headers, and the image writes it. The Vite dev and preview servers serve the same JSON, and preview adds the policy headers (ADR-0196). |
 | E2E 0000186 | end-to-end | `src/e2e/tests/discovery.spec.ts` reads the file from the built page. `src/e2e/rehearsal/public.rehearsal.ts` reads it through Caddy in the production stack. |
-| REQ-003 (0000191) | unit | `test/author-names.test.tsx`: each sticky draws its author's name at the bottom in small text, with no colour strip. An agent's name sits beside its spark, or reads "Agent" when the page lacks the token name. A rename redraws the name, a long name ends in an ellipsis, and the name hides below the label scale. `test/authors-pins.test.tsx`: the people panel shows no colour dots and lists people but not agents (ADR-0197). |
+| REQ-003 (0000191) | unit | `test/author-names.test.tsx`: each sticky draws its author's name at the bottom in small text, with no colour strip. An agent's name reads "Agent" when the page lacks the token name. A rename redraws the name, a long name ends in an ellipsis, and the name hides below the label scale. `test/authors-pins.test.tsx`: the people panel shows no colour dots and lists people but not agents (ADR-0197). |
+| U1 to U3 (0000203) | unit | `test/agent-author.test.tsx`: no sticky draws the agent spark, and an agent's name reads "Agent: " and the token name at the normal inset. On a hotspot, the name and the pin avatar turn by 45 degrees to the spots that `nameSpot` and `pinSpots` give. With author names off, an agent sticky keys no badge. `test/sticky-styles.test.ts`: the aggregate is a pale teal `#c4ece6` with a darker teal edge `#7cc9bf`, and the text reaches about 13.7:1 on it. `test/palette-legend.test.tsx` and `test/board-chrome.test.tsx`: the legend and the rail draw that edge at full alpha. `test/edit-in-place.test.tsx`: the board draws it (ADR-0205). |
 | REQ-004 (0000191) | unit | ADR-0199 replaced the dotted line and its test. See U1 and U2 of 0000199. |
 | U6 (0000193) | unit | ADR-0199 removed the Pivotal events lane and its test. |
 | U1 and U2 (0000199) | unit | `test/pivotal-boundaries.test.tsx`: on a board with no lanes, a pivotal event draws a dashed dark grey line at its centre across the whole board. A board with lanes gets the same line. The line keeps 2 screen pixels and its dash length after a zoom, moves with the sticky, and takes no press. No coloured strip draws, and no header strip shows (ADR-0199). |

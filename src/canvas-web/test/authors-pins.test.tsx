@@ -105,7 +105,7 @@ describe("REQ-003 AC-2: the author name on the board", () => {
     addSticky(session.doc, { text: "Board created", x: 0, y: 0, author: agent });
     await renderBoard(session);
     const name = badges(kit.node(0))?.children.find((child) => child.label === "author-name");
-    expect(name?.text).toBe("Planner Bot");
+    expect(name?.text).toBe("Agent: Planner Bot");
   });
 });
 

@@ -152,7 +152,8 @@ The `./image` subpath export holds the board renderer that the app and the serve
 | `BoardImageInput`, `BoardImageOptions`, `ImageArea`, `ImageInclude`, `ImageMeasures` | type | The board parts, the area (`board`, `frame`, `lane`, `stickies`, or `rect`), the parts to draw, and the two text measures |
 | `DEFAULT_IMAGE_INCLUDE`, `IMAGE_SCALES`, `MAX_IMAGE_SCALE`, `IMAGE_MARGIN`, `LANE_GUTTER` | constant | Every part on but the grid, the scales 1, 2, and 4, and the margins |
 | `assemblePng`, `insertPngText`, `readPngText`, `pngSize`, `boardImageText`, `filterRows`, `crc32` | function | Write a PNG from filtered rows and its deflated data, and read or add its `iTXt` text chunks: `Title`, `Creation Time`, and `Software` |
-| `STICKY_STYLES`, `fitText`, `textFrame`, `connectorPath`, `authorLine` | constant, function | The sticky styles, the text fit rule, and the connector and author row look, shared with the board scene |
+| `STICKY_STYLES`, `fitText`, `textFrame`, `connectorPath`, `authorLine` | constant, function | The sticky styles, the text fit rule, and the connector and author row look, shared with the board scene. A style may carry an `edge` colour, as the aggregate's teal (ADR-0205). `authorLine` writes "Agent: " in front of an agent's token name and keeps it when the name clips. |
+| `shapePoint`, `nameSpot`, `pinSpots` | function | The place and turn of the author's name and the pin avatars, along the bottom edge of the shape's own frame. They turn with a hotspot or opportunity diamond (ADR-0205). |
 
 ## Validation
 

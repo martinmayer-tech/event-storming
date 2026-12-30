@@ -6,7 +6,6 @@
 import type { Connector, Frame, Lane } from "../boardObjects";
 import type { Sticky } from "../index";
 import {
-  AGENT_NAME_X,
   FLAG_OFFSET,
   FLAG_PENNANT,
   FLAG_POLE,
@@ -16,17 +15,13 @@ import {
   NAME_COLOUR,
   NAME_FONT_FAMILY,
   NAME_FONT_SIZE,
-  NAME_FROM_BOTTOM,
-  NAME_INSET,
-  SPARK_OFFSET,
-  SPARK_SIZE,
   TICK_INSET,
   TICK_RADIUS,
   VALIDATED_COLOUR,
   authorLine,
   isAgentAuthor,
+  nameSpot,
   shownAuthor,
-  sparkPoints,
 } from "./badgeLook";
 import {
   BOARD_COLOUR,
@@ -308,26 +303,20 @@ function noteMarker(x: number, y: number): string {
   );
 }
 
-/** The marks a sticky carries for its own data: the agent spark, the walk-through ticks, and the rephrase flag. */
-function marks(sticky: Sticky, box: { width: number; height: number }, author: string | null): string {
+/**
+ * The marks a sticky carries for its own data: the author's name, the walk-through ticks, and the rephrase
+ * flag. The name sits along the bottom edge of the shape's own frame and turns with a diamond (ADR-0205).
+ */
+function marks(sticky: Sticky, style: StickyStyle, box: { width: number; height: number }, author: string | null): string {
   const parts: string[] = [];
-  const agent = isAgentAuthor(sticky.author);
-  if (agent) {
-    const r = SPARK_SIZE / 2;
-    parts.push(
-      `<g transform="translate(${SPARK_OFFSET.x} ${n(box.height - SPARK_SIZE - SPARK_OFFSET.y)})"><circle cx="${r}" cy="${r}" r="${r}" fill="${MARK_INK}" stroke="${MARK_EDGE}"/><polygon points="${points(sparkPoints())}" fill="${MARK_EDGE}"/></g>`,
-    );
-  }
   if (author !== null) {
+    const spot = nameSpot(style);
+    const line = [authorLine(author, style.width, isAgentAuthor(sticky.author))];
+    const look = `font-family="${NAME_FONT_FAMILY}" font-weight="500" fill="${NAME_COLOUR}" fill-opacity="${NAME_ALPHA}"`;
     parts.push(
-      textLines(
-        [authorLine(author, box.width, agent)],
-        agent ? AGENT_NAME_X : NAME_INSET,
-        box.height - NAME_FROM_BOTTOM,
-        NAME_FONT_SIZE,
-        NAME_FONT_SIZE,
-        `font-family="${NAME_FONT_FAMILY}" font-weight="500" fill="${NAME_COLOUR}" fill-opacity="${NAME_ALPHA}"`,
-      ),
+      spot.angle === 0
+        ? textLines(line, spot.x, spot.y, NAME_FONT_SIZE, NAME_FONT_SIZE, look)
+        : `<g transform="translate(${n(spot.x)} ${n(spot.y)}) rotate(${n(spot.angle)})">${textLines(line, 0, 0, NAME_FONT_SIZE, NAME_FONT_SIZE, look)}</g>`,
     );
   }
   if (sticky.kind === "domain-event" && sticky.validated) {
@@ -361,7 +350,7 @@ function stickyMarkup(sticky: Sticky, measures: ImageMeasures, author: string | 
   const inner: string[] = [];
   if (!style.bare) {
     inner.push(
-      `<polygon points="${points(outlinePoints(style))}" fill="${style.fill}" stroke="${STICKY_TEXT_COLOUR}" stroke-opacity="${STICKY_EDGE_ALPHA}"/>`,
+      `<polygon points="${points(outlinePoints(style))}" fill="${style.fill}" stroke="${style.edge ?? STICKY_TEXT_COLOUR}" stroke-opacity="${style.edge ? 1 : STICKY_EDGE_ALPHA}"/>`,
     );
     inner.push(
       textLines([style.name], frame.x, frame.y, KIND_FONT_SIZE, KIND_FONT_SIZE, `font-family="${STICKY_FONT_FAMILY}" font-weight="700" fill="${STICKY_TEXT_COLOUR}"`),
@@ -391,7 +380,7 @@ function stickyMarkup(sticky: Sticky, measures: ImageMeasures, author: string | 
   }
   return (
     `<g class="sticky" data-kind="${xmlText(sticky.kind)}" transform="translate(${n(sticky.x)} ${n(sticky.y)})">` +
-    `<g${turn(style, box)}>${inner.join("")}</g>${marker}${marks(sticky, box, author)}</g>`
+    `<g${turn(style, box)}>${inner.join("")}</g>${marker}${marks(sticky, style, box, author)}</g>`
   );
 }
 

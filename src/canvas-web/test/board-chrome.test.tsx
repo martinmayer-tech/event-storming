@@ -86,10 +86,14 @@ describe("REQ-001 the tool rail", () => {
 
   it("AC-1: each swatch draws the board's outline at 35% alpha, beside the kind name", async () => {
     await renderBoard();
+    fireEvent.click(screen.getByRole("radio", { name: "Software Design" }));
     const rail = screen.getByRole("list", { name: "Sticky kinds" });
     for (const button of within(rail).getAllByRole("button")) {
       const polygon = button.querySelector("svg polygon");
-      expect(polygon?.getAttribute("stroke-opacity")).toBe("0.35");
+      // The aggregate draws its own darker teal edge at full alpha, as on the board (ADR-0205).
+      const aggregate = button.textContent === "Add Aggregate";
+      expect(polygon?.getAttribute("stroke")).toBe(aggregate ? "#7cc9bf" : "#1a1a1a");
+      expect(polygon?.getAttribute("stroke-opacity")).toBe(aggregate ? "1" : "0.35");
       expect(polygon?.closest("svg")?.getAttribute("aria-hidden")).toBe("true");
     }
   });

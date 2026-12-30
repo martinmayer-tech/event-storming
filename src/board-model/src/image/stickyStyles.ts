@@ -24,6 +24,8 @@ export type StickyStyle = {
   height: number;
   rotation: number;
   outline: StickyOutline;
+  /** The colour of the shape's edge, at full alpha. A style without one draws the shared grey outline (ADR-0205). */
+  edge?: string;
   /** A bare style draws its text alone, with no card, no kind line, and no shadow (ADR-0190). */
   bare?: true;
 };
@@ -78,13 +80,15 @@ export const STICKY_STYLES: Record<StickyKind, StickyStyle> = {
     rotation: 0,
     outline: "hexagon",
   },
+  // A pale, washed-out teal octagon with a thin, darker teal edge, so it reads on the white board (ADR-0205).
   aggregate: {
     name: "Aggregate",
-    fill: "#2ec4b6",
+    fill: "#c4ece6",
     width: 220,
     height: 160,
     rotation: 0,
     outline: "octagon",
+    edge: "#7cc9bf",
   },
   // The book notation of ADR-0188: a purple-magenta hotspot, apart from the system pink.
   hotspot: {
@@ -229,7 +233,7 @@ export function outlinePoints(style: StickyStyle): number[] {
 }
 
 /** The bounding box of a shape turned about its centre. */
-export function boundingBox(style: StickyStyle): { width: number; height: number } {
+export function boundingBox(style: Pick<StickyStyle, "width" | "height" | "rotation">): { width: number; height: number } {
   const radians = (style.rotation * Math.PI) / 180;
   const cos = Math.abs(Math.cos(radians));
   const sin = Math.abs(Math.sin(radians));

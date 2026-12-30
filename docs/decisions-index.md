@@ -182,7 +182,7 @@
 | [ADR-0174](adr/0174-team-rules.md) | Team rules |
 | [ADR-0175](adr/0175-support-requests.md) | Support requests and the server's own mail |
 | [ADR-0176](adr/0176-owner-email-change.md) | Owner email change |
-| [ADR-0177](adr/0177-right-drag-pan-and-aggregate-octagon.md) | Right-drag pan and the aggregate octagon |
+| [ADR-0177](adr/0177-right-drag-pan-and-aggregate-octagon.md) | Right-drag pan and the aggregate octagon (partly superseded) |
 | [ADR-0178](adr/0178-eighteenth-goal-ui-split.md) | Eighteenth goal UI split |
 | [ADR-0179](adr/0179-design-tokens-and-restyled-pages.md) | Design tokens and the restyled team pages |
 | [ADR-0180](adr/0180-sign-in-theme.md) | Sign-in theme |
@@ -200,7 +200,7 @@
 | [ADR-0192](adr/0192-faster-ci.md) | Faster CI: browsers in parallel, records PRs skip app jobs |
 | [ADR-0193](adr/0193-guided-content.md) | Guided content: book tutorial, board templates, glossary, rephrase flag, and wrap-up |
 | [ADR-0194](adr/0194-mcp-and-team-tokens.md) | MCP board building and team tokens (partly superseded) |
-| [ADR-0195](adr/0195-agent-batch-polish.md) | Agent batch polish |
+| [ADR-0195](adr/0195-agent-batch-polish.md) | Agent batch polish (partly superseded) |
 | [ADR-0196](adr/0196-mcp-web-address.md) | The MCP server takes the web address |
 | [ADR-0197](adr/0197-mcp-feedback-fixes.md) | Agent batches as finished work (partly superseded) |
 | [ADR-0198](adr/0198-pivotal-events-and-formats.md) | Workshop formats, and pivotal events that name no phase (partly superseded) |
@@ -210,6 +210,7 @@
 | [ADR-0202](adr/0202-mcp-bundle-7-gaps.md) | Event links, a glossary row, free pivotal columns, and undoable agent moves (partly superseded) |
 | [ADR-0203](adr/0203-board-images.md) | Board images from one shared renderer |
 | [ADR-0204](adr/0204-pivotal-event-columns.md) | A pivotal event's stickies stack in its own column |
+| [ADR-0205](adr/0205-sticky-look-fixes.md) | The author's name turns with a diamond, Agent: replaces the spark, and the aggregate turns pale teal |
 
 ## Status key
 

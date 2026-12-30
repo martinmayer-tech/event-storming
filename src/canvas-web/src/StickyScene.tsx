@@ -476,7 +476,9 @@ function shapeContext(style: StickyStyle, selected: boolean): GraphicsContext {
   if (!context) {
     // A bare label draws no card: its box shows only as the selected edge (ADR-0190).
     const fill = style.bare ? { color: style.fill, alpha: 0 } : style.fill;
-    const plain = style.bare ? { ...STICKY_OUTLINE, alpha: 0 } : STICKY_OUTLINE;
+    // A style with its own edge colour draws it at full alpha, as the aggregate's teal (ADR-0205).
+    const outline = style.edge ? { width: 1, color: style.edge, alpha: 1 } : STICKY_OUTLINE;
+    const plain = style.bare ? { ...STICKY_OUTLINE, alpha: 0 } : outline;
     context = new GraphicsContext()
       .poly(outlinePoints(style))
       .fill(fill)
@@ -757,7 +759,7 @@ function syncBadges(scene: Scene, entry: StickyNode): void {
     } else {
       for (const child of entry.badges.removeChildren()) child.destroy({ children: true });
     }
-    drawBadges(entry.badges, entry.sticky, entry.box, decoration, authorName);
+    drawBadges(entry.badges, entry.sticky, entry.style, entry.box, decoration, authorName);
     showAuthorName(scene, entry);
   }
   requestRender(scene);

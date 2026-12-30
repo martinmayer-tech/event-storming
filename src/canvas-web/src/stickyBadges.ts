@@ -1,12 +1,13 @@
 /**
  * The marks the workshop adds to a sticky on the board (ADR-0191): the author's name (ADR-0197), the walk-through
- * tick, the vote count, and the interest pins. The rephrase flag of ADR-0193 draws here too, and so do
- * the agent spark of ADR-0195. The scene draws them only for stickies on screen, and
- * draws them again only when the badge key changes.
+ * tick, the vote count, and the interest pins. The rephrase flag of ADR-0193 draws here too. An agent's
+ * sticky draws no spark, and its name reads "Agent: " first (ADR-0205). The scene draws the badges only
+ * for stickies on screen, and draws them again only when the badge key changes.
  */
 import type { Sticky } from "@event-storming/board-model";
+import { isAgentAuthor } from "@event-storming/board-model/image/badgeLook";
+import type { StickyStyle } from "@event-storming/board-model/image/stickyStyles";
 import type { Container } from "pixi.js";
-import { drawAgentMarks, isAgentSticky } from "./agentBadge";
 import { drawAuthorName, drawPinAvatars } from "./authorBadges";
 import { drawRephraseBadge } from "./rephraseBadge";
 import { drawVoteBadge } from "./voteBadge";
@@ -37,8 +38,8 @@ export function badgeKey(sticky: Sticky, decoration: StickyDecoration | undefine
   const author = authorName ?? "";
   const votes = decoration?.votes ?? 0;
   const pins = decoration?.pins ?? [];
-  const agent = isAgentSticky(sticky);
-  if (!author && !agent && !sticky.validated && !sticky.resolved && !sticky.rephrase && votes === 0 && pins.length === 0) {
+  const agent = isAgentAuthor(sticky.author);
+  if (!author && !sticky.validated && !sticky.resolved && !sticky.rephrase && votes === 0 && pins.length === 0) {
     return "";
   }
   return [
@@ -55,18 +56,21 @@ export function badgeKey(sticky: Sticky, decoration: StickyDecoration | undefine
   ].join("|");
 }
 
-/** Draws every badge of one sticky into its badge container, which the caller emptied. */
+/**
+ * Draws every badge of one sticky into its badge container, which the caller emptied. The name and the
+ * pins sit in the shape's own frame and turn with a diamond. The corner marks use the box (ADR-0205).
+ */
 export function drawBadges(
   container: Container,
   sticky: Sticky,
+  style: StickyStyle,
   box: BadgeBox,
   decoration: StickyDecoration | undefined,
   authorName: string | null,
 ): void {
-  drawAgentMarks(container, sticky, box);
-  if (authorName) drawAuthorName(container, authorName, box, isAgentSticky(sticky), decoration?.pins?.length ?? 0);
+  if (authorName) drawAuthorName(container, authorName, style, isAgentAuthor(sticky.author), decoration?.pins?.length ?? 0);
   drawWalkthroughBadge(container, sticky, box);
   drawRephraseBadge(container, sticky, box);
   if ((decoration?.votes ?? 0) > 0) drawVoteBadge(container, decoration?.votes ?? 0, decoration?.revealed === true, box);
-  if (decoration?.pins && decoration.pins.length > 0) drawPinAvatars(container, decoration.pins, box);
+  if (decoration?.pins && decoration.pins.length > 0) drawPinAvatars(container, decoration.pins, style);
 }

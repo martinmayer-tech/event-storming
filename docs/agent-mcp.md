@@ -90,7 +90,7 @@ The discovery file may name only the same host or one of its subdomains. The pro
 A team token belongs to the team, not to one board (ADR-0194). Team Owners and Admins issue it on the **Agent tokens** page of the admin centre, at `/team/agent-tokens`:
 
 1. Open **Team** from your menu, then **Agent tokens**.
-2. Under **Create a team token**, fill in **Agent token name**. The agent appears under this name on the board.
+2. Under **Create a team token**, fill in **Agent token name**. The agent's stickies read "Agent: " and this name on the board.
 3. Choose the **Token permission**. Pick **Editor**, as a viewer token cannot create boards.
 4. Choose **Ends after**, from 6 hours to 12 months. The default is 7 days. See [Token expiry](#token-expiry).
 5. Select **Create team token**, then copy the token. It shows once.

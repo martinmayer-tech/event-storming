@@ -332,7 +332,9 @@ describe("REQ-002 the sticky look", () => {
     addSticky(session.doc, { text: "A", kind: "aggregate", x: 0, y: 0 });
     addSticky(session.doc, { text: "B", kind: "actor", x: 400, y: 0 });
     await renderBoard(session);
-    expect(node(0).children[0]?.strokes?.at(-1)).toMatchObject({ width: 1, alpha: 0.35 });
+    // The aggregate draws its own thin teal edge at full alpha, and the actor the grey edge at 35% (ADR-0205).
+    expect(node(0).children[0]?.strokes?.at(-1)).toMatchObject({ width: 1, color: "#7cc9bf", alpha: 1 });
+    expect(node(1).children[0]?.strokes?.at(-1)).toMatchObject({ width: 1, alpha: 0.35 });
     press(node(0));
     release();
     expect(node(0).children[0]?.strokes?.at(-1)).toMatchObject({
