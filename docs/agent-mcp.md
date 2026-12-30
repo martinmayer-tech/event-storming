@@ -280,7 +280,9 @@ Places, names, and paging follow these rules:
 - `before` is a string of 1 to 19 digits, an entry id from `next`. The tool refuses a value above 9223372036854775807 with no request (ADR-0094).
 - `limit` is an integer from 1 to 100. The sync server uses 50 when `limit` is absent.
 
-`get_board_image` lets the model see the board as people see it, so it can check a layout it built (ADR-0203). The server draws the picture with the same renderer as the app's **Export image**. Each pivotal event draws a dashed dark grey line through the whole board. The picture's longest side defaults to 1,568 pixels and takes 64 to 4,096 through `max_size`. `area` takes `board`, `frame` or `lane` with `id`, or `stickies` with `ids`. A viewer token may call it.
+`get_board_image` lets the model check a layout it built (ADR-0203). The server draws it with the renderer of the app's **Export image**. The picture's longest side defaults to 1,568 pixels and takes 64 to 4,096 through `max_size`. `area` takes `board`, `frame` or `lane` with `id`, or `stickies` with `ids`. A viewer token may call it.
+
+`get_sticky`, `list_stickies`, the summary, and the image show emoji reaction counts. No tool reacts (ADR-0206).
 
 A tool result holds the output twice. `structuredContent` holds the JSON object. The first `content` item holds the same JSON as text.
 

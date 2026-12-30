@@ -1,6 +1,6 @@
 ---
-version: "0.51.0"
-feature: "0000203-sticky-look-fixes"
+version: "0.52.0"
+feature: "0000204-emoji-reactions"
 updated: "30 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "30 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.51.0` |
-| Last feature | `0000203-sticky-look-fixes` |
+| Version | `0.52.0` |
+| Last feature | `0000204-emoji-reactions` |
 | Updated | `30 DEC 2026` |

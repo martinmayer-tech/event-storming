@@ -1,5 +1,13 @@
-/** The vote controls of the Workshop panel: start, reveal, and end a vote (ADR-0191). */
-import { DEFAULT_VOTES_EACH, MAX_VOTES_EACH, endVote, revealVote, startVote } from "@event-storming/board-model";
+/** The vote controls of the Workshop panel: start, reveal, and end a vote (ADR-0191), and hide the reactions (ADR-0206). */
+import {
+  DEFAULT_VOTES_EACH,
+  MAX_VOTES_EACH,
+  endVote,
+  reactionsHidden,
+  revealVote,
+  setHideReactions,
+  startVote,
+} from "@event-storming/board-model";
 import { useId, useState } from "react";
 import { isFacilitator, type WorkshopSectionProps } from "./workshopSection";
 import type { WorkshopData } from "./workshopStore";
@@ -26,6 +34,7 @@ function clampVotes(value: string): number {
 export function VoteControls({ doc, data, self, announce }: WorkshopSectionProps) {
   const fieldId = useId();
   const headingId = useId();
+  const hideId = useId();
   const [votesEach, setVotesEach] = useState(String(DEFAULT_VOTES_EACH));
   const vote = data.state.vote;
   const facilitator = isFacilitator(self);
@@ -54,6 +63,21 @@ export function VoteControls({ doc, data, self, announce }: WorkshopSectionProps
     <section className="vote-controls" aria-labelledby={headingId}>
       <h3 id={headingId}>Vote</h3>
       {(!facilitator || vote) && <p className="vote-status">{status}</p>}
+      {reactionsHidden(data.state) && <p className="vote-status">Reactions stay hidden until the facilitator reveals the votes.</p>}
+      {facilitator && (
+        <label className="vote-hide-reactions" htmlFor={hideId}>
+          <input
+            id={hideId}
+            type="checkbox"
+            checked={data.state.hideReactions}
+            onChange={(event) => {
+              setHideReactions(doc, event.target.checked);
+              announce(event.target.checked ? "Reactions will hide while a vote is open." : "Reactions show during a vote.");
+            }}
+          />
+          Hide reactions during the vote
+        </label>
+      )}
       {facilitator && !vote && (
         <div className="vote-row">
           <label htmlFor={fieldId}>Votes each</label>

@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000194-export-images"
-version: "0.42.0"
+feature: "0000204-emoji-reactions"
+version: "0.43.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -10,6 +10,7 @@ systemContext: "A test-only package. It starts sync-server and canvas-web, signs
 
 responsibilities:
   - "Run the Playwright end-to-end tests with two browser clients"
+  - "Check emoji reactions in a browser: the picker, a named pill, a diamond's turned pill, and the hide rule, with axe-core (ADR-0206)"
   - "Seed a canvas with 2,000 stickies through a Hocuspocus provider"
   - "Run the GPU suite that writes a frame-rate report for a MacBook"
   - "Run the CI suite that gates normalised frame time and sync latency against the baseline"

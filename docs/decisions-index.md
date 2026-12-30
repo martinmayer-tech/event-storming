@@ -211,6 +211,7 @@
 | [ADR-0203](adr/0203-board-images.md) | Board images from one shared renderer |
 | [ADR-0204](adr/0204-pivotal-event-columns.md) | A pivotal event's stickies stack in its own column |
 | [ADR-0205](adr/0205-sticky-look-fixes.md) | The author's name turns with a diamond, Agent: replaces the spark, and the aggregate turns pale teal |
+| [ADR-0206](adr/0206-emoji-reactions.md) | Emoji reactions on stickies |
 
 ## Status key
 

@@ -123,11 +123,13 @@ Each route accepts an agent token or a member's access token. The token role or 
 |-----------------|------|---------|--------|
 | `GET /api/v1/canvases/{canvasId}/stickies` | none. Optional query `kind`. | 200, every sticky, or every sticky of that kind, in `listStickies` order | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/stickies` | `{"text", "kind"?, "note"?, "pivotal"?, "validated"?, "resolved"?, "rephrase"?, "x", "y"}` | 201, the stored sticky | 400, 401, 403, 404, 500 |
-| `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 200, one sticky | 400, 401, 403, 404, 500 |
+| `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 200, one sticky, with its `reactions` counts when it has any | 400, 401, 403, 404, 500 |
 | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` | any of `text`, `kind`, `note`, `pivotal`, `validated`, `resolved`, `rephrase`, `x`, `y` | 200, the sticky after the edit | 400, 401, 403, 404, 500 |
 | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` | none | 204 | 400, 401, 403, 404, 500 |
 | `GET /api/v1/canvases/{canvasId}/export` | none | 200, the canvas file, format version 2 | 400, 401, 403, 404, 500 |
 | `POST /api/v1/canvases/{canvasId}/import` | a canvas file | 200, `{"imported", "skipped"}` | 400, 401, 403, 404, 500 |
+
+A sticky read through `GET /stickies` or `GET /stickies/{stickyId}` may hold `reactions`, the count of each emoji reaction people gave it, such as `{"👍": 3}` (ADR-0206). Agents only read the field, and no route gives a reaction. It stays out while the facilitator hides the reactions during an open vote.
 
 `listStickies` order sorts by `createdAt`, then by `id`. Stickies that one server process adds keep their order, also within one millisecond (ADR-0160).
 
@@ -195,7 +197,7 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 - `format` takes `png`, the default, or `svg`. A PNG records the board name and the export time as text chunks.
 - `area` takes `board`, the default, or `frame` or `lane` with `id`. It also takes `stickies` with up to 500 comma-separated `ids`. A `rect` area takes `x`, `y`, `width`, and `height` in canvas pixels.
 - `scale` takes 1, 2, or 4. The picture then shrinks until its longest side fits `maxSide`, from 64 to 4,096 pixels.
-- `include` lists the parts to draw from `lanes`, `frames`, `connectors`, `pivotal`, `authors`, and `grid`. Without it, every part but the grid draws. `background` takes `plain` or `transparent`.
+- `include` lists the parts to draw from `lanes`, `frames`, `connectors`, `pivotal`, `authors`, `reactions`, and `grid`. Without it, every part but the grid draws. A PNG draws each reaction as a small vector mark, and an SVG writes the emoji (ADR-0206). `background` takes `plain` or `transparent`.
 - Each pivotal event draws a dashed dark grey line through the whole picture. Sticky text fits its shape, and a hotspot turns its text with its diamond.
 - A frame, lane, or sticky list that the board lacks gets 404 `frame-not-found`, `lane-not-found`, or `stickies-not-found`. A bad or repeated key gets 400 `invalid-query`.
 - Each caller renders at most 10 images a minute, as well as the call limit.
@@ -297,9 +299,9 @@ The workshop route reads the facilitator state of a canvas (ADR-0191). Any membe
 
 | Route | Body | Success | Errors |
 |-------|------|---------|--------|
-| `GET /api/v1/canvases/{canvasId}/workshop` | none | 200, `{"step", "holdHotspots", "timer", "narrator", "vote", "progress"}` | 400, 401, 403, 404, 500 |
+| `GET /api/v1/canvases/{canvasId}/workshop` | none | 200, `{"step", "holdHotspots", "timer", "narrator", "vote", "progress", "reactionsHidden"}` | 400, 401, 403, 404, 500 |
 
-While a vote is open, `vote` gives the state, the votes each person holds, and the number of voters. The ranked `results` appear only after the facilitator reveals the vote. The ballots travel in the shared canvas document. The app hides them, but a member who reads the raw document can see them. A sticky may hold `validated` and `resolved` ticks, which the sticky routes take. A REST create records the caller as the sticky's `author`.
+While a vote is open, `vote` gives the state, the votes each person holds, and the number of voters. The ranked `results` appear only after the facilitator reveals the vote. The ballots travel in the shared canvas document. The app hides them, but a member who reads the raw document can see them. A sticky may hold `validated` and `resolved` ticks, which the sticky routes take. A REST create records the caller as the sticky's `author`. `reactionsHidden` is true while the facilitator hides the emoji reactions during an open vote (ADR-0206).
 
 ## Format routes
 

@@ -61,6 +61,8 @@ type StickyOverlayProps = {
   onDelete(): void;
   /** More toggles before Duplicate, such as the walk-through ticks and the interest pin (ADR-0191). */
   actions?: ReactNode;
+  /** Controls that sit on the sticky itself at canvas size, such as the reaction pills (ADR-0206). */
+  marks?: ReactNode;
 };
 
 /**
@@ -79,6 +81,7 @@ export function StickyOverlay({
   onPivotal,
   onDuplicate,
   actions,
+  marks,
   onDelete,
 }: StickyOverlayProps) {
   const id = useId();
@@ -129,6 +132,7 @@ export function StickyOverlay({
         <IconButton icon="copy" label="Duplicate" onClick={onDuplicate} />
         <IconButton icon="bin" tone="danger" label="Delete" className="sticky-menu-delete" onClick={onDelete} />
       </div>
+      {marks}
       {draft !== null && (
         <>
           <div className="sticky-editor-frame">

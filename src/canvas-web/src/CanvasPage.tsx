@@ -23,6 +23,7 @@ import {
   MAX_STICKY_TEXT_LENGTH,
   FORMAT_KINDS,
   hotspotsHeld,
+  reactionsHidden,
   addSticky,
   deleteSticky,
   exceedsCanvasCap,
@@ -35,6 +36,7 @@ import {
   type StickyKind,
   type StickyPatch,
 } from "@event-storming/board-model";
+import { shownAuthor, type PillInput } from "@event-storming/board-model/image/badgeLook";
 import {
   memo,
   useCallback,
@@ -97,8 +99,10 @@ import type { TutorialEvent } from "./tutorial";
 import type { TutorialProgressStore } from "./tutorialProgress";
 import { ZoomControls } from "./ZoomControls";
 import { buildDecorations } from "./decorations";
+import type { StickyDecoration } from "./stickyBadges";
 import { createFollowSender } from "./followSender";
 import { PinToggle } from "./PinToggle";
+import { ReactionPicker, ReactionPills, reactionsText } from "./ReactionControls";
 import { RephraseToggle } from "./RephraseToggle";
 import { useTemplateSeed } from "./templateSeed";
 import { OpenCount, ResolveButton } from "./ResolvePainPoints";
@@ -315,10 +319,13 @@ export function CanvasPage({
   // A sticky this person adds records them as its author.
   const authorField = self ? { author: self.id } : {};
   const [showAuthors, setShowAuthors] = useState(true);
+  const [reactionPickerFor, setReactionPickerFor] = useState<string | null>(null);
+  const reactionButton = useRef<HTMLButtonElement>(null);
   const decorations = useMemo(
     () => buildDecorations(workshop, self),
-    // The decorations read the vote, the ballots, the pins, and the people, never the step or timer.
-    [workshop.state.vote, workshop.ballots, workshop.pins, workshop.people, self],
+    // The decorations read the vote, the ballots, the pins, the people, the reactions, and the hide rule,
+    // never the step or timer (ADR-0206).
+    [workshop.state.vote, workshop.state.hideReactions, workshop.ballots, workshop.pins, workshop.people, workshop.reactions, self],
   );
   // The workshop format can drop the chosen kind. The palette then offers its first kind.
   const paletteKind = formatKinds.includes(kind) ? kind : (formatKinds[0] ?? DEFAULT_STICKY_KIND);
@@ -1144,12 +1151,19 @@ export function CanvasPage({
   const empty = stickies.length === 0;
   const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
   const selected = readOnly || selectedId === null ? undefined : stickies.find((sticky) => sticky.id === selectedId);
+  // The reaction picker belongs to one selected sticky, so a new selection starts with it closed (ADR-0206).
+  const pickerOpen = reactionPickerFor !== null && reactionPickerFor === selected?.id;
+  const setPickerOpen = (open: boolean) => setReactionPickerFor(open && selected ? selected.id : null);
+  const reactionsShown = !reactionsHidden(workshop.state);
+  /** The name a subject shows on a pill's hover: the person's own, the people list, or the agent's. */
+  const reactorName = (subject: string): string =>
+    subject === self?.id ? self.name : (authorName(subject) ?? "Someone");
   const group = readOnly || selectedIds.size < 2 ? [] : stickies.filter((sticky) => selectedIds.has(sticky.id));
 
   /** What Export image draws from: the board as it stands, the selection, and the view (ADR-0203). */
   function imageSource(): ExportSource {
     return {
-      input: { name: canvasName, stickies, lanes, frames, connectors, authorNames },
+      input: { name: canvasName, stickies, lanes, frames, connectors, authorNames, reactions: imageReactions(decorations) },
       selection: readOnly ? [] : stickies.filter((sticky) => selectedIds.has(sticky.id)).map((sticky) => sticky.id),
       view: controlsRef.current?.visibleArea?.() ?? null,
     };
@@ -1273,8 +1287,31 @@ export function CanvasPage({
                   <>
                     <WalkthroughActions doc={session.doc} sticky={selected} announce={setLiveMessage} />
                     <PinToggle doc={session.doc} sticky={selected} self={self} data={workshop} announce={setLiveMessage} />
+                    {reactionsShown && (
+                      <ReactionPicker
+                        doc={session.doc}
+                        sticky={selected}
+                        self={self}
+                        open={pickerOpen}
+                        onOpenChange={setPickerOpen}
+                        announce={setLiveMessage}
+                        buttonRef={reactionButton}
+                      />
+                    )}
                     <RephraseToggle doc={session.doc} sticky={selected} announce={setLiveMessage} />
                   </>
+                }
+                marks={
+                  <ReactionPills
+                    doc={session.doc}
+                    sticky={selected}
+                    self={self}
+                    decoration={decorations.get(selected.id)}
+                    named={showAuthors && shownAuthor(selected.author, authorNames) !== null}
+                    nameOf={reactorName}
+                    announce={setLiveMessage}
+                    onMore={() => setPickerOpen(true)}
+                  />
                 }
               />
             )
@@ -1452,11 +1489,26 @@ export function CanvasPage({
             moving={movingId === sticky.id}
             formatKinds={formatKinds}
             actions={rowActions}
+            reactions={reactionsText(decorations.get(sticky.id)?.reactions)}
           />
         ))}
       </ul>
     );
   }
+}
+
+/**
+ * The reactions a board image draws, from the page's decorations, which leave them out while they are
+ * hidden. An image has no reader, so no pill keeps the person's own mark (ADR-0206).
+ */
+function imageReactions(decorations: ReadonlyMap<string, StickyDecoration>): Map<string, PillInput[]> {
+  const out = new Map<string, PillInput[]>();
+  for (const [id, decoration] of decorations) {
+    if (decoration.reactions && decoration.reactions.length > 0) {
+      out.set(id, decoration.reactions.map(({ reaction, emoji, count }) => ({ reaction, emoji, count })));
+    }
+  }
+  return out;
 }
 
 /** The actions of a list row. The page keeps one set for every row, so the rows can skip renders. */
@@ -1482,13 +1534,15 @@ type StickyRowProps = {
   moving: boolean;
   formatKinds: readonly StickyKind[];
   actions: RowActions;
+  /** The sticky's reactions as text, so a viewer and a screen reader can read them (ADR-0206). */
+  reactions?: string;
 };
 
 /**
  * One row of the Stickies list. It renders again only when its sticky or its own state changes, so a
  * remote edit of one sticky renders one row and not the whole list (ADR-0186).
  */
-const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, formatKinds, actions }: StickyRowProps) {
+const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, moving, formatKinds, actions, reactions }: StickyRowProps) {
   const style = styleForKind(sticky.kind);
   const label = `${style.name}: ${sticky.text}`;
   const { id } = sticky;
@@ -1510,6 +1564,7 @@ const StickyRow = memo(function StickyRow({ sticky, readOnly, checked, editing, 
       {sticky.note && (
         <span className="sticky-note">Technology note: {sticky.note}</span>
       )}
+      {reactions && <span className="sticky-reactions">{reactions}</span>}
       {!readOnly && (
         <>
           <IconButton

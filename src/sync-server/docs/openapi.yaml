@@ -1232,7 +1232,8 @@ paths:
           in: query
           description: |
             The parts to draw, separated by commas, from `lanes`, `frames`, `connectors`, `pivotal`,
-            `authors`, and `grid`. Stickies always draw. Without the key, every part but the grid draws.
+            `authors`, `reactions`, and `grid`. Stickies always draw. Without the key, every part but the grid draws.
+            A PNG draws each reaction as a small vector mark, and an SVG writes the emoji (ADR-0206).
           schema: { type: string }
       responses:
         "200":
@@ -3383,6 +3384,16 @@ components:
         rephrase:
           description: Present and true only on a sticky flagged to reword (ADR-0193).
           type: boolean
+        reactions:
+          description: |
+            Read only. The count of each emoji reaction people gave the sticky, such as `{"👍": 3}` (ADR-0206).
+            Present only when the sticky has a reaction, and never while the facilitator hides the reactions
+            during an open vote. Agents read reactions and give none.
+          type: object
+          readOnly: true
+          additionalProperties:
+            type: integer
+            minimum: 1
         x:
           type: number
         y:
@@ -3393,7 +3404,7 @@ components:
     Workshop:
       description: The workshop state of a canvas (ADR-0191).
       type: object
-      required: [step, holdHotspots, timer, narrator, vote, progress]
+      required: [step, holdHotspots, timer, narrator, vote, progress, reactionsHidden]
       properties:
         step:
           description: The Big Picture step, or null when none is set.
@@ -3402,6 +3413,11 @@ components:
           enum: [kick-off, chaotic-exploration, enforce-timeline, people-systems, walk-through, reverse-narrative, problems-opportunities, vote, wrap-up, null]
         holdHotspots:
           description: True while the facilitator holds hotspots back until the problems step.
+          type: boolean
+        reactionsHidden:
+          description: |
+            True while the facilitator hides the emoji reactions during an open vote (ADR-0206). The
+            sticky routes and the image then show no reaction.
           type: boolean
         timer:
           type: object

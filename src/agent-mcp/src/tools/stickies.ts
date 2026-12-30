@@ -89,7 +89,9 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
   server.registerTool(
     "get_sticky",
     {
-      description: `Read one sticky by its id. ${UNTRUSTED}`,
+      description:
+        "Read one sticky by its id. A reactions field counts each emoji reaction people gave it, such as {\"👍\": 3}. " +
+        `Agents read reactions and give none. ${UNTRUSTED}`,
       annotations: { readOnlyHint: true, openWorldHint: false },
       inputSchema: { id: stickyIdSchema },
     },

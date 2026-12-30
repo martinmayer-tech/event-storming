@@ -262,6 +262,7 @@ describe("REQ-002 AC-2 to AC-5: the self message, the people, follow-me, and the
       narrator: false,
       vote: { state: "open", votesEach: 3, voters: 1 },
       progress: { events: 1, validated: 1, hotspots: 1, resolved: 1, open: 0 },
+      reactionsHidden: false,
     });
     revealVote(provider.document);
     await new Promise((resolve) => setTimeout(resolve, 100));

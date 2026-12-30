@@ -431,6 +431,7 @@ The server sends JSON messages over each Hocuspocus connection of the canvas wit
 - It defines the `workshop`, `votes`, `pins`, and `people` roots too, and checks their changed keys with `checkChangedWorkshop` (ADR-0191). Then it applies the writer rules:
   - Only an owner changes `workshop`.
   - A person changes only the ballot and pins under their own subject. An owner may also delete another person's ballot.
+  - A person changes only the `reactions` entry under their own subject, and an owner may not clear another's. A viewer gives no reaction, even on a writable connection (ADR-0206).
   - No client changes `people`. The server writes it outside the check.
   - A REST write has no writer, so `checkUpdate` refuses any change to a workshop root.
 - The shadow defines the `stickies` and `canvas` roots before any update applies. The check refuses list content in either root, a `canvas` key other than `phase`, and a phase outside `PHASES` (ADR-0024).

@@ -83,7 +83,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/discovery.spec.ts` | 1 | 0000186 REQ-001 AC-2: the built page serves `/.well-known/event-storming.json` as JSON with the cache lifetime and the policy headers. It names the sync server at `127.0.0.1:1234` (ADR-0196). |
 | `src/e2e/tests/tidy-up.spec.ts` | 1 | 0000191 REQ-007: an editor seeds a messy board and presses **Tidy up**. The live region says the board is tidied. No two stickies overlap, and the events sit on one row in time order. Undo puts every sticky back where it was (ADR-0197). |
 | `src/e2e/tests/export-image.spec.ts` | 2 | 0000194 REQ-002: alice seeds a board with a lane and a pivotal event, then exports an SVG and a 1x PNG from **Export image**. The SVG holds the dashed pivotal line and the lane name. The PNG size matches the size the dialog showed. axe-core finds no serious or critical violation in the dialog. A second test checks that Escape closes it and gives focus back to the menu button (ADR-0203). |
-| Total | 75 | |
+| `src/e2e/tests/emoji-reactions.spec.ts` | 1 | 0000204 REQ-002, REQ-003, and REQ-005: alice reacts to a domain event from the picker and reads the pill by its name, such as "👍 1, you reacted". A press takes the reaction back. A hotspot's pill button turns by 45 degrees. The owner hides the reactions and starts a vote, and the pills and the picker go until the reveal. axe-core finds no serious or critical violation (ADR-0206). |
+| Total | 76 | |
 
 ## Restart check (CI Compose job)
 

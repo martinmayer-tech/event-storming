@@ -1,3 +1,4 @@
+import type { ReactionId } from "../reactions";
 import { boundingBox } from "./stickyStyles";
 
 /**
@@ -44,10 +45,10 @@ function pinRoom(pins: number): number {
  * Clips a name to the room on one sticky's bottom line, with an ellipsis when it runs over. Pass the
  * width of the shape's own frame, which on a diamond is the square's side. Pins take room on the right.
  * An agent's line reads "Agent: " and the token name, and keeps the prefix when the name clips (ADR-0205).
- * The bare fallback "Agent" takes no second prefix.
+ * The bare fallback "Agent" takes no second prefix. `taken` is the room the reaction pills take (ADR-0206).
  */
-export function authorLine(name: string, width: number, agent: boolean, pins = 0): string {
-  const room = Math.max(0, width - NAME_INSET * 2 - pinRoom(pins));
+export function authorLine(name: string, width: number, agent: boolean, pins = 0, taken = 0): string {
+  const room = Math.max(0, width - NAME_INSET * 2 - pinRoom(pins) - taken);
   const fits = Math.floor(room / NAME_CHAR_WIDTH);
   const chars = Array.from(name.trim());
   const prefix = agent && !/^Agent(\s|$)/.test(chars.join("")) ? AGENT_NAME_PREFIX : "";
@@ -99,6 +100,108 @@ export function pinSpots(shape: BadgeShape, count: number): BadgeSpot[] {
   const top = shape.height - AVATAR_SIZE - AVATAR_GAP;
   const left = shape.width - AVATAR_GAP - count * AVATAR_SIZE - (count - 1) * AVATAR_GAP;
   return Array.from({ length: count }, (_, index) => spotIn(shape, left + index * (AVATAR_SIZE + AVATAR_GAP), top));
+}
+
+/** The height of a reaction pill, and the gap between pills (ADR-0206). */
+export const PILL_HEIGHT = 16;
+export const PILL_GAP = 3;
+/** The pill's bottom sits this far above the shape's bottom edge, so its middle lines up with the pins. */
+export const PILL_FROM_BOTTOM = 4;
+/** The room inside a pill on each side, and the box of its emoji. */
+export const PILL_PAD = 4;
+export const PILL_EMOJI_SIZE = 10;
+/** A colour emoji draws about 1.25 em wide, so its box is wider than its font size. */
+const PILL_EMOJI_BOX = 13;
+const PILL_COUNT_GAP = 2;
+/** Where the count starts inside a pill. */
+export const PILL_COUNT_X = PILL_PAD + PILL_EMOJI_BOX + PILL_COUNT_GAP;
+/** The average width of one character of the count font. */
+const COUNT_CHAR_WIDTH = 5.5;
+/** The count font, its size and weight. */
+export const PILL_FONT_SIZE = 9;
+/** The fonts that draw the emoji, in the order a page or a rasteriser tries them. */
+export const EMOJI_FONT_FAMILY = "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+/** The pill's fill and edge, and the blue of a pill that holds the reader's own reaction. */
+export const PILL_FILL = "#ffffff";
+export const PILL_EDGE = "#c9ced6";
+export const PILL_MINE_FILL = "#ddf4ff";
+export const PILL_MINE_EDGE = "#0969da";
+/** The room on the bottom line that a sticky keeps for its author's name when pills crowd it. */
+export const NAME_MIN_ROOM = 40;
+
+/** One reaction a sticky shows: its id, emoji, count, and whether the reader gave it. */
+export type PillInput = { reaction: ReactionId; emoji: string; count: number; mine?: boolean };
+
+/** One drawn pill: a reaction, or the "+N" pill that stands for the reactions with no room. */
+export type ReactionPill =
+  | { kind: "reaction"; reaction: ReactionId; emoji: string; count: number; mine: boolean; width: number; spot: BadgeSpot }
+  | { kind: "more"; hidden: number; width: number; spot: BadgeSpot };
+
+/** The pills of one sticky, left to right, and the room they take from the name's line. */
+export type PillRow = { pills: ReactionPill[]; room: number };
+
+/** The count a pill shows. Past 99 it reads "99+". */
+export function countText(count: number): string {
+  return count > 99 ? "99+" : String(count);
+}
+
+/** The width of a reaction pill with this count. */
+export function pillWidth(count: number): number {
+  return Math.ceil(PILL_PAD * 2 + PILL_EMOJI_BOX + PILL_COUNT_GAP + countText(count).length * COUNT_CHAR_WIDTH);
+}
+
+/** The width of the "+N" pill. */
+export function moreWidth(hidden: number): number {
+  return Math.ceil(PILL_PAD * 2 + `+${hidden}`.length * COUNT_CHAR_WIDTH);
+}
+
+/** The x where the pins start on the bottom line, or the right inset with no pins. */
+function rowEnd(shape: BadgeShape, pins: number): number {
+  if (pins === 0) return shape.width - NAME_INSET;
+  const shown = Math.min(pins, MAX_AVATARS + 1);
+  return shape.width - AVATAR_GAP - shown * AVATAR_SIZE - (shown - 1) * AVATAR_GAP - PILL_GAP;
+}
+
+/**
+ * Lays out the reaction pills of one sticky (ADR-0206). They sit on the bottom line of the shape's own
+ * frame, right-aligned against the pins, and turn with a diamond as the name does (ADR-0205). The name
+ * keeps NAME_MIN_ROOM. Pills that do not fit fold into one "+N" pill at the end of the row.
+ */
+export function reactionRow(shape: BadgeShape, reactions: readonly PillInput[], pins: number, named: boolean): PillRow {
+  if (reactions.length === 0) return { pills: [], room: 0 };
+  const end = rowEnd(shape, pins);
+  const room = end - NAME_INSET - (named ? NAME_MIN_ROOM : 0);
+  const widths = reactions.map((reaction) => pillWidth(reaction.count));
+  const span = (count: number) => widths.slice(0, count).reduce((sum, width) => sum + width + PILL_GAP, 0);
+  let shown = reactions.length;
+  let more = 0;
+  if (span(shown) - PILL_GAP > room) {
+    shown = reactions.length - 1;
+    while (shown > 0 && span(shown) + moreWidth(reactions.length - shown) > room) shown -= 1;
+    more = reactions.length - shown;
+  }
+  const marks: { width: number; make: (spot: BadgeSpot) => ReactionPill }[] = reactions.slice(0, shown).map((reaction, index) => ({
+    width: widths[index]!,
+    make: (spot) => ({
+      kind: "reaction",
+      reaction: reaction.reaction,
+      emoji: reaction.emoji,
+      count: reaction.count,
+      mine: reaction.mine === true,
+      width: widths[index]!,
+      spot,
+    }),
+  }));
+  if (more > 0) marks.push({ width: moreWidth(more), make: (spot) => ({ kind: "more", hidden: more, width: moreWidth(more), spot }) });
+  const total = marks.reduce((sum, mark) => sum + mark.width, 0) + (marks.length - 1) * PILL_GAP;
+  const top = shape.height - PILL_HEIGHT - PILL_FROM_BOTTOM;
+  let x = end - total;
+  const pills = marks.map((mark) => {
+    const pill = mark.make(spotIn(shape, x, top));
+    x += mark.width + PILL_GAP;
+    return pill;
+  });
+  return { pills, room: total + PILL_GAP };
 }
 
 /**

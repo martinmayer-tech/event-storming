@@ -40,3 +40,12 @@
   font-weight: 600;
   color: var(--es-accent);
 }
+
+/* The facilitator's switch that hides the reactions while a vote is open (ADR-0206). */
+.vote-hide-reactions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin: 0 0 8px;
+}

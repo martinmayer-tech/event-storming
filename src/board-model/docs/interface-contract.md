@@ -71,7 +71,7 @@ version: "0.16.9"
 | `BoardObjectsFullError` | class | Extends `Error`. An add or an import past a cap throws it before any write. |
 | `checkObjectValue(root, key, value)`, `checkChangedObjects(doc, root, keys)` | function | Check one lane, frame, or connector map, or the changed keys of one root. Return null for a pass, or a short reason. |
 | `parseLaneInput`, `parseLanePatch`, `parseFrameInput`, `parseFramePatch`, `parseConnectorInput` | function | Parse REST bodies for the lane, frame, and connector routes. Throw `StickyInputError`. |
-| `WORKSHOP_ROOT`, `VOTES_ROOT`, `PINS_ROOT`, `PEOPLE_ROOT`, `WORKSHOP_ROOTS` | constant | `"workshop"`, `"votes"`, `"pins"`, and `"people"`, the roots of ADR-0191, and the list of all four |
+| `WORKSHOP_ROOT`, `VOTES_ROOT`, `PINS_ROOT`, `PEOPLE_ROOT`, `REACTIONS_ROOT`, `WORKSHOP_ROOTS` | constant | `"workshop"`, `"votes"`, `"pins"`, and `"people"`, the roots of ADR-0191, `"reactions"` of ADR-0206, and the list of all five |
 | `WORKSHOP_STEPS`, `PROBLEMS_STEP` | constant | The nine Big Picture steps in order, each with an `id`, a `name`, and a hint in our own words. `PROBLEMS_STEP` is `"problems-opportunities"`. |
 | `DEFAULT_VOTES_EACH`, `MAX_VOTES_EACH`, `MAX_PINS_EACH`, `MAX_TIMER_SECONDS`, `MAX_SUBJECT_LENGTH`, `MAX_CANVAS_PEOPLE` | constant | `2`, `10`, `100`, `7200`, `200`, and `1000` |
 | `VOTABLE_KINDS` | constant | `hotspot` and `opportunity`, the kinds that take votes |
@@ -82,6 +82,10 @@ version: "0.16.9"
 | `castVote`, `retractVote`, `ballotOf`, `voterCount`, `voteCounts`, `tallyVotes` | function | Cast or take back one vote, read a ballot, count voters and votes, and rank the voted hotspots and opportunities. `castVote` throws `RangeError` with no open vote, no vote left, or a sticky that takes no votes. |
 | `workshopProgress(doc)` | function | Counts domain events, validated events, hotspots, resolved hotspots, and open hotspots |
 | `togglePin`, `pinsOf`, `pinnersOf` | function | Pin or unpin a sticky for a subject, read a subject's pins, and list who pinned each live sticky |
+| `REACTIONS`, `ReactionId`, `MAX_REACTED_EACH`, `isReactionId`, `reactionOf` | constant, type, function | The seven reactions in picker order, each with an `id`, an `emoji`, and a `name`. A person reacts to at most `500` stickies (ADR-0206). |
+| `toggleReaction`, `personReactions`, `reactionsOf`, `allReactions` | function | Give or take back one reaction for a subject, and read one person's or every person's reactions. `toggleReaction` throws `RangeError` for a bad subject, an unknown reaction, or a person past the cap. |
+| `tallyReactions`, `reactionTally`, `reactionCounts`, `reactionsReason` | function | Count each live sticky's reactions, most first, then in picker order. `reactionCounts` maps each emoji to its count and stays empty while the reactions hide. `reactionsReason` checks one person's entry. |
+| `setHideReactions`, `reactionsHidden` | function | The owner's hide setting, and the rule that hides the reactions while the setting holds and a vote is open (ADR-0206) |
 | `setPersonName`, `peopleOf` | function | Record a subject's display name, and read every recorded name. Only the sync server calls `setPersonName`. |
 | `isSubject`, `isWorkshopStep`, `isVotesEach`, `isTimerSeconds` | function | Value checks. A subject holds 1 to 200 characters with no control or bidi control character. |
 | `checkChangedWorkshop(doc, root, keys)` | function | Checks the changed keys of one workshop root. Returns null for a pass, or a short reason. Who may change a key is a sync server rule. |
@@ -152,6 +156,7 @@ The `./image` subpath export holds the board renderer that the app and the serve
 | `BoardImageInput`, `BoardImageOptions`, `ImageArea`, `ImageInclude`, `ImageMeasures` | type | The board parts, the area (`board`, `frame`, `lane`, `stickies`, or `rect`), the parts to draw, and the two text measures |
 | `DEFAULT_IMAGE_INCLUDE`, `IMAGE_SCALES`, `MAX_IMAGE_SCALE`, `IMAGE_MARGIN`, `LANE_GUTTER` | constant | Every part on but the grid, the scales 1, 2, and 4, and the margins |
 | `assemblePng`, `insertPngText`, `readPngText`, `pngSize`, `boardImageText`, `filterRows`, `crc32` | function | Write a PNG from filtered rows and its deflated data, and read or add its `iTXt` text chunks: `Title`, `Creation Time`, and `Software` |
+| `reactionRow`, `PillInput`, `ReactionPill`, `PILL_HEIGHT`, `PILL_COUNT_X`, `REACTION_MARKS` | function, type, constant | The emoji reaction pills on a sticky's bottom line: their widths, places, and turn, the "+N" fold, and the room left for the name. The scene and board images share it. `REACTION_MARKS` holds the vector marks that a PNG draws in place of the emoji (ADR-0206). |
 | `STICKY_STYLES`, `fitText`, `textFrame`, `connectorPath`, `authorLine` | constant, function | The sticky styles, the text fit rule, and the connector and author row look, shared with the board scene. A style may carry an `edge` colour, as the aggregate's teal (ADR-0205). `authorLine` writes "Agent: " in front of an agent's token name and keeps it when the name clips. |
 | `shapePoint`, `nameSpot`, `pinSpots` | function | The place and turn of the author's name and the pin avatars, along the bottom edge of the shape's own frame. They turn with a hotspot or opportunity diamond (ADR-0205). |
 
@@ -319,9 +324,10 @@ No function shows a conflict to the user. A Yjs client id is a random number tha
 | `doc.getMap("lanes")` | `Y.Map<Y.Map<unknown>>` | lane UUID (ADR-0190) |
 | `doc.getMap("frames")` | `Y.Map<Y.Map<unknown>>` | frame UUID |
 | `doc.getMap("connectors")` | `Y.Map<Y.Map<unknown>>` | connector UUID |
-| `doc.getMap("workshop")` | `Y.Map<unknown>` | the facilitator keys `step`, `timerEndsAt`, `timerSeconds`, `holdHotspots`, `narrator`, `voteState`, and `votesEach` (ADR-0191), and `askedMissing` (ADR-0193) |
+| `doc.getMap("workshop")` | `Y.Map<unknown>` | the facilitator keys `step`, `timerEndsAt`, `timerSeconds`, `holdHotspots`, `narrator`, `voteState`, and `votesEach` (ADR-0191), `askedMissing` (ADR-0193), and `hideReactions` (ADR-0206) |
 | `doc.getMap("votes")` | `Y.Map<string[]>` | subject |
 | `doc.getMap("pins")` | `Y.Map<string[]>` | subject |
+| `doc.getMap("reactions")` | `Y.Map<Record<string, string[]>>` | subject. Each value maps a sticky UUID to that person's reaction ids (ADR-0206). |
 | `doc.getMap("people")` | `Y.Map<string>` | subject |
 
 The full field table lives in `src/sync-server/docs/data-contract.md`.
