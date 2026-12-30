@@ -72,7 +72,7 @@ export function registerChatTools(server: McpServer, ctx: ToolContext): Disposer
       description:
         "Read proximity chat messages above a cursor, oldest first. Returns { messages, cursor }. " +
         `With x and y, only messages within ${CHAT_RADIUS} canvas units of that point. ` +
-        "Pass cursor as `after` to read only newer messages. A server restart clears chat. " +
+        "Pass cursor as `after` to read only newer messages. A restart of the proximity service clears chat. " +
         UNTRUSTED,
       annotations: { readOnlyHint: true, openWorldHint: false },
       // The SDK refuses a lone x or y with -32602, as for every other bad input (ADR-0126).

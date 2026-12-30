@@ -510,7 +510,7 @@ Each route accepts an agent token with any role, viewers included (ADR-0035). Th
 - `text` holds 1 to 500 characters after a trim, with no control character except a line break or tab. The server stores a CRLF or CR as a line feed (ADR-0122).
 - The body holds at most 8,192 bytes, so 500 emoji fit even when the client escapes each one as `\uXXXX` (ADR-0098).
 - Each token may send 10 messages per 10 s, across all its canvases. The 11th gets 429 `rate-limited`.
-- The service keeps at most 200 messages per canvas for 24 hours. Its restart clears chat.
+- The service keeps at most 200 messages per canvas for 24 hours. A restart of the proximity service clears chat. A restart of the sync server keeps it.
 - If the server has no proximity service, or the service is down, both routes answer 503 `proximity-unavailable`.
 - `cursor` never goes back while the sync server runs (ADR-0054). On an unused canvas, it is the highest `seq` given on any canvas (ADR-0132). After a restart, a cursor above every number counts as 0.
 - `GET` returns the messages above `after`, oldest first. With `x` and `y`, it returns only messages within 1,000 canvas units.

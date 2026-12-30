@@ -55,6 +55,7 @@ Event Storming shows each person in the **Voice** panel by the name of its prese
 
 - The page sends and reads chat through the SDK, in the space it shares with voice. The **Chat** panel shows the messages within 1,000 canvas units of the view centre, as before. It sends from the view centre, clamped to 1e9, the reach of the service.
 - The SDK keeps the messages of the space, and a rejoin brings those it missed. The panel's own catch-up and restart checks go (ADR-0070, ADR-0076, ADR-0096).
+- The service holds chat in memory only. A restart of the service clears chat, and a restart of the sync server keeps it. The MCP `read_chat` description says so.
 - If the service is down, the panel says that chat is unavailable and turns **Send** off. The rest of the page works.
 - Agents keep `GET` and `POST /api/v1/canvases/{canvasId}/chat`, and the MCP tools `send_chat` and `read_chat`, with the same bodies. The sync server passes them to the service's message routes with the backend token.
 - Agents read with a number, `seq`, and the service names messages by id. The sync server numbers each new id in memory, from one counter for all canvases, so `cursor` never goes back while it runs (ADR-0054, ADR-0132).
