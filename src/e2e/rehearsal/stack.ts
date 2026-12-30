@@ -23,6 +23,8 @@ export interface Stack {
   backups: string;
   /** The secret key that opens the copies in Azure Storage. The server never holds it. */
   secretKey: string;
+  /** The public TLS address of coturn, and the shared secret that signs its names. */
+  turn: { url: string; secret: string };
   /** Runs one script of deploy/server and returns what it printed. */
   script(name: string, ...args: string[]): string;
   stop(): void;
@@ -40,7 +42,6 @@ export function startStack(): Stack {
     REHEARSAL_TURN_PORT: String(TURN_PORT),
     // No public authority knows these names, so Caddy signs the certificates itself.
     CADDY_GLOBAL_OPTION: "local_certs",
-    TURN_URLS: `turns:turn.${DOMAIN}:${TURN_PORT}?transport=tcp`,
   };
   const script = (name: string, ...args: string[]) =>
     execFileSync(path.join(repoRoot, "deploy/server", name), args, { env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
@@ -84,6 +85,7 @@ export function startStack(): Stack {
       ],
       backups: path.join(env.DATA_DIR, "backups"),
       secretKey: pair.match(/AGE-SECRET-KEY-\w+/)![0],
+      turn: { url: `turns:turn.${DOMAIN}:${TURN_PORT}?transport=tcp`, secret: lines.match(/^TURN_SECRET=(\w+)$/m)![1]! },
       script,
       stop,
     };

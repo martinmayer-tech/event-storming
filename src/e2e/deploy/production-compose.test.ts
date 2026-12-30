@@ -15,7 +15,6 @@ const SETTINGS: Record<string, string> = {
   TURN_REALM: "turn.example.com",
   TURN_SECRET: "test-relay-value-0123456789",
   TURN_TLS_DIR: "/srv/turn-tls",
-  TURN_URLS: "turns:turn.example.com:5349?transport=tcp",
   VITE_SYNC_URL: "wss://sync.example.com",
 };
 

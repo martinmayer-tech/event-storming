@@ -22,6 +22,13 @@ services:
       SMTP_STARTTLS: ${SMTP_STARTTLS:-}
       # Requests to remove an Owner or change their role go here (0000160).
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      # The proximity service for voice and chat runs as a project of its own on this network (ADR-0213).
+      # An empty PROXIMITY_CLIENT_SECRET leaves all five settings empty, which turns voice off.
+      PROXIMITY_PUBLIC_URL: ${PROXIMITY_CLIENT_SECRET:+${PROXIMITY_PUBLIC_URL:-}}
+      PROXIMITY_URL: ${PROXIMITY_CLIENT_SECRET:+http://proximity-server:1300}
+      PROXIMITY_TOKEN_URL: ${PROXIMITY_CLIENT_SECRET:+http://identity:8080/realms/eventstorming/protocol/openid-connect/token}
+      PROXIMITY_CLIENT_ID: ${PROXIMITY_CLIENT_SECRET:+event-storming-backend}
+      PROXIMITY_CLIENT_SECRET: ${PROXIMITY_CLIENT_SECRET:-}
     depends_on:
       identity:
         condition: service_healthy
@@ -170,6 +177,15 @@ services:
       - ${OFFSITE_DIR:?run deploy/server/setup.sh}:/offsite:ro
       - offsite-state:/state
     restart: unless-stopped
+
+# A fixed subnet, so the relay can allow the one address of LiveKit in the proximity project.
+# Docker gives out only the lower half, so it never hands that address to another container.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.90.0/24
+          ip_range: 172.30.90.0/25
 
 volumes:
   caddy-data:

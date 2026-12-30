@@ -315,7 +315,6 @@ The command needs Docker Compose 2.24 or later and your own OpenID Connect provi
 | `TURN_EXTERNAL_IP` | Public IPv4 address of the host |
 | `TURN_REALM` | TURN host name, such as `turn.example.com` |
 | `TURN_TLS_DIR` | Folder with `cert.pem` and `key.pem` for that host name. coturn mounts it read-only. |
-| `TURN_URLS` | Public URLs for browsers, such as `turns:turn.example.com:5349?transport=tcp,turn:turn.example.com:3478?transport=udp` |
 
 - Your provider needs a public client with PKCE, `canvas-web` by default, and access tokens with the audience `sync-server`. Set `VITE_OIDC_CLIENT_ID`, `OIDC_AUDIENCE`, or `OIDC_JWKS_URL` when yours differ.
 - The canvas page and the sync server listen on `127.0.0.1`, ports 5173 and 1234. Put a reverse proxy with TLS in front of both. For the sync server, let it pass WebSocket upgrades, accept bodies of 6 MiB, and keep quiet sockets open. `deploy/server/Caddyfile` shows a working set-up.
@@ -324,13 +323,13 @@ The command needs Docker Compose 2.24 or later and your own OpenID Connect provi
 - PostgreSQL reads `POSTGRES_PASSWORD` only when it creates the `pgdata` volume. For an older volume, change the password in the database first with `ALTER USER`.
 - coturn serves TLS on 5349 and plain TURN on 3478. It relays on UDP ports 49160 to 49200. Open these ports in the firewall.
 - coturn refuses relays to private, loopback, and other special-purpose address ranges. If other machines of yours have public addresses, add a `--denied-peer-ip` line for each (ADR-0153).
-- One person holds at most 12 relays, and the server at most 40. A full relay answers 486, and voice then links only on direct routes.
+- One person holds at most 12 relays, and the server at most 40. A full relay answers 486.
 - The Compose files pin coturn 4.19.2. Watch the coturn releases for security fixes, and raise the version in both files.
 - Renew the certificate before it expires. Replace `cert.pem` and `key.pem` in `TURN_TLS_DIR`. Within 60 s, `coturn-cert-reload` sends coturn a reload signal, and live calls keep running (ADR-0136).
 
 #### Rehearse the deployment
 
-`pnpm rehearse` runs the files of `deploy/server` on one machine and then removes them (ADR-0164). Two browsers sign in, share an edit, and talk through coturn alone. The command then restores a backup from an encrypted copy (ADR-0167). Run `pnpm --filter @event-storming/e2e exec playwright install chromium` once first.
+`pnpm rehearse` runs the files of `deploy/server` on one machine and then removes them (ADR-0164). Two browsers sign in and share an edit, and coturn hands out a relayed address over TLS. The command then restores a backup from an encrypted copy (ADR-0167). Run `pnpm --filter @event-storming/e2e exec playwright install chromium` once first.
 
 - The command uses ports 8543 and 15349 on `127.0.0.1`, so your local stack can keep running.
 - Give Docker more than 2 GiB of memory. With 2 GiB shared with other containers, the stack never started.

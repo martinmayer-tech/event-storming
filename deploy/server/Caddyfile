@@ -3,6 +3,14 @@
 	email {$ACME_EMAIL}
 	https_port {$HTTPS_PORT:443}
 	{$CADDY_GLOBAL_OPTION}
+	# Hides the audio token of the media host in every log line.
+	log {
+		format filter {
+			request>uri query {
+				replace access_token REDACTED
+			}
+		}
+	}
 }
 
 (common) {
@@ -38,4 +46,26 @@ auth.{$DOMAIN} {
 # This name exists for its certificate, which `turn-cert` hands to coturn.
 turn.{$DOMAIN} {
 	respond 404
+}
+
+# The two public hosts of the proximity service.
+chat.{$DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	# LiveKit calls the webhook inside Docker, and only Docker asks for the health.
+	@internal path /api/v1/livekit /api/v1/livekit/* /healthz
+	respond @internal 404
+	# Caddy replaces the X-Forwarded-For of a client, and the service trusts the result.
+	reverse_proxy proximity-server:1300
+}
+
+media.{$DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	# Browsers need /rtc only. Every other path, such as the admin API at /twirp, stays private.
+	@rtc path /rtc /rtc/*
+	handle @rtc {
+		reverse_proxy livekit:7880
+	}
+	handle {
+		respond 404
+	}
 }

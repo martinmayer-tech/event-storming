@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const override = readFileSync(path.join(repoRoot, "deploy/coturn/compose.production.yml"), "utf8");
 
-/** The five settings the override requires (ADR-0046). */
-const SETTINGS = ["TURN_SECRET", "TURN_EXTERNAL_IP", "TURN_REALM", "TURN_TLS_DIR", "TURN_URLS"];
+/** The four settings the override requires (ADR-0046). The sync server no longer reads TURN_URLS (ADR-0213). */
+const SETTINGS = ["TURN_SECRET", "TURN_EXTERNAL_IP", "TURN_REALM", "TURN_TLS_DIR"];
 
 describe("0000033 req-001 production override", () => {
   it("AC-1: coturn takes its secret, address, realm, and certificate, and serves TLS on 5349", () => {
@@ -59,7 +59,8 @@ describe("0000033 req-001 production override", () => {
   it("0000147 AC-2 and AC-3: coturn relays to its own address, and allows no other private one", () => {
     // Without both settings, coturn answers 403 to two people who both need the relay (ADR-0164).
     expect(override).toContain("- --relay-ip=$$(hostname -i)");
-    expect([...override.matchAll(/- --allowed-peer-ip=(.+)/g)].map((m) => m[1])).toEqual(["$$(hostname -i)"]);
+    expect([...override.matchAll(/- --allowed-peer-ip=(.+)/g)].map((m) => m[1])).toEqual(["$$(hostname -i)", "172.30.90.250"]);
+    expect(override).toContain("- --no-tcp-relay");
   });
 
   it("0000137 AC-3: one person holds at most 12 relays, and all people fit the relay ports", () => {

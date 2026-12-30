@@ -1,7 +1,8 @@
 # One Lightsail server for the app (ADR-0166). It installs Docker and leaves the app to deploy/server.
 locals {
   name  = "event-storming"
-  hosts = toset([var.domain, "sync.${var.domain}", "auth.${var.domain}", "turn.${var.domain}"])
+  # chat and media are the public hosts of the proximity service (ADR-0213).
+  hosts = toset([var.domain, "sync.${var.domain}", "auth.${var.domain}", "turn.${var.domain}", "chat.${var.domain}", "media.${var.domain}"])
 
   # The same list as the firewall table in deploy/server/README.md. Lightsail closes every other port.
   public_ports = [
@@ -12,6 +13,9 @@ locals {
     { protocol = "udp", from = 3478, to = 3478 },
     { protocol = "tcp", from = 5349, to = 5349 },
     { protocol = "udp", from = 49160, to = 49200 },
+    # The audio of the proximity service, which runs as a project of its own (ADR-0213).
+    { protocol = "tcp", from = 7881, to = 7881 },
+    { protocol = "udp", from = 7882, to = 7882 },
   ]
 }
 
