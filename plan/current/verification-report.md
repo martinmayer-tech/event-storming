@@ -17,7 +17,9 @@
 | REQ-005: Chat and Voice while the service is missing | Vitest and screenshots | verified | chat-panel.test.tsx, voice-panel.test.tsx, and the goal20-0212 screenshots |
 | REQ-006: the version in the page, the route, and MCP | Vitest and a screenshot | verified | app-version.test.tsx, version.test.ts, server-version.test.ts, and goal20-0213-version.png |
 | REQ-007: docs | docs-check and the route table test | verified | canvas-api.test.ts and docs-check.mjs |
+| REQ-008: direct and group chat and voice | Vitest, Playwright with the proximity service, and axe-core | verified | conversation-store.test.ts, conversations-api.test.ts, conversations.test.tsx, voice-switch.test.ts, conversation-tools.test.ts, and direct-group-chat.spec.ts |
 
 ## Not verified locally
 
 - The Agent tokens page specs fail on this machine because the local team API refuses. The existing 0000201 spec fails the same way. CI runs them against the full stack.
+- 0000214 ran in Chromium only. Nobody has tested Safari or Firefox with two spaces in one page.

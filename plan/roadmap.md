@@ -218,6 +218,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 204 | 0000211-rename-agent-tokens | Rename agent tokens | An owner renames a board token or a team token, and the new name shows on stickies, presence, chat, the report, and board images. A long agent name stays inside every sticky, with the full name in a tooltip and the Stickies list. | active | - |
 | 205 | 0000212-unavailable-panels | Chat and Voice panels without the proximity service | No side panel slides under the top bar. While the proximity service is missing, Chat says what Voice says and turns off its message box. | planned | - |
 | 206 | 0000213-show-version | Show the product version | Every board page and the home page show the product version and commit. The sync server answers them at a public route, and agents read them in the board summary. | planned | - |
+| 207 | 0000214-direct-and-group-chat | Direct and group chat and voice | People chat with one person or a fixed group of a board, as well as with the people nearby. Messages wait for people who are offline, and each conversation has its own private voice. | planned | - |
 
 ## Change log
 
@@ -730,3 +731,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T16:05:20Z: 0000210-quiet-compose-and-cache-warm-up set to shipped (PR 252 squashed into main).
 - 2026-12-30T16:16:30Z: the human asked to rename agent tokens and abbreviate long agent names on stickies. The human then reported the Chat panel faults and the missing version on the live server at 0.58.0. Added rows 0000211, 0000212, and 0000213 as planned at orders 204 to 206. One PR ships all three.
 - 2026-12-30T16:16:40Z: 0000211-rename-agent-tokens set to active (first planned row).
+- 2026-12-30T17:03:00Z: the human asked for chat with one person or a fixed group, as well as by proximity, and for direct voice. Added row 0000214 as planned at order 207. It ships in the same PR as 0000211.

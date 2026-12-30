@@ -13,9 +13,17 @@ None open.
 - `GET /api/v1/version` needs no sign-in and names only the product version and a short commit. It reads `APP_COMMIT` only when it is a hex hash.
 - `get_board_summary` reads the version with no token, so the agent's secret never goes to that route.
 
+- 0000214: only members read or post in a conversation. Anyone else gets 404, so an id reveals nothing. The owner reads a group only as a member.
+- 0000214: the ticket route checks board access and membership before and after the ticket comes. Agents get no ticket.
+- 0000214: a lost board removes the person from its groups and from every side space of theirs. A removal from a group removes them from its side space.
+- 0000214: side space names hold a random id, never a person or a board. Exports and snapshots hold no conversation.
+
 ## Residual risk
 
 - Anyone who can reach the server learns its version. The version is also in the public repository, so this adds little.
+
+- 0000214: backups now hold private messages, so a backup needs the same care as the database.
+- 0000214: the proximity backend token can read every space. The sync server checks membership on every route before it answers.
 
 ## Overall risk
 
