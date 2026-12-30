@@ -1,0 +1,58 @@
+name: Playwright browsers
+description: >-
+  Installs the Playwright browsers and the system packages they need, from the CI cache where it can (0000217).
+  A slow package mirror once took more than 140 seconds. The retry then failed on the package lock of the
+  stopped try. The cache keeps the browsers and the package files, so a hit downloads neither. Apt retries
+  a stalled download itself, and a second try waits for the lock.
+inputs:
+  browsers:
+    description: The browsers to install, separated by spaces, such as "chromium" or "chromium firefox webkit".
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Name the cache from the Playwright version, the runner image, and the browsers
+      id: key
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        version=$(jq -r '.devDependencies["@playwright/test"] // .dependencies["@playwright/test"]' src/e2e/package.json)
+        if [ -z "$version" ] || [ "$version" = "null" ]; then echo "src/e2e/package.json names no @playwright/test." >&2; exit 1; fi
+        echo "key=playwright-$ImageOS-$version-${BROWSERS// /-}" >> "$GITHUB_OUTPUT"
+    - name: Restore the browsers and their packages from the cache
+      id: cache
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ${{ runner.temp }}/playwright-debs
+        key: ${{ steps.key.outputs.key }}
+    # Apt gives up on a stalled connection after 30 seconds and tries it again, and waits up to 120 seconds for
+    # the package lock. It keeps each package file, so a miss can save them.
+    - name: Install the system packages, with one retry
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        printf '%s\n' 'Acquire::Retries "5";' 'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' \
+          'DPkg::Lock::Timeout "120";' 'Binary::apt::APT::Keep-Downloaded-Packages "true";' \
+          | sudo tee /etc/apt/apt.conf.d/99-ci-playwright > /dev/null
+        if compgen -G "$RUNNER_TEMP/playwright-debs/*.deb" > /dev/null; then sudo cp "$RUNNER_TEMP"/playwright-debs/*.deb /var/cache/apt/archives/; fi
+        for attempt in 1 2; do timeout --kill-after=15 140 pnpm --filter @event-storming/e2e exec playwright install-deps $BROWSERS && break; [ "$attempt" -lt 2 ] || exit 1; done
+        mkdir -p "$RUNNER_TEMP/playwright-debs"
+        if compgen -G "/var/cache/apt/archives/*.deb" > /dev/null; then cp /var/cache/apt/archives/*.deb "$RUNNER_TEMP/playwright-debs/"; fi
+    # A hit finds each browser in place, so Playwright downloads nothing.
+    - name: Install the browsers, with one retry
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: for attempt in 1 2; do timeout --kill-after=10 75 pnpm --filter @event-storming/e2e exec playwright install $BROWSERS && break; [ "$attempt" -lt 2 ] || exit 1; done
+    - name: Save the browsers and their packages to the cache
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ${{ runner.temp }}/playwright-debs
+        key: ${{ steps.key.outputs.key }}
