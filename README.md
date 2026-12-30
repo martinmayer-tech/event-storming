@@ -294,6 +294,18 @@ People near each other on the canvas talk by voice. The proximity service of [pr
 - A person who loses access to the canvas leaves voice at once.
 - If the proximity service is down, the **Voice** panel says so, and everything else on the board still works.
 
+## Direct and group chat and voice
+
+You can also chat and talk with one person or a fixed group of a board (ADR-0216).
+
+- In **Chat**, choose **People** to message someone with access to the board. Choose **Groups** to open a group you belong to.
+- The board owner makes, edits, and deletes groups under **Groups** in **Share**. The owner picks members from the people and agents with access.
+- The sync server stores these messages for as long as the board lasts. They wait for people who are offline, and only members read them.
+- The **Chat** button and each view show how many messages you haven't read.
+- In **Voice**, pick a conversation under **Talk with**, then **Switch voice**. You talk in one place at a time, so the switch leaves your current voice first.
+- If a switch fails, the panel says so, and you're in no voice. It never puts you back in nearby voice without telling you.
+- Someone who leaves a group, or the board, leaves its voice at once.
+
 ### Production deployment
 
 To run the whole app on one Linux server, follow [the guide to one server](deploy/server/README.md). It adds a TLS proxy, Keycloak, and backups (ADR-0165). [The backup files](deploy/azure-backup/README.md) keep encrypted copies in Azure Storage (ADR-0167). Terraform files create such a server at [OVHcloud](deploy/ovh/README.md) (ADR-0168) or [AWS](deploy/aws/README.md) (ADR-0166). The rest of this section describes the parts below it, for a deployment with a proxy and a sign-in service of your own.
