@@ -135,12 +135,36 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-30T05:59:03Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-30T06:20:12Z` |
+| Wall clock | `21` |
+| Wall clock (s) | `1269` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- P4: every PR check passed. One WebKit shard stalled in its browser install, so the lead cancelled and reran that run. (2026-12-30T06:23:34Z)
+- Note: one test run showed the U2 to U5 GREEN results at once, so their markers share a second. (2026-12-30T06:23:34Z)
+- Complete: P4 (2026-12-30T06:23:34Z)
+
+- P4 closed: 2026-12-30T06:20:12Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `50` |
+| Total wall clock (s) | `3000` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |
+- Human waiver: Batched markers, 2026-12-30, one test run showed the U2, U3, U4, and U5 GREEN results, under the human's standing waiver of 2026-12-27
+- CI duration: 34s (run 52690991023, 2026-12-30T06:27:24Z)
+- Merged: PR #236 (2026-12-30T06:20:12Z)

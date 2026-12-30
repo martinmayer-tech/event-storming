@@ -203,7 +203,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 189 | 0000197-board-images-for-agents | Board images for agents | An agent fetches the same board picture through the API and the MCP server, so it sees what people see. | shipped | [#229](https://github.com/martinmayer-tech/event-storming/pull/229) |
 | 190 | 0000202-pivotal-event-columns | Pivotal event columns | An agent batch and Tidy up stack a pivotal event's own stickies in its column, so each hotspot lines up with its pivotal event. | shipped | [#232](https://github.com/martinmayer-tech/event-storming/pull/232) |
 | 191 | 0000203-sticky-look-fixes | Sticky look fixes | On a hotspot or opportunity, the author's name turns with the diamond. An agent's sticky reads "Agent: " and the token name, with no spark, and the aggregate is a pale teal. | shipped | [#234](https://github.com/martinmayer-tech/event-storming/pull/234) |
-| 192 | 0000204-emoji-reactions | Emoji reactions on stickies | People react to a sticky with an emoji, as in Miro. Pills with counts sit along its bottom edge and turn with a diamond, in the app and in board images. | active | - |
+| 192 | 0000204-emoji-reactions | Emoji reactions on stickies | People react to a sticky with an emoji, as in Miro. Pills with counts sit along its bottom edge and turn with a diamond, in the app and in board images. | shipped | [#236](https://github.com/martinmayer-tech/event-storming/pull/236) |
 | 193 | 0000195-export-pdf-poster | Print a board as a PDF poster | A person prints the board as a PDF that tiles a long timeline across pages or fits it on one poster sheet, with a legend. | planned | - |
 | 194 | 0000196-export-wrap-up-report | Wrap-up report | A team exports the timeline, pivotal events, hotspots, opportunities, and vote results as Markdown and CSV. | planned | - |
 | 195 | 0000198-export-snapshots | Board snapshots | A team saves the board as it stood at a workshop step, exports that snapshot, and compares two snapshots. | planned | - |
@@ -695,3 +695,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T05:19:55Z: 0000203-sticky-look-fixes set to shipped (PR 234 squashed into main).
 - 2026-12-30T05:30:05Z: the human asked for emoji reactions on stickies, as in Miro. Added row 0000204 as planned at order 192, between bundles 2 and 3 of the twentieth goal. Rows 0000195, 0000196, 0000198, 0000152, and 0000201 move to orders 193 to 197.
 - 2026-12-30T05:30:12Z: 0000204-emoji-reactions set to active (first planned row).
+- 2026-12-30T06:27:24Z: 0000204-emoji-reactions set to shipped (PR 236 squashed into main).
