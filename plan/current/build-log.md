@@ -65,9 +65,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-30T16:17:11Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-30T17:08:58Z` |
+| Wall clock | `51` |
+| Wall clock (s) | `3107` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -135,3 +135,39 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U12 (code, inline, none, 2026-12-30T17:06:26Z)
 - Done: U13 (code, inline, none, 2026-12-30T17:06:26Z)
 - Done: U14 (code, inline, none, 2026-12-30T17:06:26Z)
+- Complete: P2 (2026-12-30T17:08:58Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-30T17:09:05Z` |
+| End | `2026-12-30T17:09:06Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `1` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Verification: each package's suite, eslint, tsc, prose-check, and docs-check pass locally for all four rows. (2026-12-30T17:09:05Z)
+- Acceptance: the three reports cover REQ-001 to REQ-008, with no open security finding. (2026-12-30T17:09:05Z)
+- Complete: P3 (2026-12-30T17:09:06Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-30T17:09:06Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Ship: PR 254 holds all four rows. The coordinator decides the merge, and a records PR archives the run after it. (2026-12-30T17:09:06Z)
+- Self-correction: the P3 reports reached a commit at 16:49, before P3 opened at 17:09. (2026-12-30T17:09:23Z)
