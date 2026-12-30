@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000208-backup-restore-drill"
-version: "0.57.0"
+feature: "0000209-proximity-realm-and-ci-limits"
+version: "0.58.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -9,6 +9,7 @@ summary: "Signs a person in, then renders, pans, zooms, edits, and shares one ca
 systemContext: "The human client of the sync server."
 
 responsibilities:
+  - "Say in the Voice and Chat panels when the proximity space is full or the person holds too many tabs, and list each person heard once (0000209)"
   - "After a restore reload, show a notice under the top bar that the board came from a backup and recent edits may be gone. Announce it through the polite live region, and keep it until Dismiss (ADR-0214)"
   - "Render one canvas with PixiJS"
   - "Pan and zoom the view in the browser, never in the canvas document"

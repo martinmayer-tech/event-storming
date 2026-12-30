@@ -135,8 +135,9 @@ services:
   proximity-server:
     # Voice, places, and chat of each canvas (ADR-0213). The proximity repository publishes no image,
     # so Docker builds it from the pinned commit. Change the commit and vendor/ together.
+    # PROXIMITY_CONTEXT replaces the commit with another checkout, so the proximity repository's CI can test its own change.
     build:
-      context: https://github.com/martinmayer-tech/proximity-chat-whiteboard.git#3bfbffcfbb76d905949a213ae21e71358d3efcb5
+      context: ${PROXIMITY_CONTEXT:-https://github.com/martinmayer-tech/proximity-chat-whiteboard.git#46b31dd2c66ea839d3e24fa2c01da482e8df136e}
       dockerfile: src/proximity-server/Dockerfile
     environment:
       PORT: "1300"

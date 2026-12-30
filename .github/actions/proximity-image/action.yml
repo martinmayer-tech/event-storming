@@ -1,0 +1,46 @@
+name: Proximity image
+description: >-
+  Loads the proximity-server image from the CI cache, or builds it from the commit that docker-compose.yml pins
+  and saves it. public.ecr.aws answers 429 when many jobs pull its base image at once, so a cache hit pulls nothing
+  (ADR-0213). A set PROXIMITY_CONTEXT builds another checkout of the service, and skips the cache.
+runs:
+  using: composite
+  steps:
+    - name: Read the pinned commit of the proximity service
+      id: pin
+      shell: bash
+      run: |
+        commit=$(grep -o 'proximity-chat-whiteboard\.git#[0-9a-f]\{40\}' docker-compose.yml | cut -d '#' -f 2)
+        if [ -z "$commit" ]; then echo "docker-compose.yml pins no commit of the proximity service." >&2; exit 1; fi
+        echo "key=proximity-server-$commit" >> "$GITHUB_OUTPUT"
+        echo "image=$(docker compose config --format json | jq -r .name)-proximity-server" >> "$GITHUB_OUTPUT"
+    - name: Restore the proximity image from the cache
+      id: cache
+      if: env.PROXIMITY_CONTEXT == ''
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ${{ runner.temp }}/proximity-server.tar
+        key: ${{ steps.pin.outputs.key }}
+    - name: Load the proximity image from the cache
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      env:
+        IMAGE: ${{ steps.pin.outputs.image }}
+      run: |
+        docker load --input "$RUNNER_TEMP/proximity-server.tar"
+        docker image inspect "$IMAGE" --format 'Loaded {{.Id}}'
+    # A miss builds the image, and tries again after a 429.
+    - name: Build the proximity service from its pinned commit
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        IMAGE: ${{ steps.pin.outputs.image }}
+      run: |
+        for wait in 30 60 120 0; do docker compose build proximity-server && break; [ "$wait" -gt 0 ] || exit 1; sleep "$wait"; done
+        if [ -z "${PROXIMITY_CONTEXT:-}" ]; then docker save --output "$RUNNER_TEMP/proximity-server.tar" "$IMAGE"; fi
+    - name: Save the proximity image to the cache
+      if: steps.cache.outputs.cache-hit != 'true' && env.PROXIMITY_CONTEXT == ''
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ${{ runner.temp }}/proximity-server.tar
+        key: ${{ steps.pin.outputs.key }}

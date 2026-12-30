@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { SPACE_FULL, TOO_MANY_TABS } from "./proximity";
 import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 import type { VoiceError, VoiceManager } from "./voice";
@@ -9,7 +10,7 @@ type VoicePanelProps = {
 
 const ERRORS: Record<VoiceError, string> = {
   "microphone-blocked": "Microphone blocked",
-  "voice-full": "Voice is full",
+  "voice-full": "Voice is full. Chat still works.",
   unavailable: "Voice is unavailable",
 };
 
@@ -54,6 +55,7 @@ export function VoicePanel({ manager }: VoicePanelProps) {
           {state.phase === "unavailable" && (
             <p role="status">Voice is unavailable right now. Everything else on the board still works.</p>
           )}
+          {state.phase === "full" && <p role="status">{state.reason === "space" ? SPACE_FULL : TOO_MANY_TABS}</p>}
           {joined ? (
             <>
               <div className="voice-actions">
@@ -75,7 +77,7 @@ export function VoicePanel({ manager }: VoicePanelProps) {
           ) : (
             <button
               type="button"
-              disabled={state.phase === "joining" || state.phase === "unavailable"}
+              disabled={state.phase === "joining" || state.phase === "unavailable" || state.phase === "full"}
               onClick={() => void manager.join()}
             >
               Join voice

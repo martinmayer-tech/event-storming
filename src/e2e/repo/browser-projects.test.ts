@@ -43,9 +43,10 @@ describe("0000123 req-001 three browser engines", () => {
     expect(e2e).toContain("playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}");
     expect(e2e).toContain("name: playwright-report-${{ matrix.browser }}-${{ strategy.job-index }}");
     const rest = ci.replace(e2e, "");
-    const installs = rest.match(/playwright install --with-deps[^\n]*/g) ?? [];
+    // Each install tries twice, so the browsers end at the && of the retry loop (0000209).
+    const installs = rest.match(/playwright install --with-deps [^&\n]*/g) ?? [];
     expect(installs.length).toBeGreaterThan(0);
-    for (const line of installs) expect(line).toBe("playwright install --with-deps chromium firefox webkit");
+    for (const line of installs) expect(line).toBe("playwright install --with-deps chromium firefox webkit ");
   });
 
   it("AC-1: a summary check keeps the End-to-end tests name and fails when a browser fails (ADR-0192)", () => {

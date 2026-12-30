@@ -147,6 +147,40 @@ describe("0000207 shared proximity space", () => {
     expect(fake.chats).toHaveLength(2);
   });
 
+  it("0000209: a full space and too many connections say so on a first join, and the page tries again", async () => {
+    vi.useFakeTimers();
+    for (const [code, status] of [
+      ["space-full", "full"],
+      ["too-many-connections", "too-many"],
+    ] as const) {
+      const fake = fakeJoinSpace();
+      fake.failNext(chatError(code));
+      const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", viewCentre: () => null, joinSpace: fake.joinSpace, retryMs: 1000 });
+      expect(await space.connect()).toBeNull();
+      expect(space.status()).toBe(status);
+      // A try that has not come yet keeps the reason.
+      void space.connect();
+      expect(space.status()).toBe(status);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(space.status()).toBe("on");
+      space.close();
+    }
+  });
+
+  it("0000209: on a rejoin, the cap comes from the error event after the SDK closes the space", async () => {
+    vi.useFakeTimers();
+    const fake = fakeJoinSpace();
+    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", viewCentre: () => null, joinSpace: fake.joinSpace, retryMs: 500 });
+    await space.connect();
+    const chat = fake.chats[0]!;
+    chat.emit("status", "closed");
+    chat.emit("error", chatError("space-full") as never);
+    expect(space.status()).toBe("full");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(space.status()).toBe("on");
+    space.close();
+  });
+
   it("a failed first join of the SDK counts as unavailable", async () => {
     const fake = fakeJoinSpace();
     fake.failNext(chatError("unreachable"));

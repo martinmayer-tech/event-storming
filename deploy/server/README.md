@@ -163,37 +163,176 @@ deploy/server/compose.sh restart identity
 
 Open the app, choose **Team** in the user menu, and add a person. The page says whether the invitation went out.
 
-## Turn on voice
+## Turn on voice and chat
 
-Voice runs in the proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard), as a project of its own beside this one (ADR-0213). Until you turn it on, the **Voice** panel says that voice is unavailable, and everything else works.
+Voice and chat run in the proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard), as a project of its own beside this one (ADR-0213). The service runs from `/srv/proximity`. This repository holds every edit that the app needs, so this section covers the whole install for this app. [How the proximity service joins your app](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/46b31dd2c66ea839d3e24fa2c01da482e8df136e/deploy/shared-server/how-it-works.md) explains the parts.
 
-This repository already holds the five edits that [the Event Storming page of that guide](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/main/deploy/shared-server/event-storming.md) lists. Skip its "Apply the edits" section.
+**Voice and chat stay off from the update to 0.57.0 until step 8.** That version removes the old voice and chat. Do steps 1 to 4 before the update, so the gap stays short.
 
-1. Do "Before you start" of [the guide to the shared server](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/main/deploy/shared-server/README.md#before-you-start). It covers the `chat` and `media` DNS records, the two firewall ports, the subnet, and the memory.
-2. If `deploy/server/.env` has no `PROXIMITY_CLIENT_SECRET` line, an older `setup.sh` wrote it. Add the three lines with your own domain:
+Two settings in `deploy/server/.env` act as the switch. The sync server takes its proximity settings only when `PROXIMITY_CLIENT_SECRET` and `PROXIMITY_PUBLIC_URL` both hold a value. `setup.sh` writes the secret and leaves the address empty, so setting the address turns voice and chat on.
 
-   ```sh
-   cat >> deploy/server/.env <<'EOF'
-   PROXIMITY_PUBLIC_URL=https://chat.example.com
-   PROXIMITY_CLIENT_SECRET=
-   VITE_CONNECT_ORIGINS=https://chat.example.com,wss://chat.example.com,https://media.example.com,wss://media.example.com
-   EOF
-   ```
+Replace `example.com` and `203.0.113.10` in each command with your own values.
 
-   If the file already has a `VITE_CONNECT_ORIGINS` line, add the four addresses to that line instead.
+### Before the outage
 
-3. Follow "Put them on the server" of the Event Storming page, steps 1 to 9. Skip its step 4, because step 2 here did it. The steps save a backup, run `git pull`, and restart the app on the fixed subnet. **This is the outage.**
-4. Do "Install" of the guide to the shared server, from step 1. Skip its step 2, because step 3 here did it. The service runs from `/srv/proximity`. Check out the commit that `docker-compose.yml` of this repository pins, before step 3 of that guide.
-5. Paste the value of `/srv/proximity/deploy/shared-server/event-storming.secret` into `PROXIMITY_CLIENT_SECRET` in `deploy/server/.env`. Copy the file to your password manager again.
-6. Restart the sync server.
+1. Add two DNS records, `chat` and `media`, one level below your domain. Make each one a `CNAME` to the domain. The domain must have no `AAAA` record, unless the server also answers on IPv6. Then check that both names print the address of the server.
 
    ```sh
-   deploy/server/compose.sh up -d --wait sync-server
+   getent ahostsv4 chat.example.com media.example.com
    ```
 
-7. Open a board in two browsers, select **Voice**, and join in both. Each lists the other under "Talking with".
+2. Open 7881/TCP and 7882/UDP in the firewall of your provider. Then check the server:
 
-If the panel still says that voice is unavailable, read `deploy/server/compose.sh logs sync-server`. A `proximity-call-failed` line names the failed step and a status, never a secret. To turn voice off again, empty `PROXIMITY_CLIENT_SECRET` and repeat step 6.
+   - Docker Compose must be version 2.24 or later.
+   - The `ip` command must print the `default` line only.
+   - The `ss` command must print nothing.
+   - The `available` column of `free` must show 1 GB or more.
+
+   ```sh
+   docker compose version
+   ip -4 route show match 172.30.90.250
+   ss -Hlntu | grep -E ':788[12] '
+   free -h
+   ```
+
+3. Allow both hosts in the policy of the page. If `deploy/server/.env` already has a `VITE_CONNECT_ORIGINS` line, add the four addresses to that line instead.
+
+   ```sh
+   echo 'VITE_CONNECT_ORIGINS=https://chat.example.com,wss://chat.example.com,https://media.example.com,wss://media.example.com' >> deploy/server/.env
+   ```
+
+   `PROXIMITY_PUBLIC_URL` must stay empty until step 8. The `setup.sh` of version 0.57.0 wrote it with an address, so empty it now. Otherwise step 6 turns voice and chat on before the service exists.
+
+   ```sh
+   sed -i 's#^PROXIMITY_PUBLIC_URL=.*#PROXIMITY_PUBLIC_URL=#' deploy/server/.env
+   ```
+
+4. Save a backup, and write down the name that it prints. Also write down the running version. The undo needs both.
+
+   ```sh
+   deploy/server/compose.sh exec backup sh /backup.sh now
+   git rev-parse HEAD
+   ```
+
+### The outage
+
+5. Get the new version and build it. Then restart the app on the fixed subnet, because Docker can't change the subnet of a network in use. **The outage starts at `down`.** Never add `-v`, because it deletes the databases. If the proximity service already runs, stop it first with `(cd /srv/proximity && deploy/shared-server/compose.sh down)`. Its containers hold the app's network, so the app's `down` can't remove it.
+
+   ```sh
+   git pull
+   deploy/server/compose.sh build
+   deploy/server/compose.sh down
+   deploy/server/compose.sh up -d --wait
+   docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' event-storming-server_default
+   ```
+
+   The last command must print `172.30.90.0/24`. The app then works again, without voice and chat.
+
+6. Add the backend's client to the realm. The script keeps a client that exists, with its secret. If the settings have no secret, it writes the client's secret, or a new one, into them. If the two secrets differ, the script changes neither secret and says which one to keep. Copy `deploy/server/.env` to your password manager again.
+
+   ```sh
+   deploy/server/proximity-setup.sh
+   ```
+
+### Install the service
+
+7. Clone the proximity repository at the commit that `docker-compose.yml` pins. That pin is the only version of the service that this app knows, so never run `git pull` in `/srv/proximity`.
+
+   ```sh
+   pin=$(grep -o 'proximity-chat-whiteboard.git#[0-9a-f]*' docker-compose.yml | cut -d '#' -f 2)
+   sudo mkdir /srv/proximity
+   sudo chown "$USER": /srv/proximity
+   git clone https://github.com/martinmayer-tech/proximity-chat-whiteboard.git /srv/proximity
+   git -C /srv/proximity checkout --detach "$pin"
+   cd /srv/proximity
+   ```
+
+   Then do steps 3 to 8 and 10 to 12 of "Install" in `/srv/proximity/deploy/shared-server/README.md`, from `/srv/proximity`. Skip its steps 1, 2, and 9, because steps 5 to 7 here did them. Its step 10 checks the realm and changes nothing.
+
+8. Go back to the app. Set the address, which turns voice and chat on. Then restart the sync server and the monitor.
+
+   ```sh
+   cd /srv/event-storming
+   sed -i 's#^PROXIMITY_PUBLIC_URL=.*#PROXIMITY_PUBLIC_URL=https://chat.example.com#' deploy/server/.env
+   grep -q '^PROXIMITY_PUBLIC_URL=https' deploy/server/.env || echo 'PROXIMITY_PUBLIC_URL=https://chat.example.com' >> deploy/server/.env
+   deploy/server/compose.sh up -d --wait sync-server offsite
+   ```
+
+### Check voice and chat
+
+These checks add to [Check the result](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/46b31dd2c66ea839d3e24fa2c01da482e8df136e/deploy/shared-server/README.md#check-the-result) of the proximity guide. Run the first three from your own computer.
+
+- [ ] Each address answers with a valid certificate, in this order: 401, 404, 401, and 404. The two 401 answers want a token, and the two 404 answers keep the health check and the admin API of LiveKit private. A certificate error means that Caddy has none for that name yet, so check its DNS record.
+
+  ```sh
+  for url in chat.example.com/api/v1/me chat.example.com/healthz media.example.com/rtc/validate media.example.com/twirp/x; do curl -sS -o /dev/null -w "%{http_code} $url\n" "https://$url"; done
+  ```
+
+- [ ] The audio port 7881/TCP answers. The command must report success.
+
+  ```sh
+  nc -vz 203.0.113.10 7881
+  ```
+
+- [ ] Nobody reaches the private ports 7880 and 1300. Both commands must fail.
+
+  ```sh
+  nc -vz -w 5 203.0.113.10 7880
+  nc -vz -w 5 203.0.113.10 1300
+  ```
+
+- [ ] Two people open one board in two browsers, one of them on a mobile network. Both join **Voice**, and each lists the other under "Talking with".
+- [ ] Both open **Chat** and send a message. Each panel shows both messages.
+- [ ] An agent posts a chat message with a board token, as [the agent API](../../docs/agent-api.md) shows. It shows in both **Chat** panels with the agent label.
+- [ ] The owner removes the second person in **Share**. That person's **Voice** and **Chat** end within seconds.
+- [ ] The monitor still gets its call. With voice and chat on, the call also needs the 401 from `https://chat.example.com/api/v1/me`.
+
+If a panel says that voice or chat is unavailable, read `deploy/server/compose.sh logs sync-server`. A `proximity-call-failed` line names the failed step and a status, never a secret.
+
+### Turn voice and chat off
+
+1. Empty `PROXIMITY_PUBLIC_URL` in `deploy/server/.env`, and restart the sync server and the monitor. Keep the secret, because Keycloak holds the same one.
+
+   ```sh
+   sed -i 's#^PROXIMITY_PUBLIC_URL=.*#PROXIMITY_PUBLIC_URL=#' deploy/server/.env
+   deploy/server/compose.sh up -d --wait sync-server offsite
+   ```
+
+2. To remove the service as well, stop it. The fixed subnet and the realm client stay, and the app doesn't need either of them.
+
+   ```sh
+   (cd /srv/proximity && deploy/shared-server/compose.sh down)
+   ```
+
+### Undo the update to 0.57.0
+
+Undo only until someone edits a board on the new version. After that, fix forward instead, for two reasons:
+
+- The undo restores the backup of step 4, so it loses every board edit made since that backup.
+- Version 0.48.0 has no restore epoch. A browser that opened a board on the new version keeps its newer copy, and would sync those edits back into the restored board.
+
+1. Ask everyone to close their boards. Then stop the proximity service and the app, so no open page writes during the restore. The service holds the app's network, so it stops first. Never add `-v`.
+
+   ```sh
+   (cd /srv/proximity && deploy/shared-server/compose.sh down)
+   deploy/server/compose.sh down
+   ```
+
+2. Check out the version of step 4, and start the databases.
+
+   ```sh
+   git checkout <the version of step 4>
+   deploy/server/compose.sh up -d --wait postgres identity-db
+   ```
+
+3. Restore the backup of step 4, then start the app.
+
+   ```sh
+   deploy/server/restore.sh <the backup of step 4>
+   deploy/server/compose.sh up -d --build --wait
+   ```
+
+The restore keeps the two tables that 0.57.0 added, `canvas_snapshots` and `restore_epoch`. Version 0.48.0 reads neither of them and starts. A later update adds both again. Before the next update, run `git switch main`.
 
 ## Back up and restore
 
@@ -235,10 +374,29 @@ Both decisions email the Owner who asked, with your note. Approval checks the re
 
 ## Update the app
 
-1. Save a backup.
-2. Run `git pull`.
-3. If the server ran before the team features, run `deploy/server/team-setup.sh` with your user name once. Until then, `compose.sh` stops and names the script.
-4. Run `deploy/server/compose.sh up -d --build --wait`.
+1. Save a backup, and write down the name that it prints. Also write down the running version with `git rev-parse HEAD`, and the commit of the service with `git -C /srv/proximity rev-parse HEAD`.
+2. Run `git fetch`.
+3. If voice and chat are on, update the proximity service first. `docker-compose.yml` pins its commit, and that pin is its only version. If the pin moved, check out the new pin and start the service.
+
+   ```sh
+   pin=$(git show origin/main:docker-compose.yml | grep -o 'proximity-chat-whiteboard.git#[0-9a-f]*' | cut -d '#' -f 2)
+   git -C /srv/proximity fetch
+   git -C /srv/proximity checkout --detach "$pin"
+   (cd /srv/proximity && deploy/shared-server/compose.sh up -d --build --wait)
+   ```
+
+4. Run `git pull`.
+5. If the server ran before the team features, run `deploy/server/team-setup.sh` with your user name once. Until then, `compose.sh` stops and names the script.
+6. Run `deploy/server/compose.sh up -d --build --wait`.
+
+To undo an update, restore the backup of step 1 and check out the version of step 1. The restore loses every board edit made since the backup, so undo only before people edit boards. If step 3 moved the service, also put it back to its commit of step 1.
+
+```sh
+git -C /srv/proximity checkout --detach <the service commit of step 1>
+(cd /srv/proximity && deploy/shared-server/compose.sh up -d --build --wait)
+```
+
+For the update to 0.57.0, follow "Undo the update to 0.57.0" above.
 
 The files pin the proxy and coturn. Watch their releases for security fixes, and keep the system packages of the server current.
 
@@ -247,7 +405,7 @@ The files pin the proxy and coturn. Watch their releases for security fixes, and
 - [ ] `https://example.com` shows the sign-in page with a valid certificate.
 - [ ] `https://auth.example.com/admin/` answers 404.
 - [ ] Two people on different networks see each other's stickies.
-- [ ] The same two people hear each other in voice, with one of them on a mobile network. This needs the steps of "Turn on voice".
+- [ ] The same two people hear each other in voice, with one of them on a mobile network. This needs the steps of "Turn on voice and chat".
 - [ ] `deploy/server/data/backups` holds two files for today, and `<name>-drill.txt` for today starts with `result=passed`.
 - [ ] The Azure container holds two encrypted files for today, and one test restore worked.
 - [ ] A canvas left open during that test restore reloaded, and the board shows what the backup held.

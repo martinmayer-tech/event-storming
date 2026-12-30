@@ -1,8 +1,12 @@
+import { copyFileSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import pg from "pg";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { addSticky, listStickies } from "@event-storming/board-model";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSyncServer } from "../src/index";
+import { applyMigrations } from "../src/migrate";
 import { describeWithDatabase, PATIENCE_MS, resetDatabase, testDatabaseUrl } from "./pg";
 import { createTestKeys, TEST_ORIGIN, type TestKeys } from "./tokens";
 
@@ -98,6 +102,24 @@ describeWithDatabase("storage", () => {
   });
 
   describe("req-001 migrations", () => {
+    it("0000209: after an undo to 0.48.0, its start applies nothing, and the next update applies 011 and 012 again", async () => {
+      const all = path.resolve(import.meta.dirname, "../migrations");
+      // 0.48.0 shipped migrations 001 to 010.
+      const old = mkdtempSync(path.join(tmpdir(), "es-migrations-"));
+      try {
+        for (const name of readdirSync(all).filter((file) => file < "011")) copyFileSync(path.join(all, name), path.join(old, name));
+        const log = (event: LogEvent) => logs.push(event);
+        await applyMigrations(pool, all, log);
+        await pool.query("insert into canvas_snapshots (snapshot_id, canvas_id, name, format, created_by, created_by_kind, created_by_name, sticky_count, board_hash, state) select gen_random_uuid(), canvas_id, 'kept', 'big-picture', 'x', 'human', 'X', 0, 'h', '' from canvases limit 1");
+        // A restore of a 0.48.0 backup puts back its migration list, and keeps the tables it never held.
+        await pool.query("delete from schema_migrations where version >= '011'");
+        expect(await applyMigrations(pool, old, log)).toEqual([]);
+        expect(await applyMigrations(pool, all, log)).toEqual(["011_canvas_snapshots", "012_restore_epoch"]);
+      } finally {
+        rmSync(old, { recursive: true, force: true });
+      }
+    });
+
     it("applies the migration once and a second start applies none", async () => {
       const first = await start();
       await stopServer(first);

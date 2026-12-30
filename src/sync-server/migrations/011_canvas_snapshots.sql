@@ -1,6 +1,7 @@
 -- 0000198: board snapshots at points in time (ADR-0210). Additive: changes no existing table.
 -- Each row holds the Yjs state of the board document, with who saved it and at which workshop step.
-create table canvas_snapshots (
+-- Both statements may run again (0000209). Undoing an update restores a backup from before this file, and that restore keeps this table.
+create table if not exists canvas_snapshots (
   snapshot_id uuid primary key,
   canvas_id text not null references canvases (canvas_id) on delete cascade,
   name text not null check (char_length(name) between 1 and 80),
@@ -16,4 +17,4 @@ create table canvas_snapshots (
   state bytea not null check (octet_length(state) <= 8388608)
 );
 
-create index canvas_snapshots_canvas_created_idx on canvas_snapshots (canvas_id, created_at desc);
+create index if not exists canvas_snapshots_canvas_created_idx on canvas_snapshots (canvas_id, created_at desc);

@@ -18,6 +18,7 @@ jobs:
   changes:
     name: Changed files
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       app: ${{ steps.diff.outputs.app }}
     steps:
@@ -42,6 +43,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
@@ -79,6 +81,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -102,10 +105,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps ${{ matrix.browser }}
-      # public.ecr.aws answers 429 when many jobs pull the proximity base image at once, so the build tries again.
-      - name: Build the proximity service from its pinned commit
-        run: for wait in 30 60 120 0; do docker compose build proximity-server && break; [ "$wait" -gt 0 ] || exit 1; sleep "$wait"; done
+      # A browser install once sat for 38 minutes, so each try stops after 140 seconds and the step tries once more.
+      - name: Install the browser, with one retry
+        timeout-minutes: 5
+        run: for attempt in 1 2; do timeout 140 pnpm --filter @event-storming/e2e exec playwright install --with-deps ${{ matrix.browser }} && break; [ "$attempt" -lt 2 ] || exit 1; done
+      # The image comes from the CI cache, or a build from the pinned commit that tries again after a 429 (0000209).
+      - name: Load or build the proximity service
+        uses: ./.github/actions/proximity-image
       - name: Start Keycloak with the test realm, and the proximity service from its pinned commit
         run: docker compose up -d --wait keycloak proximity-server
       # The team API against a real Keycloak (ADR-0169). It runs once, beside Chromium.
@@ -133,6 +139,7 @@ jobs:
     needs: [changes, e2e]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - env:
           RESULT: ${{ needs.e2e.result }}
@@ -146,6 +153,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -159,7 +167,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium firefox webkit
+      # A browser install once sat for 38 minutes, so each try stops after 140 seconds and the step tries once more.
+      - name: Install the browsers, with one retry
+        timeout-minutes: 5
+        run: for attempt in 1 2; do timeout 140 pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium firefox webkit && break; [ "$attempt" -lt 2 ] || exit 1; done
       - name: Wait for Keycloak
         run: docker compose up -d --wait keycloak
       # ADR-0027: build the base commit beside the head, so the frame-time gate compares one runner.
@@ -199,6 +210,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -213,6 +225,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -223,7 +236,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium firefox webkit
+      # A browser install once sat for 38 minutes, so each try stops after 140 seconds and the step tries once more.
+      - name: Install the browsers, with one retry
+        timeout-minutes: 5
+        run: for attempt in 1 2; do timeout 140 pnpm --filter @event-storming/e2e exec playwright install --with-deps chromium firefox webkit && break; [ "$attempt" -lt 2 ] || exit 1; done
       # The production Compose files, a TLS proxy, and two browsers that may use the relay only (ADR-0164).
       - run: pnpm rehearse
 
@@ -232,6 +248,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -242,8 +259,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # public.ecr.aws answers 429 when many jobs pull the proximity base image at once, so the build tries again.
-      - run: for wait in 30 60 120 0; do docker compose build && break; [ "$wait" -gt 0 ] || exit 1; sleep "$wait"; done
+      # The image comes from the CI cache, or a build from the pinned commit that tries again after a 429 (0000209).
+      - name: Load or build the proximity service
+        uses: ./.github/actions/proximity-image
+      - name: Build the other services
+        run: for wait in 30 60 0; do docker compose build $(docker compose config --services | grep -vx proximity-server) && break; [ "$wait" -gt 0 ] || exit 1; sleep "$wait"; done
       - name: Start the stack and check health
         run: |
           docker compose up -d --wait

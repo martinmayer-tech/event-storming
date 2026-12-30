@@ -15,7 +15,7 @@ version: "0.24.0"
 | `src/sync-server/test/access.test.ts` | 52 | 25 run on the memory store. 27 run on PostgreSQL. |
 | `src/sync-server/test/sync-server.test.ts` | 24 | Nothing |
 | `src/sync-server/test/main.test.ts` | 12 | Nothing. It starts `src/main.ts` as a process. |
-| `src/sync-server/test/storage.test.ts` | 9 | PostgreSQL |
+| `src/sync-server/test/storage.test.ts` | 10 | PostgreSQL |
 | `src/sync-server/test/import-sync.test.ts` | 3 | Nothing. It imports 10,000 stickies on one client and checks that a second client receives them all. It syncs an offline import and checks the 16 MiB cap. |
 | `src/sync-server/test/api.test.ts` | 24 | 23 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/access-recheck.test.ts` | 5 | Nothing. It holds each body open while access changes. |
@@ -37,10 +37,10 @@ version: "0.24.0"
 | `src/sync-server/test/history-wiring.test.ts` | 4 | 3 run on the memory store. 1 runs on PostgreSQL. |
 | `src/sync-server/test/presence-history-api.test.ts` | 4 | Nothing |
 | `src/sync-server/test/phase-notes-api.test.ts` | 7 | Nothing. Each test runs on the memory store. |
-| `src/sync-server/test/proximity-chat.test.ts` | 9 | Nothing. A fake `call` stands in for the proximity service (ADR-0213). |
+| `src/sync-server/test/proximity-chat.test.ts` | 10 | Nothing. A fake `call` stands in for the proximity service (ADR-0213). |
 | `src/sync-server/test/chat-api.test.ts` | 9 | Nothing. A fake proximity service runs on a local port, and each server runs on the memory store (ADR-0213). |
 | `src/sync-server/test/history-bounded.test.ts` | 5 | Nothing. A gated memory store holds each write. |
-| `src/sync-server/test/proximity.test.ts` | 5 | Nothing. A fake proximity service and token endpoint run on a local port, and each server runs on the memory store (ADR-0213). |
+| `src/sync-server/test/proximity.test.ts` | 7 | Nothing. A fake proximity service and token endpoint run on a local port, and each server runs on the memory store (ADR-0213). |
 | `src/sync-server/test/tutorial-progress-store.test.ts` | 17 | PostgreSQL for the 1 table case. The rest need nothing. |
 | `src/sync-server/test/tutorial-progress-api.test.ts` | 9 | Nothing. Each test runs on the memory store. |
 | `src/sync-server/test/rate-limit.test.ts` | 5 | Nothing. A fake clock drives the window. |
@@ -76,7 +76,7 @@ version: "0.24.0"
 | `src/sync-server/test/snapshots-api.test.ts` | 12 | Nothing. 5 run the memory store, the compare query, and the route table. 7 call the snapshot routes on the memory store (ADR-0210). |
 | `src/sync-server/test/snapshot-store.test.ts` | 2 | PostgreSQL (ADR-0210) |
 | `src/sync-server/test/restore-epoch.test.ts` | 5 | 1 checks the epoch rule alone. 3 start a server on the memory store, and 1 runs on PostgreSQL (ADR-0214). |
-| Total | 756 | 118 need PostgreSQL, and 7 need Keycloak |
+| Total | 760 | 119 need PostgreSQL, and 7 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`. It exports the fake proximity service of `test/fakeProximityService.ts` as `@event-storming/sync-server/testing/proximity`.
 
@@ -88,8 +88,8 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 197 |
-| Integration | 559 |
+| Unit | 198 |
+| Integration | 562 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice through the proximity service. |
 
 The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 9 chat number cases of `proximity-chat.test.ts`. The settings case of `proximity.test.ts` and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). So does the epoch rule case of `restore-epoch.test.ts` (ADR-0214). Every other case counts as integration (ADR-0075).

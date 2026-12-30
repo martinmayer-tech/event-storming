@@ -80,11 +80,38 @@ describe("0000207 voice manager (ADR-0213)", () => {
     h.chat().voiceError = chatError("voice-full");
     await h.manager.join();
     expect(h.manager.state()).toEqual({ phase: "error", error: "voice-full" });
+    // A full voice leaves the person in the space, so chat still works (0000209).
+    expect(h.space.status()).toBe("on");
     h.chat().voiceError = chatError("audio-unavailable");
     await h.manager.join();
     expect(h.manager.state()).toEqual({ phase: "error", error: "unavailable" });
     await h.manager.join();
     expect(h.manager.state()).toMatchObject({ phase: "joined" });
+  });
+
+  it("0000209: a full space and too many connections read as full, with the reason", async () => {
+    for (const [code, reason] of [
+      ["space-full", "space"],
+      ["too-many-connections", "person"],
+    ] as const) {
+      const h = harness();
+      h.fake.failNext(chatError(code));
+      await h.manager.join();
+      expect(h.manager.state()).toEqual({ phase: "full", reason });
+      h.space.close();
+    }
+  });
+
+  it("0000209: lists a person with two tabs once, and never counts the person's own other tab as heard", async () => {
+    const h = harness();
+    await h.manager.join();
+    const bobAgain = { ...bob, peerId: "peer-b2" };
+    const meAgain = { ...h.chat().me, peerId: "peer-me2" };
+    h.chat().setPeople([bob, bobAgain, meAgain]);
+    h.chat().setHearing(["peer-me2"]);
+    expect(h.manager.state()).toEqual({ phase: "joined", muted: false, talking: [], heard: false });
+    h.chat().setHearing(["peer-b2", "peer-b", "peer-me2"]);
+    expect(h.manager.state()).toEqual({ phase: "joined", muted: false, talking: [{ peerId: "peer-b", name: "Bob" }], heard: true });
   });
 
   it("says unavailable without the service, and when the service has no audio", async () => {

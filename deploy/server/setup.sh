@@ -64,10 +64,10 @@ OFFSITE_CLIENT=
 OFFSITE_RECIPIENT=
 # The address that an outside monitor expects a call on. Empty turns the calls off.
 HEARTBEAT_URL=
-# The proximity service for voice and chat (ADR-0213). Paste the value of its event-storming.secret file.
-# Empty turns voice off, and everything else still works.
-PROXIMITY_PUBLIC_URL=https://chat.$domain$port
-PROXIMITY_CLIENT_SECRET=
+# The proximity service for voice and chat (ADR-0213). Keycloak reads the backend's secret on its first start.
+# Voice and chat stay off until you set PROXIMITY_PUBLIC_URL=https://chat.$domain$port, as the guide says.
+PROXIMITY_PUBLIC_URL=
+PROXIMITY_CLIENT_SECRET=$(secret)
 VITE_CONNECT_ORIGINS=https://chat.$domain$port,wss://chat.$domain$port,https://media.$domain$port,wss://media.$domain$port
 EOF
 echo "Wrote $settings"

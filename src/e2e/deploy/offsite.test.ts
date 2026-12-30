@@ -19,7 +19,8 @@ const TOOLS = {
     'lsf) [ -z "$AZURE_DOWN" ] || exit 1; for a; do case $a in /*) want=${a#/} ;; esac; done; if [ -f "$AZURE/$want" ]; then echo "$want"; fi ;;',
     "esac",
   ].join("\n"),
-  curl: 'case "$*" in *--config*) cat >>"$CALLS" ;; *) [ -z "$APP_DOWN" ] ;; esac',
+  // A call that asks for the status code gets PROXIMITY_CODE, and fails when the service is down (0000209).
+  curl: 'case "$*" in *--config*) cat >>"$CALLS" ;; *http_code*) echo "$*" >>"$PROXIMITY_CALLS"; [ -z "$PROXIMITY_DOWN" ] || { printf 000; exit 7; }; printf %s "${PROXIMITY_CODE:-401}" ;; *) [ -z "$APP_DOWN" ] ;; esac',
 };
 
 let dir: string;
@@ -36,6 +37,7 @@ function round(settings: Record<string, string> = {}) {
       STATE: at("state"),
       AZURE: at("azure"),
       CALLS: at("calls"),
+      PROXIMITY_CALLS: at("proximity-calls"),
       CHECKS: "https://canvas.example.com/",
       OFFSITE_ACCOUNT: "examplebackups",
       OFFSITE_CONTAINER: "backups",
@@ -174,5 +176,34 @@ describe("req-001-azure-backup monitor (0000150)", () => {
     expect(azure()).toEqual([]);
     expect(calls()).toContain("monitor.example.com");
     expect(round({ OFFSITE_ACCOUNT: "", HEARTBEAT_URL: "" }).status).toBe(0);
+  });
+});
+
+describe("0000209 the monitor checks the proximity service while voice and chat are on", () => {
+  const CHECK = "https://chat.example.com/api/v1/me";
+  const asked = () => (existsSync(at("proximity-calls")) ? readFileSync(at("proximity-calls"), "utf8") : "");
+
+  it("calls the monitor when the service asks for a sign-in", () => {
+    expect(round({ PROXIMITY_CHECK: CHECK }).status).toBe(0);
+    expect(calls()).toContain("monitor.example.com");
+    expect(asked()).toContain(CHECK);
+    expect(asked()).toContain("--connect-to ::proxy:");
+  });
+
+  it.each([
+    ["answers 200", { PROXIMITY_CODE: "200" }, "answered 200"],
+    ["answers 502", { PROXIMITY_CODE: "502" }, "answered 502"],
+    ["is down", { PROXIMITY_DOWN: "1" }, "answered 000"],
+  ])("makes no call when the service %s", (_name, settings, message) => {
+    const { status, stderr } = round({ PROXIMITY_CHECK: CHECK, ...settings });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(message);
+    expect(calls()).toBe("");
+  });
+
+  it("leaves the service alone while voice and chat are off", () => {
+    expect(round({ PROXIMITY_DOWN: "1" }).status).toBe(0);
+    expect(asked()).toBe("");
+    expect(calls()).toContain("monitor.example.com");
   });
 });

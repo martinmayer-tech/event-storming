@@ -1,0 +1,90 @@
+// 0000209 REQ-002 and REQ-003: every CI job stops at a time limit, and CI keeps the proximity image in its cache.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const repoRoot = path.resolve(import.meta.dirname, "../../..");
+const read = (file: string) => readFileSync(path.join(repoRoot, file), "utf8");
+const ci = read(".github/workflows/ci.yml");
+
+/** Each job of the workflow by its id, as the text from its key to the next job. */
+function jobs(workflow: string): Map<string, string> {
+  const body = workflow.slice(workflow.indexOf("\njobs:\n"));
+  const parts = body.split(/\n(?= {2}[a-z0-9-]+:\n)/).slice(1);
+  return new Map(parts.map((part) => [part.match(/^ {2}([a-z0-9-]+):/)?.[1] ?? "", part]));
+}
+
+/** Each step of a job as its text, from its dash to the next one. */
+const steps = (job: string) => job.split(/\n(?= {6}- )/).slice(1);
+
+describe("0000209 REQ-002 CI time limits", () => {
+  const byId = jobs(ci);
+
+  it("AC-1: each job stops at about twice its usual time", () => {
+    const limits = Object.fromEntries([...byId].map(([id, job]) => [id, Number(job.match(/\n {4}timeout-minutes: (\d+)\n/)?.[1])]));
+    expect(limits).toEqual({
+      changes: 5,
+      checks: 15,
+      e2e: 15,
+      "e2e-summary": 5,
+      perf: 15,
+      terraform: 5,
+      rehearsal: 15,
+      compose: 10,
+    });
+  });
+
+  it("AC-2: each browser install stops after 5 minutes, and tries once more", () => {
+    const installs = [...byId.values()].flatMap(steps).filter((step) => step.includes("playwright install"));
+    expect(installs).toHaveLength(3);
+    for (const step of installs) {
+      expect(step).toContain("timeout-minutes: 5\n");
+      // Two tries of at most 140 seconds each fit inside the step's own limit.
+      expect(step).toMatch(/for attempt in 1 2; do timeout 140 pnpm --filter @event-storming\/e2e exec playwright install --with-deps [^&]+ && break; \[ "\$attempt" -lt 2 \] \|\| exit 1; done/);
+    }
+  });
+});
+
+describe("0000209 REQ-003 the proximity image cache", () => {
+  const action = read(".github/actions/proximity-image/action.yml");
+  const byId = jobs(ci);
+
+  it("AC-1: the key is the commit that docker-compose.yml pins", () => {
+    const pin = read("docker-compose.yml").match(/proximity-chat-whiteboard\.git#([0-9a-f]{40})/)?.[1];
+    expect(pin).toBeTruthy();
+    expect(action).toContain("grep -o 'proximity-chat-whiteboard\\.git#[0-9a-f]\\{40\\}' docker-compose.yml");
+    expect(action).toContain('echo "key=proximity-server-$commit"');
+    expect(action.match(/key: \$\{\{ steps\.pin\.outputs\.key \}\}/g)).toHaveLength(2);
+  });
+
+  it("AC-2 and AC-3: a hit loads the image and skips the build, and a miss builds, retries, and saves", () => {
+    const parts = steps(action.replace(/\n {4}- /g, "\n      - "));
+    const step = (name: string) => parts.find((part) => part.includes(`name: ${name}\n`)) ?? "";
+    expect(step("Load the proximity image from the cache")).toContain("if: steps.cache.outputs.cache-hit == 'true'");
+    expect(step("Load the proximity image from the cache")).toContain('docker load --input "$RUNNER_TEMP/proximity-server.tar"');
+    const build = step("Build the proximity service from its pinned commit");
+    expect(build).toContain("if: steps.cache.outputs.cache-hit != 'true'");
+    expect(build).toContain("for wait in 30 60 120 0; do docker compose build proximity-server && break;");
+    expect(build).toContain('then docker save --output "$RUNNER_TEMP/proximity-server.tar" "$IMAGE"; fi');
+    expect(step("Save the proximity image to the cache")).toContain("if: steps.cache.outputs.cache-hit != 'true' && env.PROXIMITY_CONTEXT == ''");
+  });
+
+  it("AC-1: PROXIMITY_CONTEXT builds another checkout of the service and skips the cache, which keys the pinned commit only", () => {
+    const compose = read("docker-compose.yml");
+    expect(compose).toMatch(/context: \$\{PROXIMITY_CONTEXT:-https:\/\/github\.com\/martinmayer-tech\/proximity-chat-whiteboard\.git#[0-9a-f]{40}\}\n/);
+    const parts = steps(action.replace(/\n {4}- /g, "\n      - "));
+    const step = (name: string) => parts.find((part) => part.includes(`name: ${name}\n`)) ?? "";
+    expect(step("Restore the proximity image from the cache")).toContain("if: env.PROXIMITY_CONTEXT == ''");
+    expect(step("Build the proximity service from its pinned commit")).toContain('if [ -z "${PROXIMITY_CONTEXT:-}" ]; then docker save');
+  });
+
+  it("AC-2: the jobs that start the proximity service use the cache, and build nothing else of it", () => {
+    for (const id of ["e2e", "compose"]) {
+      const job = byId.get(id) ?? "";
+      expect(job, id).toContain("uses: ./.github/actions/proximity-image");
+      expect(job.indexOf("uses: ./.github/actions/proximity-image"), id).toBeGreaterThan(job.indexOf("uses: actions/checkout"));
+      expect(job, id).not.toMatch(/docker compose build(?! \$\(docker compose config --services \| grep -vx proximity-server\))/);
+    }
+    for (const [id, job] of byId) if (!["e2e", "compose"].includes(id)) expect(job, id).not.toContain("proximity-server");
+  });
+});

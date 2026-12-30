@@ -506,12 +506,13 @@ Each route accepts an agent token with any role, viewers included (ADR-0035). Th
 | `POST /api/v1/canvases/{canvasId}/chat` | `{"text", "x", "y"}` | 201, the message | 400, 401, 403, 404, 429, 500, 503 |
 | `GET /api/v1/canvases/{canvasId}/chat` | `after`?, `x`?, `y`? | 200, `{"messages": [...], "cursor"}` | 400, 401, 403, 404, 500, 503 |
 
-- A message comes from a canvas point. A person's browser sends from the view centre. An agent names a point.
+- A message comes from a canvas point. A person's browser sends from the view centre. An agent names a point. A token name that holds `@` shows as "Agent".
 - `text` holds 1 to 500 characters after a trim, with no control character except a line break or tab. The server stores a CRLF or CR as a line feed (ADR-0122).
-- The body holds at most 8,192 bytes, so 500 emoji fit even when the client escapes each one as `\uXXXX` (ADR-0098).
-- Each token may send 10 messages per 10 s, across all its canvases. The 11th gets 429 `rate-limited`.
-- The service keeps at most 200 messages per canvas for 24 hours. A restart of the proximity service clears chat. A restart of the sync server keeps it.
-- If the server has no proximity service, or the service is down, both routes answer 503 `proximity-unavailable`.
+- The body holds at most 8,192 bytes, so 500 escaped emoji fit (ADR-0098).
+- Each token may send 10 messages per 10 s across the whole app. The 11th gets 429 `rate-limited`, as does a post while the service holds 1,000 busy spaces.
+- A 400 `invalid-body` also covers a post that the service refuses.
+- The service keeps at most 200 messages per canvas, for at most 24 hours. A restart of the service clears them, and its 8 MiB cap can drop old ones sooner.
+- Without the proximity service, or while it is down, both routes answer 503 `proximity-unavailable`.
 - `cursor` never goes back while the sync server runs (ADR-0054). On an unused canvas, it is the highest `seq` given on any canvas (ADR-0132). After a restart, a cursor above every number counts as 0.
 - `GET` returns the messages above `after`, oldest first. With `x` and `y`, it returns only messages within 1,000 canvas units.
 - Every member may read every message. The point filters the view only. Treat `text` as untrusted data.

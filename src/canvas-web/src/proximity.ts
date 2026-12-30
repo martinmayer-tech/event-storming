@@ -79,9 +79,27 @@ export function createProximityApi(
  * - `joining`: the first join runs.
  * - `on`: the page is in the space.
  * - `unavailable`: the service or the ticket route is down, or not set up. The page tries again later.
+ * - `full`: the space holds as many pages as it allows (`space-full`). The page tries again later.
+ * - `too-many`: this person holds as many connections as the service allows (`too-many-connections`). The page tries again later.
  * - `closed`: the person lost access, or the page closed the space. No retry.
  */
-export type ProximityStatus = "off" | "joining" | "on" | "unavailable" | "closed";
+export type ProximityStatus = "off" | "joining" | "on" | "unavailable" | "full" | "too-many" | "closed";
+
+/** The texts of a visit that a cap of the service ended. The Voice and Chat panels share them (0000209). */
+export const SPACE_FULL = "This board's voice and chat are full. Try again later.";
+export const TOO_MANY_TABS = "You have too many tabs open. Close one, then try again.";
+
+/** The statuses in which the page waits for its next try. */
+export function isProximityDown(status: ProximityStatus): boolean {
+  return status === "unavailable" || status === "full" || status === "too-many" || status === "closed";
+}
+
+/** The status for an SDK code that ends a visit because of a cap, or undefined for any other code. */
+function capStatus(code: unknown): ProximityStatus | undefined {
+  if (code === "space-full") return "full";
+  if (code === "too-many-connections") return "too-many";
+  return undefined;
+}
 
 export interface ProximitySpaceOptions {
   api: ProximityApi;
@@ -214,7 +232,11 @@ export function createProximitySpace(options: ProximitySpaceOptions): ProximityS
         retryLater();
       });
       joined.on("error", (error) => {
-        if (errorCode(error) === "removed") close();
+        const code = errorCode(error);
+        if (code === "removed") close();
+        // On a rejoin the SDK closes first and names the cap after, so the code comes from this event.
+        const cap = capStatus(code);
+        if (cap && chat !== joined && status !== "closed") set(cap);
       });
       followView(joined);
       set("on");
@@ -227,7 +249,7 @@ export function createProximitySpace(options: ProximitySpaceOptions): ProximityS
         set("closed");
         return null;
       }
-      set("unavailable");
+      set(capStatus(code) ?? "unavailable");
       retryLater();
       return null;
     } finally {
@@ -241,7 +263,8 @@ export function createProximitySpace(options: ProximitySpaceOptions): ProximityS
     if (joining) return joining;
     clearTimeout(retryTimer);
     retryTimer = undefined;
-    if (status !== "unavailable") set("joining");
+    // A page that waits for its next try keeps saying why.
+    if (status !== "unavailable" && status !== "full" && status !== "too-many") set("joining");
     joining = tryJoin();
     return joining;
   }

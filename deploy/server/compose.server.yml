@@ -23,12 +23,12 @@ services:
       # Requests to remove an Owner or change their role go here (0000160).
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       # The proximity service for voice and chat runs as a project of its own on this network (ADR-0213).
-      # An empty PROXIMITY_CLIENT_SECRET leaves all five settings empty, which turns voice off.
+      # An empty PROXIMITY_PUBLIC_URL or PROXIMITY_CLIENT_SECRET leaves all five settings empty, which turns voice and chat off.
       PROXIMITY_PUBLIC_URL: ${PROXIMITY_CLIENT_SECRET:+${PROXIMITY_PUBLIC_URL:-}}
-      PROXIMITY_URL: ${PROXIMITY_CLIENT_SECRET:+http://proximity-server:1300}
-      PROXIMITY_TOKEN_URL: ${PROXIMITY_CLIENT_SECRET:+http://identity:8080/realms/eventstorming/protocol/openid-connect/token}
-      PROXIMITY_CLIENT_ID: ${PROXIMITY_CLIENT_SECRET:+event-storming-backend}
-      PROXIMITY_CLIENT_SECRET: ${PROXIMITY_CLIENT_SECRET:-}
+      PROXIMITY_URL: ${PROXIMITY_PUBLIC_URL:+${PROXIMITY_CLIENT_SECRET:+http://proximity-server:1300}}
+      PROXIMITY_TOKEN_URL: ${PROXIMITY_PUBLIC_URL:+${PROXIMITY_CLIENT_SECRET:+http://identity:8080/realms/eventstorming/protocol/openid-connect/token}}
+      PROXIMITY_CLIENT_ID: ${PROXIMITY_PUBLIC_URL:+${PROXIMITY_CLIENT_SECRET:+event-storming-backend}}
+      PROXIMITY_CLIENT_SECRET: ${PROXIMITY_PUBLIC_URL:+${PROXIMITY_CLIENT_SECRET:-}}
     depends_on:
       identity:
         condition: service_healthy
@@ -94,6 +94,8 @@ services:
       # Keycloak fills these values into the realm file on the first start.
       CANVAS_ORIGIN: ${ALLOWED_ORIGINS:?run deploy/server/setup.sh}
       TEAM_CLIENT_SECRET: ${TEAM_CLIENT_SECRET:?run deploy/server/team-setup.sh}
+      # The backend's proximity client (ADR-0213). A server set up before it gets the client from proximity-setup.sh.
+      PROXIMITY_CLIENT_SECRET: ${PROXIMITY_CLIENT_SECRET:-}
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
     volumes:
       - ./deploy/server/realm:/opt/keycloak/data/import:ro
@@ -165,6 +167,8 @@ services:
       OFFSITE_RECIPIENT: ${OFFSITE_RECIPIENT:-}
       HEARTBEAT_URL: ${HEARTBEAT_URL:-}
       CHECKS: ${ALLOWED_ORIGINS}/ https://sync.${DOMAIN}:${HTTPS_PORT:-443}/health ${OIDC_ISSUER}/.well-known/openid-configuration
+      # With voice and chat on, the proximity service must answer 401 to a call with no sign-in (0000209).
+      PROXIMITY_CHECK: ${PROXIMITY_CLIENT_SECRET:+${PROXIMITY_PUBLIC_URL:+${PROXIMITY_PUBLIC_URL}/api/v1/me}}
       RCLONE_CONFIG_AZURE_TYPE: azureblob
       RCLONE_CONFIG_AZURE_ACCOUNT: ${OFFSITE_ACCOUNT:-}
       RCLONE_CONFIG_AZURE_TENANT: ${OFFSITE_TENANT:-}

@@ -24,9 +24,12 @@ export type VoiceState =
       /** True when this browser plays the voice of at least one other person (ADR-0213). */
       heard: boolean;
     }
+  /** `voice-full` rejects joinVoice and unmute, and the person stays in the space, so chat still works. */
   | { phase: "error"; error: VoiceError }
   /** The service is down, or the server has no proximity settings. Everything else works. */
-  | { phase: "unavailable" };
+  | { phase: "unavailable" }
+  /** A cap of the service ended the visit: the space is full, or this person holds too many connections (0000209). */
+  | { phase: "full"; reason: "space" | "person" };
 
 export interface VoiceManager {
   /** Asks for the microphone and joins voice. Call it inside a click. It never throws. A failure shows in the state. */
@@ -67,8 +70,6 @@ const ERRORS: Record<string, VoiceError> = {
   "microphone-missing": "microphone-blocked",
   "microphone-lost": "microphone-blocked",
   "voice-full": "voice-full",
-  "space-full": "voice-full",
-  "too-many-connections": "voice-full",
 };
 
 function errorCode(error: unknown): string {
@@ -103,7 +104,8 @@ export function createVoiceManager(space: ProximitySpace, nameOf: NameOf = () =>
 
   function setState(next: VoiceState): void {
     if (next.phase === state.phase) {
-      if (next.phase !== "joined" && next.phase !== "error") return;
+      if (next.phase === "full" && state.phase === "full" && next.reason === state.reason) return;
+      if (next.phase !== "joined" && next.phase !== "error" && next.phase !== "full") return;
       if (next.phase === "error" && state.phase === "error" && next.error === state.error) return;
       if (next.phase === "joined" && state.phase === "joined" && next.muted === state.muted && sameTalkers(next.talking, state.talking)) return;
     }
@@ -116,6 +118,8 @@ export function createVoiceManager(space: ProximitySpace, nameOf: NameOf = () =>
     const status = space.status();
     if (!chat) {
       if (joining) return setState({ phase: "joining" });
+      if (status === "full") return setState({ phase: "full", reason: "space" });
+      if (status === "too-many") return setState({ phase: "full", reason: "person" });
       if (status === "unavailable" || status === "closed") return setState({ phase: "unavailable" });
       return setState(failure ? { phase: "error", error: failure } : { phase: "idle" });
     }
@@ -125,11 +129,20 @@ export function createVoiceManager(space: ProximitySpace, nameOf: NameOf = () =>
       return setState(failure ? { phase: "error", error: failure } : { phase: "idle" });
     }
     if (chat.voice.status === "joining") return setState({ phase: "joining" });
+    // `hearing` holds peer ids. One person with two tabs has two peers, so the list shows each person once,
+    // and the person's own other tabs never count as someone heard (0000209).
     const byPeer = new Map(chat.people.map((person) => [person.peerId, person]));
-    const talking = chat.hearing
-      .filter((peerId) => peerId !== chat.me.peerId)
-      .map((peerId) => ({ peerId, name: shownName(byPeer.get(peerId), nameOf) }))
-      .sort((a, b) => a.name.localeCompare(b.name) || (a.peerId < b.peerId ? -1 : 1));
+    const seen = new Set<string>();
+    const talking: VoiceTalker[] = [];
+    for (const peerId of [...chat.hearing].sort()) {
+      const person = byPeer.get(peerId);
+      if (peerId === chat.me.peerId || person?.userId === chat.me.userId) continue;
+      const key = person ? `user:${person.userId}` : `peer:${peerId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      talking.push({ peerId, name: shownName(person, nameOf) });
+    }
+    talking.sort((a, b) => a.name.localeCompare(b.name) || (a.peerId < b.peerId ? -1 : 1));
     setState({ phase: "joined", muted: chat.voice.muted, talking, heard: talking.length > 0 });
   }
 
