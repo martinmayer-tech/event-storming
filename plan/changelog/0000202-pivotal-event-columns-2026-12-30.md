@@ -2,7 +2,7 @@
 
 **Feature:** Pivotal event columns
 **Version:** board-model 0.29.0, agent-mcp 0.30.0
-**PR:** pending
+**PR:** [#232](https://github.com/martinmayer-tech/event-storming/pull/232)
 
 ## What changed
 

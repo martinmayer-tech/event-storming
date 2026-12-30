@@ -119,12 +119,36 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-30T03:49:12Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-30T04:22:07Z` |
+| Wall clock | `32` |
+| Wall clock (s) | `1975` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- P4 stall: the webkit 1/2 job sat on a slow apt mirror for 21 minutes. A cancel and a rerun of that job passed, and every other check passed first time. (2026-12-30T04:22:32Z)
+- Complete: P4 (2026-12-30T04:22:32Z)
+- Note: one test run showed the U1, U2, and U3 results at once, so their RED and GREEN markers share a second. (2026-12-30T04:22:55Z)
+
+- P4 closed: 2026-12-30T04:22:07Z
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `46` |
+| Total wall clock (s) | `2777` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |
+- Human waiver: Batched markers, 2026-12-30, one test run showed the U1, U2, and U3 RED results and one their GREEN results, under the human's standing waiver of 2026-12-27
+- CI duration: 26s (run 52674078742, 2026-12-30T04:29:08Z)
+- Merged: PR #232 (2026-12-30T04:22:07Z)
