@@ -103,6 +103,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @event-storming/e2e exec playwright install --with-deps ${{ matrix.browser }}
+      # public.ecr.aws answers 429 when many jobs pull the proximity base image at once, so the build tries again.
+      - name: Build the proximity service from its pinned commit
+        run: for wait in 30 60 120 0; do docker compose build proximity-server && break; [ "$wait" -gt 0 ] || exit 1; sleep "$wait"; done
       - name: Start Keycloak with the test realm, and the proximity service from its pinned commit
         run: docker compose up -d --wait keycloak proximity-server
       # The team API against a real Keycloak (ADR-0169). It runs once, beside Chromium.
@@ -239,7 +242,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: docker compose build
+      # public.ecr.aws answers 429 when many jobs pull the proximity base image at once, so the build tries again.
+      - run: for wait in 30 60 120 0; do docker compose build && break; [ "$wait" -gt 0 ] || exit 1; sleep "$wait"; done
       - name: Start the stack and check health
         run: |
           docker compose up -d --wait
