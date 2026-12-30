@@ -86,6 +86,9 @@ version: "0.16.9"
 | `toggleReaction`, `personReactions`, `reactionsOf`, `allReactions` | function | Give or take back one reaction for a subject, and read one person's or every person's reactions. `toggleReaction` throws `RangeError` for a bad subject, an unknown reaction, or a person past the cap. |
 | `tallyReactions`, `reactionTally`, `reactionCounts`, `reactionsReason` | function | Count each live sticky's reactions, most first, then in picker order. `reactionCounts` maps each emoji to its count and stays empty while the reactions hide. `reactionsReason` checks one person's entry. |
 | `setHideReactions`, `reactionsHidden` | function | The owner's hide setting, and the rule that hides the reactions while the setting holds and a vote is open (ADR-0206) |
+| `BIG_PICTURE_GUIDE_STEPS`, `PROCESS_STEPS`, `DESIGN_STEPS`, `GUIDE_STEP_IDS`, `GuideStepId`, `isGuideStepId`, `isGuideDoneList`, `setGuideStepDone` | constant, type, function | The steps of the three format guides, and the owner's ticks in the `guideDone` workshop key. `setGuideStepDone` throws `RangeError` for an unknown step (ADR-0207). |
+| `formatSteps`, `FORMAT_GRAMMAR`, `FORMAT_GRAMMAR_TEXT`, `grammarLine`, `kindInFormat`, `nextFormat` | constant, function | Each format's steps, its grammar as groups of kinds and as a sentence, the kind-in-format rule (a label fits every format), and the next format in method order (ADR-0207) |
+| `buildFormatGuide`, `formatGuideOf`, `FormatGuide`, `GuideInput`, `GuideHint`, `GuideStepState`, `GUIDE_FIRST_EVENTS`, `GUIDE_NEAR_RADIUS` | function, type, constant | Build the guide of a format from board data, or of a document's current format: each step met, ticked, and done, the hints with counts, the stickies outside the format, and the next format once every step is done. Never changes the board (ADR-0207). |
 | `setPersonName`, `peopleOf` | function | Record a subject's display name, and read every recorded name. Only the sync server calls `setPersonName`. |
 | `isSubject`, `isWorkshopStep`, `isVotesEach`, `isTimerSeconds` | function | Value checks. A subject holds 1 to 200 characters with no control or bidi control character. |
 | `checkChangedWorkshop(doc, root, keys)` | function | Checks the changed keys of one workshop root. Returns null for a pass, or a short reason. Who may change a key is a sync server rule. |
@@ -324,7 +327,7 @@ No function shows a conflict to the user. A Yjs client id is a random number tha
 | `doc.getMap("lanes")` | `Y.Map<Y.Map<unknown>>` | lane UUID (ADR-0190) |
 | `doc.getMap("frames")` | `Y.Map<Y.Map<unknown>>` | frame UUID |
 | `doc.getMap("connectors")` | `Y.Map<Y.Map<unknown>>` | connector UUID |
-| `doc.getMap("workshop")` | `Y.Map<unknown>` | the facilitator keys `step`, `timerEndsAt`, `timerSeconds`, `holdHotspots`, `narrator`, `voteState`, and `votesEach` (ADR-0191), `askedMissing` (ADR-0193), and `hideReactions` (ADR-0206) |
+| `doc.getMap("workshop")` | `Y.Map<unknown>` | the facilitator keys `step`, `timerEndsAt`, `timerSeconds`, `holdHotspots`, `narrator`, `voteState`, and `votesEach` (ADR-0191), `askedMissing` (ADR-0193), `hideReactions` (ADR-0206), and `guideDone` (ADR-0207) |
 | `doc.getMap("votes")` | `Y.Map<string[]>` | subject |
 | `doc.getMap("pins")` | `Y.Map<string[]>` | subject |
 | `doc.getMap("reactions")` | `Y.Map<Record<string, string[]>>` | subject. Each value maps a sticky UUID to that person's reaction ids (ADR-0206). |

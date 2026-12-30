@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000204-emoji-reactions"
-version: "0.43.0"
+feature: "0000205-formats-that-guide"
+version: "0.44.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -59,6 +59,7 @@ responsibilities:
   - "Run the guided content spec: a board from the remote template, a glossary sticky, the rephrase flag, and the wrap-up check, with axe-core. Check that the dock stays clear of the Workshop panel at six widths. Walk the 27 tutorial steps from the seeded milestones. Check that product.yml and docs/about.md hold the derived product version, and run WebKit as two CI shards (ADR-0193)"
   - "Run the agent tokens and batches spec: a team token issued on the Agent tokens page builds a board, the Owner keeps one batch and undoes another, and a revoke ends the token at once, with axe-core. A Member sees no token table. Use the Agent token name and Token permission labels in the shared board steps (ADR-0194)"
   - "Share the board steps in auth/board.ts: open the Stickies panel and the user menu, pick a phase or an invite role, and close the share dialog (ADR-0183)"
+  - "Move a board through the three workshop formats from the Guide panel in a browser, with axe-core (ADR-0207)"
 
 exceptions:
   - "Shipping code to any runtime image"

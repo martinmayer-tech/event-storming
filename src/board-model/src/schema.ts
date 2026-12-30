@@ -38,6 +38,7 @@ import {
   isSubject,
   isTimerSeconds,
   isVotesEach,
+  isGuideDoneList,
   isWorkshopStep,
 } from "./workshop";
 import { reactionsReason } from "./reactions";
@@ -575,6 +576,7 @@ const WORKSHOP_RULES: Readonly<Record<string, FieldRule>> = {
   votesEach: (value) => (isVotesEach(value) ? null : `votesEach is not 1 to ${MAX_VOTES_EACH}`),
   askedMissing: (value) => (value === true ? null : "askedMissing is not true"),
   hideReactions: (value) => (value === true ? null : "hideReactions is not true"),
+  guideDone: (value) => (isGuideDoneList(value) ? null : "guideDone is not a list of distinct guide step ids"),
 };
 
 /** A list of sticky ids of at most `cap` entries. Duplicates count, as two votes on one item do. */

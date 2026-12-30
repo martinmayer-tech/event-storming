@@ -3404,7 +3404,7 @@ components:
     Workshop:
       description: The workshop state of a canvas (ADR-0191).
       type: object
-      required: [step, holdHotspots, timer, narrator, vote, progress, reactionsHidden]
+      required: [step, holdHotspots, timer, narrator, vote, progress, reactionsHidden, guideDone]
       properties:
         step:
           description: The Big Picture step, or null when none is set.
@@ -3419,6 +3419,14 @@ components:
             True while the facilitator hides the emoji reactions during an open vote (ADR-0206). The
             sticky routes and the image then show no reaction.
           type: boolean
+        guideDone:
+          description: |
+            The format guide steps the owner ticked done, in the order of the ticks (ADR-0207). A step
+            also counts as done when its board check holds, which the board summary works out.
+          type: array
+          items:
+            type: string
+            enum: [chaotic-exploration, enforce-timeline, people-systems, walk-through, problems-opportunities, vote, pm-pick-flow, pm-commands, pm-triggers, pm-read-models, pm-policies, sd-aggregates, sd-contexts, sd-rules]
         timer:
           type: object
           nullable: true

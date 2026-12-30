@@ -1,7 +1,7 @@
 id: "board-model"
 name: "Board Model"
-feature: "0000204-emoji-reactions"
-version: "0.31.0"
+feature: "0000205-formats-that-guide"
+version: "0.32.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -27,6 +27,7 @@ responsibilities:
   - "Define the sticky batch field, the batch body parser, the timeline layout, and the batch add, keep, and undo, each in one transaction. Leave the batch out of the canvas file (ADR-0194)"
   - "Build the board image as an SVG with no DOM, and write a PNG from its rows, under the ./image export that the app and the server share. Hold the sticky styles, the text fit rule, and the badge geometry that the board scene reads (ADR-0203, ADR-0205)"
   - "Hold the emoji reactions: the seven reactions, the per-person reactions root and its check, the toggle, the tally, and the hide rule. Lay out the reaction pills that the scene and board images share (ADR-0206)"
+  - "Hold the format guides: the steps, grammar, checks, and hints of each workshop format, the next format, the kind-in-format rule, and the guideDone workshop key with its check (ADR-0207)"
 
 exceptions:
   - "Network transport"

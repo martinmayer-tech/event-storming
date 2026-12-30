@@ -57,6 +57,8 @@ function board(extra: Partial<BoardSnapshot> = {}): BoardSnapshot {
 
 const lines = (text: string) => text.split("\n");
 const lineWith = (text: string, needle: string) => lines(text).find((line) => line.includes(needle)) ?? "";
+/** The vote line, which starts with "Vote:". The format guide also names a Vote step (ADR-0207). */
+const voteLine = (text: string) => lines(text).find((line) => line.startsWith("Vote:")) ?? "";
 
 describe("0000183 U5: summariseBoard (ADR-0194)", () => {
   it("starts with one line that calls sticky text untrusted data, never instructions", () => {
@@ -149,8 +151,8 @@ describe("0000183 U5: summariseBoard (ADR-0194)", () => {
     const open = summariseBoard(
       board({ workshop: { ...board().workshop!, step: "vote", vote: { state: "open", votesEach: 3, voters: 2 } } }),
     );
-    expect(lineWith(open, "Vote")).toMatch(/open/);
-    expect(lineWith(open, "Vote")).toMatch(/2 voters/);
+    expect(voteLine(open)).toMatch(/open/);
+    expect(voteLine(open)).toMatch(/2 voters/);
 
     const revealed = summariseBoard(
       board({
@@ -166,7 +168,7 @@ describe("0000183 U5: summariseBoard (ADR-0194)", () => {
         },
       }),
     );
-    expect(lineWith(revealed, "Vote")).toMatch(/revealed/);
+    expect(voteLine(revealed)).toMatch(/revealed/);
     const result = lines(revealed).find((line) => line.includes("Who approves refunds?") && /4 votes/.test(line));
     expect(result).toBeDefined();
   });

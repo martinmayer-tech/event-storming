@@ -172,7 +172,7 @@ export const MAX_CHAT_BODY_BYTES = 8192;
 
 /**
  * The workshop as agents read it (ADR-0191): the step, the hold, the timer, whether follow-me runs,
- * the vote, and the walk-through progress. The ranked results appear only after the reveal, so no
+ * the vote, the walk-through progress, and the guide steps the owner ticked done (ADR-0207). The ranked results appear only after the reveal, so no
  * reader learns the votes while they stay hidden in the app.
  */
 function workshopView(doc: Y.Doc) {
@@ -191,6 +191,7 @@ function workshopView(doc: Y.Doc) {
     vote,
     progress: workshopProgress(doc),
     reactionsHidden: reactionsHidden(state),
+    guideDone: state.guideDone,
   };
 }
 

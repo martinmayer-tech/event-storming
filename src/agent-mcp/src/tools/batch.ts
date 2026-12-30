@@ -15,6 +15,7 @@ import {
   type Sticky,
 } from "@event-storming/board-model";
 import { z } from "zod";
+import { FORMAT_RULE, formatNote } from "../formatRule";
 import { runTool } from "../result";
 import { coordinateSchema, oldPivotalLabelSchema, stickyKindSchema, stickyNoteSchema, stickyTextSchema, withoutOldLabel } from "../schemas";
 import type { RegisterTools } from "../server";
@@ -194,6 +195,7 @@ export const registerBatchTools: RegisterTools = (server, ctx) => {
         `Add a whole flow to the open board in one call: up to ${MAX_BATCH_STICKIES} stickies, ${MAX_BATCH_LANES} lanes, ` +
         `${MAX_BATCH_FRAMES} frames, and ${MAX_BATCH_CONNECTORS} connectors. Everything lands as one batch, as finished work. ` +
         "A person can undo the whole batch as one step from the History panel. The kind defaults to domain-event. " +
+        "Use the kinds of the current workshop format. A kind outside it still lands, and the answer adds formatNote. " +
         `${CONCISE_RULE} ` +
         "Give a sticky a key, and connectors and frames of the same call can name it. " +
         "A connector's from and to are sticky keys of this call or ids of stickies on the board. " +
@@ -209,8 +211,9 @@ export const registerBatchTools: RegisterTools = (server, ctx) => {
         "Pivotal true marks a domain event pivotal. Mark only the 4 or 5 events where the business moves to its next phase. " +
         "pivotalLabel is deprecated: a string marks a domain event pivotal, and the text goes nowhere. " +
         "A pivotal event's stickies stack in its own column, as any event's do. A sticky with x and y stays there. " +
-        "Returns { batch, count, stickies, lanes, frames, connectors }. Each sticky gives its id, key, kind, text, x, and y. " +
-        UNTRUSTED,
+        "Returns { batch, count, stickies, lanes, frames, connectors }, and formatNote when a kind lies outside the format. " +
+        "Each sticky gives its id, key, kind, text, x, and y. " +
+        `${FORMAT_RULE} ${UNTRUSTED}`,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       inputSchema: batchInput,
     },
@@ -226,6 +229,7 @@ export const registerBatchTools: RegisterTools = (server, ctx) => {
           connectors?: Connector[];
         };
         const stickies = result.stickies ?? [];
+        const note = await formatNote(ctx.client, stickies.map((sticky) => sticky.kind));
         return {
           batch: result.batch,
           count: stickies.length,
@@ -241,6 +245,7 @@ export const registerBatchTools: RegisterTools = (server, ctx) => {
             height,
           })),
           connectors: (result.connectors ?? []).map(({ id, from, to }) => ({ id, from, to })),
+          ...(note === undefined ? {} : { formatNote: note }),
         };
       }),
   );

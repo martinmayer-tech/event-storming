@@ -60,7 +60,7 @@ function board() {
 describe("workshop state", () => {
   it("reads an empty state from a document with no workshop root, and never creates the root", () => {
     const doc = new Y.Doc();
-    expect(readWorkshop(doc)).toEqual({ step: null, timer: null, holdHotspots: false, narrator: null, vote: null, askedMissing: false, hideReactions: false });
+    expect(readWorkshop(doc)).toEqual({ step: null, timer: null, holdHotspots: false, narrator: null, vote: null, askedMissing: false, hideReactions: false, guideDone: [] });
     expect(doc.share.has(WORKSHOP_ROOT)).toBe(false);
   });
 

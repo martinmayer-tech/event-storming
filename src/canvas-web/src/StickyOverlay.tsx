@@ -45,6 +45,8 @@ type StickyOverlayProps = {
   sticky: Sticky;
   /** The kinds of the current workshop format. The menu adds the sticky's own kind. */
   formatKinds: readonly StickyKind[];
+  /** The format's name when the sticky's kind lies outside it, for a soft note that blocks nothing (ADR-0207). */
+  outsideFormat?: string;
   /** The text being written, or null when the sticky's text is closed. */
   draft: string | null;
   onDraft(text: string): void;
@@ -72,6 +74,7 @@ type StickyOverlayProps = {
 export function StickyOverlay({
   sticky,
   formatKinds,
+  outsideFormat,
   draft,
   onDraft,
   onDone,
@@ -118,8 +121,19 @@ export function StickyOverlay({
           <label className="visually-hidden" htmlFor={`${id}-kind`}>
             Change kind
           </label>
-          <KindSelect id={`${id}-kind`} value={sticky.kind} kinds={kinds} onChange={onKind} />
+          <KindSelect
+            id={`${id}-kind`}
+            value={sticky.kind}
+            kinds={kinds}
+            onChange={onKind}
+            describedBy={outsideFormat === undefined ? undefined : `${id}-outside`}
+          />
         </span>
+        {outsideFormat !== undefined && (
+          <span id={`${id}-outside`} className="sticky-menu-outside" title={`This kind is not part of ${outsideFormat}. It stays on the board.`}>
+            Not in {outsideFormat}
+          </span>
+        )}
         {onPivotal && sticky.kind === "domain-event" && (
           <IconButton
             icon="pivot"

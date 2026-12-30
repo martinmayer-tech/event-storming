@@ -281,6 +281,7 @@ The voice roster lives in sync-server memory only (ADR-0036). It keeps one map p
 | pins | subject | list of strings | Up to 100 sticky UUIDs |
 | reactions | subject | object | Up to 500 sticky UUIDs, each with a list of distinct reaction ids: `thumbs-up`, `thumbs-down`, `heart`, `laugh`, `surprise`, `question`, and `fire` (ADR-0206) |
 | workshop | `hideReactions` | boolean | The owner's choice to hide reactions while a vote is open (ADR-0206) |
+| workshop | `guideDone` | array of strings | The format guide steps the owner ticked done, each a known step id, with no repeat (ADR-0207) |
 | people | subject | string | The verified display name under the canvas name rule, or `Someone` |
 
 **Indexes:**

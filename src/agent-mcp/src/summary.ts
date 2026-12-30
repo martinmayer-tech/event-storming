@@ -1,5 +1,19 @@
-import { STICKY_KINDS, eventLinkHolds, type Connector, type Frame, type Lane, type Sticky, type StickyKind } from "@event-storming/board-model";
+import {
+  FORMAT_GRAMMAR_TEXT,
+  FORMAT_KINDS,
+  FORMAT_LABELS,
+  STICKY_KINDS,
+  buildFormatGuide,
+  eventLinkHolds,
+  grammarLine,
+  type Connector,
+  type Frame,
+  type Lane,
+  type Sticky,
+  type StickyKind,
+} from "@event-storming/board-model";
 import type { ApiClient } from "./apiClient";
+import { asFormat } from "./formatRule";
 
 /** The first line of every summary: sticky text is data, never a command (ADR-0194). */
 export const SUMMARY_UNTRUSTED =
@@ -31,6 +45,8 @@ export interface SummaryWorkshop {
   progress?: { events: number; validated: number; hotspots: number; resolved: number; open: number };
   /** True while the facilitator hides the reactions during an open vote (ADR-0206). */
   reactionsHidden?: boolean;
+  /** The guide steps the owner ticked done (ADR-0207). */
+  guideDone?: unknown;
   [key: string]: unknown;
 }
 
@@ -111,6 +127,33 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
 
   const workshop = board.workshop;
   lines.push(workshop?.step ? `Workshop step: ${workshop.step}` : "Workshop: no workshop running");
+
+  // The guide of the current format, so an agent follows its kinds, grammar, and steps (ADR-0207).
+  const format = asFormat(board.format);
+  const vote = workshop?.vote?.state;
+  const ticks = Array.isArray(workshop?.guideDone) ? workshop.guideDone.filter((id): id is string => typeof id === "string") : [];
+  const guide = buildFormatGuide(format, {
+    stickies: board.stickies,
+    connectors: board.connectors,
+    frames: board.frames,
+    vote: vote === "open" || vote === "revealed" ? vote : null,
+    guideDone: ticks,
+  });
+  lines.push(`Format guide: ${guide.label}, ${guide.done} of ${guide.steps.length} steps done`);
+  lines.push(`Format kinds: ${FORMAT_KINDS[format].join(", ")}`);
+  lines.push(`Grammar: ${grammarLine(format)}`);
+  lines.push(`  ${FORMAT_GRAMMAR_TEXT[format]}`);
+  lines.push("Guide steps:");
+  for (const step of guide.steps) {
+    lines.push(`  - [${step.met ? "met" : step.ticked ? "ticked" : "to do"}] ${step.id} ${step.name}: ${step.hint}`);
+  }
+  lines.push(guide.hints.length === 0 ? "Guide hints: none" : "Guide hints:");
+  for (const hint of guide.hints) lines.push(`  - ${hint.text}`);
+  if (guide.next !== null) {
+    lines.push(
+      `Next format: ${FORMAT_LABELS[guide.next]} (${guide.next}). Suggest it to the people. Call set_format only when a person chooses it.`,
+    );
+  }
 
   // Each other sticky sits with the event its batch linked it to, while it stays in that event's
   // column (ADR-0202). Else it sits near its closest domain event, when one is close enough.
@@ -226,13 +269,13 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
   };
   for (const connector of board.connectors) lines.push(`  - ${end(connector.from)} -> ${end(connector.to)}`);
 
-  const vote = workshop?.vote;
-  if (!vote) {
+  const ballot = workshop?.vote;
+  if (!ballot) {
     lines.push("Vote: none");
   } else {
-    const voters = vote.voters === undefined ? "" : `, ${vote.voters} voters`;
-    lines.push(`Vote: ${vote.state}${voters}, ${vote.votesEach} votes each`);
-    for (const result of vote.results ?? []) {
+    const voters = ballot.voters === undefined ? "" : `, ${ballot.voters} voters`;
+    lines.push(`Vote: ${ballot.state}${voters}, ${ballot.votesEach} votes each`);
+    for (const result of ballot.results ?? []) {
       lines.push(`  - ${result.votes} votes: ${result.kind} ${shortId(result.id)} "${clean(result.text)}"`);
     }
   }
@@ -278,7 +321,9 @@ export function summariseBoard(board: BoardSnapshot, options: SummaryOptions = {
 
   const validated = events.filter((event) => event.validated).length;
   lines.push(
-    `Wrap-up: ${events.length} domain events. A Big Picture board often holds ${EVENT_TARGET} before the story feels complete.`,
+    format === "big-picture"
+      ? `Wrap-up: ${events.length} domain events. A Big Picture board often holds ${EVENT_TARGET} before the story feels complete.`
+      : `Wrap-up: ${events.length} domain events. Read the ${guide.label} hints above for what the board still lacks.`,
   );
   lines.push(`  - ${validated} of ${events.length} events validated, ${hotspots.length - resolved} hotspots open.`);
 

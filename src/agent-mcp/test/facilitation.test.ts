@@ -19,6 +19,10 @@ const PROMPTS = [
   "people_and_systems",
   "problems_and_opportunities",
   "wrap_up_checks",
+  // The format prompts of ADR-0207.
+  "follow_format",
+  "process_modelling",
+  "software_design",
 ];
 const GUIDE_URI = "event-storming://guide/method";
 const SUMMARY_URI = "event-storming://board/summary";
@@ -92,7 +96,7 @@ describe("0000183 U5: summary tool, prompts, and resources (ADR-0194)", () => {
     expect(tool?.description).toMatch(/untrusted/i);
   });
 
-  it("prompts/list names all six Big Picture prompts, and seed_timeline takes a description", async () => {
+  it("prompts/list names the six Big Picture prompts and the three format prompts, and seed_timeline takes a description", async () => {
     const { prompts } = await mcp.client.listPrompts();
     expect(prompts.map((prompt) => prompt.name).sort()).toEqual([...PROMPTS].sort());
     const seed = prompts.find((prompt) => prompt.name === "seed_timeline");
