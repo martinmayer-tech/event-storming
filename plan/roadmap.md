@@ -214,6 +214,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 200 | 0000207-proximity-voice-and-chat | Voice and chat through the proximity service | People talk and chat with those near them on the board through the proximity service, and agents keep their chat routes. The old browser-to-browser voice and the server's chat store go. | shipped | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) |
 | 201 | 0000208-backup-restore-drill | Daily backups you can trust | Each daily backup restores into a scratch database and passes its checks, or the heartbeat stops. A restore can't be undone by an open tab. | shipped | [#246](https://github.com/martinmayer-tech/event-storming/pull/246) |
 | 202 | 0000209-proximity-realm-and-ci-limits | Proximity realm and CI time limits | The server realm and a repeatable script give the backend its own proximity client and secret. CI jobs stop at a time limit, and CI keeps the proximity image in its cache. | shipped | [#249](https://github.com/martinmayer-tech/event-storming/pull/249) |
+| 203 | 0000210-quiet-compose-and-cache-warm-up | Quiet updates and one proximity build per CI run | An update from an older settings file runs with no Compose warning about missing settings. A CI run with no cached proximity image builds it once, not once per job. | active | - |
 
 ## Change log
 
@@ -720,3 +721,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T14:27:50Z: the human found three gaps after the goal report. The server realm lacks the backend proximity client, CI jobs have no time limit, and CI pulls the proximity image on every run. Added row 0000209 as planned at order 202.
 - 2026-12-30T14:27:59Z: 0000209-proximity-realm-and-ci-limits set to active (first planned row).
 - 2026-12-30T15:18:34Z: 0000209-proximity-realm-and-ci-limits set to shipped (PR 249 squashed into main).
+- 2026-12-30T15:43:39Z: the human found two gaps after 0000209. An older settings file makes Compose warn that PROXIMITY_PUBLIC_URL is not set, and the first main run after a pin change builds the proximity image in each job. Added row 0000210 as planned at order 203.
+- 2026-12-30T15:43:39Z: 0000210-quiet-compose-and-cache-warm-up set to active (first planned row).
