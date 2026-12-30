@@ -30,7 +30,7 @@ A restore had a second gap. A browser that still holds a canvas sends its copy b
   - `check-canvases.mjs` loads every canvas state into a Yjs document. A state that is empty, not Yjs, or that misses parts it refers to fails the drill, which names the canvas.
   - The checker loaded as many canvases as the dump holds.
   - The identity dump holds the `eventstorming` realm.
-- The drill writes `<backup>-drill.txt` beside the dumps. It holds `result=passed` with the counts of migrations, canvases, stickies, and people. A failure holds `result=failed` and the reason. The record is written before the dumps get their final names, so every complete backup has one.
+- The drill writes `<backup>-drill.txt` beside the dumps. It holds `result=passed` with the counts of migrations, canvases, stickies, and people. A failure holds `result=failed` and the reason. The drill writes the record before the dumps get their final names, so every complete backup has one.
 - A backup whose drill failed keeps its files, so a person can study them. `backup.sh now` then ends with 3. The daily loop waits a day as usual, because another backup would not fix the drill and the limit is one backup a day. The heartbeat alerts instead.
 - `backup.sh` waits up to 10 minutes at start for the sync server's tables. On a new server the first drill would otherwise fail on an empty database.
 - `restore.sh` warns when the backup's drill did not pass, but it still restores. The person may have no better backup.
