@@ -1707,6 +1707,14 @@ button {
   font-weight: 600;
 }
 
+/* A long agent name ends in an ellipsis, and the chip's title and text keep the whole name (ADR-0215). */
+.presence-agent .presence-name {
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .agent-badge {
   padding: 0 4px;
   border: 1px dashed var(--es-text);
