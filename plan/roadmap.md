@@ -205,8 +205,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 191 | 0000203-sticky-look-fixes | Sticky look fixes | On a hotspot or opportunity, the author's name turns with the diamond. An agent's sticky reads "Agent: " and the token name, with no spark, and the aggregate is a pale teal. | shipped | [#234](https://github.com/martinmayer-tech/event-storming/pull/234) |
 | 192 | 0000204-emoji-reactions | Emoji reactions on stickies | People react to a sticky with an emoji, as in Miro. Pills with counts sit along its bottom edge and turn with a diamond, in the app and in board images. | shipped | [#236](https://github.com/martinmayer-tech/event-storming/pull/236) |
 | 193 | 0000205-formats-that-guide | Workshop formats that guide the work | Each workshop format guides people and agents with its own steps, grammar legend, and hints, and the board moves from Big Picture to Process Modelling to Software Design by a person's choice. | shipped | [#238](https://github.com/martinmayer-tech/event-storming/pull/238) |
-| 194 | 0000195-export-pdf-poster | Print a board as a PDF poster | A person prints the board as a PDF that tiles a long timeline across pages or fits it on one poster sheet, with a legend. | active | - |
-| 195 | 0000196-export-wrap-up-report | Wrap-up report | A team exports the timeline, pivotal events, hotspots, opportunities, and vote results as Markdown and CSV. | planned | - |
+| 194 | 0000195-export-pdf-poster | Print a board as a PDF poster | A person prints the board as a PDF that tiles a long timeline across pages or fits it on one poster sheet, with a legend. | shipped | [#240](https://github.com/martinmayer-tech/event-storming/pull/240) |
+| 195 | 0000196-export-wrap-up-report | Wrap-up report | A team exports the timeline, pivotal events, hotspots, opportunities, and vote results as Markdown and CSV. | shipped | [#240](https://github.com/martinmayer-tech/event-storming/pull/240) |
 | 196 | 0000198-export-snapshots | Board snapshots | A team saves the board as it stood at a workshop step, exports that snapshot, and compares two snapshots. | planned | - |
 | 197 | 0000152-miro-smooth-ui | A canvas UI as smooth as Miro | The board feels as smooth as Miro, and the backlog entry closes with the evidence. | planned | - |
 | 198 | 0000201-agent-token-renewal | Agent token status and renewal | People see the status and expiry date of every board and team token. They regenerate an expired token, and revoke or rotate an active one. | planned | - |
@@ -701,3 +701,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T06:33:17Z: 0000205-formats-that-guide set to active (first planned row).
 - 2026-12-30T07:16:42Z: 0000205-formats-that-guide set to shipped (PR 238 squashed into main).
 - 2026-12-30T07:31:28Z: 0000195-export-pdf-poster set to active (first planned row).
+- 2026-12-30T08:25:35Z: 0000195-export-pdf-poster set to shipped (PR 240 squashed into main).
+- 2026-12-30T08:25:35Z: 0000196-export-wrap-up-report set to shipped (bundled into PR 240 with 0000195).
