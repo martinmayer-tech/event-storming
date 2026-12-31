@@ -48,6 +48,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T08:16:11Z` |
+| End | `2026-12-31T08:17:03Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `52` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P1 (2026-12-31T08:17:03Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T08:17:03Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
@@ -57,3 +73,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: REQ-001 (2026-12-31T08:17:50Z)
+- RED: REQ-002 (2026-12-31T08:17:50Z)
+- GREEN: REQ-001 (2026-12-31T08:18:22Z)
+- GREEN: REQ-002 (2026-12-31T08:18:22Z)
+- Docs check ship: architecture-overview.md and dependency-graph.md not affected, because e2e gains no component, data, or dependency (2026-12-31T08:19:39Z)
+- Done: REQ-001 (content, inline, none, 2026-12-31T08:19:39Z)
+- Done: REQ-002 (content, inline, none, 2026-12-31T08:19:39Z)
+- Tests run: REQ-001 and REQ-002: secret-hooks.test.ts 11 of 11, coverage-counts.test.ts 6 of 6 (2026-12-31T08:19:39Z)
+- Tests run: full suite: not run locally, targeted specs only. CI runs it (2026-12-31T08:19:39Z)
+- Docs check ship: component-registry.md, architecture-overview.md, and dependency-graph.md not affected. The e2e version moves, with no new component, data, or dependency. component-registry.md sits at its word limit (2026-12-31T08:19:45Z)
