@@ -14,7 +14,7 @@ version: "0.8.0"
 |------------|------|-----|
 | `@modelcontextprotocol/sdk` | npm runtime, 1.32.2 | `McpServer`, `StdioServerTransport`, and the input checks. The tests use `Client` and `InMemoryTransport`. |
 | `zod` | npm runtime, 4.6.7 | Tool input schemas and the config parse |
-| `ws` | npm runtime, 8.23.2 | The event stream client, with the `Authorization` header |
+| `ws` | npm runtime, 8.23.4 | The event stream client, with the `Authorization` header |
 | `tsx` | npm runtime | The bin loads it to run `src/main.ts` as TypeScript |
 | `board-model` | workspace package | `STICKY_KINDS` and `MAX_STICKY_TEXT_LENGTH` for the schemas. The `Sticky` and `StickyPatch` types for the feed. |
 | `sync-server` | network | The sticky, export, and import routes and the event stream under `/api/v1` (ADR-0021) |
