@@ -223,6 +223,8 @@
 | [ADR-0216](adr/0216-direct-and-group-chat.md) | Direct and group chat and voice |
 | [ADR-0217](adr/0217-joint-install-rehearsal.md) | A CI job installs the app and the proximity service together |
 | [ADR-0218](adr/0218-voice-icons.md) | Voice icons on the board |
+| [ADR-0219](adr/0219-proximity-pin-0-90.md) | The proximity pin moves to 0.90.0, with speaking, levels, and turning |
+| [ADR-0220](adr/0220-live-proximity-service-own-schedule.md) | The live proximity service updates on its own schedule |
 
 ## Status key
 

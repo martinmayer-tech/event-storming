@@ -491,10 +491,11 @@ Each person in nearby voice shows as a person seen from above, with their first 
 - The own icon's button, "Your voice position", takes a drag, the arrow keys (10 units), and Shift with an arrow (50 units). A drag never moves or selects a sticky. After a move, a polite message names the people near the icon.
 - While the own icon is out of view, the button "Your voice position is out of view. Show it" sits on the board edge, clear of the floating panels. It centres the view on the icon and focuses it.
 - Each viewer gives each person the palette colour the fewest nearby icons wear, and keeps it for the session. The own choice stays in local storage under `event-storming.voice-colour`.
-- A facing cone of 50 degrees holds 9 lines. They light together while the person speaks, and reach further for a louder voice. A pulse runs out along them, except with reduced motion. The cones read `chat.speaking` and `chat.level` of the proximity SDK's contract 1.1.0, and stay faint on SDK 0.88.1.
-- Every icon faces up. Turning waits behind `VOICE_FACING_ENABLED` for `chat.face`.
+- A facing cone of 50 degrees holds 9 lines. They light together while the person speaks, and reach further for a louder voice. A pulse runs out along them, except with reduced motion. The cones read `chat.speaking` and `chat.level` of SDK 0.90.0, contract 1.1.0, on each frame (ADR-0219).
+- Q and E turn the own icon in steps of 15 degrees, and so does a drag of the handle on its front edge. Each turn calls `chat.face(degrees)`, and leaving voice calls `chat.face(null)`. A polite message names the new heading. Other pages draw a person by `person.facing` from the service, or else by their awareness heading.
 - A failure shows "Microphone blocked", "Voice is full", or "Voice is unavailable". Leaving the page leaves voice.
 - Without the service, or without the settings on the sync server, the panel reads "Voice is unavailable right now. Everything else on the board still works." and turns **Join voice** off. The page tries again in the background.
+- A service may speak another major version of the contract, which the SDK names `contract-mismatch`. The **Voice** and **Chat** panels then read "Voice and chat need an update before they work again. Tell the person who runs this board's server. Everything else on the board still works." The page still tries again in the background (ADR-0219).
 - A person who loses access to the canvas leaves the space at once, because the sync server removes them.
 
 ## Network

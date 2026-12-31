@@ -3,6 +3,7 @@
 #   deploy/rehearsal/joint-install.sh <domain> <public IPv4 address> <folder for the proximity service>
 # Each step names its step in "Turn on voice and chat" of deploy/server/README.md, or in "Install" of
 # deploy/shared-server/README.md of the proximity repository at the pin. `pnpm rehearse:joint` runs it.
+# The pin is the oldest service that the app supports (ADR-0220). A live service may run a newer one.
 # The settings come from the environment, as in the rehearsal: SETTINGS_FILE, DATA_DIR, EXTRA_FILE, and HTTPS_PORT.
 # PROXIMITY_IMAGE names an image of the service at the pin, such as the one in the CI cache. The service starts
 # from it and builds nothing, because a build pulls a base image that public.ecr.aws limits (ADR-0213).
@@ -111,4 +112,8 @@ cd "$app"
 sed -i "s#^PROXIMITY_PUBLIC_URL=.*#PROXIMITY_PUBLIC_URL=https://chat.$domain$port#" "$settings"
 grep -q '^PROXIMITY_PUBLIC_URL=https' "$settings" || echo "PROXIMITY_PUBLIC_URL=https://chat.$domain$port" >> "$settings"
 deploy/server/compose.sh up -d --wait sync-server offsite
+
+# The pin is the oldest service that the app supports, so this job tests that one (ADR-0220).
+step "Step 9: the service's contract fits the vendored SDK"
+deploy/server/check-proximity.sh
 echo "Installed both projects." >&2

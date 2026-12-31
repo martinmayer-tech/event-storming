@@ -1,7 +1,7 @@
 ---
 title: "ADR 0213: Voice and chat through the proximity service"
 summary: "Voice and chat move to the proximity service of martinmayer-tech/proximity-chat-whiteboard, through its SDK and a ticket route of the sync server. The old browser-to-browser voice goes."
-status: "accepted"
+status: "partly superseded"
 component: "sync-server"
 version: "0.1.0"
 ---
@@ -9,6 +9,8 @@ version: "0.1.0"
 
 **Decided by:** human and agent. The human set the goal on 2026-12-30: replace voice and chat with the proximity service, and remove the old code. The human chose the MIT licence for the SDK, the north-star limits, and an install that stays with the human. The agent chose the design below.
 **Date:** 2026-12-30
+
+**Status note:** ADR-0220 supersedes the rule that the pin is the only version of the live service. The live service updates on its own schedule, and the guide checks that its contract fits the vendored SDK. The pin still chooses the SDK and the service of local runs and CI. The rest of this decision stands.
 
 ## Context
 
