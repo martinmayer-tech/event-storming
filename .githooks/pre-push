@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Refuses a push that holds a secret in any new commit, even one that a later commit removes.
+# Then it runs the pre-push hook of the RAVINTIO North Star pack with the same refs (ADR-0225).
 # Git gives the name of the remote as the first argument, and one line for each pushed ref on stdin.
 set -euo pipefail
 
+# Git sends the refs once, so keep them for both checks.
+refs=$(cat)
+
 while read -r _ commit _ _; do
+  if [ -z "$commit" ]; then continue; fi
   # Zeros mean that the push deletes the ref.
   if [[ $commit =~ ^0+$ ]]; then continue; fi
   # Only commits that the remote lacks. A new remote gets a scan of the whole history.
@@ -13,4 +18,6 @@ while read -r _ commit _ _; do
     echo "Take the secret out of the commit that added it. A new commit that deletes it is not enough." >&2
     exit 1
   fi
-done
+done <<< "$refs"
+
+if [ -n "$refs" ]; then printf '%s\n' "$refs"; fi | "$(dirname "$0")/run-pack-hook.sh" pre-push "$@"
