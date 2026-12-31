@@ -131,3 +131,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Phases skipped | `none` |
 - CI duration: 39s (run 52955265022, 2026-12-31T11:21:17Z)
 - Merged: PR #279 (2026-12-31T11:20:56Z)
+- After the merge: the human approved a table of the six names for step 2. Light path, docs fix, with the confirmed design of this run restored for the edit (2026-12-31T16:02:58Z)
