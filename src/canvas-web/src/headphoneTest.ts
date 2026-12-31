@@ -77,12 +77,15 @@ export function playHeadphoneTest(createContext: () => TestAudioContext = browse
   const close = () => {
     if (closed) return;
     closed = true;
+    clearTimeout(fallback);
     void context.close().catch(() => undefined);
     finish();
   };
   tone.onended = close;
   tone.start(start);
   tone.stop(end);
+  // A browser with no audio output may hold the context suspended and never end the tone.
+  const fallback = setTimeout(close, (TEST_SOUND_SECONDS + 0.5) * 1000);
   return {
     done,
     stop() {

@@ -1,6 +1,6 @@
 // 0000219: the stereo test sound and the wired headphones tip of the Voice panel (ADR-0218).
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { HEADPHONES_TIP_KEY, playHeadphoneTest, TEST_SOUND_PEAK, TEST_SOUND_SECONDS, type TestAudioContext, type TestSound } from "../src/headphoneTest";
 import { createProximitySpace } from "../src/proximity";
 import { createVoiceManager } from "../src/voice";
@@ -70,6 +70,19 @@ describe("0000219 the stereo test sound", () => {
     fake.tone.onended?.();
     await sound.done;
     expect(fake.closed()).toBe(true);
+  });
+
+  it("ends on a timer when the browser never ends the tone, as with no audio output", async () => {
+    vi.useFakeTimers();
+    try {
+      const fake = fakeContext();
+      const sound = playHeadphoneTest(() => fake.context);
+      vi.advanceTimersByTime((TEST_SOUND_SECONDS + 0.5) * 1000);
+      await sound.done;
+      expect(fake.closed()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stops at once and closes its own audio context", async () => {
