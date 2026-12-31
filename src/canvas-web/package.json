@@ -19,7 +19,7 @@
     "jspdf": "4.2.1",
     "oidc-client-ts": "3.5.0",
     "pixi.js": "^8.23.0",
-    "proximity-client": "file:../../vendor/proximity-client-0.90.0.tgz",
+    "proximity-client": "file:../../vendor/proximity-client-1.1.1.tgz",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "svg2pdf.js": "2.10.0",
