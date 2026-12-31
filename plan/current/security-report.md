@@ -6,8 +6,8 @@
 |---------|----------|----------|------------|
 | A git ref from the command line reaches git | `deploy/server/update.sh:33` | Low | `git rev-parse --verify --quiet "$ref^{commit}"` resolves it, and only the full hash goes further. Git refuses a ref that starts with a dash as a revision. |
 | A backup name reaches shell commands | `deploy/server/rebuild.sh:29` | Low | The name must match `[0-9]{8}T[0-9]{6}Z`, and a found name comes from the same pattern. |
-| A rollback restores a backup over newer edits | `deploy/server/update.sh:118` | Medium | Only when the schema changed, and the window spans the update. R-001 stays open by design. |
-| `rebuild.sh` could replace a live server | `deploy/server/rebuild.sh:54` | High | Mitigated: it refuses while the canvas database holds canvases. R-002 mitigated. |
+| A rollback restores a backup over newer edits | `deploy/server/update.sh:105` | Medium | Only when the schema changed, and the window spans the update. R-001 stays open by design. |
+| `rebuild.sh` could replace a live server | `deploy/server/rebuild.sh:51` | High | Mitigated: it refuses while the canvas database holds canvases. R-002 mitigated. |
 | A script prints a setting | `update.sh`, `rebuild.sh` | High | Mitigated: neither prints a value of the settings. The tests check the output against a test password. R-005 mitigated. |
 | The record names commits and a backup | `last-update.txt` beside the settings | Low | It holds no secret. The settings folder stays private. |
 | More copies leave the server | `deploy/server/offsite.sh` | Low | Each copy is still encrypted with `age` before it leaves (ADR-0167). |
