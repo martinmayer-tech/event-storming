@@ -152,6 +152,7 @@ describe("0000207 shared proximity space", () => {
     for (const [code, status] of [
       ["space-full", "full"],
       ["too-many-connections", "too-many"],
+      ["contract-mismatch", "mismatch"],
     ] as const) {
       const fake = fakeJoinSpace();
       fake.failNext(chatError(code));

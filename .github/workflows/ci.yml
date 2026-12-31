@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The proximity SDK bump starts CI this way, since its pushes by GITHUB_TOKEN start no workflow (ADR-0221).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -268,15 +270,55 @@ jobs:
       # The production Compose files, a TLS proxy, and two browsers that may use the relay only (ADR-0164).
       - run: pnpm rehearse
 
-  # The files of deploy/server and the proximity service at the pin, installed as both guides say (ADR-0217).
-  # A change on either side that breaks the joint install fails here.
+  # The newest release of the proximity service on its main whose contract has the major version of
+  # proximity.contract.json, after its App CI passed (ADR-0221). It names a newer major release too, and never fails on
+  # one, so the oldest end of the joint install still runs. The newest end then fails with the reason.
+  proximity-newest:
+    name: Newest proximity release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.newest.outputs.sha }}
+      version: ${{ steps.newest.outputs.version }}
+      newer_major: ${{ steps.newest.outputs.newer_major }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: newest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node deploy/proximity/release.mjs newest --github-output || true
+
+  # The files of deploy/server and the proximity service, installed as both guides say (ADR-0217). It runs at both ends
+  # of the range that the app supports (ADR-0221): the oldest is the pin, and the newest is the newest release of the
+  # same major version. A change on either side that breaks the joint install fails here.
   joint:
-    name: Joint install with the proximity service
-    needs: [changes, proximity-image]
+    name: Joint install with the proximity service (${{ matrix.service }})
+    needs: [changes, proximity-image, proximity-newest]
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [oldest, newest]
+    env:
+      PROXIMITY_COMMIT: ${{ matrix.service == 'newest' && needs.proximity-newest.outputs.sha || '' }}
     steps:
+      - name: Stop on a newer major release, or on none
+        if: matrix.service == 'newest'
+        env:
+          NEWER: ${{ needs.proximity-newest.outputs.newer_major }}
+        run: |
+          if [ -n "$NEWER" ]; then
+            echo "::error title=Newer proximity contract::The proximity service released $NEWER. This app supports one major version, as proximity.contract.json says. Move the app to the new contract, or wait for the SDK bump workflow's issue."
+            exit 1
+          fi
+          if [ -z "$PROXIMITY_COMMIT" ]; then
+            echo "::error title=No proximity release::The job Newest proximity release found no release of the app's major contract version whose App CI passed."
+            exit 1
+          fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -297,6 +339,8 @@ jobs:
       # The install starts the service from this image in place of the build of the proximity guide's step 11.
       - name: Load or build the proximity service
         uses: ./.github/actions/proximity-image
+        with:
+          commit: ${{ env.PROXIMITY_COMMIT }}
       # deploy/rehearsal/joint-install.sh runs the steps of both guides. The checks then go through Caddy with local TLS.
       - run: pnpm rehearse:joint
 

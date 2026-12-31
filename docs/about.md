@@ -1,6 +1,6 @@
 ---
-version: "0.60.0"
-feature: "0000219-voice-icons"
+version: "0.61.0"
+feature: "0000220-proximity-pin-0-90"
 updated: "31 DEC 2026"
 ---
 # About
@@ -10,6 +10,6 @@ updated: "31 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.60.0` |
-| Last feature | `0000219-voice-icons` |
+| Version | `0.61.0` |
+| Last feature | `0000220-proximity-pin-0-90` |
 | Updated | `31 DEC 2026` |

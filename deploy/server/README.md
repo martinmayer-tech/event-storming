@@ -165,9 +165,11 @@ Open the app, choose **Team** in the user menu, and add a person. The page says 
 
 ## Turn on voice and chat
 
-Voice and chat run in the proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard), as a project of its own beside this one (ADR-0213). The service runs from `/srv/proximity`. This repository holds every edit that the app needs, so this section covers the whole install for this app. [How the proximity service joins your app](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/46b31dd2c66ea839d3e24fa2c01da482e8df136e/deploy/shared-server/how-it-works.md) explains the parts.
+Voice and chat run in the proximity service of [proximity-voice-service](https://github.com/martinmayer-tech/proximity-voice-service), as a project of its own beside this one (ADR-0213). The service runs from `/srv/proximity`. This repository holds every edit that the app needs, so this section covers the whole install for this app. [How the proximity service joins your app](https://github.com/martinmayer-tech/proximity-voice-service/blob/e39c650735ff2ff756c3c5abe7b032d354a6dc36/deploy/shared-server/how-it-works.md) explains the parts.
 
-The CI job **Joint install with the proximity service** runs these steps on a new server, with the proximity guide at the pin (ADR-0217). It runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
+The live service updates on its own schedule, as the proximity guide says (ADR-0220). `proximity.contract.json` names the contracts that this app supports: one major version, and a minimum. A newer service of the same major version works with an older app. This guide never moves a newer service back to an older commit.
+
+The commit that `docker-compose.yml` pins is the oldest service that this app supports. Local runs and CI use it. The CI job **Joint install with the proximity service** runs these steps on a new server twice: with the proximity guide at the pin, and at the newest proximity release of the same major version (ADR-0217, ADR-0221). It runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
 
 **Voice and chat stay off from the update to 0.57.0 until step 8.** That version removes the old voice and chat. Do steps 1 to 4 before the update, so the gap stays short.
 
@@ -238,14 +240,12 @@ Replace `example.com` and `203.0.113.10` in each command with your own values.
 
 ### Install the service
 
-7. Clone the proximity repository at the commit that `docker-compose.yml` pins. That pin is the only version of the service that this app knows, so never run `git pull` in `/srv/proximity`.
+7. Clone the proximity repository. Its own guide says which version to run.
 
    ```sh
-   pin=$(grep -o 'proximity-chat-whiteboard.git#[0-9a-f]*' docker-compose.yml | cut -d '#' -f 2)
    sudo mkdir /srv/proximity
    sudo chown "$USER": /srv/proximity
-   git clone https://github.com/martinmayer-tech/proximity-chat-whiteboard.git /srv/proximity
-   git -C /srv/proximity checkout --detach "$pin"
+   git clone https://github.com/martinmayer-tech/proximity-voice-service.git /srv/proximity
    cd /srv/proximity
    ```
 
@@ -260,9 +260,17 @@ Replace `example.com` and `203.0.113.10` in each command with your own values.
    deploy/server/compose.sh up -d --wait sync-server offsite
    ```
 
+9. Check that the service's contract lies in the app's range. The sync server asks the service with its own token, and the script changes nothing.
+
+   ```sh
+   deploy/server/check-proximity.sh
+   ```
+
+   If it fails, update the service as [Update](https://github.com/martinmayer-tech/proximity-voice-service/blob/main/deploy/shared-server/README.md#update) in the proximity guide says. Then run the check again.
+
 ### Check voice and chat
 
-These checks add to [Check the result](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/46b31dd2c66ea839d3e24fa2c01da482e8df136e/deploy/shared-server/README.md#check-the-result) of the proximity guide. Run the first three from your own computer.
+These checks add to [Check the result](https://github.com/martinmayer-tech/proximity-voice-service/blob/e39c650735ff2ff756c3c5abe7b032d354a6dc36/deploy/shared-server/README.md#check-the-result) of the proximity guide. Run the first three from your own computer.
 
 - [ ] Each address answers with a valid certificate, in this order: 401, 404, 401, and 404. The two 401 answers want a token, and the two 404 answers keep the health check and the admin API of LiveKit private. A certificate error means that Caddy has none for that name yet, so check its DNS record.
 
@@ -378,16 +386,17 @@ Both decisions email the Owner who asked, with your note. Approval checks the re
 
 > **Warning:** 0.57.0 moved the stack to a network on a fixed subnet. On the first update from an older version, Compose makes the network again but leaves healthy containers on the old one. Keycloak then can't find `identity-db`, and the stack stops. Before step 6 of that update, run `deploy/server/compose.sh down`, with no `-v`, so the volumes and their data stay. `compose.sh up` refuses to start while any container runs on an older network, and names the down.
 
-1. Save a backup, and write down the name that it prints. Also write down the running version with `git rev-parse HEAD`, and the commit of the service with `git -C /srv/proximity rev-parse HEAD`.
+1. Save a backup, and write down the name that it prints. Also write down the running version with `git rev-parse HEAD`.
 2. Run `git fetch`.
-3. If voice and chat are on, update the proximity service first. `docker-compose.yml` pins its commit, and that pin is its only version. If the pin moved, check out the new pin and start the service.
+3. If voice and chat are on, check that the live proximity service fits the new version. The check reads the SDK of `origin/main` and changes nothing.
 
    ```sh
-   pin=$(git show origin/main:docker-compose.yml | grep -o 'proximity-chat-whiteboard.git#[0-9a-f]*' | cut -d '#' -f 2)
-   git -C /srv/proximity fetch
-   git -C /srv/proximity checkout --detach "$pin"
-   (cd /srv/proximity && deploy/shared-server/compose.sh up -d --build --wait)
+   deploy/server/check-proximity.sh origin/main
    ```
+
+   If it fails, stop here and update the service first, as [Update](https://github.com/martinmayer-tech/proximity-voice-service/blob/main/deploy/shared-server/README.md#update) in the proximity guide says. Then run the check again. Never check out an older commit in `/srv/proximity` for this app, because a newer service of the same major version works with it.
+
+   Step 6 runs the same check. With voice and chat on, `compose.sh up` refuses to start a version whose range the service misses. To start anyway, with voice and chat broken until the service moves, set `PROXIMITY_CHECK=skip`. Without voice and chat, the check never runs.
 
 4. Run `git pull`.
 5. If the server ran before the team features, run `deploy/server/team-setup.sh` with your user name once. Until then, `compose.sh` stops and names the script.
@@ -400,12 +409,7 @@ Compose builds without buildx, so its warning that buildx isn't installed does n
 - With Ubuntu's own Docker packages, run `sudo apt-get install docker-buildx`.
 - With Docker's apt repository, run `sudo apt-get install docker-buildx-plugin`.
 
-To undo an update, restore the backup of step 1 and check out the version of step 1. The restore loses every board edit made since the backup, so undo only before people edit boards. If step 3 moved the service, also put it back to its commit of step 1.
-
-```sh
-git -C /srv/proximity checkout --detach <the service commit of step 1>
-(cd /srv/proximity && deploy/shared-server/compose.sh up -d --build --wait)
-```
+To undo an update, restore the backup of step 1 and check out the version of step 1. The restore loses every board edit made since the backup, so undo only before people edit boards. Leave the proximity service as it is, because the older version of the app works with it. To undo an update of the service itself, follow the proximity guide.
 
 For the update to 0.57.0, follow "Undo the update to 0.57.0" above.
 

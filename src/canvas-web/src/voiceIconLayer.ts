@@ -209,6 +209,7 @@ export function createVoiceIconLayer(options: VoiceIconLayerOptions): VoiceIconL
         item.dataset.heading = String(icon.heading);
         item.dataset.colour = icon.colour.id;
         item.dataset.own = String(icon.own);
+        item.dataset.speaking = String(speaking.speaking.has(icon.userId));
         return item;
       }),
     );
@@ -437,6 +438,7 @@ export function createVoiceIconLayer(options: VoiceIconLayerOptions): VoiceIconL
     },
     setSpeaking(next) {
       speaking = next;
+      writeData();
       options.invalidate();
     },
     setView(next, nextSize) {

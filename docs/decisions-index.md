@@ -223,6 +223,11 @@
 | [ADR-0216](adr/0216-direct-and-group-chat.md) | Direct and group chat and voice |
 | [ADR-0217](adr/0217-joint-install-rehearsal.md) | A CI job installs the app and the proximity service together |
 | [ADR-0218](adr/0218-voice-icons.md) | Voice icons on the board |
+| [ADR-0219](adr/0219-proximity-pin-0-90.md) | Proximity pin 0.90.0 |
+| [ADR-0220](adr/0220-live-proximity-service-own-schedule.md) | Live proximity service on its own schedule |
+| [ADR-0221](adr/0221-proximity-range-in-ci-and-sdk-bump.md) | Proximity range in CI, and SDK bumps |
+| [ADR-0222](adr/0222-microphone-indicator.md) | Microphone indicator |
+| [ADR-0223](adr/0223-voice-join-and-leave-sounds.md) | Voice join and leave sounds |
 
 ## Status key
 

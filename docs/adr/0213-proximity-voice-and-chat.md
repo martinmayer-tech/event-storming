@@ -1,7 +1,7 @@
 ---
 title: "ADR 0213: Voice and chat through the proximity service"
-summary: "Voice and chat move to the proximity service of martinmayer-tech/proximity-chat-whiteboard, through its SDK and a ticket route of the sync server. The old browser-to-browser voice goes."
-status: "accepted"
+summary: "Voice and chat move to the proximity service of martinmayer-tech/proximity-voice-service, through its SDK and a ticket route of the sync server. The old browser-to-browser voice goes."
+status: "partly superseded"
 component: "sync-server"
 version: "0.1.0"
 ---
@@ -10,9 +10,13 @@ version: "0.1.0"
 **Decided by:** human and agent. The human set the goal on 2026-12-30: replace voice and chat with the proximity service, and remove the old code. The human chose the MIT licence for the SDK, the north-star limits, and an install that stays with the human. The agent chose the design below.
 **Date:** 2026-12-30
 
+**Status note:** ADR-0220 supersedes the rule that the pin is the only version of the live service. The live service updates on its own schedule, and the guide checks that its contract lies in the range of `proximity.contract.json`. The pin still chooses the service of local runs. ADR-0221 supersedes the single pinned service in CI and the hand-made SDK update. CI tests both ends of the range, and a daily workflow bumps the SDK. The rest of this decision stands.
+
+On 2026-12-31 the proximity repository took the name `proximity-voice-service`. The old address redirects, and this record uses the new one.
+
 ## Context
 
-Voice linked each browser directly to at most six others, and the sync server relayed the signals (ADR-0036). Chat lived in the memory of the sync server (ADR-0035). The proximity service of `martinmayer-tech/proximity-chat-whiteboard` carries positional voice through LiveKit, and text in the same space. Its SDK joins a space from a page with a few calls. It admits a person with a one-time ticket from the app's backend.
+Voice linked each browser directly to at most six others, and the sync server relayed the signals (ADR-0036). Chat lived in the memory of the sync server (ADR-0035). The proximity service of `martinmayer-tech/proximity-voice-service` carries positional voice through LiveKit, and text in the same space. Its SDK joins a space from a page with a few calls. It admits a person with a one-time ticket from the app's backend.
 
 ## Decision
 
@@ -88,7 +92,7 @@ The human found gaps after the goal report. The proximity repository's own sessi
 
 #### Who owns the realm
 
-[ADR-0107 of proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard/tree/46b31dd2c66ea839d3e24fa2c01da482e8df136e/docs/adr) gives the app every change to its own stack. This is Event Storming's side of that split:
+[ADR-0107 of proximity-voice-service](https://github.com/martinmayer-tech/proximity-voice-service/tree/46b31dd2c66ea839d3e24fa2c01da482e8df136e/docs/adr) gives the app every change to its own stack. This is Event Storming's side of that split:
 
 - The app owns both realm parts: the `proximity-chat` audience on `canvas-web`, and the confidential client `event-storming-backend`. The client has a service account, the same mapper, `fullScopeAllowed: false`, and no role.
 - The server realm file holds both parts, with the secret `${PROXIMITY_CLIENT_SECRET}`. Keycloak reads it on the first start of a new server.

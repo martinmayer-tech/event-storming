@@ -2,8 +2,12 @@ name: Proximity image
 description: >-
   Loads the proximity-server image from the CI cache, or builds it from the commit that docker-compose.yml pins
   and saves it. public.ecr.aws answers 429 when many jobs pull its base image at once, so a cache hit pulls nothing
-  (ADR-0213). A set PROXIMITY_CONTEXT builds another checkout of the service, and skips the cache.
+  (ADR-0213). A set PROXIMITY_CONTEXT builds another checkout of the service, and skips the cache. The commit input
+  builds another release of the service, such as the newest, under a cache key of its own (ADR-0221).
 inputs:
+  commit:
+    description: The commit of the proximity service to build. Empty means the commit that docker-compose.yml pins.
+    default: ""
   load:
     description: >-
       "false" only looks the image up, and builds and saves it on a miss. The job that fills the cache for the
@@ -12,12 +16,19 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Read the pinned commit of the proximity service
+    - name: Read the commit of the proximity service
       id: pin
       shell: bash
+      env:
+        COMMIT: ${{ inputs.commit }}
       run: |
-        commit=$(grep -o 'proximity-chat-whiteboard\.git#[0-9a-f]\{40\}' docker-compose.yml | cut -d '#' -f 2)
+        commit=$(grep -o 'proximity-voice-service\.git#[0-9a-f]\{40\}' docker-compose.yml | cut -d '#' -f 2)
         if [ -z "$commit" ]; then echo "docker-compose.yml pins no commit of the proximity service." >&2; exit 1; fi
+        if [ -n "$COMMIT" ] && [ "$COMMIT" != "$commit" ]; then
+          echo "$COMMIT" | grep -qx '[0-9a-f]\{40\}' || { echo "The commit input must be a full commit id." >&2; exit 1; }
+          commit=$COMMIT
+          echo "context=https://github.com/martinmayer-tech/proximity-voice-service.git#$commit" >> "$GITHUB_OUTPUT"
+        fi
         echo "key=proximity-server-$commit" >> "$GITHUB_OUTPUT"
         echo "image=$(docker compose config --format json | jq -r .name)-proximity-server" >> "$GITHUB_OUTPUT"
     - name: Restore the proximity image from the cache
@@ -37,14 +48,17 @@ runs:
         docker load --input "$RUNNER_TEMP/proximity-server.tar"
         docker image inspect "$IMAGE" --format 'Loaded {{.Id}}'
     # A miss builds the image, and tries again after a 429.
-    - name: Build the proximity service from its pinned commit
+    - name: Build the proximity service from its commit
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         IMAGE: ${{ steps.pin.outputs.image }}
+        RELEASE: ${{ steps.pin.outputs.context }}
       run: |
+        other=${PROXIMITY_CONTEXT:-}
+        if [ -z "$other" ] && [ -n "$RELEASE" ]; then export PROXIMITY_CONTEXT=$RELEASE; fi
         for wait in 30 60 120 0; do docker compose build proximity-server && break; [ "$wait" -gt 0 ] || exit 1; sleep "$wait"; done
-        if [ -z "${PROXIMITY_CONTEXT:-}" ]; then docker save --output "$RUNNER_TEMP/proximity-server.tar" "$IMAGE"; fi
+        if [ -z "$other" ]; then docker save --output "$RUNNER_TEMP/proximity-server.tar" "$IMAGE"; fi
     - name: Save the proximity image to the cache
       if: steps.cache.outputs.cache-hit != 'true' && env.PROXIMITY_CONTEXT == ''
       uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0

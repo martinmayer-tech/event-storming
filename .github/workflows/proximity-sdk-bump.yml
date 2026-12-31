@@ -1,0 +1,141 @@
+name: Proximity SDK bump
+
+# Daily, the newest release of the proximity service whose contract has the major version of proximity.contract.json
+# becomes the SDK in vendor/ (ADR-0221). A release counts after its App CI on main passed. The workflow opens a pull
+# request on a feat/ branch, runs CI on it, and squash-merges it when CI passes. A newer major release opens an issue.
+# A pull request or push by GITHUB_TOKEN starts no workflow, except workflow_dispatch. So the job dispatches CI on the
+# branch, waits for it, and after the merge dispatches CI on main.
+on:
+  # GitHub runs schedules in UTC, so 00:00 is midnight in the UK in winter and 1am in summer. A scheduled run can
+  # start some minutes late. A Claude Code task checks the result at 5am.
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proximity-sdk-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Bump the proximity SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Find the newest release
+        id: newest
+        run: |
+          node deploy/proximity/release.mjs newest > "$RUNNER_TEMP/newest.json"
+          cat "$RUNNER_TEMP/newest.json"
+          {
+            echo "sha=$(jq -r .newest.sha "$RUNNER_TEMP/newest.json")"
+            echo "version=$(jq -r .newest.version "$RUNNER_TEMP/newest.json")"
+            echo "contract=$(jq -r .newest.contract "$RUNNER_TEMP/newest.json")"
+            echo "newer=$(jq -r '.newerMajor // empty | "\(.version) (contract \(.contract), \(.sha))"' "$RUNNER_TEMP/newest.json")"
+          } >> "$GITHUB_OUTPUT"
+          vendored=$(ls vendor | sed -n 's/^proximity-client-\(.*\)\.tgz$/\1/p')
+          echo "vendored=$vendored" >> "$GITHUB_OUTPUT"
+
+      - name: Open an issue for a newer major release
+        if: steps.newest.outputs.newer != ''
+        env:
+          NEWER: ${{ steps.newest.outputs.newer }}
+        run: |
+          title="The proximity service released a new major contract: ${NEWER%% *}"
+          if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[].number')" ]; then
+            gh issue create --title "$title" --body "The proximity service released $NEWER. This app supports one major version, as \`proximity.contract.json\` says (ADR-0221). The SDK bump keeps to that major version. Move the app to the new contract by hand, then raise \`major\` in \`proximity.contract.json\`."
+          fi
+
+      - name: Stop when vendor/ holds the newest release
+        id: due
+        env:
+          VERSION: ${{ steps.newest.outputs.version }}
+          VENDORED: ${{ steps.newest.outputs.vendored }}
+        run: |
+          branch="feat/proximity-sdk-$VERSION"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          if [ "$VERSION" = "$VENDORED" ]; then echo "vendor/ holds $VERSION already."; echo "due=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then echo "$branch exists already."; echo "due=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "due=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build the SDK at the release
+        if: steps.due.outputs.due == 'true'
+        env:
+          SHA: ${{ steps.newest.outputs.sha }}
+        run: |
+          git clone --quiet https://github.com/martinmayer-tech/proximity-voice-service.git "$RUNNER_TEMP/proximity"
+          cd "$RUNNER_TEMP/proximity"
+          git checkout --quiet --detach "$SHA"
+          manager=$(node -p "require('./package.json').packageManager")
+          npx --yes "$manager" install --frozen-lockfile
+          npx --yes "$manager" --filter proximity-client run package
+
+      - name: Move vendor/, the lockfile, and the versions
+        if: steps.due.outputs.due == 'true'
+        env:
+          VERSION: ${{ steps.newest.outputs.version }}
+          CONTRACT: ${{ steps.newest.outputs.contract }}
+        run: |
+          tgz=$(find "$RUNNER_TEMP/proximity" -name "proximity-client-$VERSION.tgz" -not -path '*/node_modules/*' | head -n 1)
+          [ -n "$tgz" ] || { echo "The package script wrote no proximity-client-$VERSION.tgz." >&2; exit 1; }
+          sdk=$(tar -xzOf "$tgz" package/package.json | jq -r .proximityContract)
+          [ "$sdk" = "$CONTRACT" ] || { echo "The SDK names contract $sdk, and the release's contract is $CONTRACT." >&2; exit 1; }
+          minimum=$(jq -r .minimum proximity.contract.json)
+          pin=
+          # A service must speak what the SDK calls, so an SDK of a newer minor raises the minimum and the pin.
+          if [ "$(echo "$sdk" | cut -d . -f 2)" -gt "$(echo "$minimum" | cut -d . -f 2)" ]; then
+            pin=$(node deploy/proximity/release.mjs of "$sdk" | jq -r .sha)
+          fi
+          node deploy/proximity/bump-sdk.mjs --tgz "$tgz" --version "$VERSION" --contract "$sdk" ${pin:+--pin "$pin"}
+          pnpm install --no-frozen-lockfile
+          node ravintio-north-star/scripts/prose-check.mjs check
+          node ravintio-north-star/scripts/backlog-index.mjs --check
+
+      - name: Open the pull request, run CI on it, and merge it when CI passes
+        if: steps.due.outputs.due == 'true'
+        env:
+          BRANCH: ${{ steps.due.outputs.branch }}
+          VERSION: ${{ steps.newest.outputs.version }}
+          CONTRACT: ${{ steps.newest.outputs.contract }}
+          SHA: ${{ steps.newest.outputs.sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$BRANCH"
+          git add -A vendor src/canvas-web pnpm-lock.yaml product.yml docs/about.md docker-compose.yml deploy/server/README.md proximity.contract.json
+          git commit --quiet --message "The proximity SDK moves to $VERSION, of contract $CONTRACT"
+          git push --quiet origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "The proximity SDK moves to $VERSION" \
+            --body "The workflow Proximity SDK bump moved \`vendor/\` to the SDK of proximity release $VERSION ($SHA), of contract $CONTRACT (ADR-0221). It merges this when CI passes."
+          gh workflow run ci.yml --ref "$BRANCH"
+          head=$(git rev-parse HEAD)
+          for _ in $(seq 1 30); do
+            run=$(gh run list --workflow ci.yml --branch "$BRANCH" --event workflow_dispatch --commit "$head" --json databaseId --jq '.[0].databaseId')
+            [ -z "$run" ] || break
+            sleep 10
+          done
+          [ -n "$run" ] || { echo "CI did not start on $BRANCH." >&2; exit 1; }
+          if ! gh run watch "$run" --exit-status --interval 60 >/dev/null; then
+            gh pr comment "$BRANCH" --body "CI failed on this bump, so it stays open: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+            exit 1
+          fi
+          gh pr merge "$BRANCH" --squash --delete-branch
+          gh workflow run ci.yml --ref main

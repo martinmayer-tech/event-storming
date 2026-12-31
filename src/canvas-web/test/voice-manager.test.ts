@@ -102,6 +102,14 @@ describe("0000207 voice manager (ADR-0213)", () => {
     }
   });
 
+  it("0000220: a service of another major version of the contract reads as unavailable, with the reason", async () => {
+    const h = harness();
+    h.fake.failNext(chatError("contract-mismatch"));
+    await h.manager.join();
+    expect(h.manager.state()).toEqual({ phase: "unavailable", reason: "mismatch" });
+    h.space.close();
+  });
+
   it("0000209: lists a person with two tabs once, and never counts the person's own other tab as heard", async () => {
     const h = harness();
     await h.manager.join();

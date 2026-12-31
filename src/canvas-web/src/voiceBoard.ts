@@ -50,9 +50,14 @@ export interface VoiceBoardOptions {
   centreOn: (point: Point) => void;
   /**
    * The SDK's facing calls of contract 1.1.0: `chat.face` turns this person's ears, and `person.facing`
-   * says where others face. Both do nothing on SDK 0.88.1.
+   * says where others face. Both do nothing on an SDK before 0.90.0.
    */
-  facing?: { face(degrees: number | null): void; facingOf(userId: string): number | undefined };
+  facing?: {
+    face(degrees: number | null): void;
+    facingOf(userId: string): number | undefined;
+    /** Calls the listener when the service's list of people changes, which carries `person.facing`. */
+    subscribe?(listener: () => void): () => void;
+  };
   /** Turning, off until the SDK takes an orientation. Tests turn it on. */
   facingEnabled?: boolean;
   /** For tests. */
@@ -183,6 +188,7 @@ export function createVoiceBoard(options: VoiceBoardOptions): VoiceBoard {
   const stopPeers = session.onPeers?.(rebuild);
   const stopSelf = session.onSelf?.(rebuild);
   const stopSpeaking = speaking.subscribe(() => layer?.setSpeaking(speaking.current()));
+  const stopFacing = facingOn ? options.facing?.subscribe?.(rebuild) : undefined;
   if (joined) setSpot(placeHere());
 
   return {
@@ -235,6 +241,7 @@ export function createVoiceBoard(options: VoiceBoardOptions): VoiceBoard {
     },
     destroy() {
       stopNearby();
+      stopFacing?.();
       stopPeers?.();
       stopSelf?.();
       stopSpeaking();

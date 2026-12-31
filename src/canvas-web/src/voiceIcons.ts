@@ -18,11 +18,11 @@ export const VOICE_STEP_LARGE = 50;
 /** Q and E turn the icon this many degrees, once facing is on. */
 export const VOICE_TURN_STEP = 15;
 /**
- * Facing stays off until the SDK takes an orientation (`chat.face`). The SDK plays every voice to a
- * listener who faces the top of the board, so every icon faces up, which matches what people hear.
- * The page still sends `heading`, so turning needs only this flag and the SDK call.
+ * Turning by the handle and by Q and E (ADR-0219). SDK 0.90.0 takes the heading through `chat.face`:
+ * it turns the person's own ears, and others hear them at 100% in front, 85% at the side, and 70%
+ * behind. Facing never changes who hears whom.
  */
-export const VOICE_FACING_ENABLED = false;
+export const VOICE_FACING_ENABLED = true;
 /** A new icon faces up the board. */
 export const DEFAULT_HEADING = 0;
 

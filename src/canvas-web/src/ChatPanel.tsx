@@ -3,7 +3,7 @@ import type { Chat, SpaceMessage } from "proximity-client";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { relativeTime } from "./HistoryPanel";
 import { AgentBadge } from "./PresenceList";
-import { clampPoint, isProximityDown, SPACE_FULL, TOO_MANY_TABS, type ProximitySpace } from "./proximity";
+import { clampPoint, CONTRACT_MISMATCH, isProximityDown, SPACE_FULL, TOO_MANY_TABS, type ProximitySpace } from "./proximity";
 import type { ConversationSummary } from "./conversationApi";
 import type { ConversationHub } from "./conversations";
 import { ConversationList, ConversationThread, UnreadBadge } from "./ConversationViews";
@@ -159,7 +159,7 @@ export function ChatPanel({ space, position, nameOf = () => undefined, now = Dat
   const clock = now();
   const counter = lengthCounter(draft);
   const down = isProximityDown(status);
-  const downText = status === "full" ? SPACE_FULL : status === "too-many" ? TOO_MANY_TABS : DOWN;
+  const downText = status === "full" ? SPACE_FULL : status === "too-many" ? TOO_MANY_TABS : status === "mismatch" ? CONTRACT_MISMATCH : DOWN;
   // A send that failed shows an alert. A service that is down shows a status, as Voice does (0000212).
   const shownError = error;
   const statusId = `${panelId}-status`;

@@ -81,7 +81,7 @@ import type { ConversationApi } from "./conversationApi";
 import { createConversationHub } from "./conversations";
 import { createVoiceSwitch } from "./voiceSwitch";
 import { createVoiceBoard, type VoiceBoard } from "./voiceBoard";
-import { faceIn, facingOf, SILENT_SOURCE, speakingFromSpace } from "./speaking";
+import { faceIn, facingOf, onPeopleOf, SILENT_SOURCE, speakingFromSpace } from "./speaking";
 import { EmptyBoard } from "./EmptyBoard";
 import { KindLegend } from "./KindLegend";
 import { KindPicker } from "./KindPicker";
@@ -96,6 +96,8 @@ import { AgentNotice } from "./AgentNotice";
 import { RestoredNotice } from "./RestoredNotice";
 import { useAgentBatches } from "./agentBatches";
 import { SharePanel } from "./SharePanel";
+import { MicIndicator, type MicIndicatorProps } from "./MicIndicator";
+import { VoiceCueRunner } from "./VoiceCueRunner";
 import type { ShareApi } from "./shareApi";
 import { SidePanel, SidePanelHost } from "./SidePanel";
 import { StickyEditForm } from "./StickyEditForm";
@@ -499,6 +501,11 @@ export function CanvasPage({
     conversations?.subscribe ?? noSubscribe,
     conversations?.state ?? noConversationState,
   );
+  // The name the board shows for a person, so every panel and sound agrees.
+  const presenceName = useCallback(
+    (userId: string) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name,
+    [session],
+  );
   // One voice at a time: nearby, or one conversation in its own side space (ADR-0216).
   const voiceSwitch = useMemo(
     () =>
@@ -530,6 +537,7 @@ export function CanvasPage({
                   facing: {
                     face: (degrees: number | null) => faceIn(proximitySpace.chat(), degrees),
                     facingOf: (userId: string) => facingOf(proximitySpace.chat(), userId),
+                    subscribe: (listener: () => void) => onPeopleOf(proximitySpace, listener),
                   },
                 }
               : {}),
@@ -1427,6 +1435,12 @@ export function CanvasPage({
             {unsyncedLabel(unsynced)}
           </p>
           {granted && access.readOnly && <p className="view-only-badge">View only</p>}
+          {voice && voiceBoard && proximitySpace && (
+            <VoiceCueRunner voice={voice} switcher={voiceSwitch} space={proximitySpace} position={voiceBoard.position} nameOf={presenceName} announce={setLiveMessage} />
+          )}
+          {voice && voiceBoard && (
+            <BoardMic board={voiceBoard} voice={voice} switcher={voiceSwitch} speaking={speaking} selfId={self?.id} announce={setLiveMessage} />
+          )}
           {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} canvasId={canvasId} onInvite={recordInvite} teamApi={teamApi} {...(conversationApi ? { groupsApi: conversationApi } : {})} me={self ? { id: self.id, name: self.name } : null} />}
           <BoardMenu
             doc={session.doc}
@@ -1950,4 +1964,10 @@ function BoardHome() {
       </svg>
     </a>
   );
+}
+
+/** The microphone indicator in the header, in the colour of the own voice icon on this screen (0000221). */
+function BoardMic({ board, ...props }: { board: VoiceBoard } & Omit<MicIndicatorProps, "colour">) {
+  const state = useSyncExternalStore(board.subscribe, board.state);
+  return <MicIndicator {...props} colour={state.colour ?? state.chosen} />;
 }

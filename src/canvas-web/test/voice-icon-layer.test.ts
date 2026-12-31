@@ -124,7 +124,7 @@ describe("0000219 voice icons: the layer", () => {
     const button = host.querySelector<HTMLButtonElement>("[data-testid=voice-icon-focus]")!;
     expect(button.getAttribute("aria-label")).toBe("Your voice position");
     expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toBe(
-      "Arrow keys move it. Shift with an arrow moves it further.",
+      "Arrow keys move it. Shift with an arrow moves it further. Q and E turn it.",
     );
     button.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     button.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", shiftKey: true, bubbles: true }));
@@ -132,6 +132,7 @@ describe("0000219 voice icons: the layer", () => {
     expect(moves).toEqual([
       { spot: { x: 110, y: 100, heading: 0 }, done: true },
       { spot: { x: 100, y: 50, heading: 0 }, done: true },
+      { spot: { x: 100, y: 100, heading: 15 }, done: true },
     ]);
   });
 

@@ -26,8 +26,8 @@ export type VoiceState =
     }
   /** `voice-full` rejects joinVoice and unmute, and the person stays in the space, so chat still works. */
   | { phase: "error"; error: VoiceError }
-  /** The service is down, or the server has no proximity settings. Everything else works. */
-  | { phase: "unavailable" }
+  /** The service is down, the server has no proximity settings, or the service speaks another contract. Everything else works. */
+  | { phase: "unavailable"; reason?: "mismatch" }
   /** A cap of the service ended the visit: the space is full, or this person holds too many connections (0000209). */
   | { phase: "full"; reason: "space" | "person" };
 
@@ -106,7 +106,8 @@ export function createVoiceManager(space: ProximitySpace, nameOf: NameOf = () =>
   function setState(next: VoiceState): void {
     if (next.phase === state.phase) {
       if (next.phase === "full" && state.phase === "full" && next.reason === state.reason) return;
-      if (next.phase !== "joined" && next.phase !== "error" && next.phase !== "full") return;
+      if (next.phase === "unavailable" && state.phase === "unavailable" && next.reason === state.reason) return;
+      if (next.phase !== "joined" && next.phase !== "error" && next.phase !== "full" && next.phase !== "unavailable") return;
       if (next.phase === "error" && state.phase === "error" && next.error === state.error) return;
       if (next.phase === "joined" && state.phase === "joined" && next.muted === state.muted && sameTalkers(next.talking, state.talking)) return;
     }
@@ -121,6 +122,7 @@ export function createVoiceManager(space: ProximitySpace, nameOf: NameOf = () =>
       if (joining) return setState({ phase: "joining" });
       if (status === "full") return setState({ phase: "full", reason: "space" });
       if (status === "too-many") return setState({ phase: "full", reason: "person" });
+      if (status === "mismatch") return setState({ phase: "unavailable", reason: "mismatch" });
       if (status === "unavailable" || status === "closed") return setState({ phase: "unavailable" });
       return setState(failure ? { phase: "error", error: failure } : { phase: "idle" });
     }
