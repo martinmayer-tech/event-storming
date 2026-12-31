@@ -35,3 +35,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Design confirmed: agent (2026-12-31T11:18:11Z)
+- Track: light (docs fix, no component, schema, or access change) (2026-12-31T11:18:11Z)
+- Version: none. No component changes, so the product stays 0.61.1 (2026-12-31T11:18:11Z)
+- Baseline: not run. pnpm is not on PATH, and CI runs the full suite (2026-12-31T11:18:11Z)
+- Backlog pickup: none open (2026-12-31T11:18:11Z)
