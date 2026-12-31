@@ -104,3 +104,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5 (2026-12-31T09:39:38Z)
 - Docs check ship: ok after the guides, the manifest, the index, the overview, the registry, and the dependency graph (2026-12-31T09:39:38Z)
 - Done: U5 (content, inline, none, 2026-12-31T09:39:38Z)
+- Tests run: REQ-001 and REQ-002: src/e2e/rehearsal/ops.rehearsal.ts passed locally in 3.4 minutes, and rebuild.sh took 66 seconds with warm images (2026-12-31T09:40:09Z)
+- Rework: REQ-002 (U4): the gated job count and the coverage Total missed the new job and test files (2026-12-31T09:43:08Z)
+- Tests run: full suite: 303 passed, 0 failed. The e2e package holds every changed test, and CI runs the rest (2026-12-31T09:43:08Z)

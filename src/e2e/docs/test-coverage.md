@@ -46,7 +46,7 @@ The Vitest tests need no Keycloak. Every Playwright test, both performance suite
 | `src/e2e/repo/security-policy.test.ts` | 2 | 0000145 REQ-001: `SECURITY.md` links to the private GitHub report form, and the README links to the policy. The policy keeps an open weakness out of public files (ADR-0162). |
 | `src/e2e/repo/agent-settings.test.ts` | 2 | 0000146 REQ-001: `.claude/settings.json` turns off every attribution line of Claude Code. Git tracks that file and ignores the rest of the folder (ADR-0163). |
 | `src/e2e/repo/product-version.test.ts` | 2 | 0000176 REQ-007 AC-2: `product.yml` and the `Version` row of `docs/about.md` hold the version that `ravintio-north-star/scripts/product-version.mjs` derives (ADR-0193). |
-| Total | 263 | |
+| Total | 304 | |
 
 The seed and latency tests start a sync server that trusts a local key from `createTestKeys`.
 
