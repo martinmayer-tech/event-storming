@@ -64,9 +64,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T08:17:03Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T08:20:14Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `191` |
 | Model tier | primary |
 | Skills loaded | ravintio-orchestrator (light run) |
 | Agents spawned | `0` |
@@ -83,3 +83,54 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001 and REQ-002: secret-hooks.test.ts 11 of 11, coverage-counts.test.ts 6 of 6 (2026-12-31T08:19:39Z)
 - Tests run: full suite: not run locally, targeted specs only. CI runs it (2026-12-31T08:19:39Z)
 - Docs check ship: component-registry.md, architecture-overview.md, and dependency-graph.md not affected. The e2e version moves, with no new component, data, or dependency. component-registry.md sits at its word limit (2026-12-31T08:19:45Z)
+- Complete: P2 (2026-12-31T08:20:14Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T08:20:14Z` |
+| End | `2026-12-31T08:20:45Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `31` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P3 (2026-12-31T08:20:45Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T08:20:45Z` |
+| End | `2026-12-31T08:20:51Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `6` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 3 (2026-12-31T08:20:51Z)
+- Complete: P4 (2026-12-31T08:20:51Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `6` |
+| Total wall clock (s) | `373` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |

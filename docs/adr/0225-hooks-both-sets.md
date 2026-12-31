@@ -1,7 +1,7 @@
 ---
 title: "ADR 0225: The secret scan hooks call the pack hooks, and keep the hooks path"
 summary: "core.hooksPath stays .githooks. Each hook there runs the pack hook of the same name after its own check. A worktree config value keeps the path when the pack setup runs again. The doctor flags the path until upstream accepts it."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
