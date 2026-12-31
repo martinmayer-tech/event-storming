@@ -210,16 +210,16 @@
 | [ADR-0202](adr/0202-mcp-bundle-7-gaps.md) | Event links, a glossary row, free pivotal columns, and undoable agent moves (partly superseded) |
 | [ADR-0203](adr/0203-board-images.md) | Board images from one shared renderer |
 | [ADR-0204](adr/0204-pivotal-event-columns.md) | A pivotal event's stickies stack in its own column |
-| [ADR-0205](adr/0205-sticky-look-fixes.md) | The author's name turns with a diamond, Agent: replaces the spark, and the aggregate turns pale teal |
+| [ADR-0205](adr/0205-sticky-look-fixes.md) | Sticky look fixes |
 | [ADR-0206](adr/0206-emoji-reactions.md) | Emoji reactions on stickies |
 | [ADR-0207](adr/0207-formats-that-guide.md) | Workshop formats that guide the work |
 | [ADR-0208](adr/0208-poster-and-report.md) | PDF posters and the wrap-up report |
 | [ADR-0209](adr/0209-live-cursors-and-locks.md) | Live cursors, edit outlines, and sticky locks |
 | [ADR-0210](adr/0210-board-snapshots.md) | Board snapshots at points in time |
-| [ADR-0211](adr/0211-token-renewal-and-smooth-ui-close.md) | Agent token status, rotation, and renewal, and the close of the smooth UI entry |
+| [ADR-0211](adr/0211-token-renewal-and-smooth-ui-close.md) | Token renewal and smooth UI close |
 | [ADR-0213](adr/0213-proximity-voice-and-chat.md) | Voice and chat through the proximity service |
 | [ADR-0214](adr/0214-backup-restore-drill.md) | Daily backups you can trust |
-| [ADR-0215](adr/0215-token-rename-short-names-panels-and-version.md) | Rename agent tokens, clip long names on stickies, fix the unavailable Chat panel, and show the version |
+| [ADR-0215](adr/0215-token-rename-short-names-panels-and-version.md) | Token rename, short names, Chat panel, and version |
 | [ADR-0216](adr/0216-direct-and-group-chat.md) | Direct and group chat and voice |
 | [ADR-0217](adr/0217-joint-install-rehearsal.md) | A CI job installs the app and the proximity service together |
 | [ADR-0218](adr/0218-voice-icons.md) | Voice icons on the board |
@@ -230,6 +230,10 @@
 | [ADR-0223](adr/0223-voice-join-and-leave-sounds.md) | Voice join and leave sounds |
 | [ADR-0224](adr/0224-secret-scanning.md) | Secret scanning |
 | [ADR-0225](adr/0225-hooks-both-sets.md) | Both sets of Git hooks |
+| [ADR-0226](adr/0226-update-with-rollback.md) | Update with rollback |
+| [ADR-0227](adr/0227-rebuild-time-target.md) | Rebuild within 60 minutes |
+| [ADR-0228](adr/0228-hourly-backups.md) | Backups every hour |
+| [ADR-0229](adr/0229-ci-lanes-move-nothing.md) | CI lanes unchanged |
 
 ## Status key
 

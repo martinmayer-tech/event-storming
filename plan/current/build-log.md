@@ -96,3 +96,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-31T09:34:11Z)
 - Tests run: REQ-003: src/e2e/deploy/drill.test.ts, src/e2e/deploy/offsite.test.ts, src/e2e/deploy/server.test.ts (2026-12-31T09:34:11Z)
 - Done: U3 (code, inline, none, 2026-12-31T09:34:11Z)
+- RED: U4 (2026-12-31T09:35:54Z)
+- GREEN: U4 (2026-12-31T09:38:14Z)
+- Tests run: REQ-002: src/e2e/repo/ci-limits.test.ts, tsc, eslint (2026-12-31T09:38:14Z)
+- Done: U4 (code, inline, none, 2026-12-31T09:38:14Z)
+- RED: U5 (2026-12-31T09:38:14Z)
