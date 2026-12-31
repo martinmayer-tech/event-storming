@@ -10,8 +10,6 @@
 //   4. git ls-remote --heads {remote} {branch}
 //      - found:   git push --force-with-lease {remote} {branch}   prints "branch-reset: lease"
 //      - missing: git push -u {remote} {branch}                    prints "branch-reset: upstream"
-//   5. If the lease push fails, run ls-remote again. A branch deleted since step 4
-//      gets the push with -u. A branch that still exists exits 2 (0000021 ADR-0032).
 // A failed git call exits 2 with one stderr line. The script keeps no state.
 
 import { execFileSync } from 'node:child_process';
@@ -35,22 +33,13 @@ for (const name of [branch, remote, base]) {
   if (!/^[\w./-]+$/.test(name)) refuse(`${name} is not a plain branch or remote name`);
 }
 
-function tryGit(...gitArgs) {
-  try {
-    return { ok: true, out: execFileSync('git', gitArgs, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() };
-  } catch (err) {
-    return { ok: false, detail: String(err.stderr || err.message).trim().split('\n').pop() };
-  }
-}
-
 function git(...gitArgs) {
-  const result = tryGit(...gitArgs);
-  return result.ok ? result.out : refuse(`git ${gitArgs[0]} failed: ${result.detail}`);
-}
-
-function pushUpstream() {
-  git('push', '-q', '-u', remote, branch);
-  process.stdout.write(`branch-reset: upstream (${remote}/${branch} created at ${remote}/${base})\n`);
+  try {
+    return execFileSync('git', gitArgs, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  } catch (err) {
+    const detail = String(err.stderr || err.message).trim().split('\n').pop();
+    return refuse(`git ${gitArgs[0]} failed: ${detail}`);
+  }
 }
 
 if (git('status', '--porcelain', '--untracked-files=no') !== '') {
@@ -60,16 +49,10 @@ if (git('status', '--porcelain', '--untracked-files=no') !== '') {
 git('fetch', '--prune', remote);
 git('checkout', '-q', '-B', branch, `${remote}/${base}`);
 const found = git('ls-remote', '--heads', remote, branch) !== '';
-if (!found) {
-  pushUpstream();
+if (found) {
+  git('push', '-q', '--force-with-lease', remote, branch);
+  process.stdout.write(`branch-reset: lease (${remote}/${branch} now at ${remote}/${base})\n`);
 } else {
-  const lease = tryGit('push', '-q', '--force-with-lease', remote, branch);
-  if (lease.ok) {
-    process.stdout.write(`branch-reset: lease (${remote}/${branch} now at ${remote}/${base})\n`);
-  } else if (git('ls-remote', '--heads', remote, branch) === '') {
-    // The cleanup job deleted the branch after the check (0000021, ADR-0032).
-    pushUpstream();
-  } else {
-    refuse(`git push failed: ${lease.detail}`);
-  }
+  git('push', '-q', '-u', remote, branch);
+  process.stdout.write(`branch-reset: upstream (${remote}/${branch} created at ${remote}/${base})\n`);
 }
