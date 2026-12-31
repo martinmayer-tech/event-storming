@@ -74,9 +74,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T09:28:24Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T09:43:10Z` |
+| Wall clock | `14` |
+| Wall clock (s) | `886` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -107,3 +107,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001 and REQ-002: src/e2e/rehearsal/ops.rehearsal.ts passed locally in 3.4 minutes, and rebuild.sh took 66 seconds with warm images (2026-12-31T09:40:09Z)
 - Rework: REQ-002 (U4): the gated job count and the coverage Total missed the new job and test files (2026-12-31T09:43:08Z)
 - Tests run: full suite: 303 passed, 0 failed. The e2e package holds every changed test, and CI runs the rest (2026-12-31T09:43:08Z)
+- Complete: P2 (2026-12-31T09:43:10Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T09:43:10Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
