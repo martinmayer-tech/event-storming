@@ -8,6 +8,19 @@ import type { VoiceBoard, VoiceBoardState } from "./voiceBoard";
 import { VOICE_PALETTE } from "./voiceIcons";
 import "./voice-icons.css";
 import { headphonesTipHidden, hideHeadphonesTip, playHeadphoneTest, type TestSound } from "./headphoneTest";
+import { cuesEnabled, setCuesEnabled, subscribeCues } from "./voiceCues";
+
+/** The switch of the join and leave sounds, on by default and kept in this browser (0000222, ADR-0223). */
+function CueSwitch() {
+  const id = useId();
+  const on = useSyncExternalStore(subscribeCues, cuesEnabled);
+  return (
+    <div className="voice-cues">
+      <input id={id} type="checkbox" role="switch" checked={on} onChange={(event) => setCuesEnabled(event.target.checked)} />
+      <label htmlFor={id}>Join and leave sounds</label>
+    </div>
+  );
+}
 
 type VoicePanelProps = {
   /** Nearby voice on the board. */
@@ -177,6 +190,7 @@ export function VoicePanel({ manager: nearby, switcher, conversations = [], boar
               : "Voice carries your audio to the people in voice near your view on this board. Nobody records it."}
           </p>
           <HeadphonesCheck playTest={playTest} />
+          <CueSwitch />
           {switcher && (
             <p className="voice-where" role="status">
               {switchState.switching ? `Switching to voice with ${targetName(switchState.switching)}` : where}

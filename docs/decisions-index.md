@@ -227,6 +227,7 @@
 | [ADR-0220](adr/0220-live-proximity-service-own-schedule.md) | The live proximity service updates on its own schedule |
 | [ADR-0221](adr/0221-proximity-range-in-ci-and-sdk-bump.md) | CI tests both ends of the proximity range, and a daily workflow bumps the SDK |
 | [ADR-0222](adr/0222-microphone-indicator.md) | A microphone indicator beside Share |
+| [ADR-0223](adr/0223-voice-join-and-leave-sounds.md) | Join and leave sounds of voice |
 
 ## Status key
 

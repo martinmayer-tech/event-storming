@@ -222,3 +222,17 @@
     transition: none;
   }
 }
+
+/* The switch of the join and leave sounds (0000222). */
+.voice-cues {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.voice-cues input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}

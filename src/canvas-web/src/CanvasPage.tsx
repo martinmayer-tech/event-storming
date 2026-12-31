@@ -97,6 +97,7 @@ import { RestoredNotice } from "./RestoredNotice";
 import { useAgentBatches } from "./agentBatches";
 import { SharePanel } from "./SharePanel";
 import { MicIndicator, type MicIndicatorProps } from "./MicIndicator";
+import { VoiceCueRunner } from "./VoiceCueRunner";
 import type { ShareApi } from "./shareApi";
 import { SidePanel, SidePanelHost } from "./SidePanel";
 import { StickyEditForm } from "./StickyEditForm";
@@ -499,6 +500,11 @@ export function CanvasPage({
   const conversationState = useSyncExternalStore(
     conversations?.subscribe ?? noSubscribe,
     conversations?.state ?? noConversationState,
+  );
+  // The name the board shows for a person, so every panel and sound agrees.
+  const presenceName = useCallback(
+    (userId: string) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name,
+    [session],
   );
   // One voice at a time: nearby, or one conversation in its own side space (ADR-0216).
   const voiceSwitch = useMemo(
@@ -1429,6 +1435,9 @@ export function CanvasPage({
             {unsyncedLabel(unsynced)}
           </p>
           {granted && access.readOnly && <p className="view-only-badge">View only</p>}
+          {voice && voiceBoard && proximitySpace && (
+            <VoiceCueRunner voice={voice} switcher={voiceSwitch} space={proximitySpace} position={voiceBoard.position} nameOf={presenceName} announce={setLiveMessage} />
+          )}
           {voice && voiceBoard && (
             <BoardMic board={voiceBoard} voice={voice} switcher={voiceSwitch} speaking={speaking} selfId={self?.id} announce={setLiveMessage} />
           )}

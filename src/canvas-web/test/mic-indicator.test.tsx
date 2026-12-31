@@ -52,7 +52,7 @@ describe("0000221 microphone indicator", () => {
     const chat = fake.chats[0]!;
     act(() => {
       chat.setVoice({ ...chat.voice, status: "off" });
-      chat.emit("error", chatError("microphone-lost"));
+      chat.emit("error", chatError("microphone-lost") as never);
     });
     const lost = screen.getByRole("button", { name: "Microphone stopped. Select to retry." });
     expect(lost.getAttribute("data-state")).toBe("lost");
