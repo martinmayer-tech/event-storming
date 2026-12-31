@@ -3,6 +3,7 @@
 ## Feature
 - Problem: the pack setup points `core.hooksPath` at the pack hooks, so the secret scan hooks of ADR-0224 stop running for the developer.
 - Adoption mode: standard-iterative
+- Track: light
 - Feature ID: 0000225-hooks-both-sets
 - Discovery: see `plan/current/discovery.md`
 
