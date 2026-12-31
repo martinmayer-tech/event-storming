@@ -23,7 +23,7 @@ The proximity repository makes no tags or GitHub releases. A release is the firs
 - The joint install runs twice, as a matrix: `oldest` at the pin, and `newest` at the resolved release. Each image sits in the CI cache under its commit. The `newest` end fails with a plain reason when a newer major exists, or when no release qualifies.
 - `proximity-full-path.spec.ts` and the other browser specs run at the pin only. The joint install already checks the newest service end to end.
 - The SDK stays one exact build in `vendor/`, with the lockfile.
-- The workflow **Proximity SDK bump** runs daily and by hand. If the newest release differs from `vendor/`, it builds the SDK at that commit and runs `deploy/proximity/bump-sdk.mjs`. That script does these things:
+- The workflow **Proximity SDK bump** runs daily at 05:00 UTC, and by hand. If the newest release differs from `vendor/`, it builds the SDK at that commit and runs `deploy/proximity/bump-sdk.mjs`. That script does these things:
   - It replaces the file in `vendor/` and its path in `src/canvas-web/package.json`.
   - It raises the patch version of canvas-web, and the product version follows.
   - An SDK may need a newer contract minor than the range allows. The script then raises the minimum, and moves the pin to the first release of that minor.
