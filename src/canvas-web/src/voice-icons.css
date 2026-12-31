@@ -136,3 +136,89 @@
 .voice-edge-marker[hidden] {
   display: none;
 }
+
+/* The microphone indicator beside Share (0000221, ADR-0222). The badge keeps its size. Only the ring around it
+   follows the person's level, and it eases. */
+.mic-indicator {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid var(--mic-line, #1f2937);
+  border-radius: 50%;
+  background: var(--mic-fill, #e5e7eb);
+  color: var(--mic-line, #111827);
+  cursor: pointer;
+  flex: none;
+}
+
+.mic-indicator:focus-visible {
+  outline: 3px solid var(--es-focus, #1d4ed8);
+  outline-offset: 3px;
+}
+
+.mic-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  pointer-events: none;
+  --mic-level: 0;
+  box-shadow: 0 0 0 calc(2px + var(--mic-level) * 6px) color-mix(in srgb, var(--mic-line, #1f2937) calc(20% + var(--mic-level) * 35%), transparent);
+  opacity: calc(0.35 + var(--mic-level) * 0.65);
+  transition: box-shadow 140ms ease-out, opacity 140ms ease-out;
+}
+
+.mic-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #15803d;
+}
+
+.mic-muted {
+  border-color: #6b7280;
+  background: #e5e7eb;
+  color: #4b5563;
+}
+
+.mic-muted .mic-ring {
+  display: none;
+}
+
+.mic-lost {
+  border-color: #92400e;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.mic-lost .mic-ring {
+  display: none;
+}
+
+.mic-warning {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #b45309;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-ring {
+    transition: none;
+  }
+}

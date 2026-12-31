@@ -28,6 +28,8 @@ export interface VoiceSwitch {
   subscribe(listener: () => void): () => void;
   /** The manager of the active voice, or of nearby voice when none runs. */
   manager(): VoiceManager;
+  /** The side space of a conversation voice that runs, or null for nearby voice or none (0000221). */
+  sideSpace(): ProximitySpace | null;
   /** Leaves the active voice, then joins the target. Call it inside a click. It never throws. */
   switchTo(target: VoiceTarget): Promise<void>;
   /** Leaves the active voice. */
@@ -129,6 +131,7 @@ export function createVoiceSwitch(options: VoiceSwitchOptions): VoiceSwitch {
       return () => listeners.delete(listener);
     },
     manager: () => side?.manager ?? nearby,
+    sideSpace: () => side?.space ?? null,
     async switchTo(target) {
       if (sameTarget(state.active, target) || state.switching) return;
       const mine = ++generation;

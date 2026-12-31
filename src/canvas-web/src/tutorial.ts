@@ -465,7 +465,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: "Join voice",
     body:
       "Open Voice and select Join voice. Your browser asks for the microphone. " +
-      "Your icon appears on the board with your first name. Ask a second person to join voice, and drag your icons together. " +
+      "Your icon appears on the board with your first name. The microphone button beside Share shows that people can hear you. Select it to mute. " +
+      "Ask a second person to join voice, and drag your icons together. " +
       "The step completes once you hear them. Select Leave voice when you finish. " +
       "If you are alone, select Skip step.",
     check: (_current, _start, activity) => activity.heard,

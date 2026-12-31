@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "1 backlog entries across 1 themes."
+summary: "2 backlog entries across 1 themes."
 ---
 # Backlog index
 
@@ -11,3 +11,4 @@ summary: "1 backlog entries across 1 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000220 | The proximity pin moves to 0.90.0 | high | open | 2026-12-31 |
+| 0000221 | A microphone indicator beside Share | high | open | 2026-12-31 |

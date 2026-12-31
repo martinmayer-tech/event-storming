@@ -98,7 +98,7 @@ export async function openIn(
   browser: Browser,
   user: TestUser,
   canvasId: string,
-  options: { reducedMotion?: boolean; speaking?: Record<string, number> } = {},
+  options: { reducedMotion?: boolean; speaking?: Record<string, number>; before?: (page: Page) => Promise<void> } = {},
 ): Promise<Page> {
   const context = await browser.newContext({
     // Only Chromium knows the microphone permission. The headphones test runs in every browser.
@@ -108,6 +108,7 @@ export async function openIn(
   });
   contexts.push(context);
   const page = await context.newPage();
+  await options.before?.(page);
   if (options.speaking) {
     // The screenshot stub fills the speaking set, as the SDK's speaking list will (ADR-0218).
     await page.addInitScript((levels) => {
