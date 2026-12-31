@@ -1,7 +1,7 @@
 ---
 title: "ADR 0228: Backups every hour"
 summary: "The server backs up and drills every hour, keeps every backup for 48 hours and one a day for 14 days, and copies each to Azure. The north-star limit tightens to one hour."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---

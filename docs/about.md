@@ -1,5 +1,5 @@
 ---
-version: "0.61.0"
+version: "0.61.1"
 feature: "0000220-proximity-pin-0-90"
 updated: "31 DEC 2026"
 ---

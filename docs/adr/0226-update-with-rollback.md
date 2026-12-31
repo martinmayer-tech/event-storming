@@ -1,7 +1,7 @@
 ---
 title: "ADR 0226: An update script that rolls back on a failed check"
 summary: "update.sh backs up, moves to the new commit, and checks it. A failed check moves back to the old commit and restores the backup only when the schema changed. It never touches the proximity service."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---

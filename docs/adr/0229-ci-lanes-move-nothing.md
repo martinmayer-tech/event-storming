@@ -1,7 +1,7 @@
 ---
 title: "ADR 0229: CI lanes stay as they are"
 summary: "ci-lanes.mjs measure on 2026-12-31 found no job worth moving to a nightly lane, so every job stays on each pull request."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---

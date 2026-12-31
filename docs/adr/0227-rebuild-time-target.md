@@ -1,7 +1,7 @@
 ---
 title: "ADR 0227: A new server rebuilds within 60 minutes"
 summary: "The recovery time target is 60 minutes from the decision to rebuild to people editing again. rebuild.sh gets 20 of them from cold images, and a CI rehearsal times it."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
