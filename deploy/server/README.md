@@ -165,7 +165,7 @@ Open the app, choose **Team** in the user menu, and add a person. The page says 
 
 ## Turn on voice and chat
 
-Voice and chat run in the proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard), as a project of its own beside this one (ADR-0213). The service runs from `/srv/proximity`. This repository holds every edit that the app needs, so this section covers the whole install for this app. [How the proximity service joins your app](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/46b31dd2c66ea839d3e24fa2c01da482e8df136e/deploy/shared-server/how-it-works.md) explains the parts.
+Voice and chat run in the proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard), as a project of its own beside this one (ADR-0213). The service runs from `/srv/proximity`. This repository holds every edit that the app needs, so this section covers the whole install for this app. [How the proximity service joins your app](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/e39c650735ff2ff756c3c5abe7b032d354a6dc36/deploy/shared-server/how-it-works.md) explains the parts.
 
 The CI job **Joint install with the proximity service** runs these steps on a new server, with the proximity guide at the pin (ADR-0217). It runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
 
@@ -262,7 +262,7 @@ Replace `example.com` and `203.0.113.10` in each command with your own values.
 
 ### Check voice and chat
 
-These checks add to [Check the result](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/46b31dd2c66ea839d3e24fa2c01da482e8df136e/deploy/shared-server/README.md#check-the-result) of the proximity guide. Run the first three from your own computer.
+These checks add to [Check the result](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/e39c650735ff2ff756c3c5abe7b032d354a6dc36/deploy/shared-server/README.md#check-the-result) of the proximity guide. Run the first three from your own computer.
 
 - [ ] Each address answers with a valid certificate, in this order: 401, 404, 401, and 404. The two 401 answers want a token, and the two 404 answers keep the health check and the admin API of LiveKit private. A certificate error means that Caddy has none for that name yet, so check its DNS record.
 

@@ -119,8 +119,8 @@ describe("0000219 voice icons: the voice board", () => {
     const { icons, setPeers } = setup();
     setPeers([peer(2, "ana", "ana.k", { x: 0, y: 0, heading: 90 }, "Ana"), peer(3, "ben", "ben", { x: 80, y: 0, heading: 0 }), peer(4, "cy", "cy", null)]);
     expect(icons().map((icon) => icon.label)).toEqual(["Ana", "ben"]);
-    // Facing waits for the SDK, so every icon faces the top of the board, as people hear it.
-    expect(icons().every((icon) => icon.heading === 0)).toBe(true);
+    // With no facing from the service, each icon takes the person's presence heading (ADR-0219).
+    expect(icons().map((icon) => icon.heading)).toEqual([90, 0]);
     expect(icons()[0]!.colour.id).not.toBe(icons()[1]!.colour.id);
   });
 

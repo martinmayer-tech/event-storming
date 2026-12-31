@@ -10,6 +10,11 @@ export class FakeChat {
   status: Chat["status"] = "connected";
   voice: VoiceInfo = { status: "off", muted: false, available: true };
   hearing: string[] = [];
+  speaking: readonly string[] = [];
+  /** The level of each peer that `level()` reads, from 0 to 1 (contract 1.1.0). */
+  levels = new Map<string, number>();
+  /** Each call of `face()`. */
+  readonly faces: Array<number | null> = [];
   distances = { reference: 200, fadeStart: 800, silence: 1000, close: 1200 };
   maxLength = 500;
   debug = undefined;
@@ -28,6 +33,7 @@ export class FakeChat {
     voice: new Set(),
     status: new Set(),
     hearing: new Set(),
+    speaking: new Set(),
     error: new Set(),
   };
 
@@ -35,6 +41,19 @@ export class FakeChat {
 
   move(point: Point): void {
     this.moves.push(point);
+  }
+
+  face(degrees: number | null): void {
+    this.faces.push(degrees);
+  }
+
+  level(peerId: string): number {
+    return this.levels.get(peerId) ?? 0;
+  }
+
+  setSpeaking(peerIds: string[]): void {
+    this.speaking = peerIds;
+    this.emit("speaking", peerIds);
   }
 
   async joinVoice(options: { muted?: boolean } = {}): Promise<void> {

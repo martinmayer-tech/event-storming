@@ -83,21 +83,29 @@ export function createProximityApi(
  * - `too-many`: this person holds as many connections as the service allows (`too-many-connections`). The page tries again later.
  * - `closed`: the person lost access, or the page closed the space. No retry.
  */
-export type ProximityStatus = "off" | "joining" | "on" | "unavailable" | "full" | "too-many" | "closed";
+export type ProximityStatus = "off" | "joining" | "on" | "unavailable" | "full" | "too-many" | "mismatch" | "closed";
 
 /** The texts of a visit that a cap of the service ended. The Voice and Chat panels share them (0000209). */
 export const SPACE_FULL = "This board's voice and chat are full. Try again later.";
 export const TOO_MANY_TABS = "You have too many tabs open. Close one, then try again.";
+/** The text when the service speaks another major version of the contract (ADR-0219). */
+export const CONTRACT_MISMATCH =
+  "Voice and chat need an update before they work again. Tell the person who runs this board's server. Everything else on the board still works.";
 
 /** The statuses in which the page waits for its next try. */
 export function isProximityDown(status: ProximityStatus): boolean {
-  return status === "unavailable" || status === "full" || status === "too-many" || status === "closed";
+  return status === "unavailable" || status === "full" || status === "too-many" || status === "mismatch" || status === "closed";
 }
 
-/** The status for an SDK code that ends a visit because of a cap, or undefined for any other code. */
+/**
+ * The status for an SDK code that ends a visit because of a cap, or because the service speaks another
+ * major version of the contract (`contract-mismatch`, SDK 0.89.0 on). Undefined for any other code.
+ * The page still tries again later, since an update of the server ends a mismatch.
+ */
 function capStatus(code: unknown): ProximityStatus | undefined {
   if (code === "space-full") return "full";
   if (code === "too-many-connections") return "too-many";
+  if (code === "contract-mismatch") return "mismatch";
   return undefined;
 }
 
@@ -267,7 +275,7 @@ export function createProximitySpace(options: ProximitySpaceOptions): ProximityS
     clearTimeout(retryTimer);
     retryTimer = undefined;
     // A page that waits for its next try keeps saying why.
-    if (status !== "unavailable" && status !== "full" && status !== "too-many") set("joining");
+    if (status !== "unavailable" && status !== "full" && status !== "too-many" && status !== "mismatch") set("joining");
     joining = tryJoin();
     return joining;
   }

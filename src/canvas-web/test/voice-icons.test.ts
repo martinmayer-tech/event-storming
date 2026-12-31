@@ -110,13 +110,14 @@ describe("0000219 voice icons: rules", () => {
     expect(above.angle).toBe(-90);
   });
 
-  it("moves the icon with the arrow keys, further with Shift, and leaves facing to the SDK", () => {
+  it("moves the icon with the arrow keys, further with Shift, and turns it with Q and E", () => {
     expect(voiceKey("ArrowLeft", false)).toEqual({ kind: "move", dx: -10, dy: 0 });
     expect(voiceKey("ArrowDown", true)).toEqual({ kind: "move", dx: 0, dy: 50 });
     expect(voiceKey("Enter", false)).toBeNull();
-    // Facing waits for the SDK's orientation call, so Q and E do nothing yet.
-    expect(VOICE_FACING_ENABLED).toBe(false);
-    expect(voiceKey("q", false)).toBeNull();
+    // SDK 0.90.0 turns the ears, so Q and E turn the icon (ADR-0219).
+    expect(VOICE_FACING_ENABLED).toBe(true);
+    expect(voiceKey("q", false)).toEqual({ kind: "turn", degrees: -15 });
+    expect(voiceKey("q", false, false)).toBeNull();
     expect(voiceKey("e", false, true)).toEqual({ kind: "turn", degrees: 15 });
     expect(voiceKey("Q", false, true)).toEqual({ kind: "turn", degrees: -15 });
   });

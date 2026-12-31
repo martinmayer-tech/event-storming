@@ -91,8 +91,8 @@ importers:
         specifier: ^8.23.0
         version: 8.23.0
       proximity-client:
-        specifier: file:../../vendor/proximity-client-0.88.1.tgz
-        version: file:vendor/proximity-client-0.88.1.tgz(@types/dom-mediacapture-record@1.0.22)
+        specifier: file:../../vendor/proximity-client-0.90.0.tgz
+        version: file:vendor/proximity-client-0.90.0.tgz(@types/dom-mediacapture-record@1.0.22)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1651,9 +1651,9 @@ packages:
     resolution: {integrity: sha512-Qb1gy5OrP5+zDf2Bvnzdl3jsTf1qXVMazbvCoKhtKqVs4/YK4ozX4gKQJJVyNe+cajNPn0KoC0MC3FUmaHWEmQ==}
     engines: {node: ^10.13.0 || ^12.13.0 || ^14.15.0 || >=15.0.0}
 
-  proximity-client@file:vendor/proximity-client-0.88.1.tgz:
-    resolution: {integrity: sha512-InCLpzPK1dbI35RIwFQpDrLsqBt88r+TW7rf0miCU2rB5fZn/iqu4fqQmGdsxjChrU9oAhrEivRjr3ur2C/Z8Q==, tarball: file:vendor/proximity-client-0.88.1.tgz}
-    version: 0.88.1
+  proximity-client@file:vendor/proximity-client-0.90.0.tgz:
+    resolution: {integrity: sha512-GtrOvhCxjeMQZX5k+owJis6bjAyVRjgTdYnfoyHRsSWQDw0cXf2q47n0zFcTbRoFPksFyJkh6MZw3OETDjkveQ==, tarball: file:vendor/proximity-client-0.90.0.tgz}
+    version: 0.90.0
 
   proxy-addr@2.0.8:
     resolution: {integrity: sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==}
@@ -3417,7 +3417,7 @@ snapshots:
       ansi-styles: 5.2.0
       react-is: 17.0.2
 
-  proximity-client@file:vendor/proximity-client-0.88.1.tgz(@types/dom-mediacapture-record@1.0.22):
+  proximity-client@file:vendor/proximity-client-0.90.0.tgz(@types/dom-mediacapture-record@1.0.22):
     dependencies:
       livekit-client: 2.26.3(@types/dom-mediacapture-record@1.0.22)
     transitivePeerDependencies:

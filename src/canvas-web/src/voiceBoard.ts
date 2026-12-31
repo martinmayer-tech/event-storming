@@ -50,7 +50,7 @@ export interface VoiceBoardOptions {
   centreOn: (point: Point) => void;
   /**
    * The SDK's facing calls of contract 1.1.0: `chat.face` turns this person's ears, and `person.facing`
-   * says where others face. Both do nothing on SDK 0.88.1.
+   * says where others face. Both do nothing on an SDK before 0.90.0.
    */
   facing?: { face(degrees: number | null): void; facingOf(userId: string): number | undefined };
   /** Turning, off until the SDK takes an orientation. Tests turn it on. */

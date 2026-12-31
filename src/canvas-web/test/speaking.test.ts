@@ -55,7 +55,7 @@ describe("0000219 voice icons: who speaks", () => {
     expect([...source.current().speaking]).toEqual(["ana"]);
   });
 
-  it("stays silent with SDK 0.88.1, which has no speaking list", () => {
+  it("stays silent with an SDK before 0.90.0, which has no speaking list", () => {
     const { chat } = chatWith();
     expect(speakingFromSpace(spaceOf(chat)).current()).toBe(NO_SPEAKING);
     expect(speakingFromSpace(spaceOf(null)).current()).toBe(NO_SPEAKING);
@@ -99,7 +99,7 @@ describe("0000219 voice icons: who speaks", () => {
     expect(faced).toEqual([90, null]);
     expect(facingOf(withFace as never, "cy")).toBe(270);
     expect(facingOf(withFace as never, "ana")).toBeUndefined();
-    // SDK 0.88.1 has no face call, so nothing happens.
+    // An SDK before 0.90.0 has no face call, so nothing happens.
     expect(canFace(chat as never)).toBe(false);
     expect(() => faceIn(chat as never, 90)).not.toThrow();
     expect(canFace(null)).toBe(false);

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { SPACE_FULL, TOO_MANY_TABS } from "./proximity";
+import { CONTRACT_MISMATCH, SPACE_FULL, TOO_MANY_TABS } from "./proximity";
 import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 import type { VoiceError, VoiceManager } from "./voice";
@@ -185,7 +185,7 @@ export function VoicePanel({ manager: nearby, switcher, conversations = [], boar
           {switchState.notice && <p role="alert">{noticeText(switchState.notice)}</p>}
           {!switchState.notice && state.phase === "error" && <p role="alert">{ERRORS[state.error]}</p>}
           {state.phase === "unavailable" && (
-            <p role="status">Voice is unavailable right now. Everything else on the board still works.</p>
+            <p role="status">{state.reason === "mismatch" ? CONTRACT_MISMATCH : "Voice is unavailable right now. Everything else on the board still works."}</p>
           )}
           {state.phase === "full" && <p role="status">{state.reason === "space" ? SPACE_FULL : TOO_MANY_TABS}</p>}
           {switcher && conversations.length > 0 && (

@@ -148,6 +148,8 @@ describe("0000024 REQ-002 chat panel (ADR-0213)", () => {
     for (const [code, text] of [
       ["space-full", "This board's voice and chat are full. Try again later."],
       ["too-many-connections", "You have too many tabs open. Close one, then try again."],
+      // 0000220: a service of another major version of the contract (ADR-0219).
+      ["contract-mismatch", "Voice and chat need an update before they work again. Tell the person who runs this board's server. Everything else on the board still works."],
     ] as const) {
       const { panel, fake, space, close } = await setup({ connect: false });
       fake.failNext(chatError(code));

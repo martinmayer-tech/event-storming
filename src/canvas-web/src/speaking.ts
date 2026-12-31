@@ -7,8 +7,8 @@
  * - `chat.face(degrees | null)`, which turns this person's ears. 0 is up the page, clockwise.
  * - `person.facing` in `chat.people`, from 0 to 360, or absent.
  *
- * SDK 0.88.1, the vendored version at pin 46b31dd, has none of these. The speaking set then stays
- * empty, every cone stays faint, and nothing turns. Vendoring an SDK with them needs no other change.
+ * SDK 0.90.0, the vendored version at pin e39c650, has them all (ADR-0219). An older SDK lacks them, so
+ * the page checks at run time: the speaking set then stays empty, and nothing turns.
  */
 import type { Chat } from "proximity-client";
 import type { ProximitySpace } from "./proximity";
@@ -30,7 +30,7 @@ export const NO_SPEAKING: SpeakingView = { speaking: new Set(), level: () => 0 }
 /** A source with nobody speaking, for pages with no voice. */
 export const SILENT_SOURCE: SpeakingSource = { current: () => NO_SPEAKING, subscribe: () => () => {} };
 
-/** The parts of a contract 1.1.0 space that the page reads. SDK 0.88.1 lacks them all. */
+/** The parts of a contract 1.1.0 space that the page reads. An SDK before 0.90.0 lacks them all. */
 interface ContractChat {
   speaking: readonly string[];
   on(event: "speaking", handler: (peerIds: readonly string[]) => void): () => void;
