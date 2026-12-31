@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs the commit-msg hook of the RAVINTIO North Star pack, which checks the message (ADR-0225).
+set -euo pipefail
+
+exec "$(dirname "$0")/run-pack-hook.sh" commit-msg "$@"

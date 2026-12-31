@@ -229,6 +229,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 215 | 0000222-voice-join-sounds | Join and leave sounds of voice | A soft chime plays when someone joins or leaves the voice you are in, with a polite message and a switch in the Voice panel. | shipped | [#268](https://github.com/martinmayer-tech/event-storming/pull/268) |
 | 216 | 0000223-secret-scanning | Secret scanning with gitleaks | gitleaks scans every commit in CI, and Git hooks scan before each commit and push, so secrets never leave the computer. | shipped | [#270](https://github.com/martinmayer-tech/event-storming/pull/270) |
 | 217 | 0000224-north-star-update | Update the RAVINTIO North Star pack | The pack moves to upstream d2ee79b, product 0.53.0, and keeps the two local edits that upstream lacks. | shipped | [#272](https://github.com/martinmayer-tech/event-storming/pull/272) |
+| 218 | 0000225-hooks-both-sets | Both sets of Git hooks run | The secret scan and the pack hooks both run on each commit and push, and a later setup run keeps them. | active | pending |
 
 ## Change log
 
@@ -763,3 +764,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T07:30:00Z: 0000223-secret-scanning set to shipped (PR 270 squashed into main as 2cd86bf1).
 - 2026-12-31T07:50:00Z: the human asked to update the RAVINTIO North Star pack and run setup. Added row 0000224 as active at order 217.
 - 2026-12-31T08:05:00Z: 0000224-north-star-update set to shipped (PR 272 squashed into main as 04bdd97d).
+- 2026-12-31T08:14:33Z: the human ran setup, which turned off the secret scan hooks, and asked to fix the hooks. Added row 0000225 as planned at order 218.
+- 2026-12-31T08:14:38Z: 0000225-hooks-both-sets set to active (first planned row).
