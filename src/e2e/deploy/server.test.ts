@@ -448,7 +448,8 @@ describe("0000209 REQ-001 proximity-setup.sh, for a running realm (ADR-0213)", (
     rmSync(calls, { force: true });
     return spawnSync(path.join(server, "proximity-setup.sh"), args, {
       encoding: "utf8",
-      env: { PATH: `${bin}:${PATH}`, HOME, SETTINGS_FILE: file, FAKE_RESULT: result },
+      // The fake docker can't answer the contract check of compose.sh up, which repo/check-proximity.test.ts covers.
+      env: { PATH: `${bin}:${PATH}`, HOME, SETTINGS_FILE: file, FAKE_RESULT: result, PROXIMITY_CHECK: "skip" },
     });
   };
   const calledArgs = () =>
