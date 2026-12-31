@@ -11,6 +11,9 @@
 //   --commit  after the reservation, commit the counter file alone (0000247).
 //             It refuses on a branch that starts with initiative/ (0000352).
 //
+// A counter at or below the highest id in use, plan names and plan/roadmap.md
+// rows included, reserves from that id plus one and notes it on stderr (0000129).
+//
 // Prints one id per line and exits 0. On any failure it prints one line to
 // stderr and exits 1. A failure before the counter write leaves the counter as
 // it was. A failed --commit keeps the new counter value, so no id is reused.
@@ -85,6 +88,14 @@ function highestId(planDir) {
       if (m) highest = Math.max(highest, Number(m[1]));
     }
   }
+  // Roadmap rows name feature ids in a table cell (0000129, ADR-0144).
+  let roadmap = '';
+  try {
+    roadmap = fs.readFileSync(path.join(planDir, 'roadmap.md'), 'utf8');
+  } catch {
+    // no roadmap file
+  }
+  for (const m of roadmap.matchAll(/^\|[^|\n]*\|\s*(\d{7})-/gm)) highest = Math.max(highest, Number(m[1]));
   return highest;
 }
 
@@ -135,6 +146,12 @@ function reserve() {
     if (!/^\d+$/.test(text)) throw new Error(`${file} does not hold a number`);
     width = text.length;
     next = Number(text);
+    // A counter at or below an id in use would hand out a spent id (0000129, ADR-0144).
+    const inUse = highestId(path.dirname(path.dirname(file)));
+    if (next <= inUse) {
+      process.stderr.write(`reserve-id: the counter read ${text}, at or below ${String(inUse).padStart(width, '0')} in use. Reserving from the next id.\n`);
+      next = inUse + 1;
+    }
   } else if (opts.init) {
     next = highestId(path.dirname(path.dirname(file))) + 1;
   } else {

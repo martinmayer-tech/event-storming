@@ -47,3 +47,30 @@ test("req-010-housekeeping: both setup scripts create the counter and the index"
     assert.match(text, /backlog-index\.mjs/, name);
   }
 });
+
+// 0000129 REQ-001: a reservation never returns an id at or below an id in use (ADR-0144).
+test("0000129 REQ-001 AC-1: a low counter reserves above the roadmap ids", (t) => {
+  const dir = tempDir(t);
+  mkdirSync(join(dir, "plan", "backlog"), { recursive: true });
+  const file = join(dir, "plan", "backlog", ".next-id");
+  writeFileSync(file, "0000043\n");
+  writeFileSync(join(dir, "plan", "roadmap.md"), "| 1 | 0000127-x | X | Y | shipped | - |\n");
+  const r = runScript("scripts/reserve-id.mjs", ["2", "--file", file]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, "0000128\n0000129\n");
+  assert.equal(readFileSync(file, "utf8").trim(), "0000130");
+  assert.match(r.stderr, /0000043/);
+  assert.match(r.stderr, /0000127/);
+});
+
+test("0000129 REQ-001 AC-2: a counter above the ids in use reserves as before", (t) => {
+  const dir = tempDir(t);
+  mkdirSync(join(dir, "plan", "_archive", "0000005-old"), { recursive: true });
+  mkdirSync(join(dir, "plan", "backlog"), { recursive: true });
+  const file = join(dir, "plan", "backlog", ".next-id");
+  writeFileSync(file, "0000200\n");
+  const r = runScript("scripts/reserve-id.mjs", ["1", "--file", file]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, "0000200\n");
+  assert.equal(r.stderr, "");
+});
