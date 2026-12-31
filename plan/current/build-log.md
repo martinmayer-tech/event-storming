@@ -47,3 +47,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - P0 exchange (limit): Q: does the 24-hour limit tighten? / A: yes. The server loses at most 1 hour, and a lost disk costs at most 75 minutes. ADR-0228 records it [source: agent] (2026-12-31T09:25:05Z)
 - Scope Lock (happy path): the human runs update.sh. It backs up, moves to the new version, and the checks pass. A new server runs rebuild.sh and answers within the target [source: agent] (2026-12-31T09:25:05Z)
 - Scope Lock (cross-session continuity): update.sh writes last-update.txt with the previous commit and the backup. A person can undo an interrupted update by hand [source: agent] (2026-12-31T09:25:06Z)
+- Scope Lock (first-run path): Azure copies hold no drill records. rebuild.sh drills the backup before it restores it [source: agent] (2026-12-31T09:25:12Z)
+- Scope Lock (error path): a new version fails its checks. update.sh puts the old commit back, checks it, and ends with 6 [source: agent] (2026-12-31T09:25:12Z)
