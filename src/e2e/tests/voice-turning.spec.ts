@@ -9,8 +9,15 @@ import { joinVoice, share, voicePanel } from "../voice/panel";
 /** LiveKit names a speaker within this time. The proximity repository's own test waits 15 s. */
 const SPEAKING_WITHIN_MS = 20_000;
 
+// The flags are Chromium's own. Firefox and WebKit refuse them, and skip the test below.
 test.use({
-  launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${fakeVoiceFile()}`] },
+  launchOptions: async ({ browserName }, use) => {
+    await use(
+      browserName === "chromium"
+        ? { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${fakeVoiceFile()}`] }
+        : {},
+    );
+  },
 });
 
 test.describe("0000220 turning and speaking", () => {
