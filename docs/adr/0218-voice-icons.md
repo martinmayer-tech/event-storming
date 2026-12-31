@@ -38,18 +38,18 @@ The page sent the centre of the view as the person's voice position (ADR-0213). 
 - A given name must hold a letter and no `@` or control character, and the server cuts it to 32 code points. An email never shows (ADR-0023).
 - Colours differ between screens, so the name is what identifies a person. The label is a white pill with dark text and a faint edge, so it reads on any board colour and any sticky.
 - Agents never join voice, so they never show an icon.
-- The own icon stands for the person. The page skips any other awareness state with the person's own user id, such as a second tab or a stale state after a reload, so nobody sees themselves twice.
+- The own icon stands for the person. The page skips any other awareness state with the person's own user id. A second tab or a stale state after a reload then shows no second icon.
 
 ### Group and direct voice
 
 - Group and direct voice run in side spaces (ADR-0216). A switch leaves nearby voice first, so the page sends a null `voice` field. The icon leaves the board on every page.
-- The icon is hidden rather than dimmed with a label. A dimmed icon for each member would show who sits in a private conversation together. With no icon, the board shows nothing about who talks where.
+- The page hides the icon rather than dim it with a label. A dimmed icon for each member would show who sits in a private conversation together. With no icon, the board shows nothing about who talks where.
 - The **Voice** panel tells the person that their icon leaves the board while they talk in a conversation.
 
 ### The drawing
 
 - `voiceIconShape.ts` holds one drawing object with three functions: the body, the faint cone, and the lit lines. A new drawing replaces that one file.
-- The default draws a person from above, 50 px across at 100% zoom. Shoulders form an ellipse behind a head circle, with an ear on each side. Each part is filled with the light colour of the pair, with an edge in its dark colour.
+- The default draws a person from above, 50 px across at 100% zoom. Shoulders form an ellipse behind a head circle, with an ear on each side. Each part takes the light colour of the pair as its fill, with an edge in its dark colour.
 - A facing cone of 50 degrees reaches 84 units ahead of the face. It holds 9 faint radial lines.
 - Icons draw in the scene's PixiJS layer, above the stickies, the arrows, and the marquee. The name label never turns and keeps one size on screen at any zoom.
 
@@ -57,7 +57,7 @@ The page sent the centre of the view as the person's voice position (ADR-0213). 
 
 - While a person speaks, all 9 lines light together. A louder voice makes them reach further towards the cone's edge, and a quiet voice keeps them short. The width never changes. It may later show how wide a voice carries, once ears can turn.
 - A soft brightness pulse travels out along the lines every 625 ms. The head and shoulders never move or change size, and nothing flashes.
-- The shown level eases towards the source level, with a rise time of about 60 ms and a fall time of about 250 ms, so syllables and short pauses never flicker.
+- The shown level eases towards the source level. It rises in about 60 ms and falls in about 250 ms, so syllables and short pauses never flicker.
 - With reduced motion, the lines still light by length, with no travelling pulse.
 - One tick on the scene's ticker eases icons and draws lit lines. An icon at rest with no voice draws nothing per frame. A lit icon redraws its lines only, in 72 short strokes.
 

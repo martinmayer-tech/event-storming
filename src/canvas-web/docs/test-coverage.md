@@ -336,7 +336,9 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 ## Gaps
 
 - jsdom has no WebGL, so the unit suite replaces `StickyScene` with a stub.
-- 0000219: the voice icon tests cover placement, colours, contrast, the edge marker, keys, level smoothing, the SDK adapter against a fake contract 1.1.0 chat, the layer with the Pixi fake, and the test sound with a fake `AudioContext`. A real sync server carries the `voice` field and the first name in `voice-session.test.ts` (ADR-0218).
+- 0000219: the voice icon tests cover placement, colours, contrast, the edge marker, keys, and level smoothing (ADR-0218).
+- 0000219: a fake contract 1.1.0 chat drives the SDK adapter. The Pixi fake drives the layer, and a fake `AudioContext` drives the test sound.
+- 0000219: in `voice-session.test.ts`, a real sync server carries the `voice` field and the first name.
 - No test asserts what PixiJS draws. The end-to-end suite asserts through the DOM list. The unit tests check `outlinePoints`, which the scene draws. A screenshot checked the kind shapes once, at the end of REQ-002.
 - No automated test drives the PixiJS pointer events (R-002). The unit suite drives `dragHandler.ts`. A manual Playwright run at the end of REQ-003 dragged a sticky with the mouse. The client sent one WebSocket frame, on pointer up. The second client read (300, 200) in its edit form.
 - The list tests read each item's `.sticky-label`, since the whole item text also holds "Move", "Edit", and "Delete".
