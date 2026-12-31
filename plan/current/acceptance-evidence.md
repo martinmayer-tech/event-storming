@@ -11,6 +11,7 @@
 | Tests | e2e Vitest suite: 303 passed, 0 failed. `ops.rehearsal.ts` passed locally in 3.4 minutes |
 | Clean clone | Not run: this machine has no pnpm on PATH (`which pnpm` not found). CI runs the full suite in a clean checkout |
 | Archetype gates | None installed |
+| CI | Every check passed on PR #277. A timing test of sync-server failed once and passed on its rerun |
 | Self-corrections | 2 |
 
 ## Security
@@ -21,7 +22,7 @@ No critical or high finding stays open. `rebuild.sh` refuses a live database (`d
 
 - `update.sh` moved the rehearsal stack to a newer commit and ended with 0.
 - A release with an unhealthy sync server rolled back to the old commit, ended with 6, and kept the data.
-- `rebuild.sh` restored a new stack from a backup with no drill record in 66 seconds with warm images. CI times it from cold images against the 20-minute target.
+- `rebuild.sh` restored a new stack from a backup with no drill record in 66 seconds with warm images. In CI it took 103 seconds from cold images, against the 20-minute target.
 - `backup.sh next` printed 3300, 600, and 60 for the three cases of the interval.
 - No criterion is `not-verifiable`.
 
