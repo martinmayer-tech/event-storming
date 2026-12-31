@@ -2,6 +2,7 @@
 # Copies each backup to Azure Storage, encrypted, and tells a monitor that all is well (ADR-0167).
 #   offsite.sh        runs for ever, a round every five minutes
 #   offsite.sh once   does one round, and fails if something is wrong
+#   offsite.sh check  asks only the public addresses, as update.sh and rebuild.sh do after a start (ADR-0226)
 # `rclone` reads the Azure account and the certificate from the RCLONE_CONFIG_AZURE_* variables.
 set -eu
 umask 077
@@ -97,6 +98,10 @@ round() {
 
 if [ "${1:-}" = once ]; then
   round
+  exit
+fi
+if [ "${1:-}" = check ]; then
+  app_answers && proximity_answers
   exit
 fi
 [ -n "${OFFSITE_ACCOUNT:-}" ] || echo "OFFSITE_ACCOUNT is empty, so backups stay on this server"
