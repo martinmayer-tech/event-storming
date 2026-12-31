@@ -1,9 +1,13 @@
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { SPACE_FULL, TOO_MANY_TABS } from "./proximity";
 import { SidePanel } from "./SidePanel";
 import { usePanelFocus } from "./usePanelFocus";
 import type { VoiceError, VoiceManager } from "./voice";
 import type { VoiceSwitch, VoiceSwitchState, VoiceTarget } from "./voiceSwitch";
+import type { VoiceBoard, VoiceBoardState } from "./voiceBoard";
+import { VOICE_PALETTE } from "./voiceIcons";
+import "./voice-icons.css";
+import { headphonesTipHidden, hideHeadphonesTip, playHeadphoneTest, type TestSound } from "./headphoneTest";
 
 type VoicePanelProps = {
   /** Nearby voice on the board. */
@@ -12,7 +16,73 @@ type VoicePanelProps = {
   switcher?: VoiceSwitch;
   /** The person's direct and group conversations, by name. */
   conversations?: readonly { id: string; name: string }[];
+  /** The voice icons on the board (ADR-0218). Without it the panel offers no **Move voice** and no colour. */
+  board?: Pick<VoiceBoard, "state" | "subscribe" | "moveHere" | "chooseColour">;
+  /** Plays the stereo test sound. Tests pass a fake. */
+  playTest?: () => TestSound;
 };
+
+/**
+ * The stereo test sound and the wired headphones tip (ADR-0218). The sound plays in its own audio
+ * context, so it never reaches the voice service.
+ */
+function HeadphonesCheck({ playTest }: { playTest: () => TestSound }) {
+  const captionId = useId();
+  const [playing, setPlaying] = useState(false);
+  const [said, setSaid] = useState("");
+  const [tipHidden, setTipHidden] = useState(headphonesTipHidden);
+  const sound = useRef<TestSound | null>(null);
+  useEffect(() => () => sound.current?.stop(), []);
+
+  function test(): void {
+    if (playing) return;
+    let started: TestSound;
+    try {
+      started = playTest();
+    } catch {
+      setSaid("This browser can't play the test sound.");
+      return;
+    }
+    sound.current = started;
+    setPlaying(true);
+    setSaid("Test sound playing, from left to right.");
+    void started.done.then(() => {
+      if (sound.current !== started) return;
+      sound.current = null;
+      setPlaying(false);
+      setSaid("Test sound finished.");
+    });
+  }
+
+  return (
+    <div className="voice-headphones">
+      <button type="button" aria-describedby={captionId} disabled={playing} onClick={test}>
+        Test headphones
+      </button>
+      <p id={captionId} className="voice-note">
+        You should hear this move from your left ear to your right. If it stays in the middle, your headphones are in mono.
+      </p>
+      {!tipHidden && (
+        <p className="voice-note voice-tip">
+          For the best sound, use wired headphones. Voices then come from where people stand, and many wireless headsets switch to mono while their microphone is on.{" "}
+          <button
+            type="button"
+            className="voice-tip-dismiss"
+            onClick={() => {
+              hideHeadphonesTip();
+              setTipHidden(true);
+            }}
+          >
+            Hide tip
+          </button>
+        </p>
+      )}
+      <p className="visually-hidden" aria-live="polite" data-testid="headphones-status">
+        {said}
+      </p>
+    </div>
+  );
+}
 
 const ERRORS: Record<VoiceError, string> = {
   "microphone-blocked": "Microphone blocked",
@@ -24,6 +94,8 @@ const ERRORS: Record<VoiceError, string> = {
 const NEARBY = "nearby";
 const NO_STATE: VoiceSwitchState = { active: null, switching: null, notice: null };
 const noSwitch = { subscribe: () => () => {}, state: () => NO_STATE };
+const NO_BOARD: VoiceBoardState = { inVoice: false, colour: null, chosen: null };
+const noBoard = { subscribe: () => () => {}, state: () => NO_BOARD };
 
 function targetName(target: VoiceTarget): string {
   return target.kind === "nearby" ? "people nearby" : target.name;
@@ -41,11 +113,13 @@ function noticeText(notice: NonNullable<VoiceSwitchState["notice"]>): string {
  * **Join voice** or **Switch voice**. The SDK plays the audio, so it keeps playing while the panel is closed,
  * until the person leaves voice. A person talks in one place at a time: nearby, or one conversation.
  */
-export function VoicePanel({ manager: nearby, switcher, conversations = [] }: VoicePanelProps) {
+export function VoicePanel({ manager: nearby, switcher, conversations = [], board, playTest = playHeadphoneTest }: VoicePanelProps) {
   const panelId = useId();
   const headingId = useId();
   const listId = useId();
   const choiceId = useId();
+  const colourId = useId();
+  const boardState = useSyncExternalStore((board ?? noBoard).subscribe, (board ?? noBoard).state);
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState(NEARBY);
   const focus = usePanelFocus(open, () => setOpen(false));
@@ -98,8 +172,11 @@ export function VoicePanel({ manager: nearby, switcher, conversations = [] }: Vo
             Voice
           </h2>
           <p className="voice-note">
-            Voice carries your audio to the people in voice near your view on this board. Nobody records it.
+            {board
+              ? "Voice carries your audio to the people in voice near your icon on this board. Drag your icon next to the people you want to talk to. Nobody records it."
+              : "Voice carries your audio to the people in voice near your view on this board. Nobody records it."}
           </p>
+          <HeadphonesCheck playTest={playTest} />
           {switcher && (
             <p className="voice-where" role="status">
               {switchState.switching ? `Switching to voice with ${targetName(switchState.switching)}` : where}
@@ -135,7 +212,37 @@ export function VoicePanel({ manager: nearby, switcher, conversations = [] }: Vo
                 <button type="button" onClick={leave}>
                   Leave voice
                 </button>
+                {board && boardState.inVoice && (
+                  <button type="button" onClick={() => board.moveHere()}>
+                    Move voice
+                  </button>
+                )}
               </div>
+              {board && boardState.inVoice && (
+                <fieldset className="voice-colours">
+                  <legend id={colourId}>Your icon colour on this screen</legend>
+                  {VOICE_PALETTE.map((colour) => (
+                    <label
+                      key={colour.id}
+                      className="voice-colour"
+                      title={colour.name}
+                      style={{ ["--voice-line" as string]: colour.line, ["--voice-fill" as string]: colour.fill }}
+                    >
+                      <input
+                        type="radio"
+                        name={colourId}
+                        value={colour.id}
+                        aria-label={colour.name}
+                        checked={boardState.colour?.id === colour.id}
+                        onChange={() => board.chooseColour(colour)}
+                      />
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {board && boardState.inVoice && (
+                <p className="voice-note">Others may see your icon in another colour. Your name is what they know you by.</p>
+              )}
               <h3 id={listId}>Talking with</h3>
               <ul aria-labelledby={listId} className="voice-list">
                 {joined.talking.map((talker) => (
@@ -143,6 +250,9 @@ export function VoicePanel({ manager: nearby, switcher, conversations = [] }: Vo
                 ))}
               </ul>
               {joined.talking.length === 0 && <p>{active?.kind === "conversation" ? "Nobody else in this voice yet" : "Nobody nearby in voice"}</p>}
+              {board && active?.kind === "conversation" && (
+                <p className="voice-note">Your icon leaves the board while you talk here, so nobody sees who is in this conversation.</p>
+              )}
             </>
           )}
           {!chosenIsActive && (

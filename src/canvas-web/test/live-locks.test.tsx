@@ -63,6 +63,7 @@ function liveSession() {
         cursor: { x: 40, y: 60 },
         cursorAt: Date.now(),
         editing: ids.length === 0 ? null : { ids, mode: "edit", since },
+        voice: null,
         seenAt: Date.now(),
       });
       act(() => {

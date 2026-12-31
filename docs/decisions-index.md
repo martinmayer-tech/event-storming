@@ -222,6 +222,7 @@
 | [ADR-0215](adr/0215-token-rename-short-names-panels-and-version.md) | Rename agent tokens, clip long names on stickies, fix the unavailable Chat panel, and show the version |
 | [ADR-0216](adr/0216-direct-and-group-chat.md) | Direct and group chat and voice |
 | [ADR-0217](adr/0217-joint-install-rehearsal.md) | A CI job installs the app and the proximity service together |
+| [ADR-0218](adr/0218-voice-icons.md) | Voice icons on the board |
 
 ## Status key
 

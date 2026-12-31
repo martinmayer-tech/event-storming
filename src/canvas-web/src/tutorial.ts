@@ -446,8 +446,9 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: "Talk to the people nearby",
     body:
       "A large canvas can hold several small groups at once. Chat and voice reach only the people near you. " +
-      "Two people are near when the centres of their views lie within 1,000 canvas units. " +
-      "Pan towards a group to join its conversation.",
+      "Two people are near when their positions lie within 1,000 canvas units. " +
+      "In voice, your position is your icon on the board. Out of voice, it is the centre of your view. " +
+      "Drag your icon next to a group to join its conversation.",
   },
   {
     id: "chat-nearby",
@@ -455,7 +456,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: "Send a chat message",
     body:
       "Open Chat, type a message, and send it. " +
-      "People whose view is near the centre of yours see it. People far away do not.",
+      "People near your position see it. People far away do not.",
     check: (_current, _start, activity) => activity.events.includes("chat-sent"),
   },
   {
@@ -464,7 +465,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: "Join voice",
     body:
       "Open Voice and select Join voice. Your browser asks for the microphone. " +
-      "Ask a second person to join voice with their view near yours. " +
+      "Your icon appears on the board with your first name. Ask a second person to join voice, and drag your icons together. " +
       "The step completes once you hear them. Select Leave voice when you finish. " +
       "If you are alone, select Skip step.",
     check: (_current, _start, activity) => activity.heard,

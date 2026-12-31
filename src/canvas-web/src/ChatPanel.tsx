@@ -13,8 +13,8 @@ import { usePanelFocus } from "./usePanelFocus";
 type ChatPanelProps = {
   /** The shared space of the proximity service, which carries chat with voice (ADR-0213). */
   space: Pick<ProximitySpace, "status" | "chat" | "subscribe">;
-  /** The canvas point at the centre of the view, or null before the scene starts. */
-  viewCentre: () => ChatPoint | null;
+  /** This person's position: their voice icon in nearby voice, or else the view centre (ADR-0218). Null before the scene starts. */
+  position: () => ChatPoint | null;
   /** The name of a person by their user id, as the presence list shows it. */
   nameOf?: (userId: string) => string | undefined;
   /** The clock of the relative times. Tests pass a fixed one. */
@@ -74,10 +74,11 @@ function sendError(error: unknown): string {
 }
 
 /**
- * The Chat button and the panel it opens (0000024 REQ-002, ADR-0213). It sends from the view centre
- * through the proximity service, and shows messages sent near it. Text renders as text, never as HTML.
+ * The Chat button and the panel it opens (0000024 REQ-002, ADR-0213). It sends from the person's
+ * position through the proximity service, and shows messages sent near it. In nearby voice that
+ * position is their voice icon (ADR-0218). Text renders as text, never as HTML.
  */
-export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = Date.now, onSend, hub, me = () => null }: ChatPanelProps) {
+export function ChatPanel({ space, position, nameOf = () => undefined, now = Date.now, onSend, hub, me = () => null }: ChatPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const noteId = useId();
@@ -89,8 +90,8 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const centre = useRef(viewCentre);
-  centre.current = viewCentre;
+  const centre = useRef(position);
+  centre.current = position;
   const generation = useRef(0);
   const status = useSyncExternalStore(space.subscribe, space.status);
   const chat = useSyncExternalStore(space.subscribe, space.chat);
@@ -207,7 +208,7 @@ export function ChatPanel({ space, viewCentre, nameOf = () => undefined, now = D
           {view === "nearby" && (
           <>
           <p id={noteId} className="chat-note">
-            Chat carries your messages to everyone on this board. This panel shows the messages sent near your view.
+            Chat carries your messages to everyone on this board. This panel shows the messages sent near you: your voice icon while you're in voice, or else your view.
           </p>
           <div role="log" aria-live="polite" aria-label="Chat messages" className="chat-list">
             <ul>

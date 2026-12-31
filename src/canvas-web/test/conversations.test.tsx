@@ -123,7 +123,7 @@ describe("0000214 Chat panel with people and groups (ADR-0216)", () => {
   function renderPanel() {
     const fake = fakeApi();
     const hub = createConversationHub(fake.api, () => ana.id);
-    render(<ChatPanel space={downSpace} viewCentre={() => null} hub={hub} me={() => ana.id} now={() => Date.parse("2026-12-30T12:01:00Z")} />);
+    render(<ChatPanel space={downSpace} position={() => null} hub={hub} me={() => ana.id} now={() => Date.parse("2026-12-30T12:01:00Z")} />);
     return { ...fake, hub };
   }
 

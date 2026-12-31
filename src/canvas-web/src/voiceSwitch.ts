@@ -96,7 +96,7 @@ export function createVoiceSwitch(options: VoiceSwitchOptions): VoiceSwitch {
     const space = createProximitySpace({
       api: options.ticketsFor(target.id),
       accessToken: options.accessToken,
-      viewCentre: () => MEETING_POINT,
+      position: () => MEETING_POINT,
       ...(options.joinSpace ? { joinSpace: options.joinSpace } : {}),
     });
     const manager = createVoiceManager(space, options.nameOf);

@@ -12,7 +12,7 @@ const TICKET = { url: "https://chat.example.test", space: "canvas:abc", ticket: 
 
 function harness(api: ProximityApi = { ticket: async () => TICKET }) {
   const fake = fakeJoinSpace();
-  const space = createProximitySpace({ api, accessToken: () => "token", viewCentre: () => ({ x: 5, y: 5 }), joinSpace: fake.joinSpace });
+  const space = createProximitySpace({ api, accessToken: () => "token", position: () => ({ x: 5, y: 5 }), joinSpace: fake.joinSpace });
   const manager = createVoiceManager(space);
   return { fake, space, manager, chat: () => fake.chats.at(-1)! };
 }
@@ -51,7 +51,7 @@ describe("0000207 voice manager (ADR-0213)", () => {
 
   it("shows the page's own name for a person when it knows one", async () => {
     const fake = fakeJoinSpace();
-    const space = createProximitySpace({ api: { ticket: async () => TICKET }, accessToken: () => "t", viewCentre: () => null, joinSpace: fake.joinSpace });
+    const space = createProximitySpace({ api: { ticket: async () => TICKET }, accessToken: () => "t", position: () => null, joinSpace: fake.joinSpace });
     const manager = createVoiceManager(space, (userId) => (userId === "bob-sub" ? "bob" : undefined));
     await manager.join();
     fake.chats[0]!.setPeople([bob, carol]);

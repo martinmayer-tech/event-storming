@@ -105,8 +105,11 @@ export interface ProximitySpaceOptions {
   api: ProximityApi;
   /** The person's own access token. Its audience includes `proximity-chat`. */
   accessToken: BearerSource;
-  /** The centre of the view, or null before the scene starts. */
-  viewCentre: () => Point | null;
+  /**
+   * This person's position: their voice icon in nearby voice, or else the centre of the view (ADR-0218).
+   * Null before the scene starts.
+   */
+  position: () => Point | null;
   joinSpace?: (options: JoinOptions) => Promise<Chat>;
   /** The first wait before the page tries again after a failed join. It doubles up to a minute. */
   retryMs?: number;
@@ -135,7 +138,7 @@ export function clampPoint(point: Point): Point {
 }
 
 const LONGEST_WAIT_MS = 60_000;
-/** The space reads the view centre this often, and sends it when it moved. The SDK sends at most 20 a second. */
+/** The space reads the position this often, and sends it when it moved. The SDK sends at most 20 a second. */
 export const PROXIMITY_MOVE_INTERVAL_MS = 250;
 
 async function loadJoinSpace(options: JoinOptions): Promise<Chat> {
@@ -150,7 +153,7 @@ function errorCode(error: unknown): string {
 
 /** Builds the space link. It joins nothing until `connect`. */
 export function createProximitySpace(options: ProximitySpaceOptions): ProximitySpace {
-  const { api, accessToken, viewCentre } = options;
+  const { api, accessToken, position } = options;
   const joinSpace = options.joinSpace ?? loadJoinSpace;
   const firstWait = options.retryMs ?? 5000;
   const listeners = new Set<() => void>();
@@ -164,12 +167,12 @@ export function createProximitySpace(options: ProximitySpaceOptions): ProximityS
   let follow: ReturnType<typeof setInterval> | undefined;
   let sent: Point | null = null;
 
-  /** Sends the view centre whenever it moves, so voice and chat follow the view. */
+  /** Sends the position whenever it moves, so voice and chat follow the voice icon or the view. */
   function followView(joined: Chat): void {
     clearInterval(follow);
     sent = null;
     const tick = () => {
-      const centre = viewCentre();
+      const centre = position();
       if (!centre || chat !== joined) return;
       const point = clampPoint(centre);
       if (sent && sent.x === point.x && sent.y === point.y) return;
@@ -202,7 +205,7 @@ export function createProximitySpace(options: ProximitySpaceOptions): ProximityS
     try {
       const first = await api.ticket();
       let unused: string | null = first.ticket;
-      const centre = viewCentre();
+      const centre = position();
       const joined = await joinSpace({
         url: first.url,
         space: first.space,

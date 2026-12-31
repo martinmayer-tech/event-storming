@@ -69,7 +69,7 @@ describe("0000207 shared proximity space", () => {
   it("joins once for voice and chat, with the first ticket and the view centre", async () => {
     const fake = fakeJoinSpace();
     const api = countingApi();
-    const space = createProximitySpace({ api, accessToken: () => "person-token", viewCentre: () => ({ x: 3e9, y: 7 }), joinSpace: fake.joinSpace });
+    const space = createProximitySpace({ api, accessToken: () => "person-token", position: () => ({ x: 3e9, y: 7 }), joinSpace: fake.joinSpace });
     const changes: string[] = [];
     space.subscribe(() => changes.push(space.status()));
     const [a, b] = await Promise.all([space.connect(), space.connect()]);
@@ -93,7 +93,7 @@ describe("0000207 shared proximity space", () => {
     vi.useFakeTimers();
     const fake = fakeJoinSpace();
     let centre = { x: 10, y: 10 };
-    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", viewCentre: () => centre, joinSpace: fake.joinSpace });
+    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", position: () => centre, joinSpace: fake.joinSpace });
     await space.connect();
     await vi.advanceTimersByTimeAsync(PROXIMITY_MOVE_INTERVAL_MS * 2);
     expect(fake.chats[0]!.moves).toEqual([{ x: 10, y: 10 }]);
@@ -110,7 +110,7 @@ describe("0000207 shared proximity space", () => {
     vi.useFakeTimers();
     const fake = fakeJoinSpace();
     const api = countingApi([503]);
-    const space = createProximitySpace({ api, accessToken: () => "t", viewCentre: () => null, joinSpace: fake.joinSpace, retryMs: 1000 });
+    const space = createProximitySpace({ api, accessToken: () => "t", position: () => null, joinSpace: fake.joinSpace, retryMs: 1000 });
     expect(await space.connect()).toBeNull();
     expect(space.status()).toBe("unavailable");
     await vi.advanceTimersByTimeAsync(1000);
@@ -120,11 +120,11 @@ describe("0000207 shared proximity space", () => {
 
   it("stops for good after a refusal or a removal", async () => {
     const fake = fakeJoinSpace();
-    const refused = createProximitySpace({ api: countingApi([403]), accessToken: () => "t", viewCentre: () => null, joinSpace: fake.joinSpace });
+    const refused = createProximitySpace({ api: countingApi([403]), accessToken: () => "t", position: () => null, joinSpace: fake.joinSpace });
     expect(await refused.connect()).toBeNull();
     expect(refused.status()).toBe("closed");
 
-    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", viewCentre: () => null, joinSpace: fake.joinSpace });
+    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", position: () => null, joinSpace: fake.joinSpace });
     await space.connect();
     const chat = fake.chats.at(-1)!;
     chat.emit("error", chatError("removed") as never);
@@ -137,7 +137,7 @@ describe("0000207 shared proximity space", () => {
   it("joins again after the SDK closes the space", async () => {
     vi.useFakeTimers();
     const fake = fakeJoinSpace();
-    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", viewCentre: () => null, joinSpace: fake.joinSpace, retryMs: 500 });
+    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", position: () => null, joinSpace: fake.joinSpace, retryMs: 500 });
     await space.connect();
     fake.chats[0]!.emit("status", "closed");
     expect(space.status()).toBe("unavailable");
@@ -155,7 +155,7 @@ describe("0000207 shared proximity space", () => {
     ] as const) {
       const fake = fakeJoinSpace();
       fake.failNext(chatError(code));
-      const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", viewCentre: () => null, joinSpace: fake.joinSpace, retryMs: 1000 });
+      const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", position: () => null, joinSpace: fake.joinSpace, retryMs: 1000 });
       expect(await space.connect()).toBeNull();
       expect(space.status()).toBe(status);
       // A try that has not come yet keeps the reason.
@@ -170,7 +170,7 @@ describe("0000207 shared proximity space", () => {
   it("0000209: on a rejoin, the cap comes from the error event after the SDK closes the space", async () => {
     vi.useFakeTimers();
     const fake = fakeJoinSpace();
-    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", viewCentre: () => null, joinSpace: fake.joinSpace, retryMs: 500 });
+    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", position: () => null, joinSpace: fake.joinSpace, retryMs: 500 });
     await space.connect();
     const chat = fake.chats[0]!;
     chat.emit("status", "closed");
@@ -184,7 +184,7 @@ describe("0000207 shared proximity space", () => {
   it("a failed first join of the SDK counts as unavailable", async () => {
     const fake = fakeJoinSpace();
     fake.failNext(chatError("unreachable"));
-    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", viewCentre: () => null, joinSpace: fake.joinSpace });
+    const space = createProximitySpace({ api: countingApi(), accessToken: () => "t", position: () => null, joinSpace: fake.joinSpace });
     expect(await space.connect()).toBeNull();
     expect(space.status()).toBe("unavailable");
     space.close();

@@ -17,6 +17,8 @@ export interface VerifiedToken {
   emailVerified: boolean;
   /** The `preferred_username` claim. */
   username?: string;
+  /** The `given_name` claim, which voice icons show (ADR-0218). */
+  givenName?: string;
   /** The `exp` claim in milliseconds since the epoch. */
   expiresAt: number;
 }
@@ -99,6 +101,7 @@ export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifie
         emailVerified: payload.email_verified === true,
         // The token cap bounds the claim. personName cuts it to 64 code points (ADR-0114).
         username: optionalString(payload.preferred_username, MAX_TOKEN_LENGTH),
+        givenName: optionalString(payload.given_name, MAX_TOKEN_LENGTH),
         expiresAt: payload.exp * 1000,
       };
     },

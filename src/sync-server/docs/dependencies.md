@@ -13,7 +13,7 @@ version: "0.7.0"
 | Dependency | Kind | Use |
 |------------|------|-----|
 | `@hocuspocus/server` | npm runtime | WebSocket server, Yjs sync, the `onAuthenticate` and `beforeSync` hooks, direct connections for REST writes, the HTTP hook for `/health` and the API, and the `onUpgrade` hook for the event stream |
-| `ws` | npm runtime, 8.23.2 | Serves the JSON event stream in `noServer` mode, with a 1 MiB `maxPayload` (ADR-0021) |
+| `ws` | npm runtime, 8.23.4 | Serves the JSON event stream in `noServer` mode, with a 1 MiB `maxPayload` (ADR-0021) |
 | `jose` | npm runtime, 6.3.1 | Checks each access token with `createRemoteJWKSet` and `jwtVerify` (ADR-0013). The test helper signs tokens with it. |
 | Keycloak 26.4 | network, container image `keycloak/keycloak:26.4` | Issues the access tokens and serves the key set at `OIDC_JWKS_URL`. The unit and integration tests never call it. |
 | `@hocuspocus/extension-database` | npm runtime, 4.10.0 | The `fetch` and `store` hooks that load and save each canvas |

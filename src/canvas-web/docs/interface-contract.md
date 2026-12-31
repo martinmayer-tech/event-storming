@@ -459,9 +459,9 @@ The Workshop dock panel and the step strip run a Big Picture workshop (ADR-0191)
 The **Chat** button opens the chat panel (ADR-0035). Chat runs in the space of the proximity service that voice shares, through `proximity-client` (ADR-0213).
 
 - The panel notes that everyone on the canvas can read chat.
-- It lists the messages of the space within 1,000 canvas units of the view centre, oldest first, in a log region. It shows at most 200.
+- It lists the messages of the space within 1,000 canvas units of the person's position, oldest first, in a log region. It shows at most 200. In nearby voice the position is the voice icon, and otherwise the view centre (ADR-0218).
 - A person shows by their presence name. An agent shows its name and the "Agent" badge. A person whom the service shows with no name reads as "Someone".
-- Enter sends the message from the view centre. Shift+Enter adds a line.
+- Enter sends the message from the person's position. Shift+Enter adds a line.
 - The view centre clamps each coordinate to 1e10, so a far pan at minimum zoom still sends a valid point (ADR-0101). The panel sends it clamped to 1e9, the reach of the service.
 - Under the field, a counter shows "N characters left" of 500 code points, counted after a trim (ADR-0053).
 - Past 500, the counter shows "N characters over", and the field sets `aria-invalid`.
@@ -475,10 +475,24 @@ The **Chat** button opens the chat panel (ADR-0035). Chat runs in the space of t
 
 The **Voice** button opens the voice panel (ADR-0213).
 
-- The panel notes that voice carries the audio through the voice server to the people in voice near the view, and that nobody records it.
+- The panel notes that voice carries the audio to the people in voice near the person's icon, and that nobody records it.
+- **Test headphones** plays a soft tone for 2 s that moves from the left ear to the right, in its own audio context. It works in voice or out of it, and never reaches the voice service. A polite live region says when it starts and ends. A tip recommends wired headphones until the person hides it, which local storage keeps (ADR-0218).
+- In nearby voice, **Move voice** puts the icon in the view, and a radio group sets the own icon's colour on this screen.
 - **Join voice** asks for the microphone. Nothing asks for it before.
 - After join, the panel shows **Mute** with `aria-pressed`, **Leave voice**, and the "Talking with" list of the people this browser hears. An empty list reads "Nobody nearby in voice".
-- The proximity service picks the nearest 20 voices within 1,000 canvas units of the view centre, and ends a voice past 1,200 units. The SDK places each voice by its distance.
+- The proximity service picks the nearest 20 voices within 1,000 canvas units of the person's voice icon, and ends a voice past 1,200 units. The SDK places each voice by its distance.
+
+### Voice icons
+
+Each person in nearby voice shows as a person seen from above, with their first name or username below (ADR-0218).
+
+- The page sends the own icon as the awareness field `voice`, through the pacer of ADR-0209. Other pages ease each icon over 300 ms, or place it at once with reduced motion.
+- On join, the page places the icon in the view, beside the icons already there. The icon stays put while the view moves. Group and direct voice send a null `voice`, so the icon leaves the board.
+- The own icon's button, "Your voice position", takes a drag, the arrow keys (10 units), and Shift with an arrow (50 units). A drag never moves or selects a sticky. After a move, a polite message names the people near the icon.
+- While the own icon is out of view, the button "Your voice position is out of view. Show it" sits on the board edge, clear of the floating panels. It centres the view on the icon and focuses it.
+- Each viewer gives each person the palette colour the fewest nearby icons wear, and keeps it for the session. The own choice stays in local storage under `event-storming.voice-colour`.
+- A facing cone of 50 degrees holds 9 lines. They light together while the person speaks, and reach further for a louder voice. A pulse runs out along them, except with reduced motion. The cones read `chat.speaking` and `chat.level` of the proximity SDK's contract 1.1.0, and stay faint on SDK 0.88.1.
+- Every icon faces up. Turning waits behind `VOICE_FACING_ENABLED` for `chat.face`.
 - A failure shows "Microphone blocked", "Voice is full", or "Voice is unavailable". Leaving the page leaves voice.
 - Without the service, or without the settings on the sync server, the panel reads "Voice is unavailable right now. Everything else on the board still works." and turns **Join voice** off. The page tries again in the background.
 - A person who loses access to the canvas leaves the space at once, because the sync server removes them.
@@ -496,11 +510,15 @@ The sharing, agent token, history, and proximity ticket routes run on the sync s
 | `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, and optional `proximity` with `api` and `accessToken`. Without `proximity` it shows no "Voice" or "Chat" button. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
 | `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Prop `actors` (`PresenceActor[]`). Renders the "People on this canvas" list. `AgentBadge` renders the "Agent" text badge. |
 | `HistoryPanel`, `relativeTime(iso, now)`, `MAX_CATCH_UP_PAGES` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, optional `now` clock, optional `onOpen()`, called on each opening (ADR-0040), optional `onStatus(listener)` (ADR-0070), and optional `agentBatches`, a node shown above the entries (ADR-0197). Renders the "History" button and panel. `relativeTime` words the age of an ISO time. `MAX_CATCH_UP_PAGES` caps the pages of one catch-up (ADR-0095). |
-| `ChatPanel` | `src/ChatPanel.tsx` | Props `space` (`ProximitySpace`), `viewCentre()`, optional `nameOf(userId)`, optional `now` clock, and optional `onSend()`, called with no text after an accepted message (ADR-0041). Renders the "Chat" button and panel (ADR-0213). |
-| `VoicePanel` | `src/VoicePanel.tsx` | Prop `manager` (`VoiceManager`). Renders the "Voice" button and panel. The SDK plays the audio, so the page renders no `audio` element. |
+| `ChatPanel` | `src/ChatPanel.tsx` | Props `space` (`ProximitySpace`), `position()`, optional `nameOf(userId)`, optional `now` clock, and optional `onSend()`, called with no text after an accepted message (ADR-0041). Renders the "Chat" button and panel (ADR-0213). |
+| `VoicePanel` | `src/VoicePanel.tsx` | Prop `manager` (`VoiceManager`), optional `switcher`, `conversations`, `board` (`VoiceBoard`), and `playTest`. Renders the "Voice" button and panel. The SDK plays the audio, so the page renders no `audio` element. |
+| `createVoiceBoard(options)` | `src/voiceBoard.ts` | Takes the session, the nearby `VoiceManager`, a `SpeakingSource`, `announce`, `visibleArea()`, `centreOn(point)`, and optional `facing`. Returns `position()`, `moveHere()`, `showOwn()`, `onOwnMove(spot, done)`, `chooseColour(colour)`, `state()`, `subscribe(listener)`, `attach(layer)`, and `destroy()` (ADR-0218). |
+| `createVoiceIconLayer(options)` | `src/voiceIconLayer.ts` | The PixiJS layer of the icons above the stickies, with the own icon's button and the edge marker. Returns `setIcons`, `setSpeaking`, `setView`, `tick()`, `hits(point)`, `focusOwn()`, and `destroy()`. |
+| `speakingFromSpace(space)` | `src/speaking.ts` | A `SpeakingSource` of `{speaking, level(userId)}` from `chat.speaking` and `chat.level`. `faceIn`, `facingOf`, and `canFace` wrap `chat.face` and `person.facing`. |
+| `playHeadphoneTest(createContext?)` | `src/headphoneTest.ts` | Plays the stereo test sound. Returns `done` and `stop()`. |
 | `createVoiceManager(space)` | `src/voice.ts` | Takes a `ProximitySpace`. Returns `join()`, `setMuted(muted)`, `leave()`, `state()`, and `subscribe(listener)`. The phases are `idle`, `joining`, `joined`, `error`, and `unavailable`. The joined state holds `muted`, `talking`, and `heard`. `talking` lists the people whose voices this browser plays now, and `heard` holds true when that list is not empty. `isVoiceHeard(state)` reads `heard`. `onceVoiceHeard(manager, listener)` calls the listener the first time `heard` holds true, and returns the unsubscribe (ADR-0213). |
 | `createProximityApi(baseUrl, canvasId, getToken, doFetch?)` | `src/proximity.ts` | Returns a `ProximityApi` with `ticket()`, which posts to `/proximity/ticket`. Throws `ProximityApiError` with the status of a refusal, or status 0 for a failed call or a body of a bad shape. |
-| `createProximitySpace(options)` | `src/proximity.ts` | Takes `api`, `accessToken`, `viewCentre()`, and optional `joinSpace` and `retryMs`. Returns `status()`, `chat()`, `subscribe(listener)`, `connect()`, `move(point)`, and `close()`. The status is `off`, `joining`, `on`, `unavailable`, or `closed`. Voice and chat share the one space. While in it, the page sends the view centre every `PROXIMITY_MOVE_INTERVAL_MS`, 250 ms, when it moved, clamped to 1e9. A failed join tries again after 5 s, doubling to a minute. A 401, 403, or 404 of the ticket route, or a removal by the service, closes it for good (ADR-0213). |
+| `createProximitySpace(options)` | `src/proximity.ts` | Takes `api`, `accessToken`, `position()`, and optional `joinSpace` and `retryMs`. Returns `status()`, `chat()`, `subscribe(listener)`, `connect()`, `move(point)`, and `close()`. The status is `off`, `joining`, `on`, `unavailable`, or `closed`. Voice and chat share the one space. While in it, the page sends the position every `PROXIMITY_MOVE_INTERVAL_MS`, 250 ms, when it moved, clamped to 1e9. A failed join tries again after 5 s, doubling to a minute. A 401, 403, or 404 of the ticket route, or a removal by the service, closes it for good (ADR-0213). |
 | `createTutorialProgressApi(baseUrl, canvasId, getToken, doFetch?)` | `src/tutorialProgressApi.ts` | Returns a `TutorialProgressApi` with `load()` and `save(record)` on `/tutorial-progress`. `load()` resolves null on 204. Throws `TutorialProgressApiError` with the status of a refusal, or status 0 for a body that is not JSON. |
 | `createHistoryApi(baseUrl, canvasId, getToken, doFetch?)` | `src/historyApi.ts` | Returns a `HistoryApi` with `listHistory({ before?, limit? })`. The limit defaults to `HISTORY_PAGE_SIZE` (50). Throws `HistoryApiError` with the status and code of a refusal, or status 0 and `bad-shape` for a body that fails the schema check. |
 | `isHistoryEntry(value)`, `isActorKind(value)` | `src/historyApi.ts` | Check an entry against the `HistoryEntry` schema, and an actor kind against `human` and `agent` |

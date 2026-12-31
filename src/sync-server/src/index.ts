@@ -59,7 +59,7 @@ import {
   type HistoryEntry,
   type HistoryStore,
 } from "./history";
-import { createPresenceRegistry, personName, presenceActorOf, type PresenceEntry } from "./presence";
+import { createPresenceRegistry, personFirstName, personName, presenceActorOf, type PresenceEntry } from "./presence";
 import { createMemoryDocumentStore, createPostgresStorage } from "./storage";
 import { EPOCH_PARAMETER, epochMatches, epochMessage, FIRST_EPOCH, readRestoreEpoch, RESTORED_REASON } from "./restoreEpoch";
 import {
@@ -255,6 +255,8 @@ export interface ConnectionContext {
   tokenId?: string;
   /** The display name, from verified data only (ADR-0023). Never an email. */
   name: string;
+  /** The verified given name that voice icons show, when it passes the name rule (ADR-0218). People only. */
+  firstName?: string;
   role: Role;
   expiresAt: number;
   /** The access version read before the role lookup. */
@@ -858,6 +860,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         kind: "human",
         subject: verified.subject,
         name: personName(verified.subject, verified.username),
+        ...(personFirstName(verified.givenName) ? { firstName: personFirstName(verified.givenName) } : {}),
         role,
         expiresAt: verified.expiresAt,
         accessVersion: versionBefore,
@@ -894,7 +897,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
         connection.sendStateless(presencePush(presence.list(documentName)));
       }
       // The page learns who it is, and the board keeps the verified name for authors and pins (ADR-0191).
-      connection.sendStateless(selfMessage(subject, name, context.role));
+      connection.sendStateless(selfMessage(subject, name, context.role, (context as ConnectionContext).firstName));
       // The page keeps the epoch with its local copy and names it on each reconnect (ADR-0214).
       connection.sendStateless(epochMessage(restoreEpoch));
       const document = (connection as { document?: import("yjs").Doc }).document;
@@ -917,12 +920,13 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
     },
     async beforeHandleAwareness({ documentName, document, connection, states, removedClients }) {
       if (!connection) return;
-      const { subject, name } = connection.context as ConnectionContext;
+      const { subject, name, firstName } = connection.context as ConnectionContext;
       filterAwareness({
         canvasId: documentName,
         connection,
         subject,
         name,
+        ...(firstName ? { firstName } : {}),
         connections: document.connections.keys(),
         states,
         removedClients,
