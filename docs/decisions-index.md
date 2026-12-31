@@ -229,6 +229,7 @@
 | [ADR-0222](adr/0222-microphone-indicator.md) | Microphone indicator |
 | [ADR-0223](adr/0223-voice-join-and-leave-sounds.md) | Voice join and leave sounds |
 | [ADR-0224](adr/0224-secret-scanning.md) | Secret scanning |
+| [ADR-0225](adr/0225-hooks-both-sets.md) | Both sets of Git hooks |
 
 ## Status key
 

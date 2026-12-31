@@ -431,6 +431,13 @@ pnpm --filter @event-storming/canvas-web dev
 - `git commit --no-verify` and `git push --no-verify` skip the hooks in an emergency. The CI job **Secret scan** still scans the whole history, and it fails the pull request.
 - `.github/gitleaks.toml` adds exact made-up values to the default rules. Never allow a file, a folder, or a commit there. If the scan finds a real secret, revoke it first, then take it out of the history.
 
+After its own check, each hook runs the pack hook of the same name in `ravintio-north-star/hooks`, through `.githooks/run-pack-hook.sh` (ADR-0225). Git then runs the secret scan, the prose and plan checks, and the commit message check.
+
+- `pnpm install` runs `.githooks/install.sh`. It sets `core.hooksPath` to `.githooks` in `.git/config` and in the worktree config.
+- The pack setup sets the path to its own hooks in `.git/config`. The worktree value wins, so the secret scan keeps running.
+- `setup.sh claude-code --doctor` reports that `core.hooksPath` is not the pack folder. Both sets still run.
+- In a linked worktree, run `bash .githooks/install.sh` once.
+
 To run the sync server against a local PostgreSQL, set `DATABASE_URL` instead of `SYNC_STORAGE`. The server applies its SQL migrations at start-up.
 
 The storage tests need a PostgreSQL server. Point `TEST_DATABASE_URL` at a throwaway database, because the tests drop all seven sync-server tables:
