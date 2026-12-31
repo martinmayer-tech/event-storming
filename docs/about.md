@@ -1,7 +1,7 @@
 ---
-version: "0.59.0"
-feature: "0000208-backup-restore-drill"
-updated: "30 DEC 2026"
+version: "0.60.0"
+feature: "0000219-voice-icons"
+updated: "31 DEC 2026"
 ---
 # About
 
@@ -10,6 +10,6 @@ updated: "30 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.59.0` |
-| Last feature | `0000208-backup-restore-drill` |
-| Updated | `30 DEC 2026` |
+| Version | `0.60.0` |
+| Last feature | `0000219-voice-icons` |
+| Updated | `31 DEC 2026` |

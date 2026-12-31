@@ -223,6 +223,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 209 | 0000216-snapshot-compare-defaults | Snapshot compare choices on the first paint | The snapshots list shows the two newest snapshots as its compare choices from the first paint, and its unit test passes on every try. | shipped | [#259](https://github.com/martinmayer-tech/event-storming/pull/259) |
 | 210 | 0000217-browser-install-cache | A browser install that survives a slow package mirror | CI installs the Playwright browsers and their system packages from its cache. A second try waits for the package lock instead of failing on it. | shipped | [#261](https://github.com/martinmayer-tech/event-storming/pull/261) |
 | 211 | 0000218-joint-install-ci | A CI job for the joint install with the proximity service | CI installs the app's server files with the proximity service's files at the pin, as both guides say. A change on either side that breaks the joint install fails CI. | shipped | [#264](https://github.com/martinmayer-tech/event-storming/pull/264) |
+| 212 | 0000219-voice-icons | Voice icons on the board | Each person in nearby voice shows as an icon with their first name. The icon is their voice position for voice and nearby chat, and everyone sees it move. | active | pending |
 
 ## Change log
 
@@ -745,3 +746,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-30T19:35:50Z: 0000217-browser-install-cache set to shipped (PR 261 squashed into main as ad67e8b2).
 - 2026-12-30T20:09:25Z: the human asked for a CI job that runs both repositories' deploy files together. Added row 0000218 as active at order 211.
 - 2026-12-30T20:32:43Z: 0000218-joint-install-ci set to shipped (PR 264 squashed into main as 862b47ec).
+- 2026-12-31T04:50:00Z: the human asked for an icon per person in voice that is their voice position. Added row 0000219 as active at order 212.
