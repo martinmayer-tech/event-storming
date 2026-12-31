@@ -32,7 +32,7 @@ The goal is complete. The roadmap holds no planned or active row, and the backlo
 
 1. Update the live server from 0.58.0 as "Update by hand" in `deploy/server/README.md` says, because 0.58.0 has no `update.sh`. Use `deploy/server/update.sh` for every update after that.
 2. Run `deploy/server/compose.sh up -d backup offsite`, so the hourly backups and the new heartbeat limit start. The update in step 1 does this too.
-3. Set the six DNS records to a time to live of 300 seconds.
+3. Leave the DNS records as they are. The live `A` record already has a time to live of 300 seconds, and a rebuild changes only that record.
 4. Keep `azure.pem` in the password manager beside the settings file, because a rebuild needs both.
 5. Try `deploy/server/rebuild.sh` once on a spare server.
 

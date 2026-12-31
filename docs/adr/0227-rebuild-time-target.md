@@ -36,3 +36,7 @@ A lost server came back only through the setup guide and the Azure restore guide
 - A lost server has one tested command, and CI proves it on every pull request that touches the app.
 - The target holds only while DNS records use a short time to live. The guide asks for 300 seconds.
 - The rehearsal adds a CI job of about 20 minutes.
+
+## Revision
+
+2026-12-31: the short time to live matters for one record, the domain's `A` record. A rebuild changes only that record, because the other five names are `CNAME` records to the domain (ADR-0230).
