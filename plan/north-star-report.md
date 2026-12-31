@@ -4,12 +4,37 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-30T13:19:40Z
+**Achieved:** 2026-12-31T10:06:32Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents. Main runs version 0.59.0, and the live server runs 0.58.0. The twentieth goal cleared the open backlog and the rows the human added on 2026-12-30. An agent's batch keeps each sticky's event link, and an agent's tidy undoes in one step. A person exports a board as a PNG or SVG image, a PDF poster, or a wrap-up report. Agents fetch the same image and report. People react to stickies with emoji, and each workshop format guides the work with its own steps. People see each other's cursors, and a sticky that one person edits stays locked to the others. A team saves snapshots at each workshop step, and compares two of them. People see the status of every agent token, and rotate or regenerate it. Voice and chat moved to the proximity service, and the old voice and chat code went. A drill restores each daily backup, and the heartbeat stops when the drill fails. After the goal report, the fix 0000209 gave the server realm the backend's proximity client. It also put a time limit on every CI job, and CI now caches the proximity image. The fix 0000210 made updates from older settings quiet, and stops an update while a container sits on the old network. A CI run now builds the proximity image at most once. After that, PR 254 shipped four rows at 0.59.0. An owner renames an agent token, and a long agent name stays inside its sticky. Chat says plainly when the proximity service is missing, and every board page shows the version. People also chat and talk with one person or a fixed group. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents. Main runs version 0.61.1, and the live server runs 0.58.0. The twenty-first goal made the live server safe to run. `deploy/server/update.sh` updates the app and rolls back to the old version when a check fails. `deploy/server/rebuild.sh` rebuilds a lost server from its settings file and newest backup. The target is 60 minutes in all, and 20 for the script. In CI the script took 103 seconds from cold images. Backups now run every hour, so a fault loses at most an hour of board changes. The human still runs the usability sessions with real facilitators.
+
+## Twenty-first goal
+
+The goal is complete. The roadmap holds no planned or active row, and the backlog is empty.
+
+### Features
+
+| Feature id | Title | PR | ADR | Version |
+|-----------|-------|----|-----|---------|
+| 0000226-sre-safe-ops | Safe updates, fast rebuilds, and hourly backups | [#277](https://github.com/martinmayer-tech/event-storming/pull/277) | [ADR-0226](../docs/adr/0226-update-with-rollback.md), [ADR-0227](../docs/adr/0227-rebuild-time-target.md), [ADR-0228](../docs/adr/0228-hourly-backups.md), [ADR-0229](../docs/adr/0229-ci-lanes-move-nothing.md) | 0.61.1, e2e 0.56.0 |
+
+### Choices the agent made
+
+- Time target: 60 minutes from the decision to rebuild until people edit again. The budget gives 30 minutes to the human steps, 10 to fetch the backup, and 20 to `rebuild.sh` (ADR-0227).
+- Backups: every 60 minutes, with a drill on each backup. Every backup stays for 48 hours, then the first of each UTC day for 14 days. Each goes to Azure, which keeps 30 days (ADR-0228).
+- The north-star limit now reads 1 hour of board changes, and 75 minutes after a disk loss.
+- A rollback restores the pre-update backup only when the new version changed the schema (ADR-0226).
+
+### What the human does on the live server
+
+1. Update the live server from 0.58.0 as "Update by hand" in `deploy/server/README.md` says, because 0.58.0 has no `update.sh`. Use `deploy/server/update.sh` for every update after that.
+2. Run `deploy/server/compose.sh up -d backup offsite`, so the hourly backups and the new heartbeat limit start. The update in step 1 does this too.
+3. Set the six DNS records to a time to live of 300 seconds.
+4. Keep `azure.pem` in the password manager beside the settings file, because a rebuild needs both.
+5. Try `deploy/server/rebuild.sh` once on a spare server.
 
 ## Twentieth goal
 
@@ -307,6 +332,7 @@ The human named a later SRE goal, to start after this one:
 | 205 | 0000212-unavailable-panels | Chat and Voice panels without the proximity service | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | 0.59.0 |
 | 206 | 0000213-show-version | Show the product version | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | 0.59.0 |
 | 207 | 0000214-direct-and-group-chat | Direct and group chat and voice | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | 0.59.0 |
+| 219 | 0000226-sre-safe-ops | Safe updates, fast rebuilds, and hourly backups | [#277](https://github.com/martinmayer-tech/event-storming/pull/277) | 0.61.1 |
 
 ## Decisions
 
@@ -527,6 +553,10 @@ The human named a later SRE goal, to start after this one:
 | [ADR-0214](../docs/adr/0214-backup-restore-drill.md) | Daily backups you can trust | the agent, from the bundle the human added |
 | [ADR-0215](../docs/adr/0215-token-rename-short-names-panels-and-version.md) | Rename agent tokens, clip long names on stickies, fix the unavailable Chat panel, and show the version | the agent, from the rows the human added |
 | [ADR-0216](../docs/adr/0216-direct-and-group-chat.md) | Direct and group chat and voice | the agent, from the human's choices on 2026-12-30 |
+| [ADR-0226](../docs/adr/0226-update-with-rollback.md) | Update with rollback | agent |
+| [ADR-0227](../docs/adr/0227-rebuild-time-target.md) | Rebuild within 60 minutes | agent |
+| [ADR-0228](../docs/adr/0228-hourly-backups.md) | Backups every hour | agent |
+| [ADR-0229](../docs/adr/0229-ci-lanes-move-nothing.md) | CI lanes unchanged | agent |
 
 ## Stops
 
@@ -561,3 +591,5 @@ The human named a later SRE goal, to start after this one:
 - The phase routes, `get_phase`, `set_phase`, `pivotalLabel`, and `set_pivotal_label` stay as deprecated aliases until a later decision removes them (ADR-0198).
 - A connector joins two stickies only. The human dropped arrows from a pivotal event to a frame (ADR-0199).
 - The live MCP test on 2026-12-30 showed the dense agent layout on 0.48.0. The work of the twentieth goal waits for a deploy.
+- No one has run `update.sh` or `rebuild.sh` on a real server. CI rehearses both on one machine with local certificates.
+- `update.sh` cannot undo a release that passes its checks and fails later. The manual undo of the guide covers that.
