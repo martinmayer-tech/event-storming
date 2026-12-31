@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 const AT = "2026-12-11T10:00:00.000Z";
 const TICKET = { url: "https://chat.example.test", space: "canvas:abc", ticket: "t", expiresAt: "2026-12-30T12:00:00Z" };
-const NOTE = "Chat carries your messages to everyone on this board. This panel shows the messages sent near your view.";
+const NOTE = "Chat carries your messages to everyone on this board. This panel shows the messages sent near you: your voice icon while you're in voice, or else your view.";
 const DOWN = "Chat is unavailable right now. Everything else on the board still works.";
 
 function message(id: string, overrides: Partial<SpaceMessage> = {}): SpaceMessage {
@@ -25,12 +25,12 @@ async function setup(
   const space = createProximitySpace({
     api: options.api ?? { ticket: async () => TICKET },
     accessToken: () => "token",
-    viewCentre: centre,
+    position: centre,
     joinSpace: fake.joinSpace,
     retryMs: 60_000,
   });
   if (options.connect !== false) await act(async () => void (await space.connect()));
-  render(<ChatPanel space={space} viewCentre={centre} {...(options.onSend ? { onSend: options.onSend } : {})} {...(options.nameOf ? { nameOf: options.nameOf } : {})} />);
+  render(<ChatPanel space={space} position={centre} {...(options.onSend ? { onSend: options.onSend } : {})} {...(options.nameOf ? { nameOf: options.nameOf } : {})} />);
   fireEvent.click(screen.getByRole("button", { name: "Chat" }));
   const panel = screen.getByRole("region", { name: "Chat" });
   return { fake, space, panel, chat: (): FakeChat => fake.chats[0] as FakeChat, close: () => act(() => space.close()) };
@@ -46,12 +46,12 @@ describe("0000024 REQ-002 chat panel (ADR-0213)", () => {
 
   it("AC-2: near messages show, far ones do not, agents carry a label, and people show their presence name", async () => {
     const fake = fakeJoinSpace();
-    const space = createProximitySpace({ api: { ticket: async () => TICKET }, accessToken: () => "t", viewCentre: () => ({ x: 0, y: 0 }), joinSpace: fake.joinSpace });
+    const space = createProximitySpace({ api: { ticket: async () => TICKET }, accessToken: () => "t", position: () => ({ x: 0, y: 0 }), joinSpace: fake.joinSpace });
     await act(async () => void (await space.connect()));
     const chat = fake.chats[0] as FakeChat;
     // The SDK holds the messages that the welcome brought.
     chat.messages = [message("r1", { text: "earlier" })];
-    render(<ChatPanel space={space} viewCentre={() => ({ x: 0, y: 0 })} nameOf={(id) => (id === "sub-ada" ? "Ada Lovelace" : undefined)} />);
+    render(<ChatPanel space={space} position={() => ({ x: 0, y: 0 })} nameOf={(id) => (id === "sub-ada" ? "Ada Lovelace" : undefined)} />);
     fireEvent.click(screen.getByRole("button", { name: "Chat" }));
     const panel = screen.getByRole("region", { name: "Chat" });
     expect(within(panel).getByText("earlier")).toBeTruthy();

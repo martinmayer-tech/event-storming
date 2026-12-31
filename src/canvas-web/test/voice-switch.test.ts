@@ -12,7 +12,7 @@ const target = { kind: "conversation" as const, id: ID, name: "Facilitators" };
 
 function harness(groupApi: ProximityApi = { ticket: async () => group }) {
   const fake = fakeJoinSpace();
-  const space = createProximitySpace({ api: { ticket: async () => board }, accessToken: () => "t", viewCentre: () => ({ x: 400, y: 300 }), joinSpace: fake.joinSpace });
+  const space = createProximitySpace({ api: { ticket: async () => board }, accessToken: () => "t", position: () => ({ x: 400, y: 300 }), joinSpace: fake.joinSpace });
   const nearby = createVoiceManager(space);
   const asked: string[] = [];
   const voiceSwitch = createVoiceSwitch({

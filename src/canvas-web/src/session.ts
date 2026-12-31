@@ -3,7 +3,7 @@ import {
   HocuspocusProviderWebsocket,
   WebSocketStatus,
 } from "@hocuspocus/provider";
-import type { LiveCursor, LiveEditing } from "@event-storming/board-model";
+import { cleanFirstName, normaliseHeading, type LiveCursor, type LiveEditing, type VoiceSpot } from "@event-storming/board-model";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
 import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
@@ -85,6 +85,8 @@ export interface SelfInfo {
   id: string;
   name: string;
   role: "owner" | "editor" | "viewer";
+  /** The verified given name, which this person's voice icon shows (ADR-0218). */
+  firstName?: string;
 }
 
 /** The narrator's view centre and scale, which follow-me relays (ADR-0191). */
@@ -178,7 +180,8 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
     if (typeof id !== "string" || id.length === 0 || id.length > 200) return null;
     if (typeof name !== "string" || name.length === 0 || codePointLength(name) > 64) return null;
     if (role !== "owner" && role !== "editor" && role !== "viewer") return null;
-    return { type: "self", self: { id, name, role } };
+    const firstName = cleanFirstName(message.firstName);
+    return { type: "self", self: firstName ? { id, name, role, firstName } : { id, name, role } };
   }
   if (message.type === "snapshot") {
     // A step change saved a snapshot on its own (ADR-0210). The push holds no canDelete, so the list reads it again.
@@ -227,6 +230,8 @@ export type CanvasSession = {
   setCursor?(cursor: LiveCursor | null): void;
   /** Sends the stickies this page adds, edits, or drags, or null once it lets them go (ADR-0209). */
   setEditing?(editing: LiveEditing | null): void;
+  /** Sends this person's voice icon: a board point and a heading in nearby voice, or null outside it (ADR-0218). */
+  setVoice?(spot: VoiceSpot | null): void;
   /** This page's own edit, with the server time it began once known. */
   ownEdit?(): OwnEdit | null;
   /** The other pages on the board. Absent on a session with no awareness. */
@@ -396,6 +401,8 @@ export function connectCanvas(
   let ownEdit: OwnEdit | null = null;
   // The last cursor the page queued, as "x,y", or "" for none.
   let lastCursor = "";
+  // The last voice spot the page queued, as "x,y,heading", or "" for none (ADR-0218).
+  let lastVoice = "";
   // One pace for every awareness field: the heartbeat, the edit, and the cursor (ADR-0209).
   const pacer = createAwarenessPacer({
     heartbeatMs: HEARTBEAT_INTERVAL_MS,
@@ -482,6 +489,15 @@ export function connectCanvas(
       if (key === lastCursor) return;
       lastCursor = key;
       pacer.set("cursor", next);
+    },
+    setVoice(spot) {
+      if (destroyed || stopped) return;
+      // Whole units and degrees keep each update short. The pacer sends only the newest spot of a drag.
+      const next = spot === null ? null : { x: Math.round(spot.x), y: Math.round(spot.y), heading: normaliseHeading(spot.heading) };
+      const key = next === null ? "" : `${next.x},${next.y},${next.heading}`;
+      if (key === lastVoice) return;
+      lastVoice = key;
+      pacer.set("voice", next);
     },
     setEditing(editing) {
       if (destroyed || stopped) return;

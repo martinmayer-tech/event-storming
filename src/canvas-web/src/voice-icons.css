@@ -1,0 +1,132 @@
+/* Over the board, the same size as the canvas. Only the button and the marker take a press. */
+.voice-icon-host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.voice-icon-host > button {
+  pointer-events: auto;
+}
+
+/* The keyboard handle of this person's voice icon, over the icon on the canvas (ADR-0218). */
+.voice-icon-focus {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.voice-icon-focus:active {
+  cursor: grabbing;
+}
+
+/* A white ring inside a dark ring reads on any board colour and any sticky. */
+.voice-icon-focus:focus-visible {
+  outline: 3px solid #1f1f1f;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px #ffffff;
+}
+
+/* The marker at the edge of the board points to this person's voice icon while it is out of view. */
+.voice-edge-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--voice-colour, #3d4757);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  cursor: pointer;
+}
+
+.voice-edge-marker:focus-visible {
+  outline: 3px solid #1f1f1f;
+  outline-offset: 2px;
+}
+
+/* An arrow that points right at 0 degrees. The layer turns it towards the icon. */
+.voice-edge-arrow {
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 10px solid var(--voice-colour, #3d4757);
+  transform-origin: 40% 50%;
+}
+
+.voice-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.voice-colours legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+/* Each swatch is a radio with its colour name, so the choice never rests on colour alone. */
+.voice-colour {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--voice-line);
+  background: var(--voice-fill);
+  cursor: pointer;
+}
+
+.voice-colour input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.voice-colour:has(input:checked) {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--voice-line);
+}
+
+.voice-colour:has(input:focus-visible) {
+  outline: 3px solid #1f1f1f;
+  outline-offset: 4px;
+}
+
+/* The headphones check sits quietly under the note, never as a banner. */
+.voice-headphones {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.voice-tip-dismiss {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

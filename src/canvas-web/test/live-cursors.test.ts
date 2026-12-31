@@ -179,7 +179,7 @@ describe("req-002 and req-003 (0000206): the peers", () => {
   });
 
   function peer(clientId: number, user: { id: string; name: string }, ids: string[], since: number, seenAt = 0): RemotePeer {
-    return { clientId, user, colour: authorColour(user.id), cursor: null, cursorAt: 0, editing: { ids, mode: "edit", since }, seenAt };
+    return { clientId, user, colour: authorColour(user.id), cursor: null, cursorAt: 0, editing: { ids, mode: "edit", since }, voice: null, seenAt };
   }
 
   it("REQ-003 AC-1 and AC-4: another person's earlier edit holds a sticky, and this page's earlier edit keeps it", () => {

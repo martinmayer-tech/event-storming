@@ -16,6 +16,7 @@ export function createPixiFake() {
     anchor = new FakePoint();
     visible = true;
     angle = 0;
+    rotation = 0;
     eventMode = "auto";
     cursor = "";
     hitArea: unknown = null;
@@ -103,6 +104,19 @@ export function createPixiFake() {
     circle(): this {
       return this;
     }
+    ellipse(): this {
+      return this;
+    }
+    arc(): this {
+      return this;
+    }
+    closePath(): this {
+      return this;
+    }
+    roundRect(x = 0, y = 0, width = 0, height = 0): this {
+      this.rects.push({ x, y, width, height });
+      return this;
+    }
     rect(x = 0, y = 0, width = 0, height = 0): this {
       this.rects.push({ x, y, width, height });
       return this;
@@ -149,6 +163,15 @@ export function createPixiFake() {
       return this;
     }
     circle(): this {
+      return this;
+    }
+    ellipse(): this {
+      return this;
+    }
+    arc(): this {
+      return this;
+    }
+    closePath(): this {
       return this;
     }
     rect(x = 0, y = 0, width = 0, height = 0): this {
@@ -226,7 +249,15 @@ export function createPixiFake() {
       this.geometry = options.geometry;
     }
   }
+  class FakeCircle {
+    constructor(
+      public x: number,
+      public y: number,
+      public radius: number,
+    ) {}
+  }
   class FakeText extends FakeContainer {
+    width = 40;
     text: string;
     style: Record<string, unknown>;
     constructor(options: { text: string; style: Record<string, unknown> }) {
@@ -277,6 +308,7 @@ export function createPixiFake() {
       Mesh: FakeMesh,
       Sprite: FakeSprite,
       Rectangle: FakeRectangle,
+      Circle: FakeCircle,
       RendererType: { WEBGL: 1, WEBGPU: 2, CANVAS: 4 },
       MeshGeometry: FakeMeshGeometry,
       Texture: FakeTexture,

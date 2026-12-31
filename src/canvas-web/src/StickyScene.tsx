@@ -77,6 +77,9 @@ import {
 } from "./stickyStyles";
 import { fitText, lineHeightOf, type TextMeasure } from "./stickyText";
 import { createPresenceLayer, type LayerCursor, type PresenceLayer } from "./presenceLayer";
+import { createVoiceIconLayer, type VoiceIconLayer } from "./voiceIconLayer";
+import type { VoiceBoard } from "./voiceBoard";
+import "./voice-icons.css";
 import "./live.css";
 import type { RemoteHold } from "./livePeers";
 import { sceneMeasures } from "./boardImageExport";
@@ -235,6 +238,8 @@ type StickySceneProps = {
   onViewChange?: (view: Viewport) => void;
   /** The other people's cursors, which the scene draws without a React render (ADR-0209). */
   cursorSource?: CursorSource;
+  /** The page's voice icons: the scene hands it the layer, and the layer reports the own icon's moves (ADR-0218). */
+  voice?: Pick<VoiceBoard, "attach" | "onOwnMove" | "showOwn">;
   /** The stickies that other people hold, by lower-case id. The scene outlines them and refuses a drag of one. */
   holds?: ReadonlyMap<string, RemoteHold>;
   /** Hears the pointer over the board in board units, and null once it leaves (ADR-0209). */
@@ -479,6 +484,8 @@ type Scene = {
   onViewChange: (view: Viewport) => void;
   /** The cursors and outlines of other people over the board, or null where the page has no DOM layer. */
   live: PresenceLayer | null;
+  /** The voice icons above the stickies (ADR-0218), or null before the scene starts them. */
+  voice: VoiceIconLayer | null;
   /** The stickies that other people hold, by lower-case id (ADR-0209). */
   holds: ReadonlyMap<string, RemoteHold>;
   /** The sticky ids the running drag holds, with the place each started. */
@@ -1387,6 +1394,7 @@ function setView(scene: Scene, next: Viewport, defer = false): void {
   scene.layer.position.set(next.x, next.y);
   scene.layer.scale.set(next.scale);
   scene.live?.setView(next);
+  scene.voice?.setView(next, { width: scene.app.screen.width, height: scene.app.screen.height });
   requestRender(scene);
   if (defer) {
     scene.viewPending = true;
@@ -1782,11 +1790,13 @@ export function StickyScene({
   onPointer,
   onDragChange,
   onHeldPress,
+  voice,
 }: StickySceneProps) {
   // One selected sticky carries the overlay and takes Enter. A group carries the selection bar instead.
   const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const voiceHostRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null);
   const [controls, setControls] = useState<SceneNavigation | null>(null);
   // Counts the view and drag steps, so the overlay renders again and follows its sticky.
@@ -1802,6 +1812,8 @@ export function StickyScene({
   const onEditRef = useRef(onEdit);
   const onViewChangeRef = useRef(onViewChange);
   onViewChangeRef.current = onViewChange;
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
   const liveRef = useRef({ onPointer, onDragChange, onHeldPress });
   liveRef.current = { onPointer, onDragChange, onHeldPress };
   const structureRef = useRef({ onMoveLane, onResizeLane, onResizeFrame });
@@ -1916,12 +1928,23 @@ export function StickyScene({
           onViewChange: (view) => onViewChangeRef.current?.(view),
           // The layer sits over the canvas and under the overlay. It takes no press (ADR-0209).
           live: createPresenceLayer(container, { reducedMotion: prefersReducedMotion }),
+          voice: null,
           holds: NO_HOLDS,
           dragOrigins: null,
           onDragChange: (ids) => liveRef.current.onDragChange?.(ids),
           onHeldPress: (id) => liveRef.current.onHeldPress?.(id),
         };
         current = started;
+        // The voice icons draw above the stickies. A press on one stops there (ADR-0218).
+        started.voice = createVoiceIconLayer({
+          world: layer,
+          stage: pixi.stage,
+          host: voiceHostRef.current ?? container,
+          reducedMotion: prefersReducedMotion,
+          invalidate: () => requestRender(started),
+          onOwnMove: (spot, done) => voiceRef.current?.onOwnMove(spot, done),
+          onShowOwn: () => voiceRef.current?.showOwn(),
+        });
         listenForDrag(started);
         stopPan = listenForPan(started);
         stopRail = watchRail(started);
@@ -1929,6 +1952,8 @@ export function StickyScene({
         pixi.ticker.remove(pixi.render, pixi);
         pixi.ticker.add(() => {
           if (started.viewPending) finishView(started);
+          // Easing icons and lit cones draw on each frame. A silent board at rest draws nothing.
+          if (started.voice?.tick()) requestRender(started);
           if (started.frameDue) {
             started.frameDue = false;
             setFrame((count) => count + 1);
@@ -1948,6 +1973,8 @@ export function StickyScene({
         const onDoubleClick = (event: MouseEvent) => {
           const point = canvasPointAt(started, event.clientX, event.clientY);
           if (!point) return;
+          // A double-click on a voice icon makes no sticky and opens none.
+          if (started.voice?.hits(point)) return;
           const hit = stickyAt(started.nodes, point);
           if (hit !== null) {
             onEditRef.current?.(hit);
@@ -1970,11 +1997,14 @@ export function StickyScene({
         area.addEventListener("pointermove", onPointerMove);
         area.addEventListener("pointerleave", onPointerLeave);
         started.live?.setView(started.view);
+        started.voice.setView(started.view, { width: pixi.screen.width, height: pixi.screen.height });
         stopDoubleClick = () => {
           pixi.canvas.removeEventListener("dblclick", onDoubleClick);
           area.removeEventListener("pointermove", onPointerMove);
           area.removeEventListener("pointerleave", onPointerLeave);
           started.live?.destroy();
+          started.voice?.destroy();
+          started.voice = null;
         };
         if (perf) {
           measureRenders(pixi);
@@ -2035,6 +2065,13 @@ export function StickyScene({
     if (!scene) return;
     markStickies(scene, selectedIds, editingId);
   }, [scene, stickies, selectedIds, editingId]);
+
+  // The voice icons take their data from the page's voice board (ADR-0218).
+  useEffect(() => {
+    if (!voice) return;
+    voice.attach(scene?.voice ?? null);
+    return () => voice.attach(null);
+  }, [scene, voice]);
 
   // The other people's cursors reach the layer straight from their feed (ADR-0209).
   useEffect(() => {
@@ -2128,6 +2165,8 @@ export function StickyScene({
         <div ref={containerRef} className="sticky-scene" aria-hidden="true">
           <div ref={gridRef} className="board-grid" />
         </div>
+        {/* The own voice icon's button and the edge marker, which assistive tech must reach (ADR-0218). */}
+        <div ref={voiceHostRef} className="voice-icon-host" />
       </div>
       {frame && (
         <div className="sticky-overlay" style={frame}>

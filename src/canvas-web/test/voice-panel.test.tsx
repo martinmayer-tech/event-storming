@@ -12,7 +12,7 @@ const TICKET = { url: "https://chat.example.test", space: "canvas:abc", ticket: 
 
 function setup(api: ProximityApi = { ticket: async () => TICKET }) {
   const fake = fakeJoinSpace();
-  const space = createProximitySpace({ api, accessToken: () => "token", viewCentre: () => ({ x: 0, y: 0 }), joinSpace: fake.joinSpace });
+  const space = createProximitySpace({ api, accessToken: () => "token", position: () => ({ x: 0, y: 0 }), joinSpace: fake.joinSpace });
   render(<VoicePanel manager={createVoiceManager(space)} />);
   fireEvent.click(screen.getByRole("button", { name: "Voice" }));
   return { fake, space, region: screen.getByRole("region", { name: "Voice" }) };

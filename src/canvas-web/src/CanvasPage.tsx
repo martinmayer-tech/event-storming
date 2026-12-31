@@ -80,6 +80,8 @@ import { VoicePanel } from "./VoicePanel";
 import type { ConversationApi } from "./conversationApi";
 import { createConversationHub } from "./conversations";
 import { createVoiceSwitch } from "./voiceSwitch";
+import { createVoiceBoard, type VoiceBoard } from "./voiceBoard";
+import { faceIn, facingOf, SILENT_SOURCE, speakingFromSpace } from "./speaking";
 import { EmptyBoard } from "./EmptyBoard";
 import { KindLegend } from "./KindLegend";
 import { KindPicker } from "./KindPicker";
@@ -442,14 +444,17 @@ export function CanvasPage({
     return session.onAccess(setAccess);
   }, [session]);
 
-  // One space of the proximity service serves voice and chat (ADR-0213). It follows the centre of the view.
+  // One space of the proximity service serves voice and chat (ADR-0213). In nearby voice it follows the
+  // person's voice icon, and otherwise the centre of the view (ADR-0218).
+  const voiceBoardRef = useRef<VoiceBoard | null>(null);
+  const voicePosition = useCallback(() => voiceBoardRef.current?.position() ?? controlsRef.current?.viewCentre() ?? null, []);
   const proximitySpace = useMemo(
     () =>
       proximity
         ? createProximitySpace({
             api: proximity.api,
             accessToken: proximity.accessToken,
-            viewCentre: () => controlsRef.current?.viewCentre() ?? null,
+            position: voicePosition,
           })
         : null,
     [proximity],
@@ -507,6 +512,33 @@ export function CanvasPage({
         : null,
     [voice, conversationApi, proximity, session],
   );
+
+  // Each person in nearby voice shows as an icon on the board, and the icon is their voice position (ADR-0218).
+  const speaking = useMemo(() => (proximitySpace ? speakingFromSpace(proximitySpace) : SILENT_SOURCE), [proximitySpace]);
+  const voiceBoard = useMemo(
+    () =>
+      voice
+        ? createVoiceBoard({
+            session,
+            nearby: voice,
+            speaking,
+            announce: setLiveMessage,
+            visibleArea: () => controlsRef.current?.visibleArea?.() ?? null,
+            centreOn: (point) => controlsRef.current?.centreOnPoint(point),
+            ...(proximitySpace
+              ? {
+                  facing: {
+                    face: (degrees: number | null) => faceIn(proximitySpace.chat(), degrees),
+                    facingOf: (userId: string) => facingOf(proximitySpace.chat(), userId),
+                  },
+                }
+              : {}),
+          })
+        : null,
+    [voice, session, speaking, proximitySpace],
+  );
+  voiceBoardRef.current = voiceBoard;
+  useEffect(() => () => voiceBoard?.destroy(), [voiceBoard]);
 
   // Hearing a second person completes the voice step. The page keeps the result, so leaving voice
   // never undoes the step. The tutorial only reads the state (ADR-0213).
@@ -1448,6 +1480,7 @@ export function CanvasPage({
             if (isNarrator) handleViewChange();
           }}
           cursorSource={cursorSource}
+          {...(voiceBoard ? { voice: voiceBoard } : {})}
           holds={holds}
           onPointer={(point) => session.setCursor?.(point)}
           onDragChange={readOnly ? undefined : setDragIds}
@@ -1667,7 +1700,7 @@ export function CanvasPage({
           {proximitySpace && granted && (
             <ChatPanel
               space={proximitySpace}
-              viewCentre={() => controls?.viewCentre() ?? null}
+              position={voicePosition}
               nameOf={(userId) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name}
               onSend={recordChat}
               {...(conversations ? { hub: conversations } : {})}
@@ -1678,6 +1711,7 @@ export function CanvasPage({
             <VoicePanel
               manager={voice}
               {...(voiceSwitch ? { switcher: voiceSwitch } : {})}
+              {...(voiceBoard ? { board: voiceBoard } : {})}
               conversations={(conversationState?.list ?? []).map(({ id, name, kind }) => ({ id, name: kind === "group" ? name : `${name} (direct)` }))}
             />
           )}

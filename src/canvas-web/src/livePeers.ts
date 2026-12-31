@@ -3,12 +3,14 @@ import {
   parseCursor,
   parseLiveUser,
   parseStampedEditing,
+  parseVoiceSpot,
   type EditMode,
   type LiveCursor,
   type LiveEditing,
   type LiveUser,
   type LockClaim,
   type StampedEditing,
+  type VoiceSpot,
 } from "@event-storming/board-model";
 import { authorColour } from "./authorColour";
 
@@ -30,6 +32,8 @@ export interface RemotePeer {
   /** When the cursor last moved, on this page's clock. */
   cursorAt: number;
   editing: StampedEditing | null;
+  /** The peer's voice icon while they are in nearby voice, or null (ADR-0218). */
+  voice: VoiceSpot | null;
   /** When this page last heard from the peer, on its own clock. */
   seenAt: number;
 }
@@ -64,7 +68,8 @@ export function readPeers(
     const before = previous.get(clientId);
     const cursorAt = before && sameCursor(before.cursor, cursor) ? before.cursorAt : now;
     const seenAt = awareness.meta.get(clientId)?.lastUpdated ?? now;
-    peers.set(clientId, { clientId, user, colour: authorColour(user.id), cursor, cursorAt, editing, seenAt });
+    const voice = parseVoiceSpot(state.voice) ?? null;
+    peers.set(clientId, { clientId, user, colour: authorColour(user.id), cursor, cursorAt, editing, voice, seenAt });
   }
   return peers;
 }
