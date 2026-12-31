@@ -2,7 +2,7 @@
 
 **Feature:** A microphone indicator beside Share
 **Version:** 0.61.0, in the pull request of 0000220
-**PR:** pending. The north-star skill sets the link in its post-merge commit.
+**PR:** [#268](https://github.com/martinmayer-tech/event-storming/pull/268)
 
 ## What changed
 

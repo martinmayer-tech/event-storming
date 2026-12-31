@@ -224,9 +224,9 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 210 | 0000217-browser-install-cache | A browser install that survives a slow package mirror | CI installs the Playwright browsers and their system packages from its cache. A second try waits for the package lock instead of failing on it. | shipped | [#261](https://github.com/martinmayer-tech/event-storming/pull/261) |
 | 211 | 0000218-joint-install-ci | A CI job for the joint install with the proximity service | CI installs the app's server files with the proximity service's files at the pin, as both guides say. A change on either side that breaks the joint install fails CI. | shipped | [#264](https://github.com/martinmayer-tech/event-storming/pull/264) |
 | 212 | 0000219-voice-icons | Voice icons on the board | Each person in nearby voice shows as an icon with their first name. The icon is their voice position for voice and nearby chat, and everyone sees it move. | shipped | [#266](https://github.com/martinmayer-tech/event-storming/pull/266) |
-| 213 | 0000220-proximity-pin-0-90 | The proximity pin moves to 0.90.0 | The voice icons light from the speaking list and its levels, and people turn their icon. The live proximity service updates on its own schedule, and the guide checks its contract. | active | pending |
-| 214 | 0000221-microphone-indicator | A microphone indicator beside Share | While in voice, a microphone badge beside Share shows that people can hear you. A ring follows your level, and a select mutes or unmutes. | active | pending |
-| 215 | 0000222-voice-join-sounds | Join and leave sounds of voice | A soft chime plays when someone joins or leaves the voice you are in, with a polite message and a switch in the Voice panel. | active | pending |
+| 213 | 0000220-proximity-pin-0-90 | The proximity pin moves to 0.90.0 | The voice icons light from the speaking list and its levels, and people turn their icon. The live proximity service updates on its own schedule, and the guide checks its contract. | shipped | [#268](https://github.com/martinmayer-tech/event-storming/pull/268) |
+| 214 | 0000221-microphone-indicator | A microphone indicator beside Share | While in voice, a microphone badge beside Share shows that people can hear you. A ring follows your level, and a select mutes or unmutes. | shipped | [#268](https://github.com/martinmayer-tech/event-storming/pull/268) |
+| 215 | 0000222-voice-join-sounds | Join and leave sounds of voice | A soft chime plays when someone joins or leaves the voice you are in, with a polite message and a switch in the Voice panel. | shipped | [#268](https://github.com/martinmayer-tech/event-storming/pull/268) |
 
 ## Change log
 
@@ -754,3 +754,6 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T06:30:00Z: the human asked to move the proximity pin to e39c650, product 0.90.0 and contract 1.1.0. Added row 0000220 as active at order 213.
 - 2026-12-31T09:00:00Z: the human asked for a microphone indicator that shows the microphone is broadcasting. Added row 0000221 as active at order 214, in the pull request of 0000220.
 - 2026-12-31T10:00:00Z: the human asked for sounds when others join and leave voice. Added row 0000222 as active at order 215, in the pull request of 0000220.
+- 2026-12-31T07:00:00Z: 0000220-proximity-pin-0-90 set to shipped (PR 268 squashed into main as beccb31c).
+- 2026-12-31T07:00:00Z: 0000221-microphone-indicator set to shipped (PR 268 squashed into main as beccb31c).
+- 2026-12-31T07:00:00Z: 0000222-voice-join-sounds set to shipped (PR 268 squashed into main as beccb31c).
