@@ -114,9 +114,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T09:43:10Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T10:05:26Z` |
+| Wall clock | `22` |
+| Wall clock (s) | `1336` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -126,3 +126,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: one cycle by a subagent, 9 edits in deploy/server/README.md and 4 in src/e2e/docs/test-coverage.md. prose-check exit 0 (2026-12-31T09:46:29Z)
 - CI attempt 1: sync-server message-pace.test.ts AC-3 failed on timing, 480 ms against 52 ms. The branch changes no sync-server file, so the failed job reruns (2026-12-31T09:57:06Z)
 - CI: Update and rebuild rehearsal passed in 5.5 minutes, and rebuild.sh took 103 seconds from cold images against 1200 (2026-12-31T09:57:06Z)
+- Complete: P3 (2026-12-31T10:05:26Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T10:05:26Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
