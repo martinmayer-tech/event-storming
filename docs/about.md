@@ -10,6 +10,6 @@ updated: "31 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.61.0` |
+| Version | `0.61.1` |
 | Last feature | `0000220-proximity-pin-0-90` |
 | Updated | `31 DEC 2026` |
