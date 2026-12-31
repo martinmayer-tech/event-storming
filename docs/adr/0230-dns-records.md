@@ -1,7 +1,7 @@
 ---
 title: "ADR 0230: One A record and five CNAME records"
 summary: "The guides ask for one A record for the domain and five CNAME records to it, as the live DNS has. A rebuild on a new address then changes one record. The Terraform files still make six A records."
-status: "proposed"
+status: "accepted"
 component: "e2e"
 version: "0.1.0"
 ---
