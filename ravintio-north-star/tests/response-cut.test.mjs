@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { PACK, runScript, tempDir } from "./helpers.mjs";
+import { PACK, runScript, tempDir, SOURCE_ONLY } from "./helpers.mjs";
 
 const REPO = join(PACK, "..");
 
@@ -43,11 +43,9 @@ test("req-001-response-cut: the local copies match the pack rules", (t) => {
   }
 });
 
-test("req-001-response-cut: the baseline command prints TAP that record reads", (t) => {
+test("req-001-response-cut: the baseline command prints TAP that record reads", SOURCE_ONLY, (t) => {
   const product = readFileSync(join(REPO, "product.yml"), "utf8");
   const command = /^baselineCommand:\s*"(.*)"\s*$/m.exec(product)?.[1] ?? "";
-  // A project that installs the pack keeps its own suite command (0000021).
-  if (!command.includes("ravintio-north-star/tests")) return t.skip("product.yml names a project suite, not the pack suite");
   assert.match(command, /--test-reporter=tap/);
   const dir = tempDir(t);
   mkdirSync(join(dir, "plan", "current"), { recursive: true });
