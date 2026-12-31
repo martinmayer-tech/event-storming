@@ -49,3 +49,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): update.sh writes last-update.txt with the previous commit and the backup. A person can undo an interrupted update by hand [source: agent] (2026-12-31T09:25:06Z)
 - Scope Lock (first-run path): Azure copies hold no drill records. rebuild.sh drills the backup before it restores it [source: agent] (2026-12-31T09:25:12Z)
 - Scope Lock (error path): a new version fails its checks. update.sh puts the old commit back, checks it, and ends with 6 [source: agent] (2026-12-31T09:25:12Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-31T09:25:35Z)
