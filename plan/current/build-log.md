@@ -47,6 +47,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T11:18:16Z` |
+| End | `2026-12-31T11:18:56Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `40` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P1 (2026-12-31T11:18:56Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T11:18:56Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
@@ -56,3 +72,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: REQ-001 (2026-12-31T11:18:56Z)
+- GREEN: REQ-001 (2026-12-31T11:18:57Z)
+- Done: REQ-001 (content, inline, none, 2026-12-31T11:18:57Z)
+- Tests run: REQ-001: the stale-claim search, red then green, and prose-check on each changed file (2026-12-31T11:19:20Z)
+- Tests run: full suite: not run locally, because pnpm is not on PATH. CI runs it (2026-12-31T11:19:20Z)
