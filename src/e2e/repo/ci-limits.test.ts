@@ -2,6 +2,7 @@
 // 0000210 REQ-002: one job fills the cache, so a run builds the proximity image at most once.
 // 0000217: the browsers and their system packages come from the CI cache, and a retry waits for the package lock.
 // 0000218: a job installs the app and the proximity service at the pin together, as both guides say (ADR-0217).
+// 0000226: a job rehearses an update, a rollback, and a rebuild from cold images (ADR-0226, ADR-0227).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -36,6 +37,7 @@ describe("0000209 REQ-002 CI time limits", () => {
       perf: 15,
       terraform: 5,
       rehearsal: 15,
+      ops: 40,
       joint: 15,
       compose: 10,
     });
@@ -49,6 +51,17 @@ describe("0000209 REQ-002 CI time limits", () => {
       expect(step).toContain("uses: ./.github/actions/playwright-browsers\n");
       expect(step).not.toContain("playwright install");
     }
+  });
+});
+
+describe("0000226 the update and rebuild rehearsal", () => {
+  it("REQ-002 AC-2: runs the rehearsal from cold images on each pull request that touches the app", () => {
+    const job = jobs(ci).get("ops") ?? "";
+    expect(job).toContain("name: Update and rebuild rehearsal\n");
+    expect(job).toContain("if: needs.changes.outputs.app == 'true'\n");
+    expect(job).toMatch(/- run: pnpm rehearse:ops\n {8}env:\n {10}REHEARSAL_COLD: "1"\n/);
+    expect(JSON.parse(read("package.json")).scripts["rehearse:ops"]).toBe("pnpm --filter @event-storming/e2e run rehearse:ops");
+    expect(JSON.parse(read("src/e2e/package.json")).scripts["rehearse:ops"]).toBe("playwright test -c rehearsal/rehearsal.config.ts ops.rehearsal.ts");
   });
 });
 

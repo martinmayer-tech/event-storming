@@ -289,6 +289,29 @@ jobs:
       # The production Compose files, a TLS proxy, and two browsers that may use the relay only (ADR-0164).
       - run: pnpm rehearse
 
+  # 0000226: update.sh rolls back a release that fails its checks (ADR-0226), and rebuild.sh brings a new server back from
+  # the settings file and a backup within the 20 minutes of ADR-0227. Before the rebuild the job removes every image
+  # and the build cache, as on a new server. It needs no browser.
+  ops:
+    name: Update and rebuild rehearsal
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm rehearse:ops
+        env:
+          REHEARSAL_COLD: "1"
+
   # The newest release of the proximity service on its main whose contract has the major version of
   # proximity.contract.json, after its App CI passed (ADR-0221). It names a newer major release too, and never fails on
   # one, so the oldest end of the joint install still runs. The newest end then fails with the reason.

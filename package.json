@@ -18,6 +18,7 @@
     "perf:load": "pnpm --filter @event-storming/e2e run perf:load",
     "rehearse": "pnpm --filter @event-storming/e2e run rehearse",
     "rehearse:joint": "pnpm --filter @event-storming/e2e run rehearse:joint",
+    "rehearse:ops": "pnpm --filter @event-storming/e2e run rehearse:ops",
     "build": "pnpm -r --if-present run build"
   },
   "devDependencies": {

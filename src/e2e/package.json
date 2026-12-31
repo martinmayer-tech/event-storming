@@ -11,7 +11,8 @@
     "perf:ci": "playwright test -c perf/ci.config.ts",
     "perf:load": "playwright test -c perf/load.config.ts",
     "rehearse": "playwright test -c rehearsal/rehearsal.config.ts public.rehearsal.ts",
-    "rehearse:joint": "playwright test -c rehearsal/rehearsal.config.ts joint.rehearsal.ts"
+    "rehearse:joint": "playwright test -c rehearsal/rehearsal.config.ts joint.rehearsal.ts",
+    "rehearse:ops": "playwright test -c rehearsal/rehearsal.config.ts ops.rehearsal.ts"
   },
   "dependencies": {
     "@event-storming/board-model": "workspace:*",
