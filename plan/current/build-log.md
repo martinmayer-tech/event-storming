@@ -101,3 +101,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-002: src/e2e/repo/ci-limits.test.ts, tsc, eslint (2026-12-31T09:38:14Z)
 - Done: U4 (code, inline, none, 2026-12-31T09:38:14Z)
 - RED: U5 (2026-12-31T09:38:14Z)
+- GREEN: U5 (2026-12-31T09:39:38Z)
+- Docs check ship: ok after the guides, the manifest, the index, the overview, the registry, and the dependency graph (2026-12-31T09:39:38Z)
+- Done: U5 (content, inline, none, 2026-12-31T09:39:38Z)
