@@ -6,10 +6,10 @@ name: Proximity SDK bump
 # A pull request or push by GITHUB_TOKEN starts no workflow, except workflow_dispatch. So the job dispatches CI on the
 # branch, waits for it, and after the merge dispatches CI on main.
 on:
-  # GitHub runs schedules in UTC, so 05:00 is 5am in the UK in winter and 6am in summer. A scheduled run can start
-  # some minutes late.
+  # GitHub runs schedules in UTC, so 00:00 is midnight in the UK in winter and 1am in summer. A scheduled run can
+  # start some minutes late. A Claude Code task checks the result at 5am.
   schedule:
-    - cron: "0 5 * * *"
+    - cron: "0 0 * * *"
   workflow_dispatch:
 
 permissions:
