@@ -50,3 +50,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (first-run path): Azure copies hold no drill records. rebuild.sh drills the backup before it restores it [source: agent] (2026-12-31T09:25:12Z)
 - Scope Lock (error path): a new version fails its checks. update.sh puts the old commit back, checks it, and ends with 6 [source: agent] (2026-12-31T09:25:12Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-31T09:25:35Z)
+- Design confirmed: agent (2026-12-31T09:25:41Z)
