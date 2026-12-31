@@ -36,6 +36,10 @@ The goal is complete. The roadmap holds no planned or active row, and the backlo
 4. Keep `azure.pem` in the password manager beside the settings file, because a rebuild needs both.
 5. Try `deploy/server/rebuild.sh` once on a spare server.
 
+## Fix after the twenty-first goal
+
+The human said that only the domain has an `A` record, and the other five names are `CNAME` records. Feature 0000227-dns-cname-guide changed the server guide to match (ADR-0230). It changed no code and no version. `deploy/aws` and `deploy/ovh` still make six `A` records.
+
 ## Twentieth goal
 
 The goal is complete. The backlog is empty, and the roadmap holds no planned or active row.
