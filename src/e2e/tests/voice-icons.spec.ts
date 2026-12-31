@@ -95,7 +95,8 @@ test.describe("0000219 voice icons on the board", () => {
 
   async function open(browser: Browser, user: TestUser, canvasId: string, options: { reducedMotion?: boolean; speaking?: Record<string, number> } = {}): Promise<Page> {
     const context = await browser.newContext({
-      permissions: ["microphone"],
+      // Only Chromium knows the microphone permission. The headphones test runs in every browser.
+      ...(browser.browserType().name() === "chromium" ? { permissions: ["microphone"] } : {}),
       viewport: { width: 1280, height: 800 },
       ...(options.reducedMotion ? { reducedMotion: "reduce" as const } : {}),
     });
