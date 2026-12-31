@@ -24,7 +24,7 @@ You need:
 Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md), and come back at the step that it names. If your server gives you only a `root` password, start with [Start from a root password](#start-from-a-root-password). On any other Ubuntu server, run `sudo deploy/server/prepare.sh` after step 4. It installs Docker, refuses SSH passwords, and closes the other ports.
 
 1. Give the server a static IP address, so a restart keeps it.
-2. Add six DNS `A` records that point at that address, each with a time to live of 300 seconds, so a rebuild can move them quickly. One is the domain of the app, such as `example.com`. The others are `sync`, `auth`, `turn`, `chat`, and `media` below it. Add no `AAAA` records.
+2. Add six DNS `A` records that point at that address. Give each a time to live of 300 seconds, so a rebuild can move them quickly. One is the domain of the app, such as `example.com`. The others are `sync`, `auth`, `turn`, `chat`, and `media` below it. Add no `AAAA` records.
 3. If your provider has a firewall of its own, open these ports there. Docker opens the ports of the app past `ufw`.
 
    | Port | Protocol | Use |
@@ -171,7 +171,7 @@ Voice and chat run in the proximity service of [proximity-voice-service](https:/
 
 The live service updates on its own schedule, as the proximity guide says (ADR-0220). `proximity.contract.json` names the contracts that this app supports: one major version, and a minimum. A newer service of the same major version works with an older app. This guide never moves a newer service back to an older commit.
 
-The commit that `docker-compose.yml` pins is the oldest service that this app supports. Local runs and CI use it. The CI job **Joint install with the proximity service** runs these steps on a new server twice: with the proximity guide at the pin, and at the newest proximity release of the same major version (ADR-0217, ADR-0221). It runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
+The commit that `docker-compose.yml` pins is the oldest service that this app supports. Local runs and CI use it. The CI job **Joint install with the proximity service** runs these steps on a new server twice (ADR-0217, ADR-0221). The first run uses the proximity guide at the pin. The second uses the newest proximity release of the same major version. It runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
 
 **Voice and chat stay off from the update to 0.57.0 until step 8.** That version removes the old voice and chat. Do steps 1 to 4 before the update, so the gap stays short.
 
@@ -403,7 +403,7 @@ Both decisions email the Owner who asked, with your note. Approval checks the re
 
 The script does these steps, and stops at the first that fails:
 
-1. It refuses to start when a tracked file has changed, when `origin/main` is not newer than the running version, or when the proximity service misses the new version's contract.
+1. It refuses to start in three cases. A tracked file has changed, `origin/main` is not newer than the running version, or the proximity service misses the new version's contract.
 2. It saves a backup and waits for its restore drill. If the backup or its drill fails, it stops.
 3. It moves the checkout to the new version and starts it with `compose.sh up -d --build --wait`.
 4. It checks that every service starts healthy, that `GET /api/v1/version` names the new commit, and that every public address answers through the proxy.
