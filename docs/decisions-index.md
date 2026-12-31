@@ -234,6 +234,7 @@
 | [ADR-0227](adr/0227-rebuild-time-target.md) | Rebuild within 60 minutes |
 | [ADR-0228](adr/0228-hourly-backups.md) | Backups every hour |
 | [ADR-0229](adr/0229-ci-lanes-move-nothing.md) | CI lanes unchanged |
+| [ADR-0230](adr/0230-dns-records.md) | One A record and five CNAME records |
 
 ## Status key
 

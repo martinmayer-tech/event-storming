@@ -24,7 +24,7 @@ You need:
 Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md), and come back at the step that it names. If your server gives you only a `root` password, start with [Start from a root password](#start-from-a-root-password). On any other Ubuntu server, run `sudo deploy/server/prepare.sh` after step 4. It installs Docker, refuses SSH passwords, and closes the other ports.
 
 1. Give the server a static IP address, so a restart keeps it.
-2. Add six DNS `A` records that point at that address. Give each a time to live of 300 seconds, so a rebuild can move them quickly. One is the domain of the app, such as `example.com`. The others are `sync`, `auth`, `turn`, `chat`, and `media` below it. Add no `AAAA` records.
+2. Add one DNS `A` record that points the domain of the app, such as `example.com`, at that address. Give it a time to live of 300 seconds, so a rebuild can move it quickly. Then add five `CNAME` records that point at the domain. Name them `sync`, `auth`, `turn`, `chat`, and `media` below it. Add no `AAAA` records.
 3. If your provider has a firewall of its own, open these ports there. Docker opens the ports of the app past `ufw`.
 
    | Port | Protocol | Use |
@@ -181,7 +181,7 @@ Replace `example.com` and `203.0.113.10` in each command with your own values.
 
 ### Before the outage
 
-1. Add two DNS records, `chat` and `media`, one level below your domain. Make each one a `CNAME` to the domain. The domain must have no `AAAA` record, unless the server also answers on IPv6. Then check that both names print the address of the server.
+1. Check that `chat` and `media`, one level below your domain, have the `CNAME` records of step 2 in [Set up the server](#set-up-the-server). Add any that is missing. The domain must have no `AAAA` record, unless the server also answers on IPv6. Then check that both names print the address of the server.
 
    ```sh
    getent ahostsv4 chat.example.com media.example.com
@@ -476,7 +476,7 @@ The files pin the proxy and coturn. Watch their releases for security fixes, and
 
 A lost server comes back within 60 minutes, from its settings file and the newest backup (ADR-0227). The plan gives 30 minutes to steps 1 to 3, 10 to step 4, and 20 to step 5.
 
-1. Create a server with the same public address, or point the six DNS records at the new address. Follow [Set up the server](#set-up-the-server) up to step 4.
+1. Create a server with the same public address, or point the domain's `A` record at the new address. The five `CNAME` records follow it. If your six names each have an `A` record, as Terraform makes them, point all six there. Follow [Set up the server](#set-up-the-server) up to step 4.
 2. Copy the settings file from your password manager to `deploy/server/.env`, and run `chmod 600 deploy/server/.env`. If the server's folder differs from the old one, change the folders that the file names.
 3. If Azure was on, copy the certificate `azure.pem` from your password manager to `deploy/server/data/offsite`.
 4. Fetch the newest backup from Azure into `deploy/server/data/backups`, and decrypt it. [Restore from a copy](../azure-backup/README.md#restore-from-a-copy) gives the steps. If the old disk still reads, copy its newest backup instead.
