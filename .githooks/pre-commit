@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Refuses a commit that adds a secret.
+set -euo pipefail
+
+if ! "$(dirname "$0")/secret-scan.sh" --pre-commit --staged; then
+  echo "Commit refused: the scan found a secret, or it could not run. Move the secret out of the files, and commit again." >&2
+  exit 1
+fi

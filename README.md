@@ -422,6 +422,15 @@ pnpm --filter @event-storming/canvas-web dev
 
 `.claude/settings.json` turns off the attribution lines of Claude Code, because the commit check refuses them (ADR-0163).
 
+### Secret scanning
+
+`pnpm install` turns on the Git hooks in `.githooks` (ADR-0224). Before each commit, gitleaks scans the staged changes. Before each push, it scans every commit that the remote lacks, so a secret that a later commit removes still stops the push.
+
+- The hooks use `gitleaks` from your `PATH`, or the pinned gitleaks image if Docker runs. On macOS, run `brew install gitleaks`.
+- If neither can scan, the hook refuses the commit or the push.
+- `git commit --no-verify` and `git push --no-verify` skip the hooks in an emergency. The CI job **Secret scan** still scans the whole history, and it fails the pull request.
+- `.github/gitleaks.toml` adds exact made-up values to the default rules. Never allow a file, a folder, or a commit there. If the scan finds a real secret, revoke it first, then take it out of the history.
+
 To run the sync server against a local PostgreSQL, set `DATABASE_URL` instead of `SYNC_STORAGE`. The server applies its SQL migrations at start-up.
 
 The storage tests need a PostgreSQL server. Point `TEST_DATABASE_URL` at a throwaway database, because the tests drop all seven sync-server tables:

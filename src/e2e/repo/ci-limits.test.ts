@@ -29,6 +29,7 @@ describe("0000209 REQ-002 CI time limits", () => {
       changes: 5,
       "proximity-image": 15,
       "proximity-newest": 5,
+      secrets: 5,
       checks: 15,
       e2e: 15,
       "e2e-summary": 5,

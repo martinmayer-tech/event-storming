@@ -227,6 +227,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 213 | 0000220-proximity-pin-0-90 | The proximity pin moves to 0.90.0 | The voice icons light from the speaking list and its levels, and people turn their icon. The live proximity service updates on its own schedule, and the guide checks its contract. | shipped | [#268](https://github.com/martinmayer-tech/event-storming/pull/268) |
 | 214 | 0000221-microphone-indicator | A microphone indicator beside Share | While in voice, a microphone badge beside Share shows that people can hear you. A ring follows your level, and a select mutes or unmutes. | shipped | [#268](https://github.com/martinmayer-tech/event-storming/pull/268) |
 | 215 | 0000222-voice-join-sounds | Join and leave sounds of voice | A soft chime plays when someone joins or leaves the voice you are in, with a polite message and a switch in the Voice panel. | shipped | [#268](https://github.com/martinmayer-tech/event-storming/pull/268) |
+| 216 | 0000223-secret-scanning | Secret scanning with gitleaks | gitleaks scans every commit in CI, and Git hooks scan before each commit and push, so secrets never leave the computer. | active | pending |
 
 ## Change log
 
@@ -757,3 +758,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T07:00:00Z: 0000220-proximity-pin-0-90 set to shipped (PR 268 squashed into main as beccb31c).
 - 2026-12-31T07:00:00Z: 0000221-microphone-indicator set to shipped (PR 268 squashed into main as beccb31c).
 - 2026-12-31T07:00:00Z: 0000222-voice-join-sounds set to shipped (PR 268 squashed into main as beccb31c).
+- 2026-12-31T07:10:00Z: the human asked for gitleaks in CI and in the Git hooks. Added row 0000223 as active at order 216.

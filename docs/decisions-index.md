@@ -228,6 +228,7 @@
 | [ADR-0221](adr/0221-proximity-range-in-ci-and-sdk-bump.md) | Proximity range in CI, and SDK bumps |
 | [ADR-0222](adr/0222-microphone-indicator.md) | Microphone indicator |
 | [ADR-0223](adr/0223-voice-join-and-leave-sounds.md) | Voice join and leave sounds |
+| [ADR-0224](adr/0224-secret-scanning.md) | Secret scanning |
 
 ## Status key
 

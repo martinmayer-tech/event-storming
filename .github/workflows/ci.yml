@@ -56,6 +56,25 @@ jobs:
         with:
           load: "false"
 
+  # Gitleaks over the whole history of the branch, with the rules of .github/gitleaks.toml (ADR-0224). It runs on every
+  # pull request and push, records-only ones too, so a secret in any commit fails. The official image is pinned by
+  # digest, the same one as the hooks in .githooks.
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Gitleaks
+        run: |
+          docker run --rm --network none -v "$PWD:/repo:ro" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo \
+            --config /repo/.github/gitleaks.toml --log-opts="HEAD" --redact --no-banner --verbose
+
   checks:
     name: Lint, types, and unit and integration tests
     needs: changes
