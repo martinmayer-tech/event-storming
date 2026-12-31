@@ -122,10 +122,31 @@ describe("req-001-azure-backup monitor (0000150)", () => {
     expect(calls()).toBe("");
   });
 
-  it("AC-3: no call when the last backup is over 26 hours old", () => {
-    const old = Date.now() / 1000 - 27 * 3600;
+  // 0000226 REQ-003 AC-3: the limit follows the backup interval, plus 60 minutes (ADR-0228).
+  it("AC-3: no call when the last backup is older than the interval plus 60 minutes", () => {
+    const old = Date.now() / 1000 - 121 * 60;
     for (const name of FILES) utimesSync(at("backups", name), old, old);
-    expect(round().stderr).toContain("no complete backup in the last 26 hours");
+    expect(round().stderr).toContain("no complete backup in the last 120 minutes");
+    expect(calls()).toBe("");
+  });
+
+  it("0000226 REQ-003 AC-3: a longer interval moves the limit with it", () => {
+    const old = Date.now() / 1000 - 121 * 60;
+    for (const name of FILES) utimesSync(at("backups", name), old, old);
+    expect(round({ INTERVAL_MINUTES: "180" }).status).toBe(0);
+    expect(calls()).toContain("monitor.example.com");
+    for (const name of FILES) utimesSync(at("backups", name), Date.now() / 1000 - 241 * 60, Date.now() / 1000 - 241 * 60);
+    expect(round({ INTERVAL_MINUTES: "180" }).stderr).toContain("no complete backup in the last 240 minutes");
+  });
+
+  // 0000226 REQ-001: update.sh and rebuild.sh ask the public addresses only, with no copy and no heartbeat (ADR-0226).
+  it("0000226 REQ-001: check asks every public address, and copies and calls nothing", () => {
+    const run = (settings: Record<string, string> = {}) =>
+      spawnSync("sh", [script, "check"], { encoding: "utf8", env: { PATH: `${at("bin")}:${process.env.PATH}`, BACKUPS: at("backups"), STATE: at("state"), AZURE: at("azure"), CALLS: at("calls"), PROXIMITY_CALLS: at("proximity-calls"), CHECKS: "https://canvas.example.com/", HEARTBEAT_URL: "https://monitor.example.com/secret", OFFSITE_ACCOUNT: "examplebackups", ...settings } });
+    expect(run().status).toBe(0);
+    expect(run({ APP_DOWN: "1" }).stderr).toContain("no good answer from https://canvas.example.com/");
+    expect(run({ PROXIMITY_CHECK: "https://chat.example.com/api/v1/me", PROXIMITY_CODE: "502" }).status).not.toBe(0);
+    expect(azure()).toEqual([]);
     expect(calls()).toBe("");
   });
 

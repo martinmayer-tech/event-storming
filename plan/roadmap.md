@@ -230,6 +230,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 216 | 0000223-secret-scanning | Secret scanning with gitleaks | gitleaks scans every commit in CI, and Git hooks scan before each commit and push, so secrets never leave the computer. | shipped | [#270](https://github.com/martinmayer-tech/event-storming/pull/270) |
 | 217 | 0000224-north-star-update | Update the RAVINTIO North Star pack | The pack moves to upstream d2ee79b, product 0.53.0, and keeps the two local edits that upstream lacks. | shipped | [#272](https://github.com/martinmayer-tech/event-storming/pull/272) |
 | 218 | 0000225-hooks-both-sets | Both sets of Git hooks run | The secret scan and the pack hooks both run on each commit and push, and a later setup run keeps them. | shipped | [#275](https://github.com/martinmayer-tech/event-storming/pull/275) |
+| 219 | 0000226-sre-safe-ops | Safe updates, fast rebuilds, and hourly backups | An update checks the new version and rolls back to the old one on a failure. A new server rebuilds from the settings file and the newest backup within a time target, and a CI rehearsal times it. Backups run every hour. | active | |
 
 ## Change log
 
@@ -767,3 +768,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T08:14:33Z: the human ran setup, which turned off the secret scan hooks, and asked to fix the hooks. Added row 0000225 as planned at order 218.
 - 2026-12-31T08:14:38Z: 0000225-hooks-both-sets set to active (first planned row).
 - 2026-12-31T08:33:59Z: 0000225-hooks-both-sets set to shipped (PR 275 squashed into main as 41ef21d6).
+- 2026-12-31T09:18:06Z: the human's twenty-first goal (SRE, named 2026-12-30) starts after the twentieth. Added row 0000226 as planned at order 219, one bundle of three features.
+- 2026-12-31T09:18:26Z: 0000226-sre-safe-ops set to active (first planned row).

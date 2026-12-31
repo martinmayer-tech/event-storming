@@ -4,7 +4,9 @@ These files put the whole app on one server that people can reach from anywhere 
 
 - a TLS proxy that gets and renews its own certificates
 - a Keycloak with no public admin pages
-- daily backups of both databases, each proved by a restore drill, with encrypted copies in Azure Storage if you turn them on
+- hourly backups of both databases, each proved by a restore drill, with encrypted copies in Azure Storage if you turn them on
+- an update script that goes back to the old version when the new one fails its checks
+- a rebuild script that brings a lost server back from its settings file and a backup
 - a regular call to an outside monitor, if you give it an address
 - the coturn relay for voice on strict networks
 - the settings for the proximity service, which carries voice and runs beside the app
@@ -22,7 +24,7 @@ You need:
 Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md), and come back at the step that it names. If your server gives you only a `root` password, start with [Start from a root password](#start-from-a-root-password). On any other Ubuntu server, run `sudo deploy/server/prepare.sh` after step 4. It installs Docker, refuses SSH passwords, and closes the other ports.
 
 1. Give the server a static IP address, so a restart keeps it.
-2. Add six DNS `A` records that point at that address. One is the domain of the app, such as `example.com`. The others are `sync`, `auth`, `turn`, `chat`, and `media` below it. Add no `AAAA` records.
+2. Add six DNS `A` records that point at that address. Give each a time to live of 300 seconds, so a rebuild can move them quickly. One is the domain of the app, such as `example.com`. The others are `sync`, `auth`, `turn`, `chat`, and `media` below it. Add no `AAAA` records.
 3. If your provider has a firewall of its own, open these ports there. Docker opens the ports of the app past `ufw`.
 
    | Port | Protocol | Use |
@@ -169,7 +171,7 @@ Voice and chat run in the proximity service of [proximity-voice-service](https:/
 
 The live service updates on its own schedule, as the proximity guide says (ADR-0220). `proximity.contract.json` names the contracts that this app supports: one major version, and a minimum. A newer service of the same major version works with an older app. This guide never moves a newer service back to an older commit.
 
-The commit that `docker-compose.yml` pins is the oldest service that this app supports. Local runs and CI use it. The CI job **Joint install with the proximity service** runs these steps on a new server twice: with the proximity guide at the pin, and at the newest proximity release of the same major version (ADR-0217, ADR-0221). It runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
+The commit that `docker-compose.yml` pins is the oldest service that this app supports. Local runs and CI use it. The CI job **Joint install with the proximity service** runs these steps on a new server twice (ADR-0217, ADR-0221). The first run uses the proximity guide at the pin. The second uses the newest proximity release of the same major version. The job runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
 
 **Voice and chat stay off from the update to 0.57.0 until step 8.** That version removes the old voice and chat. Do steps 1 to 4 before the update, so the gap stays short.
 
@@ -346,7 +348,15 @@ The restore keeps the two tables that 0.57.0 added, `canvas_snapshots` and `rest
 
 ## Back up and restore
 
-The server saves both databases to `deploy/server/data/backups` once a day and keeps 14 days. To change that, set `BACKUP_KEEP_DAYS` in `deploy/server/.env`.
+The server saves both databases to `deploy/server/data/backups` every hour (ADR-0228). It keeps every backup for 48 hours. After that it keeps the first backup of each day, counted in UTC, for 14 days. The server then holds at most 62 backups. A fault loses at most an hour of board changes.
+
+To change the times, set these in `deploy/server/.env`, then run `deploy/server/compose.sh up -d backup offsite`:
+
+- `BACKUP_INTERVAL_MINUTES`, by default 60
+- `BACKUP_KEEP_HOURS`, by default 48
+- `BACKUP_KEEP_DAYS`, by default 14
+
+The next backup starts one interval after the last one started.
 
 After each save, a restore drill proves the backup (ADR-0214). It restores both files into a scratch database inside the `backup` container and loads every canvas. It writes the result to `<name>-drill.txt` beside the backup, with the number of canvases and people it found. The drill needs free disk space about the size of both databases.
 
@@ -360,7 +370,7 @@ After each save, a restore drill proves the backup (ADR-0214). It restores both 
 The server can call an address every five minutes while all is well. It stays silent when one of these is true:
 
 - The page, the sync server, or the sign-in service does not answer through the proxy with a valid certificate.
-- The newest complete backup is over 26 hours old.
+- The newest complete backup is older than the backup interval plus 60 minutes, so two hours by default.
 - The newest backup did not pass its restore drill.
 - Azure is on, and the container does not hold both copies of the newest backup. The next round sends a missing copy again.
 
@@ -383,6 +393,53 @@ An Owner can't remove another Owner or change their role. They ask support inste
 Both decisions email the Owner who asked, with your note. Approval checks the request again first. If the team changed meanwhile, nothing changes and the script names the reason.
 
 ## Update the app
+
+`deploy/server/update.sh` updates the app and checks it (ADR-0226). If the new version fails a check, the script puts the old version back. It never moves the proximity service.
+
+1. If voice and chat are on, check the proximity service first. Run `git fetch`, then `deploy/server/check-proximity.sh origin/main`. If the check fails, follow [Update](https://github.com/martinmayer-tech/proximity-voice-service/blob/main/deploy/shared-server/README.md#update) in the proximity guide.
+2. Run the update. It takes several minutes, because it builds the new version.
+
+   ```sh
+   deploy/server/update.sh
+   ```
+
+The script does these steps, and stops at the first that fails:
+
+1. It refuses to start in these cases:
+
+   - A tracked file has changed.
+   - `origin/main` is not newer than the running version.
+   - The proximity service misses the new version's contract.
+
+2. It saves a backup and waits for its restore drill. If the backup or its drill fails, it stops.
+3. It moves the checkout to the new version and starts it with `compose.sh up -d --build --wait`.
+4. It checks the new version:
+
+   - Every service starts healthy.
+   - `GET /api/v1/version` names the new commit.
+   - Every public address answers through the proxy.
+
+If a check fails, the script moves back to the old commit and builds it. If the new version changed the schema, it also restores the backup of step 2. Open pages then reload. The script runs the same checks on the old version.
+
+The script ends with one of these codes:
+
+| Code | Meaning |
+|------|---------|
+| 0 | The new version runs and passed its checks. |
+| 2 | The script refused, and nothing changed. It names the reason. |
+| 6 | The new version failed, and the old version runs again. |
+| 7 | The old version failed too. Follow the manual steps below with the backup that the script names. |
+
+`deploy/server/last-update.txt` records these values:
+
+- the old commit
+- the new commit
+- the backup
+- the result
+
+The file helps when an update stops halfway, for example after a lost connection. To update to another commit, name it, as in `deploy/server/update.sh 1a2b3c4`.
+
+### Update by hand
 
 > **Warning:** 0.57.0 moved the stack to a network on a fixed subnet. On the first update from an older version, Compose makes the network again but leaves healthy containers on the old one. Keycloak then can't find `identity-db`, and the stack stops. Before step 6 of that update, run `deploy/server/compose.sh down`, with no `-v`, so the volumes and their data stay. `compose.sh up` refuses to start while any container runs on an older network, and names the down.
 
@@ -409,11 +466,33 @@ Compose builds without buildx, so its warning that buildx isn't installed does n
 - With Ubuntu's own Docker packages, run `sudo apt-get install docker-buildx`.
 - With Docker's apt repository, run `sudo apt-get install docker-buildx-plugin`.
 
-To undo an update, restore the backup of step 1 and check out the version of step 1. The restore loses every board edit made since the backup, so undo only before people edit boards. Leave the proximity service as it is, because the older version of the app works with it. To undo an update of the service itself, follow the proximity guide.
+To undo an update that passed its checks, restore the backup of step 1 and check out the version of step 1. The restore loses every board edit made since the backup, so undo only before people edit boards. Leave the proximity service as it is, because the older version of the app works with it. To undo an update of the service itself, follow the proximity guide.
 
 For the update to 0.57.0, follow "Undo the update to 0.57.0" above.
 
 The files pin the proxy and coturn. Watch their releases for security fixes, and keep the system packages of the server current.
+
+## Rebuild a lost server
+
+A lost server comes back within 60 minutes, from its settings file and the newest backup (ADR-0227). The plan gives 30 minutes to steps 1 to 3, 10 to step 4, and 20 to step 5.
+
+1. Create a server with the same public address, or point the six DNS records at the new address. Follow [Set up the server](#set-up-the-server) up to step 4.
+2. Copy the settings file from your password manager to `deploy/server/.env`, and run `chmod 600 deploy/server/.env`. If the server's folder differs from the old one, change the folders that the file names.
+3. If Azure was on, copy the certificate `azure.pem` from your password manager to `deploy/server/data/offsite`.
+4. Fetch the newest backup from Azure into `deploy/server/data/backups`, and decrypt it. [Restore from a copy](../azure-backup/README.md#restore-from-a-copy) gives the steps. If the old disk still reads, copy its newest backup instead.
+5. Run the rebuild.
+
+   ```sh
+   deploy/server/rebuild.sh
+   ```
+
+The script takes the newest backup with both files, or the one that you name. It refuses a server whose database holds canvases, so it never replaces a live server. Use `restore.sh` for that.
+
+- It builds every image, and drills the backup when it has no passed drill record. The copies in Azure hold none.
+- It restores both databases before the sign-in service first starts, then starts the app.
+- It checks the version answer and the public addresses. It also checks that the canvases and the people match the drill record.
+
+It prints the seconds it took, and warns after 20 minutes. If voice and chat were on, install the proximity service from its own guide afterwards. The CI job **Update and rebuild rehearsal** rebuilds from cold images on each pull request and fails after 20 minutes.
 
 ## Check the deployment
 
@@ -422,10 +501,10 @@ The files pin the proxy and coturn. Watch their releases for security fixes, and
 - [ ] `curl -s https://sync.example.com/api/v1/version` names the version you installed and its commit, such as `{"product":"0.59.0","commit":"a56ac99"}`. The board menu of any board shows the same line.
 - [ ] Two people on different networks see each other's stickies.
 - [ ] The same two people hear each other in voice, with one of them on a mobile network. This needs the steps of "Turn on voice and chat".
-- [ ] `deploy/server/data/backups` holds two files for today, and `<name>-drill.txt` for today starts with `result=passed`.
+- [ ] `deploy/server/data/backups` holds two files from the last hour, and their `<name>-drill.txt` starts with `result=passed`.
 - [ ] The Azure container holds two encrypted files for today, and one test restore worked.
 - [ ] A canvas left open during that test restore reloaded, and the board shows what the backup held.
 - [ ] The monitor shows a call, and alerts you after `deploy/server/compose.sh stop offsite`.
 - [ ] A copy of `deploy/server/.env` is in your password manager.
 
-`pnpm rehearse` runs these same files on one machine. It covers no public DNS, firewall, or public certificate.
+`pnpm rehearse` runs these same files on one machine. `pnpm rehearse:ops` rehearses an update, a rollback, and a rebuild. It covers no public DNS, firewall, or public certificate.

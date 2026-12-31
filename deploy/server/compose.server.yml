@@ -1,5 +1,5 @@
 # One Linux server for the whole app (ADR-0165). `deploy/server/compose.sh` reads it after the base and production files.
-# It adds a TLS proxy with automatic certificates, a Keycloak of its own, and daily backups.
+# It adds a TLS proxy with automatic certificates, a Keycloak of its own, and hourly backups.
 # `deploy/server/setup.sh` writes every setting.
 services:
   canvas-web:
@@ -132,7 +132,7 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # Saves both databases once a day, and on demand with `backup.sh now`.
+  # Saves both databases every hour, and on demand with `backup.sh now` (ADR-0228).
   # A restore drill into a scratch server inside this container proves each backup (ADR-0214).
   backup:
     build:
@@ -142,6 +142,8 @@ services:
       CANVAS_DB_PASSWORD: ${POSTGRES_PASSWORD:?run deploy/server/setup.sh}
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?run deploy/server/setup.sh}
       KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      INTERVAL_MINUTES: ${BACKUP_INTERVAL_MINUTES:-60}
+      KEEP_HOURS: ${BACKUP_KEEP_HOURS:-48}
     entrypoint: ["sh", "/backup.sh"]
     volumes:
       - ./deploy/server/backup.sh:/backup.sh:ro
@@ -166,6 +168,8 @@ services:
       OFFSITE_CONTAINER: ${OFFSITE_CONTAINER:-}
       OFFSITE_RECIPIENT: ${OFFSITE_RECIPIENT:-}
       HEARTBEAT_URL: ${HEARTBEAT_URL:-}
+      # The heartbeat stops when the newest backup is older than the interval plus 60 minutes (ADR-0228).
+      INTERVAL_MINUTES: ${BACKUP_INTERVAL_MINUTES:-60}
       CHECKS: ${ALLOWED_ORIGINS}/ https://sync.${DOMAIN}:${HTTPS_PORT:-443}/health ${OIDC_ISSUER}/.well-known/openid-configuration
       # With voice and chat on, the proximity service must answer 401 to a call with no sign-in (0000209).
       PROXIMITY_CHECK: ${PROXIMITY_CLIENT_SECRET:+${PROXIMITY_PUBLIC_URL:+${PROXIMITY_PUBLIC_URL:-}/api/v1/me}}

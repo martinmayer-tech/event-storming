@@ -2,6 +2,7 @@
 # Copies each backup to Azure Storage, encrypted, and tells a monitor that all is well (ADR-0167).
 #   offsite.sh        runs for ever, a round every five minutes
 #   offsite.sh once   does one round, and fails if something is wrong
+#   offsite.sh check  asks only the public addresses, as update.sh and rebuild.sh do after a start (ADR-0226)
 # `rclone` reads the Azure account and the certificate from the RCLONE_CONFIG_AZURE_* variables.
 set -eu
 umask 077
@@ -46,15 +47,17 @@ copy_all() {
   done
 }
 
-# The newest complete backup must be under 26 hours old and pass its restore drill (ADR-0214).
+# The newest complete backup must be at most the backup interval plus 60 minutes old (ADR-0228), and pass its
+# restore drill (ADR-0214).
 # With Azure on, both of its copies must be in the container now, not only when they were sent.
 recent_backup() {
   newest=
-  for file in $(find "$backups" -name '*-identity.dump' -mmin -1560 | sort); do
+  limit=$((${INTERVAL_MINUTES:-60} + 60))
+  for file in $(find "$backups" -name '*-identity.dump' -mmin "-$limit" | sort); do
     stamp=$(basename "$file" -identity.dump)
     if [ -f "$backups/$stamp-canvas.dump" ]; then newest=$stamp; fi
   done
-  [ -n "$newest" ] || { fail "no complete backup in the last 26 hours"; return 1; }
+  [ -n "$newest" ] || { fail "no complete backup in the last $limit minutes"; return 1; }
   grep -qx 'result=passed' "$backups/$newest-drill.txt" 2>/dev/null || { fail "the restore drill of $newest did not pass"; return 1; }
   if [ -z "${OFFSITE_ACCOUNT:-}" ]; then return 0; fi
   for name in "$newest-canvas.dump" "$newest-identity.dump"; do
@@ -97,6 +100,10 @@ round() {
 
 if [ "${1:-}" = once ]; then
   round
+  exit
+fi
+if [ "${1:-}" = check ]; then
+  app_answers && proximity_answers
   exit
 fi
 [ -n "${OFFSITE_ACCOUNT:-}" ] || echo "OFFSITE_ACCOUNT is empty, so backups stay on this server"

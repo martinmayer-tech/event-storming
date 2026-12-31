@@ -91,6 +91,11 @@ Nineteenth goal, set by the human on 2026-12-27: a facilitator runs a full Big P
 
 Twentieth goal, set by the human on 2026-12-30: clear the full open backlog. That covers 0000192 (MCP gaps from bundle 7), 0000194 (board image export), and 0000197 (board images for agents). It also covers 0000195 (PDF poster), 0000196 (wrap-up report), 0000198 (board snapshots), and 0000152 (a canvas UI as smooth as Miro). The human can't deploy yet, so every check runs locally or in CI. Later on 2026-12-30, the human added 0000201 (agent token status, renewal, and rotation) as bundle 6. Between bundles 2 and 3, the human added the fix 0000202 (pivotal event columns). After it, the human added 0000203 (sticky look fixes), then 0000204 (emoji reactions on stickies) and 0000205 (workshop formats that guide the work). After bundle 3, the human added 0000206 (live cursors, edit outlines, and sticky locks). Later on 2026-12-30, the human added 0000207: voice and chat move to the proximity service of `martinmayer-tech/proximity-voice-service`, and the old voice and chat go. Then the human added 0000208: each daily backup proves that it restores, so the board loses at most 24 hours of changes. After the goal report, the human added the fix 0000209. The server realm gets the backend's proximity client, every CI job gets a time limit, and CI caches the proximity image. Then the human added the fix 0000210. An update from an older settings file runs with no Compose warning, and CI builds the proximity image once per run. Then the human added 0000211: an owner renames an agent token, and a long agent name stays inside its sticky. After that came the fixes 0000212 and 0000213. Chat says what Voice says while the proximity service is missing, and every page shows the product version. Then the human added 0000214: people chat and talk with one person or a fixed group, as well as nearby.
 
+Twenty-first goal, set by the human on 2026-12-30 to start after the twentieth goal: make the live server safe to run.
+- An update runs with a rollback. If the new version fails its checks, the server goes back to the version it ran before.
+- A new server rebuilds from the settings file and the newest backup within a time target.
+- Backups run more often than daily.
+
 ## Next goals
 
 None.
@@ -114,7 +119,7 @@ None.
 - In a cloud session, Docker does not start on its own. Run `docker info` first. If it fails, start `dockerd` in the background, then retry.
 - Do not use tldraw or other whiteboard SDKs with restrictive production licences.
 - Every dependency, the proximity SDK included, needs a licence that allows use in a public repository.
-- Lose at most 24 hours of board changes.
+- Lose at most 1 hour of board changes, and at most 75 minutes after a disk loss (ADR-0228).
 - If the proximity service is down, everything except voice and chat still works.
 
 ## Quality bar

@@ -1,4 +1,4 @@
-// 0000208: the restore drill proves each daily backup (ADR-0214).
+// 0000208: the restore drill proves each backup (ADR-0214). 0000226: backups run every hour, with tiered retention (ADR-0228).
 // Stand-ins replace the PostgreSQL tools. The canvas checker runs for real with Yjs. `pnpm rehearse` runs the real tools.
 import { spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
@@ -132,7 +132,7 @@ describe("0000208 the restore drill", () => {
   });
 });
 
-describe("0000208 the daily backup with its drill", () => {
+describe("0000208 and 0000226 the backup with its drill", () => {
   function backup(settings: Record<string, string> = {}) {
     return spawnSync("sh", [path.join(server, "backup.sh"), "now"], {
       encoding: "utf8",
@@ -164,6 +164,54 @@ describe("0000208 the daily backup with its drill", () => {
     const { status } = backup({ DUMP_FAIL: "1" });
     expect(status).not.toBe(0);
     expect(status).not.toBe(3);
+  });
+
+  // 0000226 REQ-003 AC-2: every backup of the last 48 hours stays, and older days keep their first (ADR-0228).
+  it("keeps every backup of the hours kept, the first of each older day, and nothing past the days kept", () => {
+    const hour = 3600;
+    const now = Date.now() / 1000;
+    const stamps: [string, number][] = [
+      ["20261201T030000Z", now - 20 * 24 * hour],
+      ["20261220T010000Z", now - 4 * 24 * hour],
+      ["20261220T020000Z", now - 4 * 24 * hour + hour],
+      ["20261220T030000Z", now - 4 * 24 * hour + 2 * hour],
+      ["20261221T000000Z", now - 3 * 24 * hour],
+      ["20261221T010000Z", now - 3 * 24 * hour + hour],
+      ["20261230T050000Z", now - 30 * hour],
+      ["20261230T060000Z", now - 29 * hour],
+    ];
+    for (const [stamp, time] of stamps) {
+      for (const part of ["canvas.dump", "identity.dump", "drill.txt"]) {
+        writeFileSync(at("backups", `${stamp}-${part}`), "old");
+        utimesSync(at("backups", `${stamp}-${part}`), time, time);
+      }
+    }
+    writeFileSync(at("states"), `board-a ${BOARD}\n`);
+    const { stdout } = backup({ CANVASES: "1", KEEP_HOURS: "48" });
+    const left = [...new Set(readdirSync(at("backups")).map((name) => name.slice(0, 16)))].sort();
+    expect(left).toEqual(["20261220T010000Z", "20261221T000000Z", "20261230T050000Z", "20261230T060000Z", stdout.trim()]);
+    expect(readdirSync(at("backups"))).toHaveLength(15);
+  });
+
+  it.each([
+    ["INTERVAL_MINUTES", "hourly"],
+    ["KEEP_HOURS", "-1"],
+    ["KEEP_DAYS", ""],
+  ])("refuses a %s that is not a whole number", (name, value) => {
+    const { status, stderr } = backup({ [name]: value });
+    expect(status).toBe(2);
+    expect(stderr).toContain(`${name} must be a whole number`);
+  });
+
+  // 0000226 REQ-003 AC-1: the next backup starts one interval after the last one started (ADR-0228).
+  it.each([
+    ["a backup of 5 minutes", "0", "300", "3300"],
+    ["a failed drill", "3", "300", "3300"],
+    ["a failed save", "1", "30", "600"],
+    ["a backup longer than the interval", "0", "4000", "60"],
+  ])("waits the rest of the interval after %s", (_name, status, elapsed, wait) => {
+    const next = spawnSync("sh", [path.join(server, "backup.sh"), "next", status, elapsed], { encoding: "utf8", env: env({ INTERVAL_MINUTES: "60", KEEP_DAYS: "14" }) });
+    expect(next.stdout.trim()).toBe(wait);
   });
 
   it("removes drill records with their backups after the days kept", () => {

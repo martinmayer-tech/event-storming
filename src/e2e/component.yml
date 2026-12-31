@@ -1,7 +1,7 @@
 id: "e2e"
 name: "End-to-End and Performance Suites"
-feature: "0000225-hooks-both-sets"
-version: "0.55.0"
+feature: "0000226-sre-safe-ops"
+version: "0.56.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -9,6 +9,9 @@ summary: "Runs the signed-in browser tests and the performance suites against th
 systemContext: "A test-only package. It starts sync-server and canvas-web, signs test users in through the Keycloak test realm, drives browsers against them, and owns the performance baseline. No runtime path depends on it."
 
 responsibilities:
+  - "Check that update.sh rolls back a release that fails its checks, and that rebuild.sh restores a new server from a backup (ADR-0226, ADR-0227)"
+  - "Check that backups run every hour with tiered retention, and that the heartbeat follows the interval (ADR-0228)"
+  - "Rehearse an update, a rollback, and a rebuild from cold images within 20 minutes in CI (ADR-0227)"
   - "Rename agent tokens in the Share panel and on the Agent tokens page, with axe-core (ADR-0215)"
   - "Check that compose.sh fills missing optional settings, and refuses an update while a container runs on an older network. Check the job that fills the proximity image cache once per run (0000210)"
   - "Check the proximity realm client and its setup script, the CI time limits, and the proximity image cache (0000209, ADR-0213)"

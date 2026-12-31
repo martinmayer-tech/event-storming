@@ -25,12 +25,16 @@ export interface Stack {
   secretKey: string;
   /** The public TLS address of coturn, and the shared secret that signs its names. */
   turn: { url: string; secret: string };
+  /** The folder of the settings file, and the settings file itself. */
+  dir: string;
+  env: NodeJS.ProcessEnv;
   /** Runs one script of deploy/server and returns what it printed. */
   script(name: string, ...args: string[]): string;
   stop(): void;
 }
 
-export function startStack(): Stack {
+/** Starts the stack from the checkout at `root`, the repository itself by default. 0000226 runs it from a clone. */
+export function startStack(root = repoRoot): Stack {
   const dir = mkdtempSync(path.join(tmpdir(), "es-rehearsal-"));
   const env = {
     ...process.env,
@@ -44,7 +48,7 @@ export function startStack(): Stack {
     CADDY_GLOBAL_OPTION: "local_certs",
   };
   const script = (name: string, ...args: string[]) =>
-    execFileSync(path.join(repoRoot, "deploy/server", name), args, { env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+    execFileSync(path.join(root, "deploy/server", name), args, { env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
   const stop = () => {
     try {
       script("compose.sh", "down", "--volumes", "--remove-orphans");
@@ -79,11 +83,11 @@ export function startStack(): Stack {
     writeFileSync(older, "networks:\n  default:\n    ipam: !reset {}\n");
     const files = ["docker-compose.yml", "deploy/coturn/compose.production.yml", "deploy/server/compose.server.yml", env.EXTRA_FILE, older];
     execFileSync("docker", ["compose", "-p", env.PROJECT, "--env-file", env.SETTINGS_FILE, ...files.flatMap((file) => ["-f", file]), "up", "--detach", "--wait", "postgres", "identity-db"], {
-      cwd: repoRoot,
+      cwd: root,
       env,
       stdio: ["ignore", "ignore", "inherit"],
     });
-    const refused = spawnSync(path.join(repoRoot, "deploy/server/compose.sh"), ["up", "--detach", "--wait"], { env, encoding: "utf8" });
+    const refused = spawnSync(path.join(root, "deploy/server/compose.sh"), ["up", "--detach", "--wait"], { env, encoding: "utf8" });
     if (refused.status !== 4 || !refused.stderr.includes("Run deploy/server/compose.sh down, then run this command again.")) {
       throw new Error(`compose.sh did not refuse an update onto the older network (exit ${refused.status}): ${refused.stderr}`);
     }
@@ -100,6 +104,8 @@ export function startStack(): Stack {
       ],
       backups: path.join(env.DATA_DIR, "backups"),
       secretKey: pair.match(/AGE-SECRET-KEY-\w+/)![0],
+      dir,
+      env,
       turn: { url: `turns:turn.${DOMAIN}:${TURN_PORT}?transport=tcp`, secret: lines.match(/^TURN_SECRET=(\w+)$/m)![1]! },
       script,
       stop,
