@@ -13,7 +13,7 @@ import process from "node:process";
 import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-export const REPO = "martinmayer-tech/proximity-chat-whiteboard";
+export const REPO = "martinmayer-tech/proximity-voice-service";
 
 /**
  * Groups the commits that touched product.yml, newest first, into releases, newest first. Each release is the oldest

@@ -36,7 +36,7 @@ edit("src/canvas-web/package.json", (text) => text.replace(/vendor\/proximity-cl
 edit("src/canvas-web/docs/dependencies.md", (text) => text.replace(/The file holds [0-9.]+, of contract [0-9.]+,/, `The file holds ${args.version}, of contract ${args.contract},`));
 
 if (args.pin) {
-  const was = read("docker-compose.yml").match(/proximity-chat-whiteboard\.git#([0-9a-f]{40})/)?.[1];
+  const was = read("docker-compose.yml").match(/proximity-voice-service\.git#([0-9a-f]{40})/)?.[1];
   if (!was) throw new Error("docker-compose.yml pins no commit");
   for (const name of ["docker-compose.yml", "deploy/server/README.md"]) edit(name, (text) => text.replaceAll(was, args.pin));
   const [major, minor] = args.contract.split(".");

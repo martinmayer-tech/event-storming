@@ -22,12 +22,12 @@ runs:
       env:
         COMMIT: ${{ inputs.commit }}
       run: |
-        commit=$(grep -o 'proximity-chat-whiteboard\.git#[0-9a-f]\{40\}' docker-compose.yml | cut -d '#' -f 2)
+        commit=$(grep -o 'proximity-voice-service\.git#[0-9a-f]\{40\}' docker-compose.yml | cut -d '#' -f 2)
         if [ -z "$commit" ]; then echo "docker-compose.yml pins no commit of the proximity service." >&2; exit 1; fi
         if [ -n "$COMMIT" ] && [ "$COMMIT" != "$commit" ]; then
           echo "$COMMIT" | grep -qx '[0-9a-f]\{40\}' || { echo "The commit input must be a full commit id." >&2; exit 1; }
           commit=$COMMIT
-          echo "context=https://github.com/martinmayer-tech/proximity-chat-whiteboard.git#$commit" >> "$GITHUB_OUTPUT"
+          echo "context=https://github.com/martinmayer-tech/proximity-voice-service.git#$commit" >> "$GITHUB_OUTPUT"
         fi
         echo "key=proximity-server-$commit" >> "$GITHUB_OUTPUT"
         echo "image=$(docker compose config --format json | jq -r .name)-proximity-server" >> "$GITHUB_OUTPUT"

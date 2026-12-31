@@ -25,10 +25,10 @@ linux=false
 # The image of the service. A run with none builds it here, as the CI cache does.
 image=${PROXIMITY_IMAGE:-$(docker compose config --images | grep -- '-proximity-server$')}
 # PROXIMITY_COMMIT names another release of the service, such as the newest of the range (ADR-0221).
-pin=${PROXIMITY_COMMIT:-$(grep -o 'proximity-chat-whiteboard.git#[0-9a-f]*' docker-compose.yml | cut -d '#' -f 2)}
+pin=${PROXIMITY_COMMIT:-$(grep -o 'proximity-voice-service.git#[0-9a-f]*' docker-compose.yml | cut -d '#' -f 2)}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   step "Build the proximity image from $pin"
-  PROXIMITY_CONTEXT=https://github.com/martinmayer-tech/proximity-chat-whiteboard.git#$pin docker compose build proximity-server
+  PROXIMITY_CONTEXT=https://github.com/martinmayer-tech/proximity-voice-service.git#$pin docker compose build proximity-server
 fi
 
 step "A new server: setup.sh writes the settings"
@@ -68,7 +68,7 @@ step "Step 6: the backend's client in the realm"
 deploy/server/proximity-setup.sh
 
 step "Step 7: the proximity repository at $pin"
-git clone --quiet https://github.com/martinmayer-tech/proximity-chat-whiteboard.git "$folder"
+git clone --quiet https://github.com/martinmayer-tech/proximity-voice-service.git "$folder"
 git -C "$folder" checkout --quiet --detach "$pin"
 cd "$folder"
 

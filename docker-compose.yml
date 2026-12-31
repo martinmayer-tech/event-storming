@@ -141,7 +141,7 @@ services:
     # service that the app supports. A live service updates on its own schedule (ADR-0220).
     # PROXIMITY_CONTEXT replaces the commit with another checkout, so the proximity repository's CI can test its own change.
     build:
-      context: ${PROXIMITY_CONTEXT:-https://github.com/martinmayer-tech/proximity-chat-whiteboard.git#e39c650735ff2ff756c3c5abe7b032d354a6dc36}
+      context: ${PROXIMITY_CONTEXT:-https://github.com/martinmayer-tech/proximity-voice-service.git#e39c650735ff2ff756c3c5abe7b032d354a6dc36}
       dockerfile: src/proximity-server/Dockerfile
     environment:
       PORT: "1300"

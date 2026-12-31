@@ -81,7 +81,7 @@ jobs:
         env:
           SHA: ${{ steps.newest.outputs.sha }}
         run: |
-          git clone --quiet https://github.com/martinmayer-tech/proximity-chat-whiteboard.git "$RUNNER_TEMP/proximity"
+          git clone --quiet https://github.com/martinmayer-tech/proximity-voice-service.git "$RUNNER_TEMP/proximity"
           cd "$RUNNER_TEMP/proximity"
           git checkout --quiet --detach "$SHA"
           manager=$(node -p "require('./package.json').packageManager")

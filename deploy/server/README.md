@@ -165,7 +165,7 @@ Open the app, choose **Team** in the user menu, and add a person. The page says 
 
 ## Turn on voice and chat
 
-Voice and chat run in the proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard), as a project of its own beside this one (ADR-0213). The service runs from `/srv/proximity`. This repository holds every edit that the app needs, so this section covers the whole install for this app. [How the proximity service joins your app](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/e39c650735ff2ff756c3c5abe7b032d354a6dc36/deploy/shared-server/how-it-works.md) explains the parts.
+Voice and chat run in the proximity service of [proximity-voice-service](https://github.com/martinmayer-tech/proximity-voice-service), as a project of its own beside this one (ADR-0213). The service runs from `/srv/proximity`. This repository holds every edit that the app needs, so this section covers the whole install for this app. [How the proximity service joins your app](https://github.com/martinmayer-tech/proximity-voice-service/blob/e39c650735ff2ff756c3c5abe7b032d354a6dc36/deploy/shared-server/how-it-works.md) explains the parts.
 
 The live service updates on its own schedule, as the proximity guide says (ADR-0220). `proximity.contract.json` names the contracts that this app supports: one major version, and a minimum. A newer service of the same major version works with an older app. This guide never moves a newer service back to an older commit.
 
@@ -245,7 +245,7 @@ Replace `example.com` and `203.0.113.10` in each command with your own values.
    ```sh
    sudo mkdir /srv/proximity
    sudo chown "$USER": /srv/proximity
-   git clone https://github.com/martinmayer-tech/proximity-chat-whiteboard.git /srv/proximity
+   git clone https://github.com/martinmayer-tech/proximity-voice-service.git /srv/proximity
    cd /srv/proximity
    ```
 
@@ -266,11 +266,11 @@ Replace `example.com` and `203.0.113.10` in each command with your own values.
    deploy/server/check-proximity.sh
    ```
 
-   If it fails, update the service as [Update](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/main/deploy/shared-server/README.md#update) in the proximity guide says. Then run the check again.
+   If it fails, update the service as [Update](https://github.com/martinmayer-tech/proximity-voice-service/blob/main/deploy/shared-server/README.md#update) in the proximity guide says. Then run the check again.
 
 ### Check voice and chat
 
-These checks add to [Check the result](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/e39c650735ff2ff756c3c5abe7b032d354a6dc36/deploy/shared-server/README.md#check-the-result) of the proximity guide. Run the first three from your own computer.
+These checks add to [Check the result](https://github.com/martinmayer-tech/proximity-voice-service/blob/e39c650735ff2ff756c3c5abe7b032d354a6dc36/deploy/shared-server/README.md#check-the-result) of the proximity guide. Run the first three from your own computer.
 
 - [ ] Each address answers with a valid certificate, in this order: 401, 404, 401, and 404. The two 401 answers want a token, and the two 404 answers keep the health check and the admin API of LiveKit private. A certificate error means that Caddy has none for that name yet, so check its DNS record.
 
@@ -394,7 +394,7 @@ Both decisions email the Owner who asked, with your note. Approval checks the re
    deploy/server/check-proximity.sh origin/main
    ```
 
-   If it fails, stop here and update the service first, as [Update](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/main/deploy/shared-server/README.md#update) in the proximity guide says. Then run the check again. Never check out an older commit in `/srv/proximity` for this app, because a newer service of the same major version works with it.
+   If it fails, stop here and update the service first, as [Update](https://github.com/martinmayer-tech/proximity-voice-service/blob/main/deploy/shared-server/README.md#update) in the proximity guide says. Then run the check again. Never check out an older commit in `/srv/proximity` for this app, because a newer service of the same major version works with it.
 
    Step 6 runs the same check. With voice and chat on, `compose.sh up` refuses to start a version whose range the service misses. To start anyway, with voice and chat broken until the service moves, set `PROXIMITY_CHECK=skip`. Without voice and chat, the check never runs.
 

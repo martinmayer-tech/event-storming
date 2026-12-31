@@ -56,9 +56,9 @@ describe("0000209 REQ-003 the proximity image cache", () => {
   const byId = jobs(ci);
 
   it("AC-1: the key is the commit that docker-compose.yml pins", () => {
-    const pin = read("docker-compose.yml").match(/proximity-chat-whiteboard\.git#([0-9a-f]{40})/)?.[1];
+    const pin = read("docker-compose.yml").match(/proximity-voice-service\.git#([0-9a-f]{40})/)?.[1];
     expect(pin).toBeTruthy();
-    expect(action).toContain("grep -o 'proximity-chat-whiteboard\\.git#[0-9a-f]\\{40\\}' docker-compose.yml");
+    expect(action).toContain("grep -o 'proximity-voice-service\\.git#[0-9a-f]\\{40\\}' docker-compose.yml");
     expect(action).toContain('echo "key=proximity-server-$commit"');
     expect(action.match(/key: \$\{\{ steps\.pin\.outputs\.key \}\}/g)).toHaveLength(2);
   });
@@ -77,7 +77,7 @@ describe("0000209 REQ-003 the proximity image cache", () => {
 
   it("AC-1: PROXIMITY_CONTEXT builds another checkout of the service and skips the cache, which keys the pinned commit only", () => {
     const compose = read("docker-compose.yml");
-    expect(compose).toMatch(/context: \$\{PROXIMITY_CONTEXT:-https:\/\/github\.com\/martinmayer-tech\/proximity-chat-whiteboard\.git#[0-9a-f]{40}\}\n/);
+    expect(compose).toMatch(/context: \$\{PROXIMITY_CONTEXT:-https:\/\/github\.com\/martinmayer-tech\/proximity-voice-service\.git#[0-9a-f]{40}\}\n/);
     const parts = steps(action.replace(/\n {4}- /g, "\n      - "));
     const step = (name: string) => parts.find((part) => part.includes(`name: ${name}\n`)) ?? "";
     expect(step("Restore the proximity image from the cache")).toContain("if: env.PROXIMITY_CONTEXT == ''");

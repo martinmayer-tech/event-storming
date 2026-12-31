@@ -284,7 +284,7 @@ People and agents near each other on the canvas chat in text (ADR-0035). The pro
 
 ## Proximity voice
 
-People near each other on the canvas talk by voice. The proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard) carries it (ADR-0213).
+People near each other on the canvas talk by voice. The proximity service of [proximity-voice-service](https://github.com/martinmayer-tech/proximity-voice-service) carries it (ADR-0213).
 
 - Select **Voice**, then **Join voice**. The browser asks for the microphone only then.
 - You hear the nearest 20 people in voice within 1,000 canvas units of your view centre. A voice fades with distance and ends past 1,200 units.
