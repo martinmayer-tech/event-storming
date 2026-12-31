@@ -167,7 +167,7 @@ Open the app, choose **Team** in the user menu, and add a person. The page says 
 
 Voice and chat run in the proximity service of [proximity-chat-whiteboard](https://github.com/martinmayer-tech/proximity-chat-whiteboard), as a project of its own beside this one (ADR-0213). The service runs from `/srv/proximity`. This repository holds every edit that the app needs, so this section covers the whole install for this app. [How the proximity service joins your app](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/e39c650735ff2ff756c3c5abe7b032d354a6dc36/deploy/shared-server/how-it-works.md) explains the parts.
 
-The live service updates on its own schedule, as the proximity guide says (ADR-0220). This app needs a service whose contract has the same major version as the app's SDK in `vendor/`, and the same or a higher minor. A newer service of the same major version works with an older app. This guide never moves a newer service back to an older commit.
+The live service updates on its own schedule, as the proximity guide says (ADR-0220). `proximity.contract.json` names the contracts that this app supports: one major version, and a minimum. A newer service of the same major version works with an older app. This guide never moves a newer service back to an older commit.
 
 The commit that `docker-compose.yml` pins is the oldest service that this app supports. Local runs and CI use it. The CI job **Joint install with the proximity service** runs these steps on a new server, with the proximity guide at the pin (ADR-0217). It runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
 
@@ -260,7 +260,7 @@ Replace `example.com` and `203.0.113.10` in each command with your own values.
    deploy/server/compose.sh up -d --wait sync-server offsite
    ```
 
-9. Check that the service's contract fits this app's SDK. The sync server asks the service with its own token, and the script changes nothing.
+9. Check that the service's contract lies in the app's range. The sync server asks the service with its own token, and the script changes nothing.
 
    ```sh
    deploy/server/check-proximity.sh
@@ -394,7 +394,9 @@ Both decisions email the Owner who asked, with your note. Approval checks the re
    deploy/server/check-proximity.sh origin/main
    ```
 
-   If it fails, update the service first, as [Update](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/main/deploy/shared-server/README.md#update) in the proximity guide says. Then run the check again. Never check out an older commit in `/srv/proximity` for this app, because a newer service of the same major version works with it.
+   If it fails, stop here and update the service first, as [Update](https://github.com/martinmayer-tech/proximity-chat-whiteboard/blob/main/deploy/shared-server/README.md#update) in the proximity guide says. Then run the check again. Never check out an older commit in `/srv/proximity` for this app, because a newer service of the same major version works with it.
+
+   Step 6 runs the same check. With voice and chat on, `compose.sh up` refuses to start a version whose range the service misses. To start anyway, with voice and chat broken until the service moves, set `PROXIMITY_CHECK=skip`. Without voice and chat, the check never runs.
 
 4. Run `git pull`.
 5. If the server ran before the team features, run `deploy/server/team-setup.sh` with your user name once. Until then, `compose.sh` stops and names the script.

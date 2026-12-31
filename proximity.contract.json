@@ -1,0 +1,5 @@
+{
+  "$comment": "The contracts of the proximity service that this app supports (ADR-0220). The live service must speak this major version, at this minimum or newer. deploy/server/check-proximity.sh, the repo tests, and CI read it.",
+  "major": 1,
+  "minimum": "1.1.0"
+}

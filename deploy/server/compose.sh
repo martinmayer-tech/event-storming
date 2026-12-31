@@ -44,6 +44,21 @@ if [ "${1-}" = up ]; then
     exit 4
   fi
 fi
+# A version of the app whose proximity contract the live service doesn't speak would break voice and chat
+# (ADR-0220). With voice and chat on, up refuses until the service is new enough. PROXIMITY_CHECK=skip overrides it.
+# The check can't run while voice is off or the sync server is down, and then up goes on.
+if [ "${1-}" = up ] && [ -x deploy/server/check-proximity.sh ] && [ "${PROXIMITY_CHECK-}" != skip ]; then
+  public=$(sed -n 's/^PROXIMITY_PUBLIC_URL=//p' "$settings" | tail -n 1)
+  if [ -n "${PROXIMITY_PUBLIC_URL:-$public}" ]; then
+    status=0
+    SETTINGS_FILE=$settings deploy/server/check-proximity.sh || status=$?
+    if [ "$status" -eq 2 ]; then
+      echo "Update the proximity service first, as \"Update\" in deploy/shared-server/README.md of the proximity repository says." >&2
+      echo "To start anyway, with voice and chat broken until then, run this command again with PROXIMITY_CHECK=skip." >&2
+      exit 5
+    fi
+  fi
+fi
 exec docker compose -p "$project" --env-file "$settings" \
   -f docker-compose.yml -f deploy/coturn/compose.production.yml -f deploy/server/compose.server.yml \
   ${EXTRA_FILE:+-f "$EXTRA_FILE"} "$@"
