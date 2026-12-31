@@ -7,6 +7,7 @@
  */
 
 import type { Caller } from "./api";
+import { cleanFirstName } from "@event-storming/board-model";
 
 /** A REST call keeps its actor present this long after the call. */
 export const REST_PRESENCE_MS = 60_000;
@@ -62,6 +63,14 @@ export function personName(subject: string, username: string | undefined): strin
     return Array.from(username).slice(0, MAX_DISPLAY_NAME_LENGTH).join("");
   }
   return `Person ${Array.from(subject).slice(0, SUBJECT_PREFIX_LENGTH).join("")}`;
+}
+
+/**
+ * The first name of a person for their voice icon: the verified `given_name`, trimmed and cut to 32
+ * code points, or undefined. A name that holds `@` or no letter never shows (ADR-0218).
+ */
+export function personFirstName(givenName: string | undefined): string | undefined {
+  return cleanFirstName(givenName);
 }
 
 /** The display name of a verified caller: the token name for an agent. */

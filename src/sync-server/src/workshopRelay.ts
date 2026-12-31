@@ -43,8 +43,8 @@ export function mayNarrate(doc: Y.Doc, subject: string, role: string): boolean {
 }
 
 /** The self message a connection receives once it connects. */
-export function selfMessage(subject: string, name: string, role: string): string {
-  return JSON.stringify({ type: "self", id: subject.slice(0, MAX_SUBJECT_LENGTH), name, role });
+export function selfMessage(subject: string, name: string, role: string, firstName?: string): string {
+  return JSON.stringify({ type: "self", id: subject.slice(0, MAX_SUBJECT_LENGTH), name, role, ...(firstName ? { firstName } : {}) });
 }
 
 /** The name the people root keeps: the verified name, trimmed, or a fallback that passes the name rule. */

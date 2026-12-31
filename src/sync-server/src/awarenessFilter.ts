@@ -4,6 +4,7 @@ import {
   lockHolders,
   parseCursor,
   parseEditing,
+  parseVoiceSpot,
   type LiveEditing,
   type LockClaim,
   type LockHolder,
@@ -13,7 +14,7 @@ import { createRateLimiter } from "./rateLimit";
 /**
  * Bounds what one connection can put in the awareness of a canvas (ADR-0150, ADR-0209).
  * Hocuspocus relays awareness state to every connection. The filter keeps the `heartbeat` number,
- * a `cursor` point, and an `editing` field of a checked shape. It stamps each kept state with the
+ * a `cursor` point, a `voice` spot (ADR-0218), and an `editing` field of a checked shape. It stamps each kept state with the
  * verified user and stamps an edit with the time it began. The filter rewrites each update in place
  * and never throws, because a throw would close the connection.
  *
@@ -32,6 +33,8 @@ export interface AwarenessUpdate {
   subject: string;
   /** The verified display name of the connection, which the filter stamps on each state. */
   name: string;
+  /** The verified given name, stamped beside the name for voice icons (ADR-0218). */
+  firstName?: string;
   /** Every live connection of the canvas. */
   connections: Iterable<object>;
   /** The states in the update by client id. The filter edits the map. */
@@ -68,11 +71,14 @@ interface Holder {
 }
 
 /** Keeps the known fields of a state in their checked shapes. A bad field drops alone. */
-function shapeState(state: State, user: { id: string; name: string }, editing: LiveEditing | null | undefined, since: number): State {
+function shapeState(state: State, user: { id: string; name: string; firstName?: string }, editing: LiveEditing | null | undefined, since: number): State {
   const shaped: State = { user };
   if (typeof state.heartbeat === "number") shaped.heartbeat = state.heartbeat;
   const cursor = parseCursor(state.cursor);
   if (cursor) shaped.cursor = cursor;
+  // A person's voice icon: a point and a heading in nearby voice (ADR-0218).
+  const voice = parseVoiceSpot(state.voice);
+  if (voice) shaped.voice = voice;
   if (editing) shaped.editing = { ids: editing.ids, mode: editing.mode, since };
   return shaped;
 }
@@ -118,7 +124,7 @@ export function createAwarenessFilter(options: AwarenessFilterOptions): Awarenes
     canvas.set(connection, entry);
   }
 
-  const filter = (({ canvasId, connection, subject, name, connections, states, removedClients }: AwarenessUpdate) => {
+  const filter = (({ canvasId, connection, subject, name, firstName, connections, states, removedClients }: AwarenessUpdate) => {
     const holder = holderOf(connection, subject);
     if (holder.clientId === undefined) {
       // A reconnect can overlap the old connection, so the same person may reuse an id.
@@ -142,7 +148,7 @@ export function createAwarenessFilter(options: AwarenessFilterOptions): Awarenes
       holder.editKey = null;
       release(canvasId, connection);
     }
-    const user = { id: subject, name };
+    const user = firstName ? { id: subject, name, firstName } : { id: subject, name };
     for (const [id, state] of states) {
       const editing = parseEditing(state.editing);
       if (editing) {
