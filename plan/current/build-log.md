@@ -35,3 +35,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Track: light (no new component, schema, or access change) (2026-12-31T08:15:54Z)
+- Version: e2e 0.54.0 to 0.55.0, product stays 0.61.0 (2026-12-31T08:15:54Z)
+- Baseline: not run. Targeted specs run locally, and CI runs the full suite (2026-12-31T08:15:54Z)
+- Backlog pickup: none open (2026-12-31T08:15:54Z)
+- Design confirmed: agent (2026-12-31T08:15:54Z)
+- Run speed: fast (2026-12-31T08:16:05Z)
