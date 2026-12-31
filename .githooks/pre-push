@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Refuses a push that holds a secret in any new commit, even one that a later commit removes.
+# Git gives the name of the remote as the first argument, and one line for each pushed ref on stdin.
+set -euo pipefail
+
+while read -r _ commit _ _; do
+  # Zeros mean that the push deletes the ref.
+  if [[ $commit =~ ^0+$ ]]; then continue; fi
+  # Only commits that the remote lacks. A new remote gets a scan of the whole history.
+  if [ -z "$(git rev-list --max-count=1 "$commit" --not --remotes="$1")" ]; then continue; fi
+  if ! "$(dirname "$0")/secret-scan.sh" --log-opts="--diff-merges=first-parent $commit --not --remotes=$1" </dev/null; then
+    echo "Push refused: the scan found a secret, or it could not run." >&2
+    echo "Take the secret out of the commit that added it. A new commit that deletes it is not enough." >&2
+    exit 1
+  fi
+done

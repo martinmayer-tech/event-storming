@@ -1,0 +1,17 @@
+# The secret scan of the CI job `secrets` and the hooks in .githooks (ADR-0224). It adds exact made-up values to the
+# default rules. Never allow a file, a folder, or a commit here. A real token in a test would then pass.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up values in tests and prose"
+regexTarget = "line"
+regexes = [
+  # The agent tokens of the planner and the scribe in the canvas-web agent tests. They follow a counting pattern.
+  '''5a1c2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d''',
+  '''6b2d3c4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e''',
+  # The client secret of the fake proximity service in the sync-server tests.
+  '''sentinel-proximity-secret-0000207''',
+  # A sentence of docs/dependency-graph.md, which names a test helper that signs tokens.
+  '''`sync-server/testing` signs tokens\. Guards?:''',
+]
