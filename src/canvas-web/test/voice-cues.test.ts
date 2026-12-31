@@ -48,13 +48,13 @@ const people = (entries: Record<string, CuePerson>) => new Map(Object.entries(en
 
 describe("0000222 voice cues", () => {
   let audio: ReturnType<typeof fakeAudio>;
-  let announce: ReturnType<typeof vi.fn>;
+  let announce: ReturnType<typeof vi.fn<(message: string) => void>>;
   let enabled: boolean;
 
   beforeEach(() => {
     vi.useFakeTimers();
     audio = fakeAudio();
-    announce = vi.fn();
+    announce = vi.fn<(message: string) => void>();
     enabled = true;
   });
   afterEach(() => vi.useRealTimers());
