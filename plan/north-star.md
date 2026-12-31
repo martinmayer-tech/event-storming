@@ -119,7 +119,7 @@ None.
 - In a cloud session, Docker does not start on its own. Run `docker info` first. If it fails, start `dockerd` in the background, then retry.
 - Do not use tldraw or other whiteboard SDKs with restrictive production licences.
 - Every dependency, the proximity SDK included, needs a licence that allows use in a public repository.
-- Lose at most 24 hours of board changes.
+- Lose at most 1 hour of board changes, and at most 75 minutes after a disk loss (ADR-0228).
 - If the proximity service is down, everything except voice and chat still works.
 
 ## Quality bar

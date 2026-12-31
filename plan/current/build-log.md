@@ -92,3 +92,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-002 (U2): the stand-in read each argument apart, so it now reads the last one (2026-12-31T09:32:43Z)
 - Tests run: REQ-002: src/e2e/deploy/rebuild.test.ts (2026-12-31T09:32:43Z)
 - Done: U2 (code, inline, none, 2026-12-31T09:32:43Z)
+- RED: U3 (2026-12-31T09:33:35Z)
+- GREEN: U3 (2026-12-31T09:34:11Z)
+- Tests run: REQ-003: src/e2e/deploy/drill.test.ts, src/e2e/deploy/offsite.test.ts, src/e2e/deploy/server.test.ts (2026-12-31T09:34:11Z)
+- Done: U3 (code, inline, none, 2026-12-31T09:34:11Z)
