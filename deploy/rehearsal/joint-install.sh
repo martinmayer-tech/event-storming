@@ -3,9 +3,10 @@
 #   deploy/rehearsal/joint-install.sh <domain> <public IPv4 address> <folder for the proximity service>
 # Each step names its step in "Turn on voice and chat" of deploy/server/README.md, or in "Install" of
 # deploy/shared-server/README.md of the proximity repository at the pin. `pnpm rehearse:joint` runs it.
-# The pin is the oldest service that the app supports (ADR-0220). A live service may run a newer one.
+# The pin is the oldest service that the app supports (ADR-0220). PROXIMITY_COMMIT installs another release, such as
+# the newest of the range, and CI runs both (ADR-0221).
 # The settings come from the environment, as in the rehearsal: SETTINGS_FILE, DATA_DIR, EXTRA_FILE, and HTTPS_PORT.
-# PROXIMITY_IMAGE names an image of the service at the pin, such as the one in the CI cache. The service starts
+# PROXIMITY_IMAGE names an image of the service at that commit, such as the one in the CI cache. The service starts
 # from it and builds nothing, because a build pulls a base image that public.ecr.aws limits (ADR-0213).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -21,11 +22,13 @@ port=${HTTPS_PORT:+:$HTTPS_PORT}
 linux=false
 [ "$(uname -s)" != Linux ] || linux=true
 
-# The image of the service at the pin. A run with none builds it here, as the CI cache does.
+# The image of the service. A run with none builds it here, as the CI cache does.
 image=${PROXIMITY_IMAGE:-$(docker compose config --images | grep -- '-proximity-server$')}
+# PROXIMITY_COMMIT names another release of the service, such as the newest of the range (ADR-0221).
+pin=${PROXIMITY_COMMIT:-$(grep -o 'proximity-chat-whiteboard.git#[0-9a-f]*' docker-compose.yml | cut -d '#' -f 2)}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
-  step "Build the proximity image from the pin"
-  docker compose build proximity-server
+  step "Build the proximity image from $pin"
+  PROXIMITY_CONTEXT=https://github.com/martinmayer-tech/proximity-chat-whiteboard.git#$pin docker compose build proximity-server
 fi
 
 step "A new server: setup.sh writes the settings"
@@ -64,8 +67,7 @@ subnet=$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' event-sto
 step "Step 6: the backend's client in the realm"
 deploy/server/proximity-setup.sh
 
-step "Step 7: the proximity repository at the pin"
-pin=$(grep -o 'proximity-chat-whiteboard.git#[0-9a-f]*' docker-compose.yml | cut -d '#' -f 2)
+step "Step 7: the proximity repository at $pin"
 git clone --quiet https://github.com/martinmayer-tech/proximity-chat-whiteboard.git "$folder"
 git -C "$folder" checkout --quiet --detach "$pin"
 cd "$folder"
@@ -102,7 +104,7 @@ checked=$(deploy/shared-server/setup-keycloak.sh --check --realm eventstorming -
 echo "$checked"
 case $checked in *"Nothing to change"*) ;; *) fail "The Keycloak check found something missing." ;; esac
 
-step "Proximity step 11: start the service, from the image of the pin"
+step "Proximity step 11: start the service, from the image of $pin"
 target=$(deploy/shared-server/compose.sh config --images | grep -- '-proximity-server$')
 docker tag "$image" "$target"
 deploy/shared-server/compose.sh up -d --wait
@@ -113,7 +115,7 @@ sed -i "s#^PROXIMITY_PUBLIC_URL=.*#PROXIMITY_PUBLIC_URL=https://chat.$domain$por
 grep -q '^PROXIMITY_PUBLIC_URL=https' "$settings" || echo "PROXIMITY_PUBLIC_URL=https://chat.$domain$port" >> "$settings"
 deploy/server/compose.sh up -d --wait sync-server offsite
 
-# The pin is the oldest service that the app supports, so this job tests that one (ADR-0220).
+# CI runs this at the pin, the oldest service of the range, and at the newest release of its major version (ADR-0221).
 step "Step 9: the service's contract fits the vendored SDK"
 deploy/server/check-proximity.sh
 echo "Installed both projects." >&2

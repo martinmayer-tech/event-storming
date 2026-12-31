@@ -225,6 +225,7 @@
 | [ADR-0218](adr/0218-voice-icons.md) | Voice icons on the board |
 | [ADR-0219](adr/0219-proximity-pin-0-90.md) | The proximity pin moves to 0.90.0, with speaking, levels, and turning |
 | [ADR-0220](adr/0220-live-proximity-service-own-schedule.md) | The live proximity service updates on its own schedule |
+| [ADR-0221](adr/0221-proximity-range-in-ci-and-sdk-bump.md) | CI tests both ends of the proximity range, and a daily workflow bumps the SDK |
 
 ## Status key
 

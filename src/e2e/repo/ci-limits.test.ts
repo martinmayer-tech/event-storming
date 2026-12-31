@@ -28,6 +28,7 @@ describe("0000209 REQ-002 CI time limits", () => {
     expect(limits).toEqual({
       changes: 5,
       "proximity-image": 15,
+      "proximity-newest": 5,
       checks: 15,
       e2e: 15,
       "e2e-summary": 5,
@@ -67,7 +68,7 @@ describe("0000209 REQ-003 the proximity image cache", () => {
     const step = (name: string) => parts.find((part) => part.includes(`name: ${name}\n`)) ?? "";
     expect(step("Load the proximity image from the cache")).toContain("if: steps.cache.outputs.cache-hit == 'true'");
     expect(step("Load the proximity image from the cache")).toContain('docker load --input "$RUNNER_TEMP/proximity-server.tar"');
-    const build = step("Build the proximity service from its pinned commit");
+    const build = step("Build the proximity service from its commit");
     expect(build).toContain("if: steps.cache.outputs.cache-hit != 'true'");
     expect(build).toContain("for wait in 30 60 120 0; do docker compose build proximity-server && break;");
     expect(build).toContain('then docker save --output "$RUNNER_TEMP/proximity-server.tar" "$IMAGE"; fi');
@@ -80,7 +81,8 @@ describe("0000209 REQ-003 the proximity image cache", () => {
     const parts = steps(action.replace(/\n {4}- /g, "\n      - "));
     const step = (name: string) => parts.find((part) => part.includes(`name: ${name}\n`)) ?? "";
     expect(step("Restore the proximity image from the cache")).toContain("if: env.PROXIMITY_CONTEXT == ''");
-    expect(step("Build the proximity service from its pinned commit")).toContain('if [ -z "${PROXIMITY_CONTEXT:-}" ]; then docker save');
+    expect(step("Build the proximity service from its commit")).toContain('other=${PROXIMITY_CONTEXT:-}');
+    expect(step("Build the proximity service from its commit")).toContain('if [ -z "$other" ]; then docker save');
   });
 
   it("AC-2: the jobs that start the proximity service use the cache, and build nothing else of it", () => {
@@ -105,12 +107,13 @@ describe("0000210 REQ-002 the proximity image builds once per run", () => {
     expect(warm).toMatch(/uses: \.\/\.github\/actions\/proximity-image\n {8}with:\n {10}load: "false"\n/);
     // It waits for nothing, so it runs beside the job that reads the changed files.
     expect(warm).not.toContain("needs:");
-    expect(step("Build the proximity service from its pinned commit")).toContain("for wait in 30 60 120 0; do");
+    expect(step("Build the proximity service from its commit")).toContain("for wait in 30 60 120 0; do");
   });
 
   it("AC-2: each job that starts the proximity service waits for it", () => {
-    for (const id of ["e2e", "compose", "joint"]) expect(byId.get(id), id).toContain("\n    needs: [changes, proximity-image]\n");
-    for (const [id, job] of byId) if (!["proximity-image", "e2e", "compose", "joint"].includes(id)) expect(job, id).not.toContain("proximity-image");
+    for (const id of ["e2e", "compose"]) expect(byId.get(id), id).toContain("\n    needs: [changes, proximity-image]\n");
+    expect(byId.get("joint")).toContain("\n    needs: [changes, proximity-image, proximity-newest]\n");
+    for (const [id, job] of byId) if (!["proximity-image", "e2e", "compose", "joint"].includes(id)) expect(job, id).not.toContain("uses: ./.github/actions/proximity-image");
   });
 
   it("AC-3: on a hit, the lookup downloads and loads nothing", () => {
@@ -168,5 +171,60 @@ describe("0000218 the joint install", () => {
     expect(guide).toContain('Then do steps 3 to 8 and 10 to 12 of "Install" in `/srv/proximity/deploy/shared-server/README.md`');
     for (const step of ["3", "4", "5", "6 and 7", "8", "10", "11"]) expect(script).toContain(`step "Proximity step${step.includes(" ") ? "s" : ""} ${step}: `);
     expect(script).not.toMatch(/Proximity step 9\b/);
+  });
+});
+
+describe("0000220 the joint install runs at both ends of the proximity range", () => {
+  const byId = jobs(ci);
+  const joint = byId.get("joint") ?? "";
+  const newest = byId.get("proximity-newest") ?? "";
+  const action = read(".github/actions/proximity-image/action.yml");
+
+  it("resolves the newest release of the major version, and never fails on a newer major", () => {
+    expect(newest).toContain("run: node deploy/proximity/release.mjs newest --github-output || true");
+    expect(newest).not.toContain("needs:");
+  });
+
+  it("installs the oldest service, the pin, and the newest, each from an image cached by its commit", () => {
+    expect(joint).toMatch(/matrix:\n {8}service: \[oldest, newest\]\n/);
+    expect(joint).toContain("fail-fast: false");
+    expect(joint).toContain("PROXIMITY_COMMIT: ${{ matrix.service == 'newest' && needs.proximity-newest.outputs.sha || '' }}");
+    expect(joint).toMatch(/uses: \.\/\.github\/actions\/proximity-image\n {8}with:\n {10}commit: \$\{\{ env\.PROXIMITY_COMMIT \}\}\n/);
+    expect(action).toContain('echo "key=proximity-server-$commit"');
+    expect(action).toContain("commit=$COMMIT");
+  });
+
+  it("fails the newest end with a plain reason on a newer major release or on none", () => {
+    expect(joint).toContain("if: matrix.service == 'newest'");
+    expect(joint).toContain("::error title=Newer proximity contract::");
+    expect(joint).toContain("::error title=No proximity release::");
+  });
+});
+
+describe("0000220 the proximity SDK bump", () => {
+  const bump = read(".github/workflows/proximity-sdk-bump.yml");
+  const byId = jobs(bump);
+
+  it("runs daily and by hand, with a time limit, and starts CI by dispatch since GITHUB_TOKEN pushes start none", () => {
+    expect(bump).toMatch(/\n {2}schedule:\n {4}- cron: "[^"]+"\n {2}workflow_dispatch:\n/);
+    expect(bump).not.toContain("repository_dispatch");
+    expect(Number(byId.get("bump")?.match(/\n {4}timeout-minutes: (\d+)\n/)?.[1])).toBe(60);
+    expect(ci).toMatch(/\n {2}workflow_dispatch:\n/);
+    expect(bump).toContain('gh workflow run ci.yml --ref "$BRANCH"');
+    expect(bump).toContain("gh workflow run ci.yml --ref main");
+  });
+
+  it("merges only after the dispatched CI run passes, on a feat/ branch, and opens an issue for a newer major", () => {
+    const merge = bump.indexOf('gh pr merge "$BRANCH" --squash');
+    expect(bump.indexOf('gh run watch "$run" --exit-status')).toBeGreaterThan(0);
+    expect(merge).toBeGreaterThan(bump.indexOf('gh run watch "$run" --exit-status'));
+    expect(bump).toContain('branch="feat/proximity-sdk-$VERSION"');
+    expect(bump).toContain("if: steps.newest.outputs.newer != ''");
+    expect(bump).toContain("gh issue create");
+  });
+
+  it("adds no secret, and raises the pin only when the SDK needs a newer contract minor", () => {
+    expect(bump).not.toMatch(/secrets\./);
+    expect(bump).toContain('pin=$(node deploy/proximity/release.mjs of "$sdk" | jq -r .sha)');
   });
 });

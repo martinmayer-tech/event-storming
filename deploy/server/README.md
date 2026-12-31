@@ -169,7 +169,7 @@ Voice and chat run in the proximity service of [proximity-chat-whiteboard](https
 
 The live service updates on its own schedule, as the proximity guide says (ADR-0220). `proximity.contract.json` names the contracts that this app supports: one major version, and a minimum. A newer service of the same major version works with an older app. This guide never moves a newer service back to an older commit.
 
-The commit that `docker-compose.yml` pins is the oldest service that this app supports. Local runs and CI use it. The CI job **Joint install with the proximity service** runs these steps on a new server, with the proximity guide at the pin (ADR-0217). It runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
+The commit that `docker-compose.yml` pins is the oldest service that this app supports. Local runs and CI use it. The CI job **Joint install with the proximity service** runs these steps on a new server twice: with the proximity guide at the pin, and at the newest proximity release of the same major version (ADR-0217, ADR-0221). It runs for each pull request that changes the app. `deploy/rehearsal/joint-install.sh` holds them as commands. Your server can still differ, so do every check.
 
 **Voice and chat stay off from the update to 0.57.0 until step 8.** That version removes the old voice and chat. Do steps 1 to 4 before the update, so the gap stays short.
 

@@ -10,7 +10,7 @@ version: "0.1.0"
 **Decided by:** human and agent. The human set the goal on 2026-12-30: replace voice and chat with the proximity service, and remove the old code. The human chose the MIT licence for the SDK, the north-star limits, and an install that stays with the human. The agent chose the design below.
 **Date:** 2026-12-30
 
-**Status note:** ADR-0220 supersedes the rule that the pin is the only version of the live service. The live service updates on its own schedule, and the guide checks that its contract lies in the range of `proximity.contract.json`. The pin still chooses the SDK and the service of local runs and CI. The rest of this decision stands.
+**Status note:** ADR-0220 supersedes the rule that the pin is the only version of the live service. The live service updates on its own schedule, and the guide checks that its contract lies in the range of `proximity.contract.json`. The pin still chooses the service of local runs. ADR-0221 supersedes the single pinned service in CI and the hand-made SDK update. CI tests both ends of the range, and a daily workflow bumps the SDK. The rest of this decision stands.
 
 ## Context
 
