@@ -4,6 +4,7 @@ import {
   blendHeading,
   createAnnouncer,
   createColourBook,
+  chromeInsets,
   edgeMarker,
   headingTowards,
   iconLabel,
@@ -179,5 +180,19 @@ describe("0000219 voice icons: rules", () => {
     expect(pulseBrightness(0.1, 0.5, false)).toBe(0.85);
     expect(pulseBrightness(0.95, 0.5, false)).toBeLessThan(0.4);
     for (const along of [0.1, 0.5, 0.95]) expect(pulseBrightness(along, 0.5, true)).toBe(0.85);
+  });
+
+  it("keeps the edge marker clear of the floating panels along each edge", () => {
+    const host = { x: 0, y: 0, width: 1000, height: 800 };
+    const insets = chromeInsets(host, [
+      { x: 12, y: 80, width: 56, height: 500 },
+      { x: 0, y: 0, width: 1000, height: 60 },
+      { x: 400, y: 300, width: 200, height: 40 },
+      { x: 0, y: 0, width: 0, height: 0 },
+    ]);
+    expect(insets).toEqual({ top: 84, right: 24, bottom: 24, left: 92 });
+    const edge = edgeMarker({ x: -500, y: 430 }, { width: 1000, height: 800 }, insets);
+    expect(edge?.x).toBeCloseTo(92);
+    expect(edge?.y).toBeCloseTo(430);
   });
 });

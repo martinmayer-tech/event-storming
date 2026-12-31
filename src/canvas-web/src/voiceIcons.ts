@@ -221,16 +221,52 @@ export interface EdgeMarker {
  * Where the edge marker sits for an icon at a screen point. It shows only while the icon's centre
  * lies out of the board area, and sits on the edge, inset, on the line from the centre to the icon.
  */
-export function edgeMarker(point: Point, size: { width: number; height: number }, inset = 24): EdgeMarker | null {
+export function edgeMarker(point: Point, size: { width: number; height: number }, inset: number | EdgeInsets = 24): EdgeMarker | null {
   if (point.x >= 0 && point.x <= size.width && point.y >= 0 && point.y <= size.height) return null;
-  const cx = size.width / 2;
-  const cy = size.height / 2;
+  const pad = typeof inset === "number" ? { top: inset, right: inset, bottom: inset, left: inset } : inset;
+  // The marker keeps to the part of the board that no floating panel covers.
+  const left = Math.min(pad.left, size.width / 2);
+  const right = Math.max(left, size.width - pad.right);
+  const top = Math.min(pad.top, size.height / 2);
+  const bottom = Math.max(top, size.height - pad.bottom);
+  const cx = (left + right) / 2;
+  const cy = (top + bottom) / 2;
   const dx = point.x - cx;
   const dy = point.y - cy;
-  const halfW = Math.max(1, cx - inset);
-  const halfH = Math.max(1, cy - inset);
+  const halfW = Math.max(1, (right - left) / 2);
+  const halfH = Math.max(1, (bottom - top) / 2);
   const scale = Math.min(dx === 0 ? Number.POSITIVE_INFINITY : halfW / Math.abs(dx), dy === 0 ? Number.POSITIVE_INFINITY : halfH / Math.abs(dy));
   return { x: cx + dx * scale, y: cy + dy * scale, angle: (Math.atan2(dy, dx) * 180) / Math.PI };
+}
+
+/** How far each floating panel along an edge reaches into the board, in screen pixels. */
+export interface EdgeInsets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/**
+ * The insets that keep the edge marker clear of the floating panels. A panel counts for an edge when
+ * it lies within `touch` pixels of it. A tall panel counts for its side, and a wide one for the top
+ * or bottom. `margin` adds room for the marker itself.
+ */
+export function chromeInsets(host: Rect, panels: readonly Rect[], margin = 24, touch = 32): EdgeInsets {
+  const insets = { top: margin, right: margin, bottom: margin, left: margin };
+  for (const panel of panels) {
+    if (panel.width <= 0 || panel.height <= 0) continue;
+    const fromLeft = panel.x - host.x;
+    const fromTop = panel.y - host.y;
+    const fromRight = host.x + host.width - (panel.x + panel.width);
+    const fromBottom = host.y + host.height - (panel.y + panel.height);
+    if (panel.height >= panel.width) {
+      if (fromLeft <= touch) insets.left = Math.max(insets.left, fromLeft + panel.width + margin);
+      else if (fromRight <= touch) insets.right = Math.max(insets.right, fromRight + panel.width + margin);
+    } else if (fromTop <= touch) insets.top = Math.max(insets.top, fromTop + panel.height + margin);
+    else if (fromBottom <= touch) insets.bottom = Math.max(insets.bottom, fromBottom + panel.height + margin);
+  }
+  return insets;
 }
 
 /** What a key does to the focused own icon, or null for a key it ignores. */

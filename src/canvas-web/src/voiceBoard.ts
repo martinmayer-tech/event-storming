@@ -110,7 +110,9 @@ export function createVoiceBoard(options: VoiceBoardOptions): VoiceBoard {
 
   function others(): Array<{ peer: RemotePeer; spot: VoiceSpot }> {
     const found: Array<{ peer: RemotePeer; spot: VoiceSpot }> = [];
-    for (const peer of session.peers?.().values() ?? []) if (peer.voice) found.push({ peer, spot: peer.voice });
+    // The own icon stands for this person, so their other tabs, and a stale state after a reload, show no second icon.
+    const me = session.self?.id;
+    for (const peer of session.peers?.().values() ?? []) if (peer.voice && peer.user.id !== me) found.push({ peer, spot: peer.voice });
     return found;
   }
 

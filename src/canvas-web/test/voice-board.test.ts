@@ -173,4 +173,10 @@ describe("0000219 voice icons: the voice board", () => {
     setPhase("idle");
     expect(faced.at(-1)).toBeNull();
   });
+
+  it("shows no second icon for this person's other tab or a stale state after a reload", () => {
+    const { icons } = setup({ joined: true, peers: [peer(2, "me", "martin", { x: 300, y: 300, heading: 0 }), peer(3, "ana", "ana", { x: 0, y: 0, heading: 0 })] });
+    expect(icons().map((icon) => icon.userId).sort()).toEqual(["ana", "me"]);
+    expect(icons().filter((icon) => icon.userId === "me")).toHaveLength(1);
+  });
 });

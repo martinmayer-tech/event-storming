@@ -130,3 +130,9 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* The layer hides the button and the marker with the hidden attribute, which display rules would undo. */
+.voice-icon-focus[hidden],
+.voice-edge-marker[hidden] {
+  display: none;
+}

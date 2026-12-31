@@ -14,7 +14,9 @@ import { NO_SPEAKING } from "./speaking";
 import { personFromAbove, type VoiceIconDrawing } from "./voiceIconShape";
 import {
   blendHeading,
+  chromeInsets,
   edgeMarker,
+  type EdgeInsets,
   headingTowards,
   smoothLevel,
   VOICE_FACING_ENABLED,
@@ -159,6 +161,17 @@ export function createVoiceIconLayer(options: VoiceIconLayerOptions): VoiceIconL
     entry.turn.rotation = (shownHeading(entry, at) * Math.PI) / 180;
   }
 
+  /** The insets of the floating panels over the board, measured only while the marker shows. */
+  function panelInsets(): EdgeInsets | number {
+    const outside = options.host.getBoundingClientRect();
+    if (outside.width <= 0) return 24;
+    const panels = [...document.querySelectorAll<HTMLElement>(".board-float")].map((element) => {
+      const r = element.getBoundingClientRect();
+      return { x: r.left, y: r.top, width: r.width, height: r.height };
+    });
+    return chromeInsets({ x: outside.left, y: outside.top, width: outside.width, height: outside.height }, panels);
+  }
+
   /** Keeps the focus button over the own icon, and the marker on the edge while it is out of view. */
   function placeDom(): void {
     const mine = own();
@@ -174,7 +187,7 @@ export function createVoiceIconLayer(options: VoiceIconLayerOptions): VoiceIconL
     focus.style.height = `${across}px`;
     focus.style.transform = `translate(${screen.x - across / 2}px, ${screen.y - across / 2}px)`;
     focus.style.setProperty("--voice-colour", mine.colour.line);
-    const edge = size.width > 0 ? edgeMarker(screen, size) : null;
+    const edge = size.width > 0 ? edgeMarker(screen, size, panelInsets()) : null;
     marker.hidden = edge === null;
     if (edge) {
       marker.style.transform = `translate(${edge.x}px, ${edge.y}px) translate(-50%, -50%)`;
