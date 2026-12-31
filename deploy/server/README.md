@@ -24,7 +24,16 @@ You need:
 Start with the guide to [OVHcloud](../ovh/README.md) or [AWS](../aws/README.md), and come back at the step that it names. If your server gives you only a `root` password, start with [Start from a root password](#start-from-a-root-password). On any other Ubuntu server, run `sudo deploy/server/prepare.sh` after step 4. It installs Docker, refuses SSH passwords, and closes the other ports.
 
 1. Give the server a static IP address, so a restart keeps it.
-2. Add one DNS `A` record that points the domain of the app, such as `example.com`, at that address. Give it a time to live of 300 seconds, so a rebuild can move it quickly. Then add five `CNAME` records that point at the domain. Name them `sync`, `auth`, `turn`, `chat`, and `media` below it. Add no `AAAA` records.
+2. Add the DNS records below. The `A` record points the domain of the app, such as `example.com`, at the server's address. Give it a time to live of 300 seconds, so a rebuild can move it quickly. The other five names are `CNAME` records that point at the domain, so they follow the `A` record. Add no `AAAA` records.
+
+   | Name | Type | What it serves |
+   |------|------|----------------|
+   | `example.com` | `A` | The web app that people open in the browser. |
+   | `sync.example.com` | `CNAME` | The sync server. Browsers and agents keep boards in step through it, and the agent API answers here. |
+   | `auth.example.com` | `CNAME` | Keycloak, which signs people in. Only the sign-in pages are public, and the admin console stays private. |
+   | `turn.example.com` | `CNAME` | coturn, the relay for voice on strict networks. The proxy answers this name only to get its certificate, and coturn takes that certificate for TLS on port 5349. |
+   | `chat.example.com` | `CNAME` | The proximity service, which runs voice and chat. Chat messages travel here, and a browser joins voice here. |
+   | `media.example.com` | `CNAME` | The sound of voice. After a browser joins voice, its audio flows through this name. |
 3. If your provider has a firewall of its own, open these ports there. Docker opens the ports of the app past `ufw`.
 
    | Port | Protocol | Use |
