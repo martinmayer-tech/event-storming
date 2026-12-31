@@ -81,7 +81,7 @@ import type { ConversationApi } from "./conversationApi";
 import { createConversationHub } from "./conversations";
 import { createVoiceSwitch } from "./voiceSwitch";
 import { createVoiceBoard, type VoiceBoard } from "./voiceBoard";
-import { faceIn, facingOf, SILENT_SOURCE, speakingFromSpace } from "./speaking";
+import { faceIn, facingOf, onPeopleOf, SILENT_SOURCE, speakingFromSpace } from "./speaking";
 import { EmptyBoard } from "./EmptyBoard";
 import { KindLegend } from "./KindLegend";
 import { KindPicker } from "./KindPicker";
@@ -530,6 +530,7 @@ export function CanvasPage({
                   facing: {
                     face: (degrees: number | null) => faceIn(proximitySpace.chat(), degrees),
                     facingOf: (userId: string) => facingOf(proximitySpace.chat(), userId),
+                    subscribe: (listener: () => void) => onPeopleOf(proximitySpace, listener),
                   },
                 }
               : {}),

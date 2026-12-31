@@ -20,7 +20,13 @@ function peer(clientId: number, id: string, name: string, voice: VoiceSpot | nul
   };
 }
 
-function setup(options: { peers?: RemotePeer[]; joined?: boolean; facing?: { face(degrees: number | null): void; facingOf(userId: string): number | undefined } } = {}) {
+function setup(
+  options: {
+    peers?: RemotePeer[];
+    joined?: boolean;
+    facing?: { face(degrees: number | null): void; facingOf(userId: string): number | undefined; subscribe?(listener: () => void): () => void };
+  } = {},
+) {
   const peers = new Map((options.peers ?? []).map((entry) => [entry.clientId, entry]));
   const peerListeners = new Set<() => void>();
   const sent: Array<VoiceSpot | null> = [];
@@ -178,5 +184,16 @@ describe("0000219 voice icons: the voice board", () => {
     const { icons } = setup({ joined: true, peers: [peer(2, "me", "martin", { x: 300, y: 300, heading: 0 }), peer(3, "ana", "ana", { x: 0, y: 0, heading: 0 })] });
     expect(icons().map((icon) => icon.userId).sort()).toEqual(["ana", "me"]);
     expect(icons().filter((icon) => icon.userId === "me")).toHaveLength(1);
+  });
+
+  it("0000220: turns others' icons when the service's people list brings a new facing", () => {
+    let facingOfAna = 0;
+    let changed: () => void = () => {};
+    const facing = { face: () => {}, facingOf: (userId: string) => (userId === "ana" ? facingOfAna : undefined), subscribe: (listener: () => void) => ((changed = listener), () => {}) };
+    const { icons } = setup({ joined: true, facing, peers: [peer(2, "ana", "ana", { x: 0, y: 0, heading: 0 })] });
+    expect(icons().find((icon) => icon.userId === "ana")?.heading).toBe(0);
+    facingOfAna = 270;
+    changed();
+    expect(icons().find((icon) => icon.userId === "ana")?.heading).toBe(270);
   });
 });

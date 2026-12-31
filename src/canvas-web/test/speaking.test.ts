@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { canFace, faceIn, facingOf, NO_SPEAKING, speakingFromSpace, speakingUsers, speakingView } from "../src/speaking";
+import { canFace, faceIn, facingOf, NO_SPEAKING, onPeopleOf, speakingFromSpace, speakingUsers, speakingView } from "../src/speaking";
 import { MEDIUM_LEVEL } from "../src/voiceIcons";
 
 type Handler = (peerIds: readonly string[]) => void;
 
 function chatWith(speaking?: string[]) {
   const handlers = new Set<Handler>();
+  const peopleHandlers = new Set<() => void>();
   const chat = {
     me: { peerId: "p-me", userId: "me", name: "Me", position: null, voice: {} },
     people: [
@@ -15,11 +16,12 @@ function chatWith(speaking?: string[]) {
     ],
     ...(speaking ? { speaking } : {}),
     on(event: string, handler: Handler) {
-      if (event === "speaking") handlers.add(handler);
-      return () => handlers.delete(handler);
+      const set = event === "people" ? peopleHandlers : handlers;
+      if (event === "speaking" || event === "people") set.add(handler as never);
+      return () => set.delete(handler as never);
     },
   };
-  return { chat, emit: (ids: string[]) => handlers.forEach((handler) => handler(ids)) };
+  return { chat, emit: (ids: string[]) => handlers.forEach((handler) => handler(ids)), emitPeople: () => peopleHandlers.forEach((handler) => handler()) };
 }
 
 function spaceOf(chat: unknown) {
@@ -103,5 +105,28 @@ describe("0000219 voice icons: who speaks", () => {
     expect(canFace(chat as never)).toBe(false);
     expect(() => faceIn(chat as never, 90)).not.toThrow();
     expect(canFace(null)).toBe(false);
+  });
+
+  it("0000220: calls back on each change of the people, and follows a new chat", () => {
+    const first = chatWith([]);
+    const second = chatWith([]);
+    let current: unknown = first.chat;
+    let spaceChanged: () => void = () => {};
+    const space = { chat: () => current as never, subscribe: (listener: () => void) => ((spaceChanged = listener), () => {}) };
+    let calls = 0;
+    const stop = onPeopleOf(space, () => (calls += 1));
+    expect(calls).toBe(1);
+    first.emitPeople();
+    expect(calls).toBe(2);
+    current = second.chat;
+    spaceChanged();
+    expect(calls).toBe(3);
+    // The old chat no longer calls back.
+    first.emitPeople();
+    second.emitPeople();
+    expect(calls).toBe(4);
+    stop();
+    second.emitPeople();
+    expect(calls).toBe(4);
   });
 });

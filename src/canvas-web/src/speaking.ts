@@ -63,6 +63,29 @@ export function facingOf(chat: Chat | null, userId: string): number | undefined 
   return undefined;
 }
 
+/**
+ * Calls the listener whenever the people of the space's current chat change, and when the chat itself
+ * changes. `person.facing` arrives this way.
+ */
+export function onPeopleOf(space: Pick<ProximitySpace, "chat" | "subscribe">, listener: () => void): () => void {
+  let watched: Chat | null = null;
+  let stop: (() => void) | undefined;
+  const watch = () => {
+    const chat = space.chat();
+    if (chat === watched) return;
+    stop?.();
+    watched = chat;
+    stop = chat?.on("people", () => listener());
+    listener();
+  };
+  const unsubscribe = space.subscribe(watch);
+  watch();
+  return () => {
+    unsubscribe();
+    stop?.();
+  };
+}
+
 /** The peer ids of each user, so a level reads every tab of a person. */
 function peersByUser(chat: Pick<Chat, "people" | "me">): Map<string, string[]> {
   const byUser = new Map<string, string[]>();
