@@ -58,3 +58,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: ended, exit 0, every suite passed. The output is vitest, so baseline-failures.md is by hand. (2027-01-01T14:47:10Z)
