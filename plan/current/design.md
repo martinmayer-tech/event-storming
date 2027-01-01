@@ -33,12 +33,12 @@
 - Components: sync-server (set-up API, team directory, invite delivery), canvas-web (set-up page, names), deploy (realm files, user profile, `team-setup.sh`).
 - Data ownership: the sync-server team directory owns Keycloak users, realm roles, and the user profile. The sync-server access store owns invites and members.
 - Deployment: Docker Compose. A live realm needs `team-setup.sh` once.
-- API versioning: three new routes under `/api/v1/account`.
+- API versioning: three new routes under `/api/v1/team/me`.
 
 ## Design decisions
 - The set-up form is an app page, not a Keycloak page (ADR-0233). Keycloak keeps the password page only. The invite asks Keycloak for `VERIFY_EMAIL` and `UPDATE_PASSWORD`, and the new account holds `account-setup`.
 - The app page shows the address from the account, a username prefilled with the current one, and the first and last name. One form holds every field but the password.
-- `GET /api/v1/account/setup`, `GET /api/v1/account/username-availability?name=`, and `PUT /api/v1/account/setup`. Keycloak's own uniqueness check on the update is the final word, so a race ends in 409 `username-taken`.
+- `GET /api/v1/team/me/setup`, `GET /api/v1/team/me/username-availability?name=`, and `PUT /api/v1/team/me/setup`. Keycloak's own uniqueness check on the update is the final word, so a race ends in 409 `username-taken`.
 - The realm allows username editing (the human's "yes"). A username policy allows `a-z`, `0-9`, `.`, `_`, and `-`, 3 to 64 characters, starting with a letter or digit, and never `service-account-` (ADR-0234). The first and last name turn optional in the realm, so Keycloak's `VERIFY_PROFILE` page never shows. The app page requires them.
 - A changed address (ADR-0235): the server refuses an address that another account holds with 409 `email-unavailable`. It stores the new address unverified, adds the `VERIFY_EMAIL` required action, sends the link, and ends the sessions. Keycloak then refuses sign-in until the link is used. The page says so and offers a sign-in that sends the link again.
 - At set-up, the board invites to the invited address turn into memberships, because the invite link proved that address.

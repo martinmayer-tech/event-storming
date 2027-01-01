@@ -1,5 +1,6 @@
 import {
   PersonExistsError,
+  ACCOUNT_SETUP_ROLE,
   TEAM_REALM_ROLES,
   TeamDirectoryError,
   type NewPerson,
@@ -59,8 +60,9 @@ function isServiceAccount(user: UserRepresentation): boolean {
   return user.serviceAccountClientId !== undefined || user.username.startsWith("service-account-");
 }
 
-function toPerson(user: UserRepresentation, role: TeamRole): Person {
+function toPerson(user: UserRepresentation, role: TeamRole, names?: ReadonlySet<string>): Person {
   return {
+    ...(names ? { setupPending: names.has(ACCOUNT_SETUP_ROLE) } : {}),
     id: user.id,
     username: user.username,
     email: user.email ?? null,
@@ -117,8 +119,12 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
       await response.body?.cancel();
       return;
     }
+    if (response.status === 409) {
+      // Keycloak names the clash, such as "User exists with same username" (ADR-0234).
+      const text = await response.text().catch(() => "");
+      throw new PersonExistsError(/same email/i.test(text) ? "email" : /same username/i.test(text) ? "username" : undefined);
+    }
     await response.body?.cancel();
-    if (response.status === 409) throw new PersonExistsError();
     throw new TeamDirectoryError(`${what} ${response.status}`);
   }
 
@@ -179,7 +185,7 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
       const user = await json<UserRepresentation>(response, "user");
       if (isServiceAccount(user)) return null;
       const names = new Set((await realmRoles(id)).map((r) => r.name));
-      return toPerson(user, roleOf(names));
+      return toPerson(user, roleOf(names), names);
     },
     async findByEmail(email) {
       const query = new URLSearchParams({ email, exact: "true", briefRepresentation: "false", first: "0", max: "5" });
@@ -187,7 +193,21 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
       const user = users.find((u) => !isServiceAccount(u) && u.email?.toLowerCase() === email);
       if (!user) return null;
       const names = new Set((await realmRoles(user.id)).map((r) => r.name));
-      return toPerson(user, roleOf(names));
+      return toPerson(user, roleOf(names), names);
+    },
+    async findByUsername(username) {
+      const query = new URLSearchParams({ username, exact: "true", briefRepresentation: "false", first: "0", max: "5" });
+      const users = await json<UserRepresentation[]>(await call("GET", `/users?${query.toString()}`), "users by name");
+      const user = users.find((u) => !isServiceAccount(u) && u.username === username.toLowerCase());
+      if (!user) return null;
+      const names = new Set((await realmRoles(user.id)).map((r) => r.name));
+      return toPerson(user, roleOf(names), names);
+    },
+    async setSetupPending(id, pending) {
+      const path = `/users/${encodeURIComponent(id)}/role-mappings/realm`;
+      const held = (await realmRoles(id)).some((r) => r.name === ACCOUNT_SETUP_ROLE);
+      if (pending && !held) await expectOk(await call("POST", path, [await role(ACCOUNT_SETUP_ROLE)]), "add set-up role");
+      if (!pending && held) await expectOk(await call("DELETE", path, [await role(ACCOUNT_SETUP_ROLE)]), "drop set-up role");
     },
     async create(input: NewPerson) {
       const response = await call("POST", "/users", {
@@ -205,9 +225,11 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
       return id;
     },
     async update(id, patch: PersonPatch) {
-      const { emailVerified, ...fields } = patch;
+      const { emailVerified, verifyEmailRequired, ...fields } = patch;
       const response = await call("PUT", `/users/${encodeURIComponent(id)}`, {
         ...fields,
+        // Sign-in waits for the link to the new address (ADR-0235).
+        ...(verifyEmailRequired ? { requiredActions: ["VERIFY_EMAIL"] } : {}),
         // A new address is unproven until the person follows a link. The confirm link proves it (ADR-0182).
         ...(patch.email !== undefined ? { emailVerified: emailVerified === true } : {}),
       });

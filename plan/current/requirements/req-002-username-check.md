@@ -1,6 +1,6 @@
 ---
 title: "Requirement: REQ-002 - Username check"
-summary: "`GET /api/v1/account/username-availability?name=` answers `available` and `reason` (`format` or `taken`), only to a person in set-up, at most 30 times a minute each."
+summary: "`GET /api/v1/team/me/username-availability?name=` answers `available` and `reason` (`format` or `taken`), only to a person in set-up, at most 30 times a minute each."
 status: "active"
 version: "0.1.0"
 ---
@@ -15,11 +15,11 @@ version: "0.1.0"
 As an invited person, I pick a unique username with a live tick or cross, so that the name is mine.
 
 ## Functional Requirements
-- `GET /api/v1/account/username-availability?name=` answers `available` and `reason` (`format` or `taken`), only to a person in set-up, at most 30 times a minute each.
+- `GET /api/v1/team/me/username-availability?name=` answers `available` and `reason` (`format` or `taken`), only to a person in set-up, at most 30 times a minute each.
 - The person's own current username counts as available.
 - The page shows a tick or a cross with text that a screen reader reads, and a polite live region announces each answer.
 - **Finish set-up** stays disabled while the name breaks the rule or someone holds it.
-- `PUT /api/v1/account/setup` answers 409 `username-taken` when Keycloak refuses the name, and the page shows the cross again.
+- `PUT /api/v1/team/me/setup` answers 409 `username-taken` when Keycloak refuses the name, and the page shows the cross again.
 
 ## Acceptance Criteria
 - [ ] AC-1: tick and cross

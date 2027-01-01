@@ -21,6 +21,7 @@ import {
   type EmailChange,
   type EmailChangeStore,
 } from "./emailChanges";
+import { createAccountSetup } from "./accountSetup";
 import type { Mailer } from "./mailer";
 import type { CallLimiter } from "./rateLimit";
 import type { CanvasSummaryReader } from "./storage";
@@ -42,6 +43,15 @@ export type TeamRole = "owner" | "admin" | "member" | "guest";
 /** The Keycloak realm role behind each team role other than Member. */
 export const TEAM_REALM_ROLES = { owner: "team-owner", admin: "team-admin", guest: "board-guest" } as const;
 
+/** The realm role of an account whose set-up page is still open (ADR-0233). */
+export const ACCOUNT_SETUP_ROLE = "account-setup";
+
+/**
+ * The username policy of every path (ADR-0234): 3 to 64 of `a-z`, `0-9`, `.`, `_`, and `-`, starting
+ * with a letter or a digit. A `service-account-` name would read as a service account, so none starts so.
+ */
+export const USERNAME_RULE = /^(?!service-account-)[a-z0-9][a-z0-9._-]{2,63}$/;
+
 /** A person in the team, as the team API shows them. */
 export interface Person {
   /** The Keycloak user id, which is also the subject of their tokens. */
@@ -54,6 +64,8 @@ export interface Person {
   /** False once someone removed the person. */
   enabled: boolean;
   role: TeamRole;
+  /** True while the account holds the realm role `account-setup` (ADR-0233). Absent reads as false. */
+  setupPending?: boolean;
 }
 
 export interface NewPerson {
@@ -64,6 +76,8 @@ export interface NewPerson {
 }
 
 export interface PersonPatch {
+  /** A new username. Keycloak refuses one that another person holds (ADR-0234). */
+  username?: string;
   email?: string;
   firstName?: string;
   lastName?: string;
@@ -72,14 +86,16 @@ export interface PersonPatch {
    * (ADR-0182). Otherwise a new address turns unverified.
    */
   emailVerified?: boolean;
+  /** True to add the `VERIFY_EMAIL` required action, so sign-in waits for the link (ADR-0235). */
+  verifyEmailRequired?: boolean;
 }
 
-/** What Keycloak asks a person to do through the email it sends. An invited account also gives its name (ADR-0232). */
-export type SetupAction = "VERIFY_EMAIL" | "UPDATE_PROFILE" | "UPDATE_PASSWORD";
+/** What Keycloak asks a person to do through the email it sends. An invited account gives its name in the app (ADR-0233). */
+export type SetupAction = "VERIFY_EMAIL" | "UPDATE_PASSWORD";
 
-/** Signals a user name or email that another person holds. Nothing changed. */
+/** Signals a user name or email that another person holds. Nothing changed. `field` names which, when known. */
 export class PersonExistsError extends Error {
-  constructor() {
+  constructor(readonly field?: "username" | "email") {
     super("person exists");
     this.name = "PersonExistsError";
   }
@@ -101,6 +117,10 @@ export interface TeamDirectory {
   get: (id: string) => Promise<Person | null>;
   /** The person with this email, in lower case, or null (ADR-0232). Never a service account. */
   findByEmail: (email: string) => Promise<Person | null>;
+  /** The person with this username, or null (ADR-0234). Never a service account. */
+  findByUsername: (username: string) => Promise<Person | null>;
+  /** Adds or removes the realm role `account-setup` (ADR-0233). */
+  setSetupPending: (id: string, pending: boolean) => Promise<void>;
   /** Creates an enabled person with an unverified email and returns their id. */
   create: (input: NewPerson) => Promise<string>;
   /** A changed email turns unverified. */
@@ -252,7 +272,7 @@ export function supportRequestMail(
   return { subject: `Support request: ${what}`, text: lines.join("\n") };
 }
 
-const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const USERNAME_PATTERN = USERNAME_RULE;
 const MAX_EMAIL_LENGTH = 254;
 const MAX_NAME_LENGTH = 64;
 const CONTROL = /\p{Cc}/u;
@@ -266,7 +286,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseName(value: unknown): string {
+export function parseName(value: unknown): string {
   if (typeof value !== "string") throw new ApiError(400, "invalid-name");
   const name = value.trim();
   if (name.length === 0 || Array.from(name).length > MAX_NAME_LENGTH || CONTROL.test(name)) {
@@ -275,7 +295,7 @@ function parseName(value: unknown): string {
   return name;
 }
 
-function parseEmail(value: unknown): string {
+export function parseEmail(value: unknown): string {
   if (typeof value !== "string") throw new ApiError(400, "invalid-email");
   // Lower case first: a few characters, such as U+0130, grow (ADR-0099).
   const email = value.trim().toLowerCase();
@@ -555,6 +575,8 @@ export async function applyEmailChange(
 
 type Route =
   | { kind: "me" }
+  | { kind: "setup" }
+  | { kind: "username-availability" }
   | { kind: "update-me" }
   | { kind: "block" }
   | { kind: "confirm" }
@@ -583,6 +605,13 @@ function matchRoute(method: string, path: string): Route | null {
     return { kind: "confirm" };
   }
   if (collection === "me" && rawId === undefined && method === "GET") return { kind: "me" };
+  // The set-up page of an invited account (ADR-0233).
+  if (collection === "me" && rawId === "setup" && action === undefined && (method === "GET" || method === "PUT")) {
+    return { kind: "setup" };
+  }
+  if (collection === "me" && rawId === "username-availability" && action === undefined && method === "GET") {
+    return { kind: "username-availability" };
+  }
   if (collection === "me" && rawId === undefined && method === "PATCH") return { kind: "update-me" };
   if (collection === "support-requests") {
     if (rawId === undefined || action !== undefined || method !== "DELETE") return null;
@@ -650,6 +679,7 @@ function personBody(person: Person): Person {
 /** Serves the team API under `/api/v1/team` (ADR-0169). */
 export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
   const { directory, verifier, accessStore, agentTokens, closeConnections, log } = options;
+  const setup = directory ? createAccountSetup({ directory, accessStore, appUrl: options.appUrl, log }) : null;
 
   function send(response: ServerResponse, status: number, body: unknown, headers: Record<string, string>): void {
     if (body === undefined) {
@@ -849,6 +879,12 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       return { status: 200, body: { ...personBody(actor), pendingEmail: pending ? pendingBody(pending) : null } };
     }
     if (route.kind === "update-me") return updateSelf(request, team, actor);
+    if (route.kind === "setup" || route.kind === "username-availability") {
+      if (!setup) throw new ApiError(503, "team-unavailable");
+      if (route.kind === "username-availability") return { status: 200, body: await setup.check(actor, request.url ?? "") };
+      if (request.method === "GET") return { status: 200, body: setup.get(actor) };
+      return { status: 200, body: await setup.finish(actor, request) };
+    }
     // Members and guests see nobody else's name or email.
     if (!isTeamManager(actor.role)) throw new ApiError(403, "not-allowed");
 

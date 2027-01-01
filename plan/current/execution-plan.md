@@ -33,9 +33,9 @@
 
 ## API Summary
 
-- `GET /api/v1/account/setup`: new. The signed-in person in set-up gets `{ email, username, firstName, lastName }`.
-- `GET /api/v1/account/username-availability?name=`: new. `{ available, reason }`, with `reason` `format`, `taken`, or null.
-- `PUT /api/v1/account/setup`: new. The body holds `email`, `username`, `firstName`, and `lastName`. The answer is `{ emailChanged, verificationSent }`, or 400, 403 `not-in-setup`, 409 `username-taken`, 409 `email-unavailable`, or 429.
+- `GET /api/v1/team/me/setup`: new. The signed-in person in set-up gets `{ email, username, firstName, lastName }`.
+- `GET /api/v1/team/me/username-availability?name=`: new. `{ available, reason }`, with `reason` `format`, `taken`, or null.
+- `PUT /api/v1/team/me/setup`: new. The body holds `email`, `username`, `firstName`, and `lastName`. The answer is `{ emailChanged, verificationSent }`, or 400, 403 `not-in-setup`, 409 `username-taken`, 409 `email-unavailable`, or 429.
 
 ## Data Model Summary
 

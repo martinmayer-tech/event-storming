@@ -18,7 +18,7 @@ As an invited person, I see my invited address filled in on one set-up form, so 
 - An invite that creates an account asks Keycloak for `VERIFY_EMAIL` and `UPDATE_PASSWORD` only, and gives the account the realm role `account-setup` (ADR-0233).
 - An invite to an unverified account with no first name does the same.
 - canvas-web shows the set-up page before any other page while the access token holds `account-setup`.
-- `GET /api/v1/account/setup` returns the address, username, and names of the signed-in person in set-up. Anyone else gets 403 `not-in-setup`.
+- `GET /api/v1/team/me/setup` returns the address, username, and names of the signed-in person in set-up. Anyone else gets 403 `not-in-setup`.
 - A successful set-up removes `account-setup`, renews the token, and opens the page the link asked for.
 
 ## Acceptance Criteria

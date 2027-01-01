@@ -78,3 +78,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2027-01-01T12:25:21Z)
+- GREEN: U1 (2027-01-01T12:28:49Z)
+- Done: U1 (code, inline, none, 2027-01-01T12:28:49Z)
+- Deviation: the set-up routes sit under /api/v1/team/me, beside the account page routes, as ADR-0182 chose over a separate /api/v1/account API. The design, ADR-0233, the plan, and REQ-001 and REQ-002 now say so. (2027-01-01T12:28:49Z)
+- Tests run: REQ-001 to REQ-004: src/sync-server/test/account-setup.test.ts, invite-delivery.test.ts, canvas-api.test.ts, api.test.ts, team.test.ts, board-guests.test.ts, team-email-change.test.ts, team-support.test.ts, token-expiry.test.ts, team-agent-tokens-api.test.ts (2027-01-01T12:28:49Z)
