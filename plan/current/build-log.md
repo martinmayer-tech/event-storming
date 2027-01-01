@@ -95,3 +95,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-correction: the auth.ts username change landed before its test. The new auth test passed at once, so it proves the behaviour but never ran RED. (2027-01-01T12:35:41Z)
 - Deviation: the U4 browser spec runs in CI only. The human's local stack holds ports 5173, 1234, and 8080, and the agent left it running. The scratch script flow229.sh walked the new realm by hand. It met the info page, the password page, and the ready page, with no profile page. The address ended verified. (2027-01-01T12:38:31Z)
 - RED: U4 (2027-01-01T12:38:31Z)
+- Self-correction: the ADR-0182 decider line edit broke the append-only ADR rule. The agent restored ADR-0182, and the plan names the 0000166 account page instead, so the decider check no longer reaches it. (2027-01-01T12:41:03Z)

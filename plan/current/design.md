@@ -16,7 +16,7 @@
   - US-004: As a team Owner, I see a renamed person's new name everywhere, so that nothing breaks or goes stale.
   - US-005: As the person who runs the server, I run `team-setup.sh` once after the update, so that the live realm allows the new set-up.
 - The human's rules (2027-01-01) are in `discovery.md`, and ADR-0233 to ADR-0235 quote them.
-- Constraints: no self-registration, no destructive schema change, ADR-0182 stays.
+- Constraints: no self-registration, no destructive schema change, and the account page email change of 0000166 stays.
 - Integrations: Keycloak admin API, SMTP through Keycloak.
 
 ## Architecture Layer

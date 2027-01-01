@@ -36,7 +36,7 @@ As an invited person, I may give a different address, so that the account uses t
   - Then the account holds it unverified with `VERIFY_EMAIL`, a link goes out, the sessions end, and the invites are memberships
 
 ## Dependencies
-- ADR-0235, ADR-0182
+- ADR-0235, which keeps the account page email change of 0000166
 
 ## Input Validation
 
