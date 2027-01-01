@@ -18,7 +18,7 @@ As an inviter, I see whether the email went out and can send it again, so that I
 - `PUT /invites/{email}` answers with `delivery`. `POST /invites/{email}/email` runs delivery again for a pending invite.
 - With no sync server mailer, `mail` reads `off`. A refusal from SMTP or Keycloak reads `failed`. The invite row stays in both.
 - The Share panel says each outcome in plain words and names who can create an account when the inviter can't.
-- Each pending invite has **Send email again** for the owner and editors.
+- Each pending invite has **Resend** for the owner and editors.
 - Owners and Admins choose **Board guest** or **Team member** for an address with no account. Others see no choice.
 
 ## Acceptance Criteria
@@ -32,7 +32,7 @@ As an inviter, I see whether the email went out and can send it again, so that I
   - Then the row stays, `mail` reads `failed`, and the panel says the email did not go out
 - [ ] AC-3: send again
   - Given a pending invite
-  - When the owner chooses **Send email again**
+  - When the owner chooses **Resend**
   - Then the email goes out and the panel says so
 
 ## Dependencies

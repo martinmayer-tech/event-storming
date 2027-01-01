@@ -59,12 +59,12 @@ export function deliveryText(email: string, delivery: InviteDelivery): string {
     return `${saved} ${email} has no account yet, and only team members can create accounts. Ask the board owner, or a team Owner or Admin, to invite them.`;
   }
   if (delivery.reason === "team-unavailable") {
-    return `${saved} the server could not reach the account service, so no email went out. Use Send email again later.`;
+    return `${saved} the server could not reach the account service, so no email went out. Use Resend later.`;
   }
   if (delivery.mail === "off") return `${saved} this server sends no email. Send ${email} the board link yourself.`;
   if (delivery.mail === "failed") {
     const created = delivery.account === "created" ? ` The account for ${email} exists as ${joins}.` : "";
-    return `${saved} the email to ${email} did not go out. Use Send email again later.${created}`;
+    return `${saved} the email to ${email} did not go out. Use Resend later.${created}`;
   }
   if (delivery.mail === "none") return `The invite is saved. ${email} belongs to a removed account, so no email went out.`;
   if (delivery.account === "created") {
@@ -756,10 +756,10 @@ export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi, group
                           <button
                             type="button"
                             className="es-button es-button-small"
-                            aria-label={`Send email again to ${invite.email}`}
+                            aria-label={`Resend invite to ${invite.email}`}
                             onClick={() => handleResend(invite.email)}
                           >
-                            Send email again
+                            Resend
                           </button>
                         )}
                         {isOwner && (

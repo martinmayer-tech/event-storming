@@ -50,7 +50,7 @@ version: "0.24.0"
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
 | `src/sync-server/test/team.test.ts` | 25 | Nothing. It runs the team API on a memory directory (ADR-0169, ADR-0174). |
 | `src/sync-server/test/team-handover.test.ts` | 8 | 4 run on the memory stores. 4 run on PostgreSQL. |
-| `src/sync-server/test/team-keycloak.test.ts` | 7 | A Keycloak with the test realm at `TEST_KEYCLOAK_URL`. It skips without one. The mail case also needs Mailpit at `TEST_MAILPIT_URL` (ADR-0172). One case changes a new person's own email through the confirm link (ADR-0182). |
+| `src/sync-server/test/team-keycloak.test.ts` | 9 | A Keycloak with the test realm at `TEST_KEYCLOAK_URL`. It skips without one. The mail case also needs Mailpit at `TEST_MAILPIT_URL` (ADR-0172). One case changes a new person's own email through the confirm link (ADR-0182). |
 | `src/sync-server/test/team-config.test.ts` | 3 | Nothing |
 | `src/sync-server/test/mailer.test.ts` | 5 | Nothing. A fake SMTP server on a local port takes the mail (ADR-0175). |
 | `src/sync-server/test/support-requests.test.ts` | 9 | 4 run on the memory store. 5 run on PostgreSQL. |
@@ -80,7 +80,9 @@ version: "0.24.0"
 | `src/sync-server/test/snapshot-store.test.ts` | 2 | PostgreSQL (ADR-0210) |
 | `src/sync-server/test/version.test.ts` | 4 | Nothing. 2 read `product.yml` and `APP_COMMIT`. 2 start a server (0000213). |
 | `src/sync-server/test/restore-epoch.test.ts` | 5 | 1 checks the epoch rule alone. 3 start a server on the memory store, and 1 runs on PostgreSQL (ADR-0214). |
-| Total | 801 | 128 need PostgreSQL, and 7 need Keycloak |
+| `src/sync-server/test/board-guests.test.ts` | 9 | Nothing. 3 check the guest rules alone. 6 run a server on the memory stores with a memory directory (ADR-0231). |
+| `src/sync-server/test/invite-delivery.test.ts` | 15 | Nothing. 2 check the user name and the account rules alone. 13 run the invite routes on the memory store with a memory directory and a recording mailer (ADR-0232). |
+| Total | 827 | 128 need PostgreSQL, and 9 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`. It exports the fake proximity service of `test/fakeProximityService.ts` as `@event-storming/sync-server/testing/proximity`.
 
@@ -92,8 +94,8 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 213 |
-| Integration | 588 |
+| Unit | 218 |
+| Integration | 609 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice through the proximity service. |
 
 The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 9 chat number cases of `proximity-chat.test.ts`. The settings case of `proximity.test.ts` and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). So does the epoch rule case of `restore-epoch.test.ts` (ADR-0214). The 3 memory store rename cases, the registry rename case, and the 2 version reading cases count as unit cases too (ADR-0215). So do the 6 memory store cases of `conversation-store.test.ts` (ADR-0216). Every other case counts as integration (ADR-0075).

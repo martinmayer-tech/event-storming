@@ -118,7 +118,7 @@ Each test goes RED before its code goes GREEN.
 
 ### U3 - Share panel and Team page (REQ-001, REQ-004, REQ-006)
 
-- `share-invite-delivery.test.tsx`, then the panel text, the guest or member choice, **Send email again**, the role labels, and the home page.
+- `share-invite-delivery.test.tsx`, then the panel text, the guest or member choice, **Resend**, the role labels, and the home page.
 
 ### U4 - Realm and browser spec (REQ-001, REQ-002, REQ-004)
 

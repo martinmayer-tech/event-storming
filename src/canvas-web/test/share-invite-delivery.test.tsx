@@ -88,14 +88,14 @@ describe("0000228 REQ-004 the Share panel says what the invite did", () => {
     const failed = fakeApi(VIEW, { account: "existing", team: "member", mail: "failed", reason: null });
     dialog = await openPanel(failed.api, "owner");
     invite(dialog, "bob@example.test");
-    expect(await within(dialog).findByText(/did not go out. Use Send email again/)).toBeTruthy();
+    expect(await within(dialog).findByText(/did not go out. Use Resend/)).toBeTruthy();
   });
 
   it("AC-3: send again runs for a pending invite and says the outcome", async () => {
     const { api, calls } = fakeApi(VIEW, { account: "existing", team: "guest", mail: "sent", reason: null });
     const dialog = await openPanel(api, "owner");
     const pending = within(dialog).getByRole("list", { name: "Pending invites" });
-    fireEvent.click(within(pending).getByRole("button", { name: "Send email again to carol@example.test" }));
+    fireEvent.click(within(pending).getByRole("button", { name: "Resend invite to carol@example.test" }));
     await waitFor(() => expect(calls).toEqual(["resend carol@example.test"]));
     expect(await within(dialog).findByText("Email sent to carol@example.test with a link to the board.")).toBeTruthy();
   });

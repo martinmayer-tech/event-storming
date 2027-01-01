@@ -26,4 +26,4 @@ version: "0.1.0"
 
 ## Deferred
 
-- A stored mail outcome on the invite row. Nothing blocks on it, because **Send email again** covers a lost status.
+- A stored mail outcome on the invite row. Nothing blocks on it, because **Resend** covers a lost status.

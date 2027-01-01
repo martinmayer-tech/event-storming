@@ -50,7 +50,7 @@ version: "0.1.0"
 | Component | Impact |
 |-----------|--------|
 | sync-server | Delivery, the resend route, agent invites, and the `team` field |
-| canvas-web | The Share panel says the outcome, asks Owners and Admins guest or member, and offers **Send email again** |
+| canvas-web | The Share panel says the outcome, asks Owners and Admins guest or member, and offers **Resend** |
 | agent API docs | `docs/agent-api.md` and the OpenAPI file |
 
 ## Consequences

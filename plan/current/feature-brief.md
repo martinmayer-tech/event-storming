@@ -116,7 +116,7 @@ These two rules settle who may cause an account to be created. ADR-0231 records 
 
 **First-run path:** A live realm from before this run has no `board-guest` role. Until `team-setup.sh` runs, account creation from an invite fails with a clear reason and the invite row stays.
 
-**Error / sad path:** Mail is off or fails. The invite row stays, the panel says the email did not go out, and **Send email again** retries.
+**Error / sad path:** Mail is off or fails. The invite row stays, the panel says the email did not go out, and **Resend** retries.
 
 **Cross-session continuity:** The server stores the invite row before any mail goes out. A failed account creation or mail leaves the row, and a resend finishes the work.
 
@@ -124,7 +124,7 @@ These two rules settle who may cause an account to be created. ADR-0231 records 
 
 - [ ] An invite to an address with no account creates a guest or member account by the human's rules. Keycloak sends the set-password email, which ends on the board.
 - [ ] An invite to an existing account emails a link to the board.
-- [ ] The Share panel says whether the email went out, says why not, and offers **Send email again** on a pending invite.
+- [ ] The Share panel says whether the email went out, says why not, and offers **Resend** on a pending invite.
 - [ ] A guest can't create a board or reach the team routes, and the Team page and Share panel show guest and member.
 - [ ] An Owner or Admin turns a guest into a member on the Team page, and the person gets a notice email.
 - [ ] Agents invite through the API with the same rules, guest only, as the OpenAPI file and `docs/agent-api.md` say.

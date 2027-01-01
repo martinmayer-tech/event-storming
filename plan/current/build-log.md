@@ -89,3 +89,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U3 (code, 2027-01-01T01:19:54Z)
 - GREEN: U3 (code, 2027-01-01T01:22:56Z)
 - Tests run: REQ-001, REQ-004, REQ-006: canvas-web full suite, 1062 passed (2027-01-01T01:22:56Z)
+- Done: U3 (code, inline, none, 2027-01-01T01:23:02Z)
+- RED: U4 (code, 2027-01-01T01:25:56Z)
+- GREEN: U4 (code, 2027-01-01T01:26:00Z)
+- Deviation: U4 runs its Mailpit spec in CI only, because the local stack has no Mailpit container. The agent did not recreate the local containers. (2027-01-01T01:26:00Z)
+- Tests run: REQ-002, REQ-003, REQ-004: invite-email.spec.ts listed and type-checked, coverage-counts.test.ts passed (2027-01-01T01:26:00Z)
