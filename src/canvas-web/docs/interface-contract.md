@@ -345,6 +345,7 @@ The view holds a pan and a zoom, as `{ x, y, scale }` from `src/viewport.ts`. Th
 - A wheel event without Ctrl or Meta pans by (-deltaX, -deltaY).
 - A wheel event with Ctrl or Meta zooms by `Math.exp(-deltaY * 0.01)` at the pointer. A trackpad pinch sends Ctrl in Chromium.
 - The scene calls `preventDefault` on each wheel event.
+- Two touch pointers pan by the move of their midpoint and zoom about it by the change in their distance (ADR-0236). The second finger cancels a marquee, a drag, or a resize that the first began, and puts back the selection. The gesture lasts until every finger lifts. A lone touch pointer acts as a primary button.
 - A reload resets the view to the default.
 
 Each sticky outside the view and a margin of 100 screen pixels draws with `visible = false`. The scene checks this after each view change and each document change. Below a scale of 0.5 the scene hides the kind name and the text of every sticky. The shape stays visible.

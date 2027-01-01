@@ -88,3 +88,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Browser spec touch-pan.spec.ts: run on a throwaway stack, with the sync server on port 1240 and vite preview on port 5180. It used the human's Keycloak on port 8080. (2027-01-01T14:57:52Z)
 - Chromium: 3 failed on the main build (RED) and 3 passed on the branch build (GREEN). pan-zoom.spec.ts and multi-select.spec.ts pass in Chromium. (2027-01-01T14:57:52Z)
 - WebKit and Firefox skip touch-pan.spec.ts. CDP Input.dispatchTouchEvent exists in Chromium only, and the unit tests cover the gesture. This machine lacks those browsers, so CI runs them. (2027-01-01T14:57:52Z)
+- RED: U4 (2027-01-01T14:58:47Z)
+- GREEN: U4 (2027-01-01T14:58:48Z)
+- Done: U4 (content, inline, none, 2027-01-01T14:58:48Z)

@@ -203,6 +203,7 @@ Select **Export report** in your menu on the board to save a wrap-up report (ADR
 
 - **Pan:** scroll with a mouse or trackpad, or drag with the right or middle button from anywhere, over a sticky too. The browser menu stays closed on the canvas. A left drag on empty canvas draws a selection box for a person who edits, and pans for a viewer (ADR-0189).
 - **Zoom:** hold Ctrl (or Cmd on macOS) and scroll, or pinch on a trackpad. The zoom follows the pointer.
+- **Touch screen:** drag with two fingers to pan, and pinch to zoom about the point between them. One finger draws a selection box for a person who edits, and pans for a viewer. The second finger cancels what the first began (ADR-0236).
 - **Zoom buttons:** "Zoom out" and "Zoom in" zoom about the centre of the canvas. The zoom level between them shows the scale and resets the view. **Fit** shows every sticky in the area that the controls leave clear, at 100% at most.
 - The zoom runs from 10% to 400%. Below 50%, the text labels hide. Each shape keeps its colour, size, and outline.
 - Each browser keeps its own view. A reload resets it to 100%, with the canvas origin clear of the rail and the top bar.
