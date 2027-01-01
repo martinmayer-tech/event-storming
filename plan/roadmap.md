@@ -234,7 +234,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 220 | 0000227-dns-cname-guide | The guides give the real DNS records | The server guide asks for one A record with a 300-second TTL and five CNAME records, and a rebuild changes only the A record. | shipped | [#279](https://github.com/martinmayer-tech/event-storming/pull/279) |
 | 221 | 0000228-board-invite-email | A board invite sends an email | An invite from the Share panel or the agent API emails the person. A person with no account gets one, with a link to set a password that opens the board. The panel says whether the email went out and can send it again. | shipped | [#281](https://github.com/martinmayer-tech/event-storming/pull/281) |
 | 222 | 0000229-invite-username | An invited person picks a username | The set-password page from an invite email shows the account email filled in. The invited person picks their own unique username there, with a clear message when it is taken, and still signs in with their email. | shipped | [#283](https://github.com/martinmayer-tech/event-storming/pull/283) |
-| 223 | 0000230-touch-pan | Two fingers move and zoom the board on a phone | On a touch screen, two fingers pan the board by their midpoint and pinch to zoom about it. One finger keeps a marquee for an editor and a pan for a viewer. | active | - |
+| 223 | 0000230-touch-pan | Two fingers move and zoom the board on a phone | On a touch screen, two fingers pan the board by their midpoint and pinch to zoom about it. One finger keeps a marquee for an editor and a pan for a viewer. | shipped | [#285](https://github.com/martinmayer-tech/event-storming/pull/285) |
 
 ## Change log
 
@@ -786,3 +786,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2027-01-01T13:09:58Z: 0000229-invite-username set to shipped (PR 283 squashed into main).
 - 2027-01-01T14:43:49Z: the human said two fingers on a phone don't move the board on the live server. Added row 0000230 as planned at order 223, an addition to the twenty-first goal.
 - 2027-01-01T14:43:54Z: 0000230-touch-pan set to active (first planned row).
+- 2027-01-01T15:19:56Z: 0000230-touch-pan set to shipped (PR 285 squashed into main).
