@@ -123,3 +123,11 @@ The CI figures for this change are in the Performance gate report of its pull re
 - **A full `requestAnimationFrame` queue for every view change.** Tests and keys expect a button press to show at once, so only pointer and wheel input waits for the frame.
 - **The PixiJS culler.** It culls every frame, which flips visibility as often as before.
 - **BitmapText for labels.** The kind labels already share textures, and each sticky has its own text. A bitmap font would add a font atlas for little gain.
+
+## Revision
+
+**Date:** 2027-01-01, for 0000230-touch-pan
+
+The pack's consistency check reads the decider from a line in the agent form. The agent made this decision, as the line above says.
+
+**Decided by:** agent
