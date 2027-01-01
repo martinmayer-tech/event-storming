@@ -69,9 +69,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T12:23:00Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-01T12:50:48Z` |
+| Wall clock | `27` |
+| Wall clock (s) | `1668` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -108,3 +108,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4 (2027-01-01T12:50:29Z)
 - Done: U4 (code, inline, none, 2027-01-01T12:50:29Z)
 - Tests run: REQ-001 to REQ-003: src/e2e/tests/invite-email.spec.ts in Chromium, 3 cases twice and the 0000228 case 6 more times, all passed (2027-01-01T12:50:29Z)
+- Complete: P2 (2027-01-01T12:50:48Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T12:50:48Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
