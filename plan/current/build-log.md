@@ -93,3 +93,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2 (code, inline, none, 2027-01-01T12:35:41Z)
 - Tests run: REQ-001 to REQ-004: src/canvas-web full unit suite, 1074 passed, with setup-page.test.tsx, history-panel.test.tsx, conversations.test.tsx, and auth.test.tsx (2027-01-01T12:35:41Z)
 - Self-correction: the auth.ts username change landed before its test. The new auth test passed at once, so it proves the behaviour but never ran RED. (2027-01-01T12:35:41Z)
+- Deviation: the U4 browser spec runs in CI only. The human's local stack holds ports 5173, 1234, and 8080, and the agent left it running. The scratch script flow229.sh walked the new realm by hand. It met the info page, the password page, and the ready page, with no profile page. The address ended verified. (2027-01-01T12:38:31Z)
+- RED: U4 (2027-01-01T12:38:31Z)
