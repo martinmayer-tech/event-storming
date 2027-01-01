@@ -47,5 +47,5 @@ Option 3.
 ## Consequences
 
 - People may rename themselves in the account console. The Team page shows the new name at its next load.
-- A username outside the policy meets Keycloak's profile page at the next sign-in, where the person fixes it. The old Team page and `add-user.sh` rule differed only for names under 3 characters, which Keycloak already refused, and for the `service-account-` prefix.
+- A username outside the policy meets Keycloak's profile page at the next sign-in, where the person fixes it. The old Team page and `add-user.sh` rule differed from this policy in two cases only. One is names under 3 characters, which Keycloak already refused. The other is the `service-account-` prefix.
 - A snapshot keeps the names of the moment it froze.

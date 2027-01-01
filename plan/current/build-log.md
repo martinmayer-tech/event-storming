@@ -125,3 +125,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Rework: REQ-002 (U4): the browser spec ran axe with a tick only. It now runs axe with the cross too, and the 3 cases pass on the throwaway stack. (2027-01-01T12:54:35Z)
+- Tests run: full suite, clean clone: 2991 passed, 0 failed, 138 skipped. OS gap: local macos, CI ubuntu (2027-01-01T12:56:58Z)
+- Docs edit pass: a fresh-context subagent ran 1 cycle on the README and ADR-0233 to ADR-0235, with 11 edits. prose-check exit 0. (2027-01-01T12:56:58Z)
+- Accepted: 14 criteria verified, 2 not-verifiable, 1 docs only. No open critical or high finding. (2027-01-01T12:56:58Z)

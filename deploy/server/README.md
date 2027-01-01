@@ -132,7 +132,7 @@ Check that the email address belongs to the person. An invite to that address op
 
 With the team features on, a board invite can add the person for you, as [Share a board by email](#share-a-board-by-email) shows.
 
-A user name has 3 to 64 lower-case letters, digits, dots, underscores, or hyphens, and starts with a letter or a digit (ADR-0234). The script refuses any other name. People sign in with their email address, and the user name shows on the Team page only.
+A user name has 3 to 64 characters and starts with a letter or a digit (ADR-0234). Each character is a lower-case letter, a digit, or one of `.`, `_`, and `-`. The script refuses any other name. People sign in with their email address, and the user name shows on the Team page only.
 
 If an invite already created the account, `add-user.sh` stops with an error. The person sets a password from the invitation email instead.
 
@@ -199,7 +199,7 @@ deploy/server/team-setup.sh mjm
 
 The script prints `Usernames follow the policy of user-profile.json, and people may change their own.` Then invite a test address in **Share**, follow the email, and check that the set-up page shows the address.
 
-A person whose account an older invite created, and who never set a password, gets the old Keycloak pages. To move them to the set-up page, choose **Resend** on their pending invite.
+If an older invite created the account and the person never set a password, they get the old Keycloak pages. To move them to the set-up page, choose **Resend** on their pending invite.
 
 ## Share a board by email
 

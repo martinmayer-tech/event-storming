@@ -20,7 +20,7 @@ The set-up page of ADR-0233 shows the invited address and lets the person change
 if the user changes their email address at registration, their new email address must be unique and must be validated before the account can be logged in. If matches the invitation email address, the invitation is the validation.
 ```
 
-ADR-0182 says a changed address stays unproven until a link confirms it. Board invites are rows keyed by address, and opening a board with a verified matching address turns an invite into membership (ADR-0014, ADR-0099).
+ADR-0182 says a changed address stays unproven until a link confirms it. Board invites are rows keyed by address. Opening a board with a verified matching address turns an invite into membership (ADR-0014, ADR-0099).
 
 ## Options for the board invites
 
@@ -33,14 +33,14 @@ ADR-0182 says a changed address stays unproven until a link confirms it. Board i
 Option 3 for the invites, and these address rules:
 
 - **Same address.** Keycloak marked it verified when the person followed the invite link. No second email goes out.
-- **Changed address.** The server checks the new address against every other account. If another account holds it, the answer is 409 `email-unavailable`, and the page says "This address is not available." It says nothing about why.
+- **Changed address.** The server checks the new address against every other account. If another account holds it, the server answers 409 `email-unavailable` and the page says "This address is not available." It says nothing about why.
 - The server then, in order:
   1. Turns each pending board invite to the invited address into a membership of the account.
   2. Saves the username, the names, and the new address, unverified, in one Keycloak update. Keycloak's own uniqueness check settles a race with 409 `email-unavailable`.
   3. Removes `account-setup` and adds the `VERIFY_EMAIL` required action.
   4. Asks Keycloak to email the verification link, which ends on the board.
   5. Ends the account's sessions.
-- Keycloak refuses sign-in until the person uses the link. Its own page at each sign-in attempt sends the link again.
+- Keycloak refuses sign-in until the person uses the link. At each sign-in attempt, its own page sends the link again.
 - The set-up page then says where the link went and that sign-in waits for it. It offers **Sign in to get a new link**, which leads to that Keycloak page.
 
 ## Consequences
