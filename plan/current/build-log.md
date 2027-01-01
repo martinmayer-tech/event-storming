@@ -49,6 +49,24 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T14:46:57Z` |
+| End | `2027-01-01T14:48:39Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `102` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Baseline: ended, exit 0, every suite passed. The output is vitest, so baseline-failures.md is by hand. (2027-01-01T14:47:10Z)
+- Consistency check: clean. ADR-0186 gets the agent form of its Decided by line, which the check reads. (2027-01-01T14:48:39Z)
+- Complete: P1 (2027-01-01T14:48:39Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T14:48:39Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
@@ -58,4 +76,3 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
-- Baseline: ended, exit 0, every suite passed. The output is vitest, so baseline-failures.md is by hand. (2027-01-01T14:47:10Z)
