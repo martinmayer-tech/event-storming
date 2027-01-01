@@ -96,3 +96,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-002, REQ-003, REQ-004: invite-email.spec.ts listed and type-checked, coverage-counts.test.ts passed (2027-01-01T01:26:00Z)
 - Done: U4 (code, inline, none, 2027-01-01T01:26:01Z)
 - RED: U5 (content, 2027-01-01T01:27:06Z)
+- GREEN: U5 (content, 2027-01-01T01:28:08Z)
+- Done: U5 (content, inline, none, 2027-01-01T01:28:08Z)
