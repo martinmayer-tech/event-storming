@@ -37,3 +37,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: started 2027-01-01T00:57:19Z in a clean clone, output /private/tmp/claude-501/s/814267197612/scratchpad/baseline.txt. pnpm is not on PATH, so a shim runs npx pnpm@10.28.0. (2027-01-01T00:57:19Z)
 - Baseline: ended 2027-01-01T01:00:32Z, exit 0, every suite passed. (2027-01-01T01:00:32Z)
+- Scope Lock (error path): mail off or failed keeps the row, the panel says so, and Send email again retries [source: agent] (2027-01-01T01:01:25Z)
+- Scope Lock (cross-session continuity): the invite row lands before mail, so a resend finishes any failed step [source: agent] (2027-01-01T01:01:25Z)
+- Scope Lock complete. All four scenario paths captured. (2027-01-01T01:01:25Z)
+- Human rules folded in: 2027-01-01 00:58 UTC (guest or member for owners and admins, guest only from members) and 01:00 UTC (promote a guest later). (2027-01-01T01:01:25Z)
