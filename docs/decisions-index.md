@@ -240,6 +240,7 @@
 | [ADR-0233](adr/0233-account-setup-page.md) | Set-up page |
 | [ADR-0234](adr/0234-usernames-and-renames.md) | Usernames |
 | [ADR-0235](adr/0235-changed-address-at-setup.md) | Set-up address |
+| [ADR-0236](adr/0236-two-finger-gestures.md) | Two-finger gestures |
 
 ## Status key
 

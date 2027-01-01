@@ -1,7 +1,7 @@
 ---
 title: "ADR 0236: Two-finger pan and pinch zoom"
 summary: "Two touch pointers pan the board by their midpoint and zoom about it. The second finger cancels what the first started, and the gesture lasts until every finger lifts."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---
