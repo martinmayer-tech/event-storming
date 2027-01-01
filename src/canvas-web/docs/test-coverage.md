@@ -107,7 +107,7 @@ version: "0.31.0"
 | `src/canvas-web/test/export-poster-report.test.tsx` | 8 |
 | `src/canvas-web/test/live-cursors.test.ts` | 12 |
 | `src/canvas-web/test/live-locks.test.tsx` | 6 |
-| `src/canvas-web/test/snapshots.test.tsx` | 12 |
+| `src/canvas-web/test/snapshots.test.tsx` | 13 |
 | `src/canvas-web/test/restore-epoch.test.ts` | 8 |
 | `src/canvas-web/test/restored-notice.test.tsx` | 4 |
 | `src/canvas-web/test/app-version.test.tsx` | 4 |
