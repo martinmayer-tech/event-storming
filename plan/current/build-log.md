@@ -115,12 +115,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T12:50:48Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-01T12:57:05Z` |
+| Wall clock | `6` |
+| Wall clock (s) | `377` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -128,3 +128,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite, clean clone: 2991 passed, 0 failed, 138 skipped. OS gap: local macos, CI ubuntu (2027-01-01T12:56:58Z)
 - Docs edit pass: a fresh-context subagent ran 1 cycle on the README and ADR-0233 to ADR-0235, with 11 edits. prose-check exit 0. (2027-01-01T12:56:58Z)
 - Accepted: 14 criteria verified, 2 not-verifiable, 1 docs only. No open critical or high finding. (2027-01-01T12:56:58Z)
+- Complete: P3 (2027-01-01T12:57:05Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T12:57:05Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
