@@ -132,6 +132,8 @@ Check that the email address belongs to the person. An invite to that address op
 
 With the team features on, a board invite can add the person for you, as [Share a board by email](#share-a-board-by-email) shows.
 
+If an invite already created the account, `add-user.sh` stops with an error. The person sets a password from the invitation email instead.
+
 To remove a person, replace `p1` in this command:
 
 ```sh
