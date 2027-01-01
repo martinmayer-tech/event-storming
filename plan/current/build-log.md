@@ -85,3 +85,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (code, 2027-01-01T01:18:17Z)
 - Tests run: REQ-002 to REQ-005: invite-delivery, api, board-guests, team-agent-tokens-api, canvas-api, message-pace, e2e deploy/server (2027-01-01T01:18:17Z)
 - Rework: REQ-005 (U2): an editor team token now invites, so the 0000183 security test expects 200 on PUT and 403 on the withdraw (2027-01-01T01:18:17Z)
+- Done: U2 (code, inline, none, 2027-01-01T01:18:36Z)
+- RED: U3 (code, 2027-01-01T01:19:54Z)
