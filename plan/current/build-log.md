@@ -103,6 +103,24 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T15:03:51Z` |
+| End | `2027-01-01T15:08:04Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `253` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Clean-clone suite: exit 0. board-model 581, sync-server 702 (138 skipped), agent-mcp 325, canvas-web 1089, and e2e 309 passed. No new failure against the baseline. (2027-01-01T15:08:04Z)
+- Archetype gates: none installed. (2027-01-01T15:08:04Z)
+- Complete: P3 (2027-01-01T15:08:04Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T15:08:04Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
