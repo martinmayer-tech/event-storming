@@ -1,6 +1,6 @@
 ---
 title: "ADR 0231: Board guests"
-summary: "A board guest is a person with the realm role board-guest. A guest opens only the boards shared with them, creates no board, and sees no team feature. Owners and Admins choose guest or member for a new person. Members, agents, and guests create guests at most, and a guest creates no account. An Owner or Admin can make a guest a member later."
+summary: "A board guest is a person with the realm role board-guest. A guest opens only the boards shared with them, creates no board, and sees no team feature. Owners and Admins choose guest or member for a new person. Members and agents create guests at most, and a guest creates no account. An Owner or Admin can make a guest a member later."
 status: "proposed"
 component: "sync-server"
 version: "0.1.0"
@@ -73,7 +73,7 @@ The human set two rules on 2027-01-01:
 - A promotion reaches a signed-in guest at the next board creation, as the server reads the role from Keycloak each time.
 
 **Risks:**
-- Keycloak down blocks board creation, as the check can't read the role. Sign-in needs Keycloak too, so the window is short.
+- If Keycloak is down, nobody can create a board, as the check can't read the role. Sign-in needs Keycloak too, so this adds no new outage.
 
 ## Related ADRs
 

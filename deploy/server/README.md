@@ -187,13 +187,13 @@ An invite in **Share** emails the person a link to the board (ADR-0232). What ha
 | The address | What the server does |
 |-------------|----------------------|
 | Belongs to a person with an account | Emails a link to the board |
-| Belongs to a person who hasn't set a password | Sends the set-password email again, and it opens the board |
-| Has no account, and the inviter is on the team | Creates an account and sends the set-password email, which opens the board |
+| Belongs to a person who hasn't set a password | Sends the set-password email again, which ends on the board |
+| Has no account, and the inviter is on the team | Creates an account and sends the set-password email, which ends on the board |
 | Has no account, and the inviter is a board guest | Saves the invite only. The panel names who can invite the person. |
 
-A new account is a board guest unless a team Owner or Admin chooses **Team member** (ADR-0231). A Member's invite always adds a guest, and so does an agent token. A board guest opens only the boards shared with them, and can't create a board or see the Team page. To make a guest a team member, choose **Make team member** on the Team page. The person keeps their boards and gets an email that says so.
+A new account is a board guest unless a team Owner or Admin chooses **Team member** (ADR-0231). A Member's invite always adds a guest, and so does an agent token. A board guest opens only the boards shared with them, and can't create a board or see the Team page. To make a guest a team member, choose **Make team member** on the Team page. The person keeps their boards and gets a notice email if mail is on.
 
-The panel says whether the email went out. If mail is off or fails, the invite stays and the panel says so. Choose **Resend** on the pending invite to try again. Without the team features, the server sends the board link only, and a person with no account still needs `add-user.sh`.
+The panel says whether the email went out. If mail is off or fails, the invite stays. Choose **Resend** on the pending invite to try again. Without the team features, the server sends the board link only, and a person with no account still needs `add-user.sh`.
 
 ## Turn on voice and chat
 

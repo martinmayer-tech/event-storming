@@ -583,7 +583,8 @@ An `editor` token invites an email and sends the invite email again, as a person
 - `delivery` holds `account`, `team`, `mail`, and `reason`:
   - `account` is `existing`, `created`, `none`, or `unknown`.
   - `mail` is `sent`, `failed`, `off`, or `none`. `failed` and `off` keep the invite, so a later resend can send the email.
-  - `reason` says why no account exists, or is null.
+  - `team` is `guest`, `member`, or null.
+  - `reason` is `inviter-cannot-create`, `team-off`, `team-unavailable`, `create-failed`, or null.
 
 Example:
 
@@ -604,7 +605,7 @@ The other sharing routes serve people, not agents. An agent token there gets 403
 | Method and path | Purpose |
 |-----------------|---------|
 | `GET /api/v1/canvases/{canvasId}/members` | Lists members and invites, oldest invite first (ADR-0110) |
-| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Invites an email, or sets a member's role (ADR-0085, ADR-0099, ADR-0124). The email holds at most 254 code points. It emails the person, and a team Owner or Admin may send `"account": "guest"` or `"member"` for an address with no account (ADR-0231, ADR-0232) |
+| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Invites an email, or sets a member's role (ADR-0085, ADR-0099, ADR-0124). The email holds at most 254 code points. It emails the person. For an address with no account, only a team Owner or Admin may send `"account": "member"` (ADR-0231, ADR-0232) |
 | `POST /api/v1/canvases/{canvasId}/invites/{email}/email` | Sends the invite email again for a pending invite (ADR-0232) |
 | `DELETE /api/v1/canvases/{canvasId}/invites/{email}` | Withdraws an invite |
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Removes a member |
