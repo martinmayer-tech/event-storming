@@ -11,7 +11,7 @@
 ## Product Layer
 - User stories:
   - US-001: As an invited person, I see my invited address filled in on one set-up form, so that I never retype it.
-  - US-001: As an invited person, I see my invited address on one set-up form, so that I never retype it.
+  - US-002: As an invited person, I pick a unique username with a live tick or cross, so that the name is mine.
   - US-003: As an invited person, I may give a different address, so that the account uses the address I read, once I prove it.
   - US-004: As a team Owner, I see a renamed person's new name everywhere, so that nothing breaks or goes stale.
   - US-005: As the person who runs the server, I run `team-setup.sh` once after the update, so that the live realm allows the new set-up.
