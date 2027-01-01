@@ -8,7 +8,7 @@ version: "0.1.0"
 # ADR-0182 - Your account page
 
 **Feature:** 0000166-account-page
-**Decided by:** the agent, from the design the human approved
+**Decided by:** agent, from the design the human approved
 **Date:** 2026-12-27T09:00:00Z
 
 ## Context
