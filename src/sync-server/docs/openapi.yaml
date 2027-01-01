@@ -3009,6 +3009,122 @@ paths:
           $ref: "#/components/responses/DirectoryError"
         "503":
           $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/me/setup:
+    get:
+      operationId: getAccountSetup
+      summary: Read the set-up form of your invited account
+      description: |
+        A person whose account holds the realm role `account-setup` reads the fields of the set-up page (ADR-0233).
+        An invite that creates an account gives it that role. Anyone else gets 403 `not-in-setup`.
+      responses:
+        "200":
+          description: The address, username, and names the account holds now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountSetup"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "`human-only`, `not-in-team`, or `not-in-setup`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+    put:
+      operationId: finishAccountSetup
+      summary: Finish the set-up of your invited account
+      description: |
+        Saves the username, names, and address, and removes `account-setup` (ADR-0233). The username follows the
+        policy of ADR-0234. The server refuses a username that someone else holds with 409 `username-taken`, also when
+        Keycloak refuses it after the check.
+
+        The same address as the invited one stays verified, and no email goes out. A changed address must belong to no
+        other account, or the answer is 409 `email-unavailable` with nothing more (ADR-0235). A free changed address
+        turns unverified with the `VERIFY_EMAIL` required action. Keycloak emails a link, and the server ends every
+        session, so sign-in waits for the link. Before that, each pending board invite to the invited address becomes a
+        membership of the account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountSetup"
+      responses:
+        "200":
+          description: The set-up finished.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountSetupResult"
+        "400":
+          description: "`invalid-body`, `invalid-username`, `invalid-name`, or `invalid-email`. Nothing changed."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "`human-only`, `not-in-team`, or `not-in-setup`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "`username-taken` or `email-unavailable`. Nothing changed."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
+  /api/v1/team/me/username-availability:
+    get:
+      operationId: checkUsername
+      summary: Check whether a username is free
+      description: |
+        Only a person in set-up calls it (ADR-0233). The answer says yes or no, and for a no whether the form breaks the
+        policy of ADR-0234 or someone holds the name. The caller's own current username counts as free. Each person may
+        call it 30 times a minute, and the 31st call answers 429 `rate-limited`.
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "200":
+          description: Whether the name is free.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsernameAvailability"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "`human-only`, `not-in-team`, or `not-in-setup`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "502":
+          $ref: "#/components/responses/DirectoryError"
+        "503":
+          $ref: "#/components/responses/TeamUnavailable"
   /api/v1/team/people:
     get:
       operationId: listTeamPeople
@@ -3917,6 +4033,9 @@ components:
           description: False for an account disabled before removal deleted accounts (ADR-0174).
         role:
           $ref: "#/components/schemas/TeamRole"
+        setupPending:
+          type: boolean
+          description: True while the account holds the realm role `account-setup` (ADR-0233).
         boards:
           type: integer
           minimum: 0
@@ -3997,6 +4116,44 @@ components:
         note:
           type: [string, "null"]
           description: The note support gave with its decision.
+    AccountSetup:
+      type: object
+      required: [email, username, firstName, lastName]
+      additionalProperties: false
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        username:
+          type: string
+          pattern: "^(?!service-account-)[a-z0-9][a-z0-9._-]{2,63}$"
+          description: The username policy of ADR-0234.
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 64
+    AccountSetupResult:
+      type: object
+      required: [emailChanged, verificationSent]
+      properties:
+        emailChanged:
+          type: boolean
+          description: True when the address differs from the invited one, so sign-in waits for its link (ADR-0235).
+        verificationSent:
+          type: boolean
+          description: True when Keycloak sent the link to the changed address.
+    UsernameAvailability:
+      type: object
+      required: [available, reason]
+      properties:
+        available:
+          type: boolean
+        reason:
+          type: [string, "null"]
+          enum: [format, taken, null]
     NewPerson:
       type: object
       additionalProperties: false

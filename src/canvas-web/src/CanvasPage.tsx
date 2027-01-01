@@ -1689,6 +1689,7 @@ export function CanvasPage({
           {historyApi && granted && (
             <HistoryPanel
               api={historyApi}
+              nameOf={(subject) => workshop.people.get(subject)}
               onHistory={session.onHistory}
               onStatus={session.onStatus}
               onOpen={recordHistoryOpen}
@@ -1718,7 +1719,7 @@ export function CanvasPage({
             <ChatPanel
               space={proximitySpace}
               position={voicePosition}
-              nameOf={(userId) => session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name}
+              nameOf={(userId) => workshop.people.get(userId) ?? session.presence?.find((actor) => actor.kind === "human" && actor.id === userId)?.name}
               onSend={recordChat}
               {...(conversations ? { hub: conversations } : {})}
               me={() => self?.id ?? null}

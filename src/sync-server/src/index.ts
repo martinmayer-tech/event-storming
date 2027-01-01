@@ -932,6 +932,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       connection.sendStateless(epochMessage(restoreEpoch));
       const document = (connection as { document?: import("yjs").Doc }).document;
       if (document && !connection.readOnly) setPersonName(document, subject, peopleName(name));
+      // A viewer adds no one, but a name the board already holds follows a rename (ADR-0234).
+      else if (document) renamePerson(document, subject, peopleName(name));
     },
     async afterLoadDocument(data) {
       await updateCheck.afterLoadDocument(data);

@@ -189,3 +189,20 @@ describe("0000214 the owner's groups in Share (ADR-0216)", () => {
     await screen.findByText("Group Scribes deleted, with its messages");
   });
 });
+
+describe("0000229 REQ-004 AC-1: a conversation follows a rename (ADR-0234)", () => {
+  it("shows the board's current name of the sender, not the name stored with the message", async () => {
+    const fake = fakeApi();
+    const hub = createConversationHub(fake.api, () => ana.id);
+    const nameOf = (id: string) => (id === bo.id ? "bo-renamed" : undefined);
+    render(<ChatPanel space={downSpace} position={() => null} hub={hub} me={() => ana.id} nameOf={nameOf} />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Chat/ }));
+    const panel = screen.getByRole("region", { name: "Chat" });
+    fireEvent.click(within(panel).getByRole("button", { name: /^Groups/ }));
+    fireEvent.click(await within(panel).findByRole("button", { name: /Facilitators/ }));
+    const log = await within(panel).findByRole("log", { name: "Messages with Facilitators" });
+    await within(log).findByText("Welcome to the group");
+    expect(within(log).getByText("bo-renamed")).toBeTruthy();
+    expect(within(log).queryByText("Bo")).toBeNull();
+  });
+});

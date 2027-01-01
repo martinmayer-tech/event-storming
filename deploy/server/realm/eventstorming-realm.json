@@ -6,6 +6,7 @@
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
+  "editUsernameAllowed": true,
   "resetPasswordAllowed": false,
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
@@ -24,6 +25,10 @@
       {
         "name": "board-guest",
         "description": "Board guest: opens only the boards shared with them, and is not on the team (ADR-0231)."
+      },
+      {
+        "name": "account-setup",
+        "description": "An invited account whose set-up page is still open (ADR-0233)."
       }
     ]
   },
@@ -125,5 +130,18 @@
       "enabled": true,
       "serviceAccountClientId": "event-storming-backend"
     }
-  ]
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":64},\"pattern\":{\"pattern\":\"^(?!service-account-)[a-z0-9][a-z0-9._-]{2,63}$\",\"error-message\":\"Use 3 to 64 lower-case letters, digits, dots, underscores, or hyphens. Start with a letter or a digit.\"},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  }
 }

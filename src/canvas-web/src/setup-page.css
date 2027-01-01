@@ -1,0 +1,47 @@
+/* The set-up page of an invited account (ADR-0233). */
+.setup-main {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.setup-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.setup-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.setup-username {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.setup-username .es-input {
+  flex: 1;
+}
+
+.setup-mark {
+  width: 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.setup-mark-good {
+  color: var(--es-success);
+}
+
+.setup-mark-bad,
+.setup-status {
+  color: var(--es-danger);
+}
+
+.setup-mark-wait {
+  color: var(--es-text-muted, #5b616b);
+}

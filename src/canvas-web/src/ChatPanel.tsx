@@ -202,7 +202,7 @@ export function ChatPanel({ space, position, nameOf = () => undefined, now = Dat
             </div>
           )}
           {hub && view !== "nearby" && thread && (
-            <ConversationThread hub={hub} conversation={thread} me={me()} onBack={() => setThread(null)} now={now} />
+            <ConversationThread hub={hub} conversation={thread} me={me()} onBack={() => setThread(null)} now={now} nameOf={nameOf} />
           )}
           {hub && view !== "nearby" && !thread && <ConversationList hub={hub} kind={view} onOpen={setThread} />}
           {view === "nearby" && (

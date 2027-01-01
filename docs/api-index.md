@@ -37,7 +37,7 @@
 | POST | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Sends chat through the proximity service (ADR-0035, ADR-0098, ADR-0213) | agent token, any role |
 | GET | `/api/v1/canvases/{canvasId}/chat` | `sync-server` | Reads chat from the proximity service (ADR-0054, ADR-0132, ADR-0213) | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/proximity/ticket` | `sync-server` | Gets a one-time ticket into the proximity space, for voice (ADR-0213) | OIDC token, any role |
-| GET, POST, PATCH | `/api/v1/team/...` | `sync-server` | Team roles, people, removal, and your own account (ADR-0169, ADR-0182, ADR-0231) | OIDC token |
+| GET, POST, PUT, PATCH | `/api/v1/team/...` | `sync-server` | Team roles, people, removal, your own account, and the set-up page (ADR-0169, ADR-0182, ADR-0231, ADR-0233) | OIDC token |
 | GET, PUT | `/api/v1/canvases/{canvasId}/tutorial-progress` | `sync-server` | Own tutorial progress, 20 writes/10 s (ADR-0049, ADR-0081, ADR-0100, ADR-0108, ADR-0109) | OIDC token, any role |
 
 Browsers handle JSON files (ADR-0012). The server listens on `0.0.0.0:1234` (ADR-0116, ADR-0121). Yjs messages over 16 MiB close sockets.

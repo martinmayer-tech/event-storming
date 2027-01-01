@@ -12,6 +12,8 @@ export interface MemoryTeamDirectory extends TeamDirectory {
   endedSessions: string[];
   /** Set to false to act like Keycloak without a mail server. */
   mailWorks: boolean;
+  /** The required actions that an update added, by person (ADR-0235). */
+  requiredActions: Map<string, string[]>;
 }
 
 /** A team directory in memory with the same rules as Keycloak. */
@@ -28,6 +30,7 @@ export function createMemoryTeamDirectory(): MemoryTeamDirectory {
     verifyMail: [],
     endedSessions: [],
     mailWorks: true,
+    requiredActions: new Map(),
     seed(input) {
       const person: Person = {
         id: input.id ?? randomUUID(),
@@ -38,6 +41,7 @@ export function createMemoryTeamDirectory(): MemoryTeamDirectory {
         lastName: input.lastName ?? "Test",
         enabled: input.enabled ?? true,
         role: input.role ?? "member",
+        setupPending: input.setupPending ?? false,
       };
       people.set(person.id, person);
       return copy(person);
@@ -53,19 +57,29 @@ export function createMemoryTeamDirectory(): MemoryTeamDirectory {
       const person = [...people.values()].find((p) => p.email?.toLowerCase() === email);
       return person ? copy(person) : null;
     },
+    async findByUsername(username) {
+      const person = [...people.values()].find((p) => p.username === username);
+      return person ? copy(person) : null;
+    },
+    async setSetupPending(id, pending) {
+      const person = people.get(id);
+      if (person) person.setupPending = pending;
+    },
     async create(input) {
       if (clash(null, input.username, input.email)) throw new PersonExistsError();
       const id = randomUUID();
-      people.set(id, { id, ...input, emailVerified: false, enabled: true, role: "member" });
+      people.set(id, { id, ...input, emailVerified: false, enabled: true, role: "member", setupPending: false });
       return id;
     },
     async update(id, patch) {
       const person = people.get(id);
       if (!person) throw new Error("no such person");
-      if (clash(id, undefined, patch.email)) throw new PersonExistsError();
-      const { emailVerified, ...fields } = patch;
+      if (clash(id, patch.username)) throw new PersonExistsError("username");
+      if (clash(id, undefined, patch.email)) throw new PersonExistsError("email");
+      const { emailVerified, verifyEmailRequired, ...fields } = patch;
       Object.assign(person, fields);
       if (patch.email !== undefined) person.emailVerified = emailVerified === true;
+      if (verifyEmailRequired) directory.requiredActions.set(id, ["VERIFY_EMAIL"]);
     },
     async setRole(id, role) {
       const person = people.get(id);

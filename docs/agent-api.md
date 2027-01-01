@@ -615,6 +615,9 @@ The other sharing routes serve people, not agents. An agent token there gets 403
 | `GET /api/v1/canvases/{canvasId}/tutorial-progress` | Reads the caller's own tutorial progress |
 | `GET /api/v1/team/me` | Reads the caller's own team role and any waiting email change (ADR-0169, ADR-0182) |
 | `PATCH /api/v1/team/me` | Changes the caller's own name and email, never their role. An email change waits for its confirmation (ADR-0182) |
+| `GET /api/v1/team/me/setup` | Reads the set-up form of an invited account (ADR-0233) |
+| `PUT /api/v1/team/me/setup` | Saves the set-up form (ADR-0235) |
+| `GET /api/v1/team/me/username-availability` | Says whether a username is free (ADR-0234) |
 | `GET /api/v1/team/people` | Lists the people of the team |
 | `POST /api/v1/team/people` | Adds a person |
 | `PATCH /api/v1/team/people/{personId}` | Changes a person's name, email, or team role |

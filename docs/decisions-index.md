@@ -198,16 +198,16 @@
 | [ADR-0190](adr/0190-board-objects.md) | Pivotal events, lanes, labels, frames, and connectors |
 | [ADR-0191](adr/0191-workshop-running.md) | Workshop running |
 | [ADR-0192](adr/0192-faster-ci.md) | Faster CI: browsers in parallel, records PRs skip app jobs |
-| [ADR-0193](adr/0193-guided-content.md) | Guided content: book tutorial, board templates, glossary, rephrase flag, and wrap-up |
+| [ADR-0193](adr/0193-guided-content.md) | Guided content: tutorial, templates, glossary, rephrase, wrap-up |
 | [ADR-0194](adr/0194-mcp-and-team-tokens.md) | MCP board building and team tokens (partly superseded) |
 | [ADR-0195](adr/0195-agent-batch-polish.md) | Agent batch polish (partly superseded) |
 | [ADR-0196](adr/0196-mcp-web-address.md) | The MCP server takes the web address |
 | [ADR-0197](adr/0197-mcp-feedback-fixes.md) | Agent batches as finished work (partly superseded) |
-| [ADR-0198](adr/0198-pivotal-events-and-formats.md) | Workshop formats, and pivotal events that name no phase (partly superseded) |
+| [ADR-0198](adr/0198-pivotal-events-and-formats.md) | Workshop formats, phase-free pivotal events (partly superseded) |
 | [ADR-0199](adr/0199-pivotal-boundaries.md) | Pivotal boundaries, fitted text, and a freeform norm |
 | [ADR-0200](adr/0200-dense-layout.md) | Dense layout (partly superseded) |
 | [ADR-0201](adr/0201-twentieth-goal-backlog-split.md) | Twentieth goal backlog split |
-| [ADR-0202](adr/0202-mcp-bundle-7-gaps.md) | Event links, a glossary row, free pivotal columns, and undoable agent moves (partly superseded) |
+| [ADR-0202](adr/0202-mcp-bundle-7-gaps.md) | Event links, glossary row, pivotal columns, agent moves (partly superseded) |
 | [ADR-0203](adr/0203-board-images.md) | Board images from one shared renderer |
 | [ADR-0204](adr/0204-pivotal-event-columns.md) | A pivotal event's stickies stack in its own column |
 | [ADR-0205](adr/0205-sticky-look-fixes.md) | Sticky look fixes |
@@ -221,7 +221,7 @@
 | [ADR-0214](adr/0214-backup-restore-drill.md) | Daily backups you can trust |
 | [ADR-0215](adr/0215-token-rename-short-names-panels-and-version.md) | Token rename, short names, Chat panel, and version |
 | [ADR-0216](adr/0216-direct-and-group-chat.md) | Direct and group chat and voice |
-| [ADR-0217](adr/0217-joint-install-rehearsal.md) | A CI job installs the app and the proximity service together |
+| [ADR-0217](adr/0217-joint-install-rehearsal.md) | One CI job installs app and proximity service |
 | [ADR-0218](adr/0218-voice-icons.md) | Voice icons on the board |
 | [ADR-0219](adr/0219-proximity-pin-0-90.md) | Proximity pin 0.90.0 |
 | [ADR-0220](adr/0220-live-proximity-service-own-schedule.md) | Live proximity service on its own schedule |
@@ -237,6 +237,9 @@
 | [ADR-0230](adr/0230-dns-records.md) | One A record and five CNAME records |
 | [ADR-0231](adr/0231-board-guests.md) | Board guests |
 | [ADR-0232](adr/0232-invite-delivery.md) | Invite emails |
+| [ADR-0233](adr/0233-account-setup-page.md) | Set-up page |
+| [ADR-0234](adr/0234-usernames-and-renames.md) | Usernames |
+| [ADR-0235](adr/0235-changed-address-at-setup.md) | Set-up address |
 
 ## Status key
 

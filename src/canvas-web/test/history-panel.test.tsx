@@ -520,3 +520,14 @@ describe("0000131 REQ-001 history catch-up after a failed load (ADR-0146)", () =
     expect(screen.getByRole("button", { name: "Load older" })).toBeTruthy();
   });
 });
+
+describe("0000229 REQ-004 AC-1: history follows a rename (ADR-0234)", () => {
+  it("shows the board's current name for an actor, and the stored name when the board has none", async () => {
+    const { api } = fakeRoute(2);
+    render(<HistoryPanel api={api} now={() => NOW} nameOf={(id) => (id === ADA.id ? "ada-lovelace" : null)} />);
+    openPanel();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const names = rows().map((row) => row.querySelector(".history-actor")?.textContent);
+    expect(names).toEqual(["Summariser", "ada-lovelace"]);
+  });
+});

@@ -16,7 +16,7 @@ import {
   pullTutorialProgress,
 } from "./tutorialProgress";
 import { createTutorialProgressApi } from "./tutorialProgressApi";
-import { blockEmailChange, confirmEmailChange, createTeamApi } from "./teamApi";
+import { blockEmailChange, confirmEmailChange, createSetupApi, createTeamApi, tokenHasSetupRole } from "./teamApi";
 import { createCanvasListApi } from "./canvasListApi";
 import { BlockEmailChangePage } from "./BlockEmailChangePage";
 import { ConfirmEmailPage } from "./ConfirmEmailPage";
@@ -39,6 +39,7 @@ const loadCanvasPage = () => import("./CanvasPage");
 const loadTeamPage = () => import("./TeamPage");
 const loadAgentTokensPage = () => import("./AgentTokensPage");
 const loadAccountPage = () => import("./AccountPage");
+const loadSetupPage = () => import("./SetupPage");
 const loadHomePage = () => import("./HomePage");
 
 /** The Agent tokens page of the admin centre (ADR-0194). */
@@ -122,6 +123,27 @@ async function boot(): Promise<void> {
   );
   if (!auth) {
     // The page is on its way to the identity provider.
+    return;
+  }
+  // An invited account finishes its set-up before any other page (ADR-0233).
+  if (tokenHasSetupRole(auth.currentAccessToken())) {
+    const { SetupPage } = await loadSetupPage();
+    const returnTo = `${window.location.pathname}${window.location.search}`;
+    root.render(
+      <StrictMode>
+        <SetupPage
+          api={createSetupApi(apiBase, () => auth.getAccessToken())}
+          onDone={() => {
+            // The renewed token no longer holds the role and carries the chosen username.
+            void auth
+              .getAccessToken({ forceRenewal: true })
+              .catch(() => undefined)
+              .then(() => window.location.assign(returnTo));
+          }}
+          signInAgain={() => void auth.signOut()}
+        />
+      </StrictMode>,
+    );
     return;
   }
   const teamApi = createTeamApi(apiBase, () => auth.getAccessToken());

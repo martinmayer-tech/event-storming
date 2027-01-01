@@ -95,7 +95,7 @@ flowchart LR
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
 | Chat, in memory (ADR-0035, ADR-0054, ADR-0098, ADR-0122, ADR-0132) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |
-| User accounts | Keycloak | `sync-server` through token claims (ADR-0114) |
+| User accounts | Keycloak | `sync-server` reads claims (ADR-0114, ADR-0233) |
 | Canvas JSON v2 | `board-model` | `canvas-web`, `sync-server`, and `agent-mcp` |
 | Local canvas copies, browser IndexedDB (ADR-0120) | `canvas-web` | `canvas-web` |
 | Tutorial progress, `tutorial_progress` (ADR-0045, ADR-0049, ADR-0100, ADR-0108, ADR-0109, ADR-0119) | `sync-server` | `canvas-web` through routes (ADR-0050) |

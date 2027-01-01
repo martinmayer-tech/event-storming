@@ -176,10 +176,9 @@ async function deliver(deps: InviteDeliveryDeps, invite: InviteToDeliver): Promi
     // A removed person gets no email. An Owner or Admin sees them on the Team page.
     if (!person.enabled) return { account: "existing", team, mail: "none", reason: null };
     if (person.emailVerified) return { account: "existing", team, mail: await sendLink(inviterName, true), reason: null };
-    const actions: SetupAction[] = person.firstName
-      ? ["VERIFY_EMAIL", "UPDATE_PASSWORD"]
-      : ["VERIFY_EMAIL", "UPDATE_PROFILE", "UPDATE_PASSWORD"];
-    const sent = await safeSetup(directory, person.id, actions, url);
+    // A person who never gave a name finishes on the set-up page of the app (ADR-0233).
+    if (!person.firstName) await markSetup(directory, person.id, deps.log);
+    const sent = await safeSetup(directory, person.id, SETUP_ACTIONS, url);
     return { account: "existing", team, mail: sent ? "sent" : "failed", reason: null };
   }
 
@@ -191,8 +190,24 @@ async function deliver(deps: InviteDeliveryDeps, invite: InviteToDeliver): Promi
     deps.log({ event: "invite-account-failed", canvasId: invite.canvasId });
     return { account: "none", team: null, mail: "none", reason: "create-failed" };
   }
-  const sent = await safeSetup(directory, id, ["VERIFY_EMAIL", "UPDATE_PROFILE", "UPDATE_PASSWORD"], url);
+  await markSetup(directory, id, deps.log);
+  const sent = await safeSetup(directory, id, SETUP_ACTIONS, url);
   return { account: "created", team: kind, mail: sent ? "sent" : "failed", reason: null };
+}
+
+/** Keycloak proves the address and sets the password. The app's set-up page asks the rest (ADR-0233). */
+const SETUP_ACTIONS: SetupAction[] = ["VERIFY_EMAIL", "UPDATE_PASSWORD"];
+
+/**
+ * Gives the account the realm role `account-setup`. A live realm without the role refuses it. The
+ * invite still goes out, and the person lands on the board with the derived name until `team-setup.sh` runs.
+ */
+async function markSetup(directory: TeamDirectory, id: string, log: (event: Record<string, unknown>) => void): Promise<void> {
+  try {
+    await directory.setSetupPending(id, true);
+  } catch {
+    log({ event: "account-setup-role-missing", target: id });
+  }
 }
 
 async function safeSetup(directory: TeamDirectory, id: string, actions: SetupAction[], url: string): Promise<boolean> {

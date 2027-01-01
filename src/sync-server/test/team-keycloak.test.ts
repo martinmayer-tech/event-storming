@@ -294,4 +294,27 @@ describeWithKeycloak("req-001 team API against a real Keycloak", () => {
       if (created) await directory.delete(created.id);
     }
   });
+
+  it("0000229 REQ-001 to REQ-004: the set-up role, a chosen username, a clash, and a changed address", async () => {
+    const tag = randomUUID().slice(0, 8);
+    const email = `setup.${tag}@example.test`;
+    const id = await directory.create({ username: `setup-${tag}`, email, firstName: "", lastName: "" });
+    try {
+      await directory.setSetupPending(id, true);
+      expect((await directory.get(id))?.setupPending).toBe(true);
+      expect((await directory.findByUsername(`setup-${tag}`))?.id).toBe(id);
+      // Keycloak names the clash, so a race reads as a taken username.
+      await expect(directory.update(id, { username: "alice" })).rejects.toMatchObject({ field: "username" });
+      await expect(directory.update(id, { email: "alice@example.test" })).rejects.toMatchObject({ field: "email" });
+      // The realm keeps names optional, and the policy refuses a service account name (ADR-0234).
+      await expect(directory.update(id, { username: `service-account-${tag}` })).rejects.toThrow();
+      await directory.update(id, { username: `chosen-${tag}`, firstName: "Set", lastName: "Up" });
+      await directory.setSetupPending(id, false);
+      expect(await directory.get(id)).toMatchObject({ username: `chosen-${tag}`, firstName: "Set", setupPending: false });
+      await directory.update(id, { email: `moved.${tag}@example.test`, verifyEmailRequired: true });
+      expect(await directory.get(id)).toMatchObject({ email: `moved.${tag}@example.test`, emailVerified: false });
+    } finally {
+      await directory.delete(id);
+    }
+  });
 });

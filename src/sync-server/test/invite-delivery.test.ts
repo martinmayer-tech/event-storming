@@ -115,7 +115,7 @@ describe("0000228 invite delivery on a running server", () => {
     const created = await team.findByEmail(NEW);
     expect(created).toMatchObject({ username: "martin.john.mayer-test001", role: "member", emailVerified: false });
     expect(team.mail).toEqual([
-      { id: created?.id, actions: ["VERIFY_EMAIL", "UPDATE_PROFILE", "UPDATE_PASSWORD"], redirectTo: `${TEST_ORIGIN}/c/board` },
+      { id: created?.id, actions: ["VERIFY_EMAIL", "UPDATE_PASSWORD"], redirectTo: `${TEST_ORIGIN}/c/board` },
     ]);
     expect(await pending("board", admin)).toEqual([NEW]);
   });

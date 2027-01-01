@@ -39,6 +39,8 @@ function ownerOnlyDirectory(): TeamDirectory {
     list: async () => [{ ...ownerPerson }],
     get: async (id) => (id === ownerPerson.id ? { ...ownerPerson } : null),
     findByEmail: async (email) => (email === ownerPerson.email ? { ...ownerPerson } : null),
+    findByUsername: async (username) => (username === ownerPerson.username ? { ...ownerPerson } : null),
+    setSetupPending: refuse,
     create: refuse,
     update: refuse,
     setRole: refuse,

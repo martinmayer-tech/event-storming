@@ -162,7 +162,10 @@ function sessionFor(
   }
 
   return {
-    username: displayName(first.username),
+    // A rename in the account console shows after the next renewal (ADR-0234).
+    get username() {
+      return displayName(current.username);
+    },
     async getAccessToken(options = {}) {
       if (!options.forceRenewal && current.expiresAt - now() >= RENEWAL_MARGIN_MS) {
         return current.accessToken;

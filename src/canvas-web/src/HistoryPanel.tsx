@@ -19,6 +19,8 @@ type HistoryPanelProps = {
   agentBatches?: ReactNode;
   /** The board snapshots, which show above the agent batches (ADR-0210). */
   snapshots?: ReactNode;
+  /** The board's current name of a person by subject, so a rename shows in old rows (ADR-0234). */
+  nameOf?: (subject: string) => string | null | undefined;
 };
 
 type LoadState = "loading" | "ready" | "failed";
@@ -102,7 +104,7 @@ function appendPage(entries: HistoryEntry[], page: HistoryEntry[]): HistoryEntry
 }
 
 /** The History button and the panel it opens (REQ-002). Excerpts render as text, never as HTML. */
-export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus, agentBatches, snapshots }: HistoryPanelProps) {
+export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus, agentBatches, snapshots, nameOf }: HistoryPanelProps) {
   const panelId = useId();
   const headingId = useId();
   const [open, setOpen] = useState(false);
@@ -251,7 +253,7 @@ export function HistoryPanel({ api, onHistory, now = Date.now, onOpen, onStatus,
           <ul ref={list} tabIndex={-1} aria-label="History entries" className="history-list">
             {entries.map((entry) => (
               <li key={entry.id} data-entry-id={entry.id} className="history-row">
-                <span className="history-actor">{entry.actor.name}</span>
+                <span className="history-actor">{(entry.actor.kind === "human" ? nameOf?.(entry.actor.id) : null) ?? entry.actor.name}</span>
                 {entry.actor.kind === "agent" && <AgentBadge />}
                 <span className="history-action">{ACTION_WORDS[entry.action]}</span>
                 <span className="history-excerpt">{entry.excerpt}</span>

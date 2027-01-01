@@ -132,6 +132,8 @@ Check that the email address belongs to the person. An invite to that address op
 
 With the team features on, a board invite can add the person for you, as [Share a board by email](#share-a-board-by-email) shows.
 
+A user name has 3 to 64 characters and starts with a letter or a digit (ADR-0234). Each character is a lower-case letter, a digit, or one of `.`, `_`, and `-`. The script refuses any other name. People sign in with their email address, and the user name shows on the Team page only.
+
 If an invite already created the account, `add-user.sh` stops with an error. The person sets a password from the invitation email instead.
 
 To remove a person, replace `p1` in this command:
@@ -179,6 +181,25 @@ deploy/server/compose.sh restart identity
 Open the app, choose **Team** in the user menu, and add a person. The page says whether the invitation went out.
 
 A server that ran the script before 0.62.0 lacks the `board-guest` role (ADR-0231). Until you add it, a board invite to a new address creates no account. To add it, run `git pull` and `deploy/server/team-setup.sh mjm` again.
+
+### Let invited people pick a user name
+
+From 0.63.0, an invited person sets a password on the Keycloak page, then picks a user name on an app page (ADR-0233). The script adds what that needs:
+
+- the `account-setup` role, which marks an account whose set-up page is still open
+- the user name rule in `deploy/server/user-profile.json`, with first and last names optional (ADR-0234)
+- user name changes, so people can rename themselves on the Keycloak account page
+
+A server on 0.62.0 or older lacks all three. Until you add them, a new account never sees the set-up page. To add them, run these commands on the server:
+
+```sh
+deploy/server/update.sh
+deploy/server/team-setup.sh mjm
+```
+
+The script prints `Usernames follow the policy of user-profile.json, and people may change their own.` Then invite a test address in **Share**, follow the email, and check that the set-up page shows the address.
+
+If an older invite created the account and the person never set a password, they get the old Keycloak pages. To move them to the set-up page, choose **Resend** on their pending invite.
 
 ## Share a board by email
 

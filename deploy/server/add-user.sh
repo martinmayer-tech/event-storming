@@ -7,6 +7,11 @@ if [ $# -ne 4 ]; then
   echo "Usage: deploy/server/add-user.sh <user name> <email> <first name> <last name>" >&2
   exit 2
 fi
+# The username policy of the realm (ADR-0234). Keycloak refuses any other name too.
+if ! printf '%s' "$1" | grep -Eqx '[a-z0-9][a-z0-9._-]{2,63}' || [ "${1#service-account-}" != "$1" ]; then
+  echo "Not a username: use 3 to 64 of a-z, 0-9, dot, underscore, and hyphen, starting with a letter or a digit." >&2
+  exit 2
+fi
 password=$(openssl rand -hex 10)
 # The container reads the passwords from its input or its own environment, so no process list shows them.
 printf '%s\n' "$password" | "$(dirname "$0")/compose.sh" exec -T identity bash -c '

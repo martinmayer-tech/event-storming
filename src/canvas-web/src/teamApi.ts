@@ -382,3 +382,72 @@ export async function confirmEmailChange(
   if (!response.ok) throw new TeamApiError(response.status, await errorCode(response));
   return (await response.json()) as ConfirmOutcome;
 }
+
+/** The fields of the set-up page of an invited account (ADR-0233). */
+export interface SetupForm {
+  email: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+}
+
+/** Whether a username is free. `reason` says why not (ADR-0234). */
+export type UsernameAvailability = { available: true; reason: null } | { available: false; reason: "format" | "taken" };
+
+/** What finishing the set-up did. A changed address waits for its own link (ADR-0235). */
+export interface SetupResult {
+  emailChanged: boolean;
+  verificationSent: boolean;
+}
+
+/** The set-up routes under `/api/v1/team/me` (ADR-0233). */
+export interface SetupApi {
+  getSetup(): Promise<SetupForm>;
+  checkUsername(name: string): Promise<UsernameAvailability>;
+  finishSetup(form: SetupForm): Promise<SetupResult>;
+}
+
+/** The realm role of an account whose set-up page is still open (ADR-0233). */
+export const ACCOUNT_SETUP_ROLE = "account-setup";
+
+/**
+ * True when the access token carries the realm role `account-setup`. The page only chooses what to
+ * show from it. The server checks the role on each set-up call.
+ */
+export function tokenHasSetupRole(accessToken: string): boolean {
+  const part = accessToken.split(".")[1];
+  if (!part) return false;
+  try {
+    const text = atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="));
+    const roles = (JSON.parse(text) as { realm_access?: { roles?: unknown } }).realm_access?.roles;
+    return Array.isArray(roles) && roles.includes(ACCOUNT_SETUP_ROLE);
+  } catch {
+    return false;
+  }
+}
+
+export function createSetupApi(
+  baseUrl: string,
+  getToken: BearerSource,
+  doFetch: typeof fetch = (input, init) => fetch(input, init),
+): SetupApi {
+  const mePath = `${baseUrl}/api/v1/team/me`;
+
+  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const headers = new Headers({ Authorization: `Bearer ${await getToken()}` });
+    if (body !== undefined) headers.set("Content-Type", "application/json");
+    const response = await doFetch(`${mePath}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) throw new TeamApiError(response.status, await errorCode(response));
+    return (await response.json()) as T;
+  }
+
+  return {
+    getSetup: () => call<SetupForm>("GET", "/setup"),
+    checkUsername: (name) => call<UsernameAvailability>("GET", `/username-availability?name=${encodeURIComponent(name)}`),
+    finishSetup: (form) => call<SetupResult>("PUT", "/setup", form),
+  };
+}

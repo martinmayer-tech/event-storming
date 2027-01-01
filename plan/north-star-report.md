@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2027-01-01T01:58:05Z
+**Achieved:** 2027-01-01T12:59:10Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents. Main runs version 0.62.0, and the live server runs 0.58.0. The twenty-first goal made the live server safe to run. `deploy/server/update.sh` updates the app and rolls back to the old version when a check fails. `deploy/server/rebuild.sh` rebuilds a lost server from its settings file and newest backup. The target is 60 minutes in all, and 20 for the script. In CI the script took 103 seconds from cold images. Backups now run every hour, so a fault loses at most an hour of board changes. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents. Main runs version 0.63.0, and the live server runs 0.61.1 or 0.62.0. The twenty-first goal made the live server safe to run. `deploy/server/update.sh` updates the app and rolls back to the old version when a check fails. `deploy/server/rebuild.sh` rebuilds a lost server from its settings file and newest backup. The target is 60 minutes in all, and 20 for the script. In CI the script took 103 seconds from cold images. Backups now run every hour, so a fault loses at most an hour of board changes. The human still runs the usability sessions with real facilitators.
 
 ## Twenty-first goal
 
@@ -70,6 +70,37 @@ On 2027-01-01 the human reported that two invites showed "Invited" and sent no e
 2. Run `deploy/server/team-setup.sh` with your user name once more. It adds the `board-guest` role. Until then, an invite to a new address reads that the server could not create an account.
 3. Check that `deploy/server/.env` holds the SMTP settings, because the sync server sends the board-link email itself.
 4. Invite the two test addresses again from **Share**. Each gets the set-password email, which ends on the board.
+
+## Second addition to the twenty-first goal
+
+On 2027-01-01 the human reported that the set-password page from an invite showed an empty Email field. The human also asked that people pick a unique username. Feature 0000229-invite-username shipped in PR [#283](https://github.com/martinmayer-tech/event-storming/pull/283) as version 0.63.0.
+
+| Feature id | Title | PR | ADR | Version |
+|-----------|-------|----|-----|---------|
+| 0000229-invite-username | An invited person picks a username | [#283](https://github.com/martinmayer-tech/event-storming/pull/283) | [ADR-0233](../docs/adr/0233-account-setup-page.md), [ADR-0234](../docs/adr/0234-usernames-and-renames.md), [ADR-0235](../docs/adr/0235-changed-address-at-setup.md) | 0.63.0 |
+
+### The empty Email field
+
+The field did not come back empty on Keycloak 26.4.7 with either realm file, in curl or in a browser. The Keycloak source fills that page from the stored account. So the live account had no stored address when the page showed, or the live realm's user profile differs from the files. The invite no longer shows that page. The app's set-up page reads the address from the account, and the browser spec proves it through the emailed link. To compare the live profile, run `kcadm.sh get users/profile -r eventstorming` in the identity container.
+
+### What the invited person sees
+
+1. The email "Your invitation to EventStorming" arrives with a link.
+2. The link opens "Finish setting up your account", which lists the two steps, and **Continue**.
+3. The person sets a password on "Set your password".
+4. Keycloak shows "Your account is ready", with **Back to Event Storming**.
+5. The person signs in with their email address and the new password.
+6. The app shows "Finish setting up your account", with the invited address, a username, and the first and last names.
+7. A tick and "Available", or a cross and "Taken. Choose another name." or the rule, follow the username. **Finish set-up** waits for a free name and both names.
+8. With the same address, **Finish set-up** opens the app, with the username in the user menu.
+9. With a new address, the page reads **Check your inbox**. Sign-in waits until the person uses the link, and **Sign in to get a new link** sends it again.
+
+### What the human does on the live server
+
+1. Run `deploy/server/update.sh` to update to 0.63.0.
+2. Run `deploy/server/team-setup.sh` with your user name once more. It adds `account-setup`, turns on username changes, and applies `deploy/server/user-profile.json`. It prints "Usernames follow the policy of user-profile.json, and people may change their own."
+3. Invite a test address from **Share**, follow the email, and check the set-up page.
+4. For a person an older invite created who never set a password, choose **Resend** on their pending invite.
 
 ## Twentieth goal
 
@@ -369,6 +400,7 @@ The human named a later SRE goal, to start after this one:
 | 207 | 0000214-direct-and-group-chat | Direct and group chat and voice | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | 0.59.0 |
 | 219 | 0000226-sre-safe-ops | Safe updates, fast rebuilds, and hourly backups | [#277](https://github.com/martinmayer-tech/event-storming/pull/277) | 0.61.1 |
 | 221 | 0000228-board-invite-email | A board invite sends an email | [#281](https://github.com/martinmayer-tech/event-storming/pull/281) | 0.62.0 |
+| 222 | 0000229-invite-username | An invited person picks a username | [#283](https://github.com/martinmayer-tech/event-storming/pull/283) | 0.63.0 |
 
 ## Decisions
 
@@ -595,6 +627,9 @@ The human named a later SRE goal, to start after this one:
 | [ADR-0229](../docs/adr/0229-ci-lanes-move-nothing.md) | CI lanes unchanged | agent |
 | [ADR-0231](../docs/adr/0231-board-guests.md) | Board guests | agent, from the human's rules on 2027-01-01 |
 | [ADR-0232](../docs/adr/0232-invite-delivery.md) | Invite emails | agent |
+| [ADR-0233](../docs/adr/0233-account-setup-page.md) | Set-up page | agent, from the human's answers on 2027-01-01 |
+| [ADR-0234](../docs/adr/0234-usernames-and-renames.md) | Usernames | agent, from the human's answers on 2027-01-01 |
+| [ADR-0235](../docs/adr/0235-changed-address-at-setup.md) | Set-up address | agent, from the human's rule on 2027-01-01 |
 
 ## Stops
 
@@ -633,3 +668,6 @@ The human named a later SRE goal, to start after this one:
 - `update.sh` cannot undo a release that passes its checks and fails later. The manual undo of the guide covers that.
 - If an invite already created a person's account, `add-user.sh` stops with an error for that address. The person sets a password from the invitation email.
 - The browser spec for invite mail and the Keycloak suite ran in CI only. The local stack had no Mailpit container.
+- The cause of the empty Email field on the live realm stays unknown (0000229). The invite path no longer shows that page.
+- The Share panel drops a press while its list reloads. The 0000228 browser case now waits for the list.
+- A person in set-up can hold an unverified address until an Owner removes the account (S-003 of 0000229).
