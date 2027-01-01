@@ -157,6 +157,7 @@ describe("0000228 REQ-001 and REQ-006 board guests on a running server", () => {
     await call(owner, "PUT", `/api/v1/canvases/shared/invites/${guest.email}`, { role: "editor" });
     expect(await open("shared", guest)).toBe("synced");
     team.mail.length = 0;
+    sent.length = 0;
 
     const response = await call(admin, "PATCH", `/api/v1/team/people/${guest.id}`, { role: "member" });
     expect(response.status).toBe(200);

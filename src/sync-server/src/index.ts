@@ -71,7 +71,7 @@ import {
 } from "./snapshots";
 import { createUpdateCheck } from "./updateCheck";
 import { createVersionHandler, readServerVersion } from "./version";
-import { peopleOf, renamePerson, setPersonName } from "@event-storming/board-model";
+import { DEFAULT_CANVAS_NAME, peopleOf, renamePerson, setPersonName } from "@event-storming/board-model";
 import { createFollowLimiter, mayNarrate, parseFollowView, peopleName, selfMessage } from "./workshopRelay";
 
 export {
@@ -736,6 +736,20 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       isAllowedOrigin,
       closeConnections,
       onAgentRenamed: refreshAgentName,
+      // Each invite emails the person, and may create a guest or member account (ADR-0231, ADR-0232).
+      invites: {
+        directory: options.teamDirectory ?? null,
+        ...(options.mailer ? { mailer: options.mailer } : {}),
+        appUrl: allowedOrigins[0] ?? "",
+        boardName: async (canvasId) => {
+          try {
+            return (await documentStore.summaries.read([canvasId])).get(canvasId)?.name ?? DEFAULT_CANVAS_NAME;
+          } catch {
+            return DEFAULT_CANVAS_NAME;
+          }
+        },
+        log,
+      },
       log,
     }),
   ];
@@ -834,7 +848,7 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       const versionBefore = accessVersion(documentName, verified.subject);
       // A board guest opens only the boards shared with them, so a guest never claims a new one (ADR-0231).
       if (options.teamDirectory) {
-        let guest = false;
+        let guest: boolean;
         try {
           guest =
             !(await accessStore.canvasExists(documentName)) &&

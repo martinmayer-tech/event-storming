@@ -82,3 +82,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2027-01-01T01:10:12Z)
 - Deviation: people claim a board by opening a new id over Yjs, and POST /api/v1/canvases takes team tokens only. The guest check sits on the claim in index.ts. ADR-0231, REQ-001, and the plan now say so. (2027-01-01T01:10:12Z)
 - RED: U2 (code, 2027-01-01T01:12:30Z)
+- GREEN: U2 (code, 2027-01-01T01:18:17Z)
+- Tests run: REQ-002 to REQ-005: invite-delivery, api, board-guests, team-agent-tokens-api, canvas-api, message-pace, e2e deploy/server (2027-01-01T01:18:17Z)
+- Rework: REQ-005 (U2): an editor team token now invites, so the 0000183 security test expects 200 on PUT and 403 on the withdraw (2027-01-01T01:18:17Z)

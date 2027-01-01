@@ -49,7 +49,7 @@ printf '%s\n%s\n' "$secret" "$password" | "$(dirname "$0")/compose.sh" exec -T i
   export KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD"
   kcadm config credentials --server http://localhost:8080 --realm master --user admin >/dev/null 2>&1
   realm=eventstorming
-  for role in team-owner team-admin; do
+  for role in team-owner team-admin board-guest; do
     if ! kcadm get "roles/$role" -r $realm >/dev/null 2>&1; then
       kcadm create roles -r $realm -s "name=$role"
       echo "Added the role $role."

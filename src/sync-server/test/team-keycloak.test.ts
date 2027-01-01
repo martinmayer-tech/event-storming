@@ -254,4 +254,44 @@ describeWithKeycloak("req-001 team API against a real Keycloak", () => {
     expect(again.status).toBe(201);
   });
 
+  it("0000228 ADR-0231: an account with no name holds board-guest, and turns back into a member", async () => {
+    const email = `guest-${randomUUID().slice(0, 8)}@example.test`;
+    const id = await directory.create({ username: email.split("@")[0] ?? "", email, firstName: "", lastName: "" });
+    try {
+      await directory.setRole(id, "guest");
+      expect((await directory.get(id))?.role).toBe("guest");
+      expect((await directory.findByEmail(email))?.id).toBe(id);
+      expect((await directory.list()).find((p) => p.id === id)?.role).toBe("guest");
+      await directory.setRole(id, "member");
+      expect((await directory.get(id))?.role).toBe("member");
+      expect(await directory.findByEmail(`none-${email}`)).toBeNull();
+    } finally {
+      await directory.delete(id);
+    }
+  });
+
+  it.skipIf(!mailpitUrl)("0000228 REQ-002: an Owner's invite creates a guest, and Keycloak sends the invitation to the board", async () => {
+    const people = await directory.list();
+    const alice = people.find((p) => p.username === "alice");
+    if (!alice) throw new Error("fixtures missing");
+    const board = `invite-${randomUUID().slice(0, 8)}`;
+    await server.accessStore.resolveRole(board, { subject: alice.id, email: alice.email ?? undefined, emailVerified: true });
+    const email = `board.guest+${randomUUID().slice(0, 8)}@example.test`;
+    const response = await call("alice", "PUT", `/api/v1/canvases/${board}/invites/${encodeURIComponent(email)}`, { role: "editor" });
+    expect(response.status).toBe(200);
+    // Keycloak refuses a redirect the client doesn't allow, so `sent` also proves the board address passed.
+    expect(((await response.json()) as { delivery: unknown }).delivery).toEqual({
+      account: "created",
+      team: "guest",
+      mail: "sent",
+      reason: null,
+    });
+    const created = await directory.findByEmail(email);
+    try {
+      expect(created).toMatchObject({ role: "guest", emailVerified: false });
+      expect((await mailTo(email)).Subject).toBe("Your invitation to EventStorming");
+    } finally {
+      if (created) await directory.delete(created.id);
+    }
+  });
 });

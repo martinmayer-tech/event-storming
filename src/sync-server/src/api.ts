@@ -11,6 +11,7 @@ import {
 } from "./agentTokens";
 import { InvalidTokenError, type TokenVerifier, type VerifiedToken } from "./auth";
 import type { CloseCause, Logger, RequestHandler } from "./index";
+import { deliverInvite, type AccountChoice, type Inviter, type InviteDeliveryDeps } from "./inviteDelivery";
 import type { CallLimiter } from "./rateLimit";
 import { refuseUpload } from "./uploadDrain";
 
@@ -137,6 +138,8 @@ export interface ApiHandlerOptions {
   closeConnections: (canvasId: string, subject: string, cause?: CloseCause) => number;
   /** Shows an agent's new name on each of its boards after a rename (ADR-0215). Without it, the name shows at the next connection. */
   onAgentRenamed?: AgentRenamedListener;
+  /** Emails each invite (ADR-0232). Without it an invite sends no email and `delivery` reads `off`. */
+  invites?: InviteDeliveryDeps;
   log: Logger;
 }
 
@@ -161,6 +164,7 @@ type Route =
   | { kind: "list-members"; canvasId: string }
   | { kind: "team-tokens"; canvasId: string }
   | { kind: "invite"; canvasId: string; email: string }
+  | { kind: "invite-email"; canvasId: string; email: string }
   | { kind: "member"; canvasId: string; subject: string };
 
 function decode(segment: string): string {
@@ -204,9 +208,14 @@ function matchRoute(method: string, path: string): Route | null {
   if (collection === "agent-tokens" && rest.length <= 1) {
     return matchAgentTokenRoute(method, rawCanvasId, rawTarget, rest[0]);
   }
-  if (rest.length > 0) return null;
+  // Sends the invite email again (ADR-0232).
+  const resend = collection === "invites" && rawTarget !== undefined && rest.length === 1 && rest[0] === "email";
+  if (rest.length > 0 && !resend) return null;
   let kind: Route["kind"];
-  if (collection === "members" && rawTarget === undefined && method === "GET") {
+  if (resend) {
+    if (method !== "POST") return null;
+    kind = "invite-email";
+  } else if (collection === "members" && rawTarget === undefined && method === "GET") {
     kind = "list-members";
   } else if (collection === "team-tokens" && rawTarget === undefined && method === "GET") {
     kind = "team-tokens";
@@ -226,7 +235,7 @@ function matchRoute(method: string, path: string): Route | null {
   if (!CANVAS_ID_PATTERN.test(canvasId)) throw new ApiError(400, "invalid-canvas-id");
   if (kind === "list-members" || kind === "team-tokens") return { kind, canvasId };
   const target = decode(rawTarget ?? "");
-  if (kind === "invite") {
+  if (kind === "invite" || kind === "invite-email") {
     // Lower case first: a few characters, such as U+0130, grow (ADR-0099).
     const email = target.toLowerCase();
     // The spec and the database count code points (ADR-0124).
@@ -269,16 +278,34 @@ function isOwnEmail(verified: VerifiedToken, email: string): boolean {
   return verified.emailVerified && verified.email?.toLowerCase() === email.toLowerCase();
 }
 
-function parseInviteRole(body: unknown): InviteRole {
+/** Reads the optional `account` of an invite body: the team state of a new account (ADR-0231). */
+function parseAccount(body: Record<string, unknown>): AccountChoice | undefined {
+  if (!("account" in body)) return undefined;
+  if (body.account !== "guest" && body.account !== "member") throw new ApiError(400, "invalid-account");
+  return body.account;
+}
+
+function parseInviteBody(body: unknown): { role: InviteRole; account?: AccountChoice } {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new ApiError(400, "invalid-body");
   }
-  const keys = Object.keys(body);
-  const role = (body as { role?: unknown }).role;
-  if (keys.length !== 1 || (role !== "editor" && role !== "viewer")) {
+  const fields = body as Record<string, unknown>;
+  const keys = Object.keys(fields);
+  const role = fields.role;
+  if (!keys.includes("role") || !keys.every((key) => key === "role" || key === "account")) {
     throw new ApiError(400, "invalid-role");
   }
-  return role;
+  if (role !== "editor" && role !== "viewer") throw new ApiError(400, "invalid-role");
+  const account = parseAccount(fields);
+  return account === undefined ? { role } : { role, account };
+}
+
+/** Reads the body of a resend: empty, or `{ "account": ... }` (ADR-0232). */
+function parseResendBody(body: unknown): AccountChoice | undefined {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new ApiError(400, "invalid-body");
+  const fields = body as Record<string, unknown>;
+  if (!Object.keys(fields).every((key) => key === "account")) throw new ApiError(400, "invalid-body");
+  return parseAccount(fields);
 }
 
 /** The expiry fields of a token issue body (ADR-0197). The store checks their ranges and that only one is set. */
@@ -421,6 +448,61 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
     return role;
   }
 
+  /** The team state of each subject, or a lookup that answers null when the server can't tell. */
+  async function teamStates(): Promise<(subject: string) => "guest" | "member" | null> {
+    const directory = options.invites?.directory;
+    if (!directory) return () => null;
+    try {
+      const people = new Map((await directory.list()).map((p) => [p.id, p.role]));
+      return (subject) => {
+        const teamRole = people.get(subject);
+        if (teamRole === undefined) return null;
+        return teamRole === "guest" ? "guest" : "member";
+      };
+    } catch {
+      log({ event: "invite-directory-error" });
+      return () => null;
+    }
+  }
+
+  /**
+   * Refuses a request for a new team member from anyone but a team Owner or Admin (ADR-0231).
+   * Agents create guests only. A server with no team directory creates no account, so it ignores the choice.
+   */
+  async function checkAccountChoice(caller: Caller, account: AccountChoice | undefined): Promise<void> {
+    if (account !== "member") return;
+    if (caller.kind === "agent") throw new ApiError(403, "member-needs-team-admin");
+    const directory = options.invites?.directory;
+    if (!directory) return;
+    let teamRole;
+    try {
+      teamRole = (await directory.get(caller.subject))?.role;
+    } catch {
+      throw new ApiError(502, "directory-error");
+    }
+    if (teamRole !== "owner" && teamRole !== "admin") throw new ApiError(403, "member-needs-team-admin");
+  }
+
+  /** Runs the delivery of one stored invite. */
+  async function deliver(
+    caller: Caller,
+    canvasId: string,
+    email: string,
+    inviteRole: InviteRole,
+    account: AccountChoice | undefined,
+  ) {
+    if (!options.invites) return { account: "unknown", team: null, mail: "off", reason: "team-off" } as const;
+    const inviter: Inviter =
+      caller.kind === "agent" ? { kind: "agent", name: caller.name } : { kind: "human", subject: caller.subject };
+    return deliverInvite(options.invites, {
+      canvasId,
+      email,
+      role: inviteRole,
+      inviter,
+      ...(account !== undefined ? { account } : {}),
+    });
+  }
+
   /** The owner routes for agent tokens. OIDC owner only (ADR-0019). */
   async function handleAgentTokens(
     request: IncomingMessage,
@@ -524,10 +606,20 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
       return handleAgentTokens(request, route, caller);
     }
     if (route.kind === "team-tokens" && caller.kind === "agent") throw new ApiError(403, "human-only");
-    // An agent subject holds no member row, so the sharing routes refuse it as `not-member`.
     const actor = caller.subject;
-    const role = await callerRole(route.canvasId, actor);
     const { canvasId } = route;
+    // An agent subject holds no member row, so the sharing routes refuse it as `not-member`. An
+    // agent invites with its token role, as a person editor does (ADR-0232).
+    const agentInvites =
+      caller.kind === "agent" &&
+      ((route.kind === "invite" && request.method === "PUT") || route.kind === "invite-email");
+    let role: Role;
+    if (agentInvites) {
+      if (!(await accessStore.canvasExists(canvasId))) throw new ApiError(404, "canvas-not-found");
+      role = caller.role;
+    } else {
+      role = await callerRole(canvasId, actor);
+    }
 
     if (route.kind === "team-tokens") {
       // Any member reads the team tokens that work on the board. Only the team page changes them (ADR-0195).
@@ -551,6 +643,7 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
 
     if (route.kind === "list-members") {
       const access = await accessStore.listAccess(canvasId);
+      const teamOf = await teamStates();
       return {
         status: 200,
         body: {
@@ -560,6 +653,7 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
             subject: m.subject,
             email: m.email,
             role: m.role,
+            team: teamOf(m.subject),
           })),
           invites: access.invites.map((i) => ({
             email: i.email,
@@ -570,8 +664,8 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
       };
     }
 
-    // Editors invite new people. Every other change is the owner's (ADR-0170).
-    const invitePut = route.kind === "invite" && request.method === "PUT";
+    // Editors invite new people and send the email again. Every other change is the owner's (ADR-0170).
+    const invitePut = (route.kind === "invite" && request.method === "PUT") || route.kind === "invite-email";
     if (invitePut && role === "viewer") throw new ApiError(403, "not-editor");
     if (!invitePut && role !== "owner") throw new ApiError(403, "not-owner");
 
@@ -592,7 +686,18 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
       return { status: 204 };
     }
 
-    const inviteRole = parseInviteRole(await readJsonBody(request));
+    if (route.kind === "invite-email") {
+      const account = parseResendBody(await readJsonBody(request));
+      await checkAccountChoice(caller, account);
+      const access = await accessStore.listAccess(canvasId);
+      const waiting = access.invites.find((i) => i.email === route.email);
+      if (!waiting) throw new ApiError(404, "invite-not-found");
+      const delivery = await deliver(caller, canvasId, route.email, waiting.role, account);
+      return { status: 200, body: { delivery } };
+    }
+
+    const { role: inviteRole, account } = parseInviteBody(await readJsonBody(request));
+    await checkAccountChoice(caller, account);
     // The owner's member row may hold no email yet (ADR-0085).
     if (role === "owner" && caller.kind === "human" && isOwnEmail(caller.verified, route.email)) {
       throw new ApiError(409, "is-owner");
@@ -626,6 +731,8 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
         log({ event: "invite-added", canvasId, actor });
         const access = await accessStore.listAccess(canvasId);
         const invite = access.invites.find((i) => i.email === route.email);
+        // The row stands before any mail, so a failed email leaves a usable invite (ADR-0232).
+        const delivery = await deliver(caller, canvasId, route.email, inviteRole, account);
         return {
           status: 200,
           body: {
@@ -633,6 +740,7 @@ export function createApiHandler(options: ApiHandlerOptions): RequestHandler {
             email: route.email,
             role: inviteRole,
             invitedAt: (invite?.invitedAt ?? new Date()).toISOString(),
+            delivery,
           },
         };
       }
