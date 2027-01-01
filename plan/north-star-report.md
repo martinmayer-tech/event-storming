@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-31T10:06:32Z
+**Achieved:** 2027-01-01T01:58:05Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents. Main runs version 0.61.1, and the live server runs 0.58.0. The twenty-first goal made the live server safe to run. `deploy/server/update.sh` updates the app and rolls back to the old version when a check fails. `deploy/server/rebuild.sh` rebuilds a lost server from its settings file and newest backup. The target is 60 minutes in all, and 20 for the script. In CI the script took 103 seconds from cold images. Backups now run every hour, so a fault loses at most an hour of board changes. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents. Main runs version 0.62.0, and the live server runs 0.58.0. The twenty-first goal made the live server safe to run. `deploy/server/update.sh` updates the app and rolls back to the old version when a check fails. `deploy/server/rebuild.sh` rebuilds a lost server from its settings file and newest backup. The target is 60 minutes in all, and 20 for the script. In CI the script took 103 seconds from cold images. Backups now run every hour, so a fault loses at most an hour of board changes. The human still runs the usability sessions with real facilitators.
 
 ## Twenty-first goal
 
@@ -39,6 +39,37 @@ The goal is complete. The roadmap holds no planned or active row, and the backlo
 ## Fix after the twenty-first goal
 
 The human said that only the domain has an `A` record, and the other five names are `CNAME` records. Feature 0000227-dns-cname-guide changed the server guide to match (ADR-0230). It changed no code and no version. `deploy/aws` and `deploy/ovh` still make six `A` records.
+
+## Addition to the twenty-first goal
+
+On 2027-01-01 the human reported that two invites showed "Invited" and sent no email. The human asked that an invite invite people who aren't members. Feature 0000228-board-invite-email shipped in PR [#281](https://github.com/martinmayer-tech/event-storming/pull/281) as version 0.62.0.
+
+| Feature id | Title | PR | ADR | Version |
+|-----------|-------|----|-----|---------|
+| 0000228-board-invite-email | A board invite sends an email | [#281](https://github.com/martinmayer-tech/event-storming/pull/281) | [ADR-0231](../docs/adr/0231-board-guests.md), [ADR-0232](../docs/adr/0232-invite-delivery.md) | 0.62.0 |
+
+### The human's rules
+
+- 2027-01-01 00:58 UTC: a team Owner or Admin chooses whether a new person is a board guest or a team member. A Member's invite always adds a guest.
+- 2027-01-01 01:00 UTC: an Owner or Admin can make a guest a team member later.
+
+### What the Share panel says
+
+| Case | Panel text |
+|------|-----------|
+| New account | "Invitation sent to {email}. They choose a password from the email, then the board opens. They join as a board guest." The last words read "a team member" when an Owner or Admin chose that. |
+| Existing account | "Email sent to {email} with a link to the board." |
+| Mail off | "The invite is saved, but this server sends no email. Send {email} the board link yourself." |
+| Mail failed | "The invite is saved, but the email to {email} did not go out. Use Resend later." |
+| A guest invites a new address | "The invite is saved, but {email} has no account yet, and only team members can create accounts. Ask the board owner, or a team Owner or Admin, to invite them." |
+| Account service down | "The invite is saved, but the server could not reach the account service, so no email went out. Use Resend later." |
+
+### What the human does on the live server
+
+1. Update the live server to 0.62.0 as "Update the app" in `deploy/server/README.md` says.
+2. Run `deploy/server/team-setup.sh` with your user name once more. It adds the `board-guest` role. Until then, an invite to a new address reads that the server could not create an account.
+3. Check that `deploy/server/.env` holds the SMTP settings, because the sync server sends the board-link email itself.
+4. Invite the two test addresses again from **Share**. Each gets the set-password email, which ends on the board.
 
 ## Twentieth goal
 
@@ -337,6 +368,7 @@ The human named a later SRE goal, to start after this one:
 | 206 | 0000213-show-version | Show the product version | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | 0.59.0 |
 | 207 | 0000214-direct-and-group-chat | Direct and group chat and voice | [#254](https://github.com/martinmayer-tech/event-storming/pull/254) | 0.59.0 |
 | 219 | 0000226-sre-safe-ops | Safe updates, fast rebuilds, and hourly backups | [#277](https://github.com/martinmayer-tech/event-storming/pull/277) | 0.61.1 |
+| 221 | 0000228-board-invite-email | A board invite sends an email | [#281](https://github.com/martinmayer-tech/event-storming/pull/281) | 0.62.0 |
 
 ## Decisions
 
@@ -561,6 +593,8 @@ The human named a later SRE goal, to start after this one:
 | [ADR-0227](../docs/adr/0227-rebuild-time-target.md) | Rebuild within 60 minutes | agent |
 | [ADR-0228](../docs/adr/0228-hourly-backups.md) | Backups every hour | agent |
 | [ADR-0229](../docs/adr/0229-ci-lanes-move-nothing.md) | CI lanes unchanged | agent |
+| [ADR-0231](../docs/adr/0231-board-guests.md) | Board guests | agent, from the human's rules on 2027-01-01 |
+| [ADR-0232](../docs/adr/0232-invite-delivery.md) | Invite emails | agent |
 
 ## Stops
 
@@ -597,3 +631,5 @@ The human named a later SRE goal, to start after this one:
 - The live MCP test on 2026-12-30 showed the dense agent layout on 0.48.0. The work of the twentieth goal waits for a deploy.
 - No one has run `update.sh` or `rebuild.sh` on a real server. CI rehearses both on one machine with local certificates.
 - `update.sh` cannot undo a release that passes its checks and fails later. The manual undo of the guide covers that.
+- If an invite already created a person's account, `add-user.sh` stops with an error for that address. The person sets a password from the invitation email.
+- The browser spec for invite mail and the Keycloak suite ran in CI only. The local stack had no Mailpit container.
