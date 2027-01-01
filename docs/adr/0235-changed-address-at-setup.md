@@ -1,7 +1,7 @@
 ---
 title: "ADR 0235: A changed address at set-up"
 summary: "The invite link proves the invited address. A different address at set-up must belong to no other account, gets its own link, and blocks sign-in until the link is used. The board invites to the invited address become memberships at set-up."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---

@@ -1,7 +1,7 @@
 ---
 title: "ADR 0233: The set-up page of an invited account"
 summary: "An invited account finishes its set-up on an app page after the Keycloak password page. The page shows the invited address, asks for a unique username with a live check, and asks for the first and last name. The invite no longer asks Keycloak for its profile page."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---

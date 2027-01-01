@@ -1,7 +1,7 @@
 ---
 title: "ADR 0234: Usernames people choose and change"
 summary: "The realm lets people edit their username, with one username policy for every path. Names are optional in the realm. Each place that shows a person follows a rename through the subject."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
