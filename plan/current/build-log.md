@@ -83,3 +83,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2027-01-01T12:28:49Z)
 - Deviation: the set-up routes sit under /api/v1/team/me, beside the account page routes, as ADR-0182 chose over a separate /api/v1/account API. The design, ADR-0233, the plan, and REQ-001 and REQ-002 now say so. (2027-01-01T12:28:49Z)
 - Tests run: REQ-001 to REQ-004: src/sync-server/test/account-setup.test.ts, invite-delivery.test.ts, canvas-api.test.ts, api.test.ts, team.test.ts, board-guests.test.ts, team-email-change.test.ts, team-support.test.ts, token-expiry.test.ts, team-agent-tokens-api.test.ts (2027-01-01T12:28:49Z)
+- RED: U3 (2027-01-01T12:31:51Z)
+- GREEN: U3 (2027-01-01T12:31:57Z)
+- Done: U3 (code, inline, none, 2027-01-01T12:32:04Z)
+- Tests run: REQ-004, REQ-005: src/e2e/deploy/realm-profile.test.ts, src/e2e/deploy/server.test.ts, and src/sync-server/test/team-keycloak.test.ts against a throwaway Keycloak 26.4.7 with the new realm (10 passed) (2027-01-01T12:32:04Z)
+- Self-correction: U3 code landed before its test ran. The agent stashed the change, ran the tests RED, and restored it for GREEN. (2027-01-01T12:32:04Z)

@@ -37,19 +37,24 @@ if [ -z "$(value TEAM_CLIENT_SECRET)" ]; then
   echo "Added TEAM_CLIENT_SECRET to $settings. Copy the file to your password manager again."
 fi
 secret=$(value TEAM_CLIENT_SECRET)
+# The username policy and the optional names of ADR-0234, on one line so the container reads it as one.
+profile_file="$(dirname "$0")/user-profile.json"
+[ -f "$profile_file" ] || fail "No user profile at $profile_file."
+profile=$(tr -d '\n' < "$profile_file")
 
-# The container reads both secrets from its input, so no process list shows them.
-printf '%s\n%s\n' "$secret" "$password" | "$(dirname "$0")/compose.sh" exec -T identity bash -c '
+# The container reads both secrets and the profile from its input, so no process list shows them.
+printf '%s\n%s\n%s\n' "$secret" "$password" "$profile" | "$(dirname "$0")/compose.sh" exec -T identity bash -c '
   set -eu
   IFS= read -r secret
   IFS= read -r password || true
+  IFS= read -r profile || true
   config=$(mktemp)
   trap "rm -f $config" EXIT
   kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config "$config"; }
   export KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD"
   kcadm config credentials --server http://localhost:8080 --realm master --user admin >/dev/null 2>&1
   realm=eventstorming
-  for role in team-owner team-admin board-guest; do
+  for role in team-owner team-admin board-guest account-setup; do
     if ! kcadm get "roles/$role" -r $realm >/dev/null 2>&1; then
       kcadm create roles -r $realm -s "name=$role"
       echo "Added the role $role."
@@ -80,6 +85,10 @@ printf '%s\n%s\n' "$secret" "$password" | "$(dirname "$0")/compose.sh" exec -T i
   fi
   # The EventStorming theme words the emails as an invitation (ADR-0173) and styles the sign-in pages (ADR-0180).
   kcadm update "realms/$realm" -s emailTheme=eventstorming -s loginTheme=eventstorming
+  # People pick their username on the set-up page and may change it later, within one policy (ADR-0233, ADR-0234).
+  kcadm update "realms/$realm" -s editUsernameAllowed=true
+  printf "%s" "$profile" | kcadm update users/profile -r $realm -f -
+  echo "Usernames follow the policy of user-profile.json, and people may change their own."
   kcadm add-roles -r $realm --uusername "$1" --rolename team-owner
   echo "$1 is an Owner."
 ' team-setup "$user" "$host" "$port" "$from" "$smtp_user" "$starttls"

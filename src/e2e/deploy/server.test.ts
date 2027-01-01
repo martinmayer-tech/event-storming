@@ -81,7 +81,7 @@ describe("req-001-server-deployment settings (0000148)", () => {
 
   it("0000156 REQ-001 AC-2: the realm holds the team roles and a team client whose secret comes from the settings", () => {
     const realm = JSON.parse(readFileSync(path.join(server, "realm/eventstorming-realm.json"), "utf8"));
-    expect(realm.roles.realm.map((role: { name: string }) => role.name).sort()).toEqual(["board-guest", "team-admin", "team-owner"]);
+    expect(realm.roles.realm.map((role: { name: string }) => role.name).sort()).toEqual(["account-setup", "board-guest", "team-admin", "team-owner"]);
     const team = realm.clients.find((client: { clientId: string }) => client.clientId === "sync-server-team");
     expect(team).toMatchObject({
       publicClient: false,
@@ -420,6 +420,12 @@ describe("0000156 REQ-001 team-setup.sh, for new and existing servers (ADR-0172)
     expect(args.join(" ")).toContain("emailTheme=eventstorming");
     // 0000164 AC-1: an older realm gets the sign-in theme too.
     expect(args.join(" ")).toContain("loginTheme=eventstorming");
+    // 0000229 REQ-005 AC-2: the set-up role, username edits, and the user profile, which arrives as the third line.
+    expect(args.join(" ")).toContain("board-guest account-setup");
+    expect(args.join(" ")).toContain("editUsernameAllowed=true");
+    expect(args.join(" ")).toContain("update users/profile");
+    const profile = JSON.parse(readFileSync(path.join(server, "user-profile.json"), "utf8"));
+    expect(JSON.parse(exec?.input[2] ?? "")).toEqual(profile);
   });
 
   it("AC-3: skips the mail settings while SMTP_HOST is empty", () => {
