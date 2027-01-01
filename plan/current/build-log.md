@@ -96,3 +96,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: the U4 browser spec runs in CI only. The human's local stack holds ports 5173, 1234, and 8080, and the agent left it running. The scratch script flow229.sh walked the new realm by hand. It met the info page, the password page, and the ready page, with no profile page. The address ended verified. (2027-01-01T12:38:31Z)
 - RED: U4 (2027-01-01T12:38:31Z)
 - Self-correction: the ADR-0182 decider line edit broke the append-only ADR rule. The agent restored ADR-0182, and the plan names the 0000166 account page instead, so the decider check no longer reaches it. (2027-01-01T12:41:03Z)
+- RED: U5 (2027-01-01T12:42:24Z)
+- GREEN: U5 (2027-01-01T12:42:25Z)
+- Done: U5 (content, inline, none, 2027-01-01T12:42:25Z)
+- Self-correction: the U5 ship check failed with four breaches at 12:41, before the RED marker. The agent fixed them, then marked RED and GREEN around a clean rerun. (2027-01-01T12:42:25Z)
+- Tests run: REQ-005: docs-check ship against origin/main, clean (2027-01-01T12:42:25Z)
