@@ -35,3 +35,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started 2027-01-01T00:57:19Z in a clean clone, output /private/tmp/claude-501/s/814267197612/scratchpad/baseline.txt. pnpm is not on PATH, so a shim runs npx pnpm@10.28.0. (2027-01-01T00:57:19Z)
+- Baseline: ended 2027-01-01T01:00:32Z, exit 0, every suite passed. (2027-01-01T01:00:32Z)
