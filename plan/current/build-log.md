@@ -41,3 +41,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): the invite row lands before mail, so a resend finishes any failed step [source: agent] (2027-01-01T01:01:25Z)
 - Scope Lock complete. All four scenario paths captured. (2027-01-01T01:01:25Z)
 - Human rules folded in: 2027-01-01 00:58 UTC (guest or member for owners and admins, guest only from members) and 01:00 UTC (promote a guest later). (2027-01-01T01:01:25Z)
+- Design confirmed: agent (2027-01-01T01:01:52Z)
+- Run speed: fast (2027-01-01T01:01:52Z) (2027-01-01T01:01:52Z)
