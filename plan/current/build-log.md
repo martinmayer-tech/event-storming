@@ -67,9 +67,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T14:48:39Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-01T15:03:51Z` |
+| Wall clock | `15` |
+| Wall clock (s) | `912` |
 | Model tier | primary |
 | Skills loaded | ravintio-orchestrator (light run) |
 | Agents spawned | `0` |
@@ -91,3 +91,24 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4 (2027-01-01T14:58:47Z)
 - GREEN: U4 (2027-01-01T14:58:48Z)
 - Done: U4 (content, inline, none, 2027-01-01T14:58:48Z)
+- Tests run: U1: touch-gesture.test.ts, 9 passed. U2: touch-pan.test.tsx, 6 passed, and the canvas-web suite, 1089 passed. U3: touch-pan.spec.ts in Chromium, 3 passed. (2027-01-01T15:03:38Z)
+- Tests run: full suite: board-model 581, sync-server 702 (138 skipped), and agent-mcp 325 passed. (2027-01-01T15:03:51Z)
+- Tests run: full suite: canvas-web had 1 timeout in export-image.test.tsx under load. The file passed alone, 7 of 7. (2027-01-01T15:03:51Z)
+- Tests run: full suite: e2e failed 2 product-version checks, because the components said 0.64.0 before product.yml did. The version moved to 0.64.0 in P2, and the 2 checks then passed. (2027-01-01T15:03:51Z)
+- Self-correction: the ADR-0186 Decided by edit broke the ADR rewrite rule, so a Revision section now holds the agent line. (2027-01-01T15:03:51Z)
+- Complete: P2 (2027-01-01T15:03:51Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T15:03:51Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
