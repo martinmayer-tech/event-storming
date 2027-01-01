@@ -233,7 +233,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 219 | 0000226-sre-safe-ops | Safe updates, fast rebuilds, and hourly backups | An update checks the new version and rolls back to the old one on a failure. A new server rebuilds from the settings file and the newest backup within a time target, and a CI rehearsal times it. Backups run every hour. | shipped | [#277](https://github.com/martinmayer-tech/event-storming/pull/277) |
 | 220 | 0000227-dns-cname-guide | The guides give the real DNS records | The server guide asks for one A record with a 300-second TTL and five CNAME records, and a rebuild changes only the A record. | shipped | [#279](https://github.com/martinmayer-tech/event-storming/pull/279) |
 | 221 | 0000228-board-invite-email | A board invite sends an email | An invite from the Share panel or the agent API emails the person. A person with no account gets one, with a link to set a password that opens the board. The panel says whether the email went out and can send it again. | shipped | [#281](https://github.com/martinmayer-tech/event-storming/pull/281) |
-| 222 | 0000229-invite-username | An invited person picks a username | The set-password page from an invite email shows the account email filled in. The invited person picks their own unique username there, with a clear message when it is taken, and still signs in with their email. | active | |
+| 222 | 0000229-invite-username | An invited person picks a username | The set-password page from an invite email shows the account email filled in. The invited person picks their own unique username there, with a clear message when it is taken, and still signs in with their email. | shipped | [#283](https://github.com/martinmayer-tech/event-storming/pull/283) |
 
 ## Change log
 
@@ -782,3 +782,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2027-01-01T02:07:36Z: 0000228-board-invite-email set to shipped (PR 281 squashed into main).
 - 2027-01-01T11:57:35Z: the human said the invite page showed an empty email field and that people must pick a unique username. Added row 0000229 as planned at order 222, an addition to the twenty-first goal.
 - 2027-01-01T11:57:42Z: 0000229-invite-username set to active (first planned row).
+- 2027-01-01T13:09:58Z: 0000229-invite-username set to shipped (PR 283 squashed into main).
