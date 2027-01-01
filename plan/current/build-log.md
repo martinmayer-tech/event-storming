@@ -67,9 +67,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T01:06:52Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-01T01:32:31Z` |
+| Wall clock | `25` |
+| Wall clock (s) | `1539` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -100,3 +100,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5 (content, inline, none, 2027-01-01T01:28:08Z)
 - Rework: REQ-007 (U5): the product version trailed the canvas-web bump, so product.yml and about.md now read 0.62.0 (2027-01-01T01:32:05Z)
 - Tests run: full suite: 2960 passed, 2 failed, then the 2 product-version cases passed after the fix (2027-01-01T01:32:05Z)
+- Complete: P2 (2027-01-01T01:32:31Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T01:32:31Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
