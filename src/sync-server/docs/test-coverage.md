@@ -50,7 +50,7 @@ version: "0.24.0"
 | `src/sync-server/test/config-manifest.test.ts` | 3 | Nothing. It reads the source, the manifest, and the interface contract. |
 | `src/sync-server/test/team.test.ts` | 25 | Nothing. It runs the team API on a memory directory (ADR-0169, ADR-0174). |
 | `src/sync-server/test/team-handover.test.ts` | 8 | 4 run on the memory stores. 4 run on PostgreSQL. |
-| `src/sync-server/test/team-keycloak.test.ts` | 9 | A Keycloak with the test realm at `TEST_KEYCLOAK_URL`. It skips without one. The mail case also needs Mailpit at `TEST_MAILPIT_URL` (ADR-0172). One case changes a new person's own email through the confirm link (ADR-0182). |
+| `src/sync-server/test/team-keycloak.test.ts` | 10 | A Keycloak with the test realm at `TEST_KEYCLOAK_URL`. It skips without one. The mail case also needs Mailpit at `TEST_MAILPIT_URL` (ADR-0172). One case changes a new person's own email through the confirm link (ADR-0182). One case gives and takes the set-up role, saves a chosen username, meets a clash, and turns a changed address unverified (ADR-0233). |
 | `src/sync-server/test/team-config.test.ts` | 3 | Nothing |
 | `src/sync-server/test/mailer.test.ts` | 5 | Nothing. A fake SMTP server on a local port takes the mail (ADR-0175). |
 | `src/sync-server/test/support-requests.test.ts` | 9 | 4 run on the memory store. 5 run on PostgreSQL. |
@@ -82,7 +82,8 @@ version: "0.24.0"
 | `src/sync-server/test/restore-epoch.test.ts` | 5 | 1 checks the epoch rule alone. 3 start a server on the memory store, and 1 runs on PostgreSQL (ADR-0214). |
 | `src/sync-server/test/board-guests.test.ts` | 9 | Nothing. 3 check the guest rules alone. 6 run a server on the memory stores with a memory directory (ADR-0231). |
 | `src/sync-server/test/invite-delivery.test.ts` | 15 | Nothing. 2 check the user name and the account rules alone. 13 run the invite routes on the memory store with a memory directory and a recording mailer (ADR-0232). |
-| Total | 827 | 128 need PostgreSQL, and 9 need Keycloak |
+| `src/sync-server/test/account-setup.test.ts` | 12 | Nothing. 1 checks the username rule alone. 11 run the set-up routes on the memory store with a memory directory and a recording mailer (ADR-0233, ADR-0235). |
+| Total | 840 | 128 need PostgreSQL, and 10 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`. It exports the fake proximity service of `test/fakeProximityService.ts` as `@event-storming/sync-server/testing/proximity`.
 
@@ -94,11 +95,11 @@ version: "0.24.0"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 218 |
-| Integration | 609 |
+| Unit | 219 |
+| Integration | 621 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice through the proximity service. |
 
-The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 9 chat number cases of `proximity-chat.test.ts`. The settings case of `proximity.test.ts` and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). So does the epoch rule case of `restore-epoch.test.ts` (ADR-0214). The 3 memory store rename cases, the registry rename case, and the 2 version reading cases count as unit cases too (ADR-0215). So do the 6 memory store cases of `conversation-store.test.ts` (ADR-0216). Every other case counts as integration (ADR-0075).
+The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 9 chat number cases of `proximity-chat.test.ts`. The settings case of `proximity.test.ts` and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). So does the epoch rule case of `restore-epoch.test.ts` (ADR-0214). The 3 memory store rename cases, the registry rename case, and the 2 version reading cases count as unit cases too (ADR-0215). So do the 6 memory store cases of `conversation-store.test.ts` (ADR-0216). The username rule case of `account-setup.test.ts` counts as a unit case too (ADR-0234). Every other case counts as integration (ADR-0075).
 
 ## Cases
 
@@ -261,6 +262,7 @@ The unit cases are the 14 token verifier cases, the 23 memory store cases, the c
 | REQ-002 and REQ-003 (0000198) | unit and integration | `test/snapshots-api.test.ts` and `test/snapshot-store.test.ts`: the stores list newest first, refuse a save past 50, and let an automatic save replace the oldest automatic one. An owner and an editor save, and a viewer gets 403 `read-only`. A snapshot reads back as JSON, an image, a report, and a canvas file. Compare lists the changes. The saver or the owner deletes. A step change saves one automatic snapshot, and a snapshot holds no ballot of an open vote (ADR-0210). |
 | U1, U4, and U5 (0000204) | unit and integration | `test/reactions-api.test.ts`: a person changes only their own reactions, and an owner can't clear another's. The check refuses a viewer, a bad entry, and a REST change, and only an owner hides the reactions. The sticky routes give the counts by emoji, and the image draws the pills unless the include list leaves them out. While the owner hides them during an open vote, the routes and the image show none. A PNG draws vector marks, and an SVG writes the emoji (ADR-0206). |
 | REQ-003 and REQ-004 (0000192) | integration | `test/batch-moves.test.ts`: the update check lets the server record moves and lets a live connection only delete a record. `POST /arrange` answers a batch id that the History panel lists, and a person's undo puts the board back. `POST /pivotal-events` makes room across lanes, and one undo takes the event and its moves back (ADR-0202). |
+| REQ-001 to REQ-003 (0000229) | unit and integration | `test/account-setup.test.ts`: the set-up routes answer only a person in set-up. The check answers format, taken, or available, 30 times a minute. A free name saves and ends set-up. A held name, or one taken after the check, answers 409 `username-taken`. An address of another account answers 409 `email-unavailable`. A changed address turns unverified, gets its link, ends the sessions, and its invites become memberships (ADR-0233, ADR-0235). |
 
 ## Gaps
 

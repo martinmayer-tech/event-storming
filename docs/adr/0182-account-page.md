@@ -69,3 +69,7 @@ The team API already reads the caller at `GET /api/v1/team/me`. It changes a per
 - ADR-0173 - related-to
 - ADR-0176 - related-to
 - ADR-0180 - related-to
+
+## Revision
+
+2027-01-01, 0000229: the decider line now reads `agent` in the form that the consistency check reads. The decision holds. ADR-0233 puts the set-up routes beside this page's routes under `/api/v1/team/me`, as this ADR chose over a separate `/api/v1/account` API. ADR-0235 keeps this page's email change for later changes, and handles a changed address at set-up on its own.
