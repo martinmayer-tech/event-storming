@@ -232,6 +232,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 218 | 0000225-hooks-both-sets | Both sets of Git hooks run | The secret scan and the pack hooks both run on each commit and push, and a later setup run keeps them. | shipped | [#275](https://github.com/martinmayer-tech/event-storming/pull/275) |
 | 219 | 0000226-sre-safe-ops | Safe updates, fast rebuilds, and hourly backups | An update checks the new version and rolls back to the old one on a failure. A new server rebuilds from the settings file and the newest backup within a time target, and a CI rehearsal times it. Backups run every hour. | shipped | [#277](https://github.com/martinmayer-tech/event-storming/pull/277) |
 | 220 | 0000227-dns-cname-guide | The guides give the real DNS records | The server guide asks for one A record with a 300-second TTL and five CNAME records, and a rebuild changes only the A record. | shipped | [#279](https://github.com/martinmayer-tech/event-storming/pull/279) |
+| 221 | 0000228-board-invite-email | A board invite sends an email | An invite from the Share panel or the agent API emails the person. A person with no account gets one, with a link to set a password that opens the board. The panel says whether the email went out and can send it again. | active | |
 
 ## Change log
 
@@ -775,3 +776,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T11:17:50Z: the human said only the domain has an A record, the rest CNAME records. Added row 0000227 as planned at order 220.
 - 2026-12-31T11:17:50Z: 0000227-dns-cname-guide set to active (first planned row).
 - 2026-12-31T11:21:17Z: 0000227-dns-cname-guide set to shipped (PR 279 squashed into main).
+- 2027-01-01T00:56:34Z: the human said board invites sent no email and should invite people who are not members. Added row 0000228 as planned at order 221, an addition to the twenty-first goal.
+- 2027-01-01T00:56:41Z: 0000228-board-invite-email set to active (first planned row).
