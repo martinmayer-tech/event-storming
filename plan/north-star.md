@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "fast"
 ---
 # North Star
@@ -99,6 +99,8 @@ Twenty-first goal, set by the human on 2026-12-30 to start after the twentieth g
 On 2027-01-01 the human added 0000228 to the twenty-first goal. A board invite from the Share panel sends an email. If the person has no account, the invite creates one through the Team page path, and the email sets a password and opens the board. The panel says whether the email went out.
 
 Later on 2027-01-01 the human added 0000229 to the twenty-first goal. The invite page shows the account email filled in. The human said: "We allow many domains so this won't scale. We need people to pick a unique username." People still sign in with their email, and the username shows only on the Team page.
+
+On 2027-01-01 the human added 0000230 to the twenty-first goal. On the live server at 0.63.0 the human said: "2 finger drag on mobile doesn't move around the board". Two fingers on a touch screen pan and zoom the board.
 
 ## Next goals
 
