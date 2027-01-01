@@ -98,3 +98,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U5 (content, 2027-01-01T01:27:06Z)
 - GREEN: U5 (content, 2027-01-01T01:28:08Z)
 - Done: U5 (content, inline, none, 2027-01-01T01:28:08Z)
+- Rework: REQ-007 (U5): the product version trailed the canvas-web bump, so product.yml and about.md now read 0.62.0 (2027-01-01T01:32:05Z)
+- Tests run: full suite: 2960 passed, 2 failed, then the 2 product-version cases passed after the fix (2027-01-01T01:32:05Z)
