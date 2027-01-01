@@ -42,6 +42,12 @@ async function setupLink(mail: MailSummary): Promise<string> {
 const SETUP_PASSWORD = "Setup-Pass-229!";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
+/** The serious and critical axe violations inside the page's main region. */
+async function blocking(page: Page): Promise<string[]> {
+  const results = await new AxeBuilder({ page }).include("main").withTags(WCAG_TAGS).analyze();
+  return results.violations.filter((violation) => ["serious", "critical"].includes(violation.impact ?? "")).map((violation) => violation.id);
+}
+
 /** Follows the emailed link through the Keycloak pages, then signs in with the address (ADR-0233). */
 async function acceptInvite(page: Page, link: string, email: string): Promise<void> {
   await page.goto(link);
@@ -154,6 +160,8 @@ test.describe("0000229 an invited person picks a username", () => {
     await username.fill("alice");
     await expect(status).toHaveText("Taken. Choose another name.");
     await expect(finish).toBeDisabled();
+    // REQ-002 AC-3: the cross carries text, and axe finds nothing.
+    expect(await blocking(page)).toEqual([]);
     await username.fill("Al");
     await expect(status).toContainText("Use 3 to 64");
     await expect(finish).toBeDisabled();
@@ -164,8 +172,7 @@ test.describe("0000229 an invited person picks a username", () => {
     await page.getByLabel("Last name").fill("Person");
     await expect(finish).toBeEnabled();
 
-    const results = await new AxeBuilder({ page }).include("main").withTags(WCAG_TAGS).analyze();
-    expect(results.violations.filter((violation) => ["serious", "critical"].includes(violation.impact ?? "")).map((violation) => violation.id)).toEqual([]);
+    expect(await blocking(page)).toEqual([]);
 
     await finish.click();
     await expect(page.getByTestId("user-menu")).toContainText(chosen, { timeout: 30_000 });

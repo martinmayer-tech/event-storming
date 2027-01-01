@@ -124,3 +124,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Rework: REQ-002 (U4): the browser spec ran axe with a tick only. It now runs axe with the cross too, and the 3 cases pass on the throwaway stack. (2027-01-01T12:54:35Z)
