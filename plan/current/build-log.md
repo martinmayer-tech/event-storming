@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T00:56:41Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-01T01:02:00Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `319` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -43,3 +43,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Human rules folded in: 2027-01-01 00:58 UTC (guest or member for owners and admins, guest only from members) and 01:00 UTC (promote a guest later). (2027-01-01T01:01:25Z)
 - Design confirmed: agent (2027-01-01T01:01:52Z)
 - Run speed: fast (2027-01-01T01:01:52Z) (2027-01-01T01:01:52Z)
+- Complete: P0 (2027-01-01T01:02:00Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T01:02:00Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- ADR numbers: docs/adr/.next-id is stale since 0000054. The run takes ADR-0231 and ADR-0232 after the last file, as recent runs did. (2027-01-01T01:02:31Z)
