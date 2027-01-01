@@ -37,3 +37,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: started 2027-01-01T11:58:12Z in a clean clone, output /private/tmp/claude-501/s/814267197612/scratchpad/baseline229.txt. pnpm is not on PATH, so a shim runs npx pnpm@10.28.0. (2027-01-01T11:58:13Z)
 - Baseline: ended 2027-01-01T12:03:07Z, exit 0, every suite passed. The output is vitest, so baseline-failures.md is by hand. (2027-01-01T12:03:07Z)
+- Scope Lock (happy path): invite link, password page, set-up page with the invited address and a username tick, then the board [source: agent] (2027-01-01T12:17:52Z)
+- Scope Lock (first-run path): a live realm before team-setup.sh still creates the account and the board opens with no set-up page [source: agent] (2027-01-01T12:17:52Z)
+- Scope Lock (error path): a name taken between check and submit gets a 409, a cross, and the form asks again [source: agent] (2027-01-01T12:17:52Z)
+- Scope Lock (cross-session continuity): the set-up role stays until the form succeeds, so the page returns at the next sign-in [source: agent] (2027-01-01T12:17:52Z)
+- Scope Lock complete. All four scenario paths captured. (2027-01-01T12:17:52Z)
+- Human rules folded in: 2027-01-01, username choice, console renames, live check, and a changed address (see discovery.md). (2027-01-01T12:17:52Z)
