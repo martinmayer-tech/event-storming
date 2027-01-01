@@ -81,3 +81,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001, REQ-006: board-guests, team, team-keycloak, account, team-support, team-email-change, team-handover, user-limits, sync-server (2027-01-01T01:09:54Z)
 - Done: U1 (code, inline, none, 2027-01-01T01:10:12Z)
 - Deviation: people claim a board by opening a new id over Yjs, and POST /api/v1/canvases takes team tokens only. The guest check sits on the claim in index.ts. ADR-0231, REQ-001, and the plan now say so. (2027-01-01T01:10:12Z)
+- RED: U2 (code, 2027-01-01T01:12:30Z)
