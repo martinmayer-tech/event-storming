@@ -43,3 +43,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): the set-up role stays until the form succeeds, so the page returns at the next sign-in [source: agent] (2027-01-01T12:17:52Z)
 - Scope Lock complete. All four scenario paths captured. (2027-01-01T12:17:52Z)
 - Human rules folded in: 2027-01-01, username choice, console renames, live check, and a changed address (see discovery.md). (2027-01-01T12:17:52Z)
+- Design confirmed: agent (2027-01-01T12:18:28Z)
+- Run speed: fast (2027-01-01T12:18:33Z) (2027-01-01T12:18:33Z)
