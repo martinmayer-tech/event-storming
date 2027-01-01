@@ -125,10 +125,12 @@ type ThreadProps = {
   me: string | null;
   onBack: () => void;
   now?: () => number;
+  /** The board's current name of a person, so a rename shows in old messages (ADR-0234). */
+  nameOf?: (userId: string) => string | undefined;
 };
 
 /** One direct or group conversation: its messages, and a form to send one. */
-export function ConversationThread({ hub, conversation, me, onBack, now = Date.now }: ThreadProps) {
+export function ConversationThread({ hub, conversation, me, onBack, now = Date.now, nameOf }: ThreadProps) {
   const state = useSyncExternalStore(hub.subscribe, hub.state);
   const formId = useId();
   const [draft, setDraft] = useState("");
@@ -192,7 +194,7 @@ export function ConversationThread({ hub, conversation, me, onBack, now = Date.n
         <ul>
           {messages.map((message) => (
             <li key={message.seq} className="chat-row">
-              <span className="chat-actor">{message.from.id === me ? "You" : message.from.name}</span>
+              <span className="chat-actor">{message.from.id === me ? "You" : ((message.from.kind === "human" ? nameOf?.(message.from.id) : undefined) ?? message.from.name)}</span>
               {message.from.kind === "agent" && <AgentBadge />}
               <time className="chat-time" dateTime={message.at} title={message.at}>
                 {relativeTime(message.at, clock)}

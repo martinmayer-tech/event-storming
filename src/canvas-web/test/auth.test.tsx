@@ -300,3 +300,16 @@ describe("0000097 REQ-001 display name code points (ADR-0113)", () => {
     expect(cut).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
   });
 });
+
+describe("0000229 REQ-004: the session username follows a rename (ADR-0234)", () => {
+  it("reads the username from the renewed token", async () => {
+    const client = fakeClient({
+      getUser: vi.fn(async () => user()),
+      renew: vi.fn(async () => user({ username: "alice-b", accessToken: "token-renewed", expiresAt: NOW + 300_000 })),
+    });
+    const session = (await startAuth(client, { pathname: "/", search: "" }, () => {}, () => NOW)) as AuthSession;
+    expect(session.username).toBe("alice");
+    await session.getAccessToken({ forceRenewal: true });
+    expect(session.username).toBe("alice-b");
+  });
+});

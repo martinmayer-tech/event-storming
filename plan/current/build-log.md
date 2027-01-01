@@ -88,3 +88,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U3 (code, inline, none, 2027-01-01T12:32:04Z)
 - Tests run: REQ-004, REQ-005: src/e2e/deploy/realm-profile.test.ts, src/e2e/deploy/server.test.ts, and src/sync-server/test/team-keycloak.test.ts against a throwaway Keycloak 26.4.7 with the new realm (10 passed) (2027-01-01T12:32:04Z)
 - Self-correction: U3 code landed before its test ran. The agent stashed the change, ran the tests RED, and restored it for GREEN. (2027-01-01T12:32:04Z)
+- RED: U2 (2027-01-01T12:33:09Z)
+- GREEN: U2 (2027-01-01T12:35:40Z)
+- Done: U2 (code, inline, none, 2027-01-01T12:35:41Z)
+- Tests run: REQ-001 to REQ-004: src/canvas-web full unit suite, 1074 passed, with setup-page.test.tsx, history-panel.test.tsx, conversations.test.tsx, and auth.test.tsx (2027-01-01T12:35:41Z)
+- Self-correction: the auth.ts username change landed before its test. The new auth test passed at once, so it proves the behaviour but never ran RED. (2027-01-01T12:35:41Z)
