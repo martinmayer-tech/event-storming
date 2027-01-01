@@ -114,7 +114,8 @@ The routes follow `openapi.yaml` (ADR-0015). Each call needs `Authorization: Bea
 | Method and path | Who | Success |
 |-----------------|-----|---------|
 | `GET /api/v1/canvases/{canvasId}/members` | Any member | 200 with `canvasId`, the caller's `role`, `members` (`subject`, `email`, `role`), and `invites` (`email`, `role`, `invitedAt`) |
-| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Owner or editor | 200 with `kind: "invite"`, or with `kind: "member"` when the email belongs to a member whose role changed |
+| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Owner or editor, or an editor agent token | 200 with `kind: "invite"` and a `delivery` object, or with `kind: "member"` when the email belongs to a member whose role changed. An optional `account` of `guest` or `member` sets what a new address becomes (ADR-0231, ADR-0232). |
+| `POST /api/v1/canvases/{canvasId}/invites/{email}/email` | Owner or editor, or an editor agent token | 200 with the `delivery` of a fresh attempt, or 404 `invite-not-found` (ADR-0232) |
 | `DELETE /api/v1/canvases/{canvasId}/invites/{email}` | Owner | 204 |
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Owner | 204 |
 
