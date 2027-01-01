@@ -24,8 +24,8 @@ export interface TeamPageProps {
   account?: ReactNode;
 }
 
-const ROLE_LABELS: Record<TeamRole, string> = { owner: "Owner", admin: "Admin", member: "Member" };
-const ROLES: TeamRole[] = ["owner", "admin", "member"];
+const ROLE_LABELS: Record<TeamRole, string> = { owner: "Owner", admin: "Admin", member: "Member", guest: "Board guest" };
+const ROLES: TeamRole[] = ["owner", "admin", "member", "guest"];
 const STATE_LABELS = { active: "Active", waiting: "Waiting for set-up", removed: "Removed" } as const;
 
 /** Plain text for the refusals of the team API (ADR-0169). Other refusals keep the generic text. */
@@ -247,7 +247,9 @@ function EditDialog(props: {
 
   // An Owner may give any role to someone else. Nobody changes their own role (0000159).
   // An Owner edits another Owner's name and email, but never their role (0000161).
-  const roleChoice = mayManage(actor.role, target.role) && mayGrant(actor.role, "owner") && target.id !== actor.id;
+  // An Admin changes the role of a board guest too (ADR-0231).
+  const roleChoice =
+    mayManage(actor.role, target.role) && (mayGrant(actor.role, "owner") || target.role === "guest") && target.id !== actor.id;
   return (
     <Dialog title={`Edit ${target.username}`} onClose={props.onClose}>
       <form className="team-form" onSubmit={handleSubmit}>
@@ -478,6 +480,7 @@ const ROLE_HELP: Record<TeamRole, string> = {
   owner: "Admins manage Members. Owners manage everyone but other Owners.",
   admin: "Only an Owner can add an Admin or an Owner.",
   member: "",
+  guest: "",
 };
 
 function AddDialog(props: {
@@ -571,12 +574,14 @@ const ROLE_BADGES: Record<TeamRole, string> = {
   owner: "es-badge es-badge-strong",
   admin: "es-badge es-badge-accent",
   member: "es-badge es-badge-outline",
+  guest: "es-badge es-badge-outline",
 };
 
 const INTRO: Record<TeamRole, string> = {
   owner: "You’re an Owner. You manage Admins and Members, and add Owners.",
   admin: "You’re an Admin. You add, edit, and remove Members.",
   member: "Only Owners and Admins manage the team.",
+  guest: "You’re a board guest. You open the boards that people share with you.",
 };
 
 /** The reason a row offers no action, so a person sees why rather than an empty cell (ADR-0179). */
@@ -615,7 +620,7 @@ export function TeamPage({ api, account }: TeamPageProps) {
       .then(async (caller) => {
         if (!live) return;
         setMe(caller);
-        if (caller.role === "member") return;
+        if (caller.role === "member" || caller.role === "guest") return;
         const list = await api.list();
         if (live) setPeople(list);
       })
@@ -656,7 +661,7 @@ export function TeamPage({ api, account }: TeamPageProps) {
 
   const close = () => setOpen(null);
   const heirsFor = (target: Person) => (people ?? []).filter((p) => mayInherit(p, target));
-  const manager = me !== null && me.role !== "member";
+  const manager = me !== null && (me.role === "owner" || me.role === "admin");
 
   return (
     <div className="app-shell">
@@ -852,6 +857,22 @@ export function TeamPage({ api, account }: TeamPageProps) {
           <div className="team-action-list">
             {(edit || self) && p.enabled && (
               <IconButton icon="pencil" label={`Edit ${p.username}`} onClick={() => setOpen({ kind: "edit", person: p })} />
+            )}
+            {manage && p.role === "guest" && p.enabled && (
+              <button
+                type="button"
+                className={SMALL}
+                aria-label={`Make ${p.username} a team member`}
+                onClick={() =>
+                  void changeFromPage(async () =>
+                    (await api.update(p.id, { role: "member" })).mailSent
+                      ? `${p.username} is now a team member. We emailed them to say so.`
+                      : `${p.username} is now a team member. No email went out, so tell them yourself.`,
+                  ).catch(() => undefined)
+                }
+              >
+                Make team member
+              </button>
             )}
             {manage && state === "waiting" && (
               <IconButton

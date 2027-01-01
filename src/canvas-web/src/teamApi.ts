@@ -4,7 +4,8 @@ import type { ServerTokenStatus } from "./TokenRenewal";
 
 /** Client for the team API (ADR-0169, src/sync-server/docs/openapi.yaml). */
 
-export type TeamRole = "owner" | "admin" | "member";
+/** A board guest opens only the boards shared with them, and is not on the team (ADR-0231). */
+export type TeamRole = "owner" | "admin" | "member" | "guest";
 
 /** A person in the team, as the team API shows them. */
 export interface Person {
@@ -215,7 +216,7 @@ export class TeamApiError extends Error {
  */
 export function mayManage(actor: TeamRole, target: TeamRole): boolean {
   if (actor === "owner") return target !== "owner";
-  return actor === "admin" && target === "member";
+  return actor === "admin" && (target === "member" || target === "guest");
 }
 
 /**
@@ -228,13 +229,13 @@ export function mayEdit(actor: TeamRole, target: TeamRole): boolean {
 
 /** True when `heir` may take over the boards of `target`: a confirmed, enabled Owner or Admin (0000159). */
 export function mayInherit(heir: Person, target: Person): boolean {
-  return heir.id !== target.id && heir.enabled && heir.emailVerified && heir.role !== "member";
+  return heir.id !== target.id && heir.enabled && heir.emailVerified && (heir.role === "owner" || heir.role === "admin");
 }
 
-/** True when a person with `actor` may give `role` to someone. Owners add Owners, and Admins give Member only. */
+/** True when a person with `actor` may give `role` to someone. Owners add Owners, and Admins give Member or guest. */
 export function mayGrant(actor: TeamRole, role: TeamRole): boolean {
   if (actor === "owner") return true;
-  return actor === "admin" && role === "member";
+  return actor === "admin" && (role === "member" || role === "guest");
 }
 
 /** Removed when disabled, and waiting while the email is unverified (ADR-0171). */

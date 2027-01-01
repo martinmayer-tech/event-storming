@@ -7,6 +7,7 @@ import { IconButton } from "./IconButton";
 import { KindSwatch } from "./KindSwatch";
 import { editableTitleProps, TitleEditor } from "./TitleEditor";
 import "./templates.css";
+import type { TeamApi } from "./teamApi";
 
 /** The preview draws each kind at a fifth of its size on the board. */
 const PREVIEW_SCALE = 0.2;
@@ -75,11 +76,28 @@ export interface HomePageProps {
   account?: ReactNode;
   /** The clock for the change times. Defaults to the browser clock. */
   now?: () => Date;
+  /** Tells whether the person is a board guest, who gets no New canvas button (ADR-0231). */
+  teamApi?: Pick<TeamApi, "me">;
 }
 
 /** The home page: the canvases the person can open, and a button for a new one (ADR-0181). */
-export function HomePage({ api, account, now = () => new Date() }: HomePageProps) {
+export function HomePage({ api, account, now = () => new Date(), teamApi }: HomePageProps) {
   const [entries, setEntries] = useState<CanvasEntry[] | null>(null);
+  const [guest, setGuest] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    // A refusal or a server without team features shows the button, and the server decides.
+    teamApi?.me().then(
+      (person) => {
+        if (live) setGuest(person.role === "guest");
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [teamApi]);
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -134,27 +152,32 @@ export function HomePage({ api, account, now = () => new Date() }: HomePageProps
       <main className="app-main home-page">
         <div className="home-top">
           <h1>Your canvases</h1>
-          <a className="es-button es-button-primary" href={NEW_CANVAS_PATH}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" focusable="false">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            New canvas
-          </a>
+          {!guest && (
+            <a className="es-button es-button-primary" href={NEW_CANVAS_PATH}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" focusable="false">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              New canvas
+            </a>
+          )}
         </div>
+        {guest && <p className="app-intro">You’re a board guest. You open the canvases that people share with you.</p>}
 
-        <section className="home-templates" aria-labelledby="home-templates-heading">
-          <h2 id="home-templates-heading">Start from a template</h2>
-          <ul className="home-template-list" aria-label="Templates">
-            {OFFERED_TEMPLATES.map((template) => (
-              <li key={template.id}>
-                <a className="home-template" href={`${NEW_CANVAS_PATH}?template=${encodeURIComponent(template.id)}`}>
-                  <span className="home-template-name">{template.name}</span>{" "}
-                  <span className="home-template-description">{template.description}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        {!guest && (
+          <section className="home-templates" aria-labelledby="home-templates-heading">
+            <h2 id="home-templates-heading">Start from a template</h2>
+            <ul className="home-template-list" aria-label="Templates">
+              {OFFERED_TEMPLATES.map((template) => (
+                <li key={template.id}>
+                  <a className="home-template" href={`${NEW_CANVAS_PATH}?template=${encodeURIComponent(template.id)}`}>
+                    <span className="home-template-name">{template.name}</span>{" "}
+                    <span className="home-template-description">{template.description}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div className="home-tools">
           <div role="group" aria-label="Show" className="es-segmented">

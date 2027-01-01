@@ -164,6 +164,9 @@ const DENIAL_MESSAGES: Record<DenialReason, string> = {
     "You own the most canvases that one person may have. Open one of your canvases instead.",
   forbidden:
     "You do not have access to this canvas. Ask its owner to share it with you.",
+  // A board guest opens only the boards shared with them (ADR-0231).
+  guest:
+    "As a board guest, you open only the canvases that people share with you. Ask a team Owner or Admin to make you a team member to create canvases.",
   "invalid-token":
     "Your sign-in has expired. Reload the page to sign in again.",
   "invalid-update":

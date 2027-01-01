@@ -87,3 +87,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-005 (U2): an editor team token now invites, so the 0000183 security test expects 200 on PUT and 403 on the withdraw (2027-01-01T01:18:17Z)
 - Done: U2 (code, inline, none, 2027-01-01T01:18:36Z)
 - RED: U3 (code, 2027-01-01T01:19:54Z)
+- GREEN: U3 (code, 2027-01-01T01:22:56Z)
+- Tests run: REQ-001, REQ-004, REQ-006: canvas-web full suite, 1062 passed (2027-01-01T01:22:56Z)

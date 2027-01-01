@@ -196,14 +196,15 @@ describe("0000155 REQ-001 team page", () => {
     expect(within(await rowOf("carol")).queryByRole("button", { name: /Resend/ })).toBeNull();
   });
 
-  it("AC-3: an Admin gets no action on an Owner or an Admin, and grants Member only", async () => {
+  it("AC-3: an Admin gets no action on an Owner or an Admin, and grants Member or Board guest only", async () => {
     render(<TeamPage api={fakeApi(BOB)} />);
     expect(within(await rowOf("alice")).queryByRole("button")).toBeNull();
     expect(within(await rowOf("bob")).queryByRole("button", { name: "Remove bob" })).toBeNull();
     expect(within(await rowOf("carol")).getByRole("button", { name: "Edit carol" })).toBeTruthy();
     const form = await openAdd();
     const roles = within(within(form).getByLabelText("Team role")).getAllByRole("option").map((o) => o.textContent);
-    expect(roles).toEqual(["Member"]);
+    // 0000228: an Admin also adds a board guest (ADR-0231).
+    expect(roles).toEqual(["Member", "Board guest"]);
   });
 
   it("AC-3: an Owner gets no Remove on their own row, and no role choice for themselves", async () => {
