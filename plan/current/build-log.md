@@ -35,3 +35,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: started 2027-01-01T14:44:05Z in a clean clone, output /private/tmp/claude-501/s/814267197612/scratchpad/baseline230.txt. pnpm is not on PATH, so a shim runs npx pnpm@10.28.0. (2027-01-01T14:44:12Z)
+- Track: light. The fix changes one component's pointer handling, with no new component, schema, or access rule. (2027-01-01T14:44:12Z)
+- Backlog pickup: none open. (2027-01-01T14:44:12Z)
+- Design confirmed: agent (2027-01-01T14:46:36Z)
