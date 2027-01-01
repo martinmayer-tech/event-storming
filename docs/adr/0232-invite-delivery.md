@@ -30,7 +30,7 @@ version: "0.1.0"
   - `account`: `existing`, `created`, `none`, or `unknown`
   - `team`: `guest` or `member` for a known account, else null. Owners and Admins read as `member`.
   - `mail`: `sent`, `failed` (the mail server or Keycloak refused), `off` (the sync server has no mail), or `none` (no email was due)
-  - `reason`: null, `guest-inviter`, `team-off`, or `create-failed`
+  - `reason`: null, `inviter-cannot-create`, `team-off`, `team-unavailable`, or `create-failed`
 - `POST /api/v1/canvases/{canvasId}/invites/{email}/email` runs delivery again for a pending invite. The owner and editors call it. It answers 404 `invite-not-found` when no invite waits, and 200 with `delivery`.
 - An agent editor token may `PUT` an invite in new-only mode, as a person editor (ADR-0170), and may resend. It creates guests only. Agents still can't list members, withdraw invites, or remove members.
 - `GET /api/v1/canvases/{canvasId}/members` adds `team` to each member: `guest`, `member`, or null when the server can't tell.

@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
 feature: "0000220-proximity-pin-0-90"
-version: "0.48.0"
+version: "0.49.0"
 status: "active"
 type: "microservice"
 domain: "canvas"

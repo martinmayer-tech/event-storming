@@ -94,3 +94,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4 (code, 2027-01-01T01:26:00Z)
 - Deviation: U4 runs its Mailpit spec in CI only, because the local stack has no Mailpit container. The agent did not recreate the local containers. (2027-01-01T01:26:00Z)
 - Tests run: REQ-002, REQ-003, REQ-004: invite-email.spec.ts listed and type-checked, coverage-counts.test.ts passed (2027-01-01T01:26:00Z)
+- Done: U4 (code, inline, none, 2027-01-01T01:26:01Z)
+- RED: U5 (content, 2027-01-01T01:27:06Z)
