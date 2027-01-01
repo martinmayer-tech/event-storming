@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T14:43:54Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-01T14:46:57Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `183` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -39,3 +39,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Track: light. The fix changes one component's pointer handling, with no new component, schema, or access rule. (2027-01-01T14:44:12Z)
 - Backlog pickup: none open. (2027-01-01T14:44:12Z)
 - Design confirmed: agent (2027-01-01T14:46:36Z)
+- Self-check, behaviour: two touch pointers pan by their midpoint and pinch-zoom about it, and cancel what the first finger started. One finger works as before. (2027-01-01T14:46:56Z)
+- Self-check, acceptance: unit tests for the gesture maths and state, and a Chromium touch spec through CDP on a desktop and a phone viewport. (2027-01-01T14:46:56Z)
+- Version: 0.64.0, a minor bump from 0.63.0. (2027-01-01T14:46:57Z)
+- Complete: P0 (2027-01-01T14:46:57Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T14:46:57Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
