@@ -8,7 +8,7 @@ version: "0.1.0"
 # ADR-0186 - A smooth board that draws only what shows
 
 **Feature:** 0000170-smooth-board
-**Decided by:** the agent, from the human's request for a smooth, responsive board
+**Decided by:** agent, from the human's request for a smooth, responsive board
 **Date:** 2026-12-27T17:10:00Z
 
 ## Context

@@ -49,10 +49,10 @@
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 | none | `touchGesture.ts` and its test | 1 | none | none |
+| U1 | none | `touchGesture.ts` and its test | 1 | first unit, and U2 uses it | none |
 | U2 | U1 | `StickyScene.tsx` and `touch-pan.test.tsx` | 2 | uses U1 | `StickyScene.tsx` |
 | U3 | U2 | `touch-pan.spec.ts` | 3 | needs U2 | none |
-| U4 | U3 | coverage docs, manifest, decisions index | 4 | names U1 to U3 | none |
+| U4 | U3 | `docs/decisions-index.md`, the coverage docs, and the manifest | 4 | names U1 to U3 | none |
 
 ## Assumptions
 
