@@ -16,7 +16,7 @@ As a team Owner, I let a board guest open only the boards shared with them, so t
 
 ## Functional Requirements
 - The team role `guest` is the realm role `board-guest`. Owner and Admin win over it.
-- `POST /api/v1/canvases` answers 403 `guest` for a guest.
+- The server refuses a guest's connection to an unknown board id with the reason `guest`, so a guest claims no board.
 - A guest reaches only `GET` and `PATCH /api/v1/team/me`. Other team routes answer 403 `not-allowed`.
 - A guest never inherits boards. An Admin manages and grants `member` and `guest`.
 - The Team page and the user menu show **Board guest**. The home page offers no **New board** to a guest.
@@ -24,8 +24,8 @@ As a team Owner, I let a board guest open only the boards shared with them, so t
 ## Acceptance Criteria
 - [ ] AC-1: a guest creates no board
   - Given a signed-in guest
-  - When they call `POST /api/v1/canvases`
-  - Then the server answers 403 `guest` and creates nothing
+  - When they open a new board id
+  - Then the server refuses the connection with the reason `guest` and claims nothing
 - [ ] AC-2: a guest sees no team
   - Given a signed-in guest
   - When they call `GET /api/v1/team/people`

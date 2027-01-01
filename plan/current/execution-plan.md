@@ -37,7 +37,7 @@
 - `PUT /api/v1/canvases/{canvasId}/invites/{email}`: the body takes an optional `account`. The `kind: invite` answer adds `delivery`. Editor agent tokens may call it.
 - `POST /api/v1/canvases/{canvasId}/invites/{email}/email`: new. Runs delivery again and answers `{ delivery }`.
 - `GET /api/v1/canvases/{canvasId}/members`: each member adds `team`.
-- `POST /api/v1/canvases`: 403 `guest` for a guest.
+- The Yjs connection to an unknown board id: refused with the reason `guest` for a guest.
 - `PATCH /api/v1/team/people/{id}`: `role` takes `guest`. A promotion answers `mailSent` for the notice.
 
 ## Data Model Summary
@@ -70,7 +70,8 @@ Read from `origin/main` at `e53288f9`.
 |------|-------------|------|
 | `src/sync-server/src/team.ts` | d7206698 | U1 |
 | `src/sync-server/src/keycloakDirectory.ts` | 9532a84d | U1 |
-| `src/sync-server/src/canvasList.ts` | 92a7c1f1 | U1 |
+| `src/sync-server/src/index.ts` | 05bd2b13 | U1 |
+| `src/agent-mcp/test/harness.ts` | 4f77ad94 | U1 |
 | `src/sync-server/test/teamDirectory.ts` | 9532a84d | U1 |
 | `src/sync-server/test/team.test.ts` | 7caeb4ba | U1 |
 | `src/sync-server/test/board-guests.test.ts` | new | U1 |
@@ -109,7 +110,7 @@ Each test goes RED before its code goes GREEN.
 
 ### U1 - Board guests (REQ-001, REQ-006)
 
-- `board-guests.test.ts`, then the `guest` role in `team.ts`, `keycloakDirectory.ts`, and the memory directory. The board-create check in `canvasList.ts`. The promotion notice.
+- `board-guests.test.ts`, then the `guest` role in `team.ts`, `keycloakDirectory.ts`, and the memory directory. The claim check in `index.ts`. The promotion notice.
 
 ### U2 - Invite delivery (REQ-002 to REQ-005)
 
@@ -131,7 +132,7 @@ Each test goes RED before its code goes GREEN.
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 | none | `src/sync-server/src/team.ts`, `src/sync-server/src/keycloakDirectory.ts`, `src/sync-server/src/canvasList.ts`, `src/sync-server/test/teamDirectory.ts`, `src/sync-server/test/team.test.ts`, `src/sync-server/test/board-guests.test.ts` | 1 | The delivery code builds on the role | none |
+| U1 | none | `src/sync-server/src/team.ts`, `src/sync-server/src/keycloakDirectory.ts`, `src/sync-server/src/index.ts`, `src/sync-server/test/teamDirectory.ts`, `src/agent-mcp/test/harness.ts`, `src/sync-server/test/team.test.ts`, `src/sync-server/test/board-guests.test.ts` | 1 | The delivery code builds on the role | none |
 | U2 | U1 | `src/sync-server/src/api.ts`, `src/sync-server/src/inviteDelivery.ts`, `src/sync-server/src/index.ts`, `src/sync-server/test/api.test.ts`, `src/sync-server/test/invite-delivery.test.ts`, `src/sync-server/test/team-keycloak.test.ts`, `src/sync-server/docs/openapi.yaml` | 2 | Uses the role and directory of U1 | none |
 | U3 | U2 | `src/canvas-web/src/SharePanel.tsx`, `src/canvas-web/src/shareApi.ts`, `src/canvas-web/src/TeamPage.tsx`, `src/canvas-web/src/teamApi.ts`, `src/canvas-web/src/BoardMenu.tsx`, `src/canvas-web/src/HomePage.tsx`, `src/canvas-web/test/share-panel.test.tsx`, `src/canvas-web/test/team-page.test.tsx`, `src/canvas-web/test/share-invite-delivery.test.tsx` | 3 | none | none |
 | U4 | U2 | `src/e2e/tests/invite-email.spec.ts`, `src/e2e/playwright.config.ts`, `docker-compose.yml`, `deploy/keycloak/eventstorming-realm.json`, `deploy/server/realm/eventstorming-realm.json`, `deploy/server/team-setup.sh`, `src/e2e/deploy/server.test.ts` | 3 | none | none |

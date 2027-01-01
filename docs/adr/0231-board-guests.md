@@ -27,7 +27,7 @@ The human set two rules on 2027-01-01:
 - Setting a role holds exactly one of the three realm roles, or none for `member`.
 - A guest:
   - opens only the boards whose member list or invites hold them, as every person does (ADR-0014)
-  - can't create a board. `POST /api/v1/canvases` answers 403 `guest`.
+  - can't create a board. People create a board by opening a new board id, so the server refuses a guest's connection to an unknown id with the reason `guest`.
   - reaches `GET` and `PATCH /api/v1/team/me` only. Every other team route answers 403 `not-allowed`, as for a Member.
   - never inherits boards (`mayInherit` takes Owners and Admins only).
 - Who may cause an invite to create an account:
