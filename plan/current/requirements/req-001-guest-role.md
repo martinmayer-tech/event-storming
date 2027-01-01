@@ -36,7 +36,7 @@ As a team Owner, I let a board guest open only the boards shared with them, so t
   - Then the role column reads **Board guest**
 
 ## Dependencies
-- ADR-0169, ADR-0174, ADR-0231
+- ADR-0169, ADR-0231
 
 ## Input Validation
 

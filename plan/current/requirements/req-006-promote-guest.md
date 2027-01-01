@@ -34,7 +34,7 @@ As a team Admin, I make a board guest a team member, so that they keep their acc
   - Then the server answers 403 `not-allowed`
 
 ## Dependencies
-- ADR-0174, ADR-0231
+- ADR-0231
 
 ## Input Validation
 

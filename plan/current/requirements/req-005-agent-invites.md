@@ -35,7 +35,7 @@ As an agent with an editor token, I invite through the API, so that I share a bo
   - Then the server answers 403 `not-editor`
 
 ## Dependencies
-- ADR-0170, ADR-0194, ADR-0232
+- ADR-0170, ADR-0232
 
 ## Input Validation
 

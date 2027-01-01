@@ -28,7 +28,7 @@
 
 | ID | Category | Requirement | Target | Measurement |
 |----|----------|------------|--------|-------------|
-| NFR-001 | Latency | Invite answer with mail on | at most 5 seconds | the mailer timeout of ADR-0175 and the integration tests |
+| NFR-001 | Latency | Invite answer with mail on | at most 5 seconds | the mailer timeout and the integration tests |
 | NFR-002 | Security | Team Members created by a guest, a Member, or an agent | 0 | unit tests for each inviter |
 | NFR-003 | Privacy | Email addresses in `invite-delivered` log lines | 0 | unit tests read the log |
 

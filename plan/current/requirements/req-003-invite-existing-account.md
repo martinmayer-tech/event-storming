@@ -34,7 +34,7 @@ As a board editor, I invite someone who has an account, so that they get an emai
   - Then the board-link email goes out and `account` reads `unknown`
 
 ## Dependencies
-- ADR-0175, ADR-0232
+- ADR-0232
 
 ## Input Validation
 
