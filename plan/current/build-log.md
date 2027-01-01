@@ -52,11 +52,28 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T12:18:45Z` |
+| End | `2027-01-01T12:23:00Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `255` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `1` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- ADR numbers: the run takes ADR-0233 to ADR-0235 after the last file, as recent runs did. ADR-0182 gets its decider line in the checked form. (2027-01-01T12:23:00Z)
+- Complete: P1 (2027-01-01T12:23:00Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T12:23:00Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-plan |
+| Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
