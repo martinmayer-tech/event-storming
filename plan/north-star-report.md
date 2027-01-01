@@ -4,12 +4,12 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2027-01-01T12:59:10Z
+**Achieved:** 2027-01-01T15:09:14Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The product is a real-time EventStorming canvas for people and agents. Main runs version 0.63.0, and the live server runs 0.61.1 or 0.62.0. The twenty-first goal made the live server safe to run. `deploy/server/update.sh` updates the app and rolls back to the old version when a check fails. `deploy/server/rebuild.sh` rebuilds a lost server from its settings file and newest backup. The target is 60 minutes in all, and 20 for the script. In CI the script took 103 seconds from cold images. Backups now run every hour, so a fault loses at most an hour of board changes. The human still runs the usability sessions with real facilitators.
+The product is a real-time EventStorming canvas for people and agents. Main runs version 0.64.0, and the live server runs 0.63.0. The twenty-first goal made the live server safe to run. `deploy/server/update.sh` updates the app and rolls back to the old version when a check fails. `deploy/server/rebuild.sh` rebuilds a lost server from its settings file and newest backup. The target is 60 minutes in all, and 20 for the script. In CI the script took 103 seconds from cold images. Backups now run every hour, so a fault loses at most an hour of board changes. The human still runs the usability sessions with real facilitators.
 
 ## Twenty-first goal
 
@@ -101,6 +101,26 @@ The field did not come back empty on Keycloak 26.4.7 with either realm file, in 
 2. Run `deploy/server/team-setup.sh` with your user name once more. It adds `account-setup`, turns on username changes, and applies `deploy/server/user-profile.json`. It prints "Usernames follow the policy of user-profile.json, and people may change their own."
 3. Invite a test address from **Share**, follow the email, and check the set-up page.
 4. For a person an older invite created who never set a password, choose **Resend** on their pending invite.
+
+## Third addition to the twenty-first goal
+
+On 2027-01-01 the human reported from the live server at 0.63.0 that a two-finger drag on a phone doesn't move the board. Feature 0000230-touch-pan shipped in PR [#285](https://github.com/martinmayer-tech/event-storming/pull/285) as version 0.64.0.
+
+| Feature id | Title | PR | ADR | Version |
+|-----------|-------|----|-----|---------|
+| 0000230-touch-pan | Two fingers move and zoom the board on a phone | [#285](https://github.com/martinmayer-tech/event-storming/pull/285) | [ADR-0236](../docs/adr/0236-two-finger-gestures.md) | 0.64.0 |
+
+### What a person on a phone can do
+
+- Drag with two fingers to move around the board.
+- Spread or pinch two fingers to zoom, from 10% to 400%, about the point between them.
+- Draw a selection box with one finger as an editor, or pan with one finger as a viewer, as before.
+- Put a second finger down during a selection box or a sticky drag. The second finger cancels it, so nothing moves and the selection stays.
+
+### What the human does on the live server
+
+1. Run `deploy/server/update.sh` to update to 0.64.0.
+2. Open a board on a phone, and drag and pinch with two fingers.
 
 ## Twentieth goal
 
@@ -401,6 +421,7 @@ The human named a later SRE goal, to start after this one:
 | 219 | 0000226-sre-safe-ops | Safe updates, fast rebuilds, and hourly backups | [#277](https://github.com/martinmayer-tech/event-storming/pull/277) | 0.61.1 |
 | 221 | 0000228-board-invite-email | A board invite sends an email | [#281](https://github.com/martinmayer-tech/event-storming/pull/281) | 0.62.0 |
 | 222 | 0000229-invite-username | An invited person picks a username | [#283](https://github.com/martinmayer-tech/event-storming/pull/283) | 0.63.0 |
+| 223 | 0000230-touch-pan | Two fingers move and zoom the board on a phone | [#285](https://github.com/martinmayer-tech/event-storming/pull/285) | 0.64.0 |
 
 ## Decisions
 
@@ -630,6 +651,7 @@ The human named a later SRE goal, to start after this one:
 | [ADR-0233](../docs/adr/0233-account-setup-page.md) | Set-up page | agent, from the human's answers on 2027-01-01 |
 | [ADR-0234](../docs/adr/0234-usernames-and-renames.md) | Usernames | agent, from the human's answers on 2027-01-01 |
 | [ADR-0235](../docs/adr/0235-changed-address-at-setup.md) | Set-up address | agent, from the human's rule on 2027-01-01 |
+| [ADR-0236](../docs/adr/0236-two-finger-gestures.md) | Two-finger gestures | agent, from the human's report on 2027-01-01 |
 
 ## Stops
 
