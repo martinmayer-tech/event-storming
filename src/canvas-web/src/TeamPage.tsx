@@ -862,7 +862,7 @@ export function TeamPage({ api, account }: TeamPageProps) {
               <button
                 type="button"
                 className={SMALL}
-                aria-label={`Make ${p.username} a team member`}
+                aria-label={`Make team member ${p.username}`}
                 onClick={() =>
                   void changeFromPage(async () =>
                     (await api.update(p.id, { role: "member" })).mailSent

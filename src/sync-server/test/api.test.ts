@@ -666,9 +666,10 @@ describeWithDatabase("req-004-sharing: REST API on PostgreSQL", () => {
     expect(await list.json()).toEqual({
       canvasId,
       role: "editor",
+      // 0000228: without a team directory the server knows no team state (ADR-0231).
       members: [
-        { subject: owner.sub, email: owner.email, role: "owner" },
-        { subject: editor.sub, email: editor.email, role: "editor" },
+        { subject: owner.sub, email: owner.email, role: "owner", team: null },
+        { subject: editor.sub, email: editor.email, role: "editor", team: null },
       ],
       invites: [],
     });

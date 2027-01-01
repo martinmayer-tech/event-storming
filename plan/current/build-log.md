@@ -116,3 +116,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Rework: REQ-001 (U3): the Make team member button's name did not hold its visible text, which axe flags on the Team page (2027-01-01T01:42:47Z)
+- Rework: REQ-004 (U2): the PostgreSQL sharing test now expects team null on each member (2027-01-01T01:42:47Z)
+- Rework: REQ-002 (U4): the rehearsals add bob before the invite, because an invite to an address with no account now creates one (2027-01-01T01:42:47Z)

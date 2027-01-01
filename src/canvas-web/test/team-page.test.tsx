@@ -632,7 +632,7 @@ describe("0000228 board guests on the team page (ADR-0231)", () => {
       return { person: { ...GUS, role: "member" as const }, mailSent: true };
     });
     render(<TeamPage api={api} />);
-    fireEvent.click(within(await rowOf("gus")).getByRole("button", { name: "Make gus a team member" }));
+    fireEvent.click(within(await rowOf("gus")).getByRole("button", { name: "Make team member gus" }));
     await waitFor(() => expect(api.calls).toContain(`update gus-id {"role":"member"}`));
     expect(await screen.findByText("gus is now a team member. We emailed them to say so.")).toBeTruthy();
   });

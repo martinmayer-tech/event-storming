@@ -6,10 +6,19 @@ import type { TestUser } from "../auth/signIn";
 /** Runs one script of deploy/server and returns what it printed. */
 export type ServerScript = (name: string, ...args: string[]) => string;
 
-/** Adds a person with the script of the server, and signs in for the first time with the printed password. */
-export async function firstSignIn(page: Page, user: TestUser, url: string, script: ServerScript): Promise<void> {
+/** Adds a person with the script of the server, and returns the printed password for the first sign-in. */
+export function addUser(script: ServerScript, user: TestUser): string {
   const password = script("add-user.sh", user, `${user}@example.test`, user, "Test").match(/first sign-in: (\w+)/)?.[1];
   expect(password).toBeTruthy();
+  return password!;
+}
+
+/**
+ * Signs in for the first time. Without a password it adds the person first. The guide adds a person before
+ * an invite, because an invite to an address with no account creates one (ADR-0232).
+ */
+export async function firstSignIn(page: Page, user: TestUser, url: string, script: ServerScript, added?: string): Promise<void> {
+  const password = added ?? addUser(script, user);
   await page.goto(url);
   await page.locator("#username").fill(user);
   await page.locator("#password").fill(password!);
