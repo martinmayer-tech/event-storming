@@ -81,7 +81,7 @@ describe("req-001-server-deployment settings (0000148)", () => {
 
   it("0000156 REQ-001 AC-2: the realm holds the team roles and a team client whose secret comes from the settings", () => {
     const realm = JSON.parse(readFileSync(path.join(server, "realm/eventstorming-realm.json"), "utf8"));
-    expect(realm.roles.realm.map((role: { name: string }) => role.name).sort()).toEqual(["team-admin", "team-owner"]);
+    expect(realm.roles.realm.map((role: { name: string }) => role.name).sort()).toEqual(["board-guest", "team-admin", "team-owner"]);
     const team = realm.clients.find((client: { clientId: string }) => client.clientId === "sync-server-team");
     expect(team).toMatchObject({
       publicClient: false,

@@ -5,7 +5,9 @@ import {
   ShareApiError,
   type AgentToken,
   type BoardTeamToken,
+  type AccountChoice,
   type CanvasAccessList,
+  type InviteDelivery,
   type InviteRole,
   type IssuedAgentToken,
   type ShareApi,
@@ -16,7 +18,7 @@ import { DEFAULT_EXPIRY, timeLeftText, type ExpiryChoiceId } from "./tokenExpiry
 import { RenameForm, RenewalForm, TokenStatusBadge, tokenStatus, type RenewalMode, type TokenStatus } from "./TokenRenewal";
 import { usePanelFocus } from "./usePanelFocus";
 import { codePointLength } from "./historyApi";
-import type { TeamApi } from "./teamApi";
+import type { TeamApi, TeamRole } from "./teamApi";
 
 export interface SharePanelProps {
   api: ShareApi;
@@ -39,7 +41,40 @@ type GroupsApi = Pick<ConversationApi, "groups" | "people" | "createGroup" | "up
 /** Plain text for the sharing refusals a person can act on (ADR-0170). */
 const SHARE_ERRORS: Record<string, string> = {
   "already-shared": "That person already has access or an invite. Ask the owner to change their role.",
+  "member-needs-team-admin": "Only a team Owner or Admin can add a team member. Choose Board guest, or ask one of them.",
+  "invite-not-found": "That invite no longer waits. It was withdrawn or accepted.",
 };
+
+/**
+ * What the panel says about an invite after the server stored it (ADR-0232). It names what went
+ * wrong and who can help, so the row stays usable when mail is off or fails.
+ */
+export function deliveryText(email: string, delivery: InviteDelivery): string {
+  const saved = "The invite is saved, but";
+  const joins = delivery.team === "member" ? "a team member" : "a board guest";
+  if (delivery.account === "none") {
+    if (delivery.reason === "create-failed") {
+      return `${saved} the server could not create an account for ${email}. Ask a team Owner or Admin to add them on the Team page.`;
+    }
+    return `${saved} ${email} has no account yet, and only team members can create accounts. Ask the board owner, or a team Owner or Admin, to invite them.`;
+  }
+  if (delivery.reason === "team-unavailable") {
+    return `${saved} the server could not reach the account service, so no email went out. Use Resend later.`;
+  }
+  if (delivery.mail === "off") return `${saved} this server sends no email. Send ${email} the board link yourself.`;
+  if (delivery.mail === "failed") {
+    const created = delivery.account === "created" ? ` The account for ${email} exists as ${joins}.` : "";
+    return `${saved} the email to ${email} did not go out. Use Resend later.${created}`;
+  }
+  if (delivery.mail === "none") return `The invite is saved. ${email} belongs to a removed account, so no email went out.`;
+  if (delivery.account === "created") {
+    return `Invitation sent to ${email}. They choose a password from the email, then the board opens. They join as ${joins}.`;
+  }
+  if (delivery.account === "unknown") {
+    return `Email sent to ${email} with a link to the board. If they have no account, the person who runs the server adds one.`;
+  }
+  return `Email sent to ${email} with a link to the board.`;
+}
 
 function errorText(error: unknown): string {
   if (!(error instanceof ShareApiError)) return "The server could not be reached.";
@@ -396,6 +431,15 @@ function AgentIcon() {
 /** The role names the dialog shows. */
 const ROLE_NAMES: Record<string, string> = { owner: "Board owner", editor: "Editor", viewer: "Viewer" };
 
+/** The names of the account choices, as the Team page names the roles. */
+const ACCOUNT_NAMES: Record<AccountChoice, string> = { guest: "Board guest", member: "Team member" };
+
+/** What each account choice gives a new person (ADR-0231). */
+const ACCOUNT_HELP: Record<AccountChoice, string> = {
+  guest: "A board guest opens only the boards shared with them. You can make them a team member later.",
+  member: "A team member also creates boards of their own.",
+};
+
 /** What each invite role may do, under the role choice. */
 const ROLE_HELP: Record<InviteRole, string> = {
   editor: "Editors add, move, and change stickies, and can share the board.",
@@ -423,6 +467,12 @@ export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi, group
   const [role, setRole] = useState<InviteRole>("editor");
   const [error, setError] = useState<string | null>(null);
   const [copyNotice, setCopyNotice] = useState("");
+  // What the last invite or resend did (ADR-0232).
+  const [deliveryNotice, setDeliveryNotice] = useState("");
+  // The caller's team role decides whether the panel asks guest or member (ADR-0231).
+  const [teamRole, setTeamRole] = useState<TeamRole | null>(null);
+  const [account, setAccount] = useState<AccountChoice>("guest");
+  const accountHelpId = useId();
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const roleHelpId = useId();
@@ -442,10 +492,26 @@ export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi, group
     }
   }
 
+  useEffect(() => {
+    if (!open || !teamApi) return;
+    let live = true;
+    // A refusal or a server without team features asks nothing, and the server decides.
+    teamApi.me().then(
+      (person) => {
+        if (live) setTeamRole(person.role);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [open, teamApi]);
+
   async function change(action: () => Promise<void>): Promise<void> {
     if (running.current) return;
     running.current = true;
     setError(null);
+    setDeliveryNotice("");
     try {
       await action();
       await refresh();
@@ -467,6 +533,7 @@ export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi, group
       setAccess(null);
       setError(null);
       setCopyNotice("");
+      setDeliveryNotice("");
       void refresh();
     }
   }
@@ -485,9 +552,19 @@ export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi, group
     event.preventDefault();
     const address = email.trim().toLowerCase();
     void change(async () => {
-      await api.putInvite(address, role);
+      const answer = manager ? await api.putInvite(address, role, account) : await api.putInvite(address, role);
       setEmail("");
       onInvite?.();
+      if (answer && answer.kind === "invite" && answer.delivery) setDeliveryNotice(deliveryText(address, answer.delivery));
+    });
+  }
+
+  function handleResend(address: string): void {
+    const resend = api.resendInvite;
+    if (!resend) return;
+    void change(async () => {
+      const delivery = manager ? await resend(address, account) : await resend(address);
+      setDeliveryNotice(deliveryText(address, delivery));
     });
   }
 
@@ -513,6 +590,8 @@ export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi, group
   }
 
   const isOwner = access?.role === "owner";
+  // Owners and Admins of the team choose guest or member for a new address (ADR-0231).
+  const manager = teamRole === "owner" || teamRole === "admin";
   // Editors invite new people, and the server refuses them any other change (ADR-0170).
   const canInvite = isOwner || access?.role === "editor";
   const name = canvasName ?? "this canvas";
@@ -599,8 +678,38 @@ export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi, group
                 <p id={roleHelpId} className="es-help share-role-help">
                   {ROLE_HELP[role]}
                 </p>
+                {manager ? (
+                  <fieldset className="es-segmented share-account" aria-describedby={accountHelpId}>
+                    <legend className="share-invite-label">If they have no account yet</legend>
+                    {(["guest", "member"] as const).map((option) => (
+                      <label key={option} className="segment" htmlFor={`share-account-${option}`}>
+                        <input
+                          id={`share-account-${option}`}
+                          type="radio"
+                          name="share-account"
+                          value={option}
+                          checked={account === option}
+                          onChange={() => setAccount(option)}
+                        />
+                        <span>{ACCOUNT_NAMES[option]}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : null}
+                {teamRole !== null && (
+                  <p id={accountHelpId} className="es-help share-account-help">
+                    {manager
+                      ? ACCOUNT_HELP[account]
+                      : teamRole === "guest"
+                        ? "As a board guest, you can invite only people who already have an account."
+                        : "If they have no account yet, they join as a board guest."}
+                  </p>
+                )}
               </form>
             )}
+            <p className="share-notice share-delivery" aria-live="polite">
+              {deliveryNotice}
+            </p>
             {error && <p role="alert">{error}</p>}
             {!access && !error && <p role="status">Loading members</p>}
             {access && (
@@ -616,6 +725,7 @@ export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi, group
                         </span>
                         <span className="share-who">
                           <span className="share-name">{label}</span>
+                          {member.team === "guest" && <span className="share-detail">Board guest</span>}
                         </span>
                         <span className="share-role-name">{ROLE_NAMES[member.role] ?? member.role}</span>
                         {isOwner && member.role !== "owner" && (
@@ -642,6 +752,16 @@ export function SharePanel({ api, canvasName, canvasId, onInvite, teamApi, group
                           <span className="share-detail">Invited · hasn’t signed in yet</span>
                         </span>
                         <span className="share-role-name">{ROLE_NAMES[invite.role]}</span>
+                        {canInvite && api.resendInvite && (
+                          <button
+                            type="button"
+                            className="es-button es-button-small"
+                            aria-label={`Resend invite to ${invite.email}`}
+                            onClick={() => handleResend(invite.email)}
+                          >
+                            Resend
+                          </button>
+                        )}
                         {isOwner && (
                           <IconButton
                             icon="close"

@@ -10,7 +10,7 @@ import path from "node:path";
 import { chromium, expect, test, type Browser, type Page, type Response, type WebSocket } from "@playwright/test";
 import type { TestUser } from "../auth/signIn";
 import { chatRows, openChat, sendChat, share } from "../voice/panel";
-import { firstSignIn, type ServerScript } from "./firstSignIn";
+import { addUser, firstSignIn, type ServerScript } from "./firstSignIn";
 import { CANVAS_ORIGIN, DOMAIN, IDENTITY_ORIGIN, PORT } from "./stack";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
@@ -142,13 +142,13 @@ interface Visit {
   socket: Promise<WebSocket>;
 }
 
-async function openBoard(user: TestUser, canvasId: string): Promise<Visit> {
+async function openBoard(user: TestUser, canvasId: string, password?: string): Promise<Visit> {
   const browser = await chromium.launch({ args: joint.browserArgs });
   browsers.push(browser);
   const page = await (await browser.newContext()).newPage();
   const ticket = page.waitForResponse((answer) => answer.url().endsWith("/proximity/ticket") && answer.request().method() === "POST", { timeout: 90_000 });
   const socket = page.waitForEvent("websocket", { predicate: (opened) => opened.url().startsWith(CHAT_ORIGIN.replace("https", "wss")), timeout: 90_000 });
-  await firstSignIn(page, user, `${CANVAS_ORIGIN}/c/${canvasId}`, joint.script);
+  await firstSignIn(page, user, `${CANVAS_ORIGIN}/c/${canvasId}`, joint.script, password);
   await expect(page.getByRole("status")).toHaveText("Connected");
   return { page, ticket, socket };
 }
@@ -184,8 +184,10 @@ test("0000218: the app and the proximity service install together, and two peopl
   // Two people sign in. Each page gets a ticket from the sync server and joins the space on the chat host.
   const canvasId = `joint-${Date.now().toString(36)}`;
   const alice = await openBoard("alice", canvasId);
+  // The guide adds a person before the invite, as "Add people" says.
+  const bobPassword = addUser(joint.script, "bob");
   await share(alice.page, "bob@example.test");
-  const bob = await openBoard("bob", canvasId);
+  const bob = await openBoard("bob", canvasId, bobPassword);
   for (const { page } of [alice, bob]) await openChat(page);
   for (const visit of [alice, bob]) {
     const ticket = await visit.ticket;

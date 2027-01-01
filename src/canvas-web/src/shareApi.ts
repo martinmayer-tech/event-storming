@@ -5,12 +5,26 @@ import type { ServerTokenStatus } from "./TokenRenewal";
 /** Client for the sharing API (ADR-0015, src/sync-server/docs/openapi.yaml). */
 export type MemberRole = "owner" | "editor" | "viewer";
 export type InviteRole = "editor" | "viewer";
+/** The team state of a new account, which a team Owner or Admin chooses (ADR-0231). */
+export type AccountChoice = "guest" | "member";
+
+/** What the server did about an invite after it stored it (ADR-0232). */
+export interface InviteDelivery {
+  account: "existing" | "created" | "none" | "unknown";
+  team: AccountChoice | null;
+  mail: "sent" | "failed" | "off" | "none";
+  reason: "inviter-cannot-create" | "team-off" | "team-unavailable" | "create-failed" | null;
+}
+
+/** The answer to an invite. An older server sends no delivery. */
+export type InviteAnswer = { kind: "invite"; delivery?: InviteDelivery } | { kind: "member" };
 
 export interface CanvasAccessList {
   canvasId: string;
   /** The caller's own role. */
   role: MemberRole;
-  members: { subject: string; email: string | null; role: MemberRole }[];
+  /** `team` is `guest` for a board guest. An older server sends none (ADR-0231). */
+  members: { subject: string; email: string | null; role: MemberRole; team?: AccountChoice | null }[];
   invites: { email: string; role: InviteRole; invitedAt: string }[];
 }
 
@@ -54,7 +68,10 @@ export interface BoardTeamToken {
 
 export interface ShareApi {
   listAccess(): Promise<CanvasAccessList>;
-  putInvite(email: string, role: InviteRole): Promise<void>;
+  /** `account` applies to an address with no account, and only a team Owner or Admin sends `member`. */
+  putInvite(email: string, role: InviteRole, account?: AccountChoice): Promise<InviteAnswer | void>;
+  /** Sends the email of a pending invite again (ADR-0232). A client without it shows no button. */
+  resendInvite?(email: string, account?: AccountChoice): Promise<InviteDelivery>;
   deleteInvite(email: string): Promise<void>;
   removeMember(subject: string): Promise<void>;
   listAgentTokens(): Promise<AgentToken[]>;
@@ -132,8 +149,16 @@ export function createShareApi(
       const response = await call("GET", "/members");
       return (await response.json()) as CanvasAccessList;
     },
-    async putInvite(email, role) {
-      await call("PUT", `/invites/${encodeURIComponent(email)}`, { role });
+    async putInvite(email, role, account) {
+      const response = await call("PUT", `/invites/${encodeURIComponent(email)}`, {
+        role,
+        ...(account === undefined ? {} : { account }),
+      });
+      return (await response.json()) as InviteAnswer;
+    },
+    async resendInvite(email, account) {
+      const response = await call("POST", `/invites/${encodeURIComponent(email)}/email`, account === undefined ? {} : { account });
+      return ((await response.json()) as { delivery: InviteDelivery }).delivery;
     },
     async deleteInvite(email) {
       await call("DELETE", `/invites/${encodeURIComponent(email)}`);

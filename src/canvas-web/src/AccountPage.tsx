@@ -17,7 +17,7 @@ export interface AccountPageProps {
   account?: ReactNode;
 }
 
-const ROLE_LABELS: Record<TeamRole, string> = { owner: "Owner", admin: "Admin", member: "Member" };
+const ROLE_LABELS: Record<TeamRole, string> = { owner: "Owner", admin: "Admin", member: "Member", guest: "Board guest" };
 
 const SAVE_ERRORS: Record<string, string> = {
   "invalid-name": "Enter a name of 1 to 64 characters, without control characters.",

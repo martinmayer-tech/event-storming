@@ -4,8 +4,8 @@ import { PersonExistsError, type Person, type SetupAction, type TeamDirectory, t
 export interface MemoryTeamDirectory extends TeamDirectory {
   /** Adds a person directly, as a test fixture. */
   seed: (person: Partial<Person> & { username: string; role?: TeamRole }) => Person;
-  /** Every email the directory was asked to send. */
-  mail: { id: string; actions: SetupAction[] }[];
+  /** Every email the directory was asked to send, with where it ends. */
+  mail: { id: string; actions: SetupAction[]; redirectTo?: string }[];
   /** People sent the email that confirms a changed address (0000158). */
   verifyMail: string[];
   /** People whose sessions ended. */
@@ -49,6 +49,10 @@ export function createMemoryTeamDirectory(): MemoryTeamDirectory {
       const person = people.get(id);
       return person ? copy(person) : null;
     },
+    async findByEmail(email) {
+      const person = [...people.values()].find((p) => p.email?.toLowerCase() === email);
+      return person ? copy(person) : null;
+    },
     async create(input) {
       if (clash(null, input.username, input.email)) throw new PersonExistsError();
       const id = randomUUID();
@@ -74,9 +78,9 @@ export function createMemoryTeamDirectory(): MemoryTeamDirectory {
     async endSessions(id) {
       directory.endedSessions.push(id);
     },
-    async sendSetupEmail(id, actions) {
+    async sendSetupEmail(id, actions, redirectTo) {
       if (!directory.mailWorks) return false;
-      directory.mail.push({ id, actions });
+      directory.mail.push({ id, actions, ...(redirectTo !== undefined ? { redirectTo } : {}) });
       return true;
     },
     async delete(id) {

@@ -196,14 +196,15 @@ describe("0000155 REQ-001 team page", () => {
     expect(within(await rowOf("carol")).queryByRole("button", { name: /Resend/ })).toBeNull();
   });
 
-  it("AC-3: an Admin gets no action on an Owner or an Admin, and grants Member only", async () => {
+  it("AC-3: an Admin gets no action on an Owner or an Admin, and grants Member or Board guest only", async () => {
     render(<TeamPage api={fakeApi(BOB)} />);
     expect(within(await rowOf("alice")).queryByRole("button")).toBeNull();
     expect(within(await rowOf("bob")).queryByRole("button", { name: "Remove bob" })).toBeNull();
     expect(within(await rowOf("carol")).getByRole("button", { name: "Edit carol" })).toBeTruthy();
     const form = await openAdd();
     const roles = within(within(form).getByLabelText("Team role")).getAllByRole("option").map((o) => o.textContent);
-    expect(roles).toEqual(["Member"]);
+    // 0000228: an Admin also adds a board guest (ADR-0231).
+    expect(roles).toEqual(["Member", "Board guest"]);
   });
 
   it("AC-3: an Owner gets no Remove on their own row, and no role choice for themselves", async () => {
@@ -613,5 +614,32 @@ describe("0000163 REQ-002 the team page follows the design", () => {
     render(<TeamPage api={fakeApi(BOB)} />);
     const form = await openAdd();
     expect(within(form).getByText("Only an Owner can add an Admin or an Owner.")).toBeTruthy();
+  });
+});
+
+describe("0000228 board guests on the team page (ADR-0231)", () => {
+  const GUS = person("gus", "guest");
+
+  it("REQ-001 AC-3: the role column reads Board guest", async () => {
+    render(<TeamPage api={fakeApi(ALICE, [...PEOPLE, GUS])} />);
+    expect(within(await rowOf("gus")).getByText("Board guest")).toBeTruthy();
+  });
+
+  it("REQ-006 AC-1: an Admin makes a guest a team member and hears about the notice", async () => {
+    const api = fakeApi(BOB, [...PEOPLE, GUS]);
+    api.update = vi.fn(async (id: string, patch: PersonPatch) => {
+      api.calls.push(`update ${id} ${JSON.stringify(patch)}`);
+      return { person: { ...GUS, role: "member" as const }, mailSent: true };
+    });
+    render(<TeamPage api={api} />);
+    fireEvent.click(within(await rowOf("gus")).getByRole("button", { name: "Make team member gus" }));
+    await waitFor(() => expect(api.calls).toContain(`update gus-id {"role":"member"}`));
+    expect(await screen.findByText("gus is now a team member. We emailed them to say so.")).toBeTruthy();
+  });
+
+  it("REQ-001 AC-2: a guest sees that only Owners and Admins manage the team", async () => {
+    render(<TeamPage api={fakeApi(GUS)} />);
+    expect(await screen.findByText("You’re a board guest. You open the boards that people share with you.")).toBeTruthy();
+    expect(screen.queryByRole("table", { name: "People" })).toBeNull();
   });
 });

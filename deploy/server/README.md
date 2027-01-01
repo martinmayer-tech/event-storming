@@ -130,6 +130,10 @@ The script prints a password for the first sign-in. Send it to the person over a
 
 Check that the email address belongs to the person. An invite to that address opens a canvas.
 
+With the team features on, a board invite can add the person for you, as [Share a board by email](#share-a-board-by-email) shows.
+
+If an invite already created the account, `add-user.sh` stops with an error. The person sets a password from the invitation email instead.
+
 To remove a person, replace `p1` in this command:
 
 ```sh
@@ -173,6 +177,23 @@ deploy/server/compose.sh restart identity
 ```
 
 Open the app, choose **Team** in the user menu, and add a person. The page says whether the invitation went out.
+
+A server that ran the script before 0.62.0 lacks the `board-guest` role (ADR-0231). Until you add it, a board invite to a new address creates no account. To add it, run `git pull` and `deploy/server/team-setup.sh mjm` again.
+
+## Share a board by email
+
+An invite in **Share** emails the person a link to the board (ADR-0232). What happens depends on the address:
+
+| The address | What the server does |
+|-------------|----------------------|
+| Belongs to a person with an account | Emails a link to the board |
+| Belongs to a person who hasn't set a password | Sends the set-password email again, which ends on the board |
+| Has no account, and the inviter is on the team | Creates an account and sends the set-password email, which ends on the board |
+| Has no account, and the inviter is a board guest | Saves the invite only. The panel names who can invite the person. |
+
+A new account is a board guest unless a team Owner or Admin chooses **Team member** (ADR-0231). A Member's invite always adds a guest, and so does an agent token. A board guest opens only the boards shared with them, and can't create a board or see the Team page. To make a guest a team member, choose **Make team member** on the Team page. The person keeps their boards and gets a notice email if mail is on.
+
+The panel says whether the email went out. If mail is off or fails, the invite stays. Choose **Resend** on the pending invite to try again. Without the team features, the server sends the board link only, and a person with no account still needs `add-user.sh`.
 
 ## Turn on voice and chat
 

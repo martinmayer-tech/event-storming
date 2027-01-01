@@ -96,6 +96,8 @@ Twenty-first goal, set by the human on 2026-12-30 to start after the twentieth g
 - A new server rebuilds from the settings file and the newest backup within a time target.
 - Backups run more often than daily.
 
+On 2027-01-01 the human added 0000228 to the twenty-first goal. A board invite from the Share panel sends an email. If the person has no account, the invite creates one through the Team page path, and the email sets a password and opens the board. The panel says whether the email went out.
+
 ## Next goals
 
 None.

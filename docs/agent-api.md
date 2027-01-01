@@ -32,7 +32,7 @@ A token binds to one canvas and one role:
 - `editor` reads and writes stickies.
 - `viewer` reads only. A write gets 403 `read-only`.
 
-A token never holds the `owner` role. It cannot manage members or invites.
+A token never holds the `owner` role. It cannot manage members or withdraw invites. An `editor` token can invite, as a person editor can. See [Invites from agents](#invites-from-agents).
 
 A team Owner or Admin also issues team tokens, which create their own boards. See [Team agent tokens](#team-agent-tokens).
 
@@ -565,14 +565,48 @@ The board owner manages groups with an OpenID Connect token. An agent token, or 
 
 A board holds at most 20 groups, and a group at most 50 members, picked from the people with access. A name holds 1 to 40 characters, unique on the board in any letter case. A clash gets 409 `name-taken`. Someone who leaves a group, or loses the board, loses its messages and leaves its voice at once.
 
+## Invites from agents
+
+An `editor` token invites an email and sends the invite email again, as a person editor does (ADR-0170, ADR-0232). A `viewer` token gets 403 `not-editor`.
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | `{"role": "editor" \| "viewer"}` | 200, the invite with `delivery` | 400, 401, 403, 404, 409, 429, 500 |
+| `POST /api/v1/canvases/{canvasId}/invites/{email}/email` | `{}` | 200, `{"delivery"}` | 400, 401, 403, 404, 429, 500, 502 |
+
+- The token invites only an email that no member or pending invite holds. Any other email gets 409 `already-shared`.
+- After the server stores the invite, it emails the person:
+  - A person with a verified account gets a link to the board.
+  - A person whose account never confirmed its address gets the set-password email again.
+  - An address with no account gets a board guest account, and Keycloak sends the set-password email. The email ends on the board.
+- An agent never creates a team member. A body with `"account": "member"` gets 403 `member-needs-team-admin` (ADR-0231).
+- `delivery` holds `account`, `team`, `mail`, and `reason`:
+  - `account` is `existing`, `created`, `none`, or `unknown`.
+  - `mail` is `sent`, `failed`, `off`, or `none`. `failed` and `off` keep the invite, so a later resend can send the email.
+  - `team` is `guest`, `member`, or null.
+  - `reason` is `inviter-cannot-create`, `team-off`, `team-unavailable`, `create-failed`, or null.
+
+Example:
+
+```json
+{
+  "kind": "invite",
+  "email": "new.person+team@example.com",
+  "role": "editor",
+  "invitedAt": "2027-01-01T01:20:00.000Z",
+  "delivery": { "account": "created", "team": "guest", "mail": "sent", "reason": null }
+}
+```
+
 ## Routes for people only
 
-The sharing routes serve people, not agents. An agent token there gets 403 `not-member`.
+The other sharing routes serve people, not agents. An agent token there gets 403 `not-member`.
 
 | Method and path | Purpose |
 |-----------------|---------|
 | `GET /api/v1/canvases/{canvasId}/members` | Lists members and invites, oldest invite first (ADR-0110) |
-| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Invites an email, or sets a member's role (ADR-0085, ADR-0099, ADR-0124). The email holds at most 254 code points. |
+| `PUT /api/v1/canvases/{canvasId}/invites/{email}` | Invites an email, or sets a member's role (ADR-0085, ADR-0099, ADR-0124). The email holds at most 254 code points. It emails the person. For an address with no account, only a team Owner or Admin may send `"account": "member"` (ADR-0231, ADR-0232) |
+| `POST /api/v1/canvases/{canvasId}/invites/{email}/email` | Sends the invite email again for a pending invite (ADR-0232) |
 | `DELETE /api/v1/canvases/{canvasId}/invites/{email}` | Withdraws an invite |
 | `DELETE /api/v1/canvases/{canvasId}/members/{subject}` | Removes a member |
 | `GET /api/v1/canvases/{canvasId}/team-tokens` | Lists the active and recently expired team tokens that work on the board, with their status, for any member. It never holds a secret, and an agent token gets 403 `human-only` (ADR-0195) |

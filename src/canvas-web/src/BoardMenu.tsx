@@ -27,7 +27,7 @@ export interface BoardMenuProps {
   imageSource?: () => ExportSource;
 }
 
-const ROLE_LABELS: Record<TeamRole, string> = { owner: "Owner", admin: "Admin", member: "Member" };
+const ROLE_LABELS: Record<TeamRole, string> = { owner: "Owner", admin: "Admin", member: "Member", guest: "Board guest" };
 
 /** Up to two letters of the username for the round menu button. */
 function initials(username: string): string {

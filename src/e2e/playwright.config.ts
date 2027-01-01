@@ -38,6 +38,11 @@ export default defineConfig({
         ALLOWED_ORIGINS: "http://127.0.0.1:5173",
         KEYCLOAK_URL: "http://127.0.0.1:8080",
         TEAM_CLIENT_SECRET: "eventstorming-team-secret",
+        // The server's own mail, such as the board-link email of an invite, goes to Mailpit (ADR-0232).
+        SMTP_HOST: "127.0.0.1",
+        SMTP_PORT: "1025",
+        SMTP_FROM: "noreply@eventstorming.test",
+        SMTP_STARTTLS: "false",
         // Voice and chat through the proximity service of `docker compose up proximity-server` (ADR-0213).
         PROXIMITY_PUBLIC_URL: "http://localhost:1300",
         PROXIMITY_URL: "http://127.0.0.1:1300",

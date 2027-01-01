@@ -29,6 +29,7 @@ sections:
   - "Presence and history routes"
   - "Chat routes"
   - "Direct and group chat routes"
+  - "Invites from agents"
   - "Routes for people only"
   - "Errors"
   - "Event stream"

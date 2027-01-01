@@ -2,7 +2,7 @@ openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: sync-server
-  version: 0.23.0
+  version: 0.24.0
   description: |
     HTTP surface of the sync server. The WebSocket sync uses the Hocuspocus protocol on the same port.
     The sharing API lives under `/api/v1` and runs inside the Hocuspocus `onRequest` hook (ADR-0015).
@@ -264,6 +264,19 @@ paths:
         The client then reconnects with the new role. Event streams stay open. A match with the current role
         changes and closes nothing. Otherwise it creates the invite or updates its role. An invite turns into membership
         when a user with that verified email opens the canvas. An email that matches the owner's stored email or the caller's verified email returns 409.
+
+        An editor agent token invites in the same new-only mode as a person editor. A viewer token gets 403 `not-editor` (ADR-0232).
+
+        After it stores an invite, the server emails the person, and `delivery` says what happened (ADR-0232):
+        - A verified account gets a board-link email from the sync server.
+        - An unverified account gets the Keycloak set-password email again. It ends on the board.
+        - An address with no account gets one if the inviter may create it (ADR-0231). A team Owner or Admin
+          creates a guest or a member, as `account` says, guest by default. A team Member and an agent token create
+          a guest. A board guest creates none. Keycloak then sends the set-password email, which ends on the board.
+        - A server with no team directory sends the board-link email, and `account` reads `unknown`.
+
+        An `account` of `member` from anyone but a team Owner or Admin answers 403 `member-needs-team-admin`, and
+        nothing changes. A failed email never removes the invite.
       requestBody:
         required: true
         content:
@@ -310,6 +323,53 @@ paths:
           $ref: "#/components/responses/CallLimited"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/invites/{email}/email:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/Email"
+    post:
+      operationId: resendCanvasInvite
+      summary: Send the email of a pending invite again
+      description: |
+        The owner, an editor, or an editor agent token. The server runs the delivery of `PUT` again for the pending invite,
+        and may create the account then, with the same rules (ADR-0231, ADR-0232). A viewer gets 403 `not-editor`.
+        No pending invite for the email answers 404 `invite-not-found`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendRequest"
+      responses:
+        "200":
+          description: What the delivery did.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [delivery]
+                additionalProperties: false
+                properties:
+                  delivery:
+                    $ref: "#/components/schemas/InviteDelivery"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+        "502":
+          description: The team directory failed while the server checked the inviter's team role.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/v1/canvases/{canvasId}/members/{subject}:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -3027,6 +3087,10 @@ paths:
         until they open a link sent to the new address, as on `PATCH /api/v1/team/me` (ADR-0182). An Owner's email,
         their own or another Owner's, does not change at once. The server answers 202, emails the old address with a link that
         blocks the change, and applies it three days later. A new request replaces the pending one (ADR-0176).
+
+        An Owner or Admin also manages board guests. `role: member` on a guest makes them a team member. They keep
+        their account and every board, get no set-password email, and the sync server mails them a notice when mail
+        is on. `mailSent` says whether the notice went out (ADR-0231).
       requestBody:
         required: true
         content:
@@ -3826,8 +3890,10 @@ components:
             $ref: "#/components/schemas/Sticky"
     TeamRole:
       type: string
-      enum: [owner, admin, member]
-      description: The team role. Keycloak realm roles `team-owner` and `team-admin` hold the first two (ADR-0169).
+      enum: [owner, admin, member, guest]
+      description: |
+        The team role. Keycloak realm roles `team-owner`, `team-admin`, and `board-guest` hold Owner, Admin, and guest
+        (ADR-0169, ADR-0231). A guest opens only the boards shared with them and reaches only `/api/v1/team/me`.
     Person:
       type: object
       required: [id, username, email, emailVerified, firstName, lastName, enabled, role]
@@ -4046,7 +4112,7 @@ components:
       enum: [editor, viewer]
     Member:
       type: object
-      required: [subject, email, role]
+      required: [subject, email, role, team]
       additionalProperties: false
       properties:
         subject:
@@ -4058,6 +4124,13 @@ components:
             - type: "null"
         role:
           $ref: "#/components/schemas/Role"
+        team:
+          description: |
+            `guest` for a board guest, `member` for anyone on the team, Owners and Admins included. Null when the
+            server has no team directory or can't tell (ADR-0231).
+          oneOf:
+            - $ref: "#/components/schemas/AccountChoice"
+            - type: "null"
     Invite:
       type: object
       required: [email, role, invitedAt]
@@ -4096,6 +4169,51 @@ components:
       properties:
         role:
           $ref: "#/components/schemas/SharedRole"
+        account:
+          description: For an address with no account. Only a team Owner or Admin sends `member` (ADR-0231).
+          $ref: "#/components/schemas/AccountChoice"
+    ResendRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        account:
+          description: As in InviteRequest, for an address that still has no account.
+          $ref: "#/components/schemas/AccountChoice"
+    AccountChoice:
+      type: string
+      enum: [guest, member]
+    InviteDelivery:
+      type: object
+      required: [account, team, mail, reason]
+      additionalProperties: false
+      description: What the server did about an invite after it stored the row (ADR-0232).
+      properties:
+        account:
+          type: string
+          enum: [existing, created, none, unknown]
+          description: |
+            `existing`: the address has an account. `created`: the invite created one. `none`: it has none, and the
+            server created none. `unknown`: the server has no team directory, or the directory failed.
+        team:
+          description: The team state of a known account. Owners and Admins read as `member`.
+          oneOf:
+            - $ref: "#/components/schemas/AccountChoice"
+            - type: "null"
+        mail:
+          type: string
+          enum: [sent, failed, off, none]
+          description: |
+            `sent`: an email went out. `failed`: the mail server or Keycloak refused it. `off`: the sync server has no
+            mail set up. `none`: no email was due.
+        reason:
+          description: |
+            Why no account exists. `inviter-cannot-create`: a board guest or a person outside the team invited.
+            `team-off`: the server has no team directory. `team-unavailable`: the directory failed.
+            `create-failed`: Keycloak refused the new account.
+          oneOf:
+            - type: string
+              enum: [inviter-cannot-create, team-off, team-unavailable, create-failed]
+            - type: "null"
     MemberResult:
       type: object
       required: [kind, subject, email, role]
@@ -4112,7 +4230,7 @@ components:
           $ref: "#/components/schemas/SharedRole"
     InviteResult:
       type: object
-      required: [kind, email, role, invitedAt]
+      required: [kind, email, role, invitedAt, delivery]
       additionalProperties: false
       properties:
         kind:
@@ -4125,6 +4243,8 @@ components:
         invitedAt:
           type: string
           format: date-time
+        delivery:
+          $ref: "#/components/schemas/InviteDelivery"
     ShareResult:
       oneOf:
         - $ref: "#/components/schemas/MemberResult"

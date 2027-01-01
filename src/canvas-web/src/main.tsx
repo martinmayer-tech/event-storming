@@ -190,7 +190,7 @@ async function boot(): Promise<void> {
     const { HomePage } = await loadHomePage();
     root.render(
       <StrictMode>
-        <HomePage api={canvasListApi} account={account} />
+        <HomePage api={canvasListApi} account={account} teamApi={teamApi} />
       </StrictMode>,
     );
     return;

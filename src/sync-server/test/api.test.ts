@@ -166,6 +166,8 @@ describe("req-004-sharing: REST API", () => {
       email: "editor@example.com",
       role: "editor",
       invitedAt: expect.any(String),
+      // 0000228: the answer says what the email delivery did (ADR-0232).
+      delivery: expect.objectContaining({ mail: expect.any(String) }),
     });
     expect(Number.isNaN(Date.parse(String(invited.invitedAt)))).toBe(false);
 
@@ -174,7 +176,7 @@ describe("req-004-sharing: REST API", () => {
     expect(await pending.json()).toEqual({
       canvasId,
       role: "owner",
-      members: [{ subject: owner.sub, email: owner.email, role: "owner" }],
+      members: [{ subject: owner.sub, email: owner.email, role: "owner", team: null }],
       invites: [{ email: "editor@example.com", role: "editor", invitedAt: invited.invitedAt }],
     });
 
@@ -188,8 +190,8 @@ describe("req-004-sharing: REST API", () => {
       canvasId,
       role: "editor",
       members: [
-        { subject: owner.sub, email: owner.email, role: "owner" },
-        { subject: editor.sub, email: editor.email, role: "editor" },
+        { subject: owner.sub, email: owner.email, role: "owner", team: null },
+        { subject: editor.sub, email: editor.email, role: "editor", team: null },
       ],
       invites: [],
     });
@@ -217,7 +219,8 @@ describe("req-004-sharing: REST API", () => {
     const list = (await (await call("GET", `${base(canvasId)}/members`)).json()) as {
       members: unknown[];
     };
-    expect(list.members).toEqual([{ subject: owner.sub, email: owner.email, role: "owner" }]);
+    // The server has no team directory, so the team state reads null (ADR-0232).
+    expect(list.members).toEqual([{ subject: owner.sub, email: owner.email, role: "owner", team: null }]);
   });
 
   it("0000068 REQ-001 AC-2: a re-invite with the same role answers 200 and closes nothing", async () => {
@@ -663,9 +666,10 @@ describeWithDatabase("req-004-sharing: REST API on PostgreSQL", () => {
     expect(await list.json()).toEqual({
       canvasId,
       role: "editor",
+      // 0000228: without a team directory the server knows no team state (ADR-0231).
       members: [
-        { subject: owner.sub, email: owner.email, role: "owner" },
-        { subject: editor.sub, email: editor.email, role: "editor" },
+        { subject: owner.sub, email: owner.email, role: "owner", team: null },
+        { subject: editor.sub, email: editor.email, role: "editor", team: null },
       ],
       invites: [],
     });

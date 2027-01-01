@@ -20,6 +20,10 @@
       {
         "name": "team-admin",
         "description": "Admin of the team: manages Members (ADR-0169)."
+      },
+      {
+        "name": "board-guest",
+        "description": "Board guest: opens only the boards shared with them, and is not on the team (ADR-0231)."
       }
     ]
   },

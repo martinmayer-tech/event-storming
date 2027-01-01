@@ -7,7 +7,7 @@ import { chromium, expect, test, type Browser, type Page } from "@playwright/tes
 import { openStickies } from "../auth/board";
 import type { TestUser } from "../auth/signIn";
 import { share } from "../voice/panel";
-import { firstSignIn } from "./firstSignIn";
+import { addUser, firstSignIn } from "./firstSignIn";
 import { CANVAS_ORIGIN, IDENTITY_ORIGIN, MAILPIT_ORIGIN, SYNC_ORIGIN, startStack, type Stack } from "./stack";
 
 let stack: Stack;
@@ -30,12 +30,12 @@ function storedCounts(): string[] {
 }
 
 /** Opens a browser of its own. */
-async function openBrowser(user: TestUser, canvasId: string): Promise<Page> {
+async function openBrowser(user: TestUser, canvasId: string, password?: string): Promise<Page> {
   const browser = await chromium.launch({ args: stack.browserArgs });
   browsers.push(browser);
   const context = await browser.newContext({ permissions: ["microphone"] });
   const page = await context.newPage();
-  await firstSignIn(page, user, `${CANVAS_ORIGIN}/c/${canvasId}`, stack.script);
+  await firstSignIn(page, user, `${CANVAS_ORIGIN}/c/${canvasId}`, stack.script, password);
   await expect(page.getByRole("status")).toHaveText("Connected");
   await expect(page.getByRole("button", { name: "Reset view" })).toBeEnabled();
   // The add form and the sticky list live in the Stickies side panel (ADR-0183).
@@ -53,8 +53,10 @@ function relayServer(): RTCIceServer {
 test("REQ-001: two people sign in and edit, and the relay of the production stack answers over TLS", async () => {
   const canvasId = `rehearsal-${randomBytes(5).toString("hex")}`;
   const alice = await openBrowser("alice", canvasId);
+  // The guide adds a person before the invite, as "Add people" says.
+  const bobPassword = addUser(stack.script, "bob");
   await share(alice, "bob@example.test");
-  const bob = await openBrowser("bob", canvasId);
+  const bob = await openBrowser("bob", canvasId, bobPassword);
 
   // AC-1: the page and the sync server answer over TLS with the security headers.
   const headers = await alice.evaluate(async () => Object.fromEntries((await fetch("/")).headers));

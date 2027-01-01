@@ -702,13 +702,16 @@ describe("0000183 boards of a team token (ADR-0194)", () => {
       403,
       "human-only",
     ]);
+    // 0000228: an editor token invites in new-only mode, as a person editor does (ADR-0232). Withdrawing is the owner's.
     const invite = await call(teamToken.token, "PUT", `${base}/invites/${encodeURIComponent("new@example.com")}`, { role: "editor" });
-    expect(invite.status).toBe(403);
+    expect(invite.status).toBe(200);
+    const withdraw = await call(teamToken.token, "DELETE", `${base}/invites/${encodeURIComponent("new@example.com")}`);
+    expect(withdraw.status).toBe(403);
     const removal = await call(teamToken.token, "DELETE", `${base}/members/${encodeURIComponent(people.admin.id)}`);
     expect(removal.status).toBe(403);
 
     const access = await h.server.accessStore.listAccess(board);
-    expect(access.invites).toEqual([]);
+    expect(access.invites.map((i) => i.email)).toEqual(["new@example.com"]);
     expect(access.members.map((m) => [m.subject, m.role])).toEqual([[people.admin.id, "owner"]]);
     expect(await h.server.agentTokens.list(board)).toEqual([]);
   });
