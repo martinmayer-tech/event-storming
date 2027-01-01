@@ -832,6 +832,22 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
 
       const verified = caller.verified;
       const versionBefore = accessVersion(documentName, verified.subject);
+      // A board guest opens only the boards shared with them, so a guest never claims a new one (ADR-0231).
+      if (options.teamDirectory) {
+        let guest = false;
+        try {
+          guest =
+            !(await accessStore.canvasExists(documentName)) &&
+            (await options.teamDirectory.get(verified.subject))?.role === "guest";
+        } catch {
+          log({ event: "rejected", canvasId: documentName, reason: "team-unavailable", socketId });
+          throw { reason: "team-unavailable" };
+        }
+        if (guest) {
+          log({ event: "rejected", canvasId: documentName, reason: "guest", subject: verified.subject, socketId });
+          throw { reason: "guest" };
+        }
+      }
       let role: Role | null;
       try {
         role = await accessStore.resolveRole(documentName, verified);

@@ -77,3 +77,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1 (code, 2027-01-01T01:08:28Z)
+- GREEN: U1 (code, 2027-01-01T01:09:54Z)
+- Tests run: REQ-001, REQ-006: board-guests, team, team-keycloak, account, team-support, team-email-change, team-handover, user-limits, sync-server (2027-01-01T01:09:54Z)

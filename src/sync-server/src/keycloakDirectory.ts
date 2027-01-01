@@ -47,10 +47,11 @@ interface RoleRepresentation {
   name: string;
 }
 
-/** The team role that a set of realm role names gives. Owner wins over Admin. */
+/** The team role that a set of realm role names gives. Owner wins over Admin, and both over guest (ADR-0231). */
 function roleOf(names: ReadonlySet<string>): TeamRole {
   if (names.has(TEAM_REALM_ROLES.owner)) return "owner";
   if (names.has(TEAM_REALM_ROLES.admin)) return "admin";
+  if (names.has(TEAM_REALM_ROLES.guest)) return "guest";
   return "member";
 }
 
@@ -150,13 +151,14 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
 
   return {
     async list() {
-      const [users, owners, admins] = await Promise.all([
+      const [users, owners, admins, guests] = await Promise.all([
         json<UserRepresentation[]>(
           await call("GET", `/users?first=0&max=${MAX_TEAM_SIZE}&briefRepresentation=false`),
           "users",
         ),
         roleMembers(TEAM_REALM_ROLES.owner),
         roleMembers(TEAM_REALM_ROLES.admin),
+        roleMembers(TEAM_REALM_ROLES.guest),
       ]);
       return users
         .filter((user) => !isServiceAccount(user))
@@ -164,6 +166,7 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
           const names = new Set<string>();
           if (owners.has(user.id)) names.add(TEAM_REALM_ROLES.owner);
           if (admins.has(user.id)) names.add(TEAM_REALM_ROLES.admin);
+          if (guests.has(user.id)) names.add(TEAM_REALM_ROLES.guest);
           return toPerson(user, roleOf(names));
         });
     },
@@ -178,12 +181,21 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
       const names = new Set((await realmRoles(id)).map((r) => r.name));
       return toPerson(user, roleOf(names));
     },
+    async findByEmail(email) {
+      const query = new URLSearchParams({ email, exact: "true", briefRepresentation: "false", first: "0", max: "5" });
+      const users = await json<UserRepresentation[]>(await call("GET", `/users?${query.toString()}`), "users by email");
+      const user = users.find((u) => !isServiceAccount(u) && u.email?.toLowerCase() === email);
+      if (!user) return null;
+      const names = new Set((await realmRoles(user.id)).map((r) => r.name));
+      return toPerson(user, roleOf(names));
+    },
     async create(input: NewPerson) {
       const response = await call("POST", "/users", {
         username: input.username,
         email: input.email,
-        firstName: input.firstName,
-        lastName: input.lastName,
+        // An invited account has no name yet, and gives one through the set-password email (ADR-0232).
+        ...(input.firstName ? { firstName: input.firstName } : {}),
+        ...(input.lastName ? { lastName: input.lastName } : {}),
         enabled: true,
         emailVerified: false,
       });
@@ -204,6 +216,7 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
     async setRole(id, teamRole) {
       const held = await realmRoles(id);
       const names = Object.values(TEAM_REALM_ROLES) as string[];
+      // A person holds at most one of the team realm roles, and a Member holds none (ADR-0231).
       const wanted = teamRole === "member" ? undefined : TEAM_REALM_ROLES[teamRole];
       const drop = held.filter((r) => names.includes(r.name) && r.name !== wanted);
       const path = `/users/${encodeURIComponent(id)}/role-mappings/realm`;
@@ -218,10 +231,10 @@ export function createKeycloakDirectory(options: KeycloakDirectoryOptions): Team
     async endSessions(id) {
       await expectOk(await call("POST", `/users/${encodeURIComponent(id)}/logout`), "logout");
     },
-    async sendSetupEmail(id, actions: SetupAction[]) {
+    async sendSetupEmail(id, actions: SetupAction[], redirectTo?: string) {
       const query = new URLSearchParams({
         client_id: options.appClientId,
-        redirect_uri: options.appUrl,
+        redirect_uri: redirectTo ?? options.appUrl,
         lifespan: String(SETUP_LINK_SECONDS),
       });
       const response = await call(

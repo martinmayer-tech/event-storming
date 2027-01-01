@@ -33,11 +33,14 @@ import {
 } from "./teamAgentTokens";
 import { REASONS_MAX, REASONS_MIN, type SupportRequest, type SupportRequestKind, type SupportRequestStore } from "./supportRequests";
 
-/** The team role of a person (ADR-0169). Every enabled person without a team realm role is a Member. */
-export type TeamRole = "owner" | "admin" | "member";
+/**
+ * The team role of a person (ADR-0169). Every enabled person without a team realm role is a Member.
+ * A board guest opens only the boards shared with them and is not on the team (ADR-0231).
+ */
+export type TeamRole = "owner" | "admin" | "member" | "guest";
 
-/** The Keycloak realm role behind each team role above Member. */
-export const TEAM_REALM_ROLES = { owner: "team-owner", admin: "team-admin" } as const;
+/** The Keycloak realm role behind each team role other than Member. */
+export const TEAM_REALM_ROLES = { owner: "team-owner", admin: "team-admin", guest: "board-guest" } as const;
 
 /** A person in the team, as the team API shows them. */
 export interface Person {
@@ -71,8 +74,8 @@ export interface PersonPatch {
   emailVerified?: boolean;
 }
 
-/** What Keycloak asks a person to do through the email it sends. */
-export type SetupAction = "VERIFY_EMAIL" | "UPDATE_PASSWORD";
+/** What Keycloak asks a person to do through the email it sends. An invited account also gives its name (ADR-0232). */
+export type SetupAction = "VERIFY_EMAIL" | "UPDATE_PROFILE" | "UPDATE_PASSWORD";
 
 /** Signals a user name or email that another person holds. Nothing changed. */
 export class PersonExistsError extends Error {
@@ -96,6 +99,8 @@ export interface TeamDirectory {
   list: () => Promise<Person[]>;
   /** Null for an unknown id or a service account. */
   get: (id: string) => Promise<Person | null>;
+  /** The person with this email, in lower case, or null (ADR-0232). Never a service account. */
+  findByEmail: (email: string) => Promise<Person | null>;
   /** Creates an enabled person with an unverified email and returns their id. */
   create: (input: NewPerson) => Promise<string>;
   /** A changed email turns unverified. */
@@ -104,8 +109,11 @@ export interface TeamDirectory {
   setEnabled: (id: string, enabled: boolean) => Promise<void>;
   /** Ends every sign-in session of the person. */
   endSessions: (id: string) => Promise<void>;
-  /** Returns false when Keycloak could not send the email. */
-  sendSetupEmail: (id: string, actions: SetupAction[]) => Promise<boolean>;
+  /**
+   * Returns false when Keycloak could not send the email. `redirectTo` is where the email ends,
+   * such as a board (ADR-0232). Without it the email ends on the canvas home page.
+   */
+  sendSetupEmail: (id: string, actions: SetupAction[], redirectTo?: string) => Promise<boolean>;
   /** Sends the email that confirms a changed address (0000158, ADR-0173). Returns false when it did not send. */
   sendVerifyEmail: (id: string) => Promise<boolean>;
   /** Deletes the account, so the person comes back only through a new invitation (0000159). */
@@ -118,18 +126,26 @@ export interface TeamDirectory {
  */
 export function mayManage(actor: TeamRole, target: TeamRole): boolean {
   if (actor === "owner") return target !== "owner";
-  return actor === "admin" && target === "member";
+  return actor === "admin" && (target === "member" || target === "guest");
 }
 
-/** True when a person with `actor` may give `role` to someone. Owners add Owners, and Admins give Member only. */
+/**
+ * True when a person with `actor` may give `role` to someone. Owners add Owners, and Admins give
+ * Member or guest only (ADR-0231).
+ */
 export function mayGrant(actor: TeamRole, role: TeamRole): boolean {
   if (actor === "owner") return true;
-  return actor === "admin" && role === "member";
+  return actor === "admin" && (role === "member" || role === "guest");
+}
+
+/** True for an Owner or Admin, who manage the team and choose guest or member for an invite (ADR-0231). */
+export function isTeamManager(role: TeamRole): boolean {
+  return role === "owner" || role === "admin";
 }
 
 /** True when the person may take over boards: a confirmed, enabled Owner or Admin (0000159). */
 export function mayInherit(heir: Person | null, target: Person): heir is Person {
-  return !!heir && heir.id !== target.id && heir.enabled && heir.emailVerified && heir.role !== "member";
+  return !!heir && heir.id !== target.id && heir.enabled && heir.emailVerified && isTeamManager(heir.role);
 }
 
 /** What carrying out a removal needs. The support script has no live connections, so it leaves the last two out. */
@@ -244,7 +260,7 @@ const CREATE_FIELDS: readonly string[] = ["username", "email", "firstName", "las
 const PATCH_FIELDS: readonly string[] = ["email", "firstName", "lastName", "role"];
 /** What a person changes about themselves on the account page. Never their role (ADR-0182). */
 const SELF_FIELDS: readonly string[] = ["email", "firstName", "lastName"];
-const ROLES: readonly string[] = ["owner", "admin", "member"];
+const ROLES: readonly string[] = ["owner", "admin", "member", "guest"];
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -461,6 +477,23 @@ export function confirmEmailMessage(input: {
       "Until the change applies, you keep your current address.",
       "",
       "If you did not ask for this, ignore this email. Nothing changes.",
+    ].join("\n"),
+  };
+}
+
+/** The email that tells a board guest they are now on the team (0000228, ADR-0231). */
+export function promotionMessage(person: Person, appUrl: string): { to: string; subject: string; text: string } {
+  return {
+    to: person.email ?? "",
+    subject: "You are now a member of the EventStorming team",
+    text: [
+      `Hello ${displayName(person)},`,
+      "",
+      "You were a board guest. You are now a member of the EventStorming team.",
+      "You keep your account, your password, and every board you could open.",
+      "You can now create boards of your own.",
+      "",
+      `Open EventStorming: ${appUrl}`,
     ].join("\n"),
   };
 }
@@ -816,8 +849,8 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
       return { status: 200, body: { ...personBody(actor), pendingEmail: pending ? pendingBody(pending) : null } };
     }
     if (route.kind === "update-me") return updateSelf(request, team, actor);
-    // Members see nobody else's name or email.
-    if (actor.role === "member") throw new ApiError(403, "not-allowed");
+    // Members and guests see nobody else's name or email.
+    if (!isTeamManager(actor.role)) throw new ApiError(403, "not-allowed");
 
     if (route.kind === "people" && request.method === "GET") {
       // Each row says how many boards the person owns, so the page asks for an inheritor only when needed.
@@ -930,9 +963,18 @@ export function createTeamHandler(options: TeamHandlerOptions): RequestHandler {
         throw error;
       }
       if (newRole !== undefined) await team.setRole(target.id, newRole);
+      // A guest made a member keeps the account, so a notice goes out and no set-password email (ADR-0231).
+      const promoted = target.role === "guest" && newRole === "member";
       // A new address must prove itself before invites to it open a board. Its own email asks for that,
       // so the invitation stays for new people (ADR-0173).
-      const mailSent = emailChanged ? await team.sendVerifyEmail(target.id) : false;
+      let mailSent = emailChanged ? await team.sendVerifyEmail(target.id) : false;
+      if (promoted) {
+        const promotedPerson = await person(team, target.id);
+        mailSent =
+          options.mailer && promotedPerson.email
+            ? await options.mailer.send(promotionMessage(promotedPerson, options.appUrl))
+            : false;
+      }
       log({ event: "person-updated", actor: actor.id, target: target.id, roleChanged: newRole !== undefined, emailChanged });
       return { status: 200, body: { person: personBody(await person(team, target.id)), mailSent } };
     }
