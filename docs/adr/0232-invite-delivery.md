@@ -1,7 +1,7 @@
 ---
 title: "ADR 0232: Invite delivery"
 summary: "Each board invite emails the person. A verified account gets a board link from the sync server. An unverified or new account gets the Keycloak set-password email, which ends on the board. The answer carries a delivery object, and a resend route sends the email again. Agent editor tokens invite with the same rules."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---

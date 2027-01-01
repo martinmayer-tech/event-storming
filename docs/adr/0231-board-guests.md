@@ -1,7 +1,7 @@
 ---
 title: "ADR 0231: Board guests"
 summary: "A board guest is a person with the realm role board-guest. A guest opens only the boards shared with them, creates no board, and sees no team feature. Owners and Admins choose guest or member for a new person. Members and agents create guests at most, and a guest creates no account. An Owner or Admin can make a guest a member later."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---
