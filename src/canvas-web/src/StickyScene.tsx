@@ -53,6 +53,7 @@ import {
 } from "./boardLayers";
 import { badgeKey, drawBadges, type StickyDecoration } from "./stickyBadges";
 import { createDragHandler, type DragHandler, type DragPosition, type Point } from "./dragHandler";
+import { applyTouchStep, createTouchGesture, type TouchGesture } from "./touchGesture";
 import { cullArea, labelsVisible, needsCull, overlaps } from "./sceneCulling";
 import { NO_SELECTION, idsInRect, rectBetween, selectionDiff } from "./selection";
 import {
@@ -445,6 +446,8 @@ type Scene = {
   marqueeShape: Graphics;
   /** The running marquee, or null. */
   marquee: Marquee | null;
+  /** The touch pointers on the board. From the second finger until every finger lifts, they pan and zoom (ADR-0236). */
+  touch: TouchGesture;
   /** The grabbed sticky of a group drag, which a press with no move selects alone. */
   groupPress: string | null;
   /** A running drag of a lane tab, a lane handle, or a frame handle (ADR-0190), or null. */
@@ -872,6 +875,11 @@ function drawSticky(sticky: Sticky, scene: Scene): StickyNode {
     if (event.button !== 0) {
       return;
     }
+    // A finger during a two-finger gesture pans and zooms with the others, and presses no sticky (ADR-0236).
+    if (scene.touch.active()) {
+      event.stopPropagation();
+      return;
+    }
     // A viewer cannot move stickies, so the stage pans instead.
     if (!scene.canMove()) {
       return;
@@ -1194,6 +1202,7 @@ function structurePresses(scene: () => Scene | null): StructurePresses {
     const current = scene();
     if (!current || !current.canMove()) return;
     event.stopPropagation();
+    if (current.touch.active()) return;
     current.structureDrag = { kind, id, pointer: current.layer.toLocal(event.global), moved: false };
   };
   return {
@@ -1205,6 +1214,7 @@ function structurePresses(scene: () => Scene | null): StructurePresses {
       const entry = current?.board.frameNodes.get(id);
       if (!current || !entry || !current.canMove()) return;
       event.stopPropagation();
+      if (current.touch.active()) return;
       if (event.shiftKey) {
         current.toggle(id);
         return;
@@ -1533,13 +1543,103 @@ function endMarquee(scene: Scene, event: FederatedPointerEvent): void {
 }
 
 /**
+ * Ends what a first finger started when a second one lands (ADR-0236). A marquee hides and selects
+ * nothing. A drag puts its stickies and frames back, writes nothing, and ends its hold. A lane or frame
+ * resize or move goes back.
+ */
+function cancelPointerWork(scene: Scene): void {
+  if (scene.marquee) {
+    scene.marquee = null;
+    scene.marqueeShape.visible = false;
+    scene.marqueeShape.clear();
+  }
+  const structure = scene.structureDrag;
+  if (structure) {
+    // A move back to the press point draws the lane or frame at its stored place and size.
+    moveStructure(scene, structure.pointer);
+    scene.structureDrag = null;
+  }
+  const grabbed = scene.drag.activeId();
+  if (grabbed !== null) {
+    liftDragged(scene, false);
+    scene.drag.cancel();
+    const origins = scene.dragOrigins;
+    if (origins) placeDragged(scene, [...origins].map(([id, origin]) => ({ id, ...origin })));
+    const entry = scene.nodes.get(grabbed);
+    if (entry) entry.node.cursor = "grab";
+    scene.groupPress = null;
+    endHold(scene);
+  }
+  requestRender(scene);
+}
+
+/** Puts back the selection that the first finger of a two-finger gesture changed (ADR-0236). */
+function restoreSelection(scene: Scene, before: ReadonlySet<string>): void {
+  if (!scene.canSelect()) return;
+  const [only] = before;
+  if (before.size === 1 && only !== undefined) {
+    scene.select(only);
+    return;
+  }
+  scene.select(null);
+  if (before.size > 1) scene.selectArea([...before]);
+}
+
+/**
+ * Pans and zooms with two fingers (ADR-0236). The listeners sit on the window in the capture phase, so
+ * they see each finger before PixiJS does, and before a sticky stops its press. Mouse and pen pointers
+ * pass by untouched.
+ */
+function listenForTouch(scene: Scene, onStart: () => void): () => void {
+  const canvas = scene.app.canvas;
+  const { touch } = scene;
+  let before: ReadonlySet<string> = NO_SELECTION;
+  const pointOf = (event: PointerEvent): Point => {
+    const bounds = canvas.getBoundingClientRect();
+    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  };
+  const onDown = (event: PointerEvent) => {
+    if (event.pointerType !== "touch" || event.target !== canvas) return;
+    if (touch.count() === 0) before = scene.selectedIds;
+    if (!touch.down(event.pointerId, pointOf(event))) return;
+    onStart();
+    cancelPointerWork(scene);
+    restoreSelection(scene, before);
+    // No sticky takes a hover or a press during the gesture, so PixiJS tests no sticky on each move.
+    scene.stickyLayer.interactiveChildren = false;
+  };
+  const onMove = (event: PointerEvent) => {
+    if (event.pointerType !== "touch") return;
+    const step = touch.move(event.pointerId, pointOf(event));
+    if (step) setView(scene, applyTouchStep(scene.view, step), true);
+  };
+  const onUp = (event: PointerEvent) => {
+    if (event.pointerType !== "touch" || !touch.has(event.pointerId)) return;
+    touch.up(event.pointerId);
+    if (!touch.active()) scene.stickyLayer.interactiveChildren = true;
+  };
+  const options = { capture: true } as const;
+  window.addEventListener("pointerdown", onDown, options);
+  window.addEventListener("pointermove", onMove, options);
+  window.addEventListener("pointerup", onUp, options);
+  window.addEventListener("pointercancel", onUp, options);
+  return () => {
+    window.removeEventListener("pointerdown", onDown, options);
+    window.removeEventListener("pointermove", onMove, options);
+    window.removeEventListener("pointerup", onUp, options);
+    window.removeEventListener("pointercancel", onUp, options);
+  };
+}
+
+/**
  * Pans on a pointer drag, and draws a marquee on a left drag of empty board for a person who edits
- * (ADR-0189). A sticky stops a left press of its own.
+ * (ADR-0189). A sticky stops a left press of its own. Two fingers pan and zoom instead (ADR-0236).
  */
 function listenForPan(scene: Scene): () => void {
   const { app } = scene;
   let last: Point | null = null;
   const start = (event: FederatedPointerEvent) => {
+    if (scene.touch.active()) return;
     if (event.button === 0 && scene.canSelect()) {
       // A left press on empty board clears the selection, unless Shift keeps it for the marquee to add to.
       if (!event.shiftKey) scene.select(null);
@@ -1558,6 +1658,7 @@ function listenForPan(scene: Scene): () => void {
     }
   };
   const move = (event: FederatedPointerEvent) => {
+    if (scene.touch.active()) return;
     const marquee = scene.marquee;
     if (marquee) {
       const { x, y } = event.global;
@@ -1586,6 +1687,9 @@ function listenForPan(scene: Scene): () => void {
   app.stage.on("pointerupoutside", end);
 
   const canvas = app.canvas;
+  const stopTouch = listenForTouch(scene, () => {
+    last = null;
+  });
   const onWheel = (event: WheelEvent) => {
     event.preventDefault();
     const { deltaX, deltaY, clientX, clientY } = event;
@@ -1617,6 +1721,7 @@ function listenForPan(scene: Scene): () => void {
   canvas.addEventListener("contextmenu", onContextMenu);
   canvas.addEventListener("mousedown", onMouseDown);
   return () => {
+    stopTouch();
     app.stage.off("pointerdown", start);
     app.stage.off("pointermove", move);
     app.stage.off("pointerup", end);
@@ -1669,6 +1774,7 @@ function listenForDrag(scene: Scene): void {
   app.stage.eventMode = "static";
   app.stage.hitArea = app.screen;
   app.stage.on("pointermove", (event: FederatedPointerEvent) => {
+    if (scene.touch.active()) return;
     if (moveStructure(scene, layer.toLocal(event.global))) return;
     // A group drag moves only the selected stickies, so its cost follows the selection, not the board.
     placeDragged(scene, drag.positions(layer.toLocal(event.global)));
@@ -1901,6 +2007,7 @@ export function StickyScene({
           canSelect: () => onSelectRef.current !== undefined && onSelectAreaRef.current !== undefined,
           marqueeShape,
           marquee: null,
+          touch: createTouchGesture(),
           groupPress: null,
           structureDrag: null,
           tabLeft: LANE_TAB_LEFT,
