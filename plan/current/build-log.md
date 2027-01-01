@@ -107,12 +107,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T01:32:31Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-01T01:56:50Z` |
+| Wall clock | `24` |
+| Wall clock (s) | `1459` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -120,3 +120,38 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-004 (U2): the PostgreSQL sharing test now expects team null on each member (2027-01-01T01:42:47Z)
 - Rework: REQ-002 (U4): the rehearsals add bob before the invite, because an invite to an address with no account now creates one (2027-01-01T01:42:47Z)
 - Docs edit pass: a subagent reviewed README, agent-api, ADR-0231, and ADR-0232 in 1 cycle, made 10 edits, and prose-check exited 0 (2027-01-01T01:46:03Z)
+- Complete: P3 (2027-01-01T01:56:50Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T01:56:50Z` |
+| End | `2027-01-01T01:56:50Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 1 (the CI cycle on PR #281 with 3 fixes) (2027-01-01T01:56:50Z)
+- Complete: P4 (2027-01-01T01:56:50Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `60` |
+| Total wall clock (s) | `3609` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
