@@ -101,5 +101,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5 (content, inline, none, 2027-01-01T12:42:25Z)
 - Self-correction: the U5 ship check failed with four breaches at 12:41, before the RED marker. The agent fixed them, then marked RED and GREEN around a clean rerun. (2027-01-01T12:42:25Z)
 - Tests run: REQ-005: docs-check ship against origin/main, clean (2027-01-01T12:42:25Z)
-- Tests run: full suite: 3010 passed, 1 failed (started 2027-01-01T12:42:31Z, ended 12:45:17Z) (2027-01-01T12:47:51Z)
+- Tests run: full suite: 2990 passed, 1 failed, 138 skipped (started 2027-01-01T12:42:31Z, ended 12:45:17Z) (2027-01-01T12:47:51Z)
 - Rework: REQ-004 (U5): the canvas-web coverage rows summed to 1073 against a total of 1074. The snapshots.test.tsx row read 12 for 13 cases, a drift from before this run. (2027-01-01T12:47:51Z)
