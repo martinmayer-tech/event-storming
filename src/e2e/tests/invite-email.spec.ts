@@ -104,7 +104,9 @@ test.describe("0000228 a board invite sends an email", () => {
     const link = await waitForMail(`to:carol@example.test "${canvasId}"`);
     expect(link.Subject).toContain("You are invited to the board");
 
-    // Resend runs the delivery again for a pending invite.
+    // Resend runs the delivery again for a pending invite. The panel drops a press while its list reloads,
+    // so the press waits for the list to name carol.
+    await expect(panel.getByRole("list", { name: "Pending invites" })).toContainText("carol@example.test");
     await panel.getByRole("button", { name: `Resend invite to ${newcomer}` }).click();
     await expect(panel.getByText(`Email sent to ${newcomer} with a link to the board.`)).toBeVisible();
   });

@@ -103,3 +103,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-005: docs-check ship against origin/main, clean (2027-01-01T12:42:25Z)
 - Tests run: full suite: 2990 passed, 1 failed, 138 skipped (started 2027-01-01T12:42:31Z, ended 12:45:17Z) (2027-01-01T12:47:51Z)
 - Rework: REQ-004 (U5): the canvas-web coverage rows summed to 1073 against a total of 1074. The snapshots.test.tsx row read 12 for 13 cases, a drift from before this run. (2027-01-01T12:47:51Z)
+- Deviation: the agent ran the U4 spec after all, on a throwaway stack. Keycloak ran on 18080, the sync server on 1240, and the built page on 5180, with a scratch Playwright config. (2027-01-01T12:50:29Z)
+- Rework: REQ-002 (U4): the 0000228 case failed 2 runs in 9. The Share panel drops a press while its list reloads, so the Resend press now waits for the list to name carol. (2027-01-01T12:50:29Z)
+- GREEN: U4 (2027-01-01T12:50:29Z)
+- Done: U4 (code, inline, none, 2027-01-01T12:50:29Z)
+- Tests run: REQ-001 to REQ-003: src/e2e/tests/invite-email.spec.ts in Chromium, 3 cases twice and the 0000228 case 6 more times, all passed (2027-01-01T12:50:29Z)
