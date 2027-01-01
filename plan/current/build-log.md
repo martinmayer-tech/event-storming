@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-01T11:57:42Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-01T12:18:45Z` |
+| Wall clock | `21` |
+| Wall clock (s) | `1263` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -45,3 +45,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Human rules folded in: 2027-01-01, username choice, console renames, live check, and a changed address (see discovery.md). (2027-01-01T12:17:52Z)
 - Design confirmed: agent (2027-01-01T12:18:28Z)
 - Run speed: fast (2027-01-01T12:18:33Z) (2027-01-01T12:18:33Z)
+- Complete: P0 (2027-01-01T12:18:45Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-01T12:18:45Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
