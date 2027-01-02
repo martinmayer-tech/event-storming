@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T08:20:38Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T08:25:02Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `264` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -49,3 +49,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): the sync server refuses a connector with an unknown style or a long label. The board stays as it was [source: agent] (2027-01-02T08:24:17Z)
 - Design confirmed: agent (2027-01-02T08:24:38Z)
 - Run speed: fast (2027-01-02T08:24:38Z)
+- Complete: P0 (2027-01-02T08:25:02Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T08:25:02Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
