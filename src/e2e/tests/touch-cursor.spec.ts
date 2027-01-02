@@ -88,8 +88,9 @@ test.describe("0000231 the centre cursor of a touch device", () => {
 
     await test.step("REQ-001 AC-2: a two-finger pan by Bob moves his cursor to his new centre", async () => {
       // Both fingers move (-60, -40) on the screen, so the board under Bob's centre moves (+60, +40).
-      const a = { x: 150, y: 500 };
-      const b = { x: 250, y: 500 };
+      // They press open board above the tool rail, which holds the draw tools from 0000235.
+      const a = { x: 150, y: 300 };
+      const b = { x: 250, y: 300 };
       await send(cdp, "touchStart", [{ ...a, id: 1 }]);
       await send(cdp, "touchStart", [{ ...a, id: 1 }, { ...b, id: 2 }]);
       for (let step = 1; step <= 6; step += 1) {
