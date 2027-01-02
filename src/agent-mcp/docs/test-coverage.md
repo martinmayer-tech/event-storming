@@ -48,7 +48,8 @@ version: "0.16.18"
 | `src/agent-mcp/test/sticky-lock-error.test.ts` | 2 | Nothing. The tools call a fake API (ADR-0209). |
 | `src/agent-mcp/test/snapshot-tools.test.ts` | 3 | 1 needs nothing. 2 start a sync server (ADR-0210). |
 | `src/agent-mcp/test/server-version.test.ts` | 2 | Nothing. They read the version through a fake `fetch` (0000213). |
-| Total | 325 | 247 unit, 78 integration |
+| `src/agent-mcp/test/item-tools.test.ts` | 3 | 2 start a sync server. The schema test needs nothing (ADR-0240). |
+| Total | 328 | 248 unit, 80 integration |
 
 `board-image-tool.test.ts` covers 0000197 (ADR-0203). The tool asks for a PNG at 1,568 pixels by default and passes each option. A viewer token gets an image item and its size. A frame area with no `id`, or a frame the board lacks, gets a tool error. The tool count tests counted the new tool.
 

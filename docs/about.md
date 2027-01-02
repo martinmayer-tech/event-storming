@@ -1,5 +1,5 @@
 ---
-version: "0.65.0"
+version: "0.66.0"
 feature: "0000220-proximity-pin-0-90"
 updated: "31 DEC 2026"
 ---
@@ -10,6 +10,6 @@ updated: "31 DEC 2026"
 
 | Field | Value |
 |-------|-------|
-| Version | `0.65.0` |
+| Version | `0.66.0` |
 | Last feature | `0000220-proximity-pin-0-90` |
 | Updated | `31 DEC 2026` |
