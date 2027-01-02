@@ -38,6 +38,8 @@ import {
   type Sticky,
   type StickyKind,
   type StickyPatch,
+  listItems,
+  type Item,
 } from "@event-storming/board-model";
 import { AuthorTag } from "./AuthorTag";
 import { fullAuthorLine, isAgentAuthor, shownAuthor, type PillInput } from "@event-storming/board-model/image/badgeLook";
@@ -65,9 +67,12 @@ import { BoardMenu } from "./BoardMenu";
 import { GuidePanel } from "./GuidePanel";
 import type { ExportSource } from "./ExportImageDialog";
 import { useBoardObjects } from "./boardObjectStore";
+import { useItems } from "./itemStore";
+import { createItemController } from "./itemTools";
+import { ItemToolbar } from "./ItemToolbar";
 import { StructurePanel } from "./StructurePanel";
 import { CanvasName, useCanvasName } from "./CanvasName";
-import { isTextField, isUndoKey, useDeleteUndo, type UndoStepName } from "./deleteUndo";
+import { isTextField, isUndoKey, useDeleteUndo, type DeleteUndo, type UndoStepName } from "./deleteUndo";
 import { HistoryPanel } from "./HistoryPanel";
 import { IconButton } from "./IconButton";
 import type { HistoryApi } from "./historyApi";
@@ -301,6 +306,28 @@ export function CanvasPage({
   // Lanes, frames, and connectors each keep their list until their own root changes (ADR-0190).
   const boardObjects = useBoardObjects(session.doc);
   const { lanes, frames, connectors } = boardObjects;
+  // The items keep their objects until their own entries change (ADR-0240).
+  const items = useItems(session.doc);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  // The draw tools and item presses read the page through refs, so the controller lives as long as the document.
+  const itemPage = useRef<{ canEdit(): boolean; step: DeleteUndo["itemStep"]; onSelectItems(): void }>({
+    canEdit: () => false,
+    step: () => undefined,
+    onSelectItems: () => undefined,
+  });
+  const itemTools = useMemo(
+    () =>
+      createItemController({
+        doc: session.doc,
+        items: () => itemsRef.current,
+        step: (name, ids, write) => itemPage.current.step(name, ids, write),
+        canEdit: () => itemPage.current.canEdit(),
+        onSelectItems: () => itemPage.current.onSelectItems(),
+      }),
+    [session.doc],
+  );
+  const itemState = useSyncExternalStore(itemTools.subscribe, itemTools.getState);
   const [status, setStatus] = useState<ConnectionStatus>(session.status);
   const [unsynced, setUnsynced] = useState(session.unsyncedChanges);
   const [access, setAccess] = useState<CanvasAccess>(session.access);
@@ -594,6 +621,8 @@ export function CanvasPage({
   /** Sets the selection. An empty one is always the same object, so the scene sees no change. */
   function setSelection(next: ReadonlySet<string>): void {
     const value = next.size === 0 ? NO_SELECTION : next;
+    // Picking a sticky clears the item selection, so one Delete never takes both (ADR-0240).
+    if (value.size > 0) itemTools.clearSelection();
     selectedRef.current = value;
     setSelectedIds(value);
   }
@@ -998,6 +1027,10 @@ export function CanvasPage({
     if (full) return;
     const step = deletes.undo();
     if (!step) return;
+    if (step.items) {
+      setLiveMessage(`Undid ${step.name}`);
+      return;
+    }
     if (step.name === "tidy up") {
       setLiveMessage("Undid tidy up");
       return;
@@ -1217,6 +1250,35 @@ export function CanvasPage({
   // A stopped session has destroyed its doc, so an edit there could never sync (ADR-0068).
   const readOnly = access.state !== "granted" || access.readOnly || status === "stopped";
   useTemplateSeed(session.doc, template, !readOnly);
+  itemPage.current = {
+    canEdit: () => !readOnly,
+    step: deletes.itemStep,
+    onSelectItems: () => {
+      commitInPlace();
+      setSelection(NO_SELECTION);
+    },
+  };
+  // A viewer gets no draw tool and no item selection.
+  useEffect(() => {
+    if (!readOnly) return;
+    itemTools.setTool("select");
+    itemTools.clearSelection();
+  }, [readOnly, itemTools]);
+  // A selected item that leaves, here or in another client, leaves the selection and closes its text.
+  useEffect(() => {
+    if (itemState.selected.size === 0 && itemState.editing === null) return;
+    const present = new Set(items.map((item) => item.id));
+    itemTools.prune((id) => present.has(id));
+  }, [items, itemState, itemTools]);
+  // A browser spec reads the items with ?hooks=1 (0000233). The page adds nothing without it.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("hooks") !== "1") return;
+    const hooks = window as unknown as { __boardItems?: () => Item[] };
+    hooks.__boardItems = () => listItems(session.doc);
+    return () => {
+      delete hooks.__boardItems;
+    };
+  }, [session.doc]);
 
   // What this page holds goes to the others: a drag, the open text, the edit form, or move mode (ADR-0209).
   const inPlaceId = inPlace?.id ?? null;
@@ -1380,7 +1442,7 @@ export function CanvasPage({
   }
 
   const granted = access.state === "granted";
-  const empty = stickies.length === 0;
+  const empty = stickies.length === 0 && items.length === 0;
   const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
   const selected = readOnly || selectedId === null ? undefined : stickies.find((sticky) => sticky.id === selectedId);
   const selectedHold = selected ? holds.get(selected.id.toLowerCase()) : undefined;
@@ -1469,6 +1531,7 @@ export function CanvasPage({
             highlight={empty ? "domain-event" : undefined}
             onAdd={createAtCentre}
             structure={{ onLane: addLaneAtCentre, onFrame: addFrameAtCentre, onLabel: () => createAtCentre("label") }}
+            drawTools={{ active: itemState.tool, onPick: itemTools.setTool }}
           />
         )}
         <StickyScene
@@ -1505,6 +1568,8 @@ export function CanvasPage({
           onPointer={(point) => session.setCursor?.(point)}
           onDragChange={readOnly ? undefined : setDragIds}
           onHeldPress={(id) => refuseHeld(id)}
+          items={items}
+          itemTools={readOnly ? undefined : itemTools}
           overlay={
             selected && (
               <StickyOverlay
@@ -1571,6 +1636,7 @@ export function CanvasPage({
             )
           }
         />
+        {!readOnly && <ItemToolbar controller={itemTools} items={items} />}
         {group.length > 1 && (
           <SelectionBar
             stickies={group}

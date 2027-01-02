@@ -1,0 +1,624 @@
+/**
+ * The draw tools and item presses (ADR-0241, ADR-0242). A controller holds the tool, the item selection,
+ * the style for the next item, and the gesture in progress. It knows canvas points only, so the tests
+ * drive it with no DOM. `listenForItemTools` feeds it from a window capture listener, which the scene
+ * registers after the touch listener, so two fingers still pan and zoom (ADR-0236).
+ */
+import {
+  DEFAULT_FONT_SIZE,
+  DEFAULT_ITEM_COLOUR,
+  DEFAULT_SHAPE_SIZE,
+  DEFAULT_STICKY_ITEM_SIZE,
+  ITEM_LINE_HEIGHT,
+  addItem,
+  deleteItems,
+  getItem,
+  itemAt,
+  strokeFromPoints,
+  strokesNear,
+  updateItem,
+  type Item,
+  type ItemColour,
+  type ItemInput,
+  type ItemPatch,
+  type ItemType,
+  type ShapeKind,
+  type StrokeTool,
+} from "@event-storming/board-model";
+import type * as Y from "yjs";
+import type { UndoStepName } from "./deleteUndo";
+import { isTextField } from "./deleteUndo";
+import { ITEM_HANDLE_SIZE, type ItemPreview } from "./itemLayer";
+import type { ViewPoint } from "./viewport";
+
+export type { ItemPreview } from "./itemLayer";
+
+export const ITEM_TOOLS = ["select", "pen", "highlighter", "eraser", "shape", "text", "sticky"] as const;
+export type ItemTool = (typeof ITEM_TOOLS)[number];
+
+/** The hit test tolerance, in screen pixels (ADR-0242). */
+export const ITEM_HIT_TOLERANCE = 8;
+/** A second press on the same item within this many milliseconds opens its text. */
+export const ITEM_DOUBLE_PRESS_MS = 350;
+/** The least side of a resized item, in canvas pixels. */
+export const MIN_RESIZE = 20;
+/** The font sizes the toolbar offers for free text. */
+export const TEXT_SIZES = [16, 24, 40] as const;
+
+export type ItemToolState = {
+  tool: ItemTool;
+  selected: ReadonlySet<string>;
+  /** The item whose text editor is open, or null. */
+  editing: string | null;
+  /** The colour the next item of each type takes. */
+  colours: Readonly<Record<ItemType, ItemColour>>;
+  shape: ShapeKind;
+  fontSize: number;
+};
+
+/** A press in canvas points. */
+export type ItemPress = { x: number; y: number; button: number; shift: boolean; pointerType: string };
+
+/** What the page gives the controller. */
+export type ItemControllerDeps = {
+  doc: Y.Doc;
+  /** The items bottom to top, as the store holds them. Read only on a press. */
+  items(): readonly Item[];
+  /** Runs a write as one undo step of the page (ADR-0189). */
+  step(name: UndoStepName, ids: readonly string[], write: () => void): void;
+  canEdit(): boolean;
+  /** Tells the page an item was selected, so it clears the sticky selection. */
+  onSelectItems?(): void;
+  now?(): number;
+};
+
+/** What the scene gives the controller once it starts. */
+export type ItemSceneLink = { scale(): number; touchActive(): boolean; view?: ItemPreview };
+
+export type ItemController = {
+  getState(): ItemToolState;
+  subscribe(listener: () => void): () => void;
+  attach(scene: ItemSceneLink | null): void;
+  setTool(tool: ItemTool): void;
+  select(ids: readonly string[]): void;
+  clearSelection(): void;
+  pickColour(colour: ItemColour): void;
+  pickShape(shape: ShapeKind): void;
+  pickFontSize(size: number): void;
+  toggleLock(): void;
+  bringToFront(): void;
+  deleteSelected(): void;
+  openEditor(id: string): void;
+  /** Writes the editor's text and closes it. A free text left empty goes. `height` is the measured box, in canvas pixels. */
+  commitText(id: string, text: string, height?: number): void;
+  /** Handles a press. True when the press belongs to the items, so the caller stops it before PixiJS. */
+  down(press: ItemPress): boolean;
+  move(points: readonly ViewPoint[]): boolean;
+  up(point?: ViewPoint): boolean;
+  /** Ends the gesture in progress and writes nothing. */
+  cancel(): void;
+  /** Handles a key outside a text field. True when it acted. */
+  key(key: string): boolean;
+  /** Whether an item lies under a canvas point. */
+  hits(point: ViewPoint): boolean;
+  /** Drops the selected items and the open editor whose items left the board, here or in another client. */
+  prune(exists: (id: string) => boolean): void;
+};
+
+type Gesture =
+  | { kind: "stroke"; tool: StrokeTool; color: ItemColour; points: number[] }
+  | { kind: "erase"; path: number[]; hits: Set<string> }
+  | { kind: "move"; from: ViewPoint; items: Item[]; moved: boolean; last: ViewPoint }
+  | { kind: "resize"; from: ViewPoint; item: Item; last: ViewPoint }
+  | { kind: "press" };
+
+const NO_IDS: ReadonlySet<string> = new Set();
+const NO_PREVIEW: ItemPreview = {
+  preview: () => undefined,
+  endPreview: () => undefined,
+  liveStroke: () => undefined,
+  hide: () => undefined,
+  showAll: () => undefined,
+};
+
+/** Whether an item holds text that opens in place. */
+export function hasText(item: Item): boolean {
+  return item.type === "shape" || item.type === "text" || item.type === "sticky";
+}
+
+/** The type of item a tool makes, or null for Select and the eraser. */
+function typeOfTool(tool: ItemTool): ItemType | null {
+  if (tool === "pen" || tool === "highlighter") return "stroke";
+  if (tool === "shape" || tool === "text" || tool === "sticky") return tool;
+  return null;
+}
+
+/** The height of a free text that fits its lines. */
+export function textHeight(text: string, fontSize: number, measured = 0): number {
+  const lines = Math.max(1, text.split("\n").length);
+  return Math.max(Math.ceil(fontSize * ITEM_LINE_HEIGHT) * lines, Math.ceil(measured));
+}
+
+export function createItemController(deps: ItemControllerDeps): ItemController {
+  let state: ItemToolState = {
+    tool: "select",
+    selected: NO_IDS,
+    editing: null,
+    colours: { ...DEFAULT_ITEM_COLOUR },
+    shape: "rectangle",
+    fontSize: DEFAULT_FONT_SIZE,
+  };
+  const listeners = new Set<() => void>();
+  let scene: ItemSceneLink | null = null;
+  let gesture: Gesture | null = null;
+  let lastPress: { id: string; time: number } | null = null;
+  const now = deps.now ?? (() => performance.now());
+
+  const view = (): ItemPreview => scene?.view ?? NO_PREVIEW;
+  const tolerance = () => ITEM_HIT_TOLERANCE / (scene?.scale() ?? 1);
+  const set = (patch: Partial<ItemToolState>) => {
+    state = { ...state, ...patch };
+    for (const listener of listeners) listener();
+  };
+
+  /** Runs writes as one step. A value the model refuses drops the whole step. */
+  const write = (name: UndoStepName, ids: string[], run: () => void): boolean => {
+    try {
+      deps.step(name, ids, run);
+      return true;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      console.warn("The board refused an item change.", error.message);
+      return false;
+    }
+  };
+
+  const selectedItems = (): Item[] => deps.items().filter((item) => state.selected.has(item.id));
+
+  const restyle = (patchOf: (item: Item) => ItemPatch | null): void => {
+    const changes = selectedItems()
+      .filter((item) => !item.locked)
+      .map((item) => [item.id, patchOf(item)] as const)
+      .filter((change): change is readonly [string, ItemPatch] => change[1] !== null);
+    if (changes.length === 0) return;
+    write(
+      "restyle",
+      changes.map(([id]) => id),
+      () => {
+        for (const [id, patch] of changes) updateItem(deps.doc, id, patch);
+      },
+    );
+  };
+
+  const select = (ids: readonly string[]) => {
+    set({ selected: ids.length === 0 ? NO_IDS : new Set(ids) });
+    if (ids.length > 0) deps.onSelectItems?.();
+  };
+
+  const clearSelection = () => {
+    if (state.selected.size > 0) set({ selected: NO_IDS });
+  };
+
+  const openEditor = (id: string) => {
+    if (!deps.canEdit()) return;
+    const item = getItem(deps.doc, id);
+    if (!item || item.locked || !hasText(item)) return;
+    set({ editing: id });
+  };
+
+  const deleteSelected = () => {
+    const chosen = selectedItems();
+    const gone = chosen.filter((item) => !item.locked).map((item) => item.id);
+    if (gone.length === 0) return;
+    write("delete", gone, () => {
+      deleteItems(deps.doc, gone);
+    });
+    select(chosen.filter((item) => item.locked).map((item) => item.id));
+  };
+
+  const cancel = () => {
+    const held = gesture;
+    gesture = null;
+    if (!held) return;
+    if (held.kind === "stroke") view().liveStroke(null);
+    if (held.kind === "erase") view().showAll();
+    if (held.kind === "move" || held.kind === "resize") view().endPreview();
+  };
+
+  /** Places a new item at a press, selects it, opens its text, and returns to Select. */
+  const place = (tool: "shape" | "text" | "sticky", point: ViewPoint) => {
+    const x = Math.round(point.x);
+    const y = Math.round(point.y);
+    let input: ItemInput;
+    if (tool === "shape") {
+      const size = state.shape === "circle" ? { width: 120, height: 120 } : DEFAULT_SHAPE_SIZE;
+      input = { type: "shape", shape: state.shape, color: state.colours.shape, x: x - size.width / 2, y: y - size.height / 2, ...size };
+    } else if (tool === "text") {
+      input = { type: "text", color: state.colours.text, fontSize: state.fontSize, x, y };
+    } else {
+      const half = DEFAULT_STICKY_ITEM_SIZE / 2;
+      input = { type: "sticky", color: state.colours.sticky, x: x - half, y: y - half };
+    }
+    const ids: string[] = [];
+    write("add", ids, () => {
+      ids.push(addItem(deps.doc, input).id);
+    });
+    const [id] = ids;
+    set({ tool: "select" });
+    if (id === undefined) return;
+    select([id]);
+    openEditor(id);
+  };
+
+  const onHandle = (item: Item, point: ViewPoint): boolean => {
+    const reach = (ITEM_HANDLE_SIZE / 2 + 4) / (scene?.scale() ?? 1);
+    return Math.abs(point.x - (item.x + item.width)) <= reach && Math.abs(point.y - (item.y + item.height)) <= reach;
+  };
+
+  const pressSelect = (press: ItemPress, point: ViewPoint): boolean => {
+    const items = deps.items();
+    if (state.selected.size === 1) {
+      const [only] = state.selected;
+      const item = items.find((known) => known.id === only);
+      if (item && !item.locked && onHandle(item, point)) {
+        gesture = { kind: "resize", from: point, item, last: point };
+        return true;
+      }
+    }
+    const hit = itemAt(items, point, tolerance());
+    if (!hit) {
+      lastPress = null;
+      clearSelection();
+      return false;
+    }
+    const time = now();
+    const again = lastPress !== null && lastPress.id === hit.id && time - lastPress.time <= ITEM_DOUBLE_PRESS_MS;
+    lastPress = { id: hit.id, time };
+    gesture = { kind: "press" };
+    if (press.shift) {
+      const next = new Set(state.selected);
+      if (next.has(hit.id)) next.delete(hit.id);
+      else next.add(hit.id);
+      select([...next]);
+      return true;
+    }
+    if (again && hasText(hit) && !hit.locked) {
+      lastPress = null;
+      select([hit.id]);
+      openEditor(hit.id);
+      return true;
+    }
+    if (!state.selected.has(hit.id)) select([hit.id]);
+    if (hit.locked) return true;
+    const movers = items.filter((item) => state.selected.has(item.id) && !item.locked);
+    if (movers.length > 0) gesture = { kind: "move", from: point, items: movers, moved: false, last: point };
+    return true;
+  };
+
+  return {
+    getState: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    attach(link) {
+      cancel();
+      scene = link;
+    },
+    setTool(tool) {
+      const next = deps.canEdit() ? tool : "select";
+      if (next === state.tool) return;
+      cancel();
+      set({ tool: next });
+    },
+    select(ids) {
+      select(ids);
+    },
+    clearSelection,
+    pickColour(colour) {
+      const colours = { ...state.colours };
+      const own = typeOfTool(state.tool);
+      if (own) colours[own] = colour;
+      for (const item of selectedItems()) colours[item.type] = colour;
+      set({ colours });
+      restyle((item) => (item.color === colour ? null : { color: colour }));
+    },
+    pickShape(shape) {
+      set({ shape });
+      restyle((item) => (item.type !== "shape" || item.shape === shape ? null : { shape }));
+    },
+    pickFontSize(size) {
+      set({ fontSize: size });
+      restyle((item) => {
+        if (item.type !== "text" || item.fontSize === size) return null;
+        const old = item.fontSize ?? DEFAULT_FONT_SIZE;
+        return { fontSize: size, height: Math.max(textHeight(item.text ?? "", size), Math.round((item.height * size) / old)) };
+      });
+    },
+    toggleLock() {
+      const chosen = selectedItems();
+      if (chosen.length === 0) return;
+      const lock = !chosen.every((item) => item.locked);
+      write(
+        "lock",
+        chosen.map((item) => item.id),
+        () => {
+          for (const item of chosen) updateItem(deps.doc, item.id, { locked: lock });
+        },
+      );
+    },
+    bringToFront() {
+      const items = deps.items();
+      const chosen = items.filter((item) => state.selected.has(item.id));
+      if (chosen.length === 0) return;
+      const top = Math.floor(items.reduce((highest, item) => Math.max(highest, item.z), 0));
+      write(
+        "bring to front",
+        chosen.map((item) => item.id),
+        () => {
+          chosen.forEach((item, index) => updateItem(deps.doc, item.id, { z: top + 1 + index }));
+        },
+      );
+    },
+    deleteSelected,
+    openEditor,
+    commitText(id, text, height) {
+      if (state.editing === id) set({ editing: null });
+      if (!deps.canEdit()) return;
+      const item = getItem(deps.doc, id);
+      if (!item || item.locked) return;
+      if (item.type === "text" && text.trim() === "") {
+        // An empty free text leaves no item behind. Its add step then undoes nothing.
+        deleteItems(deps.doc, [id]);
+        select([...state.selected].filter((known) => known !== id));
+        return;
+      }
+      const patch: ItemPatch = {};
+      if (text !== item.text) patch.text = text;
+      if (item.type === "text") {
+        const fit = textHeight(text, item.fontSize ?? DEFAULT_FONT_SIZE, height);
+        if (fit !== item.height) patch.height = fit;
+      }
+      if (Object.keys(patch).length === 0) return;
+      write("edit", [id], () => {
+        updateItem(deps.doc, id, patch);
+      });
+    },
+    down(press) {
+      if (!deps.canEdit() || !scene) return false;
+      if (scene.touchActive()) {
+        cancel();
+        return false;
+      }
+      cancel();
+      if (press.button !== 0) return false;
+      const point = { x: press.x, y: press.y };
+      const { tool } = state;
+      if (tool === "select") return pressSelect(press, point);
+      if (tool === "pen" || tool === "highlighter") {
+        gesture = { kind: "stroke", tool, color: state.colours.stroke, points: [point.x, point.y] };
+        view().liveStroke(gesture.points, { tool, color: gesture.color });
+        return true;
+      }
+      if (tool === "eraser") {
+        const path = [point.x, point.y];
+        const hits = new Set(strokesNear(deps.items(), path, tolerance()));
+        gesture = { kind: "erase", path, hits };
+        if (hits.size > 0) view().hide(hits);
+        return true;
+      }
+      place(tool, point);
+      gesture = { kind: "press" };
+      return true;
+    },
+    move(points) {
+      const held = gesture;
+      if (!held) return false;
+      if (scene?.touchActive()) {
+        cancel();
+        return false;
+      }
+      const last = points.at(-1);
+      if (!last) return true;
+      switch (held.kind) {
+        case "stroke":
+          for (const point of points) held.points.push(point.x, point.y);
+          view().liveStroke(held.points, { tool: held.tool, color: held.color });
+          break;
+        case "erase": {
+          const from = held.path.slice(-2);
+          const segment = [...from];
+          for (const point of points) segment.push(point.x, point.y);
+          held.path.push(...segment.slice(2));
+          const fresh = strokesNear(deps.items(), segment, tolerance()).filter((id) => !held.hits.has(id));
+          for (const id of fresh) held.hits.add(id);
+          if (fresh.length > 0) view().hide(fresh);
+          break;
+        }
+        case "move": {
+          held.last = last;
+          const dx = Math.round(last.x - held.from.x);
+          const dy = Math.round(last.y - held.from.y);
+          held.moved = dx !== 0 || dy !== 0;
+          view().preview(held.items.map((item) => ({ ...item, x: item.x + dx, y: item.y + dy })));
+          break;
+        }
+        case "resize": {
+          held.last = last;
+          view().preview([resized(held.item, held.from, last)]);
+          break;
+        }
+        case "press":
+          break;
+      }
+      return true;
+    },
+    up(point) {
+      const held = gesture;
+      gesture = null;
+      if (!held) return false;
+      switch (held.kind) {
+        case "stroke": {
+          view().liveStroke(null);
+          const input = strokeFromPoints(held.points, { tool: held.tool, color: held.color });
+          const ids: string[] = [];
+          write("draw", ids, () => {
+            ids.push(addItem(deps.doc, input).id);
+          });
+          break;
+        }
+        case "erase": {
+          const ids = [...held.hits];
+          if (ids.length > 0) {
+            write("erase", ids, () => {
+              deleteItems(deps.doc, ids);
+            });
+          }
+          view().showAll();
+          break;
+        }
+        case "move": {
+          const last = point ?? held.last;
+          const dx = Math.round(last.x - held.from.x);
+          const dy = Math.round(last.y - held.from.y);
+          const wrote =
+            (dx !== 0 || dy !== 0) &&
+            write(
+              "move",
+              held.items.map((item) => item.id),
+              () => {
+                for (const item of held.items) updateItem(deps.doc, item.id, { x: item.x + dx, y: item.y + dy });
+              },
+            );
+          view().endPreview(wrote);
+          break;
+        }
+        case "resize": {
+          const next = resized(held.item, held.from, point ?? held.last);
+          const wrote =
+            (next.width !== held.item.width || next.height !== held.item.height) &&
+            write("resize", [held.item.id], () => {
+              updateItem(deps.doc, held.item.id, { width: next.width, height: next.height });
+            });
+          view().endPreview(wrote);
+          break;
+        }
+        case "press":
+          break;
+      }
+      return true;
+    },
+    cancel,
+    key(key) {
+      if (state.editing !== null || !deps.canEdit()) return false;
+      if (key === "Escape") {
+        if (state.tool !== "select") {
+          cancel();
+          set({ tool: "select" });
+          return true;
+        }
+        if (state.selected.size > 0) {
+          clearSelection();
+          return true;
+        }
+        return false;
+      }
+      if ((key === "Delete" || key === "Backspace") && state.selected.size > 0) {
+        deleteSelected();
+        return true;
+      }
+      return false;
+    },
+    hits(point) {
+      return itemAt(deps.items(), point, tolerance()) !== null;
+    },
+    prune(exists) {
+      const kept = [...state.selected].filter(exists);
+      const patch: Partial<ItemToolState> = {};
+      if (kept.length !== state.selected.size) patch.selected = kept.length === 0 ? NO_IDS : new Set(kept);
+      if (state.editing !== null && !exists(state.editing)) patch.editing = null;
+      if (Object.keys(patch).length > 0) set(patch);
+    },
+  };
+}
+
+/** The item as a drag of its corner handle leaves it, at least MIN_RESIZE a side. */
+function resized(item: Item, from: ViewPoint, to: ViewPoint): Item {
+  const width = Math.max(MIN_RESIZE, Math.round(item.width + to.x - from.x));
+  const height = Math.max(MIN_RESIZE, Math.round(item.height + to.y - from.y));
+  return { ...item, width, height };
+}
+
+/**
+ * Feeds the controller from the window in the capture phase, so it sees each pointer before PixiJS
+ * does (ADR-0242). A press the controller takes stops there. Every other press passes on to the
+ * sticky and stage paths. The scene registers this after its touch listener, which sees every finger first.
+ */
+export function listenForItemTools(
+  canvas: HTMLCanvasElement,
+  controller: ItemController,
+  toCanvas: (clientX: number, clientY: number) => ViewPoint | null,
+): () => void {
+  let active: number | null = null;
+  const stop = (event: Event) => {
+    event.stopPropagation();
+    event.preventDefault();
+  };
+  const onDown = (event: PointerEvent) => {
+    if (event.target !== canvas) return;
+    const point = toCanvas(event.clientX, event.clientY);
+    if (!point) return;
+    const taken = controller.down({ ...point, button: event.button, shift: event.shiftKey, pointerType: event.pointerType });
+    if (!taken) return;
+    active = event.pointerId;
+    stop(event);
+  };
+  const onMove = (event: PointerEvent) => {
+    if (active === null || event.pointerId !== active) return;
+    const events = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [];
+    const points: ViewPoint[] = [];
+    for (const one of events.length > 0 ? events : [event]) {
+      const point = toCanvas(one.clientX, one.clientY);
+      if (point) points.push(point);
+    }
+    if (controller.move(points)) stop(event);
+    else active = null;
+  };
+  const onUp = (event: PointerEvent) => {
+    if (active === null || event.pointerId !== active) return;
+    active = null;
+    const point = toCanvas(event.clientX, event.clientY) ?? undefined;
+    if (controller.up(point)) event.stopPropagation();
+  };
+  const onCancel = (event: PointerEvent) => {
+    if (active === null || event.pointerId !== active) return;
+    active = null;
+    controller.cancel();
+  };
+  // A double-click with a draw tool, or on an item, makes no sticky and opens none (ADR-0184).
+  const onDoubleClick = (event: MouseEvent) => {
+    if (event.target !== canvas) return;
+    const point = toCanvas(event.clientX, event.clientY);
+    if (!point) return;
+    if (controller.getState().tool !== "select" || controller.hits(point)) event.stopPropagation();
+  };
+  const onKey = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || isTextField(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (controller.key(event.key)) event.preventDefault();
+  };
+  const options = { capture: true } as const;
+  window.addEventListener("pointerdown", onDown, options);
+  window.addEventListener("pointermove", onMove, options);
+  window.addEventListener("pointerup", onUp, options);
+  window.addEventListener("pointercancel", onCancel, options);
+  window.addEventListener("dblclick", onDoubleClick, options);
+  document.addEventListener("keydown", onKey);
+  return () => {
+    window.removeEventListener("pointerdown", onDown, options);
+    window.removeEventListener("pointermove", onMove, options);
+    window.removeEventListener("pointerup", onUp, options);
+    window.removeEventListener("pointercancel", onCancel, options);
+    window.removeEventListener("dblclick", onDoubleClick, options);
+    document.removeEventListener("keydown", onKey);
+  };
+}

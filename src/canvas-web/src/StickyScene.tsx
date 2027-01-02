@@ -1,6 +1,6 @@
 // Replaces the code that PixiJS builds from strings, which the page policy blocks (ADR-0155).
 import "pixi.js/unsafe-eval";
-import { isStickyKind, type Connector, type Frame, type Lane, type Sticky, type StickyKind } from "@event-storming/board-model";
+import { isStickyKind, type Connector, type Frame, type Item, type Lane, type Sticky, type StickyKind } from "@event-storming/board-model";
 import {
   Application,
   CanvasSource,
@@ -20,6 +20,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type DragEvent as ReactDragEvent,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -27,6 +28,9 @@ import {
   type Ref,
 } from "react";
 import { KIND_DRAG_TYPE } from "./boardDrag";
+import { createItemLayer, type ItemLayer } from "./itemLayer";
+import { listenForItemTools, type ItemController, type ItemToolState } from "./itemTools";
+import { ItemEditor } from "./ItemEditor";
 import {
   FRAME_TITLE_HEIGHT,
   createBoardLayers,
@@ -250,6 +254,10 @@ type StickySceneProps = {
   onDragChange?: (ids: string[] | null) => void;
   /** Hears a press on a sticky that another person holds, which starts no drag. */
   onHeldPress?: (id: string) => void;
+  /** The board items, bottom to top (ADR-0240). */
+  items?: readonly Item[];
+  /** The draw tools and item presses (ADR-0242). Without it the items only draw, as for a viewer. */
+  itemTools?: ItemController;
 };
 
 /** A feed of the other people's cursors, in board units (ADR-0209). */
@@ -496,6 +504,10 @@ type Scene = {
   dragOrigins: Map<string, Point> | null;
   onDragChange: (ids: string[] | null) => void;
   onHeldPress: (id: string) => void;
+  /** The board items above the stickies (ADR-0240). */
+  items: ItemLayer;
+  /** True while an item's text editor is open, so it follows the view once a frame. */
+  itemEditing: boolean;
 };
 
 // The note marker geometry lives with the sticky styles in board-model (ADR-0203).
@@ -924,6 +936,9 @@ const NO_DECORATIONS: ReadonlyMap<string, StickyDecoration> = new Map();
 const NO_NAMES: ReadonlyMap<string, string> = new Map();
 const NO_CONNECTORS: readonly Connector[] = [];
 const NO_FRAMES: readonly Frame[] = [];
+const NO_ITEMS: readonly Item[] = [];
+const noSubscribe = () => () => undefined;
+const noItemState = (): ItemToolState | null => null;
 
 /**
  * The other members of a drag, at their drawn positions: the selected stickies and frames, and every
@@ -1322,6 +1337,7 @@ function cullScene(scene: Scene, force = false): void {
   if (!force && !needsCull(scene.culled, bounds, view.scale)) return;
   scene.culled = cullArea(bounds, view.scale);
   for (const entry of nodes.values()) cullEntry(scene, entry);
+  scene.items.cull(scene.culled);
   redrawPivots(scene);
   for (const lane of scene.board.laneNodes.values()) drawLane(lane, scene.culled, view.scale);
   for (const frame of scene.board.frameNodes.values()) cullFrame(frame, scene.culled);
@@ -1423,6 +1439,7 @@ function finishView(scene: Scene): void {
   // A zoom inside the culled area keeps the area, so the lines redraw here at their new screen width.
   redrawPivots(scene);
   placeLaneTabs(scene);
+  scene.items.setScale(scene.view.scale);
   scene.onFrame();
   scene.onViewChange(scene.view);
   if (scene.view.scale !== scene.shownScale) {
@@ -1898,6 +1915,8 @@ export function StickyScene({
   onDragChange,
   onHeldPress,
   voice,
+  items = NO_ITEMS,
+  itemTools,
 }: StickySceneProps) {
   // One selected sticky carries the overlay and takes Enter. A group carries the selection bar instead.
   const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
@@ -1978,7 +1997,11 @@ export function StickyScene({
         board.back.zIndex = -2;
         board.connectors.zIndex = -1;
         layer.sortableChildren = true;
-        layer.addChild(shadowLayer, stickyLayer, marqueeShape, board.back, board.connectors);
+        // The board items draw above the stickies, and the marquee above them all (ADR-0240).
+        const itemLayer = createItemLayer({ invalidate: () => current && requestRender(current), selectedColour: SELECTED_EDGE_COLOUR });
+        itemLayer.container.zIndex = 1;
+        marqueeShape.zIndex = 2;
+        layer.addChild(shadowLayer, stickyLayer, marqueeShape, board.back, board.connectors, itemLayer.container);
         pixi.stage.addChild(layer);
         const drag = createDragHandler(
           (id, position) => onMoveRef.current?.(id, position),
@@ -2030,7 +2053,7 @@ export function StickyScene({
           // Only a selection shows an overlay, so an idle board renders nothing in React on a pan.
           // The overlay follows once a frame, however many moves the frame took (ADR-0186).
           onFrame: () => {
-            if (started.selectedId !== null) started.frameDue = true;
+            if (started.selectedId !== null || started.itemEditing) started.frameDue = true;
           },
           decorations: NO_DECORATIONS,
           showAuthors: false,
@@ -2046,6 +2069,8 @@ export function StickyScene({
           dragOrigins: null,
           onDragChange: (ids) => liveRef.current.onDragChange?.(ids),
           onHeldPress: (id) => liveRef.current.onHeldPress?.(id),
+          items: itemLayer,
+          itemEditing: false,
         };
         current = started;
         // The voice icons draw above the stickies. A press on one stops there (ADR-0218).
@@ -2194,6 +2219,36 @@ export function StickyScene({
     if (scene) syncConnectors(scene, connectors);
   }, [scene, connectors]);
 
+  // The items draw again only where their objects changed (ADR-0240).
+  useEffect(() => {
+    if (!scene) return;
+    if (!scene.culled) cullScene(scene, true);
+    scene.items.sync(items);
+  }, [scene, items]);
+
+  const itemState = useSyncExternalStore(itemTools?.subscribe ?? noSubscribe, itemTools?.getState ?? noItemState);
+  const itemSelection = itemState?.selected ?? NO_SELECTION;
+  const itemEditing = itemState?.editing ?? null;
+
+  // The item tools listen after the touch listener, which the scene registered as it started (ADR-0236, ADR-0242).
+  useEffect(() => {
+    if (!scene || !itemTools) return;
+    itemTools.attach({ scale: () => scene.view.scale, touchActive: () => scene.touch.active(), view: scene.items });
+    const stop = listenForItemTools(scene.app.canvas, itemTools, (clientX, clientY) => canvasPointAt(scene, clientX, clientY));
+    return () => {
+      stop();
+      itemTools.attach(null);
+    };
+  }, [scene, itemTools]);
+
+  useEffect(() => {
+    if (scene) scene.items.setSelection(itemSelection);
+  }, [scene, itemSelection]);
+
+  useEffect(() => {
+    if (scene) scene.itemEditing = itemEditing !== null;
+  }, [scene, itemEditing]);
+
   useEffect(() => {
     if (!scene) return;
     markStickies(scene, selectedIds, editingId);
@@ -2280,6 +2335,8 @@ export function StickyScene({
   }
 
   const frame = scene && overlay ? overlayFrame(scene, stickies, selectedId) : null;
+  const editingItem = scene && itemEditing !== null ? items.find((item) => item.id === itemEditing) : undefined;
+  const drawing = itemState !== null && itemState.tool !== "select";
 
   // The region takes focus and keys. The canvas inside stays hidden from assistive tech.
   // The overlay follows the region, so Tab from the region reaches the edit menu next.
@@ -2289,7 +2346,7 @@ export function StickyScene({
         ref={regionRef}
         role="region"
         aria-label="Canvas view"
-        className="canvas-view"
+        className={drawing ? "canvas-view canvas-drawing" : "canvas-view"}
         tabIndex={0}
         onKeyDown={handleKeyDown}
         onDragOver={handleDragOver}
@@ -2306,8 +2363,18 @@ export function StickyScene({
           {overlay}
         </div>
       )}
+      {scene && itemTools && editingItem && (
+        <ItemEditor key={editingItem.id} controller={itemTools} item={editingItem} view={scene.view} origin={canvasOrigin(scene)} />
+      )}
     </>
   );
+}
+
+/** The canvas element's top-left corner inside the board, in screen pixels. */
+function canvasOrigin(scene: Scene): ViewPoint {
+  const bounds = scene.app.canvas.getBoundingClientRect();
+  const parent = scene.surface.closest(".board")?.getBoundingClientRect() ?? bounds;
+  return { x: bounds.left - parent.left, y: bounds.top - parent.top };
 }
 
 /**

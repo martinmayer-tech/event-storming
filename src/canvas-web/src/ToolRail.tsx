@@ -5,6 +5,7 @@ import { KIND_DRAG_TYPE } from "./boardDrag";
 import { KIND_GUIDES } from "./kindGuide";
 import { STICKY_STYLES } from "./stickyStyles";
 import { installTooltips } from "./tooltip";
+import type { ItemTool } from "./itemTools";
 
 /** Rail swatches draw at this share of the sticky size, so the widest kind fits the rail. */
 const SWATCH_SCALE = 0.16;
@@ -23,7 +24,23 @@ type ToolRailProps = {
   disabled?: boolean;
   /** Adds a lane, a frame, or a label at the centre of the view (ADR-0190). Without it the rail offers none. */
   structure?: StructureTools;
+  /** The draw tools of ADR-0241, with the active one. Without it the rail offers none, as for a viewer. */
+  drawTools?: DrawTools;
 };
+
+/** The draw tools the rail offers, and the one that is on. */
+export type DrawTools = { active: ItemTool; onPick(tool: ItemTool): void };
+
+/** The draw tools, each with a guide that says what it does. */
+const DRAW_ITEMS: ReadonlyArray<{ key: ItemTool; name: string; guide: string }> = [
+  { key: "select", name: "Select", guide: "Select: press an item to select it, and drag to move it.\nEscape returns here from any tool." },
+  { key: "pen", name: "Pen", guide: "Pen: draw freehand lines.\nIt stays on until you pick Select or press Escape." },
+  { key: "highlighter", name: "Highlighter", guide: "Highlighter: draw wide see-through strokes.\nIt stays on until you pick Select or press Escape." },
+  { key: "eraser", name: "Eraser", guide: "Eraser: drag across a stroke to rub it out.\nCtrl+Z brings it back." },
+  { key: "shape", name: "Shape", guide: "Shape: click the board to place a shape, then type its text.\nPick the shape and colour in the style bar." },
+  { key: "text", name: "Text", guide: "Text: click the board to place free text with no card." },
+  { key: "sticky", name: "Sticky note", guide: "Sticky note: click the board to place a plain sticky in any colour.\nIt has no EventStorming kind." },
+];
 
 /** The board structure the rail adds below the kinds (ADR-0190). */
 export type StructureTools = { onLane(): void; onFrame(): void; onLabel(): void };
@@ -66,7 +83,7 @@ const STRUCTURE_ITEMS = [
  * focus shows a guide to the kind to the right of the rail, and the button carries the same guide as
  * its description (ADR-0188).
  */
-export function ToolRail({ kinds, onAdd, highlight, disabled = false, structure }: ToolRailProps) {
+export function ToolRail({ kinds, onAdd, highlight, disabled = false, structure, drawTools }: ToolRailProps) {
   useEffect(() => installTooltips(), []);
   const guideId = useId();
   function handleDragStart(event: DragEvent<HTMLButtonElement>, kind: StickyKind): void {
@@ -126,6 +143,26 @@ export function ToolRail({ kinds, onAdd, highlight, disabled = false, structure 
           ))}
         </ul>
       )}
+      {drawTools && (
+        <ul aria-label="Draw tools" className="tool-rail-structure tool-rail-draw">
+          {DRAW_ITEMS.map((item) => (
+            <li key={item.key}>
+              <button
+                type="button"
+                className="tool-rail-item"
+                aria-pressed={drawTools.active === item.key}
+                data-tooltip={item.guide}
+                data-tooltip-side="right"
+                aria-describedby={`${guideId}-draw-${item.key}`}
+                onClick={() => drawTools.onPick(item.key)}
+              >
+                <span className={`tool-rail-cell tool-rail-draw-${item.key}`} aria-hidden="true" />
+                <span>{item.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {/* The guides sit outside the list, so a search for a list item by its text never finds one. */}
       <div className="visually-hidden">
         {kinds.map((kind) => (
@@ -136,6 +173,12 @@ export function ToolRail({ kinds, onAdd, highlight, disabled = false, structure 
         {structure &&
           STRUCTURE_ITEMS.map((item) => (
             <span key={item.key} id={`${guideId}-structure-${item.key}`}>
+              {item.guide}
+            </span>
+          ))}
+        {drawTools &&
+          DRAW_ITEMS.map((item) => (
+            <span key={item.key} id={`${guideId}-draw-${item.key}`}>
               {item.guide}
             </span>
           ))}

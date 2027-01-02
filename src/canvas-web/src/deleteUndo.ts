@@ -4,21 +4,26 @@
  * its stack.
  */
 
-import { CONNECTORS_ROOT, FRAMES_ROOT, LANES_ROOT, deleteSticky, STICKIES_ROOT } from "@event-storming/board-model";
+import { CONNECTORS_ROOT, FRAMES_ROOT, ITEMS_ROOT, LANES_ROOT, deleteSticky, STICKIES_ROOT } from "@event-storming/board-model";
 import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 
 /** The name of an undo step, which the Undo button reads: "Undo delete", "Undo move", and so on. */
-export type UndoStepName = "delete" | "move" | "duplicate" | "kind change" | "connect" | "tidy up";
+export type UndoStepName = "delete" | "move" | "duplicate" | "kind change" | "connect" | "tidy up" | ItemStepName;
 
-/** The step that an undo reverted, and the stickies it named. */
-export type UndoneStep = { name: UndoStepName; ids: readonly string[] };
+/** The names of the board item steps (ADR-0240): a stroke, an erase, a new item, a text edit, and so on. */
+export type ItemStepName = "draw" | "erase" | "add" | "edit" | "restyle" | "lock" | "resize" | "bring to front";
+
+/** The step that an undo reverted, and the stickies or items it named. `items` marks an item step. */
+export type UndoneStep = { name: UndoStepName; ids: readonly string[]; items?: true };
 
 export interface DeleteUndo {
   /** Deletes the sticky as one undo step. Answers false when no such sticky exists. */
   remove(id: string): boolean;
   /** Runs `write` as one undo step, for a group of stickies (ADR-0189). */
   step(name: UndoStepName, ids: readonly string[], write: () => void): void;
+  /** Runs `write` as one undo step on board items, which names the items and not stickies. */
+  itemStep(name: UndoStepName, ids: readonly string[], write: () => void): void;
   /** Reverts the latest step and answers it, or null on an empty stack. */
   undo(): UndoneStep | null;
   /** True while the stack holds a step. */
@@ -69,8 +74,8 @@ export function useDeleteUndo(doc: Y.Doc): DeleteUndo {
     // The origin object is unique to this page and document.
     const origin = { source: "sticky-delete" };
     // The lanes, frames, and connectors join the scope, so a sticky delete takes its connectors back with it
-    // and a frame drag reverts with its contents (ADR-0190).
-    const scope = [STICKIES_ROOT, LANES_ROOT, FRAMES_ROOT, CONNECTORS_ROOT].map((root) => doc.getMap(root));
+    // and a frame drag reverts with its contents (ADR-0190). The board items join it too (ADR-0240).
+    const scope = [STICKIES_ROOT, LANES_ROOT, FRAMES_ROOT, CONNECTORS_ROOT, ITEMS_ROOT].map((root) => doc.getMap(root));
     const manager = new Y.UndoManager(scope, {
       trackedOrigins: new Set([origin]),
       // Each step is its own, however fast the next one follows.
@@ -93,13 +98,14 @@ export function useDeleteUndo(doc: Y.Doc): DeleteUndo {
   }, [doc]);
 
   /** Runs a write under this page's origin and names the stack item it added. */
-  function record(name: UndoStepName, ids: readonly string[], write: () => void): void {
+  function record(name: UndoStepName, ids: readonly string[], write: () => void, items = false): void {
     const current = state.current;
     const before = current?.manager.undoStack.length ?? 0;
     doc.transact(write, current?.origin ?? null);
     if (!current || current.manager.undoStack.length === before) return;
     // The write added one stack item: it carries the step from here on.
-    current.manager.undoStack.at(-1)?.meta.set(STEP, { name, ids: [...ids] } satisfies UndoneStep);
+    const step: UndoneStep = items ? { name, ids: [...ids], items: true } : { name, ids: [...ids] };
+    current.manager.undoStack.at(-1)?.meta.set(STEP, step);
     setNext(name);
   }
 
@@ -115,6 +121,9 @@ export function useDeleteUndo(doc: Y.Doc): DeleteUndo {
     },
     step(name, ids, write) {
       record(name, ids, write);
+    },
+    itemStep(name, ids, write) {
+      record(name, ids, write, true);
     },
     undo() {
       const current = state.current;
