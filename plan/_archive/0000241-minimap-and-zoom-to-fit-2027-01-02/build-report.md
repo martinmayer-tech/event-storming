@@ -22,11 +22,14 @@
 
 - Scope: bundle 4 of the twenty-second goal, rows 0000241 to 0000244, across board-model, sync-server, agent-mcp, canvas-web, and e2e.
 - Parallelism: none in batches. Units U1 to U8 ran inline in order. One subagent ran the P3 docs edit pass.
-- Self-corrections: 2.
+- Self-corrections: 4.
   - The full run found an unused constant in the search route test, which lint refused. It was avoidable with `eslint` at the end of each unit.
   - The security review found that tag names let direction controls through. It was avoidable: the connector label rule already refused them, and the tag rule could have reused it.
-- Stops: none.
-- Rework: REQ-006 (U2), a lint fix in a test. REQ-005 (U1), the tag character rule.
+  - CI found the minimap over the tool rail in the connector spec. It was avoidable: P3 ran only the bundle spec, not every spec that clicks the rail.
+  - CI timed the search of 20,000 stickies at 67 ms against 50 ms. It was avoidable with a margin under the bound on a fast Mac.
+- Stops: one, the gate-write block on the CI fix after the archive. The agent reopened the run by supervisor decision.
+- Rework: REQ-006 (U2), a lint fix in a test. REQ-005 (U1), the tag character rule. REQ-002 (U4), the minimap place. REQ-004 (U1), the search speed.
+- Departure: the agent reopened the archived run for the CI fix and removed plan/current/ again after it.
 - Deviation: the Find panel sat under an open side panel in the first browser run. It now sits above side panels.
 - Departure: the clean clone test did not run, because pnpm is not on this Mac. CI runs the suite from a clean checkout.
 - Inherited failures: none. Main CI on 039e5314 passed.
