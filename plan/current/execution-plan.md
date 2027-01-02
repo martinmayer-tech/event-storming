@@ -61,7 +61,7 @@
 | U1 | none | `touchCursor.ts`, `StickyScene.tsx`, and their tests | 1 | none | `StickyScene.tsx` |
 | U2 | none | the name field across board-model, sync-server, and canvas-web | 1 | none | none |
 | U3 | U2 | `PresenceList.tsx`, `CanvasPage.tsx`, and their tests | 2 | reads `fullName` from U2 | `CanvasPage.tsx` |
-| U4 | U3 | docs, coverage, and manifests | 3 | names U1 to U3 | none |
+| U4 | U3 | `docs/decisions-index.md`, `docs/adr/`, the coverage docs, and the manifests | 3 | names U1 to U3 | none |
 
 ## Assumptions
 
