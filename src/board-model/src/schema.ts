@@ -48,6 +48,7 @@ import {
   isWorkshopStep,
 } from "./workshop";
 import { reactionsReason } from "./reactions";
+import { normaliseTags, tagsReason } from "./tags";
 
 /**
  * The shared schema check for changed stickies (ADR-0003, ADR-0020).
@@ -62,7 +63,7 @@ export const STICKIES_ROOT = "stickies";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const INPUT_FIELDS = ["text", "kind", "note", "pivotal", "pivotalLabel", "validated", "resolved", "rephrase", "x", "y"] as const;
+const INPUT_FIELDS = ["text", "kind", "note", "pivotal", "pivotalLabel", "validated", "resolved", "rephrase", "tags", "x", "y"] as const;
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -135,6 +136,7 @@ const STICKY_FIELDS: ReadonlySet<string> = new Set([
   "rephrase",
   "batch",
   "event",
+  "tags",
 ]);
 
 /**
@@ -209,6 +211,10 @@ export function checkStickyValue(key: string, value: unknown): string | null {
   }
   if (value.has("pivotalLabel") && !isObjectName(value.get("pivotalLabel"))) {
     return "pivotalLabel is not a valid name";
+  }
+  if (value.has("tags")) {
+    const tagReason = tagsReason(value.get("tags"));
+    if (tagReason !== null) return tagReason;
   }
   const reason =
     textReason(value.get("text")) ??
@@ -375,6 +381,7 @@ export function parseStickyInput(body: unknown): StickyInput {
       input[flag] = fields[flag] as boolean;
     }
   }
+  if ("tags" in fields) input.tags = readTags(fields.tags);
   if ("pivotalLabel" in fields && readOldPivotalLabel(fields.pivotalLabel)) {
     if ((input.kind ?? "domain-event") !== "domain-event") fail("pivotalLabel needs a domain event");
     input.pivotal = true;
@@ -391,6 +398,16 @@ export function readOldPivotalLabel(value: unknown): boolean {
   if (value === null) return false;
   if (typeof value !== "string") throw new StickyInputError("pivotalLabel is not a string");
   return true;
+}
+
+/** Reads a tags list from a body (ADR-0250): a list of names, normalised. Throws a StickyInputError naming the rule. */
+export function readTags(value: unknown): string[] {
+  if (!Array.isArray(value)) throw new StickyInputError("tags is not a list");
+  try {
+    return normaliseTags(value);
+  } catch (error) {
+    throw new StickyInputError(error instanceof Error ? error.message : "tags breaks the tag rules");
+  }
 }
 
 function flagReason(name: string, value: unknown): string | null {
@@ -428,6 +445,7 @@ export function parseStickyPatch(body: unknown): StickyPatch {
       patch[name] = fields[name] as number;
     }
   }
+  if ("tags" in fields) patch.tags = readTags(fields.tags);
   if ("pivotalLabel" in fields && readOldPivotalLabel(fields.pivotalLabel) && patch.pivotal === undefined) {
     patch.pivotal = true;
   }
