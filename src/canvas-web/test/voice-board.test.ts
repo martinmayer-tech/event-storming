@@ -121,7 +121,7 @@ describe("0000219 voice icons: the voice board", () => {
     expect(icons()).toEqual([]);
   });
 
-  it("shows the others in nearby voice by first name, or by username, and nobody outside it", () => {
+  it("shows the others in nearby voice by username, and nobody outside it (ADR-0239)", () => {
     const { icons, setPeers } = setup();
     setPeers([peer(2, "ana", "ana.k", { x: 0, y: 0, heading: 90 }, "Ana"), peer(3, "ben", "ben", { x: 80, y: 0, heading: 0 }), peer(4, "cy", "cy", null)]);
     expect(icons().map((icon) => icon.label)).toEqual(["ana.k", "ben"]);
