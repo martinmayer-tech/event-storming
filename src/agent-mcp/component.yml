@@ -1,7 +1,7 @@
 id: "agent-mcp"
 name: "Agent MCP Server"
-feature: "0000237-connector-styles"
-version: "0.39.0"
+feature: "0000241-minimap-and-zoom-to-fit"
+version: "0.40.0"
 status: "active"
 type: "component-pack"
 domain: "canvas"
@@ -35,6 +35,7 @@ responsibilities:
   - "Serve save_snapshot, list_snapshots, get_snapshot, compare_snapshots, and delete_snapshot over the snapshot routes, and take a snapshot_id on get_board_image and get_board_report. Mark snapshot text as untrusted (ADR-0210)"
   - "Offer list_items, add_item, update_item, and delete_item (ADR-0240)"
   - "Offer styled connectors with update_connector, and layout_items for stickies and items (ADR-0243, ADR-0246)"
+  - "Offer search_board and list_tags, tags on the sticky and item tools, and mind map topics on add_item (ADR-0248, ADR-0249, ADR-0250)"
 
 exceptions:
   - "Token management"

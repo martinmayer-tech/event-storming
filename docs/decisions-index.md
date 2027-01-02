@@ -251,6 +251,10 @@
 | [ADR-0244](adr/0244-connector-routes.md) | Connector routes |
 | [ADR-0245](adr/0245-snapping-and-guides.md) | Snapping |
 | [ADR-0246](adr/0246-align-distribute-tidy.md) | Align and tidy |
+| [ADR-0247](adr/0247-minimap-and-zoom-to-fit.md) | Minimap and zoom to fit |
+| [ADR-0248](adr/0248-mind-map-topics.md) | Mind map topics |
+| [ADR-0249](adr/0249-board-search.md) | Board search |
+| [ADR-0250](adr/0250-tags.md) | Tags |
 
 ## Status key
 

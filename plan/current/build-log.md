@@ -106,3 +106,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U6 (2027-01-02T10:16:42Z)
 - Tests run: REQ-004, REQ-005: canvas-web find-panel, edit-in-place, and minimap tests, and the canvas-web suite, 113 files (2027-01-02T10:16:42Z)
 - Done: U6 (code, inline, none, 2027-01-02T10:16:42Z)
+- RED: U7 (2027-01-02T10:23:48Z)
+- RED: U8 (2027-01-02T10:35:02Z)
