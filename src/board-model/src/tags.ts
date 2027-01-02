@@ -17,8 +17,9 @@ export const MAX_TAG_LENGTH = 32;
 /** The bright palette colours a tag takes. White and black read as no colour on a chip. */
 export const TAG_COLOURS: readonly ItemColour[] = ["yellow", "orange", "red", "pink", "purple", "blue", "navy", "teal", "green", "grey"];
 
+// It also refuses line separators and direction controls, as connector labels do (ADR-0244).
 // eslint-disable-next-line no-control-regex
-const CONTROL_PATTERN = /[\u0000-\u001f\u007f]/;
+const CONTROL_PATTERN = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
 
 /** The key that makes two names the same tag: the name in lower case. */
 export function tagKey(name: string): string {

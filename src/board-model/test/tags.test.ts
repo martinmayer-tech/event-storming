@@ -30,6 +30,9 @@ describe("0000244 REQ-005 tag names (ADR-0250)", () => {
     expect(normaliseTag("  big   risk ")).toBe("big risk");
     expect(normaliseTag("")).toBeNull();
     expect(normaliseTag("a,b")).toBeNull();
+    expect(normaliseTag("risk\u202e")).toBeNull();
+    expect(normaliseTag("a\u2066b")).toBeNull();
+    expect(normaliseTag("a\u0085b")).toBeNull();
     expect(normaliseTag("x".repeat(33))).toBeNull();
     expect(normaliseTag("tab\u0001")).toBeNull();
     expect(normaliseTag(5)).toBeNull();

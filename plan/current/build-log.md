@@ -73,9 +73,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T09:45:47Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T10:42:12Z` |
+| Wall clock | `56` |
+| Wall clock (s) | `3385` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -113,6 +113,24 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: the Find panel sat under an open side panel. It now takes z-index 25 and the measured top clearance. (2027-01-02T10:36:15Z)
 - Done: U7 (code, inline, none, 2027-01-02T10:36:15Z)
 - Rework: REQ-006 (U2): the search route test kept an unused id, which lint refused. (2027-01-02T10:42:05Z)
-- Tests run: full suite: 3,277 passed, 0 failed, after the coverage rows and the product version 0.68.0 landed (2027-01-02T10:42:05Z)
+- Tests run: full suite: 3174 passed, 0 failed, 138 skipped, after the coverage rows and the product version 0.68.0 landed (2027-01-02T10:42:05Z)
 - GREEN: U8 (2027-01-02T10:42:05Z)
 - Done: U8 (content, inline, none, 2027-01-02T10:42:05Z)
+- Complete: P2 (2027-01-02T10:42:12Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T10:42:27Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Skipped: clean clone test. pnpm is not on this Mac, as in bundles 2 and 3. CI runs the suite from a clean checkout. (2027-01-02T10:42:27Z)
+- Rework: REQ-005 (U1): the security review found that tag names let direction controls through. The rule now matches connector labels. (2027-01-02T10:47:45Z)
