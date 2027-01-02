@@ -92,3 +92,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2027-01-02T11:57:07Z)
 - Done: U3 (code, inline, none, 2027-01-02T11:57:08Z)
 - Tests run: REQ-006: agent-mcp rich-content-tools, item-tools, docs, bin, and the agent-mcp suite, 339 passed (2027-01-02T11:57:08Z)
+- RED: U4 (2027-01-02T12:04:32Z)
+- GREEN: U4 (2027-01-02T12:05:02Z)
+- Done: U4 (code, inline, none, 2027-01-02T12:05:03Z)
+- Tests run: REQ-001, REQ-002, REQ-003, REQ-004: canvas-web rich-text, items, sticky-text-fit, edit-in-place, mind-map-tool, connector-tool, find-panel, and export-image, 88 passed (2027-01-02T12:05:03Z)

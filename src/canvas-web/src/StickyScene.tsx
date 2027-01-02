@@ -12,6 +12,8 @@ import {
   type Lane,
   type Sticky,
   type StickyKind,
+  hasRichMarks,
+  plainText,
 } from "@event-storming/board-model";
 import {
   Application,
@@ -99,6 +101,7 @@ import {
   type StickyStyle,
 } from "./stickyStyles";
 import { fitText, lineHeightOf, type TextMeasure } from "./stickyText";
+import { RICH_TAG_STYLES, taggedText } from "./richTextStyle";
 import { createPresenceLayer, type LayerCursor, type PresenceLayer } from "./presenceLayer";
 import { createVoiceIconLayer, type VoiceIconLayer } from "./voiceIconLayer";
 import type { VoiceBoard } from "./voiceBoard";
@@ -744,9 +747,15 @@ function fitLabel(entry: StickyNode): void {
   if (!labels) return;
   const frame = textFrame(style);
   const base = style.bare ? LABEL_FONT_SIZE : STICKY_FONT_SIZE;
-  const fitted = fitText(sticky.text, frame, base, measureFor(style.bare === true));
+  // The fit reads the plain words. Marked text draws its styles only while it fits at the full size (ADR-0251).
+  const plain = hasRichMarks(sticky.text) ? plainText(sticky.text) : sticky.text;
+  const fitted = fitText(plain, frame, base, measureFor(style.bare === true));
   labels.source = `${style.name}|${sticky.text}`;
-  if (labels.label.text !== fitted.text) labels.label.text = fitted.text;
+  const tagged = plain !== sticky.text && fitted.fontSize === base ? taggedText(sticky.text) : null;
+  // Without tag styles, PixiJS draws every character as typed.
+  const shown = tagged && tagged.rich ? tagged.value : fitted.text;
+  labels.label.style.tagStyles = tagged && tagged.rich ? RICH_TAG_STYLES : undefined;
+  if (labels.label.text !== shown) labels.label.text = shown;
   labels.label.style.fontSize = fitted.fontSize;
   labels.label.style.lineHeight = lineHeightOf(fitted.fontSize);
 }
@@ -2646,7 +2655,14 @@ export function StickyScene({
         </div>
       )}
       {scene && itemTools && editingItem && (
-        <ItemEditor key={editingItem.id} controller={itemTools} item={editingItem} view={scene.view} origin={canvasOrigin(scene)} />
+        <ItemEditor
+          key={`${editingItem.id}:${itemState?.cell ? `${itemState.cell.row},${itemState.cell.col}` : "text"}`}
+          controller={itemTools}
+          item={editingItem}
+          view={scene.view}
+          origin={canvasOrigin(scene)}
+          cell={itemState?.cell ?? null}
+        />
       )}
     </>
   );

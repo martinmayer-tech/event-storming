@@ -2128,6 +2128,44 @@ button {
   resize: none;
 }
 
+/* The format bar above the item editor (ADR-0251). A press on it keeps the focus in the field. */
+.board .item-format-bar {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--es-border-strong);
+  border-radius: 6px;
+  background: var(--es-surface);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 15%);
+}
+
+.board .item-format-button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.board .item-format-button:hover,
+.board .item-format-button:focus-visible {
+  background: var(--es-surface-sunken);
+}
+
+.board .item-format-bold {
+  font-weight: 700;
+}
+
+.board .item-format-italic {
+  font-style: italic;
+}
+
 /* The Structure panel lists lanes and frames, each with its own actions. */
 .structure-list {
   margin: 0 0 12px;

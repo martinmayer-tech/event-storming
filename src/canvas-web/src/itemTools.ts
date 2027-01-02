@@ -9,6 +9,12 @@ import {
   DEFAULT_ITEM_COLOUR,
   DEFAULT_SHAPE_SIZE,
   DEFAULT_STICKY_ITEM_SIZE,
+  DEFAULT_TABLE_SIZE,
+  editTableCells,
+  tableCellAt,
+  tableInsert,
+  tableRemove,
+  type TableAxis,
   ITEM_LINE_HEIGHT,
   addConnector,
   addItem,
@@ -42,7 +48,7 @@ import type { ViewPoint } from "./viewport";
 
 export type { ItemPreview } from "./itemLayer";
 
-export const ITEM_TOOLS = ["select", "pen", "highlighter", "eraser", "shape", "text", "sticky", "mindmap", "connector"] as const;
+export const ITEM_TOOLS = ["select", "pen", "highlighter", "eraser", "shape", "text", "sticky", "mindmap", "connector", "table"] as const;
 export type ItemTool = (typeof ITEM_TOOLS)[number];
 
 /** The hit test tolerance, in screen pixels (ADR-0242). */
@@ -62,6 +68,8 @@ export type ItemToolState = {
   selected: ReadonlySet<string>;
   /** The item whose text editor is open, or null. */
   editing: string | null;
+  /** The table cell the editor holds, or null for an item's own text (ADR-0254). */
+  cell: { row: number; col: number } | null;
   /** The colour the next item of each type takes. */
   colours: Readonly<Record<ItemType, ItemColour>>;
   shape: ShapeKind;
@@ -132,6 +140,12 @@ export type ItemController = {
   bringToFront(): void;
   deleteSelected(): void;
   openEditor(id: string): void;
+  /** Opens the editor on one cell of a table (ADR-0254). */
+  openCell(id: string, row: number, col: number): void;
+  /** Writes one cell over the table's current cells and closes the editor. */
+  commitCell(id: string, row: number, col: number, text: string): void;
+  /** Adds or removes the last row or column of the selected table, as one undo step. */
+  tableLine(action: "insert" | "remove", axis: TableAxis): void;
   /** Writes the editor's text and closes it. A free text left empty goes. `height` is the measured box, in canvas pixels. */
   commitText(id: string, text: string, height?: number): void;
   /** Selects one connector, or none, and clears the item selection (ADR-0243). */
@@ -220,6 +234,7 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     tool: "select",
     selected: NO_IDS,
     editing: null,
+    cell: null,
     colours: { ...DEFAULT_ITEM_COLOUR },
     shape: "rectangle",
     fontSize: DEFAULT_FONT_SIZE,
@@ -305,7 +320,14 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     if (!deps.canEdit()) return;
     const item = getItem(deps.doc, id);
     if (!item || item.locked || !hasText(item)) return;
-    set({ editing: id });
+    set({ editing: id, cell: null });
+  };
+
+  const openCell = (id: string, row: number, col: number) => {
+    if (!deps.canEdit()) return;
+    const item = getItem(deps.doc, id);
+    if (!item || item.locked || item.type !== "table" || !item.cells?.[row] || item.cells[row]![col] === undefined) return;
+    set({ editing: id, cell: { row, col } });
   };
 
   const deleteSelected = () => {
@@ -330,7 +352,7 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
   };
 
   /** Places a new item at a press, selects it, opens its text, and returns to Select. */
-  const place = (tool: "shape" | "text" | "sticky" | "mindmap", point: ViewPoint) => {
+  const place = (tool: "shape" | "text" | "sticky" | "mindmap" | "table", point: ViewPoint) => {
     const x = Math.round(point.x);
     const y = Math.round(point.y);
     let input: ItemInput;
@@ -339,6 +361,10 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
       input = { type: "shape", shape: state.shape, color: state.colours.shape, x: x - size.width / 2, y: y - size.height / 2, ...size };
     } else if (tool === "text") {
       input = { type: "text", color: state.colours.text, fontSize: state.fontSize, x, y };
+    } else if (tool === "table") {
+      // A new table is an empty 3 by 3 grid, centred on the press (ADR-0254).
+      const { width, height } = DEFAULT_TABLE_SIZE;
+      input = { type: "table", x: x - width / 2, y: y - height / 2 };
     } else if (tool === "mindmap") {
       // A new mind map is its central topic, centred on the press.
       const size = { width: 160, height: 46 };
@@ -355,7 +381,8 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     set({ tool: "select" });
     if (id === undefined) return;
     select([id]);
-    openEditor(id);
+    if (tool === "table") openCell(id, 0, 0);
+    else openEditor(id);
   };
 
   const addTopic = (where: "child" | "sibling") => {
@@ -422,6 +449,13 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
       lastPress = null;
       select([hit.id]);
       openEditor(hit.id);
+      return true;
+    }
+    if (again && hit.type === "table" && !hit.locked) {
+      lastPress = null;
+      select([hit.id]);
+      const cell = tableCellAt(hit, point);
+      if (cell) openCell(hit.id, cell.row, cell.col);
       return true;
     }
     if (!state.selected.has(hit.id)) select([hit.id]);
@@ -530,8 +564,29 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     },
     deleteSelected,
     openEditor,
+    openCell,
+    commitCell(id, row, col, text) {
+      if (state.editing === id) set({ editing: null, cell: null });
+      if (!deps.canEdit()) return;
+      const item = getItem(deps.doc, id);
+      if (!item || item.locked || item.type !== "table" || item.cells?.[row]?.[col] === undefined || item.cells[row]![col] === text) return;
+      write("edit", [id], () => {
+        editTableCells(deps.doc, id, [{ row, col, text }]);
+      });
+    },
+    tableLine(action, axis) {
+      if (!deps.canEdit() || state.selected.size !== 1) return;
+      const [only] = state.selected;
+      const item = only === undefined ? undefined : getItem(deps.doc, only);
+      if (!item || item.locked || item.type !== "table" || !item.cells) return;
+      const count = axis === "row" ? item.cells.length : item.cells[0]!.length;
+      write(action === "insert" ? "add" : "edit", [item.id], () => {
+        if (action === "insert") tableInsert(deps.doc, item.id, axis, count);
+        else tableRemove(deps.doc, item.id, axis, count - 1);
+      });
+    },
     commitText(id, text, height) {
-      if (state.editing === id) set({ editing: null });
+      if (state.editing === id) set({ editing: null, cell: null });
       if (!deps.canEdit()) return;
       const item = getItem(deps.doc, id);
       if (!item || item.locked) return;

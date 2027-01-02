@@ -1,6 +1,6 @@
 /**
  * The board items on the scene (ADR-0240, ADR-0241, ADR-0242): shapes, strokes, free text, plain
- * stickies, and mind map topics (ADR-0248), above the sticky layer and bottom to top. One node stands for each item. A node draws on
+ * stickies, mind map topics (ADR-0248), and images, file cards, link cards, and tables (ADR-0252 to ADR-0254), above the sticky layer and bottom to top. One node stands for each item. A node draws on
  * its first show and again only when its item object changes, and it shows only while it lies in the
  * culled area, so an idle board costs nothing (ADR-0186).
  */
@@ -9,6 +9,8 @@ import {
   ITEM_LINE_HEIGHT,
   ITEM_PALETTE,
   BRANCH_LOOK,
+  LINK_IMAGE_HEIGHT,
+  tableCellBox,
   STROKE_LOOK,
   TOPIC_EDGE,
   TOPIC_PADDING,
@@ -22,7 +24,9 @@ import {
   type ItemColour,
   type StrokeTool,
 } from "@event-storming/board-model";
-import { Container, Graphics, Text } from "pixi.js";
+import { fileSize } from "@event-storming/board-model/image";
+import { Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
+import { LINK_COLOUR, RICH_TAG_STYLES, taggedText } from "./richTextStyle";
 import { overlaps } from "./sceneCulling";
 import { drawTagChips, tagsKey } from "./tagChips";
 import type { ViewRect } from "./viewport";
@@ -51,6 +55,8 @@ export type ItemNode = {
   lock: Graphics | null;
   /** The tag chips under the item, or null with no tag (ADR-0250). */
   chips: Container | null;
+  /** The picture, card text, or cell text of an image, file, link, or table, or null (ADR-0252 to ADR-0254). */
+  extra: Container | null;
   /** The item as the layer holds it now, and the item the node last drew, or null before the first draw. */
   item: Item;
   drawn: Item | null;
@@ -89,8 +95,20 @@ export type ItemLayer = ItemPreview & {
   boxOf(id: string): { x: number; y: number; width: number; height: number } | undefined;
 };
 
+/**
+ * The stored board images the layer draws (ADR-0252). `get` answers a loaded texture, or null while it loads
+ * or after it fails. `load` starts a fetch once. `onLoad` hears each file that finished.
+ */
+export type BoardImages = {
+  get(fileId: string): Texture | null;
+  load(fileId: string): void;
+  onLoad(listener: (fileId: string) => void): () => void;
+};
+
 type Options = {
   invalidate: () => void;
+  /** Draws images and link pictures. Without it they draw as empty frames. */
+  images?: BoardImages;
   selectedColour: string;
   /** Hears an item that shows at a new place or size, or leaves, so the connectors at it draw again (ADR-0243). */
   moved?: (id: string, box: { x: number; y: number; width: number; height: number } | null) => void;
@@ -110,6 +128,15 @@ function sameLook(a: Item, b: Item): boolean {
     a.fontSize !== b.fontSize ||
     a.locked !== b.locked ||
     a.parent !== b.parent ||
+    a.file !== b.file ||
+    a.name !== b.name ||
+    a.size !== b.size ||
+    a.url !== b.url ||
+    a.title !== b.title ||
+    a.description !== b.description ||
+    a.site !== b.site ||
+    a.image !== b.image ||
+    (a.cells !== b.cells && JSON.stringify(a.cells) !== JSON.stringify(b.cells)) ||
     tagsKey(a.tags) !== tagsKey(b.tags)
   ) {
     return false;
@@ -139,6 +166,7 @@ function drawStrokeLine(target: Graphics, points: readonly number[], tool: Strok
 
 function textStyle(fontSize: number, fill: string, width: number, align: "center" | "left", bold = false) {
   return {
+    tagStyles: undefined as typeof RICH_TAG_STYLES | undefined,
     fontFamily: FONT_FAMILY,
     fontSize,
     fontWeight: bold ? ("700" as const) : ("400" as const),
@@ -151,8 +179,15 @@ function textStyle(fontSize: number, fill: string, width: number, align: "center
   };
 }
 
-/** Makes or updates the text of a node, or takes it away for an empty text. */
-function placeText(entry: ItemNode, value: string, style: ReturnType<typeof textStyle>, at: { x: number; y: number }, centred: boolean): void {
+/**
+ * Makes or updates the text of a node, or takes it away for an empty text. The stored markup draws as
+ * styled runs (ADR-0251), and typed tags draw as text.
+ */
+function placeText(entry: ItemNode, stored: string, plainStyle: ReturnType<typeof textStyle>, at: { x: number; y: number }, centred: boolean): void {
+  const tagged = taggedText(stored);
+  // Without tag styles, PixiJS draws every character as typed.
+  const value = tagged.rich ? tagged.value : stored;
+  const style = tagged.rich ? { ...plainStyle, tagStyles: RICH_TAG_STYLES } : plainStyle;
   if (value === "") {
     if (entry.text) {
       entry.node.removeChild(entry.text);
@@ -238,6 +273,137 @@ function drawTopic(entry: ItemNode, item: Item): void {
   );
 }
 
+/** The look of the image, file, and link cards, as the board image draws them. */
+const CARD = { fill: "#ffffff", radius: 6, text: "#1f2328", muted: "#57606a", frame: "#eef1f4" };
+
+/** Puts a new holder for the extra parts of a node, above the body and under the outline. */
+function freshExtra(entry: ItemNode): Container {
+  if (entry.extra) {
+    entry.node.removeChild(entry.extra);
+    entry.extra.destroy({ children: true });
+  }
+  const extra = new Container();
+  extra.label = "item-extra";
+  entry.node.addChildAt(extra, 1);
+  entry.extra = extra;
+  return extra;
+}
+
+function dropExtra(entry: ItemNode): void {
+  if (!entry.extra) return;
+  entry.node.removeChild(entry.extra);
+  entry.extra.destroy({ children: true });
+  entry.extra = null;
+}
+
+/** A line of plain card text. Typed tags stay text, as the node takes no tag styles. */
+function cardText(holder: Container, value: string, at: { x: number; y: number; width: number }, size: number, fill: string, bold = false): Text {
+  const text = new Text({ text: value, style: { ...textStyle(size, fill, at.width, "left", bold), wordWrap: true } });
+  text.label = "item-card-text";
+  text.position.set(at.x, at.y);
+  holder.addChild(text);
+  return text;
+}
+
+/** Fits a texture into a box, keeping its shape, centred. */
+function fittedSprite(texture: Texture, box: { x: number; y: number; width: number; height: number }): Sprite {
+  const sprite = new Sprite({ texture });
+  sprite.label = "item-picture";
+  const scale = Math.min(box.width / Math.max(1, texture.width), box.height / Math.max(1, texture.height));
+  sprite.width = texture.width * scale;
+  sprite.height = texture.height * scale;
+  sprite.position.set(box.x + (box.width - sprite.width) / 2, box.y + (box.height - sprite.height) / 2);
+  return sprite;
+}
+
+/** An image item: the checked picture in its box, or a pale frame while it loads (ADR-0252). */
+function drawImage(entry: ItemNode, item: Item, images: BoardImages | undefined): void {
+  entry.body.rect(0, 0, item.width, item.height).fill({ color: CARD.frame });
+  const extra = freshExtra(entry);
+  const texture = item.file && images ? images.get(item.file) : null;
+  if (item.file && images && !texture) images.load(item.file);
+  if (texture) extra.addChild(fittedSprite(texture, { x: 0, y: 0, width: item.width, height: item.height }));
+  else cardText(extra, item.name ?? "", { x: 8, y: 8, width: item.width - 16 }, 13, CARD.muted);
+}
+
+/** A file card: a page mark, the name, and the size (ADR-0252). */
+function drawFileCard(entry: ItemNode, item: Item): void {
+  entry.body.roundRect(0, 0, item.width, item.height, CARD.radius).fill({ color: CARD.fill }).stroke(SHAPE_EDGE);
+  // A page with a folded corner.
+  const mark = Math.min(36, item.height - 16);
+  const top = (item.height - mark) / 2;
+  entry.body
+    .poly([12, top, 12 + mark * 0.55, top, 12 + mark * 0.75, top + mark * 0.2, 12 + mark * 0.75, top + mark, 12, top + mark], true)
+    .fill({ color: CARD.frame })
+    .stroke({ width: 1.5, color: CARD.muted });
+  const extra = freshExtra(entry);
+  const left = 12 + mark * 0.75 + 12;
+  cardText(extra, item.name ?? "", { x: left, y: 10, width: item.width - left - 10 }, ITEM_BODY_FONT_SIZE - 2, CARD.text, true);
+  cardText(extra, fileSize(item.size ?? 0), { x: left, y: item.height - 26, width: item.width - left - 10 }, 13, CARD.muted);
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
+/** A link card: the stored preview picture on top when there is one, then the title, description, and site (ADR-0253). */
+function drawLinkCard(entry: ItemNode, item: Item, images: BoardImages | undefined): void {
+  entry.body.roundRect(0, 0, item.width, item.height, CARD.radius).fill({ color: CARD.fill }).stroke(SHAPE_EDGE);
+  const extra = freshExtra(entry);
+  let top = 10;
+  if (item.image !== undefined) {
+    const room = Math.min(LINK_IMAGE_HEIGHT, Math.max(0, item.height - 100));
+    const texture = images ? images.get(item.image) : null;
+    if (images && !texture) images.load(item.image);
+    entry.body.rect(1, 1, item.width - 2, room).fill({ color: CARD.frame });
+    if (texture && room > 0) extra.addChild(fittedSprite(texture, { x: 1, y: 1, width: item.width - 2, height: room }));
+    top = room + 10;
+  }
+  const width = item.width - 24;
+  const title = cardText(extra, item.title ?? hostOf(item.url ?? ""), { x: 12, y: top, width }, ITEM_BODY_FONT_SIZE - 2, CARD.text, true);
+  let below = top + Math.min(title.height || 0, (ITEM_BODY_FONT_SIZE - 2) * ITEM_LINE_HEIGHT * 2) + 4;
+  if (item.description && below + 18 < item.height - 20) {
+    const description = cardText(extra, item.description, { x: 12, y: below, width }, 13, CARD.muted);
+    below += Math.min(description.height || 0, 13 * ITEM_LINE_HEIGHT * 2) + 2;
+  }
+  cardText(extra, item.site ?? hostOf(item.url ?? ""), { x: 12, y: Math.max(below, item.height - 24), width }, 12, LINK_COLOUR);
+}
+
+/** A table: the grid, a shaded first row, and each cell's text in its box (ADR-0254). */
+function drawTable(entry: ItemNode, item: Item): void {
+  const cells = item.cells ?? [];
+  const { body } = entry;
+  body.rect(0, 0, item.width, item.height).fill({ color: "#ffffff" });
+  const extra = freshExtra(entry);
+  cells.forEach((row, rowIndex) =>
+    row.forEach((cell, colIndex) => {
+      const box = tableCellBox(item, rowIndex, colIndex);
+      if (rowIndex === 0) body.rect(box.x, box.y, box.width, box.height).fill({ color: "#f2f4f7" });
+      if (cell === "") return;
+      const tagged = taggedText(cell);
+      const style = { ...textStyle(13, CARD.text, box.width - 12, "left", rowIndex === 0), ...(tagged.rich ? { tagStyles: RICH_TAG_STYLES } : {}) };
+      const text = new Text({ text: tagged.rich ? tagged.value : cell, style });
+      text.label = "item-cell";
+      text.position.set(box.x + 6, box.y + 4);
+      // A cell shows the lines that fit its box.
+      const mask = new Graphics().rect(box.x, box.y, box.width, box.height).fill({ color: "#ffffff" });
+      extra.addChild(mask);
+      text.mask = mask;
+      extra.addChild(text);
+    }),
+  );
+  const rows = Math.max(1, cells.length);
+  const cols = Math.max(1, cells[0]?.length ?? 1);
+  for (let index = 1; index < rows; index++) body.moveTo(0, (item.height / rows) * index).lineTo(item.width, (item.height / rows) * index);
+  for (let index = 1; index < cols; index++) body.moveTo((item.width / cols) * index, 0).lineTo((item.width / cols) * index, item.height);
+  body.stroke({ width: 1, color: "#1f2328", alpha: 0.3 });
+  body.rect(0, 0, item.width, item.height).stroke(SHAPE_EDGE);
+}
+
 function drawLock(entry: ItemNode, item: Item): void {
   if (!item.locked) {
     if (entry.lock) entry.lock.visible = false;
@@ -261,8 +427,10 @@ function drawLock(entry: ItemNode, item: Item): void {
     .fill({ color: "#1f2328" });
 }
 
-function draw(entry: ItemNode, item: Item): void {
+function draw(entry: ItemNode, item: Item, images?: BoardImages): void {
   entry.body.clear();
+  if (item.type !== "image" && item.type !== "file" && item.type !== "link" && item.type !== "table") dropExtra(entry);
+  else placeText(entry, "", textStyle(12, "#000", 1, "left"), { x: 0, y: 0 }, false);
   switch (item.type) {
     case "shape":
       drawShape(entry, item);
@@ -279,6 +447,18 @@ function draw(entry: ItemNode, item: Item): void {
       break;
     case "topic":
       drawTopic(entry, item);
+      break;
+    case "image":
+      drawImage(entry, item, images);
+      break;
+    case "file":
+      drawFileCard(entry, item);
+      break;
+    case "link":
+      drawLinkCard(entry, item, images);
+      break;
+    case "table":
+      drawTable(entry, item);
       break;
   }
   drawLock(entry, item);
@@ -299,7 +479,7 @@ function drawChips(entry: ItemNode, item: Item): void {
   entry.node.addChild(holder);
 }
 
-export function createItemLayer({ invalidate, selectedColour, moved }: Options): ItemLayer {
+export function createItemLayer({ invalidate, selectedColour, moved, images }: Options): ItemLayer {
   const container = new Container();
   container.label = "items";
   // The tools run their own hit test, so no item takes a PixiJS press or hover (ADR-0242).
@@ -337,7 +517,7 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
     if (!on) return;
     if (entry.drawn !== item) {
       if (entry.drawn && sameLook(entry.drawn, item)) entry.drawn = item;
-      else draw(entry, item);
+      else draw(entry, item, images);
     }
     entry.node.position.set(item.x, item.y);
     const alpha = filter === null || hasTag(item, filter) ? 1 : FILTER_ALPHA;
@@ -413,10 +593,24 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
     const body = new Graphics();
     body.label = "item-body";
     node.addChild(body);
-    const entry: ItemNode = { id: item.id, node, body, text: null, outline: null, handle: null, lock: null, chips: null, item, drawn: null, hidden: hidden.has(item.id), placed: "" };
+    const entry: ItemNode = { id: item.id, node, body, text: null, outline: null, handle: null, lock: null, chips: null, extra: null, item, drawn: null, hidden: hidden.has(item.id), placed: "" };
     nodes.set(item.id, entry);
     return entry;
   };
+
+  // A picture that finished loading draws again on each node that shows it.
+  images?.onLoad((fileId) => {
+    let any = false;
+    for (const entry of nodes.values()) {
+      const item = shown(entry);
+      if (item.file === fileId || item.image === fileId) {
+        entry.drawn = null;
+        place(entry);
+        any = true;
+      }
+    }
+    if (any) invalidate();
+  });
 
   const remove = (id: string): void => {
     const entry = nodes.get(id);
