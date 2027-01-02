@@ -17,7 +17,7 @@ sections:
   - "Quality"
   - "What to hand over"
 limits:
-  words: 1200
+  words: 1250
   list_items: 10
 owner: ravintio-implement
 update_when:

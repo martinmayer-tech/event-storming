@@ -35,6 +35,7 @@ The agent chose option 2 for the store and option 1 for the arrowhead.
 - A connector may hold `label`: 1 to 120 code points, trimmed, with no control character. An empty label removes the field.
 - `from` and `to` each name a sticky or an item of the canvas. `addConnector` checks both. One pair still holds at most one connector.
 - `updateConnector` changes the style, the arrow, or the label. Only board-model functions write the root.
+- The page's Connector tool starts on `elbow`, as FigJam's does. The Connect button of the selection bar keeps a straight connector for EventStorming flow.
 - `deleteItems` deletes the connectors of each deleted item in the same transaction, so one undo brings both back.
 - `listConnectors` lists each connector whose two ends the canvas holds, as a sticky or an item.
 - Readers that work on EventStorming flow, such as the report, arrange, and the format guide, skip a connector with an item end.

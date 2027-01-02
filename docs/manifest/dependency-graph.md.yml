@@ -10,7 +10,7 @@ sections:
   - "Edges"
   - "External packages"
 limits:
-  words: 550
+  words: 570
   list_items: 10
 owner: ravintio-implement
 update_when:

@@ -84,7 +84,8 @@ version: "0.24.0"
 | `src/sync-server/test/invite-delivery.test.ts` | 15 | Nothing. 2 check the user name and the account rules alone. 13 run the invite routes on the memory store with a memory directory and a recording mailer (ADR-0232). |
 | `src/sync-server/test/account-setup.test.ts` | 12 | Nothing. 1 checks the username rule alone. 11 run the set-up routes on the memory store with a memory directory and a recording mailer (ADR-0233, ADR-0235). |
 | `src/sync-server/test/items-api.test.ts` | 7 | Nothing. They run in memory (ADR-0240). |
-| Total | 847 | 128 need PostgreSQL, and 10 need Keycloak |
+| `src/sync-server/test/connector-layout-api.test.ts` | 4 | Nothing. They run in memory (ADR-0243, ADR-0246). |
+| Total | 851 | 128 need PostgreSQL, and 10 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`. It exports the fake proximity service of `test/fakeProximityService.ts` as `@event-storming/sync-server/testing/proximity`.
 
@@ -97,7 +98,7 @@ version: "0.24.0"
 | Kind | Cases |
 |------|-------|
 | Unit | 219 |
-| Integration | 628 |
+| Integration | 632 |
 | End-to-end | `src/e2e`, shared with `canvas-web`. `agents.spec.ts` covers agent tokens. `presence-history.spec.ts` covers presence and history. `phases-notes.spec.ts` covers workshop formats, pain points, and notes. `chat.spec.ts` covers chat. `voice.spec.ts` covers voice through the proximity service. |
 
 The unit cases are the 14 token verifier cases, the 23 memory store cases, the card preview case, `isValidCanvasId`, and `isAllowedOrigin`. They also hold the 9 name and registry cases, the 19 history recorder cases, and the 9 chat number cases of `proximity-chat.test.ts`. The settings case of `proximity.test.ts` and the 16 tutorial progress check and memory store cases count as unit cases too. So do the 3 configuration manifest cases (ADR-0064) and the 4 message pace cases with a fake clock. The 10 team token memory store cases count as unit cases as well (ADR-0194). So do the 29 expiry choice and memory store cases, and the `openapi.yaml` case of `team-token-required.test.ts` (ADR-0197). The 2 update check cases of `batch-moves.test.ts` count as unit cases (ADR-0202). So do the 5 query, font, and render cases of `board-image-api.test.ts` (ADR-0203). The 6 update check cases and the render case of `reactions-api.test.ts` count as unit cases too (ADR-0206). So do the 3 query and route table cases of `board-report-api.test.ts` (ADR-0208). The 5 store, query, and route table cases of `snapshots-api.test.ts` count as unit cases too (ADR-0210). So does the epoch rule case of `restore-epoch.test.ts` (ADR-0214). The 3 memory store rename cases, the registry rename case, and the 2 version reading cases count as unit cases too (ADR-0215). So do the 6 memory store cases of `conversation-store.test.ts` (ADR-0216). The username rule case of `account-setup.test.ts` counts as a unit case too (ADR-0234). Every other case counts as integration (ADR-0075).

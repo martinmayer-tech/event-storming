@@ -247,6 +247,10 @@
 | [ADR-0240](adr/0240-board-items-model.md) | Board items |
 | [ADR-0241](adr/0241-shapes-colours-text-stickies.md) | Shapes and stickies |
 | [ADR-0242](adr/0242-drawing-tools.md) | Drawing tools |
+| [ADR-0243](adr/0243-connector-styles-and-ends.md) | Connector styles |
+| [ADR-0244](adr/0244-connector-routes.md) | Connector routes |
+| [ADR-0245](adr/0245-snapping-and-guides.md) | Snapping |
+| [ADR-0246](adr/0246-align-distribute-tidy.md) | Align and tidy |
 
 ## Status key
 
