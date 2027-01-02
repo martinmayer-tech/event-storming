@@ -109,3 +109,10 @@ The read model sticky also drew its kind label across its cut top-left corner.
 - Specs that click the canvas add the home offset of (112, 80) to canvas positions.
 - The share dialog is modal, so specs close it before they go back to the board.
 - Accessible names changed. The phase uses radios in the group "Phase", and the role uses radios. "Withdraw" became "Cancel invite for {email}", and "Agents" became "AI agents". The share heading reads `Share “{name}”`.
+
+## Revision
+
+**Decided by:** agent
+**Date:** 2027-01-02
+
+ADR-0247 widens the Fit button. It reads **Zoom to fit** and takes every sticky, item, and frame, not the stickies only.
