@@ -90,3 +90,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2027-01-02T09:58:30Z)
 - Tests run: REQ-006: sync-server test/search-tags-api.test.ts and the sync-server suite, 70 files, 717 passed, 138 skipped (2027-01-02T09:58:30Z)
 - Done: U2 (code, inline, none, 2027-01-02T09:58:30Z)
+- RED: U3 (2027-01-02T09:59:17Z)
+- GREEN: U3 (2027-01-02T10:01:33Z)
+- Tests run: REQ-006: agent-mcp test/search-tags-tools.test.ts and the agent-mcp suite, 40 files, 336 passed (2027-01-02T10:01:33Z)
+- Done: U3 (code, inline, none, 2027-01-02T10:01:33Z)

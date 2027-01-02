@@ -9,6 +9,8 @@ const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (rel: string) => readFileSync(`${REPO_ROOT}${rel}`, "utf8");
 
 const TOOLS = [
+  "search_board",
+  "list_tags",
   "list_stickies",
   "get_sticky",
   "add_sticky",
@@ -99,7 +101,7 @@ function openapiRoutes(): Set<string> {
 describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   const page = read("docs/agent-mcp.md");
 
-  it("names all 57 tools and all 3 env vars", () => {
+  it("names all 59 tools and all 3 env vars", () => {
     for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
     for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
   });

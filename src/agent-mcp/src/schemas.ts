@@ -3,6 +3,8 @@ import {
   MAX_COORDINATE,
   MAX_STICKY_NOTE_LENGTH,
   MAX_STICKY_TEXT_LENGTH,
+  MAX_TAGS,
+  MAX_TAG_LENGTH,
   FORMATS,
   STICKY_KINDS,
   normaliseCanvasName,
@@ -71,3 +73,12 @@ export function withoutOldLabel<T extends { pivotal?: boolean; pivotalLabel?: st
   if (typeof pivotalLabel === "string" && rest.pivotal === undefined) return { ...rest, pivotal: true };
   return rest;
 }
+
+/** The tags of a sticky or an item (ADR-0250). The server trims each name and keeps the first spelling of a repeat. */
+export const tagsSchema = z
+  .array(z.string().min(1).max(MAX_TAG_LENGTH))
+  .max(MAX_TAGS)
+  .describe(
+    `Tags that group this with others across the board, at most ${MAX_TAGS} names of 1 to ${MAX_TAG_LENGTH} characters with no comma. ` +
+      "Names are unique without regard to case. The list replaces the tags held, and an empty list clears them",
+  );

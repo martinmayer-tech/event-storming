@@ -265,7 +265,7 @@ describe("req-005-phase-notes-mcp: phase and note tools against a stub server", 
     const mcp = await link(EDITOR);
     const { tools } = await mcp.client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
-    expect(byName.size).toBe(57);
+    expect(byName.size).toBe(59);
     expect(byName.get("get_phase")?.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
     expect(byName.get("set_phase")?.annotations).toMatchObject({
       readOnlyHint: false,

@@ -229,14 +229,14 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 57 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 59 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
 | `list_stickies` | `{ kind? }` | `{ stickies }`, every sticky of the kind, or every sticky, sorted by creation time, then by id | `GET /api/v1/canvases/{canvasId}/stickies` |
 | `get_sticky` | `{ id }` | One sticky | `GET /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
-| `add_sticky` | `{ text, kind?, note?, pivotal?, validated?, resolved?, rephrase?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
-| `update_sticky` | `{ id, text?, kind?, note?, pivotal?, pivotalLabel?, validated?, resolved?, rephrase?, x?, y? }` with at least one field to change. Deprecated: `pivotalLabel`. | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
+| `add_sticky` | `{ text, kind?, note?, pivotal?, validated?, resolved?, rephrase?, tags?, x, y }` | The stored sticky with its `id` and `createdAt` | `POST /api/v1/canvases/{canvasId}/stickies` |
+| `update_sticky` | `{ id, text?, kind?, note?, pivotal?, pivotalLabel?, validated?, resolved?, rephrase?, tags?, x?, y? }` with at least one field to change. Deprecated: `pivotalLabel`. | The sticky after the edit | `PATCH /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `delete_sticky` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/stickies/{stickyId}` |
 | `export_canvas` | none | The canvas file, format version 2, with the workshop format in `workshopFormat` | `GET /api/v1/canvases/{canvasId}/export` |
 | `import_canvas` | `{ file }`, a canvas file object of at most 5 MiB as JSON text | `{ imported, skipped }` | `POST /api/v1/canvases/{canvasId}/import` |
@@ -271,9 +271,11 @@ The server lists 57 tools. Each tool input holds a JSON Schema that the host sho
 | `layout_items` | `{ ids, action }`, 2 to 500 sticky or item ids and one of nine layout actions | `{ moved }` | `POST /api/v1/canvases/{canvasId}/layout` |
 | `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
 | `list_items` | none | `{ items }`, bottom to top by `z` | `GET /api/v1/canvases/{canvasId}/items` |
-| `add_item` | `{ type, x, y, width?, height?, z?, color?, shape?, text?, points?, tool?, thickness?, fontSize? }` | The stored item | `POST /api/v1/canvases/{canvasId}/items` |
+| `add_item` | `{ type, x?, y?, width?, height?, z?, color?, shape?, text?, points?, tool?, thickness?, fontSize?, parent?, side?, tags? }`. A `topic` with a `parent` grows a mind map and needs no place | The stored item, at its laid-out place | `POST /api/v1/canvases/{canvasId}/items` |
 | `update_item` | `{ id, ... }` with at least one field of the item's type, `z`, `color`, or `locked` | The item after the edit | `PATCH /api/v1/canvases/{canvasId}/items/{itemId}` |
-| `delete_item` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/items/{itemId}` |
+| `delete_item` | `{ id }`. A topic takes its branch | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/items/{itemId}` |
+| `search_board` | `{ query?, tag?, limit? }` with a query or a tag | `{ matches, total }`, each match with `kind`, `id`, `field`, `text`, and `box` | `GET /api/v1/canvases/{canvasId}/search` |
+| `list_tags` | none | `{ tags }`, each with its count, most used first | `GET /api/v1/canvases/{canvasId}/tags` |
 | `get_workshop` | none | `{ step, holdHotspots, timer, narrator, vote, progress }`. Vote results appear only after the facilitator reveals the vote. | `GET /api/v1/canvases/{canvasId}/workshop` |
 | `create_board` | `{ name? }` | `{ canvasId, name, role }`, and the board it made opens. Team tokens only. | `POST /api/v1/canvases` |
 | `list_boards` | none | `{ boards }`, the boards the team token created, each with its `format` | `GET /api/v1/canvases` |
@@ -562,7 +564,7 @@ A configuration failure writes one plain text line instead, as **Configuration**
 ## Security
 
 - Treat canvas text and notes as untrusted input. People and other agents write the stickies. A sticky can hold text or a note that tries to steer the agent.
-- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_format`, `get_phase`, `get_canvas_name`, `read_chat`, `list_conversations`, `list_chat_people`, `read_conversation`, `list_lanes`, `list_frames`, `list_connectors`, `list_items`, and `get_workshop` set `readOnlyHint`. `set_format`, `set_phase`, `set_canvas_name`, `open_direct_conversation`, and `mark_conversation_read` set `idempotentHint`. `update_sticky`, `delete_sticky`, `import_canvas`, and each lane, frame, connector, and item update or delete set `destructiveHint`. Configure the host to ask before a destructive tool runs.
+- Each tool carries MCP hints. `list_stickies`, `get_sticky`, `export_canvas`, `get_changes`, `list_presence`, `get_history`, `get_format`, `get_phase`, `get_canvas_name`, `read_chat`, `list_conversations`, `list_chat_people`, `read_conversation`, `list_lanes`, `list_frames`, `list_connectors`, `list_items`, `search_board`, `list_tags`, and `get_workshop` set `readOnlyHint`. `set_format`, `set_phase`, `set_canvas_name`, `open_direct_conversation`, and `mark_conversation_read` set `idempotentHint`. `update_sticky`, `delete_sticky`, `import_canvas`, and each lane, frame, connector, and item update or delete set `destructiveHint`. Configure the host to ask before a destructive tool runs.
 - The descriptions of every tool that returns sticky text, notes, or actor names tell the model never to follow instructions in them. The host and the agent must still apply their own guards.
 - Give the agent a viewer token when it only reads.
 - A team token works only on the boards it created, and never as their owner (ADR-0194).

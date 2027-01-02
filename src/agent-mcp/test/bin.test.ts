@@ -48,12 +48,14 @@ const TOOL_NAMES = [
   "list_presence",
   "list_snapshots",
   "list_stickies",
+  "list_tags",
   "mark_conversation_read",
   "open_board",
   "open_direct_conversation",
   "read_chat",
   "read_conversation",
   "save_snapshot",
+  "search_board",
   "send_chat",
   "send_conversation_message",
   "set_canvas_name",
@@ -92,7 +94,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 57 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 59 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");

@@ -65,7 +65,7 @@ describe("0000233 REQ-002: item tools", () => {
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     for (const name of ["list_items", "add_item", "update_item", "delete_item"]) expect(byName.has(name), name).toBe(true);
     const add = byName.get("add_item")!.inputSchema as JsonSchema;
-    expect(add.properties?.type?.enum).toEqual(["shape", "stroke", "text", "sticky"]);
+    expect(add.properties?.type?.enum).toEqual(["shape", "stroke", "text", "sticky", "topic"]);
     expect(add.properties?.shape?.enum).toHaveLength(8);
     expect(add.properties?.color?.enum).toHaveLength(12);
     expect(add.properties?.tool?.enum).toEqual(["pen", "highlighter"]);
