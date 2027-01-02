@@ -122,8 +122,12 @@ export function Minimap({ content, view, onCentre }: MinimapProps) {
       const map = minimapTransform(extent, MINIMAP_WIDTH, MINIMAP_HEIGHT);
       cache.current.map = map;
       const ratio = window.devicePixelRatio || 1;
-      const canvas = cache.current.canvas ?? document.createElement("canvas");
-      cache.current.canvas = canvas;
+      let canvas = cache.current.canvas;
+      if (!canvas) {
+        canvas = document.createElement("canvas");
+        canvas.dataset.minimap = "cache";
+        cache.current.canvas = canvas;
+      }
       canvas.width = Math.round(MINIMAP_WIDTH * ratio);
       canvas.height = Math.round(MINIMAP_HEIGHT * ratio);
       const context = canvas.getContext("2d");

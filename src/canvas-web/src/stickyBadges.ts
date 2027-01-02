@@ -1,6 +1,6 @@
 /**
  * The marks the workshop adds to a sticky on the board (ADR-0191): the author's name (ADR-0197), the walk-through
- * tick, the vote count, the interest pins, and the reaction pills (ADR-0206). The rephrase flag of ADR-0193 draws here too. An agent's
+ * tick, the vote count, the interest pins, the reaction pills (ADR-0206), and the tag chips (ADR-0250). The rephrase flag of ADR-0193 draws here too. An agent's
  * sticky draws no spark, and its name reads "Agent: " first (ADR-0205). The scene draws the badges only
  * for stickies on screen, and draws them again only when the badge key changes.
  */
@@ -12,6 +12,7 @@ import { drawAuthorName, drawPinAvatars } from "./authorBadges";
 import { drawReactionPills } from "./reactionBadges";
 import { drawRephraseBadge } from "./rephraseBadge";
 import { drawVoteBadge } from "./voteBadge";
+import { drawTagChips, tagsKey } from "./tagChips";
 import { drawWalkthroughBadge } from "./walkthroughBadge";
 
 /** One person's pin on a sticky: their colour and initials. */
@@ -46,7 +47,8 @@ export function badgeKey(sticky: Sticky, decoration: StickyDecoration | undefine
   const pins = decoration?.pins ?? [];
   const agent = isAgentAuthor(sticky.author);
   const reactions = decoration?.reactions ?? [];
-  if (!author && !sticky.validated && !sticky.resolved && !sticky.rephrase && votes === 0 && pins.length === 0 && reactions.length === 0) {
+  const tags = tagsKey(sticky.tags);
+  if (!tags && !author && !sticky.validated && !sticky.resolved && !sticky.rephrase && votes === 0 && pins.length === 0 && reactions.length === 0) {
     return "";
   }
   return [
@@ -61,6 +63,7 @@ export function badgeKey(sticky: Sticky, decoration: StickyDecoration | undefine
     pins.map((pin) => `${pin.subject}:${pin.colour}:${pin.initials}`).join(","),
     agent ? "a" : "",
     reactions.map((reaction) => `${reaction.reaction}:${reaction.count}:${reaction.mine ? 1 : 0}`).join(","),
+    tags,
   ].join("|");
 }
 
@@ -84,4 +87,5 @@ export function drawBadges(
   if ((decoration?.votes ?? 0) > 0) drawVoteBadge(container, decoration?.votes ?? 0, decoration?.revealed === true, box);
   if (decoration?.pins && decoration.pins.length > 0) drawPinAvatars(container, decoration.pins, style);
   drawReactionPills(container, row.pills);
+  drawTagChips(container, sticky.tags, box);
 }

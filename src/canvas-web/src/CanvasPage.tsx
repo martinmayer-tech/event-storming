@@ -125,6 +125,9 @@ import type { TutorialEvent } from "./tutorial";
 import type { TutorialProgressStore } from "./tutorialProgress";
 import { ZoomControls } from "./ZoomControls";
 import { createViewStore, Minimap, readMinimapShown, writeMinimapShown } from "./Minimap";
+import { FindPanel } from "./FindPanel";
+import type { SearchMatch } from "@event-storming/board-model";
+import { TagButton } from "./TagEditor";
 import { buildDecorations } from "./decorations";
 import type { StickyDecoration } from "./stickyBadges";
 import { createFollowSender } from "./followSender";
@@ -386,6 +389,10 @@ export function CanvasPage({
   const viewArea = useMemo(() => createViewStore(), []);
   const [minimapShown, setMinimapShown] = useState(readMinimapShown);
   const boardContent = useMemo(() => ({ stickies, items, frames }), [stickies, items, frames]);
+  // The Find panel and its tag filter (ADR-0249, ADR-0250).
+  const [findOpen, setFindOpen] = useState(false);
+  const [filterTag, setFilterTag] = useState<string | null>(null);
+  const boardRevision = useMemo(() => ({ stickies, items, boardObjects }), [stickies, items, boardObjects]);
   useEffect(() => {
     viewArea.set(controls?.visibleArea?.() ?? null);
   }, [controls, viewArea]);
@@ -1438,6 +1445,31 @@ export function CanvasPage({
   );
   const painOrder = (list: readonly Sticky[]) => rankPainPoints(list, workshop);
 
+  // Ctrl+F or Cmd+F opens the Find panel in place of the browser's find, which cannot read the canvas (ADR-0249).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "f") return;
+      event.preventDefault();
+      setFindOpen(true);
+      document.querySelector<HTMLInputElement>(".find-panel .find-field")?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  /** Moves the view to a search match and selects it, so the mark shows where it is. A lane keeps the view's x. */
+  function showMatch(match: SearchMatch): void {
+    const view = controlsRef.current;
+    if (!view) return;
+    const { box } = match;
+    const centre = { x: box.width === 0 ? view.viewCentre().x : box.x + box.width / 2, y: box.y + box.height / 2 };
+    view.centreOnPoint(centre);
+    if (readOnly) return;
+    if (match.kind === "sticky" || match.kind === "frame") setSelection(new Set([match.id]));
+    else if (match.kind === "item") itemTools.select([match.id]);
+    else if (match.kind === "connector") itemTools.selectConnector(match.id);
+  }
+
   // Ctrl+Z or Cmd+Z outside a text field undoes the latest delete. A field keeps its own undo.
   useEffect(() => {
     if (readOnly) return;
@@ -1566,6 +1598,7 @@ export function CanvasPage({
             <BoardMic board={voiceBoard} voice={voice} switcher={voiceSwitch} speaking={speaking} selfId={self?.id} announce={setLiveMessage} />
           )}
           {shareApi && granted && <SharePanel api={shareApi} canvasName={canvasName} canvasId={canvasId} onInvite={recordInvite} teamApi={teamApi} {...(conversationApi ? { groupsApi: conversationApi } : {})} me={self ? { id: self.id, name: self.name } : null} />}
+          <IconButton icon="search" label="Find" className="board-find" aria-expanded={findOpen} onClick={() => setFindOpen(!findOpen)} />
           <BoardMenu
             doc={session.doc}
             canvasId={canvasId}
@@ -1631,6 +1664,7 @@ export function CanvasPage({
           onHeldPress={(id) => refuseHeld(id)}
           items={items}
           itemTools={readOnly ? undefined : itemTools}
+          filterTag={filterTag}
           overlay={
             selected && (
               <StickyOverlay
@@ -1658,6 +1692,7 @@ export function CanvasPage({
                 onDelete={() => deleteSelected(selected.id)}
                 actions={
                   <>
+                    <TagButton tags={selected.tags ?? []} onChange={(tags) => updateSticky(session.doc, selected.id, { tags })} />
                     <WalkthroughActions doc={session.doc} sticky={selected} announce={setLiveMessage} />
                     <PinToggle doc={session.doc} sticky={selected} self={self} data={workshop} announce={setLiveMessage} />
                     {reactionsShown && (
@@ -1889,6 +1924,20 @@ export function CanvasPage({
             setMinimapShown(!minimapShown);
           }}
         />
+        {findOpen && (
+          <FindPanel
+            doc={session.doc}
+            revision={boardRevision}
+            onShow={showMatch}
+            filterTag={filterTag}
+            onFilter={setFilterTag}
+            onClose={() => {
+              setFindOpen(false);
+              setFilterTag(null);
+              regionRef.current?.focus();
+            }}
+          />
+        )}
         {minimapShown && controls && (
           <Minimap content={boardContent} view={viewArea} onCentre={(point) => controls.centreOnPoint(point)} />
         )}

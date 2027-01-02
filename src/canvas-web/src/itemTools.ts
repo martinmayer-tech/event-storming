@@ -127,6 +127,8 @@ export type ItemController = {
   pickShape(shape: ShapeKind): void;
   pickFontSize(size: number): void;
   toggleLock(): void;
+  /** Writes the tags of the selected items, as one undo step (ADR-0250). */
+  setTags(tags: readonly string[]): void;
   bringToFront(): void;
   deleteSelected(): void;
   openEditor(id: string): void;
@@ -496,6 +498,10 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
         const old = item.fontSize ?? DEFAULT_FONT_SIZE;
         return { fontSize: size, height: Math.max(textHeight(item.text ?? "", size), Math.round((item.height * size) / old)) };
       });
+    },
+    setTags(tags) {
+      if (!deps.canEdit()) return;
+      restyle(() => ({ tags: [...tags] }));
     },
     toggleLock() {
       const chosen = selectedItems();

@@ -2,6 +2,7 @@
 import "pixi.js/unsafe-eval";
 import {
   connectorStyle,
+  hasTag,
   isStickyKind,
   itemAt,
   routeDistance,
@@ -272,6 +273,8 @@ type StickySceneProps = {
   onHeldPress?: (id: string) => void;
   /** The board items, bottom to top (ADR-0240). */
   items?: readonly Item[];
+  /** A tag the Find panel filters by. Every sticky and item without it dims (ADR-0250). */
+  filterTag?: string | null;
   /** The draw tools and item presses (ADR-0242). Without it the items only draw, as for a viewer. */
   itemTools?: ItemController;
 };
@@ -387,6 +390,9 @@ const MAX_WHEEL_DELTA = 500;
 
 /** The render measure count at which the measures are cleared. */
 const MAX_RENDER_MEASURES = 5000;
+
+/** The opacity of a sticky or an item that a tag filter leaves out (ADR-0250). */
+export const FILTER_DIM_ALPHA = 0.2;
 
 /** The name of the frame timing measure that the performance suites read. */
 const RENDER_MEASURE = "canvas-render";
@@ -2118,6 +2124,7 @@ export function StickyScene({
   voice,
   items = NO_ITEMS,
   itemTools,
+  filterTag = null,
 }: StickySceneProps) {
   // One selected sticky carries the overlay and takes Enter. A group carries the selection bar instead.
   const selectedId = selectedIds.size === 1 ? (selectedIds.values().next().value ?? null) : null;
@@ -2461,6 +2468,17 @@ export function StickyScene({
     scene.itemList = items;
     scene.items.sync(items);
   }, [scene, items]);
+
+  // A tag filter dims every sticky and item without the tag, and keeps them in place (ADR-0250).
+  useEffect(() => {
+    if (!scene) return;
+    for (const entry of scene.nodes.values()) {
+      const alpha = filterTag === null || hasTag(entry.sticky, filterTag) ? 1 : FILTER_DIM_ALPHA;
+      if (entry.node.alpha !== alpha) entry.node.alpha = alpha;
+    }
+    scene.items.setFilter(filterTag);
+    requestRender(scene);
+  }, [scene, filterTag, stickies, items]);
 
   const itemState = useSyncExternalStore(itemTools?.subscribe ?? noSubscribe, itemTools?.getState ?? noItemState);
   const itemSelection = itemState?.selected ?? NO_SELECTION;

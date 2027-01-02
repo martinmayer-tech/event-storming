@@ -19,6 +19,7 @@ import {
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ArrangeMenu } from "./ArrangeMenu";
 import { TEXT_SIZES, type ItemController, type ItemTool } from "./itemTools";
+import { TagButton } from "./TagEditor";
 
 type ItemToolbarProps = {
   controller: ItemController;
@@ -237,6 +238,11 @@ export function ItemToolbar({ controller, items, connectors = [] }: ItemToolbarP
       {chosen.length > 1 && (
         <div role="group" aria-label="Layout" className="item-toolbar-group">
           <ArrangeMenu count={chosen.length} onPick={(action) => controller.layout(action)} />
+        </div>
+      )}
+      {chosen.length === 1 && !locked && (
+        <div role="group" aria-label="Tags" className="item-toolbar-group">
+          <TagButton tags={chosen[0]!.tags ?? []} onChange={(tags) => controller.setTags(tags)} />
         </div>
       )}
       {chosen.length > 0 && (

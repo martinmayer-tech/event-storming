@@ -14,6 +14,7 @@ import {
   TOPIC_PADDING,
   TOPIC_RADIUS,
   branchCurve,
+  hasTag,
   shapeOutline,
   topicFontSize,
   shapeTextBox,
@@ -23,6 +24,7 @@ import {
 } from "@event-storming/board-model";
 import { Container, Graphics, Text } from "pixi.js";
 import { overlaps } from "./sceneCulling";
+import { drawTagChips, tagsKey } from "./tagChips";
 import type { ViewRect } from "./viewport";
 
 /** The edge of a shape: thin and dark, so every fill reads against the board. */
@@ -34,6 +36,8 @@ const LOCK_SIZE = 14;
 /** The shadow under a plain sticky: a soft offset square. */
 const STICKY_SHADOW = { offset: 4, alpha: 0.12 };
 const FONT_FAMILY = "system-ui, sans-serif";
+/** The opacity of an item that a tag filter leaves out, as for stickies (ADR-0250). */
+const FILTER_ALPHA = 0.2;
 
 export type ItemNode = {
   id: string;
@@ -45,6 +49,8 @@ export type ItemNode = {
   outline: Graphics | null;
   handle: Graphics | null;
   lock: Graphics | null;
+  /** The tag chips under the item, or null with no tag (ADR-0250). */
+  chips: Container | null;
   /** The item as the layer holds it now, and the item the node last drew, or null before the first draw. */
   item: Item;
   drawn: Item | null;
@@ -77,6 +83,8 @@ export type ItemLayer = ItemPreview & {
   setSelection(ids: ReadonlySet<string>): void;
   /** Keeps the handle at one screen size as the view zooms. Only the selected nodes change. */
   setScale(scale: number): void;
+  /** Dims every item without the tag, or none for null (ADR-0250). */
+  setFilter(tag: string | null): void;
   /** The box an item shows at now, a preview included, or undefined. */
   boxOf(id: string): { x: number; y: number; width: number; height: number } | undefined;
 };
@@ -101,7 +109,8 @@ function sameLook(a: Item, b: Item): boolean {
     a.thickness !== b.thickness ||
     a.fontSize !== b.fontSize ||
     a.locked !== b.locked ||
-    a.parent !== b.parent
+    a.parent !== b.parent ||
+    tagsKey(a.tags) !== tagsKey(b.tags)
   ) {
     return false;
   }
@@ -273,7 +282,21 @@ function draw(entry: ItemNode, item: Item): void {
       break;
   }
   drawLock(entry, item);
+  drawChips(entry, item);
   entry.drawn = item;
+}
+
+function drawChips(entry: ItemNode, item: Item): void {
+  if (entry.chips) {
+    entry.node.removeChild(entry.chips);
+    entry.chips.destroy({ children: true });
+    entry.chips = null;
+  }
+  if (!item.tags || item.tags.length === 0) return;
+  const holder = new Container();
+  drawTagChips(holder, item.tags, item);
+  entry.chips = holder;
+  entry.node.addChild(holder);
 }
 
 export function createItemLayer({ invalidate, selectedColour, moved }: Options): ItemLayer {
@@ -288,6 +311,7 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
   const branches = new Graphics();
   branches.label = "item-branches";
   let branchKey = "";
+  let filter: string | null = null;
   const nodes = new Map<string, ItemNode>();
   let order: string[] = [];
   let culled: ViewRect | null = null;
@@ -316,6 +340,8 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
       else draw(entry, item);
     }
     entry.node.position.set(item.x, item.y);
+    const alpha = filter === null || hasTag(item, filter) ? 1 : FILTER_ALPHA;
+    if (entry.node.alpha !== alpha) entry.node.alpha = alpha;
     markSelected(entry);
   };
 
@@ -387,7 +413,7 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
     const body = new Graphics();
     body.label = "item-body";
     node.addChild(body);
-    const entry: ItemNode = { id: item.id, node, body, text: null, outline: null, handle: null, lock: null, item, drawn: null, hidden: hidden.has(item.id), placed: "" };
+    const entry: ItemNode = { id: item.id, node, body, text: null, outline: null, handle: null, lock: null, chips: null, item, drawn: null, hidden: hidden.has(item.id), placed: "" };
     nodes.set(item.id, entry);
     return entry;
   };
@@ -450,6 +476,13 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
         const entry = nodes.get(id);
         if (entry) markSelected(entry);
       }
+      invalidate();
+    },
+    setFilter(tag) {
+      if (tag === filter) return;
+      filter = tag;
+      branches.alpha = tag === null ? 1 : FILTER_ALPHA;
+      for (const entry of nodes.values()) place(entry);
       invalidate();
     },
     boxOf(id) {
