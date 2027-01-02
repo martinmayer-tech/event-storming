@@ -15,6 +15,8 @@ import {
   shapeTextBox,
   type Item,
 } from "../items";
+import { BRANCH_LOOK, TOPIC_EDGE, TOPIC_PADDING, TOPIC_RADIUS, branchCurve, topicFontSize } from "../mindMap";
+import { TAG_CHIP, tagChipPlaces, tagsOf } from "../tags";
 import {
   FLAG_OFFSET,
   FLAG_PENNANT,
@@ -308,11 +310,13 @@ export function imageArea(
       return { box: { ...box, y: lane.y - 16, height: lane.height + 32 }, only: null };
     }
     case "stickies": {
+      // The chosen area takes stickies and items by id, so a picture fits any selection (ADR-0247).
       const wanted = new Set(area.ids.map((id) => id.toLowerCase()));
       const chosen = input.stickies.filter((sticky) => wanted.has(sticky.id.toLowerCase()));
-      const box = union(chosen.map(stickyBox));
+      const items = (input.items ?? []).filter((item) => wanted.has(item.id.toLowerCase()));
+      const box = union([...chosen.map(stickyBox), ...items.map(itemBox)]);
       if (!box) throw new ImageAreaError("stickies-not-found");
-      return { box: grow(box, IMAGE_MARGIN), only: new Set(chosen.map((sticky) => sticky.id)) };
+      return { box: grow(box, IMAGE_MARGIN), only: new Set([...chosen.map((sticky) => sticky.id), ...items.map((item) => item.id)]) };
     }
     case "board": {
       const boxes = input.stickies.map(stickyBox);
@@ -626,8 +630,32 @@ function itemMarkup(item: Item, measures: ImageMeasures): string {
       inner.push(centredText(item.text ?? "", room, ITEM_BODY_FONT_SIZE, palette.text, measures.plain));
       break;
     }
+    case "topic": {
+      // A topic of a mind map (ADR-0248): a rounded box, with a root in bold.
+      const { width, height } = item;
+      const root = item.parent === undefined;
+      inner.push(
+        `<rect x="0" y="0" width="${n(width)}" height="${n(height)}" rx="${TOPIC_RADIUS}" fill="${palette.fill}" stroke="${TOPIC_EDGE.color}" stroke-opacity="${TOPIC_EDGE.alpha}" stroke-width="${root ? 2.5 : TOPIC_EDGE.width}"/>`,
+      );
+      const room = { x: TOPIC_PADDING.x, y: TOPIC_PADDING.y, width: width - TOPIC_PADDING.x * 2, height: height - TOPIC_PADDING.y * 2 };
+      inner.push(centredText(item.text ?? "", room, topicFontSize(root), palette.text, root ? measures.bold : measures.plain));
+      break;
+    }
   }
   return `<g class="item" data-item="${xmlText(item.type)}" transform="translate(${n(item.x)} ${n(item.y)})">${inner.join("")}</g>`;
+}
+
+/** The chips of a tag list under a box (ADR-0250). */
+function tagMarkup(tags: readonly string[], box: Box): string {
+  return tagChipPlaces(tags, box)
+    .map((chip) => {
+      const palette = ITEM_PALETTE[chip.colour];
+      return (
+        `<g class="tag"><rect x="${n(chip.x)}" y="${n(chip.y)}" width="${n(chip.width)}" height="${TAG_CHIP.height}" rx="${TAG_CHIP.radius}" fill="${palette.fill}"/>` +
+        `<text x="${n(chip.x + chip.width / 2)}" y="${n(chip.y + TAG_CHIP.height / 2 + TAG_CHIP.fontSize * 0.35)}" font-family="${STICKY_FONT_FAMILY}" font-size="${TAG_CHIP.fontSize}" text-anchor="middle" fill="${palette.text}">${xmlText(chip.name)}</text></g>`
+      );
+    })
+    .join("");
 }
 
 /** Builds the picture of a board area: every layer in the scene's order, clipped to what shows. */
@@ -685,10 +713,10 @@ export function buildBoardScene(input: BoardImageInput, options: BoardImageOptio
   }
   // The arrows lie over the shadows and under the stickies.
   if (include.connectors) {
-    const drawn = new Set(shown.map((sticky) => sticky.id));
+    const drawn = new Set([...shown.map((sticky) => sticky.id), ...(only ?? [])]);
     // A connector end may name an item (ADR-0243). A picture of chosen stickies leaves those out.
     const ends = new Map(boxes);
-    if (only === null) for (const item of input.items ?? []) ends.set(item.id, itemBox(item));
+    for (const item of input.items ?? []) if (only === null || only.has(item.id)) ends.set(item.id, itemBox(item));
     let obstacles: Box[] | null = null;
     for (const connector of input.connectors ?? []) {
       if (only !== null && !(drawn.has(connector.from) && drawn.has(connector.to))) continue;
@@ -708,13 +736,29 @@ export function buildBoardScene(input: BoardImageInput, options: BoardImageOptio
     const author = names === null ? null : shownAuthor(sticky.author, names);
     layers.push(stickyMarkup(sticky, options.measures, author, reactions, options.reactionGlyphs ?? "emoji"));
   }
-  // The items lie above the stickies, bottom to top. A picture of chosen stickies leaves them out.
-  if (only === null) {
-    for (const item of [...(input.items ?? [])].sort(compareItems)) {
-      const box = itemBox(item);
-      const edge = item.type === "stroke" ? (item.thickness ?? 0) / 2 : 0;
-      if (overlaps(grow(box, edge), part)) layers.push(itemMarkup(item, options.measures));
-    }
+  // The items lie above the stickies, bottom to top. A picture of chosen stickies takes only the chosen items.
+  const drawnItems = [...(input.items ?? [])].filter((item) => only === null || only.has(item.id)).sort(compareItems);
+  // The branches of a mind map lie under its topics (ADR-0248).
+  const topics = new Map(drawnItems.filter((item) => item.type === "topic").map((item) => [item.id, item]));
+  for (const topic of topics.values()) {
+    const parent = topic.parent === undefined ? undefined : topics.get(topic.parent);
+    if (!parent || !overlaps(union([itemBox(parent), itemBox(topic)])!, part)) continue;
+    const { from, c1, c2, to } = branchCurve(parent, topic);
+    layers.push(
+      `<path class="branch" d="M${n(from[0])} ${n(from[1])}C${n(c1[0])} ${n(c1[1])} ${n(c2[0])} ${n(c2[1])} ${n(to[0])} ${n(to[1])}" fill="none" stroke="${BRANCH_LOOK.color}" stroke-width="${BRANCH_LOOK.width}" stroke-opacity="${BRANCH_LOOK.alpha}"/>`,
+    );
+  }
+  for (const item of drawnItems) {
+    const box = itemBox(item);
+    const edge = item.type === "stroke" ? (item.thickness ?? 0) / 2 : 0;
+    if (overlaps(grow(box, edge), part)) layers.push(itemMarkup(item, options.measures));
+  }
+  // The tag chips of ADR-0250 lie on top, under each sticky and item.
+  for (const sticky of shown) {
+    if (tagsOf(sticky).length > 0) layers.push(tagMarkup(tagsOf(sticky), boxes.get(sticky.id)!));
+  }
+  for (const item of drawnItems) {
+    if (tagsOf(item).length > 0 && overlaps(itemBox(item), part)) layers.push(tagMarkup(tagsOf(item), itemBox(item)));
   }
   return {
     area,

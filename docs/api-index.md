@@ -26,6 +26,7 @@
 | GET, POST, PATCH, DELETE | `/api/v1/canvases/{canvasId}/items/...` | `sync-server` | Reads and writes items (ADR-0240) | any token, editors write |
 | PATCH | `/api/v1/canvases/{canvasId}/connectors/{connectorId}` | `sync-server` | Sets a connector's style, heads, and label (ADR-0243) | any token, editors write |
 | POST | `/api/v1/canvases/{canvasId}/layout` | `sync-server` | Aligns, distributes, or tidies 2 to 500 stickies and items (ADR-0246) | any token, editors write |
+| GET | `/api/v1/canvases/{canvasId}/search`, `/tags` | `sync-server` | Searches the board, and counts its tags (ADR-0249, ADR-0250) | any token |
 | GET | `/api/v1/canvases/{canvasId}/export` | `sync-server` | Exports the canvas | any token, any role |
 | POST | `/api/v1/canvases/{canvasId}/import` | `sync-server` | Merges a canvas file | any token, editor |
 | GET | `/api/v1/canvases/{canvasId}/phase` | `sync-server` | Reads the phase (ADR-0024) | any token, any role |

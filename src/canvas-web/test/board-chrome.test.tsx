@@ -225,7 +225,7 @@ describe("REQ-001 the panel dock and side panels", () => {
 });
 
 describe("REQ-001 the zoom control", () => {
-  it("AC-7: the level resets to 100%, and Fit shows every sticky in the clear area", async () => {
+  it("AC-7: the level resets to 100%, and Zoom to fit shows every sticky in the clear area", async () => {
     const session = createSession();
     addSticky(session.doc, { text: "Far", kind: "domain-event", x: 3000, y: 2000 });
     addSticky(session.doc, { text: "Near", kind: "domain-event", x: 0, y: 0 });
@@ -233,7 +233,7 @@ describe("REQ-001 the zoom control", () => {
     const level = screen.getByRole("button", { name: /^Reset view, zoom level/ });
     expect(level.textContent).toBe("100%");
 
-    fireEvent.click(screen.getByRole("button", { name: "Fit all stickies" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom to fit" }));
     expect(Number.parseInt(level.textContent ?? "", 10)).toBeLessThan(100);
     expect(level.getAttribute("aria-label")).toBe(`Reset view, zoom level ${level.textContent}`);
 

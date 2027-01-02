@@ -101,6 +101,10 @@ export function createPixiFake() {
       this.points.push({ x, y });
       return this;
     }
+    bezierCurveTo(_c1x: number, _c1y: number, _c2x: number, _c2y: number, x: number, y: number): this {
+      this.points.push({ x, y });
+      return this;
+    }
     circle(): this {
       return this;
     }
@@ -160,6 +164,10 @@ export function createPixiFake() {
     }
     lineTo(x: number, y: number): this {
       this.context.lineTo(x, y);
+      return this;
+    }
+    bezierCurveTo(c1x: number, c1y: number, c2x: number, c2y: number, x: number, y: number): this {
+      this.context.bezierCurveTo(c1x, c1y, c2x, c2y, x, y);
       return this;
     }
     circle(): this {

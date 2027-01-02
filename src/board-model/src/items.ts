@@ -3,6 +3,8 @@ import { StickyInputError, isStickyCoordinate, nextCreatedAt } from "./index";
 import { isBatchId } from "./agentBatch";
 import { deleteConnectorsOf } from "./boardObjects";
 import { isSubject } from "./workshop";
+import { normaliseTags, tagsReason, writeTags } from "./tags";
+import { TOPIC_SIDES, isTopicSide, relayoutAfter, topicBranch, topicSize, type TopicSide } from "./mindMap";
 
 /**
  * Board items (ADR-0240): shapes, strokes, free text, and plain stickies in one Yjs root keyed by UUID.
@@ -31,7 +33,7 @@ export const MAX_FONT_SIZE = 120;
 /** The simplifier drops points closer than this to the line through their neighbours (ADR-0242). */
 export const STROKE_TOLERANCE = 0.75;
 
-export const ITEM_TYPES = ["shape", "stroke", "text", "sticky"] as const;
+export const ITEM_TYPES = ["shape", "stroke", "text", "sticky", "topic"] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
 /** The shape library (ADR-0241). A circle takes its box, so a wide box draws an ellipse. */
@@ -93,6 +95,7 @@ export const DEFAULT_ITEM_COLOUR: Readonly<Record<ItemType, ItemColour>> = {
   stroke: "black",
   text: "black",
   sticky: "yellow",
+  topic: "white",
 };
 
 /** The pen and highlighter widths and alphas (ADR-0242). */
@@ -131,15 +134,22 @@ export type Item = {
   tool?: StrokeTool;
   thickness?: number;
   fontSize?: number;
+  /** The topic above this one in a mind map (ADR-0248). A root has none. */
+  parent?: string;
+  /** The side of a first-level topic (ADR-0248). */
+  side?: TopicSide;
+  /** The tags of ADR-0250, 1 to 10 names. */
+  tags?: string[];
 } & ItemMarks;
 
-type Placed = { x: number; y: number; width?: number; height?: number; color?: ItemColour; z?: number };
+type Placed = { x: number; y: number; width?: number; height?: number; color?: ItemColour; z?: number; tags?: readonly string[] };
 
 export type ItemInput =
   | ({ type: "shape"; shape: ShapeKind; text?: string } & Placed)
   | ({ type: "stroke"; points: number[]; tool?: StrokeTool; thickness?: number } & Placed)
   | ({ type: "text"; text?: string; fontSize?: number } & Placed)
-  | ({ type: "sticky"; text?: string } & Placed);
+  | ({ type: "sticky"; text?: string } & Placed)
+  | ({ type: "topic"; text?: string; parent?: string; side?: TopicSide } & Placed);
 
 export type ItemPatch = {
   x?: number;
@@ -155,6 +165,10 @@ export type ItemPatch = {
   tool?: StrokeTool;
   thickness?: number;
   fontSize?: number;
+  parent?: string;
+  side?: TopicSide;
+  /** An empty list clears the tags. */
+  tags?: readonly string[];
 };
 
 /** Signals an add past the item cap. */
@@ -226,6 +240,7 @@ const OPTIONAL_RULES: Readonly<Record<string, FieldRule>> = {
   locked: (value) => (value === true ? null : "locked is not true"),
   batch: (value) => (isBatchId(value) ? null : "batch is not a UUID"),
   author: (value) => (isSubject(value) ? null : "author is not a subject"),
+  tags: tagsReason,
 };
 
 /** The fields of each type (ADR-0240). A later type adds a row here. */
@@ -238,6 +253,19 @@ export const ITEM_FIELD_RULES: Readonly<Record<ItemType, Readonly<Record<string,
   },
   text: { text: textReason, fontSize: rangeRule("fontSize", MIN_FONT_SIZE, MAX_FONT_SIZE) },
   sticky: { text: textReason },
+  topic: { text: textReason },
+};
+
+/** The fields a type may hold and may leave out (ADR-0248). */
+export const ITEM_OPTIONAL_RULES: Readonly<Record<ItemType, Readonly<Record<string, FieldRule>>>> = {
+  shape: {},
+  stroke: {},
+  text: {},
+  sticky: {},
+  topic: {
+    parent: (value) => (typeof value === "string" && UUID_PATTERN.test(value) ? null : "parent is not a UUID"),
+    side: (value) => (isTopicSide(value) ? null : `side is not one of ${TOPIC_SIDES.join(" or ")}`),
+  },
 };
 
 /**
@@ -250,8 +278,9 @@ export function checkItemFields(key: string, value: Y.Map<unknown>): string | nu
   const type = value.get("type");
   if (!isItemType(type)) return "type is not one of ITEM_TYPES";
   const own = ITEM_FIELD_RULES[type];
+  const maybe = ITEM_OPTIONAL_RULES[type];
   for (const field of value.keys()) {
-    if (field !== "id" && !(field in COMMON_RULES) && !(field in own) && !(field in OPTIONAL_RULES)) {
+    if (field !== "id" && !(field in COMMON_RULES) && !(field in own) && !(field in OPTIONAL_RULES) && !(field in maybe)) {
       return `field ${field.slice(0, 64)} is not part of a ${type} item`;
     }
   }
@@ -261,10 +290,12 @@ export function checkItemFields(key: string, value: Y.Map<unknown>): string | nu
       if (reason !== null) return reason;
     }
   }
-  for (const [field, rule] of Object.entries(OPTIONAL_RULES)) {
-    if (!value.has(field)) continue;
-    const reason = rule(value.get(field));
-    if (reason !== null) return reason;
+  for (const rules of [OPTIONAL_RULES, maybe]) {
+    for (const [field, rule] of Object.entries(rules)) {
+      if (!value.has(field)) continue;
+      const reason = rule(value.get(field));
+      if (reason !== null) return reason;
+    }
   }
   return null;
 }
@@ -336,6 +367,8 @@ function defaultSize(input: ItemInput): { width: number; height: number } {
     }
     case "sticky":
       return { width: DEFAULT_STICKY_ITEM_SIZE, height: DEFAULT_STICKY_ITEM_SIZE };
+    case "topic":
+      return topicSize(input.text ?? "", input.parent === undefined);
   }
 }
 
@@ -373,6 +406,15 @@ function buildItem(input: ItemInput, z: number, marks: ItemMarks): Item {
     case "sticky":
       item.text = input.text ?? "";
       break;
+    case "topic":
+      item.text = input.text ?? "";
+      if (input.parent !== undefined) item.parent = input.parent;
+      if (input.side !== undefined) item.side = input.side;
+      break;
+  }
+  if (input.tags !== undefined) {
+    const tags = normaliseTags(input.tags);
+    if (tags.length > 0) item.tags = tags;
   }
   if (marks.batch !== undefined) item.batch = marks.batch;
   if (marks.author !== undefined) item.author = marks.author;
@@ -386,8 +428,16 @@ export function addItem(doc: Y.Doc, input: ItemInput, marks: ItemMarks = {}): It
   const item = buildItem(input, nextZ(doc), marks);
   const root = itemsOf(doc);
   if (root.size + 1 > MAX_CANVAS_ITEMS) throw new ItemsFullError();
-  root.set(item.id, new Y.Map<unknown>(Object.entries(item)));
-  return item;
+  if (item.type !== "topic" || item.parent === undefined) {
+    root.set(item.id, new Y.Map<unknown>(Object.entries(item)));
+    return item;
+  }
+  // A new branch takes its side and its place in the same step as the add (ADR-0248).
+  doc.transact(() => {
+    root.set(item.id, new Y.Map<unknown>(Object.entries(item)));
+    relayoutAfter(doc, [item.id]);
+  });
+  return getItem(doc, item.id) ?? item;
 }
 
 /**
@@ -401,15 +451,22 @@ export function updateItem(doc: Y.Doc, id: string, patch: ItemPatch): boolean {
   const type = entry.get("type");
   if (!isItemType(type)) return false;
   const own = ITEM_FIELD_RULES[type];
+  const maybe = ITEM_OPTIONAL_RULES[type];
   const changes: Array<[string, unknown]> = [];
+  let tags: string[] | undefined;
   for (const [field, value] of Object.entries(patch)) {
     if (value === undefined) continue;
+    if (field === "tags") {
+      if (!Array.isArray(value)) throw new RangeError("tags is not a list");
+      tags = normaliseTags(value);
+      continue;
+    }
     if (field === "locked") {
       if (typeof value !== "boolean") throw new RangeError("locked is not a boolean");
       if (value !== (entry.get("locked") === true)) changes.push([field, value ? true : undefined]);
       continue;
     }
-    const rule = COMMON_RULES[field] ?? own[field];
+    const rule = COMMON_RULES[field] ?? own[field] ?? maybe[field];
     if (rule === undefined || field === "type" || field === "createdAt") {
       throw new RangeError(`field ${field} is not part of a ${type} item`);
     }
@@ -419,12 +476,16 @@ export function updateItem(doc: Y.Doc, id: string, patch: ItemPatch): boolean {
     const same = Array.isArray(value) ? JSON.stringify(value) === JSON.stringify(held) : held === value;
     if (!same) changes.push([field, value]);
   }
-  if (changes.length > 0) {
+  const tagsChanged = tags !== undefined && (tags.length === 0 ? entry.has("tags") : JSON.stringify(entry.get("tags")) !== JSON.stringify(tags));
+  if (changes.length > 0 || tagsChanged) {
     doc.transact(() => {
       for (const [field, value] of changes) {
         if (value === undefined) entry.delete(field);
         else entry.set(field, value);
       }
+      if (tagsChanged) writeTags(entry, tags!);
+      // A topic takes its size from its text, and its map lays out again (ADR-0248).
+      if (type === "topic" && changes.length > 0) relayoutAfter(doc, [id]);
     });
   }
   return true;
@@ -434,11 +495,14 @@ export function updateItem(doc: Y.Doc, id: string, patch: ItemPatch): boolean {
 export function deleteItems(doc: Y.Doc, ids: Iterable<string>): number {
   if (!doc.share.has(ITEMS_ROOT)) return 0;
   const root = itemsOf(doc);
-  const gone = [...new Set(ids)].filter((id) => root.has(id));
-  if (gone.length === 0) return 0;
+  const chosen = [...new Set(ids)].filter((id) => root.has(id));
+  if (chosen.length === 0) return 0;
+  // A topic takes its branch with it (ADR-0248).
+  const { gone, parents } = topicBranch(listItems(doc), chosen);
   doc.transact(() => {
     for (const id of gone) root.delete(id);
     deleteConnectorsOf(doc, new Set(gone));
+    if (parents.length > 0) relayoutAfter(doc, parents);
   });
   return gone.length;
 }
@@ -660,14 +724,15 @@ export function shapeTextBox(shape: ShapeKind, width: number, height: number): {
   return { x: width * inset.x, y: height * inset.y, width: width * (1 - inset.x * 2), height: height * (1 - inset.y * 2) };
 }
 
-const INPUT_COMMON = ["type", "x", "y", "width", "height", "color", "z"] as const;
+const INPUT_COMMON = ["type", "x", "y", "width", "height", "color", "z", "tags"] as const;
 const INPUT_OWN: Readonly<Record<ItemType, readonly string[]>> = {
   shape: ["shape", "text"],
   stroke: ["points", "tool", "thickness"],
   text: ["text", "fontSize"],
   sticky: ["text"],
+  topic: ["text", "parent", "side"],
 };
-const PATCH_FIELDS = ["x", "y", "width", "height", "z", "color", "locked", "shape", "text", "points", "tool", "thickness", "fontSize"] as const;
+const PATCH_FIELDS = ["x", "y", "width", "height", "z", "color", "locked", "shape", "text", "points", "tool", "thickness", "fontSize", "parent", "side", "tags"] as const;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -675,7 +740,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 function fieldReason(field: string, value: unknown): string | null {
   if (field === "locked") return typeof value === "boolean" ? null : "locked is not a boolean";
-  for (const rules of [COMMON_RULES, ...Object.values(ITEM_FIELD_RULES)]) {
+  for (const rules of [COMMON_RULES, ...Object.values(ITEM_FIELD_RULES), ...Object.values(ITEM_OPTIONAL_RULES)]) {
     const rule = rules[field];
     if (rule) return rule(value);
   }
@@ -685,18 +750,37 @@ function fieldReason(field: string, value: unknown): string | null {
 /** Parses a REST or MCP item body: a type and its fields. Throws a StickyInputError naming the rule. */
 export function parseItemInput(body: unknown): ItemInput {
   if (!isPlainObject(body)) throw new StickyInputError("body is not an object");
-  if (!isItemType(body.type)) throw new StickyInputError("type is not one of shape, stroke, text, or sticky");
+  if (!isItemType(body.type)) throw new StickyInputError("type is not one of shape, stroke, text, sticky, or topic");
   const allowed = new Set<string>([...INPUT_COMMON, ...INPUT_OWN[body.type]]);
   for (const key of Object.keys(body)) if (!allowed.has(key)) throw new StickyInputError(`unknown field ${key}`);
+  const out: Record<string, unknown> = { ...body };
   for (const [field, value] of Object.entries(body)) {
     if (field === "type") continue;
+    if (field === "tags") {
+      out.tags = readTagList(value);
+      continue;
+    }
     const reason = fieldReason(field, value);
     if (reason !== null) throw new StickyInputError(reason);
   }
-  if (!("x" in body) || !("y" in body)) throw new StickyInputError("x and y are required");
+  // A new branch takes its place from the layout, so it needs none (ADR-0248).
+  if (body.type === "topic" && "parent" in body) {
+    out.x = body.x ?? 0;
+    out.y = body.y ?? 0;
+  }
+  if (!("x" in out) || !("y" in out)) throw new StickyInputError("x and y are required");
   if (body.type === "shape" && !("shape" in body)) throw new StickyInputError("shape is missing");
   if (body.type === "stroke" && !("points" in body)) throw new StickyInputError("points is missing");
-  return body as ItemInput;
+  return out as ItemInput;
+}
+
+function readTagList(value: unknown): string[] {
+  if (!Array.isArray(value)) throw new StickyInputError("tags is not a list");
+  try {
+    return normaliseTags(value);
+  } catch (error) {
+    throw new StickyInputError(error instanceof Error ? error.message : "tags breaks the tag rules");
+  }
 }
 
 /** Parses a REST or MCP patch body. Throws a StickyInputError for an empty patch or a bad field. */
@@ -704,10 +788,15 @@ export function parseItemPatch(body: unknown): ItemPatch {
   if (!isPlainObject(body)) throw new StickyInputError("body is not an object");
   const keys = Object.keys(body);
   if (keys.length === 0) throw new StickyInputError("patch is empty");
+  const out: Record<string, unknown> = { ...body };
   for (const key of keys) {
     if (!(PATCH_FIELDS as readonly string[]).includes(key)) throw new StickyInputError(`unknown field ${key}`);
+    if (key === "tags") {
+      out.tags = readTagList(body[key]);
+      continue;
+    }
     const reason = fieldReason(key, body[key]);
     if (reason !== null) throw new StickyInputError(reason);
   }
-  return body as ItemPatch;
+  return out as ItemPatch;
 }

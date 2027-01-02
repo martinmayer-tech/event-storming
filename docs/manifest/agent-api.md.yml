@@ -22,6 +22,7 @@ sections:
   - "Board snapshots"
   - "Lane, frame, and connector routes"
   - "Item routes"
+  - "Search and tag routes"
   - "Workshop route"
   - "Format routes"
   - "Name routes"
@@ -39,7 +40,7 @@ sections:
   - "Limits"
   - "Versioning"
 limits:
-  words: 8000
+  words: 8600
   list_items: 10
 owner: ravintio-implement
 update_when:

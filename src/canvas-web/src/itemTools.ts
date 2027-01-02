@@ -17,6 +17,8 @@ import {
   deleteItems,
   getItem,
   itemAt,
+  mindMapMembers,
+  mindMapRoot,
   strokeFromPoints,
   strokesNear,
   updateConnector,
@@ -40,7 +42,7 @@ import type { ViewPoint } from "./viewport";
 
 export type { ItemPreview } from "./itemLayer";
 
-export const ITEM_TOOLS = ["select", "pen", "highlighter", "eraser", "shape", "text", "sticky", "connector"] as const;
+export const ITEM_TOOLS = ["select", "pen", "highlighter", "eraser", "shape", "text", "sticky", "mindmap", "connector"] as const;
 export type ItemTool = (typeof ITEM_TOOLS)[number];
 
 /** The hit test tolerance, in screen pixels (ADR-0242). */
@@ -51,6 +53,9 @@ export const ITEM_DOUBLE_PRESS_MS = 350;
 export const MIN_RESIZE = 20;
 /** The font sizes the toolbar offers for free text. */
 export const TEXT_SIZES = [16, 24, 40] as const;
+/** The text a new topic starts with, selected in its editor so typing replaces it (ADR-0248). */
+export const ROOT_TOPIC_TEXT = "Central topic";
+export const NEW_TOPIC_TEXT = "Topic";
 
 export type ItemToolState = {
   tool: ItemTool;
@@ -122,6 +127,8 @@ export type ItemController = {
   pickShape(shape: ShapeKind): void;
   pickFontSize(size: number): void;
   toggleLock(): void;
+  /** Writes the tags of the selected items, as one undo step (ADR-0250). */
+  setTags(tags: readonly string[]): void;
   bringToFront(): void;
   deleteSelected(): void;
   openEditor(id: string): void;
@@ -144,8 +151,13 @@ export type ItemController = {
   up(point?: ViewPoint): boolean;
   /** Ends the gesture in progress and writes nothing. */
   cancel(): void;
-  /** Handles a key outside a text field. True when it acted. */
-  key(key: string): boolean;
+  /**
+   * Handles a key outside a text field. True when it acted. Tab and Enter grow a mind map only when the
+   * key reaches the board itself, so Tab still moves focus between controls (ADR-0248).
+   */
+  key(key: string, options?: { shift?: boolean; onBoard?: boolean }): boolean;
+  /** Adds a topic below the one selected topic, or beside it, selects it, and opens its text (ADR-0248). */
+  addTopic(where: "child" | "sibling"): void;
   /** Whether an item lies under a canvas point. */
   hits(point: ViewPoint): boolean;
   /** Drops the selected items and the open editor whose items left the board, here or in another client. */
@@ -173,14 +185,28 @@ const NO_PREVIEW: ItemPreview = {
 
 /** Whether an item holds text that opens in place. */
 export function hasText(item: Item): boolean {
-  return item.type === "shape" || item.type === "text" || item.type === "sticky";
+  return item.type === "shape" || item.type === "text" || item.type === "sticky" || item.type === "topic";
 }
 
 /** The type of item a tool makes, or null for Select and the eraser. */
 function typeOfTool(tool: ItemTool): ItemType | null {
   if (tool === "pen" || tool === "highlighter") return "stroke";
   if (tool === "shape" || tool === "text" || tool === "sticky") return tool;
+  if (tool === "mindmap") return "topic";
   return null;
+}
+
+/** The items a drag of the pressed items moves: each chosen item, and the whole map of each chosen topic. */
+function dragged(items: readonly Item[], chosen: readonly Item[]): Item[] {
+  const ids = new Set<string>();
+  for (const item of chosen) {
+    if (item.type !== "topic") {
+      ids.add(item.id);
+      continue;
+    }
+    for (const id of mindMapMembers(items, mindMapRoot(items, item.id))) ids.add(id);
+  }
+  return items.filter((item) => ids.has(item.id) && !item.locked);
 }
 
 /** The height of a free text that fits its lines. */
@@ -304,7 +330,7 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
   };
 
   /** Places a new item at a press, selects it, opens its text, and returns to Select. */
-  const place = (tool: "shape" | "text" | "sticky", point: ViewPoint) => {
+  const place = (tool: "shape" | "text" | "sticky" | "mindmap", point: ViewPoint) => {
     const x = Math.round(point.x);
     const y = Math.round(point.y);
     let input: ItemInput;
@@ -313,6 +339,10 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
       input = { type: "shape", shape: state.shape, color: state.colours.shape, x: x - size.width / 2, y: y - size.height / 2, ...size };
     } else if (tool === "text") {
       input = { type: "text", color: state.colours.text, fontSize: state.fontSize, x, y };
+    } else if (tool === "mindmap") {
+      // A new mind map is its central topic, centred on the press.
+      const size = { width: 160, height: 46 };
+      input = { type: "topic", text: ROOT_TOPIC_TEXT, color: state.colours.topic, x: x - size.width / 2, y: y - size.height / 2 };
     } else {
       const half = DEFAULT_STICKY_ITEM_SIZE / 2;
       input = { type: "sticky", color: state.colours.sticky, x: x - half, y: y - half };
@@ -328,6 +358,26 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     openEditor(id);
   };
 
+  const addTopic = (where: "child" | "sibling") => {
+    if (!deps.canEdit() || state.selected.size !== 1) return;
+    const [only] = state.selected;
+    const topic = deps.items().find((item) => item.id === only);
+    if (!topic || topic.type !== "topic") return;
+    // A root has no sibling, so Enter on a root adds a child, as most mind map tools do.
+    const parent = where === "child" || topic.parent === undefined ? topic.id : topic.parent;
+    // The layout places the new topic in the same write, so its own place counts for nothing.
+    const side = where === "sibling" && topic.side !== undefined ? { side: topic.side } : {};
+    const input: ItemInput = { type: "topic", text: NEW_TOPIC_TEXT, color: topic.color, parent, x: 0, y: 0, ...side };
+    const ids: string[] = [];
+    write("add", ids, () => {
+      ids.push(addItem(deps.doc, input).id);
+    });
+    const [id] = ids;
+    if (id === undefined) return;
+    select([id]);
+    openEditor(id);
+  };
+
   const onHandle = (item: Item, point: ViewPoint): boolean => {
     const reach = (ITEM_HANDLE_SIZE / 2 + 4) / (scene?.scale() ?? 1);
     return Math.abs(point.x - (item.x + item.width)) <= reach && Math.abs(point.y - (item.y + item.height)) <= reach;
@@ -338,7 +388,8 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     if (state.selected.size === 1) {
       const [only] = state.selected;
       const item = items.find((known) => known.id === only);
-      if (item && !item.locked && onHandle(item, point)) {
+      // A topic takes its size from its text, so it has no resize handle (ADR-0248).
+      if (item && !item.locked && item.type !== "topic" && onHandle(item, point)) {
         gesture = { kind: "resize", from: point, item, last: point };
         return true;
       }
@@ -375,7 +426,10 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
     }
     if (!state.selected.has(hit.id)) select([hit.id]);
     if (hit.locked) return true;
-    const movers = items.filter((item) => state.selected.has(item.id) && !item.locked);
+    const movers = dragged(
+      items,
+      items.filter((item) => state.selected.has(item.id) && !item.locked),
+    );
     if (movers.length > 0) gesture = { kind: "move", from: point, items: movers, moved: false, last: point, offset: { dx: 0, dy: 0 }, free: press.alt === true };
     return true;
   };
@@ -444,6 +498,10 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
         const old = item.fontSize ?? DEFAULT_FONT_SIZE;
         return { fontSize: size, height: Math.max(textHeight(item.text ?? "", size), Math.round((item.height * size) / old)) };
       });
+    },
+    setTags(tags) {
+      if (!deps.canEdit()) return;
+      restyle(() => ({ tags: [...tags] }));
     },
     toggleLock() {
       const chosen = selectedItems();
@@ -612,7 +670,11 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
               "move",
               held.items.map((item) => item.id),
               () => {
-                for (const item of held.items) updateItem(deps.doc, item.id, { x: item.x + dx, y: item.y + dy });
+                // A topic below the root follows the layout, so only the root of a map takes the move (ADR-0248).
+                for (const item of held.items) {
+                  if (item.type === "topic" && item.parent !== undefined) continue;
+                  updateItem(deps.doc, item.id, { x: item.x + dx, y: item.y + dy });
+                }
               },
             );
           view().endPreview(wrote);
@@ -646,8 +708,16 @@ export function createItemController(deps: ItemControllerDeps): ItemController {
       return true;
     },
     cancel,
-    key(key) {
+    addTopic,
+    key(key, options = {}) {
       if (state.editing !== null || !deps.canEdit()) return false;
+      if ((key === "Tab" || key === "Enter") && options.onBoard && !options.shift && state.selected.size === 1) {
+        const [only] = state.selected;
+        if (deps.items().find((item) => item.id === only)?.type === "topic") {
+          addTopic(key === "Tab" ? "child" : "sibling");
+          return true;
+        }
+      }
       if (key === "Escape") {
         if (state.tool !== "select") {
           cancel();
@@ -779,7 +849,10 @@ export function listenForItemTools(
   };
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || isTextField(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (controller.key(event.key)) event.preventDefault();
+    // Tab and Enter grow a mind map only from the board itself, never from a focused control.
+    const target = event.target;
+    const onBoard = target === document.body || (target instanceof HTMLElement && target.classList.contains("canvas-view"));
+    if (controller.key(event.key, { shift: event.shiftKey, onBoard })) event.preventDefault();
   };
   const options = { capture: true } as const;
   window.addEventListener("pointerdown", onDown, options);

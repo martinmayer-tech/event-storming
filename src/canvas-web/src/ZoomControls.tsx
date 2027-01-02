@@ -11,15 +11,19 @@ type ZoomControlsProps = {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onReset: () => void;
-  /** Shows every sticky. Without it the control shows no Fit button. */
+  /** Shows the whole board. Without it the control shows no Zoom to fit button. */
   onFit?: () => void;
+  /** Whether the minimap shows. Without onToggleMinimap the control shows no Minimap button (ADR-0247). */
+  minimapShown?: boolean;
+  onToggleMinimap?: () => void;
 };
 
 /** Absorbs rounding in the scale before it compares with a limit. */
 const EPSILON = 1e-6;
 
 /**
- * The floating zoom control of the board: minus, the zoom level as the reset button, plus, and Fit (ADR-0183).
+ * The floating zoom control of the board: minus, the zoom level as the reset button, plus, Zoom to fit, and
+ * the minimap toggle (ADR-0183, ADR-0247).
  * The level button keeps the names "Reset view" and "Zoom level", which the keyboard and browser tests use.
  */
 export function ZoomControls({
@@ -29,6 +33,8 @@ export function ZoomControls({
   onZoomOut,
   onReset,
   onFit,
+  minimapShown = false,
+  onToggleMinimap,
 }: ZoomControlsProps) {
   const level = `${Math.round(scale * 100)}%`;
   useEffect(() => installTooltips(), []);
@@ -65,7 +71,17 @@ export function ZoomControls({
         <Icon name="plus" />
       </button>
       {onFit && (
-        <IconButton icon="fit" label="Fit all stickies" className="zoom-fit" onClick={onFit} disabled={!ready} />
+        <IconButton icon="fit" label="Zoom to fit" className="zoom-fit" onClick={onFit} disabled={!ready} />
+      )}
+      {onToggleMinimap && (
+        <IconButton
+          icon="map"
+          label="Minimap"
+          className="zoom-fit"
+          aria-pressed={minimapShown}
+          onClick={onToggleMinimap}
+          disabled={!ready}
+        />
       )}
     </div>
   );

@@ -135,7 +135,7 @@ test.describe("0000169 icon buttons and titles renamed in place", () => {
     });
 
     await test.step("AC-4: the panel, zoom, and sticky actions are icon buttons that keep their names", async () => {
-      await expectIconButton(owner.getByRole("button", { name: "Fit all stickies" }));
+      await expectIconButton(owner.getByRole("button", { name: "Zoom to fit" }));
       await openStickies(owner);
       await owner.getByLabel("Sticky text").fill("Order placed");
       await owner.getByRole("button", { name: "Add sticky" }).click();

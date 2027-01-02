@@ -146,7 +146,7 @@ test.describe("0000167 the board chrome", () => {
       await form.getByRole("button", { name: "Save" }).click();
       const level = owner.getByRole("button", { name: /^Reset view, zoom level/ });
       await expect(level).toHaveText("100%");
-      await owner.getByRole("button", { name: "Fit all stickies" }).click();
+      await owner.getByRole("button", { name: "Zoom to fit" }).click();
       await expect.poll(async () => Number.parseInt((await level.textContent()) ?? "", 10)).toBeLessThan(100);
       await level.click();
       await expect(level).toHaveText("100%");

@@ -43,7 +43,7 @@ export function registerImageTools(server: McpServer, ctx: ToolContext): Dispose
         "See the open board as a PNG picture, drawn as the app draws it, to check a layout you built. " +
         "The picture shows each sticky's kind, colour, and fitted text, the lanes, frames, and connectors, " +
         "and a dashed dark grey line through the whole board at each pivotal event. " +
-        "area picks the whole board (the default), one frame or lane by id, or chosen stickies by ids. " +
+        "area picks the whole board (the default), one frame or lane by id, or chosen stickies and items by ids, which fits the picture to them. " +
         "include lists the parts to draw from lanes, frames, connectors, pivotal, authors, reactions, and grid. Without it, every part but the grid draws. " +
         "The reactions part draws each sticky's emoji reaction pills, as small marks with counts. " +
         `max_size caps the longest side in pixels, ${DEFAULT_IMAGE_SIDE} by default. ` +
@@ -53,7 +53,7 @@ export function registerImageTools(server: McpServer, ctx: ToolContext): Dispose
       inputSchema: {
         area: z.enum(["board", "frame", "lane", "stickies"]).optional().describe("The part of the board to draw. Defaults to board."),
         id: z.string().min(1).max(64).optional().describe("The frame or lane id, for area frame or lane"),
-        ids: z.array(z.string().uuid()).min(1).max(500).optional().describe("The sticky ids, for area stickies"),
+        ids: z.array(z.string().uuid()).min(1).max(500).optional().describe("The sticky and item ids, for area stickies"),
         include: z.array(z.enum(INCLUDE_PARTS)).optional().describe("The parts to draw. Stickies always draw."),
         max_size: z.number().int().min(64).max(4096).optional().describe(`The longest side in pixels, ${DEFAULT_IMAGE_SIDE} by default`),
         snapshot_id: z.string().uuid().optional().describe("A snapshot id, to draw that snapshot instead of the live board"),

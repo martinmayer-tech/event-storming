@@ -4,6 +4,7 @@ import { z } from "zod";
 import { formatNote } from "../formatRule";
 import { runTool } from "../result";
 import {
+  tagsSchema,
   coordinateSchema,
   oldPivotalLabelSchema,
   stickyIdSchema,
@@ -50,6 +51,7 @@ const updateInput = z
     validated: validatedSchema.optional(),
     resolved: resolvedSchema.optional(),
     rephrase: rephraseSchema.optional(),
+    tags: tagsSchema.optional(),
     x: coordinateSchema.optional(),
     y: coordinateSchema.optional(),
   })
@@ -63,9 +65,10 @@ const updateInput = z
       input.validated !== undefined ||
       input.resolved !== undefined ||
       input.rephrase !== undefined ||
+      input.tags !== undefined ||
       input.x !== undefined ||
       input.y !== undefined,
-    { message: "Give at least one of text, kind, note, pivotal, pivotalLabel, validated, resolved, rephrase, x, or y" },
+    { message: "Give at least one of text, kind, note, pivotal, pivotalLabel, validated, resolved, rephrase, tags, x, or y" },
   );
 
 /** Builds the list query from the kind the agent gave, if any. */
@@ -112,6 +115,7 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
         "The glossary kind holds what a term means, placed below the flow. Rephrase true flags a sticky to reword. " +
         "An optional note holds a technology note, and pivotal true marks a pivotal event. " +
         "Validated true marks a checked domain event, and resolved true marks a resolved hotspot. " +
+        "tags groups it with other stickies and items across the board. " +
         "Use a kind of the current workshop format. A kind outside it still lands, and the answer adds formatNote. " +
         `${CONCISE_RULE} Returns the new sticky with its id. ${UNTRUSTED}`,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -123,6 +127,7 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
         validated: validatedSchema.optional(),
         resolved: resolvedSchema.optional(),
         rephrase: rephraseSchema.optional(),
+        tags: tagsSchema.optional(),
         x: coordinateSchema,
         y: coordinateSchema,
       },
@@ -139,7 +144,7 @@ export function registerStickyTools(server: McpServer, ctx: ToolContext): Dispos
     "update_sticky",
     {
       description:
-        "Edit, move, or re-kind one sticky. Give its id and at least one of text, kind, note, pivotal, pivotalLabel, validated, resolved, rephrase, x, or y. " +
+        "Edit, move, re-kind, or tag one sticky. Give its id and at least one of text, kind, note, pivotal, pivotalLabel, validated, resolved, rephrase, tags, x, or y. " +
         "pivotalLabel is deprecated: a string marks the event pivotal, and the text goes nowhere. " +
         "Pivotal false removes the pivotal mark and its line. " +
         "Rephrase flags a sticky to reword without making it a hotspot. " +

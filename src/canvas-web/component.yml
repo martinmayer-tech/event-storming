@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000237-connector-styles"
-version: "0.67.0"
+feature: "0000241-minimap-and-zoom-to-fit"
+version: "0.68.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -88,6 +88,7 @@ responsibilities:
   - "Show the Snapshots section of the History panel: save a named snapshot, list them, open one read-only with zoom and the board's exports, delete one, and compare two with a marked picture and lists (ADR-0210)"
   - "Draw items above the stickies, and offer the Draw tools: Select, Pen, Highlighter, Eraser, Shape, Text, and Sticky note, with the item toolbar and text editor. Keep two-finger pan while a draw tool is on (ADR-0241, ADR-0242)"
   - "Offer the Connector tool and the connector style bar, draw routes with heads and labels, snap drags with guides and an optional grid, and offer the Arrange menu for stickies and items (ADR-0243, ADR-0244, ADR-0245, ADR-0246)"
+  - "Offer Zoom to fit, Shift+1 and Shift+2, and the minimap. Offer the Mind map tool with Tab and Enter, the Find panel, the tag editor, the tag chips, and the tag filter (ADR-0247, ADR-0248, ADR-0249, ADR-0250)"
 
 exceptions:
   - "Owning canonical canvas data"

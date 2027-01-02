@@ -2,6 +2,7 @@ import * as Y from "yjs";
 import { deleteConnectorsOf } from "./boardObjects";
 import { isSubject } from "./workshop";
 import { isBatchId } from "./agentBatch";
+import { normaliseTags, writeTags } from "./tags";
 
 export const MAX_STICKY_TEXT_LENGTH = 500;
 
@@ -240,6 +241,8 @@ export type StickyInput = {
   resolved?: boolean;
   /** Flags a sticky to reword, the book's quiet turn (ADR-0193). False stores no key. */
   rephrase?: boolean;
+  /** The tags of ADR-0250. */
+  tags?: readonly string[];
   x: number;
   y: number;
 };
@@ -263,6 +266,8 @@ export type Sticky = {
   resolved?: true;
   /** Present only on a sticky flagged to reword (ADR-0193). */
   rephrase?: true;
+  /** The tags of ADR-0250, 1 to 10 names. */
+  tags?: string[];
   /** The agent batch that added the sticky (ADR-0194). It stays, so the history panel can undo the batch (ADR-0197). */
   batch?: string;
   /**
@@ -285,6 +290,8 @@ export type StickyPatch = {
   resolved?: boolean;
   /** True flags the sticky to reword, and false deletes the key (ADR-0193). */
   rephrase?: boolean;
+  /** The tags of ADR-0250. An empty list clears them. */
+  tags?: readonly string[];
   x?: number;
   y?: number;
 };
@@ -373,6 +380,10 @@ export function addSticky(doc: Y.Doc, input: StickyInput): Sticky {
   if (input.validated === true) sticky.validated = true;
   if (input.resolved === true) sticky.resolved = true;
   if (input.rephrase === true) sticky.rephrase = true;
+  if (input.tags !== undefined) {
+    const tags = normaliseTags(input.tags);
+    if (tags.length > 0) sticky.tags = tags;
+  }
 
   stickiesOf(doc).set(sticky.id, new Y.Map<unknown>(Object.entries(sticky)));
 
@@ -407,8 +418,14 @@ export function updateSticky(
   );
   // A pivotal event names no phase (ADR-0198). Any write to the flag deletes a label an older version stored.
   const labelChanged = patch.pivotal !== undefined && sticky.has(OLD_PIVOTAL_LABEL);
-  if (changed.length > 0 || noteChanged || flags.length > 0 || labelChanged) {
+  const tags = patch.tags === undefined ? undefined : normaliseTags(patch.tags);
+  const held = sticky.get("tags");
+  const tagsChanged =
+    tags !== undefined &&
+    (tags.length === 0 ? sticky.has("tags") : JSON.stringify(held) !== JSON.stringify(tags));
+  if (changed.length > 0 || noteChanged || flags.length > 0 || labelChanged || tagsChanged) {
     doc.transact(() => {
+      if (tagsChanged) writeTags(sticky, tags);
       for (const field of changed) {
         sticky.set(field, patch[field]);
       }
@@ -503,6 +520,11 @@ export function listStickies(doc: Y.Doc): Sticky[] {
   );
 }
 
+/** Every sticky in no set order, for a reader that sorts its own results, such as the search. */
+export function listStickiesUnsorted(doc: Y.Doc): Sticky[] {
+  return Array.from(stickiesOf(doc).values(), readSticky);
+}
+
 export * from "./boardObjects";
 export * from "./workshop";
 export * from "./reactions";
@@ -522,3 +544,6 @@ export * from "./snapshots";
 export * from "./items";
 export * from "./connectorRoute";
 export * from "./layout";
+export * from "./tags";
+export * from "./mindMap";
+export * from "./search";

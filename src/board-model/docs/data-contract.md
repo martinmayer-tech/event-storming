@@ -39,6 +39,7 @@ version: "0.16.3"
 | y | number | no | none | Finite, from -1e8 to 1e8 (ADR-0080) |
 | createdAt | number | no | none | Finite and 0 or more, in milliseconds since the epoch |
 | note | string | yes | absent | Version 2 only. 0 to 500 characters. Export writes it only for a sticky that holds one. Parse reads "" as no note. |
+| tags | array of string | yes | absent | 1 to 10 names of 1 to 32 code points, with no comma and no control, line separator, or direction character. Names are unique without regard to case (ADR-0250). |
 
 ### Item entry
 
@@ -47,12 +48,14 @@ A version 2 file may hold an optional `items` list (ADR-0240). Export writes it 
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | id | string | no | none | A UUID. Unique in the file. |
-| type | string | no | none | `shape`, `stroke`, `text`, or `sticky` |
+| type | string | no | none | `shape`, `stroke`, `text`, `sticky`, or `topic` (ADR-0248) |
 | x, y, width, height, z | number | no | none | The ranges of `ITEM_FIELD_RULES` |
 | color | string | no | none | One of the 12 names in `ITEM_COLOURS` |
 | createdAt | number | no | none | Finite and 0 or more |
 | locked | boolean | yes | absent | Only `true` |
 | shape, text, points, tool, thickness, fontSize | varies | by type | none | The fields of its type only |
+| parent, side | string | yes | absent | A topic only. `parent` is the UUID of another topic, and `side` is `left` or `right` |
+| tags | array of string | yes | absent | As on a sticky (ADR-0250) |
 
 ### Connector entry
 
@@ -85,6 +88,8 @@ A version 2 file may hold an optional `connectors` list (ADR-0190). Each end nam
 - A change to the format needs a new `version` and a reader for each older version. An optional list, such as `items`, stays at version 2.
 - The document root `items` holds at most 20,000 items. Only `board-model` functions write it (M-015).
 - Deleting an item deletes the connectors at it in the same transaction (M-018).
+- A write to a topic lays its whole mind map out again in the same transaction. Deleting a topic deletes its branch (M-019).
+- An empty tag list deletes the `tags` field, so no entry holds `[]` (M-019).
 
 ## Migration History
 
@@ -94,3 +99,4 @@ A version 2 file may hold an optional `connectors` list (ADR-0190). Each end nam
 | M-007 | 0.10.0 | Canvas JSON format version 2: optional `phase` and optional sticky `note` (ADR-0024) | applied | no |
 | M-015 | 0.40.0 | The `items` root and the optional file list `items` (ADR-0240) | proposed | no |
 | M-018 | 0.41.0 | Optional connector `style`, `arrow`, and `label`, and connector ends on items (ADR-0243) | proposed | no |
+| M-019 | 0.42.0 | Optional `tags` on stickies and items, and the `topic` item type with `parent` and `side` (ADR-0248, ADR-0250) | proposed | no |

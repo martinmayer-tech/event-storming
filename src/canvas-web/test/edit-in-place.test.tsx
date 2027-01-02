@@ -96,6 +96,8 @@ function drawOnPageCanvas(): HTMLCanvasElement[] {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement, kind: string) {
     // The scene asks a WebGL canvas for its renderer name before it starts (ADR-0186). jsdom has none.
     if (kind !== "2d") return null;
+    // The minimap draws on canvases of its own, which these shadow checks leave out (ADR-0247).
+    if (this.closest(".minimap") || this.dataset.minimap !== undefined) return null;
     drawn.push(this);
     return context as unknown as GPUCanvasContext;
   } as unknown as HTMLCanvasElement["getContext"]);

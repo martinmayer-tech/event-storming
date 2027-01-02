@@ -42,6 +42,7 @@ import {
   type Lane,
 } from "./boardObjects";
 import { ItemsFullError, MAX_CANVAS_ITEMS, itemReason, itemsOf, listItems, type Item } from "./items";
+import { tagsReason } from "./tags";
 
 export const CANVAS_FORMAT = "eventstorming-canvas";
 /** The version export writes (ADR-0024). */
@@ -156,7 +157,7 @@ export function exportCanvas(
     canvasId,
     exportedAt: now.toISOString(),
     stickies: stickies.map(
-      ({ id, kind, text, x, y, createdAt, note, pivotal, validated, resolved, rephrase, event }): Sticky => ({
+      ({ id, kind, text, x, y, createdAt, note, pivotal, validated, resolved, rephrase, event, tags }): Sticky => ({
         id,
         kind,
         text,
@@ -171,6 +172,8 @@ export function exportCanvas(
         ...(rephrase === true ? { rephrase } : {}),
         // The event link names a sticky id, which an import keeps (ADR-0202).
         ...(event === undefined ? {} : { event }),
+        // The tags of ADR-0250 travel with the file.
+        ...(tags === undefined || tags.length === 0 ? {} : { tags: [...tags] }),
       }),
     ),
     ...(lanes.length > 0 ? { lanes } : {}),
@@ -258,6 +261,10 @@ function parseSticky(
   if (readsNote && "event" in entry) {
     if (typeof entry.event !== "string" || !UUID_PATTERN.test(entry.event)) throw new CanvasJsonError(`${label} has an invalid event link`);
     sticky.event = entry.event.toLowerCase();
+  }
+  if (readsNote && "tags" in entry) {
+    if (tagsReason(entry.tags) !== null) throw new CanvasJsonError(`${label} has invalid tags`);
+    sticky.tags = [...(entry.tags as string[])];
   }
   return sticky;
 }

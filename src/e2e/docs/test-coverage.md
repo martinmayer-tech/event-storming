@@ -109,7 +109,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/touch-cursor.spec.ts` | 1 | 0000231 and 0000232: phone emulation and CDP touch input in Chromium, which WebKit and Firefox skip. A phone page reports a touch-only device. The other person sees its cursor with no touch. A tap moves nothing, and a two-finger pan moves the cursor by the pan. The avatar tooltip reads "bob (Bob Test)" (ADR-0238, ADR-0239). |
 | `src/e2e/tests/items.spec.ts` | 5 | 0000233 to 0000236: shapes, the pen and eraser, free text, plain stickies, and two fingers with the pen on a phone (ADR-0240 to ADR-0242). |
 | `src/e2e/tests/connectors-snapping.spec.ts` | 4 | 0000237 to 0000240: the Connector tool with its style bar and label, a second page, snapping with Alt, the Arrange menu with undo, and a connector drawn by one finger on a phone (ADR-0243 to ADR-0246). |
-| Total | 110 | |
+| `src/e2e/tests/navigation-organisation.spec.ts` | 4 | 0000241 to 0000244: Zoom to fit, Shift+2, and the minimap, a mind map grown by keys, search and a tag filter, and a phone viewport (ADR-0247 to ADR-0250). |
+| Total | 114 | |
 
 ## Restart check (CI Compose job)
 
