@@ -1,6 +1,6 @@
-import type * as Y from "yjs";
+import * as Y from "yjs";
 import { listConnectors, listFrames, listLanes } from "./boardObjects";
-import { listStickies } from "./index";
+import { getSticky, listStickiesUnsorted, stickiesOf } from "./index";
 import { listItems } from "./items";
 import { tagKey, tagsOf } from "./tags";
 import { boundingBox, styleForSticky } from "./image/stickyStyles";
@@ -25,7 +25,8 @@ export type SearchEntry = {
   id: string;
   field: string;
   text: string;
-  box: SearchBox;
+  /** The box, or a function that works it out from the board and the id, so a source pays for boxes of matches only. */
+  box: SearchBox | ((doc: Y.Doc, id: string) => SearchBox);
   /** The tags of the object, which a tag filter reads. */
   tags?: readonly string[];
 };
@@ -36,24 +37,38 @@ export type SearchMatch = { kind: string; id: string; field: string; text: strin
 
 export type SearchOptions = { query?: string; tag?: string; limit?: number };
 
+// eslint-disable-next-line no-control-regex
+const ASCII = /^[\u0000-\u007f]*$/;
+
 /** Folds text for a match: Unicode NFKD, with the accents dropped, in lower case. */
 export function foldText(text: string): string {
+  // Plain ASCII holds no accents, so lower case alone folds it.
+  if (ASCII.test(text)) return text.toLowerCase();
   return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-function tagEntries(kind: string, id: string, tags: readonly string[], box: SearchBox): SearchEntry[] {
+function tagEntries(kind: string, id: string, tags: readonly string[], box: SearchEntry["box"]): SearchEntry[] {
   return tags.map((tag) => ({ kind, id, field: "tag", text: tag, box, tags }));
+}
+
+function stickyBox(doc: Y.Doc, id: string): SearchBox {
+  const sticky = getSticky(doc, id)!;
+  const size = boundingBox(styleForSticky(sticky));
+  return { x: sticky.x, y: sticky.y, width: size.width, height: size.height };
 }
 
 const stickySource: SearchSource = (doc) => {
   const out: SearchEntry[] = [];
-  for (const sticky of listStickies(doc)) {
-    const size = boundingBox(styleForSticky(sticky));
-    const box = { x: sticky.x, y: sticky.y, width: size.width, height: size.height };
-    const tags = tagsOf(sticky);
-    out.push({ kind: "sticky", id: sticky.id, field: "text", text: sticky.text, box, tags });
-    if (sticky.note) out.push({ kind: "sticky", id: sticky.id, field: "note", text: sticky.note, box, tags });
-    out.push(...tagEntries("sticky", sticky.id, tags, box));
+  // It reads the text fields straight from each map and the whole sticky for a match only.
+  for (const [id, entry] of stickiesOf(doc)) {
+    if (!(entry instanceof Y.Map)) continue;
+    const text = entry.get("text");
+    const note = entry.get("note");
+    const tags = tagsOf({ tags: entry.get("tags") as readonly string[] | undefined });
+    const box = stickyBox;
+    out.push({ kind: "sticky", id, field: "text", text: typeof text === "string" ? text : "", box, tags });
+    if (typeof note === "string" && note !== "") out.push({ kind: "sticky", id, field: "note", text: note, box, tags });
+    out.push(...tagEntries("sticky", id, tags, box));
   }
   return out;
 };
@@ -84,7 +99,7 @@ const connectorSource: SearchSource = (doc) => {
   const labelled = listConnectors(doc).filter((connector) => connector.label);
   if (labelled.length === 0) return [];
   const centres = new Map<string, { x: number; y: number }>();
-  for (const sticky of listStickies(doc)) {
+  for (const sticky of listStickiesUnsorted(doc)) {
     const size = boundingBox(styleForSticky(sticky));
     centres.set(sticky.id, { x: sticky.x + size.width / 2, y: sticky.y + size.height / 2 });
   }
@@ -119,11 +134,13 @@ export function searchBoard(doc: Y.Doc, options: SearchOptions): { matches: Sear
   const found = new Map<string, SearchMatch>();
   for (const source of SEARCH_SOURCES) {
     for (const entry of source(doc)) {
-      const key = `${entry.kind}:${entry.id}`;
-      if (found.has(key)) continue;
+      // The cheap tests run first, so only a match pays for its key.
       if (tag !== null && !(entry.tags ?? []).some((name) => tagKey(name) === tag)) continue;
       if (needle !== "" && !foldText(entry.text).includes(needle)) continue;
-      found.set(key, { kind: entry.kind, id: entry.id, field: entry.field, text: entry.text, box: entry.box });
+      const key = `${entry.kind}:${entry.id}`;
+      if (found.has(key)) continue;
+      const box = typeof entry.box === "function" ? entry.box(doc, entry.id) : entry.box;
+      found.set(key, { kind: entry.kind, id: entry.id, field: entry.field, text: entry.text, box });
     }
   }
   const matches = [...found.values()].sort(

@@ -520,6 +520,11 @@ export function listStickies(doc: Y.Doc): Sticky[] {
   );
 }
 
+/** Every sticky in no set order, for a reader that sorts its own results, such as the search. */
+export function listStickiesUnsorted(doc: Y.Doc): Sticky[] {
+  return Array.from(stickiesOf(doc).values(), readSticky);
+}
+
 export * from "./boardObjects";
 export * from "./workshop";
 export * from "./reactions";
