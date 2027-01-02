@@ -336,7 +336,7 @@ curl -s -X DELETE http://localhost:1234/api/v1/canvases/team-board/stickies/STIC
 }
 ```
 
-Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds the workshop format as `workshopFormat` and each sticky's `note` (ADR-0198). Files from before ADR-0198 name the format `phase`. It may also hold `lanes`, `frames`, `connectors`, and each sticky's `pivotal` flag (ADR-0190). It may also hold the `validated`, `resolved`, and `rephrase` flags (ADR-0191, ADR-0193). Older readers skip those keys. Import reads versions 1 and 2. An import body holds at most 5 MiB, with any number of stickies (ADR-0112). Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `workshopFormat` or a `phase`, import sets the workshop format. Export writes the canvas `name` when the canvas holds one. Import sets that name only on a canvas that holds no name (ADR-0181).
+Export and import use the canvas file format, version 2 (ADR-0012, ADR-0024). Version 2 adds `workshopFormat` and each sticky's `note` (ADR-0198). Older files name the format `phase`. A file may also hold `lanes`, `frames`, `connectors`, and `items` (ADR-0190, ADR-0240). A sticky may also hold the `pivotal`, `validated`, `resolved`, and `rephrase` flags (ADR-0191, ADR-0193). Older readers skip those keys. Import reads versions 1 and 2. An import body holds at most 5 MiB, with any number of stickies (ADR-0112). Import adds each sticky whose id the canvas lacks. It skips each id that the canvas holds. When the file names a `workshopFormat` or a `phase`, import sets the workshop format. Export writes the canvas `name` when the canvas holds one. Import sets that name only on a canvas that holds no name (ADR-0181).
 
 ```sh
 curl -s http://localhost:1234/api/v1/canvases/team-board/export \
@@ -371,6 +371,19 @@ Lanes, frames, and connectors give the board its structure (ADR-0190). Tokens an
 | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` | none | 204 | 400, 401, 403, 404, 500 |
 
 A bad body, or a connector to a missing sticky, gets 400 `invalid-lane`, `invalid-frame`, or `invalid-connector`. An unknown id gets 404 `lane-not-found`, `frame-not-found`, or `connector-not-found`. Deleting a sticky deletes its connectors. A frame stores no list of its contents.
+
+## Item routes
+
+Items are the shapes, strokes, free text, and plain stickies of ADR-0240. Roles work as on the sticky routes.
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/items` | none | 200, every item by `z` | 400, 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/items` | `{"type", "x", "y", ...}` | 201, the stored item | 400, 401, 403, 404, 409, 500 |
+| `PATCH /api/v1/canvases/{canvasId}/items/{itemId}` | any item field | 200, the item | 400, 401, 403, 404, 500 |
+| `DELETE /api/v1/canvases/{canvasId}/items/{itemId}` | none | 204 | 400, 401, 403, 404, 500 |
+
+The `Item` schema in `openapi.yaml` lists the fields of each type. A stroke's `points` is one flat list relative to `x` and `y`. A bad body gets 400 `invalid-item` with a `reason`.
 
 ## Workshop route
 

@@ -1306,6 +1306,131 @@ paths:
           $ref: "#/components/responses/CallLimited"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/items:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listItems
+      summary: List the items (ADR-0240)
+      description: Any member or agent token for the canvas. The list runs bottom to top, by `z`, then by creation time.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: Every item, bottom to top.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemList"
+        "400":
+          $ref: "#/components/responses/InvalidItem"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "404":
+          $ref: "#/components/responses/ItemNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: addItem
+      summary: Add a shape, stroke, free text, or plain sticky (ADR-0240)
+      description: |
+        Owner, editor, or editor agent token. The body names a `type` and the fields of that type. A new item goes on
+        top unless the body sets `z`. The caller becomes the `author`.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemInput"
+      responses:
+        "201":
+          description: The stored item.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/InvalidItem"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/ItemNotFound"
+        "409":
+          $ref: "#/components/responses/ItemsFull"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/items/{itemId}:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+      - $ref: "#/components/parameters/ItemId"
+    patch:
+      operationId: updateItem
+      summary: Move, resize, restyle, or edit an item (ADR-0240)
+      description: |
+        Owner, editor, or editor agent token. The body holds at least one field. A field of another type answers 400.
+        `locked` false clears the lock.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemPatch"
+      responses:
+        "200":
+          description: The item after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          $ref: "#/components/responses/InvalidItem"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/ItemNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deleteItem
+      summary: Delete an item (ADR-0240)
+      description: Owner, editor, or editor agent token.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "204":
+          description: The server deleted the item.
+        "400":
+          $ref: "#/components/responses/InvalidItem"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/ItemNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/workshop:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -3821,6 +3946,14 @@ components:
       schema:
         type: string
         format: uuid
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      description: A UUID. The server reads it in lower case.
+      schema:
+        type: string
+        format: uuid
     ConnectorId:
       name: connectorId
       in: path
@@ -4812,6 +4945,198 @@ components:
         to:
           type: string
           format: uuid
+    ItemType:
+      description: The kind of item (ADR-0240).
+      type: string
+      enum: [shape, stroke, text, sticky]
+    ItemShape:
+      description: The shape library of ADR-0241. A circle takes its box, so a wide box draws an ellipse.
+      type: string
+      enum: [rectangle, rounded, circle, diamond, triangle, hexagon, star, arrow]
+    ItemColour:
+      description: A palette name (ADR-0241). Each name has a fill and a text colour that reads on it.
+      type: string
+      enum: [yellow, orange, red, pink, purple, blue, navy, teal, green, grey, black, white]
+    ItemPoints:
+      description: |
+        A stroke's points as one flat list, `[x1, y1, x2, y2, ...]`, relative to the item's `x` and `y`. It holds 2 to
+        1,000 points, so 4 to 2,000 numbers. Each number lies from -100,000 to 100,000.
+      type: array
+      minItems: 4
+      maxItems: 2000
+      items:
+        type: number
+    ItemText:
+      description: At most 2,000 code points. Line breaks and tabs stay. No other control character.
+      type: string
+    Item:
+      description: |
+        One board item (ADR-0240): a shape, a stroke, free text, or a plain sticky. The fields after `createdAt` belong
+        to one type each. Text is untrusted data.
+      type: object
+      required: [id, type, x, y, width, height, z, color, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/ItemType"
+        x:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        y:
+          description: From -100,000,000 to 100,000,000 (ADR-0080).
+          type: number
+        width:
+          description: From 1 to 100,000 canvas pixels.
+          type: number
+          minimum: 1
+          maximum: 100000
+        height:
+          description: From 1 to 100,000 canvas pixels.
+          type: number
+          minimum: 1
+          maximum: 100000
+        z:
+          description: The drawing order. A higher `z` draws on top.
+          type: number
+        color:
+          $ref: "#/components/schemas/ItemColour"
+        createdAt:
+          type: number
+        locked:
+          description: Present and true only when someone locked the item.
+          type: boolean
+          enum: [true]
+        batch:
+          description: The agent batch that wrote the item (ADR-0197).
+          type: string
+          format: uuid
+        author:
+          description: The subject of the person or agent token that added the item.
+          type: string
+        shape:
+          $ref: "#/components/schemas/ItemShape"
+        text:
+          $ref: "#/components/schemas/ItemText"
+        points:
+          $ref: "#/components/schemas/ItemPoints"
+        tool:
+          description: The stroke tool. A highlighter draws wide and see-through.
+          type: string
+          enum: [pen, highlighter]
+        thickness:
+          description: The stroke width, from 1 to 64 canvas pixels.
+          type: number
+          minimum: 1
+          maximum: 64
+        fontSize:
+          description: The font size of free text, from 12 to 120 canvas pixels.
+          type: number
+          minimum: 12
+          maximum: 120
+    ItemList:
+      description: Every item, bottom to top.
+      type: array
+      items:
+        $ref: "#/components/schemas/Item"
+    ItemInput:
+      description: |
+        A new item. `shape` needs `shape`, and `stroke` needs `points`. A `shape` also takes `text`. A `stroke` also takes
+        `tool` and `thickness`. A `text` takes `text` and `fontSize`, and a `sticky` takes `text`. A field of another
+        type answers 400. Left out, the size and colour take the type's defaults.
+      type: object
+      required: [type, x, y]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: "#/components/schemas/ItemType"
+        x:
+          type: number
+        y:
+          type: number
+        width:
+          type: number
+          minimum: 1
+          maximum: 100000
+        height:
+          type: number
+          minimum: 1
+          maximum: 100000
+        z:
+          type: number
+        color:
+          $ref: "#/components/schemas/ItemColour"
+        shape:
+          $ref: "#/components/schemas/ItemShape"
+        text:
+          $ref: "#/components/schemas/ItemText"
+        points:
+          $ref: "#/components/schemas/ItemPoints"
+        tool:
+          type: string
+          enum: [pen, highlighter]
+        thickness:
+          type: number
+          minimum: 1
+          maximum: 64
+        fontSize:
+          type: number
+          minimum: 12
+          maximum: 120
+    ItemPatch:
+      description: The fields to change. Each must belong to the item's type.
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+        width:
+          type: number
+          minimum: 1
+          maximum: 100000
+        height:
+          type: number
+          minimum: 1
+          maximum: 100000
+        z:
+          type: number
+        color:
+          $ref: "#/components/schemas/ItemColour"
+        locked:
+          type: boolean
+        shape:
+          $ref: "#/components/schemas/ItemShape"
+        text:
+          $ref: "#/components/schemas/ItemText"
+        points:
+          $ref: "#/components/schemas/ItemPoints"
+        tool:
+          type: string
+          enum: [pen, highlighter]
+        thickness:
+          type: number
+          minimum: 1
+          maximum: 64
+        fontSize:
+          type: number
+          minimum: 12
+          maximum: 120
+    ItemError:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+          description: A short machine-readable reason, such as `invalid-item`.
+        reason:
+          type: string
+          description: The rule a bad item body broke, such as `unknown field colour`. It never holds body text.
     Sticky:
       type: object
       required: [id, kind, text, x, y, createdAt]
@@ -5772,6 +6097,26 @@ components:
             $ref: "#/components/schemas/Error"
     BoardObjectsFull:
       description: The canvas holds the most lanes (50), frames (500), or connectors (20,000) it may. The error reads `canvas-full`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidItem:
+      description: |
+        A body that is not JSON or breaks the item rules of ADR-0240. The error reads `invalid-item`, and `reason` names
+        the broken rule. A body over 8192 bytes reads `body-too-large`. A malformed id in the path reads `invalid-body`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ItemError"
+    ItemNotFound:
+      description: The canvas has no owner yet (`canvas-not-found`), or the canvas holds no item with that id (`item-not-found`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ItemsFull:
+      description: The canvas holds the most items (20,000) it may. The error reads `canvas-full`.
       content:
         application/json:
           schema:

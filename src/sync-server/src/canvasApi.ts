@@ -14,23 +14,32 @@ import {
   CANVAS_ROOT,
   CONNECTORS_ROOT,
   FRAMES_ROOT,
+  ITEMS_ROOT,
+  ItemsFullError,
   LANES_ROOT,
   MOVES_ROOT,
   addConnector,
   addFrame,
+  addItem,
   addLane,
   deleteConnector,
   deleteFrame,
+  deleteItems,
   deleteLane,
   listConnectors,
   listFrames,
+  getItem,
+  listItems,
   listLanes,
   parseConnectorInput,
   parseFrameInput,
   parseFramePatch,
+  parseItemInput,
+  parseItemPatch,
   parseLaneInput,
   parseLanePatch,
   updateFrame,
+  updateItem,
   updateLane,
   CanvasFullError,
   CanvasJsonError,
@@ -160,6 +169,8 @@ const LANE = "/api/v1/canvases/{canvasId}/lanes/{laneId}";
 const FRAMES = "/api/v1/canvases/{canvasId}/frames";
 const FRAME = "/api/v1/canvases/{canvasId}/frames/{frameId}";
 const CONNECTORS = "/api/v1/canvases/{canvasId}/connectors";
+const ITEMS = "/api/v1/canvases/{canvasId}/items";
+const ITEM = "/api/v1/canvases/{canvasId}/items/{itemId}";
 const WORKSHOP = "/api/v1/canvases/{canvasId}/workshop";
 const CONNECTOR = "/api/v1/canvases/{canvasId}/connectors/{connectorId}";
 const SNAPSHOTS = "/api/v1/canvases/{canvasId}/snapshots";
@@ -183,6 +194,8 @@ const OBJECT_COLLECTIONS: Readonly<Record<string, { list: string; item: string }
   lanes: { list: LANES, item: LANE },
   frames: { list: FRAMES, item: FRAME },
   connectors: { list: CONNECTORS, item: CONNECTOR },
+  // The items of ADR-0240.
+  items: { list: ITEMS, item: ITEM },
 };
 
 /** A sticky batch body holds at most 256 KiB, room for 200 stickies with full text and notes (ADR-0194). */
@@ -289,6 +302,11 @@ export const CANVAS_API_ROUTES = [
   { method: "GET", path: CONNECTORS, operation: "listConnectors", write: false },
   { method: "POST", path: CONNECTORS, operation: "addConnector", write: true },
   { method: "DELETE", path: CONNECTOR, operation: "deleteConnector", write: true },
+  // The items of ADR-0240: shapes, strokes, free text, and plain stickies.
+  { method: "GET", path: ITEMS, operation: "listItems", write: false },
+  { method: "POST", path: ITEMS, operation: "addItem", write: true },
+  { method: "PATCH", path: ITEM, operation: "updateItem", write: true },
+  { method: "DELETE", path: ITEM, operation: "deleteItem", write: true },
   // The workshop state of ADR-0191. Agents read it. Only a live connection changes it.
   { method: "GET", path: WORKSHOP, operation: "getWorkshop", write: false },
   // Board snapshots (ADR-0210). A save stores a copy and leaves the board as it is, but a viewer can't save one.
@@ -383,6 +401,13 @@ export interface CanvasApiHandlerOptions {
 /** A write that the update check refused. The check has logged it already. */
 class RefusedWrite extends ApiError {}
 
+/** A bad item body or field (ADR-0240). The answer names the broken rule, which holds no body text. */
+class InvalidItem extends ApiError {
+  constructor(readonly reason: string) {
+    super(400, "invalid-item");
+  }
+}
+
 /** A write on a sticky that another person holds in a live edit (ADR-0209). The answer names them. */
 class LockedSticky extends ApiError {
   constructor(readonly heldBy: string) {
@@ -438,6 +463,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
     template === LANE ||
     template === FRAME ||
     template === CONNECTOR ||
+    template === ITEM ||
     template === SNAPSHOT ||
     Object.values(SNAPSHOT_PARTS).includes(template);
   const stickyPart = isItem ? rawStickyId : undefined;
@@ -759,6 +785,33 @@ function objectWrite<T>(code: string, change: () => T): T {
   }
 }
 
+/** Reads an item body, as a sticky body, and answers 400 `invalid-item` with the reason for a bad one. */
+async function readItemBody<T>(request: IncomingMessage, parse: (body: unknown) => T): Promise<T> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request, MAX_STICKY_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") throw new InvalidItem("body is not JSON");
+    throw error;
+  }
+  try {
+    return parse(body);
+  } catch (error) {
+    if (error instanceof StickyInputError) throw new InvalidItem(error.message);
+    throw error;
+  }
+}
+
+/** Runs an item write and maps a RangeError to 400 `invalid-item` with its reason. */
+function itemWrite<T>(change: () => T): T {
+  try {
+    return change();
+  } catch (error) {
+    if (error instanceof RangeError) throw new InvalidItem(error.message);
+    throw error;
+  }
+}
+
 function parseSticky<T>(parse: (body: unknown) => T, body: unknown): T {
   try {
     return parse(body);
@@ -884,6 +937,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       replica.getMap(LANES_ROOT);
       replica.getMap(FRAMES_ROOT);
       replica.getMap(CONNECTORS_ROOT);
+      replica.getMap(ITEMS_ROOT);
       replica.getMap(MOVES_ROOT);
       for (const root of WORKSHOP_ROOTS) replica.getMap(root);
       Y.applyUpdate(replica, Y.encodeStateAsUpdate(live));
@@ -903,7 +957,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       });
       return result;
     } catch (error) {
-      if (error instanceof CanvasFullError || error instanceof BoardObjectsFullError) {
+      if (error instanceof CanvasFullError || error instanceof BoardObjectsFullError || error instanceof ItemsFullError) {
         throw new ApiError(409, "canvas-full");
       }
       throw error;
@@ -1239,6 +1293,29 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
           if (!deleteConnector(doc, id)) throw new ApiError(404, "connector-not-found");
         });
         return { status: 204 };
+      case "listItems":
+        return { status: 200, body: await read(canvasId, context, listItems) };
+      case "addItem": {
+        const input = await readItemBody(request, parseItemInput);
+        // The caller is the author, so an agent's item names its token, as a sticky does (ADR-0191).
+        const item = await write(canvasId, context, recheck, "invalid-item", (doc) =>
+          itemWrite(() => addItem(doc, input, { author: context.subject })),
+        );
+        return { status: 201, body: item };
+      }
+      case "updateItem": {
+        const patch = await readItemBody(request, parseItemPatch);
+        const item = await write(canvasId, context, recheck, "invalid-item", (doc) => {
+          if (!itemWrite(() => updateItem(doc, id, patch))) throw new ApiError(404, "item-not-found");
+          return getItem(doc, id);
+        });
+        return { status: 200, body: item };
+      }
+      case "deleteItem":
+        await write(canvasId, context, recheck, "invalid-item", (doc) => {
+          if (deleteItems(doc, [id]) === 0) throw new ApiError(404, "item-not-found");
+        });
+        return { status: 204 };
       case "getBoardImage": {
         if (!imageQuery) throw new Error("image query missing");
         if (options.imageLimiter && !options.imageLimiter.take(context.subject)) throw new ApiError(429, "rate-limited");
@@ -1363,7 +1440,12 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
             reason: error.code,
           });
         }
-        const answer = error instanceof LockedSticky ? { error: error.code, heldBy: error.heldBy } : { error: error.code };
+        const answer =
+          error instanceof LockedSticky
+            ? { error: error.code, heldBy: error.heldBy }
+            : error instanceof InvalidItem
+              ? { error: error.code, reason: error.reason }
+              : { error: error.code };
         if (error.code === "body-too-large") await refuseUpload(request, response, error.status, answer, cors);
         else send(response, { status: error.status, body: answer }, cors);
       } else {

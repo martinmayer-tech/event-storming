@@ -3,9 +3,11 @@ import {
   CANVAS_ROOT,
   CONNECTORS_ROOT,
   FRAMES_ROOT,
+  ITEMS_ROOT,
   LANES_ROOT,
   MAX_CANVAS_CONNECTORS,
   MAX_CANVAS_FRAMES,
+  MAX_CANVAS_ITEMS,
   MAX_CANVAS_LANES,
   MAX_CANVAS_PEOPLE,
   MAX_MOVE_RECORDS,
@@ -31,7 +33,7 @@ import type { Logger } from "./index";
  * the live one. A candidate update applies to the shadow first, and the check reads only the
  * stickies and roots that it changed. A refusal leaves the live document untouched.
  * The check also reads the `canvas` root, which holds the phase (ADR-0024), and the lanes, frames,
- * and connectors roots of ADR-0190, entry by entry.
+ * and connectors roots of ADR-0190 and the items root of ADR-0240, entry by entry.
  */
 
 /** The board object roots of ADR-0190, each with its cap and the words of its refusal. */
@@ -39,6 +41,8 @@ const OBJECT_ROOTS: ReadonlyArray<{ name: string; cap: number; what: string }> =
   { name: LANES_ROOT, cap: MAX_CANVAS_LANES, what: "lanes" },
   { name: FRAMES_ROOT, cap: MAX_CANVAS_FRAMES, what: "frames" },
   { name: CONNECTORS_ROOT, cap: MAX_CANVAS_CONNECTORS, what: "connectors" },
+  // The items of ADR-0240: shapes, strokes, free text, and plain stickies.
+  { name: ITEMS_ROOT, cap: MAX_CANVAS_ITEMS, what: "items" },
   // The workshop roots of ADR-0191. The workshop root holds a few fixed keys, which its check names.
   { name: WORKSHOP_ROOT, cap: 16, what: "workshop keys" },
   { name: VOTES_ROOT, cap: MAX_CANVAS_PEOPLE, what: "ballots" },
