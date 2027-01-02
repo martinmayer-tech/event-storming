@@ -112,3 +112,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-001 to REQ-005: src/e2e/tests/navigation-organisation.spec.ts, board-chrome.spec.ts, and icon-buttons.spec.ts, 7 passed in Chromium on a throwaway stack (2027-01-02T10:36:14Z)
 - Deviation: the Find panel sat under an open side panel. It now takes z-index 25 and the measured top clearance. (2027-01-02T10:36:15Z)
 - Done: U7 (code, inline, none, 2027-01-02T10:36:15Z)
+- Rework: REQ-006 (U2): the search route test kept an unused id, which lint refused. (2027-01-02T10:42:05Z)
+- Tests run: full suite: 3,277 passed, 0 failed, after the coverage rows and the product version 0.68.0 landed (2027-01-02T10:42:05Z)
+- GREEN: U8 (2027-01-02T10:42:05Z)
+- Done: U8 (content, inline, none, 2027-01-02T10:42:05Z)

@@ -10,7 +10,6 @@ import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "./tok
 type SyncServer = Awaited<ReturnType<typeof createSyncServer>>;
 
 const owner: TestUser = { sub: "search-tags-owner", email: "search-tags@example.com", emailVerified: true };
-const UNKNOWN = "00000000-0000-4000-8000-000000000000";
 
 async function waitFor(condition: () => boolean, timeoutMs = PATIENCE_MS): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;

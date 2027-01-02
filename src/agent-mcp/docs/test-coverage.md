@@ -50,7 +50,8 @@ version: "0.16.18"
 | `src/agent-mcp/test/server-version.test.ts` | 2 | Nothing. They read the version through a fake `fetch` (0000213). |
 | `src/agent-mcp/test/item-tools.test.ts` | 3 | 2 start a sync server. The schema test needs nothing (ADR-0240). |
 | `src/agent-mcp/test/connector-layout-tools.test.ts` | 5 | They start a sync server (ADR-0243, ADR-0246). |
-| Total | 333 | 248 unit, 85 integration |
+| `src/agent-mcp/test/search-tags-tools.test.ts` | 3 | They start a sync server (ADR-0248 to ADR-0250). |
+| Total | 336 | 248 unit, 88 integration |
 
 `board-image-tool.test.ts` covers 0000197 (ADR-0203). The tool asks for a PNG at 1,568 pixels by default and passes each option. A viewer token gets an image item and its size. A frame area with no `id`, or a frame the board lacks, gets a tool error. The tool count tests counted the new tool.
 
