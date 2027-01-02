@@ -1,7 +1,7 @@
 ---
 title: "ADR 0249: One board search over a list of sources"
 summary: "A pure search in board-model reads stickies, notes, items, frames, lanes, connector labels, and tags, ignoring case and accents, in reading order. Bundle 6 adds comments as one more source."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.1.0"
 ---

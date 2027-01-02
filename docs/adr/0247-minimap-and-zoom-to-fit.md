@@ -1,7 +1,7 @@
 ---
 title: "ADR 0247: A cached minimap and zoom to fit over every board kind"
 summary: "Zoom to fit takes stickies, items, and frames, with Shift+1 and Shift+2. A 2D canvas minimap caches the board picture and draws the view box on top. Agents fit a picture to chosen items."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---

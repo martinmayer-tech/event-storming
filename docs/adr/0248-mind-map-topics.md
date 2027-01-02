@@ -1,7 +1,7 @@
 ---
 title: "ADR 0248: Mind maps as topic items laid out in the writer's transaction"
 summary: "A topic item holds text, a parent, and a side. board-model lays the whole map out in the transaction that changes it, so the places live in the document and every reader agrees."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.1.0"
 ---
