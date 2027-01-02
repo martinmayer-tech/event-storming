@@ -32,7 +32,8 @@ Row 0000235 asks for a pen, a highlighter, and an eraser that work with a finger
 - While a draw tool is on, one pointer draws. The listener stops the press before PixiJS sees it.
 - A second finger ends the stroke in progress and writes nothing. The two fingers then pan and zoom as ADR-0236 built.
 - A stroke keeps its points on the page while the pointer moves. On lift, the page simplifies the points with a 0.75 pixel tolerance, rounds them to one decimal, and writes one item.
-- The pen draws 3 pixels wide and opaque. The highlighter draws 16 pixels wide at 35% alpha, under the pen strokes.
+- The pen draws 3 pixels wide and opaque. The highlighter draws 16 pixels wide at 35% alpha.
+- Every item draws in `z` order, strokes included. A new highlighter stroke lies above older pen strokes, as a real highlighter does.
 - The eraser deletes each unlocked stroke its path touches, as one undo step for the whole drag.
 - `itemAt` and `strokesNear` in the board model give the hit test, with a tolerance of 8 screen pixels.
 - With the Select tool, a press on an item selects it and a drag moves it. A press elsewhere passes on to the sticky and stage paths.
