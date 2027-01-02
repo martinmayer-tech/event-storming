@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T11:23:02Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T11:29:48Z` |
+| Wall clock | `6` |
+| Wall clock (s) | `406` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -47,3 +47,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): files live in PostgreSQL and items in the document, so each page draws one board [source: agent] (2027-01-02T11:28:14Z)
 - Scope Lock complete. All four scenario paths captured. (2027-01-02T11:28:14Z)
 - Design confirmed: agent (2027-01-02T11:29:42Z)
+- Run speed: fast (2027-01-02T11:29:48Z)
+- Complete: P0 (2027-01-02T11:29:48Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T11:29:48Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
