@@ -1,7 +1,7 @@
 ---
 title: "ADR 0241: A shape library, a named palette, free text, and plain stickies"
 summary: "Eight shapes with centred text, a palette of twelve named colours, free text with a font size, and plain stickies as items, so a retro or a brainstorm needs no EventStorming kind."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---

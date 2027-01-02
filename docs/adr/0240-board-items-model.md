@@ -1,7 +1,7 @@
 ---
 title: "ADR 0240: One item model for shapes, strokes, text, and plain stickies"
 summary: "Items live in one Yjs root keyed by UUID, each a flat map with a type. One table of field rules per type drives the check, the parsers, the file, and the agent tools, so later bundles add a type or a field in one place."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.1.0"
 ---
