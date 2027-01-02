@@ -100,3 +100,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5 (2027-01-02T12:10:09Z)
 - Done: U5 (code, inline, none, 2027-01-02T12:10:10Z)
 - Tests run: REQ-002, REQ-003, REQ-005: canvas-web board-paste, items, and the canvas-web suite, 115 files, 1176 passed (2027-01-02T12:10:10Z)
+- RED: U6 (2027-01-02T12:21:44Z)
+- Rework: REQ-005 (U6): the phone case first failed, as the Stickies panel covered the rail, so the spec closes it first (2027-01-02T12:21:44Z)
+- GREEN: U6 (2027-01-02T12:21:46Z)
+- Done: U6 (code, inline, none, 2027-01-02T12:21:47Z)
+- Tests run: REQ-001 to REQ-005: src/e2e/tests/rich-content.spec.ts with items, connectors-snapping, navigation-organisation, edit-in-place, and board-chrome, 20 passed in Chromium on a throwaway stack. Keycloak ran on 18080, the sync server on 1240, and the preview on 5180. This Mac lacks Firefox and WebKit builds, so CI runs them. (2027-01-02T12:21:47Z)
