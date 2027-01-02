@@ -35,3 +35,17 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: not run locally. The human asked for targeted local specs only (batch before CI). Main CI run 53271328034 on e59a0f02 sets the baseline. (2027-01-02T08:24:12Z)
+- Track: full. Connectors gain optional fields, a change to the connectors schema. (2027-01-02T08:24:12Z)
+- Backlog pickup: 0000267 left for bundle 10 (0000265), which sweeps the phone layout. (2027-01-02T08:24:12Z)
+- Self-check, behaviour: people and agents join any two items with a straight, elbow, or curved connector with arrowheads and a label. Elbows route around items. Drags snap with guides. A selection aligns, spreads, or tidies in one step. (2027-01-02T08:24:12Z)
+- Self-check, acceptance: unit tests for the connector rules, the router, the snapping, and the layout. REST, MCP, and scene tests. A Playwright spec on Chromium, Firefox, and WebKit, with a phone viewport. (2027-01-02T08:24:12Z)
+- Version: 0.67.0, a minor bump from 0.66.0. (2027-01-02T08:24:13Z)
+- Scope Lock (first-run path): a board with old connectors draws them as straight arrows, with no write [source: agent] (2027-01-02T08:24:13Z)
+- Scope Lock (cross-session continuity): no server stores a route. Each page works it out from the items, so two pages draw the same path [source: agent] (2027-01-02T08:24:13Z)
+- Scope Lock complete. All four scenario paths captured. (2027-01-02T08:24:13Z)
+- Self-check, behaviour: people and agents join any two items with a styled, labelled connector. Elbows route around items. Drags snap with guides. A selection lines up in one step. (2027-01-02T08:24:17Z)
+- Scope Lock (happy path): a person drags a connector from a shape to a sticky, picks elbow, and types a label. A second page shows it at once [source: agent] (2027-01-02T08:24:17Z)
+- Scope Lock (error path): the sync server refuses a connector with an unknown style or a long label. The board stays as it was [source: agent] (2027-01-02T08:24:17Z)
+- Design confirmed: agent (2027-01-02T08:24:38Z)
+- Run speed: fast (2027-01-02T08:24:38Z)
