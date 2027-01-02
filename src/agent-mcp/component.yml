@@ -36,6 +36,7 @@ responsibilities:
   - "Offer list_items, add_item, update_item, and delete_item (ADR-0240)"
   - "Offer styled connectors with update_connector, and layout_items for stickies and items (ADR-0243, ADR-0246)"
   - "Offer search_board and list_tags, tags on the sticky and item tools, and mind map topics on add_item (ADR-0248, ADR-0249, ADR-0250)"
+  - "Offer upload_file, add_link, set_table_cells, and add_stickies_from_text, and the new item types on add_item (ADR-0251 to ADR-0255)"
 
 exceptions:
   - "Token management"

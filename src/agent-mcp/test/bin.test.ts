@@ -12,8 +12,10 @@ const TOOL_NAMES = [
   "add_frame",
   "add_item",
   "add_lane",
+  "add_link",
   "add_pivotal_event",
   "add_stickies",
+  "add_stickies_from_text",
   "add_sticky",
   "arrange_board",
   "compare_snapshots",
@@ -62,11 +64,13 @@ const TOOL_NAMES = [
   "set_format",
   "set_phase",
   "set_pivotal_label",
+  "set_table_cells",
   "update_connector",
   "update_frame",
   "update_item",
   "update_lane",
   "update_sticky",
+  "upload_file",
 ];
 
 interface JsonSchema {
@@ -94,7 +98,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 59 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 63 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");

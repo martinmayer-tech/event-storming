@@ -88,3 +88,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2027-01-02T11:53:27Z)
 - Done: U2 (code, inline, none, 2027-01-02T11:53:29Z)
 - Tests run: REQ-002, REQ-003, REQ-006: sync-server file-types, link-fetch, board-file-store, rich-content-api, storage, and the suite on a throwaway Postgres, 863 passed (2027-01-02T11:53:40Z)
+- RED: U3 (2027-01-02T11:55:58Z)
+- GREEN: U3 (2027-01-02T11:57:07Z)
+- Done: U3 (code, inline, none, 2027-01-02T11:57:08Z)
+- Tests run: REQ-006: agent-mcp rich-content-tools, item-tools, docs, bin, and the agent-mcp suite, 339 passed (2027-01-02T11:57:08Z)

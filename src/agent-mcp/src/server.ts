@@ -20,6 +20,7 @@ import { registerSummaryTools } from "./tools/summary";
 import { registerImageTools } from "./tools/image";
 import { registerItemTools } from "./tools/items";
 import { registerSearchTools } from "./tools/search";
+import { registerRichContentTools } from "./tools/richContent";
 import { registerReportTools } from "./tools/report";
 import { registerSnapshotTools } from "./tools/snapshots";
 import { registerPivotalTools } from "./tools/pivotal";
@@ -71,6 +72,8 @@ export function createMcpServer(ctx: ToolContext): AgentMcpServer {
     // The shapes, strokes, free text, and plain stickies of ADR-0240.
     registerItemTools(server, ctx),
     registerSearchTools(server, ctx),
+    // Files, link cards, table cells, and pasted lines of ADR-0252 to ADR-0255.
+    registerRichContentTools(server, ctx),
     registerWorkshopTools(server, ctx),
     // The board-building tools, prompts, and resources of ADR-0194.
     registerBoardTools(server, ctx),

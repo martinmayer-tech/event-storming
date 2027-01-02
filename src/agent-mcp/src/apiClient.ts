@@ -79,6 +79,11 @@ export interface ApiClient {
    */
   requestBytes?: (path: string) => Promise<{ contentType: string; bytes: Uint8Array }>;
   /**
+   * Posts raw bytes to a route of the open board, such as `/files` (ADR-0252). Resolves to the parsed JSON.
+   * Rejects with an ApiError. `createApiClient` always sets it.
+   */
+  requestUpload?: (path: string, bytes: Uint8Array) => Promise<unknown>;
+  /**
    * Reads `GET /api/v1/version`, the product version and commit of the sync server, with no token
    * (0000213, ADR-0215). Resolves to undefined when the server is older or does not answer.
    */
@@ -164,7 +169,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   /** Sends one request and reads the whole body as bytes. A failed status rejects with its error code. */
   async function fetchBody(method: HttpMethod, url: string, body: unknown): Promise<{ response: Response; bytes: Uint8Array }> {
     const headers: Record<string, string> = { Authorization: `Bearer ${await tokens.current()}` };
-    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const raw = body instanceof Uint8Array;
+    if (body !== undefined) headers["Content-Type"] = raw ? "application/octet-stream" : "application/json";
     let response: Response;
     let bytes: Uint8Array;
     // One signal covers the request and the body read, so a stalled answer ends too.
@@ -173,7 +179,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       response = await send(url, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
         signal,
       });
       bytes = new Uint8Array(await response.arrayBuffer());
@@ -235,6 +241,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       } catch {
         return undefined;
       }
+    },
+    async requestUpload(path, bytes) {
+      const canvas = board.current;
+      if (canvas === null) throw new ApiError(400, NO_BOARD);
+      return call("POST", canvasUrl(canvas, path), bytes);
     },
     async requestBytes(path) {
       const canvas = board.current;
