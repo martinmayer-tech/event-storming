@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000241-minimap-and-zoom-to-fit"
-version: "0.68.0"
+feature: "0000245-rich-text"
+version: "0.69.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -89,6 +89,7 @@ responsibilities:
   - "Draw items above the stickies, and offer the Draw tools: Select, Pen, Highlighter, Eraser, Shape, Text, and Sticky note, with the item toolbar and text editor. Keep two-finger pan while a draw tool is on (ADR-0241, ADR-0242)"
   - "Offer the Connector tool and the connector style bar, draw routes with heads and labels, snap drags with guides and an optional grid, and offer the Arrange menu for stickies and items (ADR-0243, ADR-0244, ADR-0245, ADR-0246)"
   - "Offer Zoom to fit, Shift+1 and Shift+2, and the minimap. Offer the Mind map tool with Tab and Enter, the Find panel, the tag editor, the tag chips, and the tag filter (ADR-0247, ADR-0248, ADR-0249, ADR-0250)"
+  - "Draw rich text as styled runs with typed tags as text. Offer the format bar, the Table tool with cell editing, Upload, Paste, file drops, Open link, and Download. Load images with the bearer token (ADR-0251 to ADR-0255)"
 
 exceptions:
   - "Owning canonical canvas data"

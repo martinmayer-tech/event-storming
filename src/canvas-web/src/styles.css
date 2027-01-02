@@ -2018,6 +2018,25 @@ button {
   content: "\2933";
 }
 
+.tool-rail-draw .tool-rail-draw-table::before {
+  content: "";
+  width: 20px;
+  height: 16px;
+  border: 1.5px solid #5b6b8c;
+  background:
+    linear-gradient(#5b6b8c, #5b6b8c) 0 50% / 100% 1px no-repeat,
+    linear-gradient(#5b6b8c, #5b6b8c) 50% 0 / 1px 100% no-repeat;
+}
+
+.tool-rail-draw .tool-rail-draw-upload::before {
+  content: "\2191";
+  font-weight: 700;
+}
+
+.tool-rail-draw .tool-rail-draw-paste::before {
+  content: "\2398";
+}
+
 .tool-rail-draw .tool-rail-draw-grid::before {
   content: "";
   width: 18px;
@@ -2126,6 +2145,44 @@ button {
   background: rgb(255 255 255 / 12%);
   font-family: system-ui, sans-serif;
   resize: none;
+}
+
+/* The format bar above the item editor (ADR-0251). A press on it keeps the focus in the field. */
+.board .item-format-bar {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--es-border-strong);
+  border-radius: 6px;
+  background: var(--es-surface);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 15%);
+}
+
+.board .item-format-button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.board .item-format-button:hover,
+.board .item-format-button:focus-visible {
+  background: var(--es-surface-sunken);
+}
+
+.board .item-format-bold {
+  font-weight: 700;
+}
+
+.board .item-format-italic {
+  font-style: italic;
 }
 
 /* The Structure panel lists lanes and frames, each with its own actions. */
@@ -3210,4 +3267,46 @@ button {
 .app-version {
   padding: 16px 24px 24px;
   text-align: center;
+}
+
+/* The rail's Paste panel (ADR-0255): a field where the system paste works on a phone. */
+.paste-panel {
+  position: absolute;
+  z-index: 8;
+  top: 64px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--es-border-strong);
+  border-radius: 8px;
+  background: var(--es-surface);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+}
+
+.paste-panel textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+}
+
+.paste-panel-count {
+  margin: 0;
+  color: var(--es-text-muted, #57606a);
+  font-size: 0.875rem;
+}
+
+.paste-panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.paste-panel-actions button {
+  min-height: 44px;
+  padding: 0 14px;
 }

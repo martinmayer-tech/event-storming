@@ -96,6 +96,12 @@ import {
   type Format,
   type Sticky,
   type StickyKind,
+  MAX_FILE_BYTES,
+  MAX_PASTE_LINES,
+  addLineStickies,
+  isItemColour,
+  isWebAddress,
+  type ItemColour,
 } from "@event-storming/board-model";
 import { ImageAreaError, type BoardImageInput } from "@event-storming/board-model/image";
 import type { AccessStore, Role } from "./access";
@@ -126,6 +132,9 @@ import { callerName, type PresenceEntry } from "./presence";
 import { peopleName } from "./workshopRelay";
 import type { UpdateCheck } from "./updateCheck";
 import { refuseUpload } from "./uploadDrain";
+import type { BoardFileMeta, BoardFileStore, FileKind, NewBoardFile } from "./boardFiles";
+import { UnsupportedImage, checkImage, cleanFileName, contentDisposition } from "./fileTypes";
+import { LinkFetchError, fetchLinkPreview, type LinkPreview } from "./linkFetch";
 
 /**
  * The sticky, export, and import routes under `/api/v1` (REQ-002, ADR-0021). Each route reads or
@@ -188,6 +197,11 @@ const ITEMS = "/api/v1/canvases/{canvasId}/items";
 const SEARCH = "/api/v1/canvases/{canvasId}/search";
 const TAGS = "/api/v1/canvases/{canvasId}/tags";
 const ITEM = "/api/v1/canvases/{canvasId}/items/{itemId}";
+// Rich content (ADR-0252 to ADR-0255): stored files, link cards, and pasted lines.
+const FILES = "/api/v1/canvases/{canvasId}/files";
+const FILE = "/api/v1/canvases/{canvasId}/files/{fileId}";
+const LINKS = "/api/v1/canvases/{canvasId}/links";
+const ITEM_LINES = "/api/v1/canvases/{canvasId}/items/lines";
 const WORKSHOP = "/api/v1/canvases/{canvasId}/workshop";
 const CONNECTOR = "/api/v1/canvases/{canvasId}/connectors/{connectorId}";
 const SNAPSHOTS = "/api/v1/canvases/{canvasId}/snapshots";
@@ -331,6 +345,11 @@ export const CANVAS_API_ROUTES = [
   // One search over the board text, and each tag with its count (ADR-0249, ADR-0250).
   { method: "GET", path: SEARCH, operation: "searchBoard", write: false },
   { method: "GET", path: TAGS, operation: "listTags", write: false },
+  // A checked upload, the stored bytes with safe headers, a link card from a guarded fetch, and pasted lines (ADR-0252 to ADR-0255).
+  { method: "POST", path: FILES, operation: "uploadFile", write: true },
+  { method: "GET", path: FILE, operation: "getFile", write: false },
+  { method: "POST", path: LINKS, operation: "addLink", write: true },
+  { method: "POST", path: ITEM_LINES, operation: "addLineStickies", write: true },
   // The workshop state of ADR-0191. Agents read it. Only a live connection changes it.
   { method: "GET", path: WORKSHOP, operation: "getWorkshop", write: false },
   // Board snapshots (ADR-0210). A save stores a copy and leaves the board as it is, but a viewer can't save one.
@@ -417,6 +436,10 @@ export interface CanvasApiHandlerOptions {
   progressLimiter?: RateLimiter;
   /** Limits board images per caller, since each one costs a render (ADR-0203). */
   imageLimiter?: RateLimiter;
+  /** Serves the file routes (ADR-0252). Without it they answer 503. */
+  fileStore?: BoardFileStore;
+  /** Fetches a link preview through the guard (ADR-0253). Tests swap it. */
+  fetchLinkPreview?: (url: string) => Promise<{ preview: LinkPreview; image?: Uint8Array }>;
   /** The server clock, for limits and stores. Defaults to `Date.now`. */
   now?: () => number;
   log: Logger;
@@ -489,6 +512,9 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "workshop" && rawStickyId === undefined) template = WORKSHOP;
   else if (collection === "search" && rawStickyId === undefined) template = SEARCH;
   else if (collection === "tags" && rawStickyId === undefined) template = TAGS;
+  else if (collection === "files") template = rawStickyId === undefined ? FILES : FILE;
+  else if (collection === "links" && rawStickyId === undefined) template = LINKS;
+  else if (collection === "items" && rawStickyId === "lines") template = ITEM_LINES;
   else if (collection !== undefined && collection in OBJECT_COLLECTIONS) {
     const templates = OBJECT_COLLECTIONS[collection]!;
     template = rawStickyId === undefined ? templates.list : templates.item;
@@ -501,6 +527,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
     template === FRAME ||
     template === CONNECTOR ||
     template === ITEM ||
+    template === FILE ||
     template === SNAPSHOT ||
     Object.values(SNAPSHOT_PARTS).includes(template);
   const stickyPart = isItem ? rawStickyId : undefined;
@@ -958,6 +985,71 @@ interface Reply {
   body?: unknown;
   /** The type of a body that is not JSON, such as an image. */
   contentType?: string;
+  /** Headers that replace the defaults, such as the safe headers of a stored file (ADR-0252). */
+  headers?: Record<string, string>;
+}
+
+/** The headers of a stored file: never sniffed, never run, and cached as a file never changes (ADR-0252). */
+function fileHeaders(file: BoardFileMeta): Record<string, string> {
+  return {
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+    "Content-Disposition": contentDisposition(file.kind === "image" ? "inline" : "attachment", file.name),
+    "Cache-Control": "private, max-age=31536000, immutable",
+    "Cross-Origin-Resource-Policy": "same-site",
+  };
+}
+
+/** The `name` and `kind` of an upload. Throws a BrokenRule for a missing or bad value. */
+function parseUploadQuery(url: string): { name: string; kind: FileKind } {
+  const query = new URL(url, "http://localhost").searchParams;
+  const kind = query.get("kind");
+  const name = query.get("name");
+  if (kind !== "image" && kind !== "file") throw new BrokenRule("invalid-body", "kind is not image or file");
+  if (name === null || name.trim() === "" || name.length > 1024) throw new BrokenRule("invalid-body", "name is missing");
+  return { name: cleanFileName(name), kind };
+}
+
+/** Reads raw upload bytes up to MAX_FILE_BYTES. Stops at the first byte over the cap. */
+async function readUpload(request: IncomingMessage): Promise<Uint8Array> {
+  const declared = Number(request.headers["content-length"]);
+  if (Number.isFinite(declared) && declared > MAX_FILE_BYTES) throw new ApiError(413, "file-too-large");
+  const chunks: Buffer[] = [];
+  let size = 0;
+  // A break must not destroy the request, or the client never gets the answer (ADR-0159).
+  for await (const chunk of request.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > MAX_FILE_BYTES) throw new ApiError(413, "file-too-large");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+/** The body of `POST /links`: an http or https address and a place. */
+function parseLinkBody(body: unknown): { url: string; x: number; y: number; width?: number } {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new BrokenRule("invalid-body", "body is not an object");
+  const record = body as Record<string, unknown>;
+  for (const key of Object.keys(record)) if (!["url", "x", "y", "width"].includes(key)) throw new BrokenRule("invalid-body", `unknown field ${key}`);
+  const { url, x, y, width } = record;
+  if (typeof url !== "string" || !isWebAddress(url)) throw new BrokenRule("invalid-body", "url is not an http or https address");
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) throw new BrokenRule("invalid-body", "x and y are required");
+  if (width !== undefined && (typeof width !== "number" || width < 120 || width > 1200)) throw new BrokenRule("invalid-body", "width is outside 120 to 1200");
+  return { url: url.trim(), x, y, ...(width !== undefined ? { width } : {}) };
+}
+
+/** The body of `POST /items/lines`: the pasted text, a centre, and an optional colour (ADR-0255). */
+function parseLinesBody(body: unknown): { text: string; x: number; y: number; color?: ItemColour } {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new BrokenRule("invalid-body", "body is not an object");
+  const record = body as Record<string, unknown>;
+  for (const key of Object.keys(record)) if (!["text", "x", "y", "color"].includes(key)) throw new BrokenRule("invalid-body", `unknown field ${key}`);
+  const { text, x, y, color } = record;
+  if (typeof text !== "string") throw new BrokenRule("invalid-body", "text is not a string");
+  const count = text.split(/\r\n|\r|\n/).filter((line) => line.trim() !== "").length;
+  if (count === 0) throw new BrokenRule("invalid-body", "text holds no line");
+  if (count > MAX_PASTE_LINES) throw new BrokenRule("invalid-body", `text holds more than ${MAX_PASTE_LINES} lines`);
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) throw new BrokenRule("invalid-body", "x and y are required");
+  if (color !== undefined && !isItemColour(color)) throw new BrokenRule("invalid-body", "color is not one of ITEM_COLOURS");
+  return { text, x, y, ...(color !== undefined ? { color: color as ItemColour } : {}) };
 }
 
 /** Renders a board picture. An area that names a missing frame, lane, or sticky gets 404. */
@@ -1462,6 +1554,102 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       }
       case "listTags":
         return { status: 200, body: { tags: await read(canvasId, context, listTags) } };
+      case "uploadFile": {
+        if (!options.fileStore) throw new ApiError(503, "files-unavailable");
+        const { name, kind } = parseUploadQuery(request.url ?? "");
+        const bytes = await readUpload(request);
+        let stored: Omit<NewBoardFile, "canvasId" | "createdBy" | "name" | "kind">;
+        if (kind === "image") {
+          try {
+            const image = checkImage(bytes);
+            stored = { mediaType: image.type, width: image.width, height: image.height, bytes: image.bytes };
+          } catch (error) {
+            if (error instanceof UnsupportedImage) throw new ApiError(415, "unsupported-type");
+            throw error;
+          }
+        } else {
+          stored = { mediaType: "application/octet-stream", width: null, height: null, bytes };
+        }
+        await recheck();
+        const created = await options.fileStore.create({ ...stored, canvasId, name, kind, createdBy: { kind: context.kind, subject: context.subject } });
+        if (!created.ok) throw new ApiError(409, "files-full");
+        return { status: 201, body: created.file };
+      }
+      case "getFile": {
+        if (!options.fileStore) throw new ApiError(503, "files-unavailable");
+        const file = await options.fileStore.get(canvasId, id);
+        if (!file) throw new ApiError(404, "file-not-found");
+        const { bytes, ...meta } = file;
+        return { status: 200, body: bytes, contentType: meta.mediaType, headers: fileHeaders(meta) };
+      }
+      case "addLink": {
+        let body: unknown;
+        try {
+          body = await readJsonBody(request, MAX_STICKY_BODY_BYTES);
+        } catch (error) {
+          if (error instanceof ApiError && error.code !== "body-too-large") throw new BrokenRule("invalid-body", "body is not JSON");
+          throw error;
+        }
+        const link = parseLinkBody(body);
+        let preview: LinkPreview = {};
+        let imageId: string | undefined;
+        try {
+          const found = await (options.fetchLinkPreview ?? ((url: string) => fetchLinkPreview(url)))(link.url);
+          preview = found.preview;
+          // The preview image lands as a checked board file, so no viewer contacts the site (ADR-0253).
+          if (found.image && options.fileStore) {
+            const image = checkImage(found.image);
+            const created = await options.fileStore.create({
+              canvasId,
+              kind: "image",
+              mediaType: image.type,
+              name: "preview",
+              width: image.width,
+              height: image.height,
+              createdBy: { kind: context.kind, subject: context.subject },
+              bytes: image.bytes,
+            });
+            if (created.ok) imageId = created.file.id;
+          }
+        } catch (error) {
+          // A refused or failed fetch still adds the card, with the host as its title. The log holds the code only.
+          log({ event: "link-preview", canvasId, reason: error instanceof LinkFetchError ? error.code : error instanceof UnsupportedImage ? "bad-image" : "failed" });
+        }
+        const input = {
+          type: "link" as const,
+          url: link.url,
+          x: link.x,
+          y: link.y,
+          ...(link.width !== undefined ? { width: link.width } : {}),
+          ...(preview.title ? { title: preview.title } : {}),
+          ...(preview.description ? { description: preview.description } : {}),
+          ...(preview.site ? { site: preview.site } : {}),
+          ...(imageId ? { image: imageId } : {}),
+        };
+        const item = await write(canvasId, context, recheck, "invalid-item", (doc) => itemWrite(() => addItem(doc, input, { author: context.subject })));
+        return { status: 201, body: item };
+      }
+      case "addLineStickies": {
+        let body: unknown;
+        try {
+          body = await readJsonBody(request, MAX_BATCH_BODY_BYTES);
+        } catch (error) {
+          if (error instanceof ApiError && error.code !== "body-too-large") throw new BrokenRule("invalid-body", "body is not JSON");
+          throw error;
+        }
+        const lines = parseLinesBody(body);
+        const items = await write(canvasId, context, recheck, "invalid-item", (doc) =>
+          itemWrite(() => {
+            try {
+              return addLineStickies(doc, lines.text, { x: lines.x, y: lines.y }, { ...(lines.color ? { color: lines.color } : {}), marks: { author: context.subject } });
+            } catch (error) {
+              if (error instanceof ItemsFullError) throw new ApiError(409, "items-full");
+              throw error;
+            }
+          }),
+        );
+        return { status: 201, body: { items } };
+      }
       case "getBoardImage": {
         if (!imageQuery) throw new Error("image query missing");
         if (options.imageLimiter && !options.imageLimiter.take(context.subject)) throw new ApiError(429, "rate-limited");
@@ -1506,7 +1694,12 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       return;
     }
     if (reply.body instanceof Uint8Array) {
-      response.writeHead(reply.status, { ...headers, "Content-Type": reply.contentType ?? "application/octet-stream", "Cache-Control": "no-store" });
+      response.writeHead(reply.status, {
+        ...headers,
+        "Content-Type": reply.contentType ?? "application/octet-stream",
+        "Cache-Control": "no-store",
+        ...reply.headers,
+      });
       response.end(reply.body);
       return;
     }
@@ -1593,7 +1786,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
             : error instanceof BrokenRule
               ? { error: error.code, reason: error.reason }
               : { error: error.code };
-        if (error.code === "body-too-large") await refuseUpload(request, response, error.status, answer, cors);
+        if (error.code === "body-too-large" || error.code === "file-too-large") await refuseUpload(request, response, error.status, answer, cors);
         else send(response, { status: error.status, body: answer }, cors);
       } else {
         // A store has logged its own storage-error code.

@@ -245,15 +245,15 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 231 | 0000238-connector-routing | Connectors that route around items | An elbow connector finds a path around the items between its ends, and finds it again when an item moves. | shipped | [#289](https://github.com/martinmayer-tech/event-storming/pull/289) |
 | 232 | 0000239-snapping-and-guides | Snapping and alignment guides | A dragged item snaps to the grid and to the edges and centres of the items near it, with guide lines that show the match. | shipped | [#289](https://github.com/martinmayer-tech/event-storming/pull/289) |
 | 233 | 0000240-align-distribute-tidy | Align, distribute, and tidy any selection | A person aligns a selection of any items to an edge or a centre, spreads them evenly, or tidies them into a grid. | shipped | [#289](https://github.com/martinmayer-tech/event-storming/pull/289) |
-| 234 | 0000241-minimap-and-zoom-to-fit | A minimap and zoom to fit | A minimap shows the whole board and the view, and a person jumps by a click on it. Zoom to fit shows the whole board or the selection. | active | - |
-| 235 | 0000242-mind-map | Mind maps with auto-layout | A person grows a mind map from a central topic with a key press per branch, and the board lays the branches out as they grow. | active | - |
-| 236 | 0000243-board-search | Search across the board | A person finds any text on stickies, shapes, text, and comments, and steps through the matches on the board. | active | - |
-| 237 | 0000244-tags | Tags on items | People tag items, filter the board by a tag, and agents read and set tags through the MCP server. | active | - |
-| 238 | 0000245-rich-text | Rich text with bold, lists, and links | Text in stickies, shapes, and free text takes bold, italic, lists, and links, and keeps them in sync and in exports. | planned | - |
-| 239 | 0000246-images-and-files | Pasted images and files | A person pastes or drops an image or a file onto the board. The server stores it, and everyone sees the image or a file card to open. | planned | - |
-| 240 | 0000247-link-previews | Link previews | A pasted web address turns into a card with the page title, a short description, and an image, fetched safely by the server. | planned | - |
-| 241 | 0000248-tables | Tables | A person places a table, adds rows and columns, and types in its cells, and agents fill it through the MCP server. | planned | - |
-| 242 | 0000249-paste-lines-to-stickies | A text paste turns lines into stickies | Pasting several lines of text places one sticky per line in a tidy grid, ready to cluster. | planned | - |
+| 234 | 0000241-minimap-and-zoom-to-fit | A minimap and zoom to fit | A minimap shows the whole board and the view, and a person jumps by a click on it. Zoom to fit shows the whole board or the selection. | shipped | [#290](https://github.com/martinmayer-tech/event-storming/pull/290) |
+| 235 | 0000242-mind-map | Mind maps with auto-layout | A person grows a mind map from a central topic with a key press per branch, and the board lays the branches out as they grow. | shipped | [#290](https://github.com/martinmayer-tech/event-storming/pull/290) |
+| 236 | 0000243-board-search | Search across the board | A person finds any text on stickies, shapes, text, and comments, and steps through the matches on the board. | shipped | [#290](https://github.com/martinmayer-tech/event-storming/pull/290) |
+| 237 | 0000244-tags | Tags on items | People tag items, filter the board by a tag, and agents read and set tags through the MCP server. | shipped | [#290](https://github.com/martinmayer-tech/event-storming/pull/290) |
+| 238 | 0000245-rich-text | Rich text with bold, lists, and links | Text in stickies, shapes, and free text takes bold, italic, lists, and links, and keeps them in sync and in exports. | active | - |
+| 239 | 0000246-images-and-files | Pasted images and files | A person pastes or drops an image or a file onto the board. The server stores it, and everyone sees the image or a file card to open. | active | - |
+| 240 | 0000247-link-previews | Link previews | A pasted web address turns into a card with the page title, a short description, and an image, fetched safely by the server. | active | - |
+| 241 | 0000248-tables | Tables | A person places a table, adds rows and columns, and types in its cells, and agents fill it through the MCP server. | active | - |
+| 242 | 0000249-paste-lines-to-stickies | A text paste turns lines into stickies | Pasting several lines of text places one sticky per line in a tidy grid, ready to cluster. | active | - |
 | 243 | 0000250-comment-threads | Comment threads | People pin a comment thread to an item or a spot, reply, and resolve it. Resolved threads hide, and agents read and answer threads. | planned | - |
 | 244 | 0000251-mentions-and-notifications | Mentions and notifications | An @username in a comment or chat notifies that person in the app and by email, and a notification list opens the item. | planned | - |
 | 245 | 0000252-cursor-chat | Cursor chat | A person types a short message that floats beside their cursor for everyone nearby to read, then fades. | planned | - |
@@ -848,3 +848,12 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2027-01-02T10:51:00Z: 0000242-mind-map set to active (bundle 4, in the pull request of 0000241).
 - 2027-01-02T10:51:00Z: 0000243-board-search set to active (bundle 4, in the pull request of 0000241).
 - 2027-01-02T10:51:00Z: 0000244-tags set to active (bundle 4, in the pull request of 0000241).
+- 2027-01-02T11:21:39Z: 0000241-minimap-and-zoom-to-fit set to shipped (PR 290 squashed into main).
+- 2027-01-02T11:21:50Z: 0000242-mind-map set to shipped (bundled into PR 290 with 0000241).
+- 2027-01-02T11:21:50Z: 0000243-board-search set to shipped (bundled into PR 290 with 0000241).
+- 2027-01-02T11:21:50Z: 0000244-tags set to shipped (bundled into PR 290 with 0000241).
+- 2027-01-02T11:23:02Z: 0000245-rich-text set to active (first planned row).
+- 2027-01-02T12:38:36Z: 0000246-images-and-files set to active (bundle 5, in the pull request of 0000245).
+- 2027-01-02T12:38:36Z: 0000247-link-previews set to active (bundle 5, in the pull request of 0000245).
+- 2027-01-02T12:38:36Z: 0000248-tables set to active (bundle 5, in the pull request of 0000245).
+- 2027-01-02T12:38:36Z: 0000249-paste-lines-to-stickies set to active (bundle 5, in the pull request of 0000245).

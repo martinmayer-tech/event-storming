@@ -23,6 +23,7 @@ sections:
   - "Lane, frame, and connector routes"
   - "Item routes"
   - "Search and tag routes"
+  - "Rich content routes"
   - "Workshop route"
   - "Format routes"
   - "Name routes"

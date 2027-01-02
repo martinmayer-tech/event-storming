@@ -12,6 +12,8 @@ import {
   SHAPE_KINDS,
   SHAPE_LABELS,
   shapeOutline,
+  isLinkAddress,
+  linksOf,
   type Item,
   type ItemType,
   type ShapeKind,
@@ -27,7 +29,24 @@ type ItemToolbarProps = {
   items: readonly Item[];
   /** The connectors of the board. The bar reads the selected one (ADR-0243). */
   connectors?: readonly Connector[];
+  /** Saves the stored file of an image or file item (ADR-0252). Without it the bar shows no Download. */
+  onDownload?: (item: Item) => void;
 };
+
+/** The addresses an item opens: a link card's own, or the links in its text, at most three (ADR-0251, ADR-0253). */
+export function itemLinks(item: Item): Array<{ label: string; url: string }> {
+  if (item.type === "link") return item.url && isLinkAddress(item.url) ? [{ label: "Open link", url: item.url }] : [];
+  if (item.type === "table") return [];
+  return linksOf(item.text ?? "")
+    .slice(0, 3)
+    .map((link, index, all) => ({ label: all.length === 1 ? "Open link" : `Open ${link.label}`, url: link.url }));
+}
+
+/** Opens an address in a new tab that can't reach back to the board. */
+export function openAddress(url: string): void {
+  if (!isLinkAddress(url)) return;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
 
 const STYLE_NAMES: Readonly<Record<ConnectorStyle, string>> = { straight: "Straight", elbow: "Elbow", curved: "Curved" };
 const ARROW_NAMES: Readonly<Record<ConnectorArrow, string>> = {
@@ -121,6 +140,7 @@ function typeOfTool(tool: ItemTool): ItemType | null {
   if (tool === "pen" || tool === "highlighter") return "stroke";
   if (tool === "shape" || tool === "text" || tool === "sticky") return tool;
   if (tool === "mindmap") return "topic";
+  if (tool === "table") return "table";
   return null;
 }
 
@@ -147,7 +167,7 @@ function ShapeIcon({ shape }: { shape: ShapeKind }) {
  * The style bar for board items (ADR-0241). It shows while a draw tool is on or items are selected. A
  * swatch or a shape sets the style of the next item and restyles the selection as one undo step.
  */
-export function ItemToolbar({ controller, items, connectors = [] }: ItemToolbarProps) {
+export function ItemToolbar({ controller, items, connectors = [], onDownload }: ItemToolbarProps) {
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
   if (state.tool === "connector" || state.connector !== null) {
     const connector = state.connector === null ? null : (connectors.find((known) => known.id === state.connector) ?? null);
@@ -165,7 +185,13 @@ export function ItemToolbar({ controller, items, connectors = [] }: ItemToolbarP
   const size = chosenText?.fontSize ?? state.fontSize;
   const locked = chosen.length > 0 && chosen.every((item) => item.locked);
   const topic = chosen.length === 1 && chosen[0]!.type === "topic" && !chosen[0]!.locked ? chosen[0]! : null;
-  const showSwatches = own !== null || chosen.length > 0;
+  const only = chosen.length === 1 ? chosen[0]! : null;
+  const table = only && only.type === "table" && !only.locked ? only : null;
+  const links = only ? itemLinks(only) : [];
+  const stored = only && (only.type === "image" || only.type === "file") && onDownload ? only : null;
+  // A card draws its own look, so the swatches show only for the types that take a colour.
+  const uncoloured = chosen.length > 0 && chosen.every((item) => item.type === "image" || item.type === "file" || item.type === "link" || item.type === "table");
+  const showSwatches = (own !== null || chosen.length > 0) && !uncoloured && state.tool !== "table";
 
   return (
     <div role="toolbar" aria-label="Item style" className="item-toolbar board-float">
@@ -233,6 +259,48 @@ export function ItemToolbar({ controller, items, connectors = [] }: ItemToolbarP
           >
             Add sibling
           </button>
+        </div>
+      )}
+      {table && (
+        <div role="group" aria-label="Table" className="item-toolbar-group">
+          <button type="button" className="item-toolbar-button" data-tooltip="Add a row at the bottom" onClick={() => controller.tableLine("insert", "row")}>
+            Add row
+          </button>
+          <button type="button" className="item-toolbar-button" data-tooltip="Add a column at the right" onClick={() => controller.tableLine("insert", "column")}>
+            Add column
+          </button>
+          <button
+            type="button"
+            className="item-toolbar-button"
+            data-tooltip="Remove the bottom row"
+            disabled={(table.cells?.length ?? 1) <= 1}
+            onClick={() => controller.tableLine("remove", "row")}
+          >
+            Remove row
+          </button>
+          <button
+            type="button"
+            className="item-toolbar-button"
+            data-tooltip="Remove the right column"
+            disabled={(table.cells?.[0]?.length ?? 1) <= 1}
+            onClick={() => controller.tableLine("remove", "column")}
+          >
+            Remove column
+          </button>
+        </div>
+      )}
+      {(links.length > 0 || stored) && (
+        <div role="group" aria-label="Open" className="item-toolbar-group">
+          {links.map((link) => (
+            <button key={link.url} type="button" className="item-toolbar-button" data-tooltip={link.url} onClick={() => openAddress(link.url)}>
+              {link.label}
+            </button>
+          ))}
+          {stored && (
+            <button type="button" className="item-toolbar-button" data-tooltip={`Save ${stored.name ?? "the file"}`} onClick={() => onDownload?.(stored)}>
+              Download
+            </button>
+          )}
         </div>
       )}
       {chosen.length > 1 && (

@@ -255,6 +255,11 @@
 | [ADR-0248](adr/0248-mind-map-topics.md) | Mind map topics |
 | [ADR-0249](adr/0249-board-search.md) | Board search |
 | [ADR-0250](adr/0250-tags.md) | Tags |
+| [ADR-0251](adr/0251-rich-text-markup.md) | Rich text markup |
+| [ADR-0252](adr/0252-board-file-storage.md) | Board file storage |
+| [ADR-0253](adr/0253-link-previews.md) | Link previews |
+| [ADR-0254](adr/0254-tables.md) | Tables |
+| [ADR-0255](adr/0255-paste-to-board.md) | Paste to board |
 
 ## Status key
 

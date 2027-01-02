@@ -1,7 +1,7 @@
 id: "sync-server"
 name: "Sync Server"
-feature: "0000241-minimap-and-zoom-to-fit"
-version: "0.54.0"
+feature: "0000245-rich-text"
+version: "0.55.0"
 status: "active"
 type: "microservice"
 domain: "canvas"
@@ -59,6 +59,7 @@ responsibilities:
   - "Check each changed item and the 20,000 item cap, and serve the four item routes (ADR-0240)"
   - "Check the connector style, heads, and label, and serve the connector patch route and the layout route (ADR-0243, ADR-0246)"
   - "Check tags and topics on each change, and serve the search and tag routes with no log of the query (ADR-0248, ADR-0249, ADR-0250)"
+  - "Store checked images and files in canvas_files with caps per file and canvas, strip image metadata, and serve files with nosniff and a sandbox policy. Add link cards through a guarded fetch, and pasted lines as stickies (ADR-0252, ADR-0253, ADR-0255)"
 
 exceptions:
   - "Rendering the live board, apart from the board image of ADR-0203"

@@ -69,6 +69,8 @@ import {
   type SnapshotMeta,
   type SnapshotStore,
 } from "./snapshots";
+import { createMemoryBoardFileStore, createPostgresBoardFileStore, type BoardFileStore } from "./boardFiles";
+import type { LinkPreview } from "./linkFetch";
 import { createUpdateCheck } from "./updateCheck";
 import { createVersionHandler, readServerVersion } from "./version";
 import { DEFAULT_CANVAS_NAME, peopleOf, renamePerson, setPersonName } from "@event-storming/board-model";
@@ -193,6 +195,10 @@ export interface SyncServerOptions {
   snapshotStore?: SnapshotStore;
   /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store (ADR-0216). */
   conversationStore?: ConversationStore;
+  /** Defaults to the PostgreSQL store when databaseUrl is set, else to a memory store (ADR-0252). */
+  fileStore?: BoardFileStore;
+  /** Fetches link previews through the guard of ADR-0253. Tests swap it. */
+  fetchLinkPreview?: (url: string) => Promise<{ preview: LinkPreview; image?: Uint8Array }>;
   /** The server clock, for limits and stores. Defaults to `Date.now`. */
   now?: () => number;
   /** The proximity service for voice and chat (ADR-0213). Without it the ticket route answers 503. */
@@ -374,6 +380,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
   const snapshotStore =
     options.snapshotStore ??
     (storage ? createPostgresSnapshotStore({ pool: storage.pool, log }) : createMemorySnapshotStore(options.now));
+  const fileStore =
+    options.fileStore ?? (storage ? createPostgresBoardFileStore({ pool: storage.pool, log }) : createMemoryBoardFileStore(options.now));
   const conversations =
     options.conversationStore ??
     (storage ? createPostgresConversationStore({ pool: storage.pool, log }) : createMemoryConversationStore(options.now));
@@ -696,6 +704,8 @@ export async function createSyncServer(options: SyncServerOptions): Promise<Sync
       listPresence: (canvasId) => presence.list(canvasId),
       historyStore,
       snapshotStore,
+      fileStore,
+      ...(options.fetchLinkPreview ? { fetchLinkPreview: options.fetchLinkPreview } : {}),
       onSnapshot: pushSnapshot,
       tutorialProgressStore,
       progressLimiter: createRateLimiter({ limit: PROGRESS_RATE_LIMIT, windowMs: PROGRESS_RATE_WINDOW_MS }),

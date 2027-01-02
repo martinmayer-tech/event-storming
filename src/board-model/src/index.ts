@@ -547,3 +547,6 @@ export * from "./layout";
 export * from "./tags";
 export * from "./mindMap";
 export * from "./search";
+export * from "./richText";
+export * from "./tableCells";
+export * from "./pasteGrid";

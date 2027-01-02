@@ -46,6 +46,10 @@ import {
   listItems,
   listStickies,
   type Item,
+  ItemsFullError,
+  addItem,
+  addLineStickies,
+  type ItemInput,
 } from "@event-storming/board-model";
 import { AuthorTag } from "./AuthorTag";
 import { fullAuthorLine, isAgentAuthor, shownAuthor, type PillInput } from "@event-storming/board-model/image/badgeLook";
@@ -83,6 +87,10 @@ import { HistoryPanel } from "./HistoryPanel";
 import { IconButton } from "./IconButton";
 import type { HistoryApi } from "./historyApi";
 import type { SnapshotApi } from "./snapshotApi";
+import { downloadFile, type BoardFilesApi } from "./boardFilesApi";
+import { createBoardImages } from "./boardImages";
+import { classifyPaste, listenForPaste, pasteContent, placeFiles, type BoardPasteTarget } from "./boardPaste";
+import { PastePanel } from "./PastePanel";
 import { SnapshotSection } from "./Snapshots";
 import { ChatPanel } from "./ChatPanel";
 import { createProximitySpace, type ProximityApi } from "./proximity";
@@ -158,6 +166,8 @@ type CanvasPageProps = {
   historyApi?: HistoryApi;
   /** The board snapshot routes (ADR-0210). */
   snapshotApi?: SnapshotApi;
+  /** The board file and link routes (ADR-0252, ADR-0253). Without it the rail offers no Upload and a paste adds no file. */
+  filesApi?: BoardFilesApi;
   /** Direct and group chat, and the board's groups (ADR-0216). Without it Chat shows nearby chat only. */
   conversationApi?: ConversationApi;
   /**
@@ -324,6 +334,7 @@ export function CanvasPage({
   shareApi,
   historyApi,
   snapshotApi,
+  filesApi,
   conversationApi,
   proximity,
   tutorialProgress,
@@ -360,6 +371,24 @@ export function CanvasPage({
     [session.doc],
   );
   const itemState = useSyncExternalStore(itemTools.subscribe, itemTools.getState);
+  // The stored images load once per board with the bearer token (ADR-0252).
+  const boardImages = useMemo(() => (filesApi ? createBoardImages((fileId) => filesApi.read(fileId)) : undefined), [filesApi]);
+  useEffect(() => () => boardImages?.dispose(), [boardImages]);
+  const pasteRef = useRef<BoardPasteTarget | null>(null);
+  const uploadInput = useRef<HTMLInputElement>(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  // A paste on the board places files, a link card, or stickies. A paste in a field stays there (ADR-0255).
+  useEffect(
+    () =>
+      listenForPaste(
+        () => pasteRef.current,
+        () => {
+          const active = document.activeElement;
+          return active === null || active === document.body || (regionRef.current?.contains(active) ?? false);
+        },
+      ),
+    [],
+  );
   const [status, setStatus] = useState<ConnectionStatus>(session.status);
   const [unsynced, setUnsynced] = useState(session.unsyncedChanges);
   const [access, setAccess] = useState<CanvasAccess>(session.access);
@@ -1303,6 +1332,38 @@ export function CanvasPage({
   // A stopped session has destroyed its doc, so an edit there could never sync (ADR-0068).
   const readOnly = access.state !== "granted" || access.readOnly || status === "stopped";
   useTemplateSeed(session.doc, template, !readOnly);
+  pasteRef.current = {
+        ...(filesApi ? { api: filesApi } : {}),
+        canEdit: () => !readOnly,
+        centre: () => centrePoint(),
+        addItems: (inputs: readonly ItemInput[]) => {
+          const ids: string[] = [];
+          try {
+            deletes.itemStep("add", ids, () => {
+              for (const input of inputs) ids.push(addItem(session.doc, input).id);
+            });
+          } catch (error) {
+            if (!(error instanceof ItemsFullError)) throw error;
+            setLiveMessage("This board holds its most items.");
+          }
+          if (ids.length > 0) itemTools.select(ids);
+        },
+        addLines: (text: string, at: Point) => {
+          const ids: string[] = [];
+          try {
+            deletes.itemStep("add", ids, () => {
+              for (const item of addLineStickies(session.doc, text, at)) ids.push(item.id);
+            });
+          } catch (error) {
+            if (!(error instanceof ItemsFullError)) throw error;
+            setLiveMessage("This board holds its most items.");
+            return 0;
+          }
+          if (ids.length > 0) itemTools.select(ids);
+          return ids.length;
+        },
+        announce: setLiveMessage,
+      };
   itemPage.current = {
     canEdit: () => !readOnly,
     step: deletes.itemStep,
@@ -1624,6 +1685,8 @@ export function CanvasPage({
               active: itemState.tool,
               onPick: itemTools.setTool,
               snapGrid: { on: itemState.snapGrid, onToggle: () => itemTools.setSnapGrid(!itemState.snapGrid) },
+              ...(filesApi ? { onUpload: () => uploadInput.current?.click() } : {}),
+              onPaste: () => setPasteOpen(true),
             }}
           />
         )}
@@ -1634,6 +1697,15 @@ export function CanvasPage({
           onViewReady={setControls}
           onScaleChange={scale.set}
           onCreateAt={readOnly || full ? undefined : (point, chosen) => createAt(point, chosen)}
+          onDropFiles={
+            readOnly || !filesApi
+              ? undefined
+              : (files, point) => {
+                  const target = pasteRef.current;
+                  if (target) void placeFiles(target, files, point);
+                }
+          }
+          boardImages={boardImages}
           selectedIds={readOnly ? NO_SELECTION : selectedIds}
           editingId={inPlace?.id ?? null}
           onSelect={readOnly ? undefined : selectSticky}
@@ -1732,7 +1804,46 @@ export function CanvasPage({
             )
           }
         />
-        {!readOnly && <ItemToolbar controller={itemTools} items={items} connectors={connectors} />}
+        {!readOnly && (
+          <ItemToolbar
+            controller={itemTools}
+            items={items}
+            connectors={connectors}
+            {...(filesApi
+              ? {
+                  onDownload: (item: Item) => {
+                    if (item.file) void downloadFile(filesApi, item.file, item.name ?? "file").catch(() => setLiveMessage("The file did not download. Try again."));
+                  },
+                }
+              : {})}
+          />
+        )}
+        {pasteOpen && pasteRef.current && (
+          <PastePanel
+            onClose={() => setPasteOpen(false)}
+            onAdd={(text) => {
+              const target = pasteRef.current;
+              if (target) void pasteContent(target, classifyPaste([], text), target.centre());
+            }}
+          />
+        )}
+        {filesApi && !readOnly && (
+          <input
+            ref={uploadInput}
+            type="file"
+            multiple
+            hidden
+            aria-hidden="true"
+            tabIndex={-1}
+            data-testid="board-upload"
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              event.target.value = "";
+              const target = pasteRef.current;
+              if (target && files.length > 0) void placeFiles(target, files, target.centre());
+            }}
+          />
+        )}
         {group.length > 1 && (
           <SelectionBar
             stickies={group}

@@ -62,13 +62,12 @@ The team role gives no rights on other people's boards. Board access comes only 
 
 - To create a sticky, drag a kind from the tool rail, or double-click the board.
 - While a person edits a sticky, **Tab** saves it and creates the next sticky of the same kind to its right. That sticky leaves a gap and pushes nothing aside.
-- **Shift+Tab** creates the next sticky to the left. **Enter** creates it below.
-- **Escape** ends editing. **Tab** then moves keyboard focus as usual.
+- **Shift+Tab** creates the next sticky to the left, and **Enter** below. **Escape** ends editing.
 - Drag to move a sticky. Arrow keys move the selected sticky.
 - **Delete** removes the selected sticky. **Ctrl+Z** or **Cmd+Z** brings it back.
 - The **Draw tools** on the rail add shapes with text, pen and highlighter strokes, free text, and plain stickies in 12 colours. The eraser removes strokes (ADR-0241, ADR-0242).
 - The **Connector** tool joins two items with a straight, elbow, or curved line. Drags snap to nearby edges, and **Arrange** lines up a selection (ADR-0243 to ADR-0246).
-- **Mind map** grows with **Tab** and **Enter**. **Zoom to fit** and the minimap move the view. **Find** searches the board, and a tag filter dims the rest (ADR-0247 to ADR-0250).
+- **Mind map** grows with **Tab** and **Enter**. **Find** searches the board (ADR-0247 to ADR-0250). A format bar sits over the text editor. **Table**, **Upload**, and **Paste** join the draw tools (ADR-0251 to ADR-0255).
 - Drag the empty board, or scroll, to pan. A right-button or middle-button drag pans from anywhere. Pinch or **Ctrl** and scroll to zoom.
 
 ## What must not change

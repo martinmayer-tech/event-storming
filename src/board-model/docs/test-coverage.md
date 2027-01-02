@@ -13,7 +13,7 @@ version: "0.16.11"
 
 | Kind | Cases |
 |------|-------|
-| Unit | 650 |
+| Unit | 665 |
 | Integration | 0 |
 | End-to-end | 0 |
 
@@ -59,7 +59,8 @@ version: "0.16.11"
 | `src/board-model/test/tags.test.ts` | 10 |
 | `src/board-model/test/mind-map.test.ts` | 9 |
 | `src/board-model/test/board-search.test.ts` | 6 |
-| Total | 650 |
+| `src/board-model/test/rich-content.test.ts` | 15 |
+| Total | 665 |
 
 `poster.test.ts` covers 0000195 (ADR-0208). The planner fits an area on one sheet or tiles it across pages that share a 10 mm strip. It refuses past 100 pages and warns when text prints under 2 mm. The cover holds the name, format, date, legend, and page map. Each tile draws from the shared renderer in Inter with no shadows, with crop marks, cut lines, and a footer. A tile draws only what reaches into it. Text measures with the Inter font file, as the server image does.
 

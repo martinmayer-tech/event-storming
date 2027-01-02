@@ -12,6 +12,8 @@ import {
   type Lane,
   type Sticky,
   type StickyKind,
+  hasRichMarks,
+  plainText,
 } from "@event-storming/board-model";
 import {
   Application,
@@ -40,7 +42,7 @@ import {
   type Ref,
 } from "react";
 import { KIND_DRAG_TYPE } from "./boardDrag";
-import { createItemLayer, type ItemLayer } from "./itemLayer";
+import { createItemLayer, type BoardImages, type ItemLayer } from "./itemLayer";
 import { fitShortcut, unionRects } from "./boardExtent";
 import { SNAP_DISTANCE, SNAP_GRID, boundsOf, snapOffset, type Guide, type SnapBox } from "./snapping";
 import { listenForItemTools, type ItemController, type ItemToolState } from "./itemTools";
@@ -99,6 +101,7 @@ import {
   type StickyStyle,
 } from "./stickyStyles";
 import { fitText, lineHeightOf, type TextMeasure } from "./stickyText";
+import { RICH_TAG_STYLES, taggedText } from "./richTextStyle";
 import { createPresenceLayer, type LayerCursor, type PresenceLayer } from "./presenceLayer";
 import { createVoiceIconLayer, type VoiceIconLayer } from "./voiceIconLayer";
 import type { VoiceBoard } from "./voiceBoard";
@@ -213,6 +216,10 @@ type StickySceneProps = {
    * Without it, as for a viewer, the board ignores both.
    */
   onCreateAt?: (point: ViewPoint, kind?: StickyKind) => void;
+  /** Uploads files dropped on the board and places them at the drop point (ADR-0252). Without it a file drop does nothing. */
+  onDropFiles?: (files: File[], point: ViewPoint) => void;
+  /** The stored board images the item layer draws (ADR-0252). */
+  boardImages?: BoardImages;
   /**
    * The selected stickies, which show the accent edge (ADR-0189). One selected sticky alone carries the
    * overlay.
@@ -744,9 +751,15 @@ function fitLabel(entry: StickyNode): void {
   if (!labels) return;
   const frame = textFrame(style);
   const base = style.bare ? LABEL_FONT_SIZE : STICKY_FONT_SIZE;
-  const fitted = fitText(sticky.text, frame, base, measureFor(style.bare === true));
+  // The fit reads the plain words. Marked text draws its styles only while it fits at the full size (ADR-0251).
+  const plain = hasRichMarks(sticky.text) ? plainText(sticky.text) : sticky.text;
+  const fitted = fitText(plain, frame, base, measureFor(style.bare === true));
   labels.source = `${style.name}|${sticky.text}`;
-  if (labels.label.text !== fitted.text) labels.label.text = fitted.text;
+  const tagged = plain !== sticky.text && fitted.fontSize === base ? taggedText(sticky.text) : null;
+  // Without tag styles, PixiJS draws every character as typed.
+  const shown = tagged && tagged.rich ? tagged.value : fitted.text;
+  labels.label.style.tagStyles = tagged && tagged.rich ? RICH_TAG_STYLES : undefined;
+  if (labels.label.text !== shown) labels.label.text = shown;
   labels.label.style.fontSize = fitted.fontSize;
   labels.label.style.lineHeight = lineHeightOf(fitted.fontSize);
 }
@@ -2096,6 +2109,8 @@ export function StickyScene({
   onViewReady,
   onScaleChange,
   onCreateAt,
+  onDropFiles,
+  boardImages,
   selectedIds = NO_SELECTION,
   editingId = null,
   onSelect,
@@ -2137,6 +2152,8 @@ export function StickyScene({
   const [, setFrame] = useState(0);
   const onMoveRef = useRef(onMove);
   const itemToolsRef = useRef(itemTools);
+  const boardImagesRef = useRef(boardImages);
+  boardImagesRef.current = boardImages;
   itemToolsRef.current = itemTools;
   const onMoveGroupRef = useRef(onMoveGroup);
   const onToggleSelectRef = useRef(onToggleSelect);
@@ -2210,6 +2227,12 @@ export function StickyScene({
         // The board items draw above the stickies, and the marquee above them all (ADR-0240).
         const itemLayer = createItemLayer({
           invalidate: () => current && requestRender(current),
+          // The page may hand over its image cache after the scene starts, so each call reads the latest one.
+          images: {
+            get: (fileId) => boardImagesRef.current?.get(fileId) ?? null,
+            load: (fileId) => boardImagesRef.current?.load(fileId),
+            onLoad: (listener) => boardImagesRef.current?.onLoad(listener) ?? (() => undefined),
+          },
           selectedColour: SELECTED_EDGE_COLOUR,
           moved: (id, box) => current && onItemMoved(current, id, box),
         });
@@ -2603,12 +2626,25 @@ export function StickyScene({
 
   // A kind from the tool rail may drop here. Any other drag keeps the browser default.
   function handleDragOver(event: ReactDragEvent<HTMLDivElement>): void {
+    if (onDropFiles && event.dataTransfer.types.includes("Files")) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      return;
+    }
     if (!onCreateAt || !event.dataTransfer.types.includes(KIND_DRAG_TYPE)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
   }
 
   function handleDrop(event: ReactDragEvent<HTMLDivElement>): void {
+    const files = Array.from(event.dataTransfer.files ?? []);
+    if (files.length > 0 && onDropFiles && scene) {
+      // Files land where they drop (ADR-0255).
+      event.preventDefault();
+      const point = canvasPointAt(scene, event.clientX, event.clientY);
+      if (point) onDropFiles(files, point);
+      return;
+    }
     const kind = event.dataTransfer.getData(KIND_DRAG_TYPE);
     if (!onCreateAt || !scene || !isStickyKind(kind)) return;
     event.preventDefault();
@@ -2646,7 +2682,14 @@ export function StickyScene({
         </div>
       )}
       {scene && itemTools && editingItem && (
-        <ItemEditor key={editingItem.id} controller={itemTools} item={editingItem} view={scene.view} origin={canvasOrigin(scene)} />
+        <ItemEditor
+          key={`${editingItem.id}:${itemState?.cell ? `${itemState.cell.row},${itemState.cell.col}` : "text"}`}
+          controller={itemTools}
+          item={editingItem}
+          view={scene.view}
+          origin={canvasOrigin(scene)}
+          cell={itemState?.cell ?? null}
+        />
       )}
     </>
   );

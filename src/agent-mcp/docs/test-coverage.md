@@ -51,7 +51,8 @@ version: "0.16.18"
 | `src/agent-mcp/test/item-tools.test.ts` | 3 | 2 start a sync server. The schema test needs nothing (ADR-0240). |
 | `src/agent-mcp/test/connector-layout-tools.test.ts` | 5 | They start a sync server (ADR-0243, ADR-0246). |
 | `src/agent-mcp/test/search-tags-tools.test.ts` | 3 | They start a sync server (ADR-0248 to ADR-0250). |
-| Total | 336 | 248 unit, 88 integration |
+| `src/agent-mcp/test/rich-content-tools.test.ts` | 3 | They start a sync server with a memory file store (ADR-0252 to ADR-0255). |
+| Total | 339 | 248 unit, 91 integration |
 
 `board-image-tool.test.ts` covers 0000197 (ADR-0203). The tool asks for a PNG at 1,568 pixels by default and passes each option. A viewer token gets an image item and its size. A frame area with no `id`, or a frame the board lacks, gets a tool error. The tool count tests counted the new tool.
 
@@ -77,7 +78,7 @@ version: "0.16.18"
 
 `test/harness.ts` starts the sync server, claims the canvas as owner, issues agent tokens, and links SDK clients through `InMemoryTransport`. It gives the sync server a fake proximity service, so the chat tools reach it (ADR-0213).
 
-`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 59 tools.
+`activity-tools.test.ts` covers REQ-005 of 0000009. `get_history` pages with `next`, and refuses 5 bad inputs with no request. Both tools carry `readOnlyHint` and the untrusted-data note. A revoked token gets `401 invalid-token` from both. `bin.test.ts` and `sticky-tools.test.ts` check that the server lists all 63 tools.
 
 `sticky-tools.test.ts` covers 0000064. `add_sticky` and `update_sticky` show the coordinate range in their schemas and refuse a far coordinate before any call to the sync server (ADR-0080).
 
@@ -143,6 +144,8 @@ The same file covers U2 of 0000176 (ADR-0193). `add_sticky` takes the `glossary`
 
 `bundle7-path.test.ts` covers AC-6 of REQ-005. The bin starts over stdio with a board token and a web address with no scheme. It builds a flow in one batch, adds and renames pivotal events, tidies the board, reads the links back, and meets the team token error.
 
-`conversation-tools.test.ts` covers the direct and group chat tools (ADR-0216). Each tool calls its route, and the read tools mark their text as untrusted. A conversation that the token is not in answers as an error. An empty message or a bad id sends no request. The tool count tests expect 59 tools.
+`conversation-tools.test.ts` covers the direct and group chat tools (ADR-0216). Each tool calls its route, and the read tools mark their text as untrusted. A conversation that the token is not in answers as an error. An empty message or a bad id sends no request. The tool count tests expect 63 tools.
 
 `item-tools.test.ts` covers REQ-002 of 0000233 (ADR-0240). An editor token adds a diamond and a highlighter stroke, lists, edits, and deletes items, and a page holds each write. A field of another type answers with the broken rule. A viewer token lists items and cannot add one. The schema lists the 8 shapes, the 12 colours, the pen and highlighter, and the flat point list.
+
+`rich-content-tools.test.ts` covers REQ-006 of 0000245. An agent uploads an image and a file and places each as an item. An HTML file sent as an image gets `415 unsupported-type`, and bad base64 gets `400 invalid-base64`. `add_link` adds a card with the fetched title through a fake fetcher. `set_table_cells` writes one cell, and `add_stickies_from_text` drops the list numbers. Markup text comes back as typed.

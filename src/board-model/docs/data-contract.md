@@ -48,7 +48,7 @@ A version 2 file may hold an optional `items` list (ADR-0240). Export writes it 
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | id | string | no | none | A UUID. Unique in the file. |
-| type | string | no | none | `shape`, `stroke`, `text`, `sticky`, or `topic` (ADR-0248) |
+| type | string | no | none | `shape`, `stroke`, `text`, `sticky`, `topic` (ADR-0248), `image`, `file`, `link`, or `table` (ADR-0252 to ADR-0254) |
 | x, y, width, height, z | number | no | none | The ranges of `ITEM_FIELD_RULES` |
 | color | string | no | none | One of the 12 names in `ITEM_COLOURS` |
 | createdAt | number | no | none | Finite and 0 or more |
@@ -56,6 +56,9 @@ A version 2 file may hold an optional `items` list (ADR-0240). Export writes it 
 | shape, text, points, tool, thickness, fontSize | varies | by type | none | The fields of its type only |
 | parent, side | string | yes | absent | A topic only. `parent` is the UUID of another topic, and `side` is `left` or `right` |
 | tags | array of string | yes | absent | As on a sticky (ADR-0250) |
+| file, name, size | varies | by type | none | An `image` holds `file` and `name`. A `file` holds `file`, `name`, and `size`. `file` is the UUID of a stored board file, and `name` holds 1 to 200 code points with no control, path, or direction character |
+| url, title, description, site, image | string | by type | none | A `link` holds an http or https `url` of at most 2,048 characters. `title`, `description`, and `site` cap at 200, 300, and 80 code points. `image` is the UUID of the stored preview |
+| cells | array of array of string | by type | 3 by 3 empty | A `table` only: 1 to 50 rows of the same count of 1 to 20 cells. A cell holds at most 500 code points, and a table 20,000 |
 
 ### Connector entry
 
@@ -100,3 +103,4 @@ A version 2 file may hold an optional `connectors` list (ADR-0190). Each end nam
 | M-015 | 0.40.0 | The `items` root and the optional file list `items` (ADR-0240) | proposed | no |
 | M-018 | 0.41.0 | Optional connector `style`, `arrow`, and `label`, and connector ends on items (ADR-0243) | proposed | no |
 | M-019 | 0.42.0 | Optional `tags` on stickies and items, and the `topic` item type with `parent` and `side` (ADR-0248, ADR-0250) | proposed | no |
+| M-020 | 0.43.0 | The `image`, `file`, `link`, and `table` item types, and Markdown marks in text (ADR-0251 to ADR-0255) | proposed | no |

@@ -5,6 +5,19 @@ import { deleteConnectorsOf } from "./boardObjects";
 import { isSubject } from "./workshop";
 import { normaliseTags, tagsReason, writeTags } from "./tags";
 import { TOPIC_SIDES, isTopicSide, relayoutAfter, topicBranch, topicSize, type TopicSide } from "./mindMap";
+import { isLinkAddress } from "./richText";
+import {
+  DEFAULT_TABLE_SIZE,
+  applyCellEdits,
+  cellEditsReason,
+  cellsReason,
+  emptyCells,
+  insertLine,
+  removeLine,
+  type CellEdit,
+  type TableAxis,
+  type TableCells,
+} from "./tableCells";
 
 /**
  * Board items (ADR-0240): shapes, strokes, free text, and plain stickies in one Yjs root keyed by UUID.
@@ -30,10 +43,19 @@ export const MAX_STROKE_THICKNESS = 64;
 /** The font size range of free text, in canvas pixels. */
 export const MIN_FONT_SIZE = 12;
 export const MAX_FONT_SIZE = 120;
+/** The largest stored file, in bytes (ADR-0252). */
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** The longest file name, link title, description, and site name, in code points. */
+export const MAX_FILE_NAME_LENGTH = 200;
+export const MAX_LINK_TITLE_LENGTH = 200;
+export const MAX_LINK_DESCRIPTION_LENGTH = 300;
+export const MAX_LINK_SITE_LENGTH = 80;
+/** The longest link address, in characters. */
+export const MAX_LINK_URL_LENGTH = 2048;
 /** The simplifier drops points closer than this to the line through their neighbours (ADR-0242). */
 export const STROKE_TOLERANCE = 0.75;
 
-export const ITEM_TYPES = ["shape", "stroke", "text", "sticky", "topic"] as const;
+export const ITEM_TYPES = ["shape", "stroke", "text", "sticky", "topic", "image", "file", "link", "table"] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
 /** The shape library (ADR-0241). A circle takes its box, so a wide box draws an ellipse. */
@@ -96,6 +118,10 @@ export const DEFAULT_ITEM_COLOUR: Readonly<Record<ItemType, ItemColour>> = {
   text: "black",
   sticky: "yellow",
   topic: "white",
+  image: "white",
+  file: "white",
+  link: "white",
+  table: "white",
 };
 
 /** The pen and highlighter widths and alphas (ADR-0242). */
@@ -106,6 +132,11 @@ export const STROKE_LOOK: Readonly<Record<StrokeTool, { thickness: number; alpha
 
 export const DEFAULT_SHAPE_SIZE = { width: 160, height: 120 };
 export const DEFAULT_STICKY_ITEM_SIZE = 160;
+export const DEFAULT_IMAGE_SIZE = { width: 320, height: 240 };
+export const DEFAULT_FILE_CARD_SIZE = { width: 260, height: 72 };
+export const DEFAULT_LINK_CARD_SIZE = { width: 320, height: 120 };
+/** A link card with a preview image grows by the image's band. */
+export const LINK_IMAGE_HEIGHT = 160;
 export const DEFAULT_TEXT_WIDTH = 240;
 export const DEFAULT_FONT_SIZE = 24;
 /** The line height of item text, as a share of its font size. */
@@ -140,6 +171,18 @@ export type Item = {
   side?: TopicSide;
   /** The tags of ADR-0250, 1 to 10 names. */
   tags?: string[];
+  /** The stored board file of an image or a file item (ADR-0252). */
+  file?: string;
+  name?: string;
+  size?: number;
+  /** A link card (ADR-0253). `image` names a stored board file. */
+  url?: string;
+  title?: string;
+  description?: string;
+  site?: string;
+  image?: string;
+  /** A table's rows of cells (ADR-0254). */
+  cells?: TableCells;
 } & ItemMarks;
 
 type Placed = { x: number; y: number; width?: number; height?: number; color?: ItemColour; z?: number; tags?: readonly string[] };
@@ -149,7 +192,11 @@ export type ItemInput =
   | ({ type: "stroke"; points: number[]; tool?: StrokeTool; thickness?: number } & Placed)
   | ({ type: "text"; text?: string; fontSize?: number } & Placed)
   | ({ type: "sticky"; text?: string } & Placed)
-  | ({ type: "topic"; text?: string; parent?: string; side?: TopicSide } & Placed);
+  | ({ type: "topic"; text?: string; parent?: string; side?: TopicSide } & Placed)
+  | ({ type: "image"; file: string; name: string } & Placed)
+  | ({ type: "file"; file: string; name: string; size: number } & Placed)
+  | ({ type: "link"; url: string; title?: string; description?: string; site?: string; image?: string } & Placed)
+  | ({ type: "table"; cells?: TableCells } & Placed);
 
 export type ItemPatch = {
   x?: number;
@@ -169,6 +216,14 @@ export type ItemPatch = {
   side?: TopicSide;
   /** An empty list clears the tags. */
   tags?: readonly string[];
+  name?: string;
+  title?: string;
+  description?: string;
+  site?: string;
+  image?: string;
+  cells?: TableCells;
+  /** Cell edits written over the current cells in the same transaction (ADR-0254). Never stored. */
+  cellEdits?: readonly CellEdit[];
 };
 
 /** Signals an add past the item cap. */
@@ -219,6 +274,46 @@ function pointsReason(value: unknown): string | null {
   return null;
 }
 
+// Names take no control, line, path, or direction character (ADR-0252).
+// eslint-disable-next-line no-control-regex
+const NAME_BAD = /[\u0000-\u001f\u007f/\\\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
+
+const shortText =
+  (name: string, max: number, required: boolean): FieldRule =>
+  (value) => {
+    if (typeof value !== "string") return `${name} is not a string`;
+    const length = [...value].length;
+    if (required && length === 0) return `${name} is empty`;
+    if (length > max) return `${name} exceeds ${max} characters`;
+    // eslint-disable-next-line no-control-regex
+    if (/[\u0000-\u001f\u007f]/.test(value)) return `${name} holds a control character`;
+    return null;
+  };
+
+function fileNameReason(value: unknown): string | null {
+  if (typeof value !== "string" || value.trim() === "") return "name is not a file name";
+  if ([...value].length > MAX_FILE_NAME_LENGTH) return `name exceeds ${MAX_FILE_NAME_LENGTH} characters`;
+  if (NAME_BAD.test(value) || value === "." || value === "..") return "name holds a control, path, or direction character";
+  return null;
+}
+
+const uuidRule =
+  (name: string): FieldRule =>
+  (value) =>
+    typeof value === "string" && UUID_PATTERN.test(value) ? null : `${name} is not a UUID`;
+
+function urlReason(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > MAX_LINK_URL_LENGTH) return "url is not an address";
+  if (!/^https?:\/\//i.test(value) || !isLinkAddress(value)) return "url is not an http or https address";
+  try {
+    const url = new URL(value);
+    if (url.hostname === "") return "url has no host";
+  } catch {
+    return "url is not an address";
+  }
+  return null;
+}
+
 const rangeRule = (name: string, min: number, max: number): FieldRule => (value) =>
   finite(value) && value >= min && value <= max ? null : `${name} is outside ${min} to ${max}`;
 const coordinateRule = (name: string): FieldRule => (value) => (isStickyCoordinate(value) ? null : `${name} is outside the range`);
@@ -254,6 +349,14 @@ export const ITEM_FIELD_RULES: Readonly<Record<ItemType, Readonly<Record<string,
   text: { text: textReason, fontSize: rangeRule("fontSize", MIN_FONT_SIZE, MAX_FONT_SIZE) },
   sticky: { text: textReason },
   topic: { text: textReason },
+  image: { file: uuidRule("file"), name: fileNameReason },
+  file: {
+    file: uuidRule("file"),
+    name: fileNameReason,
+    size: (value) => (Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_FILE_BYTES ? null : "size is outside 0 to 10 MB"),
+  },
+  link: { url: urlReason, title: shortText("title", MAX_LINK_TITLE_LENGTH, false) },
+  table: { cells: cellsReason },
 };
 
 /** The fields a type may hold and may leave out (ADR-0248). */
@@ -262,6 +365,14 @@ export const ITEM_OPTIONAL_RULES: Readonly<Record<ItemType, Readonly<Record<stri
   stroke: {},
   text: {},
   sticky: {},
+  image: {},
+  file: {},
+  table: {},
+  link: {
+    description: shortText("description", MAX_LINK_DESCRIPTION_LENGTH, false),
+    site: shortText("site", MAX_LINK_SITE_LENGTH, false),
+    image: uuidRule("image"),
+  },
   topic: {
     parent: (value) => (typeof value === "string" && UUID_PATTERN.test(value) ? null : "parent is not a UUID"),
     side: (value) => (isTopicSide(value) ? null : `side is not one of ${TOPIC_SIDES.join(" or ")}`),
@@ -369,6 +480,23 @@ function defaultSize(input: ItemInput): { width: number; height: number } {
       return { width: DEFAULT_STICKY_ITEM_SIZE, height: DEFAULT_STICKY_ITEM_SIZE };
     case "topic":
       return topicSize(input.text ?? "", input.parent === undefined);
+    case "image":
+      return DEFAULT_IMAGE_SIZE;
+    case "file":
+      return DEFAULT_FILE_CARD_SIZE;
+    case "link":
+      return input.image === undefined ? DEFAULT_LINK_CARD_SIZE : { width: DEFAULT_LINK_CARD_SIZE.width, height: DEFAULT_LINK_CARD_SIZE.height + LINK_IMAGE_HEIGHT };
+    case "table":
+      return { width: DEFAULT_TABLE_SIZE.width, height: DEFAULT_TABLE_SIZE.height };
+  }
+}
+
+/** The host of an address, for a link card with no title. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.slice(0, MAX_LINK_TITLE_LENGTH);
+  } catch {
+    return "";
   }
 }
 
@@ -410,6 +538,25 @@ function buildItem(input: ItemInput, z: number, marks: ItemMarks): Item {
       item.text = input.text ?? "";
       if (input.parent !== undefined) item.parent = input.parent;
       if (input.side !== undefined) item.side = input.side;
+      break;
+    case "image":
+      item.file = input.file;
+      item.name = input.name;
+      break;
+    case "file":
+      item.file = input.file;
+      item.name = input.name;
+      item.size = input.size;
+      break;
+    case "link":
+      item.url = input.url;
+      item.title = input.title ?? hostOf(typeof input.url === "string" ? input.url : "");
+      if (input.description !== undefined && input.description !== "") item.description = input.description;
+      if (input.site !== undefined && input.site !== "") item.site = input.site;
+      if (input.image !== undefined) item.image = input.image;
+      break;
+    case "table":
+      item.cells = input.cells ?? emptyCells(DEFAULT_TABLE_SIZE.rows, DEFAULT_TABLE_SIZE.cols);
       break;
   }
   if (input.tags !== undefined) {
@@ -461,6 +608,18 @@ export function updateItem(doc: Y.Doc, id: string, patch: ItemPatch): boolean {
       tags = normaliseTags(value);
       continue;
     }
+    if (field === "cellEdits") {
+      if (type !== "table") throw new RangeError(`field cellEdits is not part of a ${type} item`);
+      const reason = cellEditsReason(value);
+      if (reason !== null) throw new RangeError(reason);
+      const base = (patch.cells ?? entry.get("cells")) as TableCells;
+      const cells = applyCellEdits(base, value as CellEdit[]);
+      const cellsProblem = cellsReason(cells);
+      if (cellsProblem !== null) throw new RangeError(cellsProblem);
+      if (JSON.stringify(cells) !== JSON.stringify(entry.get("cells"))) changes.push(["cells", cells]);
+      continue;
+    }
+    if (field === "cells" && patch.cellEdits !== undefined) continue;
     if (field === "locked") {
       if (typeof value !== "boolean") throw new RangeError("locked is not a boolean");
       if (value !== (entry.get("locked") === true)) changes.push([field, value ? true : undefined]);
@@ -489,6 +648,35 @@ export function updateItem(doc: Y.Doc, id: string, patch: ItemPatch): boolean {
     });
   }
   return true;
+}
+
+/** Writes cell edits over the table's current cells (ADR-0254). Returns false for an unknown id. */
+export function editTableCells(doc: Y.Doc, id: string, edits: readonly CellEdit[]): boolean {
+  return updateItem(doc, id, { cellEdits: edits });
+}
+
+/** Adds an empty row or column before `index`, and grows the box by one. False at the limit or for another item. */
+export function tableInsert(doc: Y.Doc, id: string, axis: TableAxis, index: number): boolean {
+  const item = getItem(doc, id);
+  if (!item || item.type !== "table" || !item.cells) return false;
+  const cells = insertLine(item.cells, axis, index);
+  if (!cells) return false;
+  const rows = item.cells.length;
+  const cols = item.cells[0]!.length;
+  const box = axis === "row" ? { height: Math.min(MAX_ITEM_SIZE, round(item.height + item.height / rows)) } : { width: Math.min(MAX_ITEM_SIZE, round(item.width + item.width / cols)) };
+  return updateItem(doc, id, { cells, ...box });
+}
+
+/** Removes the row or column at `index`, and shrinks the box by one. False for the last one or another item. */
+export function tableRemove(doc: Y.Doc, id: string, axis: TableAxis, index: number): boolean {
+  const item = getItem(doc, id);
+  if (!item || item.type !== "table" || !item.cells) return false;
+  const cells = removeLine(item.cells, axis, index);
+  if (!cells) return false;
+  const rows = item.cells.length;
+  const cols = item.cells[0]!.length;
+  const box = axis === "row" ? { height: Math.max(MIN_ITEM_SIZE, round(item.height - item.height / rows)) } : { width: Math.max(MIN_ITEM_SIZE, round(item.width - item.width / cols)) };
+  return updateItem(doc, id, { cells, ...box });
 }
 
 /** Deletes the given items, and the connectors at them (ADR-0243), in one transaction. Returns how many items it deleted. */
@@ -731,8 +919,48 @@ const INPUT_OWN: Readonly<Record<ItemType, readonly string[]>> = {
   text: ["text", "fontSize"],
   sticky: ["text"],
   topic: ["text", "parent", "side"],
+  image: ["file", "name"],
+  file: ["file", "name", "size"],
+  link: ["url", "title", "description", "site", "image"],
+  table: ["cells"],
 };
-const PATCH_FIELDS = ["x", "y", "width", "height", "z", "color", "locked", "shape", "text", "points", "tool", "thickness", "fontSize", "parent", "side", "tags"] as const;
+const PATCH_FIELDS = [
+  "x",
+  "y",
+  "width",
+  "height",
+  "z",
+  "color",
+  "locked",
+  "shape",
+  "text",
+  "points",
+  "tool",
+  "thickness",
+  "fontSize",
+  "parent",
+  "side",
+  "tags",
+  "name",
+  "title",
+  "description",
+  "site",
+  "image",
+  "cells",
+  "cellEdits",
+] as const;
+
+const REQUIRED_INPUT: Readonly<Record<ItemType, readonly string[]>> = {
+  shape: [],
+  stroke: [],
+  text: [],
+  sticky: [],
+  topic: [],
+  image: ["file", "name"],
+  file: ["file", "name", "size"],
+  link: ["url"],
+  table: [],
+};
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -740,6 +968,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 function fieldReason(field: string, value: unknown): string | null {
   if (field === "locked") return typeof value === "boolean" ? null : "locked is not a boolean";
+  if (field === "cellEdits") return cellEditsReason(value);
   for (const rules of [COMMON_RULES, ...Object.values(ITEM_FIELD_RULES), ...Object.values(ITEM_OPTIONAL_RULES)]) {
     const rule = rules[field];
     if (rule) return rule(value);
@@ -750,7 +979,7 @@ function fieldReason(field: string, value: unknown): string | null {
 /** Parses a REST or MCP item body: a type and its fields. Throws a StickyInputError naming the rule. */
 export function parseItemInput(body: unknown): ItemInput {
   if (!isPlainObject(body)) throw new StickyInputError("body is not an object");
-  if (!isItemType(body.type)) throw new StickyInputError("type is not one of shape, stroke, text, sticky, or topic");
+  if (!isItemType(body.type)) throw new StickyInputError(`type is not one of ${ITEM_TYPES.join(", ")}`);
   const allowed = new Set<string>([...INPUT_COMMON, ...INPUT_OWN[body.type]]);
   for (const key of Object.keys(body)) if (!allowed.has(key)) throw new StickyInputError(`unknown field ${key}`);
   const out: Record<string, unknown> = { ...body };
@@ -771,6 +1000,7 @@ export function parseItemInput(body: unknown): ItemInput {
   if (!("x" in out) || !("y" in out)) throw new StickyInputError("x and y are required");
   if (body.type === "shape" && !("shape" in body)) throw new StickyInputError("shape is missing");
   if (body.type === "stroke" && !("points" in body)) throw new StickyInputError("points is missing");
+  for (const needed of REQUIRED_INPUT[body.type]) if (!(needed in body)) throw new StickyInputError(`${needed} is missing`);
   return out as ItemInput;
 }
 

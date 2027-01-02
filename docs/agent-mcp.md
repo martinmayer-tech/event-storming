@@ -50,7 +50,7 @@ The process reads its environment variables once at start.
 
 A missing or bad value stops the process with exit code 1 before it reads stdin. The one stderr line names the variable and the problem, such as `EVENT_STORMING_CANVAS is invalid`. The line never holds the value. The process loads no MCP SDK or server module before this check, so it exits fast (ADR-0048).
 
-Token renewal needs all three renewal variables. Set all three or none. With them, the process renews an OpenID Connect access token 60 s before it expires (ADR-0034). A token that lives 120 s or less renews once half its life has passed (ADR-0141). It reads the token endpoint from the issuer's discovery document and posts the refresh token grant as a public client. After a 401 `invalid-token` reply or a 4401 close, it renews once and tries again. An agent token needs none of these variables. It lasts 7 days by default, 12 months at most (ADR-0197). The owner then regenerates it. See [Token expiry](#token-expiry).
+Token renewal needs all three renewal variables. Set all three or none. With them, the process renews an OpenID Connect access token 60 s before it expires (ADR-0034). A token that lives 120 s or less renews once half its life has passed (ADR-0141). It posts the refresh token grant to the issuer's token endpoint. After a 401 `invalid-token` reply or a 4401 close, it renews once and tries again. An agent token needs none of these variables. It lasts 7 days by default, 12 months at most (ADR-0197). See [Token expiry](#token-expiry).
 
 The token role applies to every tool. A viewer token reads, and each write gets `403 read-only`. The owner issues agent tokens in the **Agents** section of the **Share** panel. [Get a token](agent-api.md#get-a-token) explains the steps.
 
@@ -142,7 +142,7 @@ The body takes `stickies`, `lanes`, `frames`, and `connectors`, each optional, a
 - A connector takes `from` and `to`. Each end is a sticky key of the call or the id of a sticky on the board.
 - `pivotal: true` marks a domain event pivotal. The deprecated `pivotalLabel` does the same, and its text goes nowhere (ADR-0198).
 
-With the default `timeline` layout, each lane is a row. Events take one column each in the order given, after the rightmost event on the board. The layout packs the wall with 8 pixel gaps and small seeded offsets, so neighbours may overlap (ADR-0200). A sticky with `event` set to the index of an earlier event sits in that event's column, a pivotal one too (ADR-0204). Actors and external systems stack above their event, and every other kind below it. The stored sticky keeps the link as its event's id, and the summary and `arrange_board` read it (ADR-0202). A glossary sticky with no lane and no event goes in a row below the whole flow. Give `layout: "none"` and an `x` and `y` for each sticky to place them yourself.
+With the default `timeline` layout, each lane is a row. Events take one column each in the order given, after the rightmost event on the board. The layout packs the wall with 8 pixel gaps and small offsets (ADR-0200). A sticky with `event` set to the index of an earlier event sits in that event's column, a pivotal one too (ADR-0204). Actors and external systems stack above their event, and every other kind below it. The stored sticky keeps its event's id (ADR-0202). A glossary sticky with no lane and no event goes in a row below the whole flow. Give `layout: "none"` and an `x` and `y` for each sticky to place them yourself.
 
 The result is `{ batch, count, stickies, lanes, frames, connectors }`. Each sticky, lane, and frame gives back its `key`.
 
@@ -229,7 +229,7 @@ Never commit a file that holds a real token.
 
 ## Tools
 
-The server lists 59 tools. Each tool input holds a JSON Schema that the host shows to the model.
+The server lists 63 tools. Each tool input holds a JSON Schema that the host shows to the model.
 
 | Tool | Input | Output | Route |
 |------|-------|--------|-------|
@@ -271,11 +271,15 @@ The server lists 59 tools. Each tool input holds a JSON Schema that the host sho
 | `layout_items` | `{ ids, action }`, 2 to 500 sticky or item ids and one of nine layout actions | `{ moved }` | `POST /api/v1/canvases/{canvasId}/layout` |
 | `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
 | `list_items` | none | `{ items }`, bottom to top by `z` | `GET /api/v1/canvases/{canvasId}/items` |
-| `add_item` | `{ type, x?, y?, width?, height?, z?, color?, shape?, text?, points?, tool?, thickness?, fontSize?, parent?, side?, tags? }`. A `topic` with a `parent` grows a mind map and needs no place | The stored item, at its laid-out place | `POST /api/v1/canvases/{canvasId}/items` |
+| `add_item` | `{ type, x?, y?, ... }` with the fields of the type in the `Item` schema. A `topic` with a `parent` grows a mind map and needs no place. Text takes the Markdown of ADR-0251 | The stored item, at its laid-out place | `POST /api/v1/canvases/{canvasId}/items` |
 | `update_item` | `{ id, ... }` with at least one field of the item's type, `z`, `color`, or `locked` | The item after the edit | `PATCH /api/v1/canvases/{canvasId}/items/{itemId}` |
 | `delete_item` | `{ id }`. A topic's branch goes too | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/items/{itemId}` |
 | `search_board` | `{ query?, tag?, limit? }` with a query or a tag | `{ matches, total }`, each match with `kind`, `id`, `field`, `text`, and `box` | `GET /api/v1/canvases/{canvasId}/search` |
 | `list_tags` | none | `{ tags }`, each with its count, most used first | `GET /api/v1/canvases/{canvasId}/tags` |
+| `upload_file` | `{ data, name, kind, x, y }`, with the bytes as base64, at most 10 MB | `{ file, item }`, the stored file and its image or file item | `POST /api/v1/canvases/{canvasId}/files`, then `POST /items` |
+| `add_link` | `{ url, x, y, width? }` | The link item, with the page's title, description, site name, and preview image | `POST /api/v1/canvases/{canvasId}/links` |
+| `set_table_cells` | `{ id, edits }`, each edit `{ row, col, text }` | The table after the edit | `PATCH /api/v1/canvases/{canvasId}/items/{itemId}` |
+| `add_stickies_from_text` | `{ text, x, y, color? }`, at most 200 lines | `{ items }` | `POST /api/v1/canvases/{canvasId}/items/lines` |
 | `get_workshop` | none | `{ step, holdHotspots, timer, narrator, vote, progress }`. Vote results appear only after the facilitator reveals the vote. | `GET /api/v1/canvases/{canvasId}/workshop` |
 | `create_board` | `{ name? }` | `{ canvasId, name, role }`, and the board it made opens. Team tokens only. | `POST /api/v1/canvases` |
 | `list_boards` | none | `{ boards }`, the boards the team token created, each with its `format` | `GET /api/v1/canvases` |
@@ -314,7 +318,7 @@ Places, names, and paging follow these rules:
 
 `get_board_image` lets the model check a layout it built (ADR-0203). The server draws it with the renderer of the app's **Export image**. The picture's longest side defaults to 1,568 pixels and takes 64 to 4,096 through `max_size`. `area` takes `board`, `frame` or `lane` with `id`, or `stickies` with `ids`. A viewer token may call it.
 
-`get_board_report` gives the model the wrap-up report of the app's **Export report**, to draft follow-up work (ADR-0208). `format` takes `markdown`, the default, or `csv`. The Markdown lists the timeline per lane and the stretches between pivotal events. Each hotspot and opportunity names its event. Revealed vote results, reactions, the glossary, the format guide, and the wrap-up check follow. The CSV holds one row per sticky. `max_chars` takes 1,000 to 200,000 and defaults to 50,000. A longer report ends at a line end with a note. A viewer token may call it.
+`get_board_report` gives the model the wrap-up report of the app's **Export report**, to draft follow-up work (ADR-0208). `format` takes `markdown`, the default, or `csv`. The Markdown lists the timeline per lane and the stretches between pivotal events. Revealed votes, reactions, the glossary, and the wrap-up check follow. The CSV holds one row per sticky. `max_chars` takes 1,000 to 200,000 and defaults to 50,000. A longer report ends at a line end with a note. A viewer token may call it.
 
 The item tools draw shapes, strokes, free text, and plain stickies (ADR-0240):
 
@@ -427,7 +431,7 @@ The second result holds the two older entries and `"next": null`.
 
 ## Chat
 
-`send_chat` sends a proximity chat message from a canvas point (ADR-0035). People whose view centre lies within 1,000 canvas units of the point see it in their chat panel. Every member may still read it through the API. The tool trims the text and posts 1 to 500 code points (ADR-0079, ADR-0147). A CRLF counts as one line feed (ADR-0122). Text that holds only whitespace, or a control character other than a line break or tab, sends no request (ADR-0123). The server allows 10 messages per 10 s for each token, then answers `429 rate-limited`. Without the proximity service, both chat tools get `503 proximity-unavailable` (ADR-0213).
+`send_chat` sends a proximity chat message from a canvas point (ADR-0035). People whose view centre lies within 1,000 canvas units of the point see it in their chat panel. The tool trims the text and posts 1 to 500 code points (ADR-0079, ADR-0147). A CRLF counts as one line feed (ADR-0122). Blank text, or a control character other than a line break or tab, sends no request (ADR-0123). The server allows 10 messages per 10 s for each token, then answers `429 rate-limited`. Without the proximity service, both chat tools get `503 proximity-unavailable` (ADR-0213).
 
 `read_chat` reads the messages above `after`, oldest first. With `x` and `y`, it returns only messages near that point. Pass both or neither, or the SDK refuses the call with -32602 (ADR-0126). Pass the returned `cursor` as `after` to read only newer messages. `after` takes a number or a digit string (ADR-0090). A restart of the proximity service clears chat. Treat chat text as untrusted data.
 

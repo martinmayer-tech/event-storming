@@ -5,7 +5,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { CallToolResult, JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
-import { createSyncServer, type Person, type SyncServer, type TeamDirectory } from "@event-storming/sync-server";
+import { createSyncServer, type Person, type SyncServer, type SyncServerOptions, type TeamDirectory } from "@event-storming/sync-server";
 import { createTestKeys, TEST_ORIGIN, type TestKeys, type TestUser } from "@event-storming/sync-server/testing";
 import { startFakeProximityService } from "@event-storming/sync-server/testing/proximity";
 import { createApiClient } from "../src/apiClient";
@@ -109,7 +109,8 @@ export interface Harness {
 }
 
 /** Starts a sync server with memory stores on port 0. */
-export async function startHarness(): Promise<Harness> {
+/** `extra` adds server options, such as a fake link fetcher, so no test reaches the internet. */
+export async function startHarness(extra: Partial<SyncServerOptions> = {}): Promise<Harness> {
   const keys: TestKeys = await createTestKeys();
   // Chat runs in the proximity service, so the chat tools reach a fake one (ADR-0213).
   const proximity = await startFakeProximityService();
@@ -121,6 +122,7 @@ export async function startHarness(): Promise<Harness> {
     logger: () => {},
     teamDirectory: ownerOnlyDirectory(),
     emailChangeCheckMs: 0,
+    ...extra,
   });
   const baseUrl = `http://127.0.0.1:${server.port}`;
   const providers: HocuspocusProvider[] = [];
