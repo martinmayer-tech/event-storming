@@ -1,7 +1,7 @@
 ---
 title: "ADR 0218: Voice icons on the board"
 summary: "Each person in nearby voice shows as a person seen from above, with their first name below. The icon is their voice position for voice and nearby chat. It travels through Yjs awareness and eases on other pages. A facing cone lights by loudness once the proximity SDK gives a speaking list."
-status: "accepted"
+status: "partly superseded"
 component: "canvas-web"
 version: "0.1.0"
 ---
@@ -116,3 +116,11 @@ The vendored SDK, 0.88.1 at pin `46b31dd`, has no speaking list, so every cone s
 - The awareness state of each page holds one more small field.
 - The cones stay faint until the pin moves to a service and SDK of contract 1.1.0.
 - Facing stays visual and pointed up until the flag turns on.
+
+## Revision
+
+**Date:** 2027-01-02, for 0000232-one-name-per-person
+
+ADR-0239 replaces the first name under the icon with the username. The full name rides awareness in place of the first name, and only the avatar tooltip shows it.
+
+**Decided by:** agent

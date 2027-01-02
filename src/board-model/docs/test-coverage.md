@@ -61,7 +61,7 @@ version: "0.16.11"
 
 `live-awareness.test.ts` covers 0000206 (ADR-0209). The cursor and editing parsers keep a good shape, drop a bad one, and drop duplicate ids. The user parser counts code points. The earliest edit holds a sticky, the lower client id breaks a tie, and a claim older than 12 s holds nothing.
 
-`voice-spot.test.ts` covers 0000219 (ADR-0218). A voice spot rounds to whole units and degrees, and a bad shape goes. A first name with `@`, a control character, or no letter goes, and a long one stops at 32 code points.
+`voice-spot.test.ts` covers 0000219 (ADR-0218). A voice spot rounds to whole units and degrees, and a bad shape goes. A full name with `@`, a control character, or no letter goes. Runs of spaces close up, and a long name stops at 64 code points (ADR-0239).
 
 `reactions.test.ts` covers 0000204 (ADR-0206). A person toggles each of the seven reactions once per sticky, under their own subject. The check refuses a bad entry, and the tally counts live stickies only, most first. The canvas file leaves reactions out. The hide rule holds only while the setting holds and a vote is open. `reaction-pills.test.ts` checks the pill row: right-aligned against the pins, turned and inside a diamond, and folded into "+N". It also checks the pills in board images, the `reactions` include part, and the vector marks.
 

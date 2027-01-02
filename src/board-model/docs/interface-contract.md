@@ -317,9 +317,9 @@ N counts stickies from 1. The count check runs before the sticky checks.
 | `MAX_EDITING_IDS`, `EDIT_MODES` | 100 ids, and the modes `add`, `edit`, and `drag` |
 | `parseCursor(value)` | `{x, y}` within the board bounds, null, or undefined for a bad shape |
 | `parseEditing(value)`, `parseStampedEditing(value)` | The editing field without and with a finite `since`. Ids lose duplicates. |
-| `parseLiveUser(value)` | The server's `{id, name, firstName?}` stamp. The id holds at most 200 characters, the name at most 64 code points, and the first name at most 32. |
+| `parseLiveUser(value)` | The server's `{id, name, fullName?}` stamp. The id holds at most 200 characters, the name at most 64 code points, and the full name at most 64 (ADR-0239). |
 | `parseVoiceSpot(value)` | A voice icon's `{x, y, heading}` in whole board units and whole degrees from 0 to 359, null, or undefined for a bad shape (ADR-0218) |
-| `cleanFirstName(value)`, `MAX_FIRST_NAME_LENGTH` | A trimmed given name of at most 32 code points, or undefined when it holds `@`, a control character, or no letter |
+| `cleanFullName(value)`, `MAX_FULL_NAME_LENGTH` | A trimmed full name of at most 64 code points with runs of spaces closed up, or undefined when it holds `@`, a control character, or no letter (ADR-0239) |
 | `normaliseHeading(degrees)` | Whole degrees from 0 to 359 |
 | `lockHolders(claims, now)` | A map from lower-case sticky id to its holder. The earliest `since` wins, then the lower client id. A claim older than `LOCK_TIMEOUT_MS` holds nothing. |
 

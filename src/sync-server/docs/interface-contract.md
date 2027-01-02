@@ -342,7 +342,7 @@ A write that the update check refuses gets `invalid-sticky`, or `invalid-canvas-
 - A state keeps its `heartbeat` number, a checked `cursor`, a checked `editing`, and a checked `voice`. Every other field goes (ADR-0209).
 - `voice` holds a voice icon's `{x, y, heading}`, rounded to whole units and degrees, or null outside nearby voice (ADR-0218).
 - `cursor` holds `{x, y}` within the board bounds, or null. `editing` holds `{ids, mode}` with 1 to 100 sticky ids and a mode of `add`, `edit`, or `drag`, or null. A field of the wrong shape goes.
-- The filter stamps each state with `user: {id, name}` from the verified token, plus `firstName` from a clean `given_name` claim, and stamps `editing.since` with the server clock. The stamp stays while the ids stay the same.
+- The filter stamps each state with `user: {id, name}` from the verified token. It adds `fullName` from clean `given_name` and `family_name` claims (ADR-0239). It stamps `editing.since` with the server clock. The stamp stays while the ids stay the same.
 - When a connection starts to hold a new set of ids, the server sends it a stateless `{"type":"edit-start","since":n}` message.
 - A connection speaks for the first client id it sends. An id that another person's live connection holds stays theirs.
 - Each connection may send 40 updates in 10 s. The server drops the rest and keeps the connection open.

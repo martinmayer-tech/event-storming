@@ -238,6 +238,7 @@ The History panel holds a "Snapshots" section above the agent batches (ADR-0210)
 The page shows where the others work and locks the stickies they hold (ADR-0209).
 
 - The session sends the pointer as `cursor` in whole board units. It sends null when the pointer leaves the board or rests on a panel, the rail, or a bar.
+- A touch pointer never moves or clears the cursor. A touch-only device, with `(pointer: coarse)` and no `(any-pointer: fine)`, sends the board point at the centre of the canvas part that `window.visualViewport` shows. It sends it when the scene starts, after each view change, and on each visual viewport resize (ADR-0238).
 - The session sends `editing` as `{ids, mode}` while the person works on a sticky. That covers its text, its edit form, a move from the list, and a drag. It sends null when they stop, and always null for a viewer.
 - `src/livePeers.ts` reads the others' states. It needs the server's `user` stamp, and takes the colour from `authorColour(user.id)`.
 - `src/presenceLayer.ts` draws each cursor with a name label in a DOM layer over the board, marked `aria-hidden`. It eases each cursor in a straight line over 300 ms, and places it at once with reduced motion on. A cursor hides after 5 s with no move.
@@ -485,7 +486,7 @@ The **Voice** button opens the voice panel (ADR-0213).
 
 ### Voice icons
 
-Each person in nearby voice shows as a person seen from above, with their first name or username below (ADR-0218).
+Each person in nearby voice shows as a person seen from above, with their username below (ADR-0218, ADR-0239). A username longer than 20 code points shows 19 and an ellipsis.
 
 - The page sends the own icon as the awareness field `voice`, through the pacer of ADR-0209. Other pages ease each icon over 300 ms, or place it at once with reduced motion.
 - On join, the page places the icon in the view, beside the icons already there. The icon stays put while the view moves. Group and direct voice send a null `voice`, so the icon leaves the board.
@@ -512,7 +513,9 @@ The sharing, agent token, history, and proximity ticket routes run on the sync s
 | Export | File | Contract |
 |--------|------|----------|
 | `CanvasPage` | `src/CanvasPage.tsx` | Props `canvasId`, `session`, optional `shareApi`, optional `historyApi`, and optional `proximity` with `api` and `accessToken`. Without `proximity` it shows no "Voice" or "Chat" button. Renders the page contract, the access states, the presence list, and the view controls. Without `historyApi` it shows no "History" button. |
-| `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Prop `actors` (`PresenceActor[]`). Renders the "People on this canvas" list. `AgentBadge` renders the "Agent" text badge. |
+| `PresenceList`, `AgentBadge` | `src/PresenceList.tsx` | Props `actors` (`PresenceActor[]`) and `fullNameOf(subject)`. Renders the "People on this canvas" list. A person's tooltip reads the username, with the full name in brackets when the page knows it (ADR-0239). `AgentBadge` renders the "Agent" text badge. |
+| `useFullNames(session, self)`, `fullNamesOf(peers, self)` | `src/useFullNames.ts` | The full names of the people on the board by subject, from the stamped awareness users and the self message (ADR-0239) |
+| `isTouchOnly(read)`, `sharesPointer(type)`, `visibleCentre(canvas, visual)` | `src/touchCursor.ts` | The touch-only test, the touch filter, and the centre of the shown canvas for the cursor (ADR-0238) |
 | `HistoryPanel`, `relativeTime(iso, now)`, `MAX_CATCH_UP_PAGES` | `src/HistoryPanel.tsx` | Props `api` (`HistoryApi`), optional `onHistory(listener)`, optional `now` clock, optional `onOpen()`, called on each opening (ADR-0040), optional `onStatus(listener)` (ADR-0070), and optional `agentBatches`, a node shown above the entries (ADR-0197). Renders the "History" button and panel. `relativeTime` words the age of an ISO time. `MAX_CATCH_UP_PAGES` caps the pages of one catch-up (ADR-0095). |
 | `ChatPanel` | `src/ChatPanel.tsx` | Props `space` (`ProximitySpace`), `position()`, optional `nameOf(userId)`, optional `now` clock, and optional `onSend()`, called with no text after an accepted message (ADR-0041). Renders the "Chat" button and panel (ADR-0213). |
 | `VoicePanel` | `src/VoicePanel.tsx` | Prop `manager` (`VoiceManager`), optional `switcher`, `conversations`, `board` (`VoiceBoard`), and `playTest`. Renders the "Voice" button and panel. The SDK plays the audio, so the page renders no `audio` element. |
