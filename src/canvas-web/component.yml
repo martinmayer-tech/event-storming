@@ -1,7 +1,7 @@
 id: "canvas-web"
 name: "Canvas Web"
-feature: "0000220-proximity-pin-0-90"
-version: "0.65.0"
+feature: "0000233-board-items-model"
+version: "0.66.0"
 status: "active"
 type: "microfrontend"
 domain: "canvas"
@@ -86,6 +86,7 @@ responsibilities:
   - "Export the board as a PDF poster, one sheet or tiles with a cover, through jsPDF and svg2pdf.js loaded on demand, with Inter embedded as searchable text. Export the wrap-up report as Markdown with a board picture, or as CSV (ADR-0208)"
   - "Stream the pointer and the held stickies through one awareness pacer. Draw the others' cursors eased over 300 ms, and outline the stickies they hold with a lock mark and their name. Refuse changes to a held sticky and say who holds it (ADR-0209)"
   - "Show the Snapshots section of the History panel: save a named snapshot, list them, open one read-only with zoom and the board's exports, delete one, and compare two with a marked picture and lists (ADR-0210)"
+  - "Draw items above the stickies, and offer the Draw tools: Select, Pen, Highlighter, Eraser, Shape, Text, and Sticky note, with the item toolbar and text editor. Keep two-finger pan while a draw tool is on (ADR-0241, ADR-0242)"
 
 exceptions:
   - "Owning canonical canvas data"
