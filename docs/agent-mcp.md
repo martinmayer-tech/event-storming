@@ -273,7 +273,7 @@ The server lists 59 tools. Each tool input holds a JSON Schema that the host sho
 | `list_items` | none | `{ items }`, bottom to top by `z` | `GET /api/v1/canvases/{canvasId}/items` |
 | `add_item` | `{ type, x?, y?, width?, height?, z?, color?, shape?, text?, points?, tool?, thickness?, fontSize?, parent?, side?, tags? }`. A `topic` with a `parent` grows a mind map and needs no place | The stored item, at its laid-out place | `POST /api/v1/canvases/{canvasId}/items` |
 | `update_item` | `{ id, ... }` with at least one field of the item's type, `z`, `color`, or `locked` | The item after the edit | `PATCH /api/v1/canvases/{canvasId}/items/{itemId}` |
-| `delete_item` | `{ id }`. A topic takes its branch | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/items/{itemId}` |
+| `delete_item` | `{ id }`. A topic's branch goes too | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/items/{itemId}` |
 | `search_board` | `{ query?, tag?, limit? }` with a query or a tag | `{ matches, total }`, each match with `kind`, `id`, `field`, `text`, and `box` | `GET /api/v1/canvases/{canvasId}/search` |
 | `list_tags` | none | `{ tags }`, each with its count, most used first | `GET /api/v1/canvases/{canvasId}/tags` |
 | `get_workshop` | none | `{ step, holdHotspots, timer, narrator, vote, progress }`. Vote results appear only after the facilitator reveals the vote. | `GET /api/v1/canvases/{canvasId}/workshop` |
