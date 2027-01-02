@@ -10,6 +10,7 @@ const BIN_PATH = fileURLToPath(new URL("../bin/event-storming-mcp.mjs", import.m
 const TOOL_NAMES = [
   "add_connector",
   "add_frame",
+  "add_item",
   "add_lane",
   "add_pivotal_event",
   "add_stickies",
@@ -19,6 +20,7 @@ const TOOL_NAMES = [
   "create_board",
   "delete_connector",
   "delete_frame",
+  "delete_item",
   "delete_lane",
   "delete_snapshot",
   "delete_sticky",
@@ -40,6 +42,7 @@ const TOOL_NAMES = [
   "list_connectors",
   "list_conversations",
   "list_frames",
+  "list_items",
   "list_lanes",
   "list_presence",
   "list_snapshots",
@@ -57,6 +60,7 @@ const TOOL_NAMES = [
   "set_phase",
   "set_pivotal_label",
   "update_frame",
+  "update_item",
   "update_lane",
   "update_sticky",
 ];
@@ -86,7 +90,7 @@ describe("event-storming-mcp bin", () => {
     await h.stop();
   });
 
-  it("REQ-004 AC-1: one command starts the server, which lists the 51 tools and edits the canvas", async () => {
+  it("REQ-004 AC-1: one command starts the server, which lists the 55 tools and edits the canvas", async () => {
     const canvas = h.fresh("bin");
     await h.claim(canvas);
     const token = await h.issue(canvas, "editor");

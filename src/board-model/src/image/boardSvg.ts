@@ -6,6 +6,16 @@
 import type { Connector, Frame, Lane } from "../boardObjects";
 import type { Sticky } from "../index";
 import {
+  ITEM_BODY_FONT_SIZE,
+  ITEM_LINE_HEIGHT,
+  ITEM_PALETTE,
+  STROKE_LOOK,
+  compareItems,
+  shapeOutline,
+  shapeTextBox,
+  type Item,
+} from "../items";
+import {
   FLAG_OFFSET,
   FLAG_PENNANT,
   FLAG_POLE,
@@ -76,7 +86,7 @@ import {
   textFrame,
   type StickyStyle,
 } from "./stickyStyles";
-import { fitText, lineHeightOf, type TextMeasure } from "./stickyText";
+import { fitText, lineHeightOf, wrapText, type TextMeasure } from "./stickyText";
 
 /** The part of the board an image shows. A rectangle is in canvas pixels, as the current view is. */
 export type ImageArea =
@@ -118,6 +128,8 @@ export type BoardImageInput = {
   lanes?: readonly Lane[];
   frames?: readonly Frame[];
   connectors?: readonly Connector[];
+  /** The items of ADR-0240. They draw above the stickies in z order. */
+  items?: readonly Item[];
   /** The display name of each author subject, for the names on the stickies (ADR-0197). */
   authorNames?: ReadonlyMap<string, string>;
   /**
@@ -175,6 +187,14 @@ const NOTE_MARKER_LABEL = "T";
 const NOTE_MARKER_FONT_SIZE = 11;
 /** The thin edge on every card. */
 const STICKY_EDGE_ALPHA = 0.35;
+/** The thin dark edge of a shape or a plain sticky item. */
+const ITEM_EDGE = "#1f2328";
+const ITEM_EDGE_ALPHA = 0.6;
+/** The corner radius of a rounded box, as a share of its shorter side, and its largest value. */
+const ROUNDED_SHARE = 0.15;
+const ROUNDED_MAX = 24;
+/** The share of a plain sticky item that its text keeps clear of on each side. */
+const STICKY_ITEM_INSET = 0.08;
 
 /** Signals an area that names a frame, lane, or sticky the board does not hold. */
 export class ImageAreaError extends Error {
@@ -249,6 +269,11 @@ function overlaps(a: Box, b: Box): boolean {
   return a.x <= b.x + b.width && a.x + a.width >= b.x && a.y <= b.y + b.height && a.y + a.height >= b.y;
 }
 
+/** The box an item takes on the canvas. */
+export function itemBox(item: Item): Box {
+  return { x: item.x, y: item.y, width: item.width, height: item.height };
+}
+
 function frameBox(frame: Frame): Box {
   return { x: frame.x, y: frame.y - FRAME_TITLE_HEIGHT, width: frame.width, height: frame.height + FRAME_TITLE_HEIGHT };
 }
@@ -289,6 +314,7 @@ export function imageArea(
     }
     case "board": {
       const boxes = input.stickies.map(stickyBox);
+      boxes.push(...(input.items ?? []).map(itemBox));
       if (include.frames) boxes.push(...(input.frames ?? []).map(frameBox));
       let content = union(boxes);
       // Lanes reach across the whole board, so they add height and never width.
@@ -511,6 +537,73 @@ function connectorMarkup(from: Box, to: Box): string {
   );
 }
 
+/** Text wrapped and centred in a box, in the given colour. Lines that do not fit the height stay out. */
+function centredText(text: string, box: Box, fontSize: number, colour: string, measure: TextMeasure): string {
+  if (text === "") return "";
+  const lineHeight = fontSize * ITEM_LINE_HEIGHT;
+  const wrapped = wrapText(text, Math.max(1, box.width), fontSize, measure);
+  const lines = wrapped.slice(0, Math.max(1, Math.floor(box.height / lineHeight)));
+  const top = box.y + (box.height - lines.length * lineHeight) / 2 + (lineHeight - fontSize) / 2;
+  return textLines(lines, box.x + box.width / 2, top, fontSize, lineHeight, `font-family="${STICKY_FONT_FAMILY}" text-anchor="middle" fill="${colour}"`);
+}
+
+/** The outline of a shape item in its own box. */
+function shapeBody(item: Item, fill: string): string {
+  const look = `fill="${fill}" stroke="${ITEM_EDGE}" stroke-opacity="${ITEM_EDGE_ALPHA}"`;
+  const { width, height } = item;
+  switch (item.shape) {
+    case "rectangle":
+    case undefined:
+      return `<rect x="0" y="0" width="${n(width)}" height="${n(height)}" ${look}/>`;
+    case "rounded":
+      return `<rect x="0" y="0" width="${n(width)}" height="${n(height)}" rx="${n(Math.min(ROUNDED_MAX, Math.min(width, height) * ROUNDED_SHARE))}" ${look}/>`;
+    case "circle":
+      return `<ellipse cx="${n(width / 2)}" cy="${n(height / 2)}" rx="${n(width / 2)}" ry="${n(height / 2)}" ${look}/>`;
+    default:
+      return `<polygon points="${points(shapeOutline(item.shape, width, height) ?? [])}" ${look}/>`;
+  }
+}
+
+/** Draws one item at its place (ADR-0240). Each item carries a data-item mark with its type. */
+function itemMarkup(item: Item, measures: ImageMeasures): string {
+  const palette = ITEM_PALETTE[item.color] ?? ITEM_PALETTE.black;
+  const inner: string[] = [];
+  switch (item.type) {
+    case "shape": {
+      const shape = item.shape ?? "rectangle";
+      inner.push(shapeBody(item, palette.fill));
+      inner.push(centredText(item.text ?? "", shapeTextBox(shape, item.width, item.height), ITEM_BODY_FONT_SIZE, palette.text, measures.plain));
+      break;
+    }
+    case "stroke": {
+      const flat = item.points ?? [];
+      const steps: string[] = [];
+      for (let index = 0; index + 1 < flat.length; index += 2) steps.push(`${index === 0 ? "M" : "L"}${n(flat[index]!)} ${n(flat[index + 1]!)}`);
+      const alpha = STROKE_LOOK[item.tool ?? "pen"].alpha;
+      inner.push(
+        `<path d="${steps.join("")}" fill="none" stroke="${palette.fill}" stroke-width="${n(item.thickness ?? STROKE_LOOK.pen.thickness)}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${alpha}"/>`,
+      );
+      break;
+    }
+    case "text": {
+      const fontSize = item.fontSize ?? ITEM_BODY_FONT_SIZE;
+      const lineHeight = fontSize * ITEM_LINE_HEIGHT;
+      const lines = item.text ? wrapText(item.text, item.width, fontSize, measures.plain) : [];
+      inner.push(textLines(lines, 0, (lineHeight - fontSize) / 2, fontSize, lineHeight, `font-family="${STICKY_FONT_FAMILY}" fill="${palette.fill}"`));
+      break;
+    }
+    case "sticky": {
+      const { width, height } = item;
+      inner.push(`<rect x="0" y="0" width="${n(width)}" height="${n(height)}" fill="${palette.fill}" stroke="${ITEM_EDGE}" stroke-opacity="${STICKY_EDGE_ALPHA}"/>`);
+      const inset = { x: width * STICKY_ITEM_INSET, y: height * STICKY_ITEM_INSET };
+      const room = { x: inset.x, y: inset.y, width: width - inset.x * 2, height: height - inset.y * 2 };
+      inner.push(centredText(item.text ?? "", room, ITEM_BODY_FONT_SIZE, palette.text, measures.plain));
+      break;
+    }
+  }
+  return `<g class="item" data-item="${xmlText(item.type)}" transform="translate(${n(item.x)} ${n(item.y)})">${inner.join("")}</g>`;
+}
+
 /** Builds the picture of a board area: every layer in the scene's order, clipped to what shows. */
 export function buildBoardScene(input: BoardImageInput, options: BoardImageOptions): BoardScene {
   const include = { ...DEFAULT_IMAGE_INCLUDE, ...options.include };
@@ -578,6 +671,14 @@ export function buildBoardScene(input: BoardImageInput, options: BoardImageOptio
     const reactions = include.reactions ? (input.reactions?.get(sticky.id) ?? []) : [];
     const author = names === null ? null : shownAuthor(sticky.author, names);
     layers.push(stickyMarkup(sticky, options.measures, author, reactions, options.reactionGlyphs ?? "emoji"));
+  }
+  // The items lie above the stickies, bottom to top. A picture of chosen stickies leaves them out.
+  if (only === null) {
+    for (const item of [...(input.items ?? [])].sort(compareItems)) {
+      const box = itemBox(item);
+      const edge = item.type === "stroke" ? (item.thickness ?? 0) / 2 : 0;
+      if (overlaps(grow(box, edge), part)) layers.push(itemMarkup(item, options.measures));
+    }
   }
   return {
     area,

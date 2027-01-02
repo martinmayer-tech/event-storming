@@ -244,6 +244,9 @@
 | [ADR-0237](adr/0237-twenty-second-goal-split.md) | Goal 22 |
 | [ADR-0238](adr/0238-touch-centre-cursor.md) | Touch cursor |
 | [ADR-0239](adr/0239-username-everywhere.md) | Usernames |
+| [ADR-0240](adr/0240-board-items-model.md) | Board items |
+| [ADR-0241](adr/0241-shapes-colours-text-stickies.md) | Shapes and stickies |
+| [ADR-0242](adr/0242-drawing-tools.md) | Drawing tools |
 
 ## Status key
 

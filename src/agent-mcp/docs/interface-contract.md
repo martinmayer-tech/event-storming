@@ -77,6 +77,10 @@ Each request carries no Authorization header and no cookie, follows no redirect,
 | `list_connectors` | none | `{ connectors }`, by creation time | `GET /api/v1/canvases/{canvasId}/connectors` |
 | `add_connector` | `{ from, to }` | the stored connector | `POST /api/v1/canvases/{canvasId}/connectors` |
 | `delete_connector` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` |
+| `list_items` | none | `{ items }`, bottom to top by `z` | `GET /api/v1/canvases/{canvasId}/items` |
+| `add_item` | `{ type, x, y, width?, height?, z?, color?, shape?, text?, points?, tool?, thickness?, fontSize? }` | the stored item | `POST /api/v1/canvases/{canvasId}/items` |
+| `update_item` | `{ id, ... }` with at least one field | the item after the edit | `PATCH /api/v1/canvases/{canvasId}/items/{itemId}` |
+| `delete_item` | `{ id }` | `{ deleted: true, id }` | `DELETE /api/v1/canvases/{canvasId}/items/{itemId}` |
 | `get_workshop` | none | `{ step, holdHotspots, timer, narrator, vote, progress }` | `GET /api/v1/canvases/{canvasId}/workshop` |
 | `add_stickies` | `{ stickies?, lanes?, frames?, connectors?, layout? }`: up to 200 stickies, 20 lanes, 50 frames, and 400 connectors. A sticky takes the `add_sticky` fields with optional `x` and `y`, and an optional `key`, `lane`, `event` index, and the deprecated `pivotalLabel`. | `{ batch, count, stickies, lanes, frames, connectors }`, each sticky with `id`, `key`, `kind`, `text`, `x`, and `y` | `POST /api/v1/canvases/{canvasId}/sticky-batches` |
 | `get_board_summary` | `{ ids? }` | `{ summary }`, plain text | The name, format, stickies, lanes, frames, connectors, and workshop routes |
@@ -94,7 +98,7 @@ Each request carries no Authorization header and no cookie, follows no redirect,
 | `list_boards` | none | `{ boards }`, each with `canvasId`, `name`, `role`, `format`, and the deprecated copy `phase` | `GET /api/v1/canvases` |
 | `open_board` | `{ canvasId }` | `{ canvasId, name }` | `GET /api/v1/canvases/{canvasId}/name` |
 
-The server registers 51 tools.
+The server registers 55 tools.
 
 Input schemas in `src/schemas.ts`:
 

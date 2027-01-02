@@ -11,6 +11,8 @@ export class ApiError extends Error {
     readonly code: string,
     /** The person who holds a sticky, from a 423 `sticky-locked` answer (ADR-0209). */
     readonly heldBy?: string,
+    /** The broken rule, from a 400 `invalid-item` answer (ADR-0240). */
+    readonly reason?: string,
   ) {
     super(`${status} ${code}`);
     this.name = "ApiError";
@@ -120,6 +122,24 @@ export function errorHeldBy(text: string): string | undefined {
   return undefined;
 }
 
+/** The longest rule text the client keeps from an error body. */
+const MAX_REASON_LENGTH = 200;
+
+/** Reads the broken rule from an error body, such as a 400 `invalid-item` answer, or undefined (ADR-0240). */
+export function errorReason(text: string): string | undefined {
+  try {
+    const body: unknown = JSON.parse(text);
+    if (typeof body === "object" && body !== null && "reason" in body && typeof body.reason === "string") {
+      // eslint-disable-next-line no-control-regex
+      const reason = Array.from(body.reason.replace(/[\u0000-\u001f\u007f]/g, " ")).slice(0, MAX_REASON_LENGTH).join("");
+      return reason.length > 0 ? reason : undefined;
+    }
+  } catch {
+    // A body that is not JSON names no rule.
+  }
+  return undefined;
+}
+
 /** Reads the API error code from an error body, or `unknown-error` when it holds none. */
 export function errorCode(text: string): string {
   try {
@@ -163,7 +183,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     if (!response.ok) {
       const text = new TextDecoder().decode(bytes);
-      throw new ApiError(response.status, errorCode(text), errorHeldBy(text));
+      throw new ApiError(response.status, errorCode(text), errorHeldBy(text), errorReason(text));
     }
     return { response, bytes };
   }
@@ -223,4 +243,27 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       return { contentType: response.headers.get("content-type") ?? "", bytes };
     },
   };
+}
+
+/** The item routes of ADR-0240, under the open board. */
+const itemPath = (id = "") => (id === "" ? "/items" : `/items/${encodeURIComponent(id)}`);
+
+/** Lists the items of the open board, bottom to top. */
+export async function listItems(client: ApiClient): Promise<unknown[]> {
+  return (await client.request("GET", itemPath())) as unknown[];
+}
+
+/** Adds one item and resolves to the stored item. */
+export async function addItem(client: ApiClient, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return (await client.request("POST", itemPath(), body)) as Record<string, unknown>;
+}
+
+/** Changes one item and resolves to the item after the change. */
+export async function updateItem(client: ApiClient, id: string, patch: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return (await client.request("PATCH", itemPath(id), patch)) as Record<string, unknown>;
+}
+
+/** Deletes one item. */
+export async function deleteItem(client: ApiClient, id: string): Promise<void> {
+  await client.request("DELETE", itemPath(id));
 }

@@ -1945,6 +1945,151 @@ button {
   font-weight: 700;
 }
 
+/* The draw tools (ADR-0241). The tool that is on keeps a tint and an accent edge. */
+.board .tool-rail-draw .tool-rail-item[aria-pressed="true"] {
+  background: var(--es-accent-tint);
+  outline: 2px solid var(--es-accent);
+  outline-offset: -2px;
+}
+
+.tool-rail-draw .tool-rail-cell::before {
+  border: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.tool-rail-draw .tool-rail-draw-select::before {
+  content: "\2196";
+}
+
+.tool-rail-draw .tool-rail-draw-pen::before {
+  content: "\270E";
+}
+
+.tool-rail-draw .tool-rail-draw-highlighter::before {
+  content: "";
+  width: 26px;
+  height: 10px;
+  border-radius: 3px;
+  background: rgb(255 226 122 / 85%);
+}
+
+.tool-rail-draw .tool-rail-draw-eraser::before {
+  content: "";
+  width: 22px;
+  height: 12px;
+  border: 1.5px solid #5b6b8c;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #f9a8d4 50%, transparent 50%);
+}
+
+.tool-rail-draw .tool-rail-draw-shape::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #5b6b8c;
+  transform: rotate(45deg);
+}
+
+.tool-rail-draw .tool-rail-draw-text::before {
+  content: "T";
+  font-weight: 700;
+}
+
+.tool-rail-draw .tool-rail-draw-sticky::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: #ffe27a;
+  box-shadow: 2px 2px 0 rgb(0 0 0 / 12%);
+}
+
+/* A draw tool shows a crosshair over the board, whatever cursor PixiJS sets. */
+.canvas-drawing canvas {
+  cursor: crosshair !important;
+}
+
+/* The style bar of board items (ADR-0241). It sits under the selection bar's place, so the two never meet. */
+.item-toolbar {
+  position: absolute;
+  top: 124px;
+  left: 50%;
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: calc(100% - 200px);
+  padding: 6px 8px;
+  border-radius: 10px;
+  transform: translateX(-50%);
+}
+
+.item-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.item-toolbar-group + .item-toolbar-group {
+  padding-left: 8px;
+  border-left: 1px solid var(--es-border);
+}
+
+.item-toolbar-hint {
+  margin: 0;
+  font-size: 13px;
+}
+
+.board .item-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgb(31 35 40 / 35%);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.board .item-swatch[aria-pressed="true"] {
+  outline: 2px solid var(--es-accent);
+  outline-offset: 2px;
+}
+
+.board .item-toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: var(--es-radius-md);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.board .item-toolbar-button[aria-pressed="true"] {
+  background: var(--es-accent-tint);
+  outline: 2px solid var(--es-accent);
+  outline-offset: -2px;
+}
+
+/* The text of an item, edited in place over its box at the scaled font size. */
+.board .item-editor {
+  position: absolute;
+  z-index: 6;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: 2px solid var(--es-accent);
+  background: rgb(255 255 255 / 12%);
+  font-family: system-ui, sans-serif;
+  resize: none;
+}
+
 /* The Structure panel lists lanes and frames, each with its own actions. */
 .structure-list {
   margin: 0 0 12px;
@@ -2608,6 +2753,12 @@ button {
 @media (max-width: 640px) {
   .zoom-controls {
     bottom: 12px;
+  }
+
+  /* The board header wraps to about 180 pixels on a phone, so the item toolbar sits below it. */
+  .item-toolbar {
+    top: 192px;
+    max-width: calc(100% - 16px);
   }
 
   .panel-dock {

@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { checkItemFields } from "./items";
 import { isBatchId } from "./agentBatch";
 import {
   CANVAS_ROOT,
@@ -221,7 +222,8 @@ export function checkStickyValue(key: string, value: unknown): string | null {
 
 /** The roots of ADR-0190. A function reads them, since index.ts loads this module first. */
 // The moves root of ADR-0202 holds the places an agent batch changed.
-const OBJECT_ROOTS: ReadonlySet<string> = new Set(["lanes", "frames", "connectors", "workshop", "votes", "pins", "people", "reactions", "moves"]);
+// The items root of ADR-0240 holds shapes, strokes, free text, and plain stickies.
+const OBJECT_ROOTS: ReadonlySet<string> = new Set(["lanes", "frames", "connectors", "workshop", "votes", "pins", "people", "reactions", "moves", "items"]);
 
 /** Refuses any root name other than stickies, canvas, the board object roots, and the workshop roots of ADR-0191. Reads every root of the document by default. */
 export function checkRoots(
@@ -487,6 +489,18 @@ export function checkObjectValue(root: string, key: string, value: unknown): str
   return null;
 }
 
+/** The root of ADR-0240. A literal, since index.ts loads this module before items.ts. */
+const ITEMS_ROOT_NAME = "items";
+
+/** Checks the Yjs shape of one item entry, then its fields against the type table of ADR-0240. */
+function itemEntryReason(key: string, value: unknown): string | null {
+  if (!(value instanceof Y.Map)) return "entry is not a map";
+  if (holdsListContent(value)) return "entry holds list content";
+  const multiField = multiValueKey(value);
+  if (multiField !== null) return `field ${multiField} holds more than one value`;
+  return checkItemFields(key, value);
+}
+
 /** Checks only the given keys of one board object root. A key the root no longer holds passes. */
 export function checkChangedObjects(doc: Y.Doc, root: string, changedKeys: Iterable<string>): string | null {
   if (!doc.share.has(root)) return null;
@@ -499,7 +513,7 @@ export function checkChangedObjects(doc: Y.Doc, root: string, changedKeys: Itera
   for (const key of changedKeys) {
     if (!map.has(key)) continue;
     if (multiValueKey(map, [key]) !== null) return "entry holds more than one value";
-    const reason = checkObjectValue(root, key, map.get(key));
+    const reason = root === ITEMS_ROOT_NAME ? itemEntryReason(key, map.get(key)) : checkObjectValue(root, key, map.get(key));
     if (reason !== null) return reason;
   }
   return null;

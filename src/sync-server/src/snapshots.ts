@@ -8,6 +8,7 @@ import {
   formatOf,
   isWorkshopStep,
   listConnectors,
+  listItems,
   listFrames,
   listLanes,
   listStickies,
@@ -81,9 +82,15 @@ export interface SnapshotStore {
   remove: (canvasId: string, id: string) => Promise<boolean>;
 }
 
-/** The fingerprint of a board's content: its stickies, lanes, frames, and connectors. */
+/**
+ * The fingerprint of a board's content: its stickies, lanes, frames, connectors, and items. A board with
+ * no items keeps the fingerprint it had before ADR-0240, so no extra snapshot follows the upgrade.
+ */
 export function boardHash(doc: Y.Doc): string {
-  const content = JSON.stringify([listStickies(doc), listLanes(doc), listFrames(doc), listConnectors(doc)]);
+  const items = listItems(doc);
+  const parts: unknown[] = [listStickies(doc), listLanes(doc), listFrames(doc), listConnectors(doc)];
+  if (items.length > 0) parts.push(items);
+  const content = JSON.stringify(parts);
   return createHash("sha256").update(content).digest("hex");
 }
 

@@ -37,6 +37,7 @@ import {
   type Frame,
   type Lane,
 } from "./boardObjects";
+import { ItemsFullError, MAX_CANVAS_ITEMS, itemReason, itemsOf, listItems, type Item } from "./items";
 
 export const CANVAS_FORMAT = "eventstorming-canvas";
 /** The version export writes (ADR-0024). */
@@ -72,6 +73,8 @@ export type CanvasJson = {
   frames?: Frame[];
   /** The connectors whose two stickies the file holds (ADR-0190). Absent when there are none. */
   connectors?: Connector[];
+  /** The items of ADR-0240, bottom to top, without their agent marks. Absent when the canvas holds none. */
+  items?: Item[];
 };
 
 /** Signals that a canvas file breaks the format. The message holds a short reason. */
@@ -129,6 +132,8 @@ export function exportCanvas(
   const connectors = listConnectors(doc)
     .filter((connector) => held.has(connector.from) && held.has(connector.to))
     .map(({ id, from, to, createdAt }) => ({ id, from, to, createdAt }));
+  // The agent marks stay out, as a sticky's author does (ADR-0191).
+  const items = listItems(doc).map(withoutMarks);
   return {
     format: CANVAS_FORMAT,
     version: CANVAS_FORMAT_VERSION,
@@ -157,7 +162,16 @@ export function exportCanvas(
     ...(lanes.length > 0 ? { lanes } : {}),
     ...(frames.length > 0 ? { frames } : {}),
     ...(connectors.length > 0 ? { connectors } : {}),
+    ...(items.length > 0 ? { items } : {}),
   };
+}
+
+/** An item without the batch and author marks, which mean nothing on another canvas. */
+function withoutMarks(item: Item): Item {
+  const rest: Item = { ...item };
+  delete rest.batch;
+  delete rest.author;
+  return rest;
 }
 
 export function serialiseCanvas(data: CanvasJson): string {
@@ -274,6 +288,19 @@ function parseConnector(entry: unknown, position: number, seen: Set<string>): Co
   return { id, from: from.toLowerCase(), to: to.toLowerCase(), createdAt };
 }
 
+/** Reads one item with the rules of ADR-0240. The id becomes lower case, as a sticky's does. */
+function parseItem(entry: unknown, position: number, seen: Set<string>): Item {
+  const label = `item ${position}`;
+  if (!isPlainObject(entry)) throw new CanvasJsonError(`${label} is not an object`);
+  const item = typeof entry.id === "string" ? { ...entry, id: entry.id.toLowerCase() } : entry;
+  const reason = itemReason(item);
+  if (reason !== null) throw new CanvasJsonError(`${label} is invalid: ${reason}`);
+  const id = (item as Item).id;
+  if (seen.has(id)) throw new CanvasJsonError("duplicate item id");
+  seen.add(id);
+  return withoutMarks(item as Item);
+}
+
 /** Reads one optional list of board objects from a version 2 file. */
 function parseList<T>(raw: Record<string, unknown>, key: string, parse: (entry: unknown, position: number, seen: Set<string>) => T): T[] | undefined {
   if (!(key in raw)) return undefined;
@@ -341,6 +368,7 @@ export function parseCanvasJson(text: string): CanvasJson {
   const lanes = isVersion2 ? parseList(raw, "lanes", parseLane) : undefined;
   const frames = isVersion2 ? parseList(raw, "frames", parseFrame) : undefined;
   const connectors = isVersion2 ? parseList(raw, "connectors", parseConnector) : undefined;
+  const items = isVersion2 ? parseList(raw, "items", parseItem) : undefined;
   return {
     format: CANVAS_FORMAT,
     version,
@@ -354,6 +382,7 @@ export function parseCanvasJson(text: string): CanvasJson {
     ...(lanes === undefined ? {} : { lanes }),
     ...(frames === undefined ? {} : { frames }),
     ...(connectors === undefined ? {} : { connectors }),
+    ...(items === undefined ? {} : { items }),
   };
 }
 
@@ -402,6 +431,21 @@ function checkObjectCaps(doc: Y.Doc, data: CanvasJson): void {
   if (overCap(connectorsOf(doc), MAX_CANVAS_CONNECTORS, absentFrom(connectorsOf(doc), data.connectors).length)) {
     throw new BoardObjectsFullError("connectors", MAX_CANVAS_CONNECTORS);
   }
+  if (data.items && overCap(itemsOf(doc), MAX_CANVAS_ITEMS, absentFrom(itemsOf(doc), data.items).length)) {
+    throw new ItemsFullError();
+  }
+}
+
+/** Adds each absent item with its id, in batches of IMPORT_BATCH_SIZE so each sync message stays small. */
+function importItems(doc: Y.Doc, data: CanvasJson): void {
+  if (!data.items || data.items.length === 0) return;
+  const root = itemsOf(doc);
+  const items = absentFrom(root, data.items);
+  for (let start = 0; start < items.length; start += IMPORT_BATCH_SIZE) {
+    doc.transact(() => {
+      for (const item of items.slice(start, start + IMPORT_BATCH_SIZE)) root.set(item.id, new Y.Map<unknown>(Object.entries(item)));
+    });
+  }
 }
 
 /**
@@ -416,7 +460,7 @@ export const IMPORT_BATCH_SIZE = 250;
  * Sets the workshop format in the first transaction when the file names one. Sets the name there too,
  * when the file names one and the canvas holds no name of its own (ADR-0181).
  * Throws a CanvasFullError, and writes nothing, when the result would pass the canvas cap.
- * Adds the lanes, frames, and connectors last, in one more transaction (ADR-0190).
+ * Adds the lanes, frames, and connectors in one more transaction (ADR-0190), then the items (ADR-0240).
  */
 export function importCanvas(
   doc: Y.Doc,
@@ -454,5 +498,6 @@ export function importCanvas(
     });
   }
   importObjects(doc, data);
+  importItems(doc, data);
   return { added, skipped };
 }

@@ -40,6 +40,20 @@ version: "0.16.3"
 | createdAt | number | no | none | Finite and 0 or more, in milliseconds since the epoch |
 | note | string | yes | absent | Version 2 only. 0 to 500 characters. Export writes it only for a sticky that holds one. Parse reads "" as no note. |
 
+### Item entry
+
+A version 2 file may hold an optional `items` list (ADR-0240). Export writes it only when the canvas holds items.
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| id | string | no | none | A UUID. Unique in the file. |
+| type | string | no | none | `shape`, `stroke`, `text`, or `sticky` |
+| x, y, width, height, z | number | no | none | The ranges of `ITEM_FIELD_RULES` |
+| color | string | no | none | One of the 12 names in `ITEM_COLOURS` |
+| createdAt | number | no | none | Finite and 0 or more |
+| locked | boolean | yes | absent | Only `true` |
+| shape, text, points, tool, thickness, fontSize | varies | by type | none | The fields of its type only |
+
 **Indexes:**
 - None. Export writes stickies in `listStickies` order, with each coordinate clamped into the range (ADR-0082).
 
@@ -55,7 +69,8 @@ version: "0.16.3"
 - Import sets the canvas phase when the file names one. A file with no phase leaves the canvas phase as it stands.
 - Import adds a sticky only when its id is absent. It keeps the id and `createdAt`. It never changes a sticky that exists.
 - Export never writes to the document.
-- A change to the format needs a new `version` and a reader for each older version.
+- A change to the format needs a new `version` and a reader for each older version. An optional list, such as `items`, stays at version 2.
+- The document root `items` holds at most 20,000 items. Only `board-model` functions write it (M-015).
 
 ## Migration History
 
@@ -63,3 +78,4 @@ version: "0.16.3"
 |----|---------|------------|--------|------------|
 | M-001 | 0.4.0 | Canvas JSON format version 1 | applied | no |
 | M-007 | 0.10.0 | Canvas JSON format version 2: optional `phase` and optional sticky `note` (ADR-0024) | applied | no |
+| M-015 | 0.40.0 | The `items` root and the optional file list `items` (ADR-0240) | proposed | no |

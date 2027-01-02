@@ -118,7 +118,8 @@ version: "0.31.0"
 | `src/canvas-web/test/touch-gesture.test.ts` | 9 |
 | `src/canvas-web/test/touch-pan.test.tsx` | 6 |
 | `src/canvas-web/test/touch-cursor.test.ts` | 10 |
-| Total | 1101 |
+| `src/canvas-web/test/items.test.tsx` | 28 |
+| Total | 1129 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice and proximity tests pass a fake `joinSpace` from `test/fakeProximity.ts`, so no test loads the SDK. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 
@@ -128,7 +129,7 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 
 | Kind | Cases |
 |------|-------|
-| Unit | 1095 |
+| Unit | 1123 |
 | Integration | 6, in `sync-link.test.ts` and `voice-session.test.ts` |
 | End-to-end | `src/e2e`, shared with `sync-server`. `agents.spec.ts` covers the **Agents** section and the reload prompt. `presence-history.spec.ts` covers the presence list and the History panel. `phases-notes.spec.ts` covers the workshop format, the pain points panel, and notes. `a11y.spec.ts` runs axe-core, and `keyboard.spec.ts` drives each canvas action by keyboard. `chat.spec.ts` covers the chat panel. `voice.spec.ts` covers the voice panel. `voice-icons.spec.ts` covers the voice icons, **Move voice**, the edge marker, and **Test headphones** with axe-core. `voice-turning.spec.ts` covers turning and the speaking list with axe-core. `voice-mic.spec.ts` covers the microphone indicator with axe-core. `voice-cues.spec.ts` covers the join chime and the sounds switch with axe-core. `board-chrome.spec.ts` covers the board chrome with axe-core. `edit-in-place.spec.ts` covers editing on the board with axe-core. `icon-buttons.spec.ts` covers icon buttons and names renamed in place with axe-core. `smooth-board.spec.ts` covers the Delete key and the pan to a new sticky with axe-core. `book-notation.spec.ts` covers the book kinds, the kind picker, and the rail's kind guides with axe-core. `multi-select.spec.ts` covers the marquee, Shift with a press, group actions with undo, the keys, and the panel checkboxes with axe-core. `board-objects.spec.ts` covers pivotal events, lanes, frames, labels, and connectors with axe-core. `workshop-running.spec.ts` covers the vote, the step strip, the timer, the walk-through ticks, a pin, and the layout at six widths with axe-core. `guided-content.spec.ts` covers a board from a template, a glossary sticky, the rephrase flag, the wrap-up check, and the layout at six widths with axe-core. `agent-tokens-batches.spec.ts` covers the **Agent tokens** page, the agent notice, and agent batches in the History panel with axe-core. `tidy-up.spec.ts` covers **Tidy up** on a messy board. `export-image.spec.ts` covers **Export image** with axe-core. `export-poster-report.spec.ts` covers **Export PDF** and **Export report** with axe-core. `emoji-reactions.spec.ts` covers a reaction from the picker, its named pill, a diamond's turned pill, and the hide rule with axe-core. `format-guide.spec.ts` moves a board through the three formats from the Guide panel with axe-core. `live-cursors.spec.ts` shows a second person's cursor and edit outline, and refuses an edit of their sticky, with axe-core. `snapshots.spec.ts` saves, opens, and compares snapshots by keyboard with axe-core. `token-renewal.spec.ts` rotates and regenerates agent tokens in the Share panel and on the **Agent tokens** page with axe-core. `touch-pan.spec.ts` pans and zooms with two fingers in Chromium. |
 
@@ -350,6 +351,11 @@ No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.tes
 - 0000219: in `voice-session.test.ts`, a real sync server carries the `voice` field and the full name (ADR-0239).
 - 0000231: `touch-cursor.test.ts` covers the touch-only test, the touch filter, and the centre of the shown canvas. No unit test drives the scene's listeners, as jsdom has no WebGL. `touch-cursor.spec.ts` covers them in Chromium (ADR-0238).
 - 0000232: `voice-icons.test.ts` covers the username label and its cut. `presence-list.test.tsx` covers the full-name tooltip and the names map (ADR-0239).
+- 0000233: `items.test.tsx` covers these cases (ADR-0240, ADR-0241, ADR-0242):
+  - the item store keeps unchanged objects and never creates the root
+  - the controller draws, erases, places, selects, moves, resizes, locks, and deletes, and a second finger ends a stroke
+  - the item layer redraws only a changed item and culls, and the toolbar, the editor, and the rail's Draw tools
+  - the page wiring on the PixiJS fake: a pen drag, a two-finger pan with the pen on, and a placed shape with its text
 - 0000220: the fake chat of `fakeProximity.ts` holds `speaking`, `level`, and `face` of SDK 0.90.0. The panel, space, and voice tests map `contract-mismatch` to its plain text, and a new `person.facing` turns an icon (ADR-0219).
 - 0000221: `mic-state.test.ts` covers the indicator's states, words, announcements, and ring level. `mic-indicator.test.tsx` joins, mutes, unmutes, leaves, and retries a stopped microphone through a fake chat (ADR-0222).
 - 0000222: `voice-cues.test.ts` uses a fake AudioContext and a fake clock. It covers these cases (ADR-0223):

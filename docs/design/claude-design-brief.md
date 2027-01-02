@@ -66,6 +66,7 @@ The team role gives no rights on other people's boards. Board access comes only 
 - **Escape** ends editing. **Tab** then moves keyboard focus as usual.
 - Drag to move a sticky. Arrow keys move the selected sticky.
 - **Delete** removes the selected sticky. **Ctrl+Z** or **Cmd+Z** brings it back.
+- The **Draw tools** on the rail add shapes with text, pen and highlighter strokes, free text, and plain stickies in 12 colours. The eraser removes strokes (ADR-0241, ADR-0242).
 - Drag the empty board, or scroll, to pan. A right-button or middle-button drag pans from anywhere. Pinch or **Ctrl** and scroll to zoom.
 
 ## What must not change

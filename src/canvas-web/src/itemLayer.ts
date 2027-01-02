@@ -1,0 +1,444 @@
+/**
+ * The board items on the scene (ADR-0240, ADR-0241, ADR-0242): shapes, strokes, free text, and plain
+ * stickies, above the sticky layer and bottom to top. One node stands for each item. A node draws on
+ * its first show and again only when its item object changes, and it shows only while it lies in the
+ * culled area, so an idle board costs nothing (ADR-0186).
+ */
+import {
+  ITEM_BODY_FONT_SIZE,
+  ITEM_LINE_HEIGHT,
+  ITEM_PALETTE,
+  STROKE_LOOK,
+  shapeOutline,
+  shapeTextBox,
+  type Item,
+  type ItemColour,
+  type StrokeTool,
+} from "@event-storming/board-model";
+import { Container, Graphics, Text } from "pixi.js";
+import { overlaps } from "./sceneCulling";
+import type { ViewRect } from "./viewport";
+
+/** The edge of a shape: thin and dark, so every fill reads against the board. */
+const SHAPE_EDGE = { width: 1.5, color: "#1f2328", alpha: 0.8 };
+/** The side of the resize handle, in screen pixels. The tools share it for the hit test. */
+export const ITEM_HANDLE_SIZE = 12;
+/** The side of the lock mark, in canvas pixels. */
+const LOCK_SIZE = 14;
+/** The shadow under a plain sticky: a soft offset square. */
+const STICKY_SHADOW = { offset: 4, alpha: 0.12 };
+const FONT_FAMILY = "system-ui, sans-serif";
+
+export type ItemNode = {
+  id: string;
+  node: Container;
+  /** The fill, the edge, or the line. */
+  body: Graphics;
+  text: Text | null;
+  /** The selection outline and the handle, made on first selection. */
+  outline: Graphics | null;
+  handle: Graphics | null;
+  lock: Graphics | null;
+  /** The item as the layer holds it now, and the item the node last drew, or null before the first draw. */
+  item: Item;
+  drawn: Item | null;
+  /** Hidden while the eraser passes over the stroke. */
+  hidden: boolean;
+};
+
+/** The hooks the draw tools call to show their work before it writes (ADR-0242). */
+export type ItemPreview = {
+  /** Draws these items in place of the held ones until endPreview. */
+  preview(items: readonly Item[]): void;
+  /**
+   * Ends the preview. After a write, `settle` keeps each previewed item until the list brings its new
+   * object, so the node never shows its old place for a frame.
+   */
+  endPreview(settle?: boolean): void;
+  /** Draws the stroke in progress, in canvas points, or hides it. */
+  liveStroke(points: readonly number[] | null, look?: { tool: StrokeTool; color: ItemColour }): void;
+  hide(ids: Iterable<string>): void;
+  showAll(): void;
+};
+
+export type ItemLayer = ItemPreview & {
+  container: Container;
+  nodes: Map<string, ItemNode>;
+  sync(items: readonly Item[]): void;
+  cull(area: ViewRect | null): void;
+  setSelection(ids: ReadonlySet<string>): void;
+  /** Keeps the handle at one screen size as the view zooms. Only the selected nodes change. */
+  setScale(scale: number): void;
+};
+
+type Options = { invalidate: () => void; selectedColour: string };
+
+/** Tells whether two items draw the same, apart from their place. */
+function sameLook(a: Item, b: Item): boolean {
+  if (
+    a.type !== b.type ||
+    a.width !== b.width ||
+    a.height !== b.height ||
+    a.color !== b.color ||
+    a.shape !== b.shape ||
+    a.text !== b.text ||
+    a.tool !== b.tool ||
+    a.thickness !== b.thickness ||
+    a.fontSize !== b.fontSize ||
+    a.locked !== b.locked
+  ) {
+    return false;
+  }
+  const p = a.points;
+  const q = b.points;
+  if (p === q) return true;
+  if (!p || !q || p.length !== q.length) return false;
+  for (let index = 0; index < p.length; index++) if (p[index] !== q[index]) return false;
+  return true;
+}
+
+function boxOf(item: Item): ViewRect {
+  return { x: item.x, y: item.y, width: item.width, height: item.height };
+}
+
+function drawStrokeLine(target: Graphics, points: readonly number[], tool: StrokeTool, color: ItemColour, thickness: number): void {
+  if (points.length < 2) return;
+  target.moveTo(points[0]!, points[1]!);
+  // A dot is a stroke of two equal points. A tiny step draws its round cap.
+  if (points.length < 4 || (points.length === 4 && points[0] === points[2] && points[1] === points[3])) {
+    target.lineTo(points[0]! + 0.01, points[1]!);
+  }
+  for (let index = 2; index + 1 < points.length; index += 2) target.lineTo(points[index]!, points[index + 1]!);
+  target.stroke({ width: thickness, color: ITEM_PALETTE[color].fill, alpha: STROKE_LOOK[tool].alpha, cap: "round", join: "round" });
+}
+
+function textStyle(fontSize: number, fill: string, width: number, align: "center" | "left") {
+  return {
+    fontFamily: FONT_FAMILY,
+    fontSize,
+    fill,
+    wordWrap: true,
+    breakWords: true,
+    wordWrapWidth: Math.max(1, width),
+    lineHeight: Math.round(fontSize * ITEM_LINE_HEIGHT),
+    align,
+  };
+}
+
+/** Makes or updates the text of a node, or takes it away for an empty text. */
+function placeText(entry: ItemNode, value: string, style: ReturnType<typeof textStyle>, at: { x: number; y: number }, centred: boolean): void {
+  if (value === "") {
+    if (entry.text) {
+      entry.node.removeChild(entry.text);
+      entry.text.destroy();
+      entry.text = null;
+    }
+    return;
+  }
+  if (!entry.text) {
+    entry.text = new Text({ text: value, style });
+    entry.text.label = "item-text";
+    entry.node.addChildAt(entry.text, 1);
+  } else {
+    entry.text.text = value;
+    entry.text.style = style as never;
+  }
+  if (centred) entry.text.anchor.set(0.5);
+  else entry.text.anchor.set(0);
+  entry.text.position.set(at.x, at.y);
+}
+
+function drawShape(entry: ItemNode, item: Item): void {
+  const { body } = entry;
+  const { width, height } = item;
+  const kind = item.shape ?? "rectangle";
+  const palette = ITEM_PALETTE[item.color];
+  const outline = shapeOutline(kind, width, height);
+  if (outline) body.poly(outline, true);
+  else if (kind === "circle") body.ellipse(width / 2, height / 2, width / 2, height / 2);
+  else if (kind === "rounded") body.roundRect(0, 0, width, height, Math.min(16, width / 4, height / 4));
+  else body.rect(0, 0, width, height);
+  body.fill({ color: palette.fill }).stroke(SHAPE_EDGE);
+  const box = shapeTextBox(kind, width, height);
+  placeText(
+    entry,
+    item.text ?? "",
+    textStyle(ITEM_BODY_FONT_SIZE, palette.text, box.width, "center"),
+    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    true,
+  );
+}
+
+function drawPlainSticky(entry: ItemNode, item: Item): void {
+  const { body } = entry;
+  const palette = ITEM_PALETTE[item.color];
+  body
+    .rect(STICKY_SHADOW.offset, STICKY_SHADOW.offset, item.width, item.height)
+    .fill({ color: "#000000", alpha: STICKY_SHADOW.alpha })
+    .rect(0, 0, item.width, item.height)
+    .fill({ color: palette.fill });
+  if (item.color === "white") body.stroke({ width: 1, color: "#1f2328", alpha: 0.25 });
+  const inset = 12;
+  placeText(
+    entry,
+    item.text ?? "",
+    textStyle(ITEM_BODY_FONT_SIZE, palette.text, item.width - inset * 2, "center"),
+    { x: item.width / 2, y: item.height / 2 },
+    true,
+  );
+}
+
+function drawFreeText(entry: ItemNode, item: Item): void {
+  // The box takes no fill, so the text shows with no card. An empty box still takes a press.
+  entry.body.rect(0, 0, item.width, item.height).fill({ color: "#ffffff", alpha: 0.001 });
+  const fontSize = item.fontSize ?? 24;
+  placeText(entry, item.text ?? "", textStyle(fontSize, ITEM_PALETTE[item.color].fill, item.width, "left"), { x: 0, y: 0 }, false);
+}
+
+function drawLock(entry: ItemNode, item: Item): void {
+  if (!item.locked) {
+    if (entry.lock) entry.lock.visible = false;
+    return;
+  }
+  if (!entry.lock) {
+    entry.lock = new Graphics();
+    entry.lock.label = "item-lock";
+    entry.node.addChild(entry.lock);
+  }
+  const lock = entry.lock;
+  lock.visible = true;
+  lock.clear();
+  // A padlock: a shackle over a body, at the top-right corner of the box.
+  const x = Math.max(0, item.width - LOCK_SIZE - 2);
+  const y = -LOCK_SIZE - 4;
+  lock
+    .roundRect(x + 2, y, LOCK_SIZE - 4, LOCK_SIZE * 0.7, 4)
+    .stroke({ width: 2, color: "#1f2328" })
+    .roundRect(x, y + LOCK_SIZE * 0.4, LOCK_SIZE, LOCK_SIZE * 0.6, 2)
+    .fill({ color: "#1f2328" });
+}
+
+function draw(entry: ItemNode, item: Item): void {
+  entry.body.clear();
+  switch (item.type) {
+    case "shape":
+      drawShape(entry, item);
+      break;
+    case "stroke":
+      drawStrokeLine(entry.body, item.points ?? [], item.tool ?? "pen", item.color, item.thickness ?? STROKE_LOOK[item.tool ?? "pen"].thickness);
+      placeText(entry, "", textStyle(12, "#000", 1, "left"), { x: 0, y: 0 }, false);
+      break;
+    case "text":
+      drawFreeText(entry, item);
+      break;
+    case "sticky":
+      drawPlainSticky(entry, item);
+      break;
+  }
+  drawLock(entry, item);
+  entry.drawn = item;
+}
+
+export function createItemLayer({ invalidate, selectedColour }: Options): ItemLayer {
+  const container = new Container();
+  container.label = "items";
+  // The tools run their own hit test, so no item takes a PixiJS press or hover (ADR-0242).
+  container.eventMode = "none";
+  const live = new Graphics();
+  live.label = "item-live-stroke";
+  live.visible = false;
+  const nodes = new Map<string, ItemNode>();
+  let order: string[] = [];
+  let culled: ViewRect | null = null;
+  let selected: ReadonlySet<string> = new Set();
+  let scale = 1;
+  let previewing = new Map<string, Item>();
+  // The previewed items that wait for their written objects.
+  const settling = new Set<string>();
+  const hidden = new Set<string>();
+
+  const shown = (entry: ItemNode): Item => previewing.get(entry.id) ?? entry.item;
+
+  /** Shows the node while it lies in the culled area, and draws it on show when its item changed. */
+  const place = (entry: ItemNode): void => {
+    const item = shown(entry);
+    const on = !entry.hidden && culled !== null && overlaps(boxOf(item), culled);
+    if (entry.node.visible !== on) entry.node.visible = on;
+    if (!on) return;
+    if (entry.drawn !== item) {
+      if (entry.drawn && sameLook(entry.drawn, item)) entry.drawn = item;
+      else draw(entry, item);
+    }
+    entry.node.position.set(item.x, item.y);
+    markSelected(entry);
+  };
+
+  const markSelected = (entry: ItemNode): void => {
+    const on = selected.has(entry.id);
+    if (!on) {
+      if (entry.outline) entry.outline.visible = false;
+      if (entry.handle) entry.handle.visible = false;
+      return;
+    }
+    const item = shown(entry);
+    if (!entry.outline) {
+      entry.outline = new Graphics();
+      entry.outline.label = "item-selected";
+      entry.node.addChild(entry.outline);
+    }
+    entry.outline.visible = true;
+    entry.outline.clear().rect(-2, -2, item.width + 4, item.height + 4).stroke({ width: 2 / scale, color: selectedColour, alpha: 1 });
+    const single = selected.size === 1 && !item.locked;
+    if (!single) {
+      if (entry.handle) entry.handle.visible = false;
+      return;
+    }
+    if (!entry.handle) {
+      entry.handle = new Graphics();
+      entry.handle.label = "item-handle";
+      entry.handle
+        .rect(-ITEM_HANDLE_SIZE / 2, -ITEM_HANDLE_SIZE / 2, ITEM_HANDLE_SIZE, ITEM_HANDLE_SIZE)
+        .fill({ color: "#ffffff" })
+        .stroke({ width: 2, color: selectedColour });
+      entry.node.addChild(entry.handle);
+    }
+    entry.handle.visible = true;
+    entry.handle.position.set(item.width, item.height);
+    entry.handle.scale.set(1 / scale);
+  };
+
+  const create = (item: Item): ItemNode => {
+    const node = new Container();
+    node.label = `item-${item.type}`;
+    node.visible = false;
+    const body = new Graphics();
+    body.label = "item-body";
+    node.addChild(body);
+    const entry: ItemNode = { id: item.id, node, body, text: null, outline: null, handle: null, lock: null, item, drawn: null, hidden: hidden.has(item.id) };
+    nodes.set(item.id, entry);
+    return entry;
+  };
+
+  const remove = (id: string): void => {
+    const entry = nodes.get(id);
+    if (!entry) return;
+    container.removeChild(entry.node);
+    entry.node.destroy({ children: true });
+    nodes.delete(id);
+  };
+
+  return {
+    container,
+    nodes,
+    sync(items) {
+      let changed = false;
+      const seen = new Set<string>();
+      for (const item of items) {
+        seen.add(item.id);
+        const held = nodes.get(item.id);
+        if (held && held.item === item) continue;
+        if (settling.delete(item.id)) previewing.delete(item.id);
+        const entry = held ?? create(item);
+        entry.item = item;
+        place(entry);
+        changed = true;
+      }
+      for (const id of [...nodes.keys()]) {
+        if (!seen.has(id)) {
+          remove(id);
+          changed = true;
+        }
+      }
+      // The children follow the list, bottom to top, with the live stroke on top.
+      const next = items.map((item) => item.id);
+      if (next.length !== order.length || next.some((id, index) => id !== order[index])) {
+        container.removeChildren();
+        for (const id of next) container.addChild(nodes.get(id)!.node);
+        container.addChild(live);
+        order = next;
+        changed = true;
+      }
+      if (changed) invalidate();
+    },
+    cull(area) {
+      culled = area;
+      for (const entry of nodes.values()) place(entry);
+      invalidate();
+    },
+    setSelection(ids) {
+      const before = selected;
+      selected = ids;
+      for (const id of new Set([...before, ...ids])) {
+        const entry = nodes.get(id);
+        if (entry) markSelected(entry);
+      }
+      invalidate();
+    },
+    setScale(next) {
+      if (next === scale) return;
+      scale = next;
+      for (const id of selected) {
+        const entry = nodes.get(id);
+        if (entry) markSelected(entry);
+      }
+    },
+    preview(items) {
+      settling.clear();
+      const before = previewing;
+      previewing = new Map(items.map((item) => [item.id, item]));
+      for (const id of new Set([...before.keys(), ...previewing.keys()])) {
+        const entry = nodes.get(id);
+        if (entry) place(entry);
+      }
+      invalidate();
+    },
+    endPreview(settle = false) {
+      if (previewing.size === 0) return;
+      if (settle) {
+        for (const id of previewing.keys()) settling.add(id);
+        return;
+      }
+      settling.clear();
+      const before = previewing;
+      previewing = new Map();
+      for (const id of before.keys()) {
+        const entry = nodes.get(id);
+        if (entry) place(entry);
+      }
+      invalidate();
+    },
+    liveStroke(points, look) {
+      live.clear();
+      if (!points || !look || points.length < 2) {
+        live.visible = false;
+      } else {
+        drawStrokeLine(live, points, look.tool, look.color, STROKE_LOOK[look.tool].thickness);
+        live.visible = true;
+        if (live.parent !== container) container.addChild(live);
+      }
+      invalidate();
+    },
+    hide(ids) {
+      for (const id of ids) {
+        hidden.add(id);
+        const entry = nodes.get(id);
+        if (entry && !entry.hidden) {
+          entry.hidden = true;
+          place(entry);
+        }
+      }
+      invalidate();
+    },
+    showAll() {
+      for (const id of hidden) {
+        const entry = nodes.get(id);
+        if (entry) {
+          entry.hidden = false;
+          place(entry);
+        }
+      }
+      hidden.clear();
+      invalidate();
+    },
+  };
+}
