@@ -65,9 +65,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T06:25:51Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T06:41:02Z` |
+| Wall clock | `15` |
+| Wall clock (s) | `911` |
 | Model tier | primary |
 | Skills loaded | ravintio-orchestrator (light run) |
 | Agents spawned | `0` |
@@ -90,3 +90,36 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-003 and REQ-004: voice-icons, voice-board, voice-session, and presence-list tests passed. sync-server voice-icons.test.ts, 4 passed. (2027-01-02T06:40:35Z)
 - Browser specs ran on a throwaway stack: sync server 1240, vite preview 5180, and Keycloak 18080 from the realm file. The human's Keycloak refused the test team secret, so boards never connected there. (2027-01-02T06:40:55Z)
 - Tests run: full suite: not run locally, as the human asked for targeted specs only. canvas-web 1101 and board-model 581 passed. 7 sync-server files with 62 tests passed. (2027-01-02T06:40:55Z)
+- Complete: P2 (2027-01-02T06:41:02Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T06:41:02Z` |
+| End | `2027-01-02T06:41:43Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `41` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Clean-clone suite: not run, as the human asked for targeted local specs only. CI runs the full suite on the PR, and P4 waits for it. (2027-01-02T06:41:43Z)
+- Complete: P3 (2027-01-02T06:41:43Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T06:41:43Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
