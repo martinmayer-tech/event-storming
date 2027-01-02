@@ -1,7 +1,7 @@
 ---
 title: "ADR 0255: One paste rule for files, links, and lines"
 summary: "A paste on the board places files first, then a single web address as a link card. Other text becomes one plain sticky per line, in a near-square grid at the view centre. Each paste is one undo step. A Paste field and an Upload button give phones the same paths."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---

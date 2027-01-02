@@ -1,7 +1,7 @@
 ---
 title: "ADR 0254: Tables as an item with a list of rows"
 summary: "A table item holds cells as a list of rows of strings. It allows up to 50 rows, 20 columns, and 20,000 code points. One cell edit writes the current cells with that change, so the item stays flat as ADR-0240 asks."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.1.0"
 ---

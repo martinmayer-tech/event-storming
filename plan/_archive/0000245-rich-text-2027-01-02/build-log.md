@@ -71,13 +71,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T11:34:15Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T12:31:56Z` |
+| Wall clock | `57` |
+| Wall clock (s) | `3461` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
-| MCP calls | `0` |
+| MCP calls | `5` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1 (2027-01-02T11:35:25Z)
@@ -132,3 +132,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Skipped: clean clone test. pnpm is not on this Mac, as in bundles 2 to 4. CI runs the suite from a clean checkout. (2027-01-02T12:37:03Z)
 - Docs edit pass: 14 changed docs, 1 cycle, 27 sentences reworded in deploy/server/README.md, docs/agent-api.md, and ADR-0251 to ADR-0255, prose-check exit 0 (2027-01-02T12:37:03Z)
 - Complete: P3 (2027-01-02T12:38:12Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T12:39:05Z` |
+| End | `2027-01-02T12:39:05Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 3 (2027-01-02T12:39:05Z)
+- Complete: P4 (2027-01-02T12:39:05Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `76` |
+| Total wall clock (s) | `4563` |
+| Total agents spawned | `1` |
+| Total MCP calls | `5` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |

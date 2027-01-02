@@ -1,7 +1,7 @@
 ---
 title: "ADR 0252: Board files in PostgreSQL, with real-type checks and metadata stripping"
 summary: "Uploaded images and files live in a canvas_files table, so the hourly pg_dump, the offsite copy, the drill, and the rebuild carry them. The server sniffs types from bytes and strips image metadata. It serves every file with nosniff and a sandbox policy, never as HTML."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---

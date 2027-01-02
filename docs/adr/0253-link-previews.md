@@ -1,7 +1,7 @@
 ---
 title: "ADR 0253: Link previews through a guarded server fetch"
 summary: "The sync server fetches a pasted web page through a guard. It refuses private, loopback, and link-local addresses on every hop. It pins each connection to the checked address and stops at 1 MB and 5 seconds. It keeps title, description, and site name as text, and stores the preview image as a board file."
-status: "proposed"
+status: "accepted"
 component: "sync-server"
 version: "0.1.0"
 ---

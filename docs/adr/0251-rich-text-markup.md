@@ -1,7 +1,7 @@
 ---
 title: "ADR 0251: Rich text as a Markdown subset drawn as PixiJS tagged runs"
 summary: "Item and sticky text takes bold, italic, bullet and numbered lists, and links as a Markdown subset in the existing text fields. A pure parser in board-model feeds the board, the image export, and search. No markup reaches the DOM."
-status: "proposed"
+status: "accepted"
 component: "board-model"
 version: "0.1.0"
 ---
