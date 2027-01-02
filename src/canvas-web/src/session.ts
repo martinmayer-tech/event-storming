@@ -3,7 +3,7 @@ import {
   HocuspocusProviderWebsocket,
   WebSocketStatus,
 } from "@hocuspocus/provider";
-import { cleanFirstName, normaliseHeading, type LiveCursor, type LiveEditing, type VoiceSpot } from "@event-storming/board-model";
+import { cleanFullName, normaliseHeading, type LiveCursor, type LiveEditing, type VoiceSpot } from "@event-storming/board-model";
 import * as Y from "yjs";
 import { RenewalError, type TokenOptions } from "./auth";
 import { codePointLength, isActorKind, isHistoryEntry, type ActorKind, type HistoryEntry } from "./historyApi";
@@ -85,8 +85,8 @@ export interface SelfInfo {
   id: string;
   name: string;
   role: "owner" | "editor" | "viewer";
-  /** The verified given name, which this person's voice icon shows (ADR-0218). */
-  firstName?: string;
+  /** The verified full name, which only the avatar tooltip shows (ADR-0239). */
+  fullName?: string;
 }
 
 /** The narrator's view centre and scale, which follow-me relays (ADR-0191). */
@@ -180,8 +180,8 @@ export function parseStatelessMessage(payload: string): StatelessMessage | null 
     if (typeof id !== "string" || id.length === 0 || id.length > 200) return null;
     if (typeof name !== "string" || name.length === 0 || codePointLength(name) > 64) return null;
     if (role !== "owner" && role !== "editor" && role !== "viewer") return null;
-    const firstName = cleanFirstName(message.firstName);
-    return { type: "self", self: firstName ? { id, name, role, firstName } : { id, name, role } };
+    const fullName = cleanFullName(message.fullName);
+    return { type: "self", self: fullName ? { id, name, role, fullName } : { id, name, role } };
   }
   if (message.type === "snapshot") {
     // A step change saved a snapshot on its own (ADR-0210). The push holds no canDelete, so the list reads it again.

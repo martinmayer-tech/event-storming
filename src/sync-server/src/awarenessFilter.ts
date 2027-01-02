@@ -33,8 +33,8 @@ export interface AwarenessUpdate {
   subject: string;
   /** The verified display name of the connection, which the filter stamps on each state. */
   name: string;
-  /** The verified given name, stamped beside the name for voice icons (ADR-0218). */
-  firstName?: string;
+  /** The verified full name, stamped beside the name for the avatar tooltip (ADR-0239). */
+  fullName?: string;
   /** Every live connection of the canvas. */
   connections: Iterable<object>;
   /** The states in the update by client id. The filter edits the map. */
@@ -71,7 +71,7 @@ interface Holder {
 }
 
 /** Keeps the known fields of a state in their checked shapes. A bad field drops alone. */
-function shapeState(state: State, user: { id: string; name: string; firstName?: string }, editing: LiveEditing | null | undefined, since: number): State {
+function shapeState(state: State, user: { id: string; name: string; fullName?: string }, editing: LiveEditing | null | undefined, since: number): State {
   const shaped: State = { user };
   if (typeof state.heartbeat === "number") shaped.heartbeat = state.heartbeat;
   const cursor = parseCursor(state.cursor);
@@ -124,7 +124,7 @@ export function createAwarenessFilter(options: AwarenessFilterOptions): Awarenes
     canvas.set(connection, entry);
   }
 
-  const filter = (({ canvasId, connection, subject, name, firstName, connections, states, removedClients }: AwarenessUpdate) => {
+  const filter = (({ canvasId, connection, subject, name, fullName, connections, states, removedClients }: AwarenessUpdate) => {
     const holder = holderOf(connection, subject);
     if (holder.clientId === undefined) {
       // A reconnect can overlap the old connection, so the same person may reuse an id.
@@ -148,7 +148,7 @@ export function createAwarenessFilter(options: AwarenessFilterOptions): Awarenes
       holder.editKey = null;
       release(canvasId, connection);
     }
-    const user = firstName ? { id: subject, name, firstName } : { id: subject, name };
+    const user = fullName ? { id: subject, name, fullName } : { id: subject, name };
     for (const [id, state] of states) {
       const editing = parseEditing(state.editing);
       if (editing) {

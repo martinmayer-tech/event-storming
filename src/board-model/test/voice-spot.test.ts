@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_COORDINATE, MAX_FIRST_NAME_LENGTH, cleanFirstName, normaliseHeading, parseLiveUser, parseVoiceSpot } from "../src/index";
+import { MAX_COORDINATE, MAX_FULL_NAME_LENGTH, cleanFullName, normaliseHeading, parseLiveUser, parseVoiceSpot } from "../src/index";
 
 /** The voice field and the first name of ADR-0218. */
 describe("0000219 voice icons: shared shapes", () => {
@@ -31,18 +31,19 @@ describe("0000219 voice icons: shared shapes", () => {
     expect(normaliseHeading(Number.NaN)).toBe(0);
   });
 
-  it("keeps a first name with a letter, and drops an email, a blank, or a control character", () => {
-    expect(cleanFirstName("  Ana ")).toBe("Ana");
-    expect(cleanFirstName("Zoë")).toBe("Zoë");
-    expect(cleanFirstName("x".repeat(MAX_FIRST_NAME_LENGTH + 5))).toHaveLength(MAX_FIRST_NAME_LENGTH);
+  it("keeps a full name with a letter, and drops an email, a blank, or a control character", () => {
+    expect(cleanFullName("  Ana ")).toBe("Ana");
+    expect(cleanFullName("Zoë")).toBe("Zoë");
+    expect(cleanFullName(" Ana  Kovač ")).toBe("Ana Kovač");
+    expect(cleanFullName("x".repeat(MAX_FULL_NAME_LENGTH + 5))).toHaveLength(MAX_FULL_NAME_LENGTH);
     for (const bad of ["ana@example.test", "   ", "\u0007Ana", "1234", 7, null, undefined]) {
-      expect(cleanFirstName(bad)).toBeUndefined();
+      expect(cleanFullName(bad)).toBeUndefined();
     }
   });
 
-  it("reads a stamped first name, and leaves out one that fails the rule", () => {
-    expect(parseLiveUser({ id: "s", name: "ana", firstName: "Ana" })).toEqual({ id: "s", name: "ana", firstName: "Ana" });
-    expect(parseLiveUser({ id: "s", name: "ana", firstName: "a@b.c" })).toEqual({ id: "s", name: "ana" });
-    expect(parseLiveUser({ id: "s", name: "ana", firstName: "x".repeat(MAX_FIRST_NAME_LENGTH + 1) })).toEqual({ id: "s", name: "ana" });
+  it("reads a stamped full name, and leaves out one that fails the rule", () => {
+    expect(parseLiveUser({ id: "s", name: "ana", fullName: "Ana" })).toEqual({ id: "s", name: "ana", fullName: "Ana" });
+    expect(parseLiveUser({ id: "s", name: "ana", fullName: "a@b.c" })).toEqual({ id: "s", name: "ana" });
+    expect(parseLiveUser({ id: "s", name: "ana", fullName: "x".repeat(MAX_FULL_NAME_LENGTH + 1) })).toEqual({ id: "s", name: "ana" });
   });
 });

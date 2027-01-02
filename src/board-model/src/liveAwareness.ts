@@ -52,12 +52,15 @@ export interface StampedEditing extends LiveEditing {
 export interface LiveUser {
   id: string;
   name: string;
-  /** The verified given name, when the sign-in carries one that is safe to show (ADR-0218). */
-  firstName?: string;
+  /**
+   * The verified given and family names, when the sign-in carries a name that is safe to show. Only the
+   * avatar tooltip shows it. Every view names a person by their username (ADR-0239).
+   */
+  fullName?: string;
 }
 
-/** The longest first name the server stamps. */
-export const MAX_FIRST_NAME_LENGTH = 32;
+/** The longest full name the server stamps. */
+export const MAX_FULL_NAME_LENGTH = 64;
 
 /**
  * A person's place in nearby voice, in whole board units, and the way they face in whole degrees
@@ -105,14 +108,14 @@ export function parseVoiceSpot(value: unknown): VoiceSpot | null | undefined {
 }
 
 /**
- * The first name to show for a given name claim, or undefined. It must hold a letter, no `@`, and no
- * control character, so an email or a blank never shows. A long name is cut, as names are (ADR-0023).
+ * The full name to show, or undefined. It must hold a letter, no `@`, and no control character, so an
+ * email or a blank never shows. Runs of spaces close up, and a long name is cut, as names are (ADR-0023, ADR-0239).
  */
-export function cleanFirstName(value: unknown): string | undefined {
+export function cleanFullName(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
-  const trimmed = value.trim();
+  const trimmed = value.trim().replace(/ {2,}/g, " ");
   if (trimmed === "" || trimmed.includes("@") || /\p{Cc}/u.test(trimmed) || !/\p{L}/u.test(trimmed)) return undefined;
-  return Array.from(trimmed).slice(0, MAX_FIRST_NAME_LENGTH).join("");
+  return Array.from(trimmed).slice(0, MAX_FULL_NAME_LENGTH).join("");
 }
 
 /** Reads an edit field. Null means no edit. Undefined means a bad shape or size. */
@@ -139,8 +142,8 @@ export function parseLiveUser(value: unknown): LiveUser | undefined {
   const { id, name } = value;
   if (typeof id !== "string" || id.length === 0 || id.length > MAX_LIVE_ID_LENGTH) return undefined;
   if (typeof name !== "string" || name.length === 0 || codePoints(name) > MAX_LIVE_NAME_LENGTH) return undefined;
-  const firstName = cleanFirstName(value.firstName);
-  return firstName && codePoints(firstName) === codePoints((value.firstName as string).trim()) ? { id, name, firstName } : { id, name };
+  const fullName = cleanFullName(value.fullName);
+  return fullName && fullName === (value.fullName as string) ? { id, name, fullName } : { id, name };
 }
 
 /** One page's edit, as a lock rule reads it. */
