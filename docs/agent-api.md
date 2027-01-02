@@ -201,6 +201,7 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 - Any field in the body gets 400 `invalid-body`. The call takes one write from the call limit.
 - The answer counts the stickies, lanes, and frames that moved or grew. A tidy board answers zeros and writes nothing.
 - A tidy that moves anything records where each object was and where it went as one batch, and answers its id as `batch`. A person undoes the tidy as one step from the **History** panel (ADR-0202).
+- `POST /layout` takes one action: `align-left`, `align-centre`, `align-right`, `align-top`, `align-middle`, `align-bottom`, `distribute-horizontal`, `distribute-vertical`, or `tidy`. Distribute needs 3 ids. Locked items stay, and the write is one change (ADR-0246).
 
 ### Pivotal events
 

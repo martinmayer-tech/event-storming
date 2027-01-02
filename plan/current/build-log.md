@@ -133,3 +133,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 10 changed docs, 1 cycle, prose-check exit 0. The pass added the nine layout action names to the agent API guide. (2027-01-02T09:18:51Z)
+- Skipped: clean clone test. pnpm is not on this Mac, as in bundle 2. CI runs the suite from a clean checkout. (2027-01-02T09:18:51Z)
