@@ -39,7 +39,7 @@ version: "0.16.3"
 | y | number | no | none | Finite, from -1e8 to 1e8 (ADR-0080) |
 | createdAt | number | no | none | Finite and 0 or more, in milliseconds since the epoch |
 | note | string | yes | absent | Version 2 only. 0 to 500 characters. Export writes it only for a sticky that holds one. Parse reads "" as no note. |
-| tags | array of string | yes | absent | 1 to 10 names of 1 to 32 code points, with no comma and no control character. Names are unique without regard to case (ADR-0250). |
+| tags | array of string | yes | absent | 1 to 10 names of 1 to 32 code points, with no comma and no control, line separator, or direction character. Names are unique without regard to case (ADR-0250). |
 
 ### Item entry
 
