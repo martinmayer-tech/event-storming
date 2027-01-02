@@ -314,7 +314,7 @@ Places, names, and paging follow these rules:
 
 The item tools draw shapes, strokes, free text, and plain stickies (ADR-0240):
 
-- `type` is `shape`, `stroke`, `text`, or `sticky`. A field of another type fails with `400 invalid-item` and the broken rule.
+- `type` is `shape`, `stroke`, `text`, or `sticky`. A field from another type gets `400 invalid-item` with the broken rule.
 - `shape` is one of 8 shapes: `rectangle`, `rounded`, `circle`, `diamond`, `triangle`, `hexagon`, `star`, and `arrow`.
 - `color` is one of 12 palette names, such as `yellow`, `blue`, or `black`. The tool schema lists them all.
 - A stroke's `points` is one flat list, `[x1, y1, x2, y2, ...]`, relative to the item's `x` and `y`. `tool` is `pen` or `highlighter`.
