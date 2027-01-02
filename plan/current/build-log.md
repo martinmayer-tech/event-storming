@@ -35,3 +35,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: not run locally. The human asked for targeted local specs only (batch before CI). Main CI on 039e5314 sets the baseline. (2027-01-02T09:40:41Z)
+- Track: full. Items gain a topic type, and stickies and items gain tags, changes to two schemas. (2027-01-02T09:40:41Z)
+- Backlog pickup: 0000267 left for bundle 10 (0000265). 0000268 left open. Fit selection works on either selection as it stands. (2027-01-02T09:40:41Z)
+- Self-check, behaviour: people and agents see the board on a minimap, fit the view, and grow a laid-out mind map. They search the board and tag items. (2027-01-02T09:40:47Z)
+- Self-check, acceptance: unit tests for the extent, minimap, tree layout, search, and tag rules. REST, MCP, and scene tests. A Playwright spec on three browsers and a phone viewport. (2027-01-02T09:40:47Z)
+- Version: 0.68.0, a minor bump from 0.67.0. (2027-01-02T09:40:47Z)
+- Scope Lock (happy path): a person adds a mind map, presses Tab twice and Enter once, and types each topic. A second page sees the laid-out map [source: agent] (2027-01-02T09:40:47Z)
+- Scope Lock (first-run path): a board with no tags and no topics opens as before, with no write [source: agent] (2027-01-02T09:40:47Z)
+- Scope Lock (error path): the sync server refuses 11 tags on a sticky or a topic parent that is not a UUID [source: agent] (2027-01-02T09:40:48Z)
+- Scope Lock (cross-session continuity): topic places live in the document, so every page draws the same map [source: agent] (2027-01-02T09:40:48Z)
+- Scope Lock complete. All four scenario paths captured. (2027-01-02T09:40:48Z)
+- Design confirmed: agent (2027-01-02T09:41:36Z)
