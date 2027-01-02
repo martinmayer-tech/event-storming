@@ -1,6 +1,6 @@
 /**
- * The board items on the scene (ADR-0240, ADR-0241, ADR-0242): shapes, strokes, free text, and plain
- * stickies, above the sticky layer and bottom to top. One node stands for each item. A node draws on
+ * The board items on the scene (ADR-0240, ADR-0241, ADR-0242): shapes, strokes, free text, plain
+ * stickies, and mind map topics (ADR-0248), above the sticky layer and bottom to top. One node stands for each item. A node draws on
  * its first show and again only when its item object changes, and it shows only while it lies in the
  * culled area, so an idle board costs nothing (ADR-0186).
  */
@@ -8,8 +8,14 @@ import {
   ITEM_BODY_FONT_SIZE,
   ITEM_LINE_HEIGHT,
   ITEM_PALETTE,
+  BRANCH_LOOK,
   STROKE_LOOK,
+  TOPIC_EDGE,
+  TOPIC_PADDING,
+  TOPIC_RADIUS,
+  branchCurve,
   shapeOutline,
+  topicFontSize,
   shapeTextBox,
   type Item,
   type ItemColour,
@@ -94,7 +100,8 @@ function sameLook(a: Item, b: Item): boolean {
     a.tool !== b.tool ||
     a.thickness !== b.thickness ||
     a.fontSize !== b.fontSize ||
-    a.locked !== b.locked
+    a.locked !== b.locked ||
+    a.parent !== b.parent
   ) {
     return false;
   }
@@ -121,10 +128,11 @@ function drawStrokeLine(target: Graphics, points: readonly number[], tool: Strok
   target.stroke({ width: thickness, color: ITEM_PALETTE[color].fill, alpha: STROKE_LOOK[tool].alpha, cap: "round", join: "round" });
 }
 
-function textStyle(fontSize: number, fill: string, width: number, align: "center" | "left") {
+function textStyle(fontSize: number, fill: string, width: number, align: "center" | "left", bold = false) {
   return {
     fontFamily: FONT_FAMILY,
     fontSize,
+    fontWeight: bold ? ("700" as const) : ("400" as const),
     fill,
     wordWrap: true,
     breakWords: true,
@@ -204,6 +212,23 @@ function drawFreeText(entry: ItemNode, item: Item): void {
   placeText(entry, item.text ?? "", textStyle(fontSize, ITEM_PALETTE[item.color].fill, item.width, "left"), { x: 0, y: 0 }, false);
 }
 
+/** A mind map topic: a rounded box with its text centred, and a root in bold with a thicker edge (ADR-0248). */
+function drawTopic(entry: ItemNode, item: Item): void {
+  const root = item.parent === undefined;
+  const palette = ITEM_PALETTE[item.color];
+  entry.body
+    .roundRect(0, 0, item.width, item.height, TOPIC_RADIUS)
+    .fill({ color: palette.fill })
+    .stroke({ width: root ? 2.5 : TOPIC_EDGE.width, color: TOPIC_EDGE.color, alpha: TOPIC_EDGE.alpha });
+  placeText(
+    entry,
+    item.text ?? "",
+    textStyle(topicFontSize(root), palette.text, item.width - TOPIC_PADDING.x * 2, "center", root),
+    { x: item.width / 2, y: item.height / 2 },
+    true,
+  );
+}
+
 function drawLock(entry: ItemNode, item: Item): void {
   if (!item.locked) {
     if (entry.lock) entry.lock.visible = false;
@@ -243,6 +268,9 @@ function draw(entry: ItemNode, item: Item): void {
     case "sticky":
       drawPlainSticky(entry, item);
       break;
+    case "topic":
+      drawTopic(entry, item);
+      break;
   }
   drawLock(entry, item);
   entry.drawn = item;
@@ -256,6 +284,10 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
   const live = new Graphics();
   live.label = "item-live-stroke";
   live.visible = false;
+  // The branches of every mind map, under the items. They redraw only when a topic changes (ADR-0248).
+  const branches = new Graphics();
+  branches.label = "item-branches";
+  let branchKey = "";
   const nodes = new Map<string, ItemNode>();
   let order: string[] = [];
   let culled: ViewRect | null = null;
@@ -287,6 +319,32 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
     markSelected(entry);
   };
 
+  /** Draws each branch from a topic to its parent again, when a topic box or parent changed. */
+  const drawBranches = (): void => {
+    const topics = new Map<string, Item>();
+    for (const entry of nodes.values()) {
+      const item = shown(entry);
+      if (item.type === "topic") topics.set(item.id, item);
+    }
+    let key = "";
+    for (const topic of topics.values()) {
+      if (topic.parent !== undefined && topics.has(topic.parent)) key += `${topic.id}>${topic.parent}:${topic.x},${topic.y},${topic.width},${topic.height};`;
+      else key += `${topic.id}:${topic.x},${topic.y},${topic.width},${topic.height};`;
+    }
+    if (key === branchKey) return;
+    branchKey = key;
+    branches.clear();
+    let any = false;
+    for (const topic of topics.values()) {
+      const parent = topic.parent === undefined ? undefined : topics.get(topic.parent);
+      if (!parent || hidden.has(topic.id)) continue;
+      const { from, c1, c2, to } = branchCurve(parent, topic);
+      branches.moveTo(from[0], from[1]).bezierCurveTo(c1[0], c1[1], c2[0], c2[1], to[0], to[1]);
+      any = true;
+    }
+    if (any) branches.stroke({ width: BRANCH_LOOK.width, color: BRANCH_LOOK.color, alpha: BRANCH_LOOK.alpha, cap: "round" });
+  };
+
   const markSelected = (entry: ItemNode): void => {
     const on = selected.has(entry.id);
     if (!on) {
@@ -302,7 +360,8 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
     }
     entry.outline.visible = true;
     entry.outline.clear().rect(-2, -2, item.width + 4, item.height + 4).stroke({ width: 2 / scale, color: selectedColour, alpha: 1 });
-    const single = selected.size === 1 && !item.locked;
+    // A topic takes its size from its text, so it shows no resize handle (ADR-0248).
+    const single = selected.size === 1 && !item.locked && item.type !== "topic";
     if (!single) {
       if (entry.handle) entry.handle.visible = false;
       return;
@@ -368,12 +427,16 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
       const next = items.map((item) => item.id);
       if (next.length !== order.length || next.some((id, index) => id !== order[index])) {
         container.removeChildren();
+        container.addChild(branches);
         for (const id of next) container.addChild(nodes.get(id)!.node);
         container.addChild(live);
         order = next;
         changed = true;
       }
-      if (changed) invalidate();
+      if (changed) {
+        drawBranches();
+        invalidate();
+      }
     },
     cull(area) {
       culled = area;
@@ -411,6 +474,7 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
         const entry = nodes.get(id);
         if (entry) place(entry);
       }
+      drawBranches();
       invalidate();
     },
     endPreview(settle = false) {
@@ -426,6 +490,7 @@ export function createItemLayer({ invalidate, selectedColour, moved }: Options):
         const entry = nodes.get(id);
         if (entry) place(entry);
       }
+      drawBranches();
       invalidate();
     },
     liveStroke(points, look) {

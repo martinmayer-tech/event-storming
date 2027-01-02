@@ -2004,6 +2004,16 @@ button {
   box-shadow: 2px 2px 0 rgb(0 0 0 / 12%);
 }
 
+.tool-rail-draw .tool-rail-draw-mindmap::before {
+  content: "";
+  width: 20px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-radius: 7px;
+  box-sizing: border-box;
+  box-shadow: 8px -6px 0 -4px currentColor, 8px 6px 0 -4px currentColor;
+}
+
 .tool-rail-draw .tool-rail-draw-connector::before {
   content: "\2933";
 }

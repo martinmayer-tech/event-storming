@@ -373,7 +373,8 @@ describe("0000233 the item layer", () => {
     const area = { x: -100, y: -100, width: 2000, height: 1000 };
     layer.cull(area);
     layer.sync(listItems(doc));
-    expect(layer.container.children.filter((child) => child.label !== "item-live-stroke")).toHaveLength(2);
+    // The branch layer of the mind maps lies under the items (ADR-0248).
+    expect(layer.container.children.filter((child) => child.label !== "item-live-stroke" && child.label !== "item-branches")).toHaveLength(2);
     const body = (id: string) => layer.nodes.get(id)!.body as unknown as { clears: number };
     const before = body(a.id).clears;
     const strokeBefore = body(b.id).clears;
@@ -432,14 +433,14 @@ describe("0000233 the item editor", () => {
 });
 
 describe("0000233 the rail's Draw tools", () => {
-  it("lists the eight tools with the active one pressed", () => {
+  it("lists the nine tools with the active one pressed", () => {
     const onPick = vi.fn();
     render(<ToolRail kinds={["domain-event"]} onAdd={() => undefined} drawTools={{ active: "pen", onPick }} />);
     const list = screen.getByRole("list", { name: "Draw tools" });
     const names = within(list)
       .getAllByRole("button")
       .map((button) => button.textContent);
-    expect(names).toEqual(["Select", "Pen", "Highlighter", "Eraser", "Shape", "Text", "Sticky note", "Connector"]);
+    expect(names).toEqual(["Select", "Pen", "Highlighter", "Eraser", "Shape", "Text", "Sticky note", "Mind map", "Connector"]);
     expect(within(list).getByRole("button", { name: "Pen" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(list).getByRole("button", { name: "Select" }).getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(within(list).getByRole("button", { name: "Eraser" }));

@@ -46,6 +46,11 @@ const DRAW_ITEMS: ReadonlyArray<{ key: ItemTool; name: string; guide: string }> 
   { key: "text", name: "Text", guide: "Text: click the board to place free text with no card." },
   { key: "sticky", name: "Sticky note", guide: "Sticky note: click the board to place a plain sticky in any colour.\nIt has no EventStorming kind." },
   {
+    key: "mindmap",
+    name: "Mind map",
+    guide: "Mind map: click the board to start a map at its central topic.\nTab adds a child topic and Enter a sibling.",
+  },
+  {
     key: "connector",
     name: "Connector",
     guide: "Connector: drag from one item or sticky to another to join them.\nPick the line style, heads, and label in the style bar.",

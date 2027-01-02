@@ -98,3 +98,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4 (2027-01-02T10:07:03Z)
 - Tests run: REQ-001, REQ-002: canvas-web minimap, board-chrome, smooth-board, icon-buttons, zoom-controls, scene-culling, and items tests (2027-01-02T10:07:03Z)
 - Done: U4 (code, inline, none, 2027-01-02T10:07:03Z)
+- RED: U5 (2027-01-02T10:10:26Z)
+- GREEN: U5 (2027-01-02T10:10:59Z)
+- Tests run: REQ-003: canvas-web mind-map-tool, items, board-chrome, and minimap tests (2027-01-02T10:10:59Z)
+- Done: U5 (code, inline, none, 2027-01-02T10:10:59Z)

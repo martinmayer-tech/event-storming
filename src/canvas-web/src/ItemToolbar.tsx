@@ -119,6 +119,7 @@ const SIZE_NAMES: Readonly<Record<(typeof TEXT_SIZES)[number], string>> = { 16: 
 function typeOfTool(tool: ItemTool): ItemType | null {
   if (tool === "pen" || tool === "highlighter") return "stroke";
   if (tool === "shape" || tool === "text" || tool === "sticky") return tool;
+  if (tool === "mindmap") return "topic";
   return null;
 }
 
@@ -162,6 +163,7 @@ export function ItemToolbar({ controller, items, connectors = [] }: ItemToolbarP
   const showSizes = state.tool === "text" || chosenText !== undefined;
   const size = chosenText?.fontSize ?? state.fontSize;
   const locked = chosen.length > 0 && chosen.every((item) => item.locked);
+  const topic = chosen.length === 1 && chosen[0]!.type === "topic" && !chosen[0]!.locked ? chosen[0]! : null;
   const showSwatches = own !== null || chosen.length > 0;
 
   return (
@@ -215,6 +217,21 @@ export function ItemToolbar({ controller, items, connectors = [] }: ItemToolbarP
               {SIZE_NAMES[value]}
             </button>
           ))}
+        </div>
+      )}
+      {topic && (
+        <div role="group" aria-label="Mind map" className="item-toolbar-group">
+          <button type="button" className="item-toolbar-button" data-tooltip="Add a topic below this one (Tab)" onClick={() => controller.addTopic("child")}>
+            Add child
+          </button>
+          <button
+            type="button"
+            className="item-toolbar-button"
+            data-tooltip="Add a topic beside this one (Enter)"
+            onClick={() => controller.addTopic("sibling")}
+          >
+            Add sibling
+          </button>
         </div>
       )}
       {chosen.length > 1 && (

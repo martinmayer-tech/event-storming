@@ -4,7 +4,9 @@ import {
   ITEM_LINE_HEIGHT,
   ITEM_PALETTE,
   MAX_ITEM_TEXT_LENGTH,
+  TOPIC_PADDING,
   shapeTextBox,
+  topicFontSize,
   type Item,
 } from "@event-storming/board-model";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
@@ -27,12 +29,14 @@ const CONTROL_CHARACTERS = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
 function textBox(item: Item): { x: number; y: number; width: number; height: number } {
   if (item.type === "shape") return shapeTextBox(item.shape ?? "rectangle", item.width, item.height);
   if (item.type === "sticky") return { x: 12, y: 12, width: item.width - 24, height: item.height - 24 };
+  if (item.type === "topic") return { x: TOPIC_PADDING.x, y: TOPIC_PADDING.y, width: item.width - TOPIC_PADDING.x * 2, height: item.height - TOPIC_PADDING.y * 2 };
   return { x: 0, y: 0, width: item.width, height: item.height };
 }
 
 /**
  * Edits the text of a shape, a free text, or a plain sticky in place (ADR-0241). The field lies over
  * the item's text box at the scaled font size. Blur, Escape, or Ctrl or Cmd with Enter writes it.
+ * A topic writes on Enter, and Tab writes it and adds a child topic (ADR-0248).
  */
 export function ItemEditor({ controller, item, view, origin }: ItemEditorProps) {
   const [draft, setDraft] = useState(item.text ?? "");
@@ -55,7 +59,15 @@ export function ItemEditor({ controller, item, view, origin }: ItemEditorProps) 
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
-    if (event.key === "Escape" || (event.key === "Enter" && (event.ctrlKey || event.metaKey))) {
+    if (item.type === "topic" && event.key === "Tab" && !event.shiftKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      commit();
+      controller.addTopic("child");
+      return;
+    }
+    const topicEnter = item.type === "topic" && event.key === "Enter" && !event.shiftKey;
+    if (event.key === "Escape" || topicEnter || (event.key === "Enter" && (event.ctrlKey || event.metaKey))) {
       event.preventDefault();
       event.stopPropagation();
       commit();
@@ -64,7 +76,8 @@ export function ItemEditor({ controller, item, view, origin }: ItemEditorProps) 
 
   const box = textBox(item);
   const free = item.type === "text";
-  const fontSize = (free ? (item.fontSize ?? DEFAULT_FONT_SIZE) : ITEM_BODY_FONT_SIZE) * view.scale;
+  const baseSize = item.type === "topic" ? topicFontSize(item.parent === undefined) : ITEM_BODY_FONT_SIZE;
+  const fontSize = (free ? (item.fontSize ?? DEFAULT_FONT_SIZE) : baseSize) * view.scale;
   const palette = ITEM_PALETTE[item.color];
   const style: CSSProperties = {
     left: origin.x + view.x + (item.x + box.x) * view.scale,
