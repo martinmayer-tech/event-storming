@@ -38,6 +38,11 @@ const TOOLS = [
   "list_connectors",
   "add_connector",
   "delete_connector",
+  // The items of ADR-0240.
+  "list_items",
+  "add_item",
+  "update_item",
+  "delete_item",
   "get_workshop",
   // The board-building tools of ADR-0194.
   "create_board",
@@ -91,7 +96,7 @@ function openapiRoutes(): Set<string> {
 describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   const page = read("docs/agent-mcp.md");
 
-  it("names all 51 tools and all 3 env vars", () => {
+  it("names all 55 tools and all 3 env vars", () => {
     for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
     for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
   });

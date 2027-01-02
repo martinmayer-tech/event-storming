@@ -37,13 +37,18 @@ export function lockedHint(heldBy: string | undefined): string {
   );
 }
 
-/** The tool error text: `{status} {code}`, plus the team token hint or the lock hint where it applies (ADR-0197, ADR-0209). */
+/**
+ * The tool error text: `{status} {code}`, plus the team token hint or the lock hint where it applies (ADR-0197,
+ * ADR-0209), or the broken rule of an item refusal (ADR-0240).
+ */
 function errorText(tool: string, failure: ApiError): string {
   if (failure.status === 423 && failure.code === "sticky-locked") return `${failure.message}. ${lockedHint(failure.heldBy)}`;
   const needsTeam =
     failure.status === 403 &&
     (failure.code === "team-token-required" || (failure.code === "human-only" && TEAM_TOOLS.has(tool)));
-  return needsTeam ? `${failure.message}. ${TEAM_TOKEN_HINT}` : failure.message;
+  if (needsTeam) return `${failure.message}. ${TEAM_TOKEN_HINT}`;
+  // An item refusal names the broken rule, so the agent can fix its call (ADR-0240).
+  return failure.reason === undefined ? failure.message : `${failure.message}: ${failure.reason}`;
 }
 
 /**
