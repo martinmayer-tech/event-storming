@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T06:19:53Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T06:23:57Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `244` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -38,3 +38,24 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: not run locally. The human asked for targeted local specs only (batch before CI). Main CI run 53157990947 on b83b1d9f passed every job, so the baseline is None. (2027-01-02T06:23:24Z)
 - Track: light. The bundle changes pointer handling and a name field across three components, with no new component, schema, or access rule. (2027-01-02T06:23:24Z)
 - Backlog pickup: 0000231 and 0000232 pulled in, one per row of bundle 1. (2027-01-02T06:23:24Z)
+- Design confirmed: agent (2027-01-02T06:23:56Z)
+- Self-check, behaviour: a touch-only device shares its view centre as the cursor, and touches never move it. The voice icon shows the username, and the avatar tooltip adds the full name. (2027-01-02T06:23:56Z)
+- Self-check, acceptance: unit tests for the centre maths, the pointer filter, the icon label, and the full name. A Chromium touch spec checks the centre cursor on a phone viewport. (2027-01-02T06:23:57Z)
+- Version: 0.65.0, a minor bump from 0.64.0. (2027-01-02T06:23:57Z)
+- Complete: P0 (2027-01-02T06:23:57Z)
+- Complete: P0 (2027-01-02T06:23:57Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T06:23:57Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator (light run) |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
