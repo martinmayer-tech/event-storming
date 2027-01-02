@@ -232,8 +232,8 @@ describe("0000183 U5: summariseBoard (ADR-0194)", () => {
 });
 
 describe("0000183 U5: readBoard (ADR-0194)", () => {
-  it("fetches the seven routes of the open canvas and returns the snapshot", async () => {
-    const fixture = board();
+  it("fetches the eight routes of the open canvas and returns the snapshot", async () => {
+    const fixture = { ...board(), items: [] };
     const answers: Record<string, unknown> = {
       "/name": { name: fixture.name },
       "/format": { format: fixture.format },
@@ -241,6 +241,7 @@ describe("0000183 U5: readBoard (ADR-0194)", () => {
       "/lanes": fixture.lanes,
       "/frames": fixture.frames,
       "/connectors": fixture.connectors,
+      "/items": fixture.items,
       "/workshop": fixture.workshop,
     };
     const seen: string[] = [];

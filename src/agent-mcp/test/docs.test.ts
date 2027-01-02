@@ -37,7 +37,10 @@ const TOOLS = [
   "delete_frame",
   "list_connectors",
   "add_connector",
+  "update_connector",
   "delete_connector",
+  // The connector styles and layout actions of ADR-0243 and ADR-0246.
+  "layout_items",
   // The items of ADR-0240.
   "list_items",
   "add_item",
@@ -96,7 +99,7 @@ function openapiRoutes(): Set<string> {
 describe("docs/agent-mcp.md (REQ-004 AC-2)", () => {
   const page = read("docs/agent-mcp.md");
 
-  it("names all 55 tools and all 3 env vars", () => {
+  it("names all 57 tools and all 3 env vars", () => {
     for (const tool of TOOLS) expect(page, tool).toContain(`\`${tool}\``);
     for (const variable of ENV_VARS) expect(page, variable).toContain(`\`${variable}\``);
   });

@@ -93,3 +93,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2027-01-02T08:42:56Z)
 - Tests run: REQ-006: sync-server test/connector-layout-api.test.ts and the sync-server suite, 69 files, 713 passed, 138 skipped (2027-01-02T08:42:56Z)
 - Done: U3 (code, sonnet, none, 2027-01-02T08:42:56Z)
+- RED: U4 (2027-01-02T08:44:40Z)
+- GREEN: U4 (2027-01-02T08:46:39Z)
+- Tests run: REQ-006: agent-mcp test/connector-layout-tools.test.ts and the agent-mcp suite, 39 files, 333 passed (2027-01-02T08:46:39Z)
+- Done: U4 (code, sonnet, none, 2027-01-02T08:46:39Z)
