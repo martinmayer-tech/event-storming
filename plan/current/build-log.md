@@ -108,3 +108,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U6 (code, inline, none, 2027-01-02T10:16:42Z)
 - RED: U7 (2027-01-02T10:23:48Z)
 - RED: U8 (2027-01-02T10:35:02Z)
+- GREEN: U7 (2027-01-02T10:36:14Z)
+- Tests run: REQ-001 to REQ-005: src/e2e/tests/navigation-organisation.spec.ts, board-chrome.spec.ts, and icon-buttons.spec.ts, 7 passed in Chromium on a throwaway stack (2027-01-02T10:36:14Z)
+- Deviation: the Find panel sat under an open side panel. It now takes z-index 25 and the measured top clearance. (2027-01-02T10:36:15Z)
+- Done: U7 (code, inline, none, 2027-01-02T10:36:15Z)
