@@ -43,7 +43,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Self-check, acceptance: unit tests for the centre maths, the pointer filter, the icon label, and the full name. A Chromium touch spec checks the centre cursor on a phone viewport. (2027-01-02T06:23:57Z)
 - Version: 0.65.0, a minor bump from 0.64.0. (2027-01-02T06:23:57Z)
 - Complete: P0 (2027-01-02T06:23:57Z)
-- Complete: P0 (2027-01-02T06:23:57Z)
 
 ### P1: Plan
 
