@@ -71,14 +71,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T07:06:06Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T07:48:44Z` |
+| Wall clock | `42` |
+| Wall clock (s) | `2558` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - RED: U1 (2027-01-02T07:07:09Z)
 - GREEN: U1 (2027-01-02T07:09:58Z)
@@ -110,3 +110,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U7 (2027-01-02T07:43:41Z)
 - GREEN: U7 (2027-01-02T07:43:42Z)
 - Done: U7 (content, inline, none, 2027-01-02T07:43:42Z)
+- Tests run: full suite: 3070 passed, 0 failed. Lint and types pass. (2027-01-02T07:48:44Z)
+- Full suite parts: board-model 602, sync-server 709 with 138 skipped, agent-mcp 328, canvas-web 1129, e2e units 309. (2027-01-02T07:48:44Z)
+- Departure: U2 to U5 ran as two subagents, each with its own test-first loop. The pack asks for test-writer, implementer, and refactor tracks with the improvement loop. U1, U6, and U7 ran inline. (2027-01-02T07:48:44Z)
+- Complete: P2 (2027-01-02T07:48:44Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T07:48:44Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
