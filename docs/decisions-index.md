@@ -1,6 +1,6 @@
 # Decisions Index
 
-> Lists each record in `docs/adr/`. The front matter states its status.
+> Lists each record in `docs/adr/`. Its front matter holds its status.
 
 ## All decision records
 
@@ -197,7 +197,7 @@
 | [ADR-0189](adr/0189-multi-select.md) | Multi-select |
 | [ADR-0190](adr/0190-board-objects.md) | Pivotal events, lanes, labels, frames, and connectors |
 | [ADR-0191](adr/0191-workshop-running.md) | Workshop running |
-| [ADR-0192](adr/0192-faster-ci.md) | Faster CI: browsers in parallel, records PRs skip app jobs |
+| [ADR-0192](adr/0192-faster-ci.md) | Faster CI |
 | [ADR-0193](adr/0193-guided-content.md) | Guided content: tutorial, templates, glossary, rephrase, wrap-up |
 | [ADR-0194](adr/0194-mcp-and-team-tokens.md) | MCP board building and team tokens (partly superseded) |
 | [ADR-0195](adr/0195-agent-batch-polish.md) | Agent batch polish (partly superseded) |
@@ -209,7 +209,7 @@
 | [ADR-0201](adr/0201-twentieth-goal-backlog-split.md) | Twentieth goal backlog split |
 | [ADR-0202](adr/0202-mcp-bundle-7-gaps.md) | Event links, glossary row, pivotal columns, agent moves (partly superseded) |
 | [ADR-0203](adr/0203-board-images.md) | Board images from one shared renderer |
-| [ADR-0204](adr/0204-pivotal-event-columns.md) | A pivotal event's stickies stack in its own column |
+| [ADR-0204](adr/0204-pivotal-event-columns.md) | Pivotal column stacks |
 | [ADR-0205](adr/0205-sticky-look-fixes.md) | Sticky look fixes |
 | [ADR-0206](adr/0206-emoji-reactions.md) | Emoji reactions on stickies |
 | [ADR-0207](adr/0207-formats-that-guide.md) | Workshop formats that guide the work |
@@ -241,6 +241,9 @@
 | [ADR-0234](adr/0234-usernames-and-renames.md) | Usernames |
 | [ADR-0235](adr/0235-changed-address-at-setup.md) | Set-up address |
 | [ADR-0236](adr/0236-two-finger-gestures.md) | Two-finger gestures |
+| [ADR-0237](adr/0237-twenty-second-goal-split.md) | Goal 22 |
+| [ADR-0238](adr/0238-touch-centre-cursor.md) | Touch cursor |
+| [ADR-0239](adr/0239-username-everywhere.md) | Usernames |
 
 ## Status key
 

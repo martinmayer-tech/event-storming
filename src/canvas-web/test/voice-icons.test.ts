@@ -39,9 +39,10 @@ describe("0000219 voice icons: rules", () => {
     vi.useRealTimers();
   });
 
-  it("names an icon by the first name, or by the username", () => {
-    expect(iconLabel({ name: "ana.k", firstName: "Ana" })).toBe("Ana");
+  it("names an icon by the username, and cuts a long one (ADR-0239)", () => {
     expect(iconLabel({ name: "ana.k" })).toBe("ana.k");
+    expect(iconLabel({ name: "a".repeat(20) })).toBe("a".repeat(20));
+    expect(iconLabel({ name: "b".repeat(30) })).toBe(`${"b".repeat(19)}\u2026`);
   });
 
   it("keeps every outline readable on white and inside its own fill", () => {

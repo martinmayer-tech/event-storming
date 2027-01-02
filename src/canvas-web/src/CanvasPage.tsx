@@ -89,6 +89,7 @@ import { PainPointsPanel } from "./PainPointsPanel";
 import { PivotalPanel } from "./PivotalPanel";
 import { FormatSelect, useFormat } from "./FormatSelect";
 import { PresenceList } from "./PresenceList";
+import { useFullNames } from "./useFullNames";
 import { NO_SELECTION, rangeBetween, toggled, withAll } from "./selection";
 import { SelectionBar } from "./SelectionBar";
 import { AgentBatchList } from "./AgentBatchList";
@@ -334,6 +335,8 @@ export function CanvasPage({
   const holdsRef = useRef(holds);
   holdsRef.current = holds;
   const cursorSource = useMemo(() => createCursorFeed(session), [session]);
+  // The full names of the people on the board, which only the avatar tooltip shows (ADR-0239).
+  const fullNames = useFullNames(session, self);
   // The stickies this page's running drag holds, which the others see as held.
   const [dragIds, setDragIds] = useState<string[] | null>(null);
   // The agents this page has seen keep their names after they leave, so their stickies stay named (ADR-0197).
@@ -1426,7 +1429,7 @@ export function CanvasPage({
           />
           <WorkshopStrip doc={session.doc} data={workshop} self={self} follow={follow} announce={setLiveMessage} />
           <div className="board-spacer" />
-          <PresenceList actors={presence} />
+          <PresenceList actors={presence} fullNameOf={(subject) => fullNames.get(subject)} />
           <p role="status" className={`status status-${status}`}>
             <span className="status-mark" aria-hidden="true" />
             {STATUS_LABELS[status]}

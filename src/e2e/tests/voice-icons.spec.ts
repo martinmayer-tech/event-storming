@@ -43,18 +43,18 @@ test.describe("0000219 voice icons on the board", () => {
       await alice.getByRole("button", { name: "Stickies", exact: true }).click();
     });
 
-    await test.step("each icon appears in its view, beside the others, with the first name", async () => {
+    await test.step("each icon appears in its view, beside the others, with the username (ADR-0239)", async () => {
       await joinVoice(alice);
       await closeVoice(alice);
       await joinVoice(bob);
       await closeVoice(bob);
       await expect.poll(async () => (await icons(alice)).map((icon) => [icon.label, icon.own]).sort(), { timeout: SEEN_WITHIN_MS }).toEqual([
-        ["Alice", true],
-        ["Bob", false],
+        ["alice", true],
+        ["bob", false],
       ]);
       await expect.poll(async () => (await icons(bob)).length, { timeout: SEEN_WITHIN_MS }).toBe(2);
       const mine = await ownIcon(alice);
-      const theirs = (await iconOf(alice, "Bob"))!;
+      const theirs = (await iconOf(alice, "bob"))!;
       expect(Math.hypot(mine.x - theirs.x, mine.y - theirs.y)).toBeGreaterThanOrEqual(69);
       expect(Math.hypot(mine.x - theirs.x, mine.y - theirs.y)).toBeLessThan(400);
       await shot(alice, "icons-grouped");
@@ -76,7 +76,7 @@ test.describe("0000219 voice icons on the board", () => {
       await form.getByRole("button", { name: "Cancel" }).click();
       await alice.getByRole("button", { name: "Stickies", exact: true }).click();
       // The other page eases the icon to the same spot.
-      await expect.poll(async () => iconOf(bob, "Alice"), { timeout: SEEN_WITHIN_MS }).toMatchObject({ x: 500, y: 300 });
+      await expect.poll(async () => iconOf(bob, "alice"), { timeout: SEEN_WITHIN_MS }).toMatchObject({ x: 500, y: 300 });
     });
 
     await test.step("the arrow keys move the focused icon, and a polite message names who is near", async () => {
@@ -86,7 +86,7 @@ test.describe("0000219 voice icons on the board", () => {
       await alice.keyboard.press("Shift+ArrowDown");
       await expect.poll(async () => ownIcon(alice)).toMatchObject({ x: 530, y: 350 });
       await expect(alice.locator("[aria-live=polite]").filter({ hasText: "Your voice position moved." }).first()).toBeAttached();
-      await expect.poll(async () => iconOf(bob, "Alice"), { timeout: SEEN_WITHIN_MS }).toMatchObject({ x: 530, y: 350 });
+      await expect.poll(async () => iconOf(bob, "alice"), { timeout: SEEN_WITHIN_MS }).toMatchObject({ x: 530, y: 350 });
       await shot(alice, "keyboard-focus");
       expect(await blockingViolations(alice)).toEqual([]);
     });
@@ -137,7 +137,7 @@ test.describe("0000219 voice icons on the board", () => {
     // Bob walks his icon 1,500 units away with the keys, past where a voice falls silent. His view stays put.
     await bob.getByRole("button", { name: "Your voice position", exact: true }).focus();
     for (let step = 0; step < 30; step += 1) await bob.keyboard.press("Shift+ArrowRight");
-    await expect.poll(async () => (await ownIcon(bob)).x - (await iconOf(bob, "Alice"))!.x, { timeout: SEEN_WITHIN_MS }).toBeGreaterThan(1200);
+    await expect.poll(async () => (await ownIcon(bob)).x - (await iconOf(bob, "alice"))!.x, { timeout: SEEN_WITHIN_MS }).toBeGreaterThan(1200);
     await bob.getByRole("button", { name: "Voice", exact: true }).click();
     await expect(voicePanel(bob).getByText("Nobody nearby in voice")).toBeVisible({ timeout: SEEN_WITHIN_MS });
     await closeVoice(bob);

@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CanvasPage } from "../src/CanvasPage";
 import { PresenceList } from "../src/PresenceList";
+import { fullNamesOf } from "../src/useFullNames";
 import {
   connectCanvas,
   parseStatelessMessage,
@@ -72,6 +73,24 @@ describe("req-001-presence-list browser list", () => {
     const items = within(presenceList()).getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual(["ada", "SummariserAgent"]);
     expect(within(items[1] as HTMLElement).getByText("Agent")).toBeTruthy();
+  });
+
+  it("0000232 REQ-004: the tooltip adds the full name to the username when the page knows it (ADR-0239)", () => {
+    const fullNames = new Map([["sub-ada", "Ada Lovelace"]]);
+    render(<PresenceList actors={[ADA, { ...ADA, id: "sub-bo", name: "bo" }]} fullNameOf={(id) => fullNames.get(id)} />);
+
+    const items = within(presenceList()).getAllByRole("listitem");
+    expect(items.map((item) => item.getAttribute("title"))).toEqual(["ada (Ada Lovelace)", "bo"]);
+    expect(items[0]?.textContent).toBe("ada");
+  });
+
+  it("0000232 REQ-004: the page knows the full names of its peers and its own", () => {
+    const peers = [{ user: { id: "sub-bo", name: "bo", fullName: "Bo Diaz" } }, { user: { id: "sub-cy", name: "cy" } }];
+    expect([...fullNamesOf(peers, { id: "sub-ada", fullName: "Ada Lovelace" })]).toEqual([
+      ["sub-bo", "Bo Diaz"],
+      ["sub-ada", "Ada Lovelace"],
+    ]);
+    expect(fullNamesOf([], null).size).toBe(0);
   });
 
   it("renders a name as text, never as HTML", () => {

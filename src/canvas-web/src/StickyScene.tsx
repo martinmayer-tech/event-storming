@@ -54,6 +54,7 @@ import {
 import { badgeKey, drawBadges, type StickyDecoration } from "./stickyBadges";
 import { createDragHandler, type DragHandler, type DragPosition, type Point } from "./dragHandler";
 import { applyTouchStep, createTouchGesture, type TouchGesture } from "./touchGesture";
+import { isTouchOnly, sharesPointer, visibleCentre } from "./touchCursor";
 import { cullArea, labelsVisible, needsCull, overlaps } from "./sceneCulling";
 import { NO_SELECTION, idsInRect, rectBetween, selectionDiff } from "./selection";
 import {
@@ -1947,6 +1948,8 @@ export function StickyScene({
     let initialised = false;
     let stopPan: (() => void) | null = null;
     let stopDoubleClick: (() => void) | null = null;
+    // Set on a touch-only device: shares the centre of the visible board as the cursor (ADR-0238).
+    let shareCentre: (() => void) | null = null;
     let stopRail: (() => void) | null = null;
     const perf = new URLSearchParams(window.location.search).get("perf") === "1";
     const pixi = new Application();
@@ -2032,7 +2035,10 @@ export function StickyScene({
           decorations: NO_DECORATIONS,
           showAuthors: false,
           authorNames: NO_NAMES,
-          onViewChange: (view) => onViewChangeRef.current?.(view),
+          onViewChange: (view) => {
+            onViewChangeRef.current?.(view);
+            shareCentre?.();
+          },
           // The layer sits over the canvas and under the overlay. It takes no press (ADR-0209).
           live: createPresenceLayer(container, { reducedMotion: prefersReducedMotion }),
           voice: null,
@@ -2094,21 +2100,41 @@ export function StickyScene({
         // The overlay of a sticky lies over the canvas, so a pointer on it still counts as on the board.
         // A pointer on a panel, the rail, or a bar counts as gone.
         const area = container.closest(".board") ?? pixi.canvas;
+        // A touch never moves or clears the cursor, as a finger moves the pointer only while it is down.
+        // A touch-only device shares the centre of the board it shows instead (ADR-0238).
         const onPointerMove = (event: Event) => {
-          const { clientX, clientY, target } = event as PointerEvent;
+          const { clientX, clientY, target, pointerType } = event as PointerEvent;
+          if (!sharesPointer(pointerType)) return;
           const onBoard = target === pixi.canvas || (target instanceof Element && target.closest(".sticky-overlay") !== null);
           const point = onBoard ? canvasPointAt(started, clientX, clientY) : null;
           liveRef.current.onPointer?.(point);
         };
-        const onPointerLeave = () => liveRef.current.onPointer?.(null);
+        const onPointerLeave = (event: Event) => {
+          if (sharesPointer((event as PointerEvent).pointerType)) liveRef.current.onPointer?.(null);
+        };
         area.addEventListener("pointermove", onPointerMove);
         area.addEventListener("pointerleave", onPointerLeave);
+        const visual = typeof window.visualViewport === "object" ? window.visualViewport : null;
+        if (isTouchOnly(typeof window.matchMedia === "function" ? (query) => window.matchMedia(query) : undefined)) {
+          shareCentre = () => {
+            const shown = visual ? { offsetLeft: visual.offsetLeft, offsetTop: visual.offsetTop, width: visual.width, height: visual.height } : null;
+            liveRef.current.onPointer?.(screenToWorld(started.view, visibleCentre(pixi.canvas.getBoundingClientRect(), shown)));
+          };
+          visual?.addEventListener("resize", shareCentre);
+          visual?.addEventListener("scroll", shareCentre);
+          shareCentre();
+        }
         started.live?.setView(started.view);
         started.voice.setView(started.view, { width: pixi.screen.width, height: pixi.screen.height });
         stopDoubleClick = () => {
           pixi.canvas.removeEventListener("dblclick", onDoubleClick);
           area.removeEventListener("pointermove", onPointerMove);
           area.removeEventListener("pointerleave", onPointerLeave);
+          if (shareCentre) {
+            visual?.removeEventListener("resize", shareCentre);
+            visual?.removeEventListener("scroll", shareCentre);
+            shareCentre = null;
+          }
           started.live?.destroy();
           started.voice?.destroy();
           started.voice = null;

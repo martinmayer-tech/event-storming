@@ -235,6 +235,42 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 221 | 0000228-board-invite-email | A board invite sends an email | An invite from the Share panel or the agent API emails the person. A person with no account gets one, with a link to set a password that opens the board. The panel says whether the email went out and can send it again. | shipped | [#281](https://github.com/martinmayer-tech/event-storming/pull/281) |
 | 222 | 0000229-invite-username | An invited person picks a username | The set-password page from an invite email shows the account email filled in. The invited person picks their own unique username there, with a clear message when it is taken, and still signs in with their email. | shipped | [#283](https://github.com/martinmayer-tech/event-storming/pull/283) |
 | 223 | 0000230-touch-pan | Two fingers move and zoom the board on a phone | On a touch screen, two fingers pan the board by their midpoint and pinch to zoom about it. One finger keeps a marquee for an editor and a pan for a viewer. | shipped | [#285](https://github.com/martinmayer-tech/event-storming/pull/285) |
+| 224 | 0000231-touch-cursor-centre | A touch device shares the centre of its view | On a phone or tablet, others see your cursor at the centre of your view, and never at the point you touch. | active | - |
+| 225 | 0000232-one-name-per-person | One name per person across the board | The username is the name people see in the people list, voice icons, chat, history, and mentions. The first and last name show on the Team page and in a tooltip. | active | - |
+| 226 | 0000233-board-items-model | A general item model for the board | Shapes, drawings, images, and text live in one synced item model beside the stickies, with undo, locks, export, and agent routes, so later features build on it. | planned | - |
+| 227 | 0000234-shape-library | A shape library with text inside | People and agents place rectangles, rounded boxes, circles, diamonds, triangles, and arrows in any colour, and type text inside each shape. | planned | - |
+| 228 | 0000235-pen-highlighter-eraser | A pen, a highlighter, and an eraser | People draw freehand with a pen or a see-through highlighter, with a finger or a stylus on a phone, and rub strokes out with an eraser. | planned | - |
+| 229 | 0000236-text-and-plain-stickies | Free text and plain stickies | People place free text anywhere and plain stickies in any colour, so a retro or a brainstorm needs no EventStorming kind. | planned | - |
+| 230 | 0000237-connector-styles | Connectors with elbows, curves, and labels | A connector joins any two items as a straight, elbow, or curved line, with a chosen arrowhead and a label on the line. | planned | - |
+| 231 | 0000238-connector-routing | Connectors that route around items | An elbow connector finds a path around the items between its ends, and finds it again when an item moves. | planned | - |
+| 232 | 0000239-snapping-and-guides | Snapping and alignment guides | A dragged item snaps to the grid and to the edges and centres of the items near it, with guide lines that show the match. | planned | - |
+| 233 | 0000240-align-distribute-tidy | Align, distribute, and tidy any selection | A person aligns a selection of any items to an edge or a centre, spreads them evenly, or tidies them into a grid. | planned | - |
+| 234 | 0000241-minimap-and-zoom-to-fit | A minimap and zoom to fit | A minimap shows the whole board and the view, and a person jumps by a click on it. Zoom to fit shows the whole board or the selection. | planned | - |
+| 235 | 0000242-mind-map | Mind maps with auto-layout | A person grows a mind map from a central topic with a key press per branch, and the board lays the branches out as they grow. | planned | - |
+| 236 | 0000243-board-search | Search across the board | A person finds any text on stickies, shapes, text, and comments, and steps through the matches on the board. | planned | - |
+| 237 | 0000244-tags | Tags on items | People tag items, filter the board by a tag, and agents read and set tags through the MCP server. | planned | - |
+| 238 | 0000245-rich-text | Rich text with bold, lists, and links | Text in stickies, shapes, and free text takes bold, italic, lists, and links, and keeps them in sync and in exports. | planned | - |
+| 239 | 0000246-images-and-files | Pasted images and files | A person pastes or drops an image or a file onto the board. The server stores it, and everyone sees the image or a file card to open. | planned | - |
+| 240 | 0000247-link-previews | Link previews | A pasted web address turns into a card with the page title, a short description, and an image, fetched safely by the server. | planned | - |
+| 241 | 0000248-tables | Tables | A person places a table, adds rows and columns, and types in its cells, and agents fill it through the MCP server. | planned | - |
+| 242 | 0000249-paste-lines-to-stickies | A text paste turns lines into stickies | Pasting several lines of text places one sticky per line in a tidy grid, ready to cluster. | planned | - |
+| 243 | 0000250-comment-threads | Comment threads | People pin a comment thread to an item or a spot, reply, and resolve it. Resolved threads hide, and agents read and answer threads. | planned | - |
+| 244 | 0000251-mentions-and-notifications | Mentions and notifications | An @username in a comment or chat notifies that person in the app and by email, and a notification list opens the item. | planned | - |
+| 245 | 0000252-cursor-chat | Cursor chat | A person types a short message that floats beside their cursor for everyone nearby to read, then fades. | planned | - |
+| 246 | 0000253-stamps-and-summon | Stamps and "bring everyone to me" | People drop stamps such as a tick, a star, or +1 on items, and a facilitator brings every view to their own. | planned | - |
+| 247 | 0000254-private-mode | Private mode | A facilitator turns on private mode, so each person's new stickies stay hidden from others until the reveal. | planned | - |
+| 248 | 0000255-public-view-link | A view-only public link | An owner shares a link that opens the board to view with no account, and revokes it at any time. | planned | - |
+| 249 | 0000256-present-frames | Present frames as slides | A person presents the frames in order as slides, and everyone who follows sees the same slide. | planned | - |
+| 250 | 0000257-template-gallery | A template gallery | A new board or a frame starts from a gallery of templates: retro, mind map, kanban, journey map, lean canvas, and the EventStorming formats. | planned | - |
+| 251 | 0000258-svg-export-all-items | SVG and image export of every item | SVG, PNG, and PDF exports draw shapes, drawings, text, images, tables, and comments as the app does. | planned | - |
+| 252 | 0000259-csv-export | CSV export of items | A person exports the board or a selection as CSV, one row per item with its kind, text, tags, author, and place. | planned | - |
+| 253 | 0000260-csv-import | CSV import to stickies | A person imports a CSV file, picks the text and colour columns, and gets one sticky per row in a grid. | planned | - |
+| 254 | 0000261-copy-between-boards | Copy and paste between boards | A person copies items on one board and pastes them on another, with their text, colours, links, and connectors kept. | planned | - |
+| 255 | 0000262-ai-cluster | AI clusters stickies by theme | An agent groups stickies by theme through the MCP server and the agent API, places each group in a named frame, and a person can undo it. | planned | - |
+| 256 | 0000263-ai-summary | AI summarises a board | An agent reads the board through one route and writes a summary as a text item, with the themes, decisions, and open questions. | planned | - |
+| 257 | 0000264-ai-notes-to-stickies | AI turns notes into stickies | An agent turns pasted meeting notes into stickies of the right kind, placed as one batch that a person reviews. | planned | - |
+| 258 | 0000265-phone-and-browser-sweep | Every new feature on a phone and in every browser | End-to-end specs run each feature of this goal on a phone viewport, in Chromium, Firefox, and WebKit, and fix what breaks. | planned | - |
+| 259 | 0000266-miro-figjam-gap-check | A feature check against Miro and FigJam | The agent compares the board with the Miro and FigJam feature lists, records the result, and files a backlog entry for each gap left. | planned | - |
 
 ## Change log
 
@@ -787,3 +823,6 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2027-01-01T14:43:49Z: the human said two fingers on a phone don't move the board on the live server. Added row 0000230 as planned at order 223, an addition to the twenty-first goal.
 - 2027-01-01T14:43:54Z: 0000230-touch-pan set to active (first planned row).
 - 2027-01-01T15:19:56Z: 0000230-touch-pan set to shipped (PR 285 squashed into main).
+- 2027-01-02T06:18:50Z: the human's twenty-second goal starts after the twenty-first. Added rows 0000231 to 0000266 as planned at orders 224 to 259, in ten bundles that ADR-0237 lists.
+- 2027-01-02T06:19:53Z: 0000231-touch-cursor-centre set to active (first planned row).
+- 2027-01-02T06:23:17Z: 0000232-one-name-per-person set to active (bundle 1, in the pull request of 0000231).

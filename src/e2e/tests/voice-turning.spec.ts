@@ -47,20 +47,20 @@ test.describe("0000220 turning and speaking", () => {
       await bob.keyboard.press("q");
       await expect.poll(async () => (await ownIcon(bob)).heading).toBe(15);
       await expect(bob.locator("[aria-live=polite]").filter({ hasText: "Your voice icon faces 15 degrees." }).first()).toBeAttached();
-      await expect.poll(async () => (await iconOf(alice, "Bob"))?.heading, { timeout: SEEN_WITHIN_MS }).toBe(15);
+      await expect.poll(async () => (await iconOf(alice, "bob"))?.heading, { timeout: SEEN_WITHIN_MS }).toBe(15);
       await shot(alice, "turned");
     });
 
     await test.step("each person who talks is in the speaking list, so their cone lights", async () => {
       await expect.poll(async () => (await ownIcon(alice)).speaking, { timeout: SPEAKING_WITHIN_MS }).toBe(true);
-      await expect.poll(async () => (await iconOf(alice, "Bob"))?.speaking, { timeout: SPEAKING_WITHIN_MS }).toBe(true);
+      await expect.poll(async () => (await iconOf(alice, "bob"))?.speaking, { timeout: SPEAKING_WITHIN_MS }).toBe(true);
       await shot(alice, "speaking-live");
     });
 
     await test.step("a muted person leaves the speaking list", async () => {
       await bob.getByRole("button", { name: "Voice", exact: true }).click();
       await voicePanel(bob).getByRole("button", { name: "Mute" }).click();
-      await expect.poll(async () => (await iconOf(alice, "Bob"))?.speaking, { timeout: SPEAKING_WITHIN_MS }).toBe(false);
+      await expect.poll(async () => (await iconOf(alice, "bob"))?.speaking, { timeout: SPEAKING_WITHIN_MS }).toBe(false);
     });
     expect(await blockingViolations(bob)).toEqual([]);
   });

@@ -7,10 +7,10 @@ import { createVoiceBoard } from "../src/voiceBoard";
 import type { VoiceIconLayer } from "../src/voiceIconLayer";
 import { OWN_COLOUR_KEY, VOICE_ICON_SPACING, VOICE_PALETTE, type VoiceIcon } from "../src/voiceIcons";
 
-function peer(clientId: number, id: string, name: string, voice: VoiceSpot | null, firstName?: string): RemotePeer {
+function peer(clientId: number, id: string, name: string, voice: VoiceSpot | null, fullName?: string): RemotePeer {
   return {
     clientId,
-    user: firstName ? { id, name, firstName } : { id, name },
+    user: fullName ? { id, name, fullName } : { id, name },
     colour: "#000000",
     cursor: null,
     cursorAt: 0,
@@ -54,7 +54,7 @@ function setup(
         return () => peerListeners.delete(listener);
       },
       setVoice: (spot) => sent.push(spot),
-      self: { id: "me", name: "martin", role: "editor", firstName: "Martin" },
+      self: { id: "me", name: "martin", role: "editor", fullName: "Martin" },
     },
     nearby: {
       state: () => phase,
@@ -107,8 +107,8 @@ describe("0000219 voice icons: the voice board", () => {
     expect(spot.heading).toBe(0);
     expect(board.position()).toEqual({ x: spot.x, y: spot.y });
     expect(icons().map((icon) => [icon.label, icon.own])).toEqual([
-      ["Martin", true],
-      ["Ana", false],
+      ["martin", true],
+      ["ana.k", false],
     ]);
   });
 
@@ -121,10 +121,10 @@ describe("0000219 voice icons: the voice board", () => {
     expect(icons()).toEqual([]);
   });
 
-  it("shows the others in nearby voice by first name, or by username, and nobody outside it", () => {
+  it("shows the others in nearby voice by username, and nobody outside it (ADR-0239)", () => {
     const { icons, setPeers } = setup();
     setPeers([peer(2, "ana", "ana.k", { x: 0, y: 0, heading: 90 }, "Ana"), peer(3, "ben", "ben", { x: 80, y: 0, heading: 0 }), peer(4, "cy", "cy", null)]);
-    expect(icons().map((icon) => icon.label)).toEqual(["Ana", "ben"]);
+    expect(icons().map((icon) => icon.label)).toEqual(["ana.k", "ben"]);
     // With no facing from the service, each icon takes the person's presence heading (ADR-0219).
     expect(icons().map((icon) => icon.heading)).toEqual([90, 0]);
     expect(icons()[0]!.colour.id).not.toBe(icons()[1]!.colour.id);
@@ -138,7 +138,7 @@ describe("0000219 voice icons: the voice board", () => {
     expect(said).toEqual([]);
     board.onOwnMove({ x: 850, y: 900, heading: 0 }, true);
     await vi.advanceTimersByTimeAsync(10);
-    expect(said).toEqual(["Your voice position moved. Near Ana."]);
+    expect(said).toEqual(["Your voice position moved. Near ana.k."]);
   });
 
   it("brings the icon into the view with Move voice, and the marker centres the view on it", async () => {

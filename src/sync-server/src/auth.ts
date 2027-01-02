@@ -17,8 +17,10 @@ export interface VerifiedToken {
   emailVerified: boolean;
   /** The `preferred_username` claim. */
   username?: string;
-  /** The `given_name` claim, which voice icons show (ADR-0218). */
+  /** The `given_name` claim, the first part of the full name in the avatar tooltip (ADR-0239). */
   givenName?: string;
+  /** The `family_name` claim, the last part of the full name in the avatar tooltip (ADR-0239). */
+  familyName?: string;
   /** The `exp` claim in milliseconds since the epoch. */
   expiresAt: number;
 }
@@ -102,6 +104,7 @@ export function createTokenVerifier(options: TokenVerifierOptions): TokenVerifie
         // The token cap bounds the claim. personName cuts it to 64 code points (ADR-0114).
         username: optionalString(payload.preferred_username, MAX_TOKEN_LENGTH),
         givenName: optionalString(payload.given_name, MAX_TOKEN_LENGTH),
+        familyName: optionalString(payload.family_name, MAX_TOKEN_LENGTH),
         expiresAt: payload.exp * 1000,
       };
     },

@@ -31,7 +31,7 @@ export interface VoiceIcon {
   /** Stable per page: the awareness client id, so two tabs of one person show as two icons. */
   key: string;
   userId: string;
-  /** The first name, or the username when the page knows no first name. */
+  /** The username, cut to 20 code points (ADR-0239). */
   label: string;
   colour: VoiceColour;
   x: number;
@@ -41,9 +41,13 @@ export interface VoiceIcon {
   own: boolean;
 }
 
-/** The name under an icon: the first name, or the username. */
-export function iconLabel(user: Pick<LiveUser, "name" | "firstName">): string {
-  return user.firstName ?? user.name;
+/** The most code points of a username under an icon. A longer one shows 19 and an ellipsis. */
+export const ICON_LABEL_LENGTH = 20;
+
+/** The name under an icon: the username, as every other view names a person (ADR-0239). */
+export function iconLabel(user: Pick<LiveUser, "name">): string {
+  const points = Array.from(user.name);
+  return points.length > ICON_LABEL_LENGTH ? `${points.slice(0, ICON_LABEL_LENGTH - 1).join("")}\u2026` : user.name;
 }
 
 /** A colour pair: the line of the outline and the lit cone, and the lighter fill of the body. */

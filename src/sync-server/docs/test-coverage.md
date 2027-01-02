@@ -75,7 +75,7 @@ version: "0.24.0"
 | `src/sync-server/test/reactions-api.test.ts` | 10 | Nothing. 7 run the update check and the renderer alone. 3 call the sticky, workshop, and image routes on the memory store (ADR-0206). |
 | `src/sync-server/test/board-report-api.test.ts` | 5 | Nothing. 3 parse the query and read the route table. 2 call the report route on the memory store (ADR-0208). |
 | `src/sync-server/test/live-awareness.test.ts` | 6 | Nothing. 3 run the awareness filter alone. 3 start a server on the memory store with two members (ADR-0209). |
-| `src/sync-server/test/voice-icons.test.ts` | 4 | Nothing. 3 run the awareness filter alone on the `voice` field and the first name. 1 starts a server on the memory store and checks the relayed spot, the self message, and a dropped email-shaped `given_name` (ADR-0218). |
+| `src/sync-server/test/voice-icons.test.ts` | 4 | Nothing. 3 run the awareness filter alone on the `voice` field and the full name. 1 starts a server on the memory store and checks the relayed spot, the self message, and a dropped email-shaped `given_name` (ADR-0218, ADR-0239). |
 | `src/sync-server/test/snapshots-api.test.ts` | 12 | Nothing. 5 run the memory store, the compare query, and the route table. 7 call the snapshot routes on the memory store (ADR-0210). |
 | `src/sync-server/test/snapshot-store.test.ts` | 2 | PostgreSQL (ADR-0210) |
 | `src/sync-server/test/version.test.ts` | 4 | Nothing. 2 read `product.yml` and `APP_COMMIT`. 2 start a server (0000213). |
