@@ -142,9 +142,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T10:51:23Z` |
-| End | `2027-01-02T10:51:23Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `0` |
+| End | `2027-01-02T11:21:23Z` |
+| Wall clock | `30` |
+| Wall clock (s) | `1800` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -159,6 +159,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: CI fix: board-model suite 650 passed, and 26 browser tests in 8 specs that touch the rail or the bottom-left corner passed in Chromium (2027-01-02T11:10:23Z)
 - Self-corrections: 4 (2027-01-02T11:10:23Z)
 
+- P4 closed: 2027-01-02T11:21:23Z
 ---
 
 ## Summary
@@ -166,8 +167,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `7` |
-| Total wall clock | `75` |
-| Total wall clock (s) | `4538` |
+| Total wall clock | `105` |
+| Total wall clock (s) | `6338` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -175,3 +176,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `4` |
 | Phases skipped | `none` |
+- CI duration: 42s (run 53289218993, 2027-01-02T11:21:39Z)
+- Merged: PR #290 (2027-01-02T11:21:23Z)

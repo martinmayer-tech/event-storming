@@ -2,7 +2,7 @@
 
 **Feature:** Navigation and organisation: zoom to fit, a minimap, mind maps, search, and tags (0000241 to 0000244)
 **Version:** 0.68.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#290](https://github.com/martinmayer-tech/event-storming/pull/290). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
