@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { createItemStore } from "../src/itemStore";
-import { createItemController, type ItemController, type ItemPreview } from "../src/itemTools";
+import { createItemController, listenForItemTools, type ItemController, type ItemPreview } from "../src/itemTools";
 import { createItemLayer } from "../src/itemLayer";
 import { ItemToolbar } from "../src/ItemToolbar";
 import { ItemEditor } from "../src/ItemEditor";
@@ -514,5 +514,37 @@ describe("0000233 the page wiring", () => {
     const session = createSession({ state: "granted", readOnly: true });
     await renderBoard(session);
     expect(screen.queryByRole("list", { name: "Draw tools" })).toBeNull();
+  });
+});
+
+describe("0000235 REQ-004 the item listener counts fingers itself (ADR-0242)", () => {
+  it("AC-3: a second finger cancels the stroke even when the touch listener runs after it", () => {
+    const canvas = document.createElement("canvas");
+    document.body.append(canvas);
+    const calls: string[] = [];
+    // A controller whose scene never reports two fingers, as when the scene's touch listener registers later.
+    const controller = {
+      down: () => (calls.push("down"), true),
+      move: () => (calls.push("move"), true),
+      up: () => (calls.push("up"), true),
+      cancel: () => calls.push("cancel"),
+      getState: () => ({ tool: "pen" }),
+      hits: () => false,
+      key: () => false,
+    } as unknown as ItemController;
+    const stop = listenForItemTools(canvas, controller, (x, y) => ({ x, y }));
+    const touch = (name: string, id: number) =>
+      canvas.dispatchEvent(new PointerEvent(name, { bubbles: true, pointerId: id, pointerType: "touch", clientX: 10, clientY: 10, button: 0 }));
+    touch("pointerdown", 1);
+    touch("pointerdown", 2);
+    touch("pointermove", 1);
+    touch("pointerup", 1);
+    touch("pointerup", 2);
+    expect(calls).toEqual(["down", "cancel"]);
+    // Once every finger lifts, one finger draws again.
+    touch("pointerdown", 3);
+    expect(calls.at(-1)).toBe("down");
+    stop();
+    canvas.remove();
   });
 });

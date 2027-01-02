@@ -100,3 +100,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5 (2027-01-02T07:26:16Z)
 - Done: U5 (code, sonnet, none, 2027-01-02T07:26:16Z)
 - Tests run: REQ-001, REQ-003 to REQ-005: src/canvas-web/test/items.test.tsx 27 passed, canvas-web suite 108 files and 1128 tests passed (2027-01-02T07:26:20Z)
+- Deviation: the highlighter draws in z order like every item, not under the pen strokes. ADR-0242 now says so. (2027-01-02T07:31:48Z)
+- Rework: REQ-004 (U5): in Chromium a second finger could still draw, since the item listener may register before the touch listener. It now counts touch pointers itself. (2027-01-02T07:43:32Z)
+- Rework: REQ-003 (U5): the item toolbar sat under the board header on a phone. It now sits below the header. (2027-01-02T07:43:32Z)

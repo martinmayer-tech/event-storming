@@ -560,12 +560,30 @@ export function listenForItemTools(
   toCanvas: (clientX: number, clientY: number) => ViewPoint | null,
 ): () => void {
   let active: number | null = null;
+  // The touch pointers down on the canvas. From the second finger until every finger lifts, the
+  // fingers pan and zoom (ADR-0236), so no finger draws, whichever listener runs first.
+  const touches = new Set<number>();
+  let panning = false;
+  const lift = (event: PointerEvent) => {
+    if (event.pointerType !== "touch") return;
+    touches.delete(event.pointerId);
+    if (touches.size === 0) panning = false;
+  };
   const stop = (event: Event) => {
     event.stopPropagation();
     event.preventDefault();
   };
   const onDown = (event: PointerEvent) => {
-    if (event.target !== canvas) return;
+    if (event.pointerType === "touch" && (event.target === canvas || active !== null)) {
+      touches.add(event.pointerId);
+      if (touches.size > 1) {
+        panning = true;
+        active = null;
+        controller.cancel();
+        return;
+      }
+    }
+    if (panning || event.target !== canvas) return;
     const point = toCanvas(event.clientX, event.clientY);
     if (!point) return;
     // A press that the items take gets no focus change, so an open item text writes itself here first.
@@ -596,12 +614,14 @@ export function listenForItemTools(
     else active = null;
   };
   const onUp = (event: PointerEvent) => {
+    lift(event);
     if (active === null || event.pointerId !== active) return;
     active = null;
     const point = toCanvas(event.clientX, event.clientY) ?? undefined;
     if (controller.up(point)) event.stopPropagation();
   };
   const onCancel = (event: PointerEvent) => {
+    lift(event);
     if (active === null || event.pointerId !== active) return;
     active = null;
     controller.cancel();

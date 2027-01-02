@@ -2755,6 +2755,12 @@ button {
     bottom: 12px;
   }
 
+  /* The board header wraps to about 180 pixels on a phone, so the item toolbar sits below it. */
+  .item-toolbar {
+    top: 192px;
+    max-width: calc(100% - 16px);
+  }
+
   .panel-dock {
     bottom: 60px;
   }
