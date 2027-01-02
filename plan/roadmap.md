@@ -245,7 +245,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 231 | 0000238-connector-routing | Connectors that route around items | An elbow connector finds a path around the items between its ends, and finds it again when an item moves. | shipped | [#289](https://github.com/martinmayer-tech/event-storming/pull/289) |
 | 232 | 0000239-snapping-and-guides | Snapping and alignment guides | A dragged item snaps to the grid and to the edges and centres of the items near it, with guide lines that show the match. | shipped | [#289](https://github.com/martinmayer-tech/event-storming/pull/289) |
 | 233 | 0000240-align-distribute-tidy | Align, distribute, and tidy any selection | A person aligns a selection of any items to an edge or a centre, spreads them evenly, or tidies them into a grid. | shipped | [#289](https://github.com/martinmayer-tech/event-storming/pull/289) |
-| 234 | 0000241-minimap-and-zoom-to-fit | A minimap and zoom to fit | A minimap shows the whole board and the view, and a person jumps by a click on it. Zoom to fit shows the whole board or the selection. | planned | - |
+| 234 | 0000241-minimap-and-zoom-to-fit | A minimap and zoom to fit | A minimap shows the whole board and the view, and a person jumps by a click on it. Zoom to fit shows the whole board or the selection. | active | - |
 | 235 | 0000242-mind-map | Mind maps with auto-layout | A person grows a mind map from a central topic with a key press per branch, and the board lays the branches out as they grow. | planned | - |
 | 236 | 0000243-board-search | Search across the board | A person finds any text on stickies, shapes, text, and comments, and steps through the matches on the board. | planned | - |
 | 237 | 0000244-tags | Tags on items | People tag items, filter the board by a tag, and agents read and set tags through the MCP server. | planned | - |
@@ -844,3 +844,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2027-01-02T09:34:38Z: 0000238-connector-routing set to shipped (bundled into PR 289 with 0000237).
 - 2027-01-02T09:34:38Z: 0000239-snapping-and-guides set to shipped (bundled into PR 289 with 0000237).
 - 2027-01-02T09:34:38Z: 0000240-align-distribute-tidy set to shipped (bundled into PR 289 with 0000237).
+- 2027-01-02T09:35:45Z: 0000241-minimap-and-zoom-to-fit set to active (first planned row).
