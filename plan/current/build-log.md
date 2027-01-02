@@ -84,3 +84,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2027-01-02T11:39:15Z)
 - Tests run: REQ-001 to REQ-005: board-model test/rich-content.test.ts, test/items-export.test.ts, test/board-search.test.ts, and the board-model suite, 41 files, 664 passed (2027-01-02T11:39:15Z)
 - Done: U1 (code, inline, none, 2027-01-02T11:39:15Z)
+- RED: U2 (2027-01-02T11:44:21Z)
+- GREEN: U2 (2027-01-02T11:53:27Z)
+- Done: U2 (code, inline, none, 2027-01-02T11:53:29Z)
+- Tests run: REQ-002, REQ-003, REQ-006: sync-server file-types, link-fetch, board-file-store, rich-content-api, storage, and the suite on a throwaway Postgres, 863 passed (2027-01-02T11:53:40Z)

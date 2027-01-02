@@ -102,7 +102,7 @@ describeWithDatabase("storage", () => {
   });
 
   describe("req-001 migrations", () => {
-    it("0000209: after an undo to 0.48.0, its start applies nothing, and the next update applies 011 and 012 again", async () => {
+    it("0000209: after an undo to 0.48.0, its start applies nothing, and the next update applies 011 to 014 again", async () => {
       const all = path.resolve(import.meta.dirname, "../migrations");
       // 0.48.0 shipped migrations 001 to 010.
       const old = mkdtempSync(path.join(tmpdir(), "es-migrations-"));
@@ -114,7 +114,7 @@ describeWithDatabase("storage", () => {
         // A restore of a 0.48.0 backup puts back its migration list, and keeps the tables it never held.
         await pool.query("delete from schema_migrations where version >= '011'");
         expect(await applyMigrations(pool, old, log)).toEqual([]);
-        expect(await applyMigrations(pool, all, log)).toEqual(["011_canvas_snapshots", "012_restore_epoch", "013_conversations"]);
+        expect(await applyMigrations(pool, all, log)).toEqual(["011_canvas_snapshots", "012_restore_epoch", "013_conversations", "014_canvas_files"]);
       } finally {
         rmSync(old, { recursive: true, force: true });
       }
@@ -141,6 +141,7 @@ describeWithDatabase("storage", () => {
           "011_canvas_snapshots",
           "012_restore_epoch",
           "013_conversations",
+          "014_canvas_files",
         ],
         [],
       ]);
@@ -159,6 +160,7 @@ describeWithDatabase("storage", () => {
         { version: "011_canvas_snapshots" },
         { version: "012_restore_epoch" },
         { version: "013_conversations" },
+        { version: "014_canvas_files" },
       ]);
     });
 
@@ -183,6 +185,7 @@ describeWithDatabase("storage", () => {
         "011_canvas_snapshots",
         "012_restore_epoch",
         "013_conversations",
+        "014_canvas_files",
       ]);
     });
   });

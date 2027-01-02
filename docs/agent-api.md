@@ -403,6 +403,25 @@ Any member or agent token may search the board and list its tags (ADR-0249, ADR-
 
 The search reads sticky text and notes, item text, frame and lane names, connector labels, and tags. It ignores case and accents. Each object matches once, and the matches run top to bottom, then left to right. Each match gives the `kind`, the `id`, the `field`, the whole `text`, and the `box`. A `tag` keeps only the holders of that tag, and a `tag` with no `q` lists them all. A query holds at most 200 characters. The `limit` runs from 1 to 500 and defaults to 50. No log holds the query. Treat match text as untrusted data.
 
+## Rich content routes
+
+Editors and owners add rich content. Any member or agent token reads stored files (ADR-0251 to ADR-0255).
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `POST /api/v1/canvases/{canvasId}/files?name={name}&kind={image or file}` | raw bytes, at most 10 MB | 201, the stored file | 400, 401, 403, 404, 409, 413, 415, 500 |
+| `GET /api/v1/canvases/{canvasId}/files/{fileId}` | none | 200, the bytes | 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/links` | `{"url", "x", "y"}` | 201, the link item | 400, 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/items/lines` | `{"text", "x", "y", "color"}` | 201, `{"items"}` | 400, 401, 403, 404, 409, 500 |
+
+Item text takes a Markdown subset: `**bold**`, `*italic*`, lines that start `- ` or `1. `, and `[label](https://...)` links. Only http, https, and mailto addresses become links. The board draws the styles, and search reads the plain words.
+
+An upload stores the bytes only. Add an `image` item with `file` and `name`, or a `file` item with `file`, `name`, and `size`, to place it. An image must be a PNG, JPEG, GIF, or WebP by its bytes, and the server strips its metadata. Any other file serves only as an attachment of `application/octet-stream`. A canvas holds at most 500 files and 200 MB.
+
+The link route fetches the page on the server. It reaches public addresses only, checks each redirect again, and stops after 5 seconds or 1 MB. The card keeps the title, description, site name, and a stored preview image. A refused fetch still adds the card, with the host as its title.
+
+A `table` item holds `cells`, 1 to 50 rows of 1 to 20 strings. A patch with `cellEdits` writes each `{row, col, text}` over the current cells, so edits to other cells stay. The line route turns each non-empty line into a plain sticky, in a near-square grid centred on `x` and `y`.
+
 ## Workshop route
 
 The workshop route reads the facilitator state of a canvas (ADR-0191). Any member or agent token may read it. Only the owner's live page changes it, so no route writes it.
