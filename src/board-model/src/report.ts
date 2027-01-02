@@ -5,7 +5,7 @@
  * trackers. The app and the server both build it from the board document, so both read the same.
  */
 import type * as Y from "yjs";
-import { listConnectors, listFrames, listLanes, type Frame, type Lane } from "./boardObjects";
+import { listFrames, listLanes, listStickyConnectors, type Frame, type Lane } from "./boardObjects";
 import { eventLinkHolds } from "./denseLayout";
 import { formatGuideOf, type FormatGuide } from "./formatGuide";
 import { STICKY_STYLES } from "./image/stickyStyles";
@@ -91,7 +91,7 @@ export function buildBoardReport(doc: Y.Doc, options: { exportedAt?: Date } = {}
   const stickies = listStickies(doc);
   const lanes = listLanes(doc);
   const frames = listFrames(doc);
-  const connectors = listConnectors(doc);
+  const connectors = listStickyConnectors(doc);
   const names = peopleOf(doc);
   const workshop = readWorkshop(doc);
   const format = formatOf(doc);

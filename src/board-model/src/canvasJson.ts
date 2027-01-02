@@ -27,6 +27,10 @@ import {
   MAX_CANVAS_LANES,
   connectorsOf,
   framesOf,
+  holdsEnd,
+  isConnectorArrow,
+  isConnectorLabel,
+  isConnectorStyle,
   isObjectName,
   isObjectSize,
   lanesOf,
@@ -129,11 +133,21 @@ export function exportCanvas(
     height,
     createdAt,
   }));
-  const connectors = listConnectors(doc)
-    .filter((connector) => held.has(connector.from) && held.has(connector.to))
-    .map(({ id, from, to, createdAt }) => ({ id, from, to, createdAt }));
   // The agent marks stay out, as a sticky's author does (ADR-0191).
   const items = listItems(doc).map(withoutMarks);
+  // A connector end may name a sticky or an item (ADR-0243).
+  for (const item of items) held.add(item.id);
+  const connectors = listConnectors(doc)
+    .filter((connector) => held.has(connector.from) && held.has(connector.to))
+    .map(({ id, from, to, createdAt, style, arrow, label }) => ({
+      id,
+      from,
+      to,
+      createdAt,
+      ...(style === undefined ? {} : { style }),
+      ...(arrow === undefined ? {} : { arrow }),
+      ...(label === undefined ? {} : { label }),
+    }));
   return {
     format: CANVAS_FORMAT,
     version: CANVAS_FORMAT_VERSION,
@@ -280,12 +294,23 @@ function parseFrame(entry: unknown, position: number, seen: Set<string>): Frame 
 
 function parseConnector(entry: unknown, position: number, seen: Set<string>): Connector {
   const label = `connector ${position}`;
-  const { id, createdAt, from, to } = objectBase(entry, label, seen);
+  const { id, createdAt, from, to, style, arrow, label: text } = objectBase(entry, label, seen);
   if (typeof from !== "string" || typeof to !== "string" || !UUID_PATTERN.test(from) || !UUID_PATTERN.test(to)) {
     throw new CanvasJsonError(`${label} has an invalid end`);
   }
   if (from.toLowerCase() === to.toLowerCase()) throw new CanvasJsonError(`${label} joins a sticky to itself`);
-  return { id, from: from.toLowerCase(), to: to.toLowerCase(), createdAt };
+  if (style !== undefined && !isConnectorStyle(style)) throw new CanvasJsonError(`${label} has an invalid style`);
+  if (arrow !== undefined && !isConnectorArrow(arrow)) throw new CanvasJsonError(`${label} has an invalid arrow`);
+  if (text !== undefined && !isConnectorLabel(text)) throw new CanvasJsonError(`${label} has an invalid label`);
+  return {
+    id,
+    from: from.toLowerCase(),
+    to: to.toLowerCase(),
+    createdAt,
+    ...(style === undefined ? {} : { style }),
+    ...(arrow === undefined ? {} : { arrow }),
+    ...(text === undefined ? {} : { label: text }),
+  };
 }
 
 /** Reads one item with the rules of ADR-0240. The id becomes lower case, as a sticky's does. */
@@ -397,16 +422,15 @@ function overCap<V>(root: Y.Map<V>, cap: number, adding: number): boolean {
 }
 
 /**
- * Adds each absent lane, frame, and connector in one transaction after the stickies (ADR-0190). A
- * connector to a sticky the canvas does not hold stays out. Throws a BoardObjectsFullError, and
- * writes nothing, when a list would pass its cap.
+ * Adds each absent lane, frame, and connector in one transaction after the stickies and items
+ * (ADR-0190, ADR-0243). A connector to an end the canvas does not hold stays out. The caller checks
+ * the caps first with checkObjectCaps.
  */
 function importObjects(doc: Y.Doc, data: CanvasJson): void {
   const lanes = absentFrom(lanesOf(doc), data.lanes);
   const frames = absentFrom(framesOf(doc), data.frames);
-  const stickies = stickiesOf(doc);
   const connectors = absentFrom(connectorsOf(doc), data.connectors).filter(
-    (connector) => stickies.has(connector.from) && stickies.has(connector.to),
+    (connector) => holdsEnd(doc, connector.from) && holdsEnd(doc, connector.to),
   );
   if (lanes.length + frames.length + connectors.length === 0) return;
   doc.transact(() => {
@@ -460,7 +484,7 @@ export const IMPORT_BATCH_SIZE = 250;
  * Sets the workshop format in the first transaction when the file names one. Sets the name there too,
  * when the file names one and the canvas holds no name of its own (ADR-0181).
  * Throws a CanvasFullError, and writes nothing, when the result would pass the canvas cap.
- * Adds the lanes, frames, and connectors in one more transaction (ADR-0190), then the items (ADR-0240).
+ * Adds the items (ADR-0240), then the lanes, frames, and connectors in one more transaction (ADR-0190).
  */
 export function importCanvas(
   doc: Y.Doc,
@@ -497,7 +521,7 @@ export function importCanvas(
       }
     });
   }
-  importObjects(doc, data);
   importItems(doc, data);
+  importObjects(doc, data);
   return { added, skipped };
 }

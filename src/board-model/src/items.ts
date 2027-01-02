@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import { StickyInputError, isStickyCoordinate, nextCreatedAt } from "./index";
 import { isBatchId } from "./agentBatch";
+import { deleteConnectorsOf } from "./boardObjects";
 import { isSubject } from "./workshop";
 
 /**
@@ -429,7 +430,7 @@ export function updateItem(doc: Y.Doc, id: string, patch: ItemPatch): boolean {
   return true;
 }
 
-/** Deletes the given items in one transaction. Returns how many it deleted. */
+/** Deletes the given items, and the connectors at them (ADR-0243), in one transaction. Returns how many items it deleted. */
 export function deleteItems(doc: Y.Doc, ids: Iterable<string>): number {
   if (!doc.share.has(ITEMS_ROOT)) return 0;
   const root = itemsOf(doc);
@@ -437,6 +438,7 @@ export function deleteItems(doc: Y.Doc, ids: Iterable<string>): number {
   if (gone.length === 0) return 0;
   doc.transact(() => {
     for (const id of gone) root.delete(id);
+    deleteConnectorsOf(doc, new Set(gone));
   });
   return gone.length;
 }
