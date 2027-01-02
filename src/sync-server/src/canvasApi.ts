@@ -32,6 +32,14 @@ import {
   listItems,
   listLanes,
   parseConnectorInput,
+  parseConnectorPatch,
+  updateConnector,
+  applyLayout,
+  isLayoutAction,
+  layoutMinimum,
+  LAYOUT_ACTIONS,
+  MAX_LAYOUT_BOXES,
+  type LayoutAction,
   parseFrameInput,
   parseFramePatch,
   parseItemInput,
@@ -150,6 +158,8 @@ const STICKIES = "/api/v1/canvases/{canvasId}/stickies";
 const STICKY = "/api/v1/canvases/{canvasId}/stickies/{stickyId}";
 const STICKY_BATCHES = "/api/v1/canvases/{canvasId}/sticky-batches";
 const ARRANGE = "/api/v1/canvases/{canvasId}/arrange";
+/** Align, distribute, or tidy a set of stickies and items in one write (ADR-0246). */
+const LAYOUT = "/api/v1/canvases/{canvasId}/layout";
 const PIVOTAL_EVENTS = "/api/v1/canvases/{canvasId}/pivotal-events";
 const EXPORT = "/api/v1/canvases/{canvasId}/export";
 const IMAGE = "/api/v1/canvases/{canvasId}/image";
@@ -263,6 +273,8 @@ export const CANVAS_API_ROUTES = [
   { method: "POST", path: STICKY_BATCHES, operation: "addStickyBatch", write: true },
   // Tidy up places the whole board on the grid in one write (ADR-0197).
   { method: "POST", path: ARRANGE, operation: "arrangeBoard", write: true },
+  // A layout action over a set of stickies and items, with every move in one transaction (ADR-0246).
+  { method: "POST", path: LAYOUT, operation: "layoutItems", write: true },
   // A pivotal event in a free column, with the moves that make room, in one write (ADR-0202).
   { method: "POST", path: PIVOTAL_EVENTS, operation: "addPivotalEvent", write: true },
   { method: "GET", path: STICKY, operation: "getSticky", write: false },
@@ -301,6 +313,8 @@ export const CANVAS_API_ROUTES = [
   { method: "DELETE", path: FRAME, operation: "deleteFrame", write: true },
   { method: "GET", path: CONNECTORS, operation: "listConnectors", write: false },
   { method: "POST", path: CONNECTORS, operation: "addConnector", write: true },
+  // A style, an arrow head, or a label changes in place (ADR-0243).
+  { method: "PATCH", path: CONNECTOR, operation: "updateConnector", write: true },
   { method: "DELETE", path: CONNECTOR, operation: "deleteConnector", write: true },
   // The items of ADR-0240: shapes, strokes, free text, and plain stickies.
   { method: "GET", path: ITEMS, operation: "listItems", write: false },
@@ -401,10 +415,20 @@ export interface CanvasApiHandlerOptions {
 /** A write that the update check refused. The check has logged it already. */
 class RefusedWrite extends ApiError {}
 
-/** A bad item body or field (ADR-0240). The answer names the broken rule, which holds no body text. */
-class InvalidItem extends ApiError {
-  constructor(readonly reason: string) {
-    super(400, "invalid-item");
+/** A bad body or field. The answer names the broken rule, which holds no body text (ADR-0240, ADR-0243). */
+class BrokenRule extends ApiError {
+  constructor(
+    code: string,
+    readonly reason: string,
+  ) {
+    super(400, code);
+  }
+}
+
+/** A bad item body or field (ADR-0240). */
+class InvalidItem extends BrokenRule {
+  constructor(reason: string) {
+    super("invalid-item", reason);
   }
 }
 
@@ -438,6 +462,7 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   } else if (collection === "stickies") template = rawStickyId === undefined ? STICKIES : STICKY;
   else if (collection === "sticky-batches" && rawStickyId === undefined) template = STICKY_BATCHES;
   else if (collection === "arrange" && rawStickyId === undefined) template = ARRANGE;
+  else if (collection === "layout" && rawStickyId === undefined) template = LAYOUT;
   else if (collection === "pivotal-events" && rawStickyId === undefined) template = PIVOTAL_EVENTS;
   else if (collection === "export" && rawStickyId === undefined) template = EXPORT;
   else if (collection === "image" && rawStickyId === undefined) template = IMAGE;
@@ -810,6 +835,61 @@ function itemWrite<T>(change: () => T): T {
     if (error instanceof RangeError) throw new InvalidItem(error.message);
     throw error;
   }
+}
+
+/** Reads a connector body and answers 400 `invalid-connector` with the rule a bad one breaks (ADR-0243). */
+async function readConnectorBody<T>(request: IncomingMessage, parse: (body: unknown) => T): Promise<T> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request, MAX_STICKY_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") throw new BrokenRule("invalid-connector", "body is not JSON");
+    throw error;
+  }
+  try {
+    return parse(body);
+  } catch (error) {
+    if (error instanceof StickyInputError) throw new BrokenRule("invalid-connector", error.message);
+    throw error;
+  }
+}
+
+/** Runs a connector write and maps a RangeError to 400 `invalid-connector` with its rule. */
+function connectorWrite<T>(change: () => T): T {
+  try {
+    return change();
+  } catch (error) {
+    if (error instanceof RangeError) throw new BrokenRule("invalid-connector", error.message);
+    throw error;
+  }
+}
+
+/** A layout body holds 500 ids with room to spare. */
+export const MAX_LAYOUT_BODY_BYTES = 32 * 1024;
+
+/**
+ * Reads a `POST /layout` body: `ids`, 2 to 500 UUIDs, and `action`, one of the nine layout actions.
+ * A bad body answers 400 `invalid-layout` with the rule it breaks (ADR-0246). The ids come back lower case.
+ */
+async function readLayoutBody(request: IncomingMessage): Promise<{ ids: string[]; action: LayoutAction }> {
+  const refuse = (reason: string) => new BrokenRule("invalid-layout", reason);
+  let body: unknown;
+  try {
+    body = await readJsonBody(request, MAX_LAYOUT_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof ApiError && error.code !== "body-too-large") throw refuse("body is not JSON");
+    throw error;
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw refuse("body must be an object");
+  const unknown = Object.keys(body).find((key) => key !== "ids" && key !== "action");
+  if (unknown !== undefined) throw refuse(`unknown field ${unknown}`);
+  const { ids, action } = body as { ids?: unknown; action?: unknown };
+  if (!isLayoutAction(action)) throw refuse(`action must be one of ${LAYOUT_ACTIONS.join(", ")}`);
+  if (!Array.isArray(ids) || ids.length > MAX_LAYOUT_BOXES) throw refuse(`ids must be an array of at most ${MAX_LAYOUT_BOXES} ids`);
+  if (!ids.every((id) => typeof id === "string" && UUID_PATTERN.test(id))) throw refuse("each id must be a UUID");
+  const minimum = layoutMinimum(action);
+  if (ids.length < minimum) throw refuse(`${action} needs at least ${minimum} ids`);
+  return { ids: (ids as string[]).map((id) => id.toLowerCase()), action };
 }
 
 function parseSticky<T>(parse: (body: unknown) => T, body: unknown): T {
@@ -1215,6 +1295,13 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         );
         return { status: 200, body: counts };
       }
+      case "layoutItems": {
+        const { ids, action } = await readLayoutBody(request);
+        // The moves run on the replica in one transaction, so every client gets them in one update.
+        // An id the canvas does not hold is skipped.
+        const moved = await write(canvasId, context, recheck, "invalid-layout", (doc) => applyLayout(doc, ids, action));
+        return { status: 200, body: { moved } };
+      }
       case "updateSticky": {
         const patch = parseSticky(parseStickyPatch, await readStickyBody(request));
         const sticky = await write(canvasId, context, recheck, "invalid-sticky", (doc) => {
@@ -1279,14 +1366,23 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       case "listConnectors":
         return { status: 200, body: await read(canvasId, context, listConnectors) };
       case "addConnector": {
-        const input = await readObjectBody(request, "invalid-connector", parseConnectorInput);
+        const input = await readConnectorBody(request, parseConnectorInput);
         const connector = await write(canvasId, context, recheck, "invalid-connector", (doc) => {
           // A path id is lower case. An import before ADR-0077 may hold an upper-case key.
+          // An end that names no sticky may name an item (ADR-0243).
           const from = findSticky(doc, input.from)?.id ?? input.from;
           const to = findSticky(doc, input.to)?.id ?? input.to;
-          return objectWrite("invalid-connector", () => addConnector(doc, { from, to }));
+          return connectorWrite(() => addConnector(doc, { ...input, from, to }));
         });
         return { status: 201, body: connector };
+      }
+      case "updateConnector": {
+        const patch = await readConnectorBody(request, parseConnectorPatch);
+        const connector = await write(canvasId, context, recheck, "invalid-connector", (doc) => {
+          if (!connectorWrite(() => updateConnector(doc, id, patch))) throw new ApiError(404, "connector-not-found");
+          return listConnectors(doc).find((entry) => entry.id === id);
+        });
+        return { status: 200, body: connector };
       }
       case "deleteConnector":
         await write(canvasId, context, recheck, "invalid-connector", (doc) => {
@@ -1443,7 +1539,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
         const answer =
           error instanceof LockedSticky
             ? { error: error.code, heldBy: error.heldBy }
-            : error instanceof InvalidItem
+            : error instanceof BrokenRule
               ? { error: error.code, reason: error.reason }
               : { error: error.code };
         if (error.code === "body-too-large") await refuseUpload(request, response, error.status, answer, cors);

@@ -1217,6 +1217,53 @@ paths:
           $ref: "#/components/responses/CallLimited"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/layout:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    post:
+      operationId: layoutItems
+      summary: Align, distribute, or tidy stickies and items (ADR-0246)
+      description: |
+        Owner, editor, or editor agent token. Moves the stickies and items that `ids` names in one transaction, so
+        every client gets the moves in one update. The six align actions line up edges or centres. The two distribute
+        actions share out equal gaps and need 3 ids. Every other action needs 2. Tidy packs the set into a grid.
+        A locked item stays where it is but still counts for the bounds. The server skips an id the canvas does not
+        hold. The call takes one write from the call limit.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LayoutInput"
+      responses:
+        "200":
+          description: The new place of each sticky or item that moved. A set already in line answers an empty list.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [moved]
+                properties:
+                  moved:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LayoutMove"
+        "400":
+          $ref: "#/components/responses/InvalidLayout"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/connectors:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -1249,7 +1296,9 @@ paths:
     post:
       operationId: addConnector
       summary: Add a connector (ADR-0190)
-      description: Owner, editor, or editor agent token. Both ends must be stickies of the canvas. A pair that is already joined answers with its connector.
+      description: |
+        Owner, editor, or editor agent token. Each end must be a sticky or an item of the canvas (ADR-0243). The body may
+        set a style, the arrow heads, and a label. A pair that is already joined answers with its connector.
       security:
         - bearerAuth: []
         - agentToken: []
@@ -1267,7 +1316,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Connector"
         "400":
-          $ref: "#/components/responses/InvalidBoardObject"
+          $ref: "#/components/responses/InvalidConnector"
         "401":
           $ref: "#/components/responses/InvalidToken"
         "403":
@@ -1284,6 +1333,38 @@ paths:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
       - $ref: "#/components/parameters/ConnectorId"
+    patch:
+      operationId: updateConnector
+      summary: Change a connector's style, arrow heads, or label (ADR-0243)
+      description: Owner, editor, or editor agent token. An empty `label` removes the label. The ends stay as they are.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectorPatch"
+      responses:
+        "200":
+          description: The changed connector.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connector"
+        "400":
+          $ref: "#/components/responses/InvalidConnector"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/WriteForbidden"
+        "404":
+          $ref: "#/components/responses/BoardObjectNotFound"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
     delete:
       operationId: deleteConnector
       summary: Delete a connector (ADR-0190)
@@ -4913,7 +4994,9 @@ components:
           minimum: 40
           maximum: 100000
     Connector:
-      description: An arrow from one sticky to another (ADR-0190). Deleting either sticky deletes it.
+      description: |
+        A line from one sticky or item to another (ADR-0190, ADR-0243). Deleting either end deletes it. An absent
+        `style` reads as `straight`, and an absent `arrow` reads as `end`.
       type: object
       required: [id, from, to, createdAt]
       additionalProperties: false
@@ -4929,8 +5012,18 @@ components:
           format: uuid
         createdAt:
           type: number
+        style:
+          $ref: "#/components/schemas/ConnectorStyle"
+        arrow:
+          $ref: "#/components/schemas/ConnectorArrow"
+        label:
+          $ref: "#/components/schemas/ConnectorLabel"
+        author:
+          type: string
+        batch:
+          type: string
     ConnectorList:
-      description: Every connector whose two stickies the canvas holds, by creation time.
+      description: Every connector whose two ends the canvas holds, by creation time.
       type: array
       items:
         $ref: "#/components/schemas/Connector"
@@ -4940,11 +5033,85 @@ components:
       additionalProperties: false
       properties:
         from:
+          description: The id of a sticky or an item.
           type: string
           format: uuid
         to:
+          description: The id of a sticky or an item.
           type: string
           format: uuid
+        style:
+          $ref: "#/components/schemas/ConnectorStyle"
+        arrow:
+          $ref: "#/components/schemas/ConnectorArrow"
+        label:
+          $ref: "#/components/schemas/ConnectorLabel"
+    ConnectorPatch:
+      description: At least one field. An empty `label` removes the label.
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        style:
+          $ref: "#/components/schemas/ConnectorStyle"
+        arrow:
+          $ref: "#/components/schemas/ConnectorArrow"
+        label:
+          type: string
+          maxLength: 120
+    ConnectorStyle:
+      description: How the line runs between its ends (ADR-0243).
+      type: string
+      enum: [straight, elbow, curved]
+    ConnectorArrow:
+      description: Which ends draw an arrow head (ADR-0243).
+      type: string
+      enum: [end, start, both, none]
+    ConnectorLabel:
+      description: 1 to 120 code points after trimming, with no control or direction character.
+      type: string
+      minLength: 1
+      maxLength: 120
+    LayoutAction:
+      description: The layout actions of ADR-0246.
+      type: string
+      enum:
+        - align-left
+        - align-centre
+        - align-right
+        - align-top
+        - align-middle
+        - align-bottom
+        - distribute-horizontal
+        - distribute-vertical
+        - tidy
+    LayoutInput:
+      type: object
+      required: [ids, action]
+      additionalProperties: false
+      properties:
+        ids:
+          description: The stickies and items to move. The two distribute actions need at least 3.
+          type: array
+          minItems: 2
+          maxItems: 500
+          items:
+            type: string
+            format: uuid
+        action:
+          $ref: "#/components/schemas/LayoutAction"
+    LayoutMove:
+      type: object
+      required: [id, x, y]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        x:
+          type: number
+        y:
+          type: number
     ItemType:
       description: The kind of item (ADR-0240).
       type: string
@@ -5133,10 +5300,10 @@ components:
       properties:
         error:
           type: string
-          description: A short machine-readable reason, such as `invalid-item`.
+          description: A short machine-readable reason, such as `invalid-item`, `invalid-connector`, or `invalid-layout`.
         reason:
           type: string
-          description: The rule a bad item body broke, such as `unknown field colour`. It never holds body text.
+          description: The rule a bad body broke, such as `unknown field colour`. It never holds body text.
     Sticky:
       type: object
       required: [id, kind, text, x, y, createdAt]
@@ -6105,6 +6272,24 @@ components:
       description: |
         A body that is not JSON or breaks the item rules of ADR-0240. The error reads `invalid-item`, and `reason` names
         the broken rule. A body over 8192 bytes reads `body-too-large`. A malformed id in the path reads `invalid-body`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ItemError"
+    InvalidConnector:
+      description: |
+        A body that is not JSON or breaks the connector rules of ADR-0190 and ADR-0243. The error reads
+        `invalid-connector`, and `reason` names the broken rule. An end the canvas does not hold breaks a rule. So does
+        a connector from an end to itself. A body over 8192 bytes reads `body-too-large`. A malformed id in the path
+        reads `invalid-body`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ItemError"
+    InvalidLayout:
+      description: |
+        A body that is not JSON or breaks the layout rules of ADR-0246. The error reads `invalid-layout`, and `reason`
+        names the broken rule. A body over 32 KiB reads `body-too-large`.
       content:
         application/json:
           schema:

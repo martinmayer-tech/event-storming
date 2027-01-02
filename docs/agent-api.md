@@ -190,6 +190,7 @@ The `glossary` kind holds what a term means to the group, and every palette offe
 | Method and path | Body | Success | Errors |
 |-----------------|------|---------|--------|
 | `POST /api/v1/canvases/{canvasId}/arrange` | `{}` | 200, `{"moved", "lanes", "frames", "batch"?}` | 400, 401, 403, 404, 429, 500 |
+| `POST /api/v1/canvases/{canvasId}/layout` | `{"ids", "action"}`, 2 to 500 sticky or item ids and one of the nine layout actions | 200, `{"moved": [{"id", "x", "y"}]}` | 400, 401, 403, 404, 429, 500 |
 
 - Domain events take one column each, left to right in their x order, across every lane. Neighbours keep 16 pixel gaps and never overlap (ADR-0200).
 - Each lane is a row. Actors and external systems stack above their event, and every other kind stacks below.
@@ -366,8 +367,9 @@ Lanes, frames, and connectors give the board its structure (ADR-0190). Tokens an
 | `POST /api/v1/canvases/{canvasId}/frames` | `{"name", "x", "y", "width"?, "height"?}` | 201, the stored frame | 400, 401, 403, 404, 409, 500 |
 | `PATCH /api/v1/canvases/{canvasId}/frames/{frameId}` | any of `name`, `x`, `y`, `width`, `height` | 200, the frame after the edit | 400, 401, 403, 404, 500 |
 | `DELETE /api/v1/canvases/{canvasId}/frames/{frameId}` | none | 204 | 400, 401, 403, 404, 500 |
-| `GET /api/v1/canvases/{canvasId}/connectors` | none | 200, every connector whose two stickies exist | 400, 401, 403, 404, 500 |
-| `POST /api/v1/canvases/{canvasId}/connectors` | `{"from", "to"}`, two sticky ids | 201, the stored connector, or the one that already joins the pair | 400, 401, 403, 404, 409, 500 |
+| `GET /api/v1/canvases/{canvasId}/connectors` | none | 200, every connector whose two ends exist | 400, 401, 403, 404, 500 |
+| `POST /api/v1/canvases/{canvasId}/connectors` | `{"from", "to", "style"?, "arrow"?, "label"?}`, two sticky or item ids | 201, the stored connector, or the one that already joins the pair | 400, 401, 403, 404, 409, 500 |
+| `PATCH /api/v1/canvases/{canvasId}/connectors/{connectorId}` | `{"style"?, "arrow"?, "label"?}`, at least one field | 200, the stored connector | 400, 401, 403, 404, 500 |
 | `DELETE /api/v1/canvases/{canvasId}/connectors/{connectorId}` | none | 204 | 400, 401, 403, 404, 500 |
 
 A bad body, or a connector to a missing sticky, gets 400 `invalid-lane`, `invalid-frame`, or `invalid-connector`. An unknown id gets 404 `lane-not-found`, `frame-not-found`, or `connector-not-found`. Deleting a sticky deletes its connectors. A frame stores no list of its contents.
