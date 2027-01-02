@@ -2396,6 +2396,23 @@ button {
   border-radius: 10px;
 }
 
+/* The minimap sits above the zoom control (ADR-0247). */
+.minimap {
+  position: absolute;
+  bottom: 60px;
+  left: 12px;
+  z-index: 10;
+  padding: 0;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.minimap canvas {
+  display: block;
+  cursor: pointer;
+  touch-action: none;
+}
+
 .board .zoom-step {
   display: inline-flex;
   align-items: center;
@@ -2781,6 +2798,11 @@ button {
 @media (max-width: 640px) {
   .zoom-controls {
     bottom: 12px;
+  }
+
+  /* On a phone the minimap sits above the sideways tool rail. */
+  .minimap {
+    bottom: 216px;
   }
 
   /* The board header wraps to about 180 pixels on a phone, so the item toolbar sits below it. */

@@ -163,7 +163,7 @@ describe("REQ-003 parts on first show and the lazy cull", () => {
     for (let press = 0; press < 8; press += 1) fireEvent.click(zoomOut);
     expect(node(0).visible).toBe(true);
     expect(node(0).children).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Fit all stickies" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom to fit" }));
     expect(node(0).children).toHaveLength(3);
   });
 

@@ -144,8 +144,8 @@ describe("0000169 REQ-001 the icon set and IconButton", () => {
   });
 
   it("AC-4: the tooltip stays inside the window, and moves above a button at the bottom edge", () => {
-    render(<IconButton icon="fit" label="Fit all stickies" />);
-    const button = screen.getByRole("button", { name: "Fit all stickies" });
+    render(<IconButton icon="fit" label="Zoom to fit" />);
+    const button = screen.getByRole("button", { name: "Zoom to fit" });
     vi.spyOn(button, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ x: -40, y: window.innerHeight - 34, width: 32, height: 32 }));
     act(() => button.focus());
     const tip = tooltip();
@@ -155,7 +155,7 @@ describe("0000169 REQ-001 the icon set and IconButton", () => {
 
   it("AC-5: the zoom control shows icons, and Fit is an icon button with its name kept", () => {
     render(<ZoomControls scale={1} ready onZoomIn={() => {}} onZoomOut={() => {}} onReset={() => {}} onFit={() => {}} />);
-    const fit = screen.getByRole("button", { name: "Fit all stickies" });
+    const fit = screen.getByRole("button", { name: "Zoom to fit" });
     expect(fit.textContent).toBe("");
     expect(fit.querySelector("svg.es-icon")).not.toBeNull();
     for (const name of ["Zoom in", "Zoom out"]) {

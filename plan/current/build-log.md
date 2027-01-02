@@ -94,3 +94,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2027-01-02T10:01:33Z)
 - Tests run: REQ-006: agent-mcp test/search-tags-tools.test.ts and the agent-mcp suite, 40 files, 336 passed (2027-01-02T10:01:33Z)
 - Done: U3 (code, inline, none, 2027-01-02T10:01:33Z)
+- RED: U4 (2027-01-02T10:06:12Z)
+- GREEN: U4 (2027-01-02T10:07:03Z)
+- Tests run: REQ-001, REQ-002: canvas-web minimap, board-chrome, smooth-board, icon-buttons, zoom-controls, scene-culling, and items tests (2027-01-02T10:07:03Z)
+- Done: U4 (code, inline, none, 2027-01-02T10:07:03Z)

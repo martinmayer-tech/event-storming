@@ -124,6 +124,7 @@ import { TutorialPanel } from "./TutorialPanel";
 import type { TutorialEvent } from "./tutorial";
 import type { TutorialProgressStore } from "./tutorialProgress";
 import { ZoomControls } from "./ZoomControls";
+import { createViewStore, Minimap, readMinimapShown, writeMinimapShown } from "./Minimap";
 import { buildDecorations } from "./decorations";
 import type { StickyDecoration } from "./stickyBadges";
 import { createFollowSender } from "./followSender";
@@ -381,6 +382,13 @@ export function CanvasPage({
   controlsRef.current = controls;
   // The zoom readout subscribes to the scale itself, so a wheel zoom renders the readout and not the page.
   const scale = useMemo(() => createScaleStore(), []);
+  // The minimap reads the board area the view shows from its own store, so a pan renders only the minimap (ADR-0247).
+  const viewArea = useMemo(() => createViewStore(), []);
+  const [minimapShown, setMinimapShown] = useState(readMinimapShown);
+  const boardContent = useMemo(() => ({ stickies, items, frames }), [stickies, items, frames]);
+  useEffect(() => {
+    viewArea.set(controls?.visibleArea?.() ?? null);
+  }, [controls, viewArea]);
   const format = useFormat(session.doc);
   // The workshop state, and who this page is, as the server's self message tells it (ADR-0191).
   const self = useSelf(session);
@@ -1612,6 +1620,7 @@ export function CanvasPage({
           showAuthors={showAuthors}
           authorNames={authorNames}
           onViewChange={() => {
+            viewArea.set(controlsRef.current?.visibleArea?.() ?? null);
             if (isNarrator) handleViewChange();
           }}
           cursorSource={cursorSource}
@@ -1874,7 +1883,15 @@ export function CanvasPage({
           onZoomOut={() => controls?.zoomBy(1 / ZOOM_STEP)}
           onReset={() => controls?.reset()}
           onFit={() => controls?.fit()}
+          minimapShown={minimapShown}
+          onToggleMinimap={() => {
+            writeMinimapShown(!minimapShown);
+            setMinimapShown(!minimapShown);
+          }}
         />
+        {minimapShown && controls && (
+          <Minimap content={boardContent} view={viewArea} onCentre={(point) => controls.centreOnPoint(point)} />
+        )}
         <div className="side-panels" ref={setSideHost} />
         {/* A polite live region with no status role, so the connection status stays the only one. */}
         <div aria-live="polite" className="visually-hidden">

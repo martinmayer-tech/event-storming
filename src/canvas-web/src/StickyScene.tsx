@@ -40,6 +40,7 @@ import {
 } from "react";
 import { KIND_DRAG_TYPE } from "./boardDrag";
 import { createItemLayer, type ItemLayer } from "./itemLayer";
+import { fitShortcut, unionRects } from "./boardExtent";
 import { SNAP_DISTANCE, SNAP_GRID, boundsOf, snapOffset, type Guide, type SnapBox } from "./snapping";
 import { listenForItemTools, type ItemController, type ItemToolState } from "./itemTools";
 import { ItemEditor } from "./ItemEditor";
@@ -298,8 +299,10 @@ export type SceneNavigation = SceneControls & {
   centreOnPoint: (point: ViewPoint) => void;
   /** The canvas point at the centre of the canvas area, where chat sends from (ADR-0035). */
   viewCentre: () => { x: number; y: number };
-  /** Shows every sticky in the area the chrome leaves clear, at 100% at most. With no sticky, it resets the view. */
+  /** Shows every sticky, item, and frame in the area the chrome leaves clear, at 100% at most. On an empty board, it resets the view (ADR-0247). */
   fit: () => void;
+  /** Shows the given stickies, items, and frames in the clear area, at 100% at most. Unknown ids count for nothing. */
+  fitIds?: (ids: Iterable<string>) => void;
   /** Pans the least that brings a canvas rectangle into the area the chrome leaves clear (ADR-0186). */
   reveal: (rect: ViewRect) => void;
   /** Shows a whole canvas rectangle in the area the chrome leaves clear, at 100% at most (ADR-0195). */
@@ -1559,19 +1562,23 @@ function placeGrid(scene: Scene): void {
   if (grid.dataset.grid !== state) grid.dataset.grid = state;
 }
 
-/** The canvas box of every drawn sticky together, or null with no sticky. */
-function stickyBounds(nodes: Map<string, StickyNode>): { x: number; y: number; width: number; height: number } | null {
-  let left = Infinity;
-  let top = Infinity;
-  let right = -Infinity;
-  let bottom = -Infinity;
-  for (const { node, box } of nodes.values()) {
-    left = Math.min(left, node.x);
-    top = Math.min(top, node.y);
-    right = Math.max(right, node.x + box.width);
-    bottom = Math.max(bottom, node.y + box.height);
+/** The drawn box of a sticky, item, or frame of the scene, or undefined for an unknown id. */
+function sceneBox(scene: Scene, id: string): ViewRect | undefined {
+  const entry = scene.nodes.get(id);
+  if (entry) return { x: entry.node.x, y: entry.node.y, width: entry.box.width, height: entry.box.height };
+  const frame = scene.board.frameNodes.get(id);
+  if (frame) return { x: frame.node.x, y: frame.node.y, width: frame.size.width, height: frame.size.height };
+  return scene.items.boxOf(id);
+}
+
+/** Every drawn box of the board: the stickies, items, and frames. Lanes reach across the board, so they stay out (ADR-0247). */
+function* boardBoxes(scene: Scene): Generator<ViewRect> {
+  for (const id of scene.nodes.keys()) yield sceneBox(scene, id)!;
+  for (const id of scene.board.frameNodes.keys()) yield sceneBox(scene, id)!;
+  for (const item of scene.itemList) {
+    const box = scene.items.boxOf(item.id);
+    if (box) yield box;
   }
-  return left === Infinity ? null : { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 /** Gives the id of the topmost drawn sticky whose box holds a canvas point, or null. */
@@ -1663,9 +1670,20 @@ function createControls(scene: Scene): SceneNavigation {
       return viewCentre(scene.view, width, height);
     },
     fit() {
-      const bounds = stickyBounds(scene.nodes);
+      const bounds = unionRects(boardBoxes(scene));
       const { width, height } = scene.app.screen;
       setView(scene, bounds ? fitRect(scene.view, bounds, width, height, FIT_INSETS) : HOME_VIEWPORT);
+    },
+    fitIds(ids) {
+      const boxes: ViewRect[] = [];
+      for (const id of ids) {
+        const box = sceneBox(scene, id);
+        if (box) boxes.push(box);
+      }
+      const bounds = unionRects(boxes);
+      if (!bounds) return;
+      const { width, height } = scene.app.screen;
+      setView(scene, fitRect(scene.view, bounds, width, height, FIT_INSETS));
     },
     fitTo(rect) {
       const { width, height } = scene.app.screen;
@@ -2550,6 +2568,14 @@ export function StickyScene({
     if (selectedIds.size > 0 && onDelete && (event.key === "Delete" || event.key === "Backspace")) {
       event.preventDefault();
       onDelete();
+      return;
+    }
+    // Shift+1 fits the board and Shift+2 the selection (ADR-0247).
+    const fit = controls ? fitShortcut(event) : null;
+    if (fit && controls) {
+      event.preventDefault();
+      if (fit === "board") controls.fit();
+      else controls.fitIds?.([...selectedIds, ...(itemState?.selected ?? [])]);
       return;
     }
     if (controls && applyViewKey(controls, event)) {
