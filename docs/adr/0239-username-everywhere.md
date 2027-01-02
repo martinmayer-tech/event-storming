@@ -1,7 +1,7 @@
 ---
 title: "ADR 0239: The username is the one name people see"
 summary: "Voice icons show the username, as every other view does. The full name from the verified claims rides awareness in place of the first name, and shows only in the avatar tooltip."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---

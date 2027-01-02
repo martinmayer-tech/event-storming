@@ -1,7 +1,7 @@
 ---
 title: "ADR 0238: A touch device shares the centre of its view"
 summary: "A touch-only device shares the board point at the centre of its visible canvas as its cursor. A touch pointer never moves or clears the cursor on any device."
-status: "proposed"
+status: "accepted"
 component: "canvas-web"
 version: "0.1.0"
 ---
