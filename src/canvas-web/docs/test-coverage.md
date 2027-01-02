@@ -124,7 +124,9 @@ version: "0.31.0"
 | `src/canvas-web/test/minimap.test.tsx` | 6 |
 | `src/canvas-web/test/mind-map-tool.test.ts` | 6 |
 | `src/canvas-web/test/find-panel.test.tsx` | 4 |
-| Total | 1162 |
+| `src/canvas-web/test/rich-text.test.tsx` | 6 |
+| `src/canvas-web/test/board-paste.test.tsx` | 8 |
+| Total | 1176 |
 
 No test calls Keycloak. `auth.test.tsx` stubs `IdentityClient`. `share-panel.test.tsx` and `history-panel.test.tsx` stub `fetch`. The voice and proximity tests pass a fake `joinSpace` from `test/fakeProximity.ts`, so no test loads the SDK. `link-state.test.ts` stubs the provider. `local-store.test.ts` stubs the `y-indexeddb` provider and `indexedDB`, with no `fake-indexeddb`.
 

@@ -10,11 +10,11 @@ Event Storming Canvas is a real-time canvas for EventStorming sessions. Collabor
 
 | Component | Type | Purpose | Status |
 |-----------|------|---------|--------|
-| `board-model` | component-pack | Defines canvas schema, schema check, sticky kinds, phases, operations (ADR-0160), board items (ADR-0240), and canvas JSON (ADR-0077, ADR-0112). Adds connector routes, layout, mind maps, search, and tags (ADR-0244 to ADR-0250) | active |
+| `board-model` | component-pack | Defines canvas schema, schema check, sticky kinds, phases, operations (ADR-0160), board items (ADR-0240), and canvas JSON (ADR-0077, ADR-0112). Adds connector routes, layout, mind maps, search, tags, and rich content (ADR-0244 to ADR-0255) | active |
 | `sync-server` | microservice | Checks tokens, roles, and updates, relays and stores canvases, tracks presence and history, and serves APIs (ADR-0029, ADR-0064, ADR-0084, ADR-0086, ADR-0115, ADR-0121, ADR-0128, ADR-0134) | active |
 | `canvas-web` | microfrontend | Renders canvases: editing (ADR-0091), undo (ADR-0078), phases, hotspots, draw tools, connectors, and snapping (ADR-0242, ADR-0245), touch pan, zoom, JSON (ADR-0072). Offers presence, history (ADR-0093, ADR-0146), chat (ADR-0076, ADR-0101), voice (ADR-0069), sharing, sign-out (ADR-0113), tutorial, usability guard (ADR-0140) | active |
 | `e2e` | component-pack | Runs Playwright, performance, and Vitest repo checks, and the server rehearsals of setup, update, and rebuild (ADR-0162, ADR-0163, ADR-0165, ADR-0226, ADR-0227) | active |
-| `agent-mcp` | component-pack | Serves per-canvas MCP tools over REST (ADR-0079, ADR-0090, ADR-0094, ADR-0097, ADR-0106, ADR-0111, ADR-0123, ADR-0125, ADR-0126, ADR-0147) | active |
+| `agent-mcp` | component-pack | Serves per-canvas MCP tools over REST (ADR-0079, ADR-0090, ADR-0094, ADR-0097, ADR-0106, ADR-0111, ADR-0123, ADR-0125, ADR-0126, ADR-0147). | active |
 
 ## Communication Patterns
 
@@ -92,6 +92,7 @@ flowchart LR
 | Agent tokens, table `agent_tokens` | `sync-server` | `canvas-web` through agent-token routes |
 | Canvas history, table `canvas_history` | `sync-server` | `canvas-web` and `agent-mcp` |
 | Board snapshots, table `canvas_snapshots` (ADR-0210) | `sync-server` | `canvas-web` and `agent-mcp` through snapshot routes |
+| Board files, table `canvas_files` (ADR-0252) | `sync-server` | `canvas-web` and `agent-mcp` through file routes |
 | Presence, in memory | `sync-server` | `canvas-web` and `agent-mcp` |
 | Chat, in memory (ADR-0035, ADR-0054, ADR-0098, ADR-0122, ADR-0132) | `sync-server` | `canvas-web` and `agent-mcp` |
 | Voice roster, in memory (ADR-0036) | `sync-server` | `canvas-web` |

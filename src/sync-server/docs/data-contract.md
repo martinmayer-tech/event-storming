@@ -237,6 +237,37 @@ The three summary columns copy the Yjs state at each store, so the canvas list r
 - A failed automatic save logs `snapshot-save-failed` with the canvas id and the error code only.
 - Data classification: internal, with personal data.
 
+### canvas_files
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| file_id | `uuid` | no | none | Primary key |
+| canvas_id | `text` | no | none | References `canvases (canvas_id)` with `on delete cascade` |
+| kind | `text` | no | none | Check `kind in ('image', 'file')` |
+| media_type | `text` | no | none | A checked image type, or `application/octet-stream` for any other file |
+| name | `text` | no | none | Check `char_length(name) between 1 and 200`. The cleaned file name |
+| size | `integer` | no | none | Check `size between 0 and 10485760` |
+| width, height | `integer` | yes | none | The image size, 1 to 16,384 pixels. Set for an image only |
+| created_at | `timestamptz` | no | `now()` | Time of the upload |
+| created_by | `text` | no | none | The `sub` claim of a person or the token id of an agent |
+| created_by_kind | `text` | no | none | Check `created_by_kind in ('human', 'agent')` |
+| bytes | `bytea` | no | none | Check `octet_length(bytes) = size`. An image holds no metadata after the check |
+
+**Indexes:**
+- The primary key on `file_id`.
+- `canvas_files_canvas_idx` on `canvas_id`. The cap count and the reads use it.
+
+**Relationships:**
+- At most 500 rows and 200 MB per canvas. An upload runs under a transaction advisory lock per canvas, so two uploads never pass the caps together (ADR-0252).
+- An `image`, `file`, or `link` item names a row by `file_id`. Deleting the item keeps the row, so an undo finds its file again.
+
+**Ownership and retention:**
+- `sync-server` owns the table. Only `createPostgresBoardFileStore` reads or writes it, for the file and link routes.
+- A row stays while its canvas stays. The cascade deletes the rows when their canvas goes. The hourly dump carries the table to the backups, the drill, the offsite copy, and the rebuild.
+- Readers treat `name` and the bytes of a file as untrusted. The server serves them with `nosniff`, a sandbox policy, and an attachment disposition for any file that is not a checked image.
+- No log holds a name or the bytes.
+- Data classification: internal. An uploaded file may hold personal data.
+
 ### Presence registry
 
 The presence registry lives in sync-server memory only. It keeps one map per canvas, with one entry per present actor. Each entry holds `kind`, `id`, `name`, and `lastSeenAt`. No table stores it, so a restart clears it. It holds the same display names as `canvas_history`.
@@ -369,6 +400,7 @@ The proximity service keeps chat, in its own memory (ADR-0213). The sync server 
 | M-015 | 0.18.0 | Add the sticky batch field | proposed | no |
 | M-016 | 0.19.0 | Add the sticky event link and the moves root | proposed | no |
 | M-017 | 0.20.0 | Create `canvas_snapshots` | proposed | no |
+| M-021 | 0.21.0 | Create `canvas_files` | proposed | no |
 
 M-002 is additive (ADR-0007). The `board-model` code applies it: `addSticky` writes `kind`, and `listStickies` reads a missing `kind` as `domain-event`. No step rewrites stored data. The proposal is `migrations/proposed-add-sticky-kind.md`.
 
@@ -403,3 +435,5 @@ M-014 is additive (ADR-0194). The file `src/sync-server/migrations/010_team_agen
 M-015 is additive (ADR-0194). It changes no table. The `board-model` code adds the optional sticky `batch` field, a UUID. A sticky without it reads as kept. The canvas file leaves the field out. No step rewrites stored data. The proposal is `migrations/proposed-agent-batches.md`.
 
 M-016 is additive (ADR-0202). It changes no table. The `board-model` code adds the optional sticky `event` field and the `moves` root. A canvas without them reads as one with no links and no moves. No step rewrites stored data. The proposal is `migrations/proposed-batch-moves.md`.
+
+M-021 is additive (ADR-0252). The file `src/sync-server/migrations/014_canvas_files.sql` creates `canvas_files` and its index, and changes no existing table. The proposal is `migrations/proposed-canvas-files.md`.

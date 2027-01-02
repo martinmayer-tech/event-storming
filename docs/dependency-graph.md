@@ -10,6 +10,7 @@ flowchart LR
     W -->|WebSocket, Yjs protocol| S[sync-server]
     S -->|package dependency| M
     S -->|SQL through pg| P[(PostgreSQL)]
+    S -->|guarded HTTPS fetch of link previews| N[Public web]
     W -->|OpenID Connect| K[Keycloak]
     S -->|key set| K
     W -->|REST /api/v1| S
@@ -40,6 +41,7 @@ flowchart LR
 | `e2e` | Compose files | file | Reads `docker-compose.yml`, `deploy/`, and `product.yml` (ADR-0046, ADR-0057, ADR-0136, ADR-0143, ADR-0152, ADR-0153, ADR-0164 to ADR-0168, ADR-0213). The rehearsal of ADR-0226 and ADR-0227 runs the scripts of `deploy/server` in a git clone |
 | `e2e` | `board-model` | import | The seed script calls `addSticky` and reads `STICKY_KINDS` |
 | `sync-server` | PostgreSQL | network | Stores canvases at `DATABASE_URL`, migrating at start-up (ADR-0011, ADR-0052, ADR-0064, ADR-0081, ADR-0085, ADR-0099, ADR-0100, ADR-0115, ADR-0210) |
+| `sync-server` | Public web | network | Fetches link previews through a guard (ADR-0253) |
 | `e2e` | `sync-server` | network | Seed, latency, load, and restart tests open Hocuspocus providers (ADR-0103). Playwright polls `/health` (ADR-0128). |
 | `e2e` | `canvas-web` | process | Playwright drives three engines (ADR-0137, ADR-0138, ADR-0155). CI starts the base-commit page on 5181 (ADR-0027, ADR-0033). |
 | `canvas-web` | `sync-server` | package, dev only | `test/sync-link.test.ts` starts `createSyncServer` (ADR-0121). `sync-server/testing` signs tokens. Guards: `docs/usability/` (ADR-0140), `Dockerfile` (ADR-0154). |
@@ -48,7 +50,7 @@ flowchart LR
 | `canvas-web` | Pointer Events | browser input | ADR-0236, ADR-0238 |
 | Agent | `sync-server` | network | Uses REST, streams, or Yjs by token (ADR-0021, ADR-0086, ADR-0102, ADR-0130, ADR-0134, ADR-0145, ADR-0149, ADR-0150, ADR-0151, ADR-0157, ADR-0159, ADR-0161) |
 | `agent-mcp` | `board-model` | import | Schemas (ADR-0106, ADR-0126) read `STICKY_KINDS`, `PHASES`, `MAX_COORDINATE` (ADR-0080), and length limits (ADR-0079, ADR-0097, ADR-0123). The change feed reads `Sticky` and `StickyPatch` |
-| `agent-mcp` | `sync-server` | network | Calls the sticky, item, connector, layout, search, tag, phase, export, import, presence, history, and chat routes. Opens event streams (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090, ADR-0094, ADR-0098, ADR-0133, ADR-0147) |
+| `agent-mcp` | `sync-server` | network | Calls the sticky, item, file, link, connector, layout, search, tag, phase, export, import, presence, history, and chat routes. Opens event streams (ADR-0022, ADR-0029, ADR-0030, ADR-0051, ADR-0084, ADR-0090, ADR-0094, ADR-0098, ADR-0133, ADR-0147) |
 | `agent-mcp` | `sync-server` | package, dev only | Tests take servers from `createSyncServer` and tokens from `createTestKeys` |
 | `agent-mcp` | Keycloak | network | Refresh-token renewal (ADR-0034, ADR-0156) |
 | MCP host | `agent-mcp` | process | Starts `event-storming-mcp` and speaks MCP over stdio. The SDK loads after config checks (ADR-0048, ADR-0131) |

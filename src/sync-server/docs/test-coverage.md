@@ -86,7 +86,11 @@ version: "0.24.0"
 | `src/sync-server/test/items-api.test.ts` | 7 | Nothing. They run in memory (ADR-0240). |
 | `src/sync-server/test/connector-layout-api.test.ts` | 4 | Nothing. They run in memory (ADR-0243, ADR-0246). |
 | `src/sync-server/test/search-tags-api.test.ts` | 4 | Nothing. They run in memory (ADR-0249, ADR-0250). |
-| Total | 855 | 128 need PostgreSQL, and 10 need Keycloak |
+| `src/sync-server/test/file-types.test.ts` | 6 | Nothing. They check the magic bytes, the metadata strip, the file name, and the disposition (ADR-0252). |
+| `src/sync-server/test/link-fetch.test.ts` | 6 | Nothing. A local server and a fake resolver stand in for the web. They cover private and mapped addresses, redirects, the timeout, the caps, and text-only previews (ADR-0253). |
+| `src/sync-server/test/board-file-store.test.ts` | 2 | 1 runs on PostgreSQL, and 1 runs the memory store (ADR-0252). |
+| `src/sync-server/test/rich-content-api.test.ts` | 5 | Nothing. They run in memory with a fake link fetcher (ADR-0252 to ADR-0255). |
+| Total | 874 | 129 need PostgreSQL, and 10 need Keycloak |
 
 `test/tokens.ts` makes a local RS256 key pair through `createTestKeys()`. Every test signs its tokens with it, and the server trusts only that key. No test calls Keycloak. The package exports the helper as `@event-storming/sync-server/testing`. It exports the fake proximity service of `test/fakeProximityService.ts` as `@event-storming/sync-server/testing/proximity`.
 

@@ -34,6 +34,7 @@ responsibilities:
   - "Define the items root of shapes, strokes, free text, and plain stickies, with the field table per type, the writers, the parsers, the hit test, the stroke simplifier, the shape outlines, and the 12-colour palette. Carry items in the canvas file, snapshots, and the board image (ADR-0240, ADR-0241, ADR-0242)"
   - "Give connectors a style, heads, and a label between any two stickies or items. Work out straight, elbow, and curved routes around the nearby boxes. Apply the nine layout actions to stickies and items in one transaction (ADR-0243, ADR-0244, ADR-0246)"
   - "Define tags on stickies and items, mind map topics with their tidy tree layout, and the board search over every text source. Carry tags and topics in the canvas file and the board image (ADR-0248, ADR-0249, ADR-0250)"
+  - "Define the Markdown subset of rich text, the image, file, link, and table items, cell edits, and the grid of pasted lines. Search, the report, and the board image read the plain words (ADR-0251 to ADR-0255)"
 
 exceptions:
   - "Network transport"
