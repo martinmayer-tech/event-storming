@@ -124,9 +124,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2027-01-02T09:16:02Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2027-01-02T09:19:02Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `180` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -135,3 +135,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Docs edit pass: 10 changed docs, 1 cycle, prose-check exit 0. The pass added the nine layout action names to the agent API guide. (2027-01-02T09:18:51Z)
 - Skipped: clean clone test. pnpm is not on this Mac, as in bundle 2. CI runs the suite from a clean checkout. (2027-01-02T09:18:51Z)
+- Accepted: 17 criteria verified, one unverified with unit tests. No critical or high finding. (2027-01-02T09:19:02Z)
+- Complete: P3 (2027-01-02T09:19:02Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T09:19:02Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
