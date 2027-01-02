@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createHistoryApi } from "./historyApi";
 import { createSnapshotApi } from "./snapshotApi";
+import { createBoardFilesApi } from "./boardFilesApi";
 import { createConversationApi } from "./conversationApi";
 import { createProximityApi } from "./proximity";
 import { actionStatusOf, CALLBACK_PATH, SignInError, startAuth, type AuthSession } from "./auth";
@@ -264,6 +265,7 @@ async function boot(): Promise<void> {
     canvasId,
     () => auth.getAccessToken(),
   );
+  const filesApi = createBoardFilesApi({ baseUrl: apiBase, canvasId, getToken: () => auth.getAccessToken() });
   const conversationApi = createConversationApi(apiBase, canvasId, () => auth.getAccessToken());
   const proximity = {
     api: createProximityApi(apiBase, canvasId, () => auth.getAccessToken()),
@@ -277,6 +279,7 @@ async function boot(): Promise<void> {
         shareApi={shareApi}
         historyApi={historyApi}
         snapshotApi={snapshotApi}
+        filesApi={filesApi}
         conversationApi={conversationApi}
         proximity={proximity}
         tutorialProgress={localProgress ? createSyncedTutorialProgress(localProgress, progressApi) : undefined}

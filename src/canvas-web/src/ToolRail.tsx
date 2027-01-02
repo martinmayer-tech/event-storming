@@ -34,6 +34,10 @@ export type DrawTools = {
   onPick(tool: ItemTool): void;
   /** The grid snap toggle of ADR-0245, absent for a viewer. */
   snapGrid?: { on: boolean; onToggle(): void };
+  /** Opens the file picker, to place images and files (ADR-0252). */
+  onUpload?(): void;
+  /** Opens the Paste panel, to turn lines into stickies or an address into a link card (ADR-0255). */
+  onPaste?(): void;
 };
 
 /** The draw tools, each with a guide that says what it does. */
@@ -49,6 +53,11 @@ const DRAW_ITEMS: ReadonlyArray<{ key: ItemTool; name: string; guide: string }> 
     key: "mindmap",
     name: "Mind map",
     guide: "Mind map: click the board to start a map at its central topic.\nTab adds a child topic and Enter a sibling.",
+  },
+  {
+    key: "table",
+    name: "Table",
+    guide: "Table: click the board to place a 3 by 3 table.\nDouble-click a cell to type, and Tab moves to the next one.",
   },
   {
     key: "connector",
@@ -176,6 +185,34 @@ export function ToolRail({ kinds, onAdd, highlight, disabled = false, structure,
               </button>
             </li>
           ))}
+          {drawTools.onUpload && (
+            <li>
+              <button
+                type="button"
+                className="tool-rail-item"
+                data-tooltip={"Upload: place an image or a file on the board.\nYou can also paste or drop files onto it."}
+                data-tooltip-side="right"
+                onClick={drawTools.onUpload}
+              >
+                <span className="tool-rail-cell tool-rail-draw-upload" aria-hidden="true" />
+                <span>Upload</span>
+              </button>
+            </li>
+          )}
+          {drawTools.onPaste && (
+            <li>
+              <button
+                type="button"
+                className="tool-rail-item"
+                data-tooltip={"Paste: each line becomes a sticky, and a web address a link card.\nCtrl or Cmd+V on the board does the same."}
+                data-tooltip-side="right"
+                onClick={drawTools.onPaste}
+              >
+                <span className="tool-rail-cell tool-rail-draw-paste" aria-hidden="true" />
+                <span>Paste</span>
+              </button>
+            </li>
+          )}
           {drawTools.snapGrid && (
             <li>
               <button
