@@ -98,7 +98,7 @@ describe("REQ-002 AC-3: the board image draws the route, the heads, and the labe
     const a = addItem(doc, { type: "shape", shape: "rectangle", x: 0, y: 0 });
     const b = addItem(doc, { type: "sticky", x: 400, y: 300 });
     addConnector(doc, { from: a.id, to: b.id, style: "elbow", arrow: "both", label: "pays <now>" });
-    const { svg } = renderBoardSvg(boardImageInputOf(doc), { measures: approximateMeasure });
+    const { svg } = renderBoardSvg(boardImageInputOf(doc), { measures: { plain: approximateMeasure, bold: approximateMeasure } });
     const path = /<path class="connector" d="([^"]+)"/.exec(svg)?.[1] ?? "";
     expect(path.match(/M/g)).toHaveLength(3);
     expect(path).not.toContain("C");
