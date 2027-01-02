@@ -2520,11 +2520,11 @@ button {
   font-size: 12px;
 }
 
-/* The minimap sits above the zoom control (ADR-0247). */
+/* The minimap sits above the panel dock, right of the 88-pixel tool rail, so it never covers a tool (ADR-0247). */
 .minimap {
   position: absolute;
   bottom: 60px;
-  left: 12px;
+  left: 112px;
   z-index: 10;
   padding: 0;
   overflow: hidden;
@@ -2933,6 +2933,7 @@ button {
   /* On a phone the minimap sits above the sideways tool rail. */
   .minimap {
     bottom: 216px;
+    left: 12px;
   }
 
   /* The board header wraps to about 180 pixels on a phone, so the item toolbar sits below it. */
