@@ -242,9 +242,9 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 228 | 0000235-pen-highlighter-eraser | A pen, a highlighter, and an eraser | People draw freehand with a pen or a see-through highlighter, with a finger or a stylus on a phone, and rub strokes out with an eraser. | shipped | [#288](https://github.com/martinmayer-tech/event-storming/pull/288) |
 | 229 | 0000236-text-and-plain-stickies | Free text and plain stickies | People place free text anywhere and plain stickies in any colour, so a retro or a brainstorm needs no EventStorming kind. | shipped | [#288](https://github.com/martinmayer-tech/event-storming/pull/288) |
 | 230 | 0000237-connector-styles | Connectors with elbows, curves, and labels | A connector joins any two items as a straight, elbow, or curved line, with a chosen arrowhead and a label on the line. | active | - |
-| 231 | 0000238-connector-routing | Connectors that route around items | An elbow connector finds a path around the items between its ends, and finds it again when an item moves. | planned | - |
-| 232 | 0000239-snapping-and-guides | Snapping and alignment guides | A dragged item snaps to the grid and to the edges and centres of the items near it, with guide lines that show the match. | planned | - |
-| 233 | 0000240-align-distribute-tidy | Align, distribute, and tidy any selection | A person aligns a selection of any items to an edge or a centre, spreads them evenly, or tidies them into a grid. | planned | - |
+| 231 | 0000238-connector-routing | Connectors that route around items | An elbow connector finds a path around the items between its ends, and finds it again when an item moves. | active | - |
+| 232 | 0000239-snapping-and-guides | Snapping and alignment guides | A dragged item snaps to the grid and to the edges and centres of the items near it, with guide lines that show the match. | active | - |
+| 233 | 0000240-align-distribute-tidy | Align, distribute, and tidy any selection | A person aligns a selection of any items to an edge or a centre, spreads them evenly, or tidies them into a grid. | active | - |
 | 234 | 0000241-minimap-and-zoom-to-fit | A minimap and zoom to fit | A minimap shows the whole board and the view, and a person jumps by a click on it. Zoom to fit shows the whole board or the selection. | planned | - |
 | 235 | 0000242-mind-map | Mind maps with auto-layout | A person grows a mind map from a central topic with a key press per branch, and the board lays the branches out as they grow. | planned | - |
 | 236 | 0000243-board-search | Search across the board | A person finds any text on stickies, shapes, text, and comments, and steps through the matches on the board. | planned | - |
@@ -837,3 +837,6 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2027-01-02T08:19:39Z: 0000235-pen-highlighter-eraser set to shipped (PR 288 squashed into main, with 0000233).
 - 2027-01-02T08:19:39Z: 0000236-text-and-plain-stickies set to shipped (PR 288 squashed into main, with 0000233).
 - 2027-01-02T08:20:38Z: 0000237-connector-styles set to active (first planned row).
+- 2027-01-02T09:19:17Z: 0000238-connector-routing set to active (bundle 3, in the pull request of 0000237).
+- 2027-01-02T09:19:17Z: 0000239-snapping-and-guides set to active (bundle 3, in the pull request of 0000237).
+- 2027-01-02T09:19:17Z: 0000240-align-distribute-tidy set to active (bundle 3, in the pull request of 0000237).
