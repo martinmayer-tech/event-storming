@@ -38,10 +38,13 @@ import {
   type AgentBatchInfo,
   setFormat,
   updateSticky,
+  type Connector,
   type Sticky,
   type StickyKind,
   type StickyPatch,
+  listConnectors,
   listItems,
+  listStickies,
   type Item,
 } from "@event-storming/board-model";
 import { AuthorTag } from "./AuthorTag";
@@ -1314,10 +1317,14 @@ export function CanvasPage({
   // A browser spec reads the items with ?hooks=1 (0000233). The page adds nothing without it.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("hooks") !== "1") return;
-    const hooks = window as unknown as { __boardItems?: () => Item[] };
+    const hooks = window as unknown as { __boardItems?: () => Item[]; __boardConnectors?: () => Connector[]; __boardStickies?: () => Sticky[] };
     hooks.__boardItems = () => listItems(session.doc);
+    hooks.__boardConnectors = () => listConnectors(session.doc);
+    hooks.__boardStickies = () => listStickies(session.doc);
     return () => {
       delete hooks.__boardItems;
+      delete hooks.__boardConnectors;
+      delete hooks.__boardStickies;
     };
   }, [session.doc]);
 

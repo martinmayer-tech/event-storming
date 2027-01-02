@@ -112,10 +112,13 @@ async function dragFromCentre(
   const box = await canvas.boundingBox();
   if (!box) throw new Error("The canvas has no bounding box");
   const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  // Alt turns snapping off, so the sticky moves by the pointer's distance exactly (ADR-0245).
+  await page.keyboard.down("Alt");
   await page.mouse.move(centre.x, centre.y);
   await page.mouse.down();
   await page.mouse.move(centre.x + dx, centre.y + dy, { steps: 5 });
   await page.mouse.up();
+  await page.keyboard.up("Alt");
 }
 
 test.describe("REQ-002 workshop formats, pain points, and technology notes across two browsers", () => {

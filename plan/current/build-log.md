@@ -105,3 +105,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Departure: U2, U5, and U6 wrote their tests beside the code, not before it. The RED and GREEN marks of U5 and U6 came after both landed. (2027-01-02T08:56:09Z)
 - Done: U5 (code, inline, none, 2027-01-02T08:56:09Z)
 - Done: U6 (code, inline, none, 2027-01-02T08:56:09Z)
+- RED: U7 (2027-01-02T09:10:34Z)
+- Tests run: REQ-002 to REQ-005: src/e2e/tests/connectors-snapping.spec.ts, 4 passed in Chromium on a throwaway stack. Keycloak ran on 18080, the sync server on 1240, and the preview on 5180. Nine drag and board specs passed there too. This Mac lacks Firefox and WebKit builds, so CI runs them. (2027-01-02T09:10:40Z)
+- Rework: REQ-004 (U7): snapping moved exact-offset drags in three older specs by up to 5 pixels. Those drags now hold Alt, which turns snapping off. (2027-01-02T09:10:40Z)
+- GREEN: U7 (2027-01-02T09:10:40Z)
+- Done: U7 (code, inline, none, 2027-01-02T09:10:40Z)

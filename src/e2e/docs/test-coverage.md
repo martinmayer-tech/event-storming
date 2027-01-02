@@ -108,7 +108,8 @@ Each spec signs in through the Keycloak page with `signIn`. The specs before row
 | `src/e2e/tests/touch-pan.spec.ts` | 3 | 0000230 REQ-001 and REQ-002: CDP touch input in Chromium, which WebKit and Firefox skip. Two fingers on empty board pan the view by (60, 30), and a spread to twice their distance zooms to 200%. After one finger lifts, the other moves nothing. A first finger on a sticky starts a drag, and the second cancels it, so the sticky stays put. On a 390 by 844 viewport, one finger draws a marquee that selects the sticky, and a pinch zooms to 50%. No case leaves a marquee or a selection behind (ADR-0236). |
 | `src/e2e/tests/touch-cursor.spec.ts` | 1 | 0000231 and 0000232: phone emulation and CDP touch input in Chromium, which WebKit and Firefox skip. A phone page reports a touch-only device. The other person sees its cursor with no touch. A tap moves nothing, and a two-finger pan moves the cursor by the pan. The avatar tooltip reads "bob (Bob Test)" (ADR-0238, ADR-0239). |
 | `src/e2e/tests/items.spec.ts` | 5 | 0000233 to 0000236: shapes, the pen and eraser, free text, plain stickies, and two fingers with the pen on a phone (ADR-0240 to ADR-0242). |
-| Total | 106 | |
+| `src/e2e/tests/connectors-snapping.spec.ts` | 4 | 0000237 to 0000240: the Connector tool with its style bar and label, a second page, snapping with Alt, the Arrange menu with undo, and a connector drawn by one finger on a phone (ADR-0243 to ADR-0246). |
+| Total | 110 | |
 
 ## Restart check (CI Compose job)
 

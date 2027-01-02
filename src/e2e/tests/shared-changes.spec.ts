@@ -266,11 +266,14 @@ test.describe("req-004-shared-changes-e2e", () => {
 
     // The first sticky sits at (40, 40). Grab it at (60, 60) and drag by (100, 60).
     // A grab before the scene draws the sticky misses it, so the drag repeats.
+    // Alt turns snapping off, so the sticky moves by the pointer's distance exactly (ADR-0245).
     await expect(async () => {
+      await facilitatorA.keyboard.down("Alt");
       await facilitatorA.mouse.move(box.x + 60, box.y + 60);
       await facilitatorA.mouse.down();
       await facilitatorA.mouse.move(box.x + 160, box.y + 120, { steps: 5 });
       await facilitatorA.mouse.up();
+      await facilitatorA.keyboard.up("Alt");
       await expectPosition(facilitatorA, "Command: Place order", { x: 140, y: 100 });
     }).toPass({ timeout: 5000 });
 
