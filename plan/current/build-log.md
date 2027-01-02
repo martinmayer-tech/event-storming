@@ -35,3 +35,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: not run locally. The human asked for targeted local specs only (batch before CI). Main CI run 53157990947 on b83b1d9f passed every job, so the baseline is None. (2027-01-02T06:23:24Z)
+- Track: light. The bundle changes pointer handling and a name field across three components, with no new component, schema, or access rule. (2027-01-02T06:23:24Z)
+- Backlog pickup: 0000231 and 0000232 pulled in, one per row of bundle 1. (2027-01-02T06:23:24Z)
