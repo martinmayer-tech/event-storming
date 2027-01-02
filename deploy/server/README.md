@@ -399,7 +399,7 @@ The restore keeps the two tables that 0.57.0 added, `canvas_snapshots` and `rest
 
 ## Back up and restore
 
-The server saves both databases to `deploy/server/data/backups` every hour (ADR-0228). It keeps every backup for 48 hours. After that it keeps the first backup of each day, counted in UTC, for 14 days. The server then holds at most 62 backups. A fault loses at most an hour of board changes. The canvas database also holds the images and files that people upload, so each backup, offsite copy, and rebuild carries them (ADR-0252).
+The server saves both databases to `deploy/server/data/backups` every hour (ADR-0228). It keeps every backup for 48 hours. After that it keeps the first backup of each day, counted in UTC, for 14 days. The server then holds at most 62 backups. A fault loses at most an hour of board changes. The canvas database also holds uploaded images and files. Each backup, offsite copy, and rebuild carries them (ADR-0252).
 
 To change the times, set these in `deploy/server/.env`, then run `deploy/server/compose.sh up -d backup offsite`:
 

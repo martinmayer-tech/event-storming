@@ -1,6 +1,6 @@
 ---
 title: "ADR 0252: Board files in PostgreSQL, with real-type checks and metadata stripping"
-summary: "Uploaded images and files live in a canvas_files table, so the hourly pg_dump, the offsite copy, the drill, and the rebuild carry them. The server sniffs types from bytes, strips image metadata, and serves every file with nosniff, a sandbox policy, and never as HTML."
+summary: "Uploaded images and files live in a canvas_files table, so the hourly pg_dump, the offsite copy, the drill, and the rebuild carry them. The server sniffs types from bytes and strips image metadata. It serves every file with nosniff and a sandbox policy, never as HTML."
 status: "proposed"
 component: "sync-server"
 version: "0.1.0"
@@ -16,7 +16,7 @@ version: "0.1.0"
 
 Row 0000246 asks that a person pastes or drops an image or a file onto the board, and that everyone sees it. The server must store the bytes. The supervisor asked that the backup and offsite scripts carry stored files, and that the rebuild covers them. The server must check each file's real type, strip image metadata, and never serve an upload as HTML.
 
-The canvas database already holds documents, history, snapshots, and chat. `backup.sh` dumps it every hour, `drill.sh` proves each dump, `offsite.sh` copies the dumps away, and `rebuild.sh` restores them (ADR-0165, ADR-0214, ADR-0226).
+The canvas database already holds documents, history, snapshots, and chat. `backup.sh` dumps it every hour. `drill.sh` proves each dump. `offsite.sh` copies the dumps away. `rebuild.sh` restores them (ADR-0165, ADR-0214, ADR-0226).
 
 ## Options for the store
 
@@ -50,13 +50,13 @@ The agent chose store option 2 and check option 2.
   - `Content-Disposition: attachment` with the cleaned name, or `inline` for a checked image
   - `Cache-Control: private, max-age=31536000, immutable`, as a file never changes
 - A name keeps at most 200 code points, with no control, line, path, or direction character.
-- The `image` item holds `file` and `name`. The `file` item holds `file`, `name`, and `size`. The page fetches bytes with the bearer token and draws or downloads them from a blob, so no page links to the route.
+- The `image` item holds `file` and `name`. The `file` item holds `file`, `name`, and `size`. The page fetches bytes with the bearer token and draws or downloads them from a blob. No page links to the route.
 - A deleted item leaves its file, since undo and snapshots bring the item back. The canvas cascade deletes every file with the canvas.
 - No log holds a file name or its bytes.
 
 ## Consequences
 
 - Backups, offsite copies, drills, and rebuilds carry every file with no script or setting change.
-- A browser never runs an upload as a page, and images lose location and camera data.
+- A browser never runs an upload as a page. Images lose location and camera data.
 - The database grows with uploads, up to 200 MB a canvas, and each dump grows with it.
-- A file stays stored while any item, snapshot, or undo step might need it, so removing an item frees no space.
+- A file stays while any item, snapshot, or undo step might need it. Removing an item frees no space.

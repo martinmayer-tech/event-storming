@@ -1,6 +1,6 @@
 ---
 title: "ADR 0253: Link previews through a guarded server fetch"
-summary: "The sync server fetches a pasted web page through a guard that refuses private, loopback, and link-local addresses on every hop, pins each connection to the checked address, and stops at 1 MB and 5 seconds. It keeps title, description, and site name as text, and stores the preview image as a board file."
+summary: "The sync server fetches a pasted web page through a guard. It refuses private, loopback, and link-local addresses on every hop. It pins each connection to the checked address and stops at 1 MB and 5 seconds. It keeps title, description, and site name as text, and stores the preview image as a board file."
 status: "proposed"
 component: "sync-server"
 version: "0.1.0"
@@ -37,13 +37,13 @@ The agent chose option 2.
   - sends no cookie and no token, and names itself with a plain user agent
 - The parser reads `og:title`, `og:description`, `og:site_name`, and `og:image`, then `<title>` and the description meta. It decodes entities, drops tags, and keeps text only. No script, style, or markup reaches the item.
 - Title keeps at most 200 code points, description 300, and site name 80, with control characters gone.
-- The preview image goes through the same guard, with a 2 MB cap. The image checks of ADR-0252 then strip it, and it lands as a board file. The card draws it from the board's own store, so no viewer contacts the site.
+- The preview image goes through the same guard, with a 2 MB cap. The image checks of ADR-0252 then strip its metadata. It lands as a board file. The card draws it from the board's own store, so no viewer contacts the site.
 - When the fetch fails, the card still lands, with the host as its title.
 - No log holds the address. A refused address logs its reason code only.
 
 ## Consequences
 
-- People and agents share a link as a card, and the server never reaches an internal address.
+- People and agents share a link as a card. The server never reaches an internal address.
 - Every viewer sees the card with no request to the linked site.
 - A preview takes up to 5 seconds before the card shows.
 - A page that needs script to set its title shows the host name instead.

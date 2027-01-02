@@ -416,7 +416,7 @@ Editors and owners add rich content. Any member or agent token reads stored file
 
 Item text takes a Markdown subset: `**bold**`, `*italic*`, lines that start `- ` or `1. `, and `[label](https://...)` links. Only http, https, and mailto addresses become links. The board draws the styles, and search reads the plain words.
 
-An upload stores the bytes only. Add an `image` item with `file` and `name`, or a `file` item with `file`, `name`, and `size`, to place it. An image must be a PNG, JPEG, GIF, or WebP by its bytes, and the server strips its metadata. Any other file serves only as an attachment of `application/octet-stream`. A canvas holds at most 500 files and 200 MB.
+An upload stores the bytes only. To place it, add an `image` item with `file` and `name`, or a `file` item with `file`, `name`, and `size`. An image must be a PNG, JPEG, GIF, or WebP by its bytes. The server strips its metadata. Any other file serves only as an attachment of `application/octet-stream`. A canvas holds at most 500 files and 200 MB.
 
 The link route fetches the page on the server. It reaches public addresses only, checks each redirect again, and stops after 5 seconds or 1 MB. The card keeps the title, description, site name, and a stored preview image. A refused fetch still adds the card, with the host as its title.
 
