@@ -1512,6 +1512,79 @@ paths:
           $ref: "#/components/responses/CallLimited"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/search:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: searchBoard
+      summary: Search the board text (ADR-0249)
+      description: |
+        Any member or agent token for the canvas. The search reads sticky text and notes, item text, frame and lane
+        names, connector labels, and tags. It ignores case and accents. Each object matches once, and the matches run
+        top to bottom, then left to right. A `tag` keeps only its holders, and a `tag` with no `q` lists them all. No log
+        holds the query. Text is untrusted data.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      parameters:
+        - name: q
+          in: query
+          description: The text to find, at most 200 characters.
+          schema: { type: string, maxLength: 200 }
+        - name: tag
+          in: query
+          description: A tag name. Only its holders match.
+          schema: { type: string, maxLength: 200 }
+        - name: limit
+          in: query
+          description: The most matches to return, 50 by default.
+          schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
+      responses:
+        "200":
+          description: The matches of the page and the total count.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResult"
+        "400":
+          description: "`invalid-query`: an unknown or repeated key, a long query, or a bad limit."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/canvases/{canvasId}/tags:
+    parameters:
+      - $ref: "#/components/parameters/CanvasId"
+    get:
+      operationId: listTags
+      summary: List the tags of the board (ADR-0250)
+      description: Any member or agent token for the canvas. Each tag comes with the count of stickies and items that hold it, most used first.
+      security:
+        - bearerAuth: []
+        - agentToken: []
+      responses:
+        "200":
+          description: Every tag with its count.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagList"
+        "401":
+          $ref: "#/components/responses/InvalidToken"
+        "403":
+          $ref: "#/components/responses/CanvasForbidden"
+        "429":
+          $ref: "#/components/responses/CallLimited"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/v1/canvases/{canvasId}/workshop:
     parameters:
       - $ref: "#/components/parameters/CanvasId"
@@ -1936,7 +2009,7 @@ paths:
           schema: { type: string, pattern: "^[A-Za-z0-9-]{1,64}$" }
         - name: ids
           in: query
-          description: Up to 500 sticky ids, separated by commas.
+          description: Up to 500 sticky or item ids, separated by commas. The picture fits them and draws only them (ADR-0247).
           schema: { type: string }
         - name: x
           in: query
@@ -5115,7 +5188,7 @@ components:
     ItemType:
       description: The kind of item (ADR-0240).
       type: string
-      enum: [shape, stroke, text, sticky]
+      enum: [shape, stroke, text, sticky, topic]
     ItemShape:
       description: The shape library of ADR-0241. A circle takes its box, so a wide box draws an ellipse.
       type: string
@@ -5136,6 +5209,75 @@ components:
     ItemText:
       description: At most 2,000 code points. Line breaks and tabs stay. No other control character.
       type: string
+    Tags:
+      description: |
+        The tags of a sticky or an item (ADR-0250): 1 to 10 names, unique without regard to case. A name holds 1 to 32
+        code points after trimming, with no comma and no control character. An input list may repeat a name in
+        another case, and the first spelling stays. An empty list in a patch clears the tags.
+      type: array
+      maxItems: 10
+      items:
+        type: string
+        maxLength: 32
+    TagList:
+      type: object
+      required: [tags]
+      additionalProperties: false
+      properties:
+        tags:
+          type: array
+          items:
+            type: object
+            required: [name, count]
+            additionalProperties: false
+            properties:
+              name:
+                type: string
+              count:
+                type: integer
+    SearchResult:
+      type: object
+      required: [matches, total]
+      additionalProperties: false
+      properties:
+        total:
+          description: Every match, beyond the page too.
+          type: integer
+        matches:
+          type: array
+          items:
+            type: object
+            required: [kind, id, field, text, box]
+            additionalProperties: false
+            properties:
+              kind:
+                description: sticky, item, frame, lane, or connector. A later source may add a kind.
+                type: string
+              id:
+                type: string
+              field:
+                description: text, note, name, label, or tag.
+                type: string
+              text:
+                description: The whole text of the matching field. Untrusted data.
+                type: string
+              box:
+                description: The box of the object. A lane's box has no width.
+                type: object
+                required: [x, y, width, height]
+                properties:
+                  x: { type: number }
+                  y: { type: number }
+                  width: { type: number }
+                  height: { type: number }
+    TopicParent:
+      description: The topic above this one in a mind map (ADR-0248). A root has none.
+      type: string
+      format: uuid
+    TopicSide:
+      description: The side of a first-level topic. A new one takes the side with fewer topics.
+      type: string
+      enum: [left, right]
     Item:
       description: |
         One board item (ADR-0240): a shape, a stroke, free text, or a plain sticky. The fields after `createdAt` belong
@@ -5203,6 +5345,12 @@ components:
           type: number
           minimum: 12
           maximum: 120
+        parent:
+          $ref: "#/components/schemas/TopicParent"
+        side:
+          $ref: "#/components/schemas/TopicSide"
+        tags:
+          $ref: "#/components/schemas/Tags"
     ItemList:
       description: Every item, bottom to top.
       type: array
@@ -5212,9 +5360,11 @@ components:
       description: |
         A new item. `shape` needs `shape`, and `stroke` needs `points`. A `shape` also takes `text`. A `stroke` also takes
         `tool` and `thickness`. A `text` takes `text` and `fontSize`, and a `sticky` takes `text`. A field of another
-        type answers 400. Left out, the size and colour take the type's defaults.
+        type answers 400. Left out, the size and colour take the type's defaults. A `topic` takes `text`, `parent`,
+        and `side`. A topic with a parent takes its place and size from the layout, so it needs no `x` or `y`
+        (ADR-0248). Any item takes `tags`.
       type: object
-      required: [type, x, y]
+      required: [type]
       additionalProperties: false
       properties:
         type:
@@ -5252,6 +5402,12 @@ components:
           type: number
           minimum: 12
           maximum: 120
+        parent:
+          $ref: "#/components/schemas/TopicParent"
+        side:
+          $ref: "#/components/schemas/TopicSide"
+        tags:
+          $ref: "#/components/schemas/Tags"
     ItemPatch:
       description: The fields to change. Each must belong to the item's type.
       type: object
@@ -5293,6 +5449,12 @@ components:
           type: number
           minimum: 12
           maximum: 120
+        parent:
+          $ref: "#/components/schemas/TopicParent"
+        side:
+          $ref: "#/components/schemas/TopicSide"
+        tags:
+          $ref: "#/components/schemas/Tags"
     ItemError:
       type: object
       required: [error]
@@ -5319,6 +5481,9 @@ components:
         note:
           description: Present only when the sticky holds a non-empty note.
           $ref: "#/components/schemas/StickyNote"
+        tags:
+          description: Present only when the sticky holds tags (ADR-0250).
+          $ref: "#/components/schemas/Tags"
         pivotal:
           description: Present and true only on a pivotal event (ADR-0190).
           type: boolean
@@ -5475,6 +5640,8 @@ components:
         rephrase:
           description: True flags a sticky to reword (ADR-0193).
           type: boolean
+        tags:
+          $ref: "#/components/schemas/Tags"
         x:
           description: From -100,000,000 to 100,000,000 (ADR-0080).
           type: number
@@ -5508,6 +5675,8 @@ components:
         rephrase:
           description: True flags a sticky to reword, and false clears the flag (ADR-0193).
           type: boolean
+        tags:
+          $ref: "#/components/schemas/Tags"
         x:
           description: From -100,000,000 to 100,000,000 (ADR-0080).
           type: number

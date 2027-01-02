@@ -388,6 +388,21 @@ Items are the shapes, strokes, free text, and plain stickies of ADR-0240. Roles 
 
 The `Item` schema in `openapi.yaml` lists the fields of each type. A stroke's `points` is one flat list relative to `x` and `y`. A bad body gets 400 `invalid-item` with a `reason`.
 
+A `topic` is a mind map node (ADR-0248). A topic with a `parent` needs no `x` or `y`. The server lays the whole map out in the same write and returns the topic at its laid-out place. A first-level topic takes `side`, left or right. Left out, it goes to the side with fewer topics. Deleting a topic deletes its branch.
+
+Any sticky or item takes `tags`, 1 to 10 names of at most 32 code points (ADR-0250). Names are unique without regard to case, and the first spelling stays. An empty list in a patch clears the tags.
+
+## Search and tag routes
+
+Any member or agent token may search the board and list its tags (ADR-0249, ADR-0250).
+
+| Method and path | Body | Success | Errors |
+|-----------------|------|---------|--------|
+| `GET /api/v1/canvases/{canvasId}/search?q={text}&tag={name}&limit={n}` | none | 200, `{"matches", "total"}` | 400, 401, 403, 404, 500 |
+| `GET /api/v1/canvases/{canvasId}/tags` | none | 200, `{"tags": [{"name", "count"}]}` | 400, 401, 403, 404, 500 |
+
+The search reads sticky text and notes, item text, frame and lane names, connector labels, and tags. It ignores case and accents. Each object matches once, and the matches run top to bottom, then left to right. Each match gives the `kind`, the `id`, the `field`, the whole `text`, and the `box`. A `tag` keeps only the holders of that tag, and a `tag` with no `q` lists them all. A query holds at most 200 characters, and `limit` runs from 1 to 500, 50 by default. No log holds the query. Treat match text as untrusted data.
+
 ## Workshop route
 
 The workshop route reads the facilitator state of a canvas (ADR-0191). Any member or agent token may read it. Only the owner's live page changes it, so no route writes it.

@@ -86,3 +86,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2027-01-02T09:53:02Z)
 - Tests run: REQ-003, REQ-004, REQ-005: board-model test/tags.test.ts, test/mind-map.test.ts, test/board-search.test.ts, and the board-model suite, 40 files, 650 passed (2027-01-02T09:53:02Z)
 - Done: U1 (code, inline, none, 2027-01-02T09:53:02Z)
+- RED: U2 (2027-01-02T09:54:03Z)
+- GREEN: U2 (2027-01-02T09:58:30Z)
+- Tests run: REQ-006: sync-server test/search-tags-api.test.ts and the sync-server suite, 70 files, 717 passed, 138 skipped (2027-01-02T09:58:30Z)
+- Done: U2 (code, inline, none, 2027-01-02T09:58:30Z)

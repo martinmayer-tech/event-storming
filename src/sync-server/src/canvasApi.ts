@@ -44,6 +44,10 @@ import {
   parseFramePatch,
   parseItemInput,
   parseItemPatch,
+  searchBoard,
+  listTags,
+  MAX_SEARCH_QUERY,
+  MAX_SEARCH_LIMIT,
   parseLaneInput,
   parseLanePatch,
   updateFrame,
@@ -180,6 +184,9 @@ const FRAMES = "/api/v1/canvases/{canvasId}/frames";
 const FRAME = "/api/v1/canvases/{canvasId}/frames/{frameId}";
 const CONNECTORS = "/api/v1/canvases/{canvasId}/connectors";
 const ITEMS = "/api/v1/canvases/{canvasId}/items";
+/** Search across the board (ADR-0249) and the tags of the board (ADR-0250). */
+const SEARCH = "/api/v1/canvases/{canvasId}/search";
+const TAGS = "/api/v1/canvases/{canvasId}/tags";
 const ITEM = "/api/v1/canvases/{canvasId}/items/{itemId}";
 const WORKSHOP = "/api/v1/canvases/{canvasId}/workshop";
 const CONNECTOR = "/api/v1/canvases/{canvasId}/connectors/{connectorId}";
@@ -321,6 +328,9 @@ export const CANVAS_API_ROUTES = [
   { method: "POST", path: ITEMS, operation: "addItem", write: true },
   { method: "PATCH", path: ITEM, operation: "updateItem", write: true },
   { method: "DELETE", path: ITEM, operation: "deleteItem", write: true },
+  // One search over the board text, and each tag with its count (ADR-0249, ADR-0250).
+  { method: "GET", path: SEARCH, operation: "searchBoard", write: false },
+  { method: "GET", path: TAGS, operation: "listTags", write: false },
   // The workshop state of ADR-0191. Agents read it. Only a live connection changes it.
   { method: "GET", path: WORKSHOP, operation: "getWorkshop", write: false },
   // Board snapshots (ADR-0210). A save stores a copy and leaves the board as it is, but a viewer can't save one.
@@ -477,6 +487,8 @@ function matchCanvasRoute(method: string, path: string): MatchedRoute | null {
   else if (collection === "proximity" && rawStickyId === "ticket") template = PROXIMITY_TICKET;
   else if (collection === "tutorial-progress" && rawStickyId === undefined) template = TUTORIAL_PROGRESS;
   else if (collection === "workshop" && rawStickyId === undefined) template = WORKSHOP;
+  else if (collection === "search" && rawStickyId === undefined) template = SEARCH;
+  else if (collection === "tags" && rawStickyId === undefined) template = TAGS;
   else if (collection !== undefined && collection in OBJECT_COLLECTIONS) {
     const templates = OBJECT_COLLECTIONS[collection]!;
     template = rawStickyId === undefined ? templates.list : templates.item;
@@ -510,6 +522,37 @@ export function parseReportQuery(url: string): ReportFormat {
 }
 
 /** Reads `from` and `to` of `GET /snapshots/compare`: one snapshot id each, else 400 `invalid-query`. */
+/** A search query: `q` and `tag`, each at most once, and a `limit` of 1 to MAX_SEARCH_LIMIT (ADR-0249). */
+export type SearchQuery = { query?: string; tag?: string; limit?: number };
+
+/** Reads `GET /search`, else 400 `invalid-query`. No log holds the query. */
+export function parseSearchQuery(url: string): SearchQuery {
+  const params = new URLSearchParams(url.includes("?") ? url.slice(url.indexOf("?") + 1) : "");
+  const out: SearchQuery = {};
+  for (const key of params.keys()) if (key !== "q" && key !== "tag" && key !== "limit") throw new ApiError(400, "invalid-query");
+  const one = (key: string): string | undefined => {
+    const all = params.getAll(key);
+    if (all.length > 1) throw new ApiError(400, "invalid-query");
+    return all[0];
+  };
+  const query = one("q");
+  const tag = one("tag");
+  const limit = one("limit");
+  if (query !== undefined) {
+    if (query.length > MAX_SEARCH_QUERY) throw new ApiError(400, "invalid-query");
+    out.query = query;
+  }
+  if (tag !== undefined) {
+    if (tag.length > MAX_SEARCH_QUERY) throw new ApiError(400, "invalid-query");
+    out.tag = tag;
+  }
+  if (limit !== undefined) {
+    if (!LIMIT_PATTERN.test(limit) || Number(limit) < 1 || Number(limit) > MAX_SEARCH_LIMIT) throw new ApiError(400, "invalid-query");
+    out.limit = Number(limit);
+  }
+  return out;
+}
+
 export function parseCompareQuery(url: string): { from: string; to: string } {
   const query = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
   const params = new URLSearchParams(query);
@@ -1066,6 +1109,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
     imageQuery: ServerImageRequest | undefined,
     reportFormat: ReportFormat | undefined,
     compareQuery: { from: string; to: string } | undefined,
+    searchQuery?: SearchQuery,
   ): Promise<Reply> {
     const id = stickyId ?? "";
     /** Reads a stored snapshot of this canvas, or answers 404. */
@@ -1412,6 +1456,12 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
           if (deleteItems(doc, [id]) === 0) throw new ApiError(404, "item-not-found");
         });
         return { status: 204 };
+      case "searchBoard": {
+        if (!searchQuery) throw new Error("search query missing");
+        return { status: 200, body: await read(canvasId, context, (doc) => searchBoard(doc, searchQuery)) };
+      }
+      case "listTags":
+        return { status: 200, body: { tags: await read(canvasId, context, listTags) } };
       case "getBoardImage": {
         if (!imageQuery) throw new Error("image query missing");
         if (options.imageLimiter && !options.imageLimiter.take(context.subject)) throw new ApiError(429, "rate-limited");
@@ -1503,6 +1553,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       const reportFormat =
         route.operation === "getBoardReport" || route.operation === "getSnapshotReport" ? parseReportQuery(request.url ?? "") : undefined;
       const compareQuery = route.operation === "compareSnapshots" ? parseCompareQuery(request.url ?? "") : undefined;
+      const searchQuery = route.operation === "searchBoard" ? parseSearchQuery(request.url ?? "") : undefined;
 
       const checkedId = canvasId;
       // Every 403 check runs before presence, so a refused call marks no presence (ADR-0134).
@@ -1522,7 +1573,7 @@ export function createCanvasApiHandler(options: CanvasApiHandlerOptions): Reques
       };
       send(
         response,
-        await run(request, route.operation, canvasId, stickyId, context, recheck, historyQuery, kind, chatQuery, imageQuery, reportFormat, compareQuery),
+        await run(request, route.operation, canvasId, stickyId, context, recheck, historyQuery, kind, chatQuery, imageQuery, reportFormat, compareQuery, searchQuery),
         cors,
       );
     } catch (error) {
