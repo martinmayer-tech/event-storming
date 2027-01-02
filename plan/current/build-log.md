@@ -59,7 +59,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Complete: P1 (2027-01-02T06:25:51Z)
-- Complete: P1 (2027-01-02T06:25:51Z)
 
 ### P2: Implement
 
