@@ -2,7 +2,7 @@
 
 **Feature:** A touch device shares the centre of its view, and one name per person (0000231 and 0000232)
 **Version:** 0.65.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#287](https://github.com/martinmayer-tech/event-storming/pull/287). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
