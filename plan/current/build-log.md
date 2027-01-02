@@ -136,3 +136,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-005 (U1): the security review found that tag names let direction controls through. The rule now matches connector labels. (2027-01-02T10:47:45Z)
 - Docs edit pass: 10 changed docs, 1 cycle, 4 sentences reworded in docs/agent-api.md and docs/agent-mcp.md, prose-check exit 0 (2027-01-02T10:49:48Z)
 - Complete: P3 (2027-01-02T10:50:28Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2027-01-02T10:51:23Z` |
+| End | `2027-01-02T10:51:23Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 2 (2027-01-02T10:51:23Z)
+- Complete: P4 (2027-01-02T10:51:23Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `7` |
+| Total wall clock | `75` |
+| Total wall clock (s) | `4538` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |
