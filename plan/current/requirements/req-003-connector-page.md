@@ -35,7 +35,7 @@ As a participant, I pick a connector's arrowheads and write a label on it, so th
   - Then the connector goes and comes back
 
 ## Dependencies
-- ADR-0189, ADR-0236, ADR-0242, ADR-0243
+- ADR-0236, ADR-0242, ADR-0243
 
 ## Input Validation
 

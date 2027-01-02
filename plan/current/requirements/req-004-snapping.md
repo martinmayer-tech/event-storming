@@ -35,7 +35,7 @@ As a participant, I see a dragged item snap to nearby edges and centres, so that
   - Then the shape lands at x 403
 
 ## Dependencies
-- ADR-0189, ADR-0242, ADR-0245
+- ADR-0242, ADR-0245
 
 ## Input Validation
 

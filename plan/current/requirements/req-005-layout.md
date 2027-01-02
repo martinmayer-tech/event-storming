@@ -34,7 +34,7 @@ As a participant, I align, distribute, or tidy a selection, so that a messy grou
   - Then the items sit on a grid, then return to their places
 
 ## Dependencies
-- ADR-0189, ADR-0246
+- ADR-0246
 
 ## Input Validation
 

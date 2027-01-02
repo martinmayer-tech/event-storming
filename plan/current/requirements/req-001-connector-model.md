@@ -35,7 +35,7 @@ As a participant, I join any two items with a straight, elbow, or curved connect
   - Then it reads as a straight connector with a head at the end
 
 ## Dependencies
-- ADR-0190, ADR-0240, ADR-0243
+- ADR-0240, ADR-0243
 
 ## Input Validation
 
