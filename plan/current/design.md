@@ -5,7 +5,7 @@
 - Adoption mode: standard-iterative (source in `src/` beside `plan/_archive/`)
 - Track: light
 - Feature ID: 0000231-touch-cursor-centre, with 0000232-one-name-per-person in the same bundle
-- Version: 0.65.0 (minor, from 0.64.0)
+- Version: 0.64.0 to 0.65.0 (minor)
 - Discovery: see `plan/current/discovery.md`
 
 ## Product Layer
